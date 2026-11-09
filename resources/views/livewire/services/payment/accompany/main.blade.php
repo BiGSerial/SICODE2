@@ -74,17 +74,7 @@
     </div>
 
     @if ($tab === 'transferencias')
-        <section class="mp-panel" aria-label="Transferências de {{ $activity }}">
-            <div class="mp-panel-head">
-                <div>
-                    <h2 class="mp-panel-title">Transferências</h2>
-                    <div class="mp-panel-sub">Notas que você transferiu ou que foram transferidas para você.</div>
-                </div>
-            </div>
-            <div class="mp-panel-body">
-                @livewire('components.transprod.translist', ['service' => $service->id], key('acc-translist-' . $service->id))
-            </div>
-        </section>
+        @livewire('components.transprod.translist', ['service' => $service->id], key('acc-translist-' . $service->id))
     @else
         <section class="mp-panel" aria-label="Acompanhamento de {{ $activity }}">
             <div class="mp-panel-head">
@@ -164,6 +154,7 @@
                                             @else
                                                 <span class="ops-note copy-text" data-value="{{ $row['note'] }}">{{ $row['note'] }}</span>
                                             @endif
+                                            <x-work-report.canceled-badge :report="$row['canceled']" />
                                             @if ($row['priority'])
                                                 <x-ops.badge sm tone="red" icon="ri-alert-fill" label="Prioridade" class="ops-clickable" hint="Clique para ver a informação da prioridade desta Nota/OV" wire:click.prevent="$emit('infoPriority', '{{ $row['id'] }}')" />
                                             @endif
@@ -229,7 +220,11 @@
 
                                     <td>
                                         <div class="d-inline-flex gap-1">
-                                            @if ($row['canAct'])
+                                            @if ($row['canFinish'])
+                                                <button type="button" class="btn btn-danger btn-sm ops-action" wire:click.prevent="askFinishCanceled({{ $row['id'] }})" title="O informe foi cancelado: finaliza a atividade por cancelamento e registra na análise quem cancelou e quando">
+                                                    <i class="ri-checkbox-circle-line" aria-hidden="true"></i> Finalizar
+                                                </button>
+                                            @elseif ($row['canAct'])
                                                 <button type="button" class="btn btn-primary btn-sm ops-action" wire:click.prevent="$emitTo('services.payment.forms.jobform', 'showProduction', {{ $row['id'] }})" title="Abrir o formulário de pagamento desta Nota/OV">
                                                     <i class="ri-play-circle-line" aria-hidden="true"></i> Iniciar
                                                 </button>
@@ -305,6 +300,7 @@
     @livewire('partner.show.show-partial-info', key('show_partial_info'))
     @livewire('production.return.reject-inform-partial', key('reject_inform_partial'))
     @livewire('components.d5.d5details', key('d5_details'))
+    @livewire('components.workform.canceled-info', key('accompany-canceled-info'))
     @livewire('components.pep.financial-modal', key('payment-accompany-pep-financial-modal'))
 
     <div wire:init="checkOpen"></div>

@@ -79,7 +79,7 @@ class WorkReportSupervisionCandidateQuery
             ->where("pt.deny", false)
             ->where("pt.supervision", false)
             ->where("pt.payment", false)
-            ->selectRaw("NULL as work_report_id, pt.note_id, pt.created_at as row_created_at, NULL as passive_d5_id, pt.id as partial_id");
+            ->selectRaw("NULL as work_report_id, pt.note_id, COALESCE(pt.informed_at, pt.created_at) as row_created_at, NULL as passive_d5_id, pt.id as partial_id");
 
         $passiveD5 = DB::table("five_notes as fn")
             ->whereNull("fn.work_report_id")

@@ -125,7 +125,7 @@ class SupervisionControlQuery
                         SELECT 1 FROM partials p
                         WHERE p.note_id = n.id
                     ) THEN (
-                        SELECT p.created_at
+                        SELECT COALESCE(p.informed_at, p.created_at)
                         FROM partials p
                         WHERE p.note_id = n.id
                         ORDER BY p.created_at DESC

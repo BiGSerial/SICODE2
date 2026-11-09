@@ -1403,7 +1403,7 @@
                                         </td>
                                         <td class="text-center align-middle">---</td>
                                         <td class="text-center align-middle">
-                                            {{ $partial->created_at ? date('d/m/Y', strtotime($partial->created_at)) : 'Desconhecido' }}
+                                            {{ $partial->informedAt() ? $partial->informedAt()->format('d/m/Y') : 'Desconhecido' }}
                                         </td>
                                         <td class="text-center align-middle">---</td>
                                         <td class="text-center align-middle">---</td>
@@ -1423,7 +1423,7 @@
                                         <td class="text-center align-middle">---</td>
                                         <td class="text-center align-middle">---</td>
                                         <td class="text-center align-middle">
-                                            {{ $partial->created_at ? date('d/m/Y', strtotime($partial->created_at)) : 'Desconhecido' }}
+                                            {{ $partial->informedAt() ? $partial->informedAt()->format('d/m/Y') : 'Desconhecido' }}
                                         </td>
                                     </tr>
                                 @endforeach

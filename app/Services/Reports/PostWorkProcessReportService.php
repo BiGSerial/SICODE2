@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
  * Fontes por tipo (mesmos marcos do consolidado `note_inform_flows`, que alimenta o log SAP):
  *   - Final   : produções de fiscalização/medição do `note_inform_flows` (fallback: vínculos do informe,
  *               enquanto a linha do informe ainda não foi sincronizada).
- *   - Parcial : campos do próprio parcial. Aprovação do engenheiro (decision_at) = despacho da fiscalização,
+ *   - Parcial : campos do próprio parcial. Data do informe (informed_at = aprovação do engenheiro) = despacho da fiscalização,
  *               supervision_at = fim da fiscalização e despacho da medição, payment_at = fim da medição.
  *   - D5      : produções posteriores à conclusão da D5; is_supervisioned/is_payed (com a data) completam o que
  *               a produção não registrou.
@@ -300,7 +300,7 @@ class PostWorkProcessReportService
             // Parcial rejeitado (deny) sai do processo de medição.
             ->where(fn ($q) => $q->whereNull('deny')->orWhere('deny', false));
 
-        $this->applyRange($query, 'created_at', $filters);
+        $this->applyRange($query, 'informed_at', $filters);
         $this->applyCompany($query, $filters);
         $this->applySearch($query, $filters);
 
@@ -328,7 +328,7 @@ class PostWorkProcessReportService
                 'dispatcher'   => $partial->supervisor?->name,
             ] : null;
 
-            return $this->buildRow(self::TYPE_PARTIAL, $partial->created_at, $fiscal, $payment, [
+            return $this->buildRow(self::TYPE_PARTIAL, $partial->informedAt(), $fiscal, $payment, [
                 'id'               => $partial->id,
                 'orders'           => $partial->orders->pluck('ordem')->filter()->values()->all(),
                 'note'             => $partial->Note?->note,
@@ -479,7 +479,7 @@ class PostWorkProcessReportService
             $cells = [];
 
             foreach ($days as $d) {
-                $cells[$d] = ['count' => 0, 'by_type' => [], 'status' => $d > $limit ? 'late' : ($d === $limit ? 'limit' : 'ok')];
+                $cells[$d] = ['count' => 0, 'bound' => 0, 'by_type' => [], 'zone' => $d > $limit ? 'late' : ($d === $limit ? 'limit' : 'ok'), 'status' => 'ok'];
             }
             $out[$key] = ['label' => $label, 'limit' => $limit, 'cells' => $cells, 'total' => 0];
         }
@@ -488,6 +488,9 @@ class PostWorkProcessReportService
             $day  = min($row['age_days'], self::MATRIX_MAX_DAY);
             $cell = &$out[$row['current_stage']]['cells'][$day];
             $cell['count']++;
+            // Só informe sujeito a prazo (Final) acende a faixa de limite/atraso; D5 e Parcial ficam neutros.
+            $cell['bound'] += $row['deadline_applies'] ? 1 : 0;
+            $cell['status']                      = $cell['bound'] > 0 ? $cell['zone'] : 'ok';
             $cell['by_type'][$row['type_label']] = ($cell['by_type'][$row['type_label']] ?? 0) + 1;
             unset($cell);
             $out[$row['current_stage']]['total']++;
@@ -587,12 +590,12 @@ class PostWorkProcessReportService
             'payment'      => $payment,
             'stages'       => $stages,
             // Intervalo entre o fim da fiscalização e o despacho da medição: sem prazo próprio.
-            'dispatch_gap'  => $fiscalCompleted && (!$payment || $paymentDispatch) ? $this->stage($fiscalCompleted, $paymentDispatch, PHP_INT_MAX) : null,
-            'any_late'      => collect($stages)->contains(fn (array $s) => $s['late']),
-            'current_stage' => $currentStage,
-            'age_days'      => $stages['total']['days'] ?? 0,
-            'gantt'         => $start ? $this->gantt($start, $fiscal, $payment, $limits) : [],
-            'issues'        => array_merge($this->detectIssues($type, $start, $fiscal, $payment, $limits, $deadlineApplies), $extraIssues),
+            'dispatch_gap'     => $fiscalCompleted && (!$payment || $paymentDispatch) ? $this->stage($fiscalCompleted, $paymentDispatch, PHP_INT_MAX) : null,
+            'any_late'         => collect($stages)->contains(fn (array $s) => $s['late']),
+            'current_stage'    => $currentStage,
+            'age_days'         => $stages['total']['days'] ?? 0,
+            'gantt'            => $start ? $this->gantt($start, $fiscal, $payment, $limits, $deadlineApplies) : [],
+            'issues'           => array_merge($this->detectIssues($type, $start, $fiscal, $payment, $limits, $deadlineApplies), $extraIssues),
             'deadline_applies' => $deadlineApplies,
         ], $extra);
     }
@@ -661,7 +664,7 @@ class PostWorkProcessReportService
      * @param array<string, mixed>|null $payment
      * @return array<int, array{key: string, start: int, end: int, open: bool, limit_end: ?int}>
      */
-    private function gantt(Carbon $start, ?array $fiscal, ?array $payment, array $limits): array
+    private function gantt(Carbon $start, ?array $fiscal, ?array $payment, array $limits, bool $deadlineApplies = true): array
     {
         $at  = fn (?Carbon $d) => $d ? $this->businessDaysBetween($start, $d) : null;
         $now = $this->businessDaysBetween($start, now());
@@ -671,11 +674,14 @@ class PostWorkProcessReportService
         $tpd = $at($payment['dispatch_at'] ?? null);
         $tpc = $at($payment['completed_at'] ?? null);
 
+        // Sem prazo (Parcial e D5) o segmento não tem marca de estouro.
+        $limit = fn (?int $end) => $deadlineApplies ? $end : null;
+
         $segments   = [];
-        $segments[] = ['key' => 'fiscal_dispatch', 'start' => 0, 'end' => $tfd ?? $now, 'open' => $tfd === null, 'limit_end' => $limits['fiscal_dispatch']];
+        $segments[] = ['key' => 'fiscal_dispatch', 'start' => 0, 'end' => $tfd ?? $now, 'open' => $tfd === null, 'limit_end' => $limit($limits['fiscal_dispatch'])];
 
         if ($tfd !== null) {
-            $segments[] = ['key' => 'fiscalization', 'start' => $tfd, 'end' => max($tfd, $tfc ?? $now), 'open' => $tfc === null, 'limit_end' => $tfd + $limits['fiscalization']];
+            $segments[] = ['key' => 'fiscalization', 'start' => $tfd, 'end' => max($tfd, $tfc ?? $now), 'open' => $tfc === null, 'limit_end' => $limit($tfd + $limits['fiscalization'])];
         }
 
         if ($tfc !== null) {
@@ -683,7 +689,7 @@ class PostWorkProcessReportService
         }
 
         if ($tpd !== null) {
-            $segments[] = ['key' => 'measurement', 'start' => $tpd, 'end' => max($tpd, $tpc ?? $now), 'open' => $tpc === null, 'limit_end' => $tpd + $limits['measurement']];
+            $segments[] = ['key' => 'measurement', 'start' => $tpd, 'end' => max($tpd, $tpc ?? $now), 'open' => $tpc === null, 'limit_end' => $limit($tpd + $limits['measurement'])];
         }
 
         return $segments;

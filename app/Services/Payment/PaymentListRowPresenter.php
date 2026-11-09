@@ -59,7 +59,7 @@ class PaymentListRowPresenter
         $tacit  = (bool) ($ads?->tacit ?? false);
         $adsAge = $adsAt
             ? (int) $adsAt->diffInDays(Carbon::now(), true)
-            : ($partial ? (int) $partial->created_at->diffInDays(Carbon::now(), true) : null);
+            : ($partial ? (int) $partial->informedAt()->diffInDays(Carbon::now(), true) : null);
 
         $fiscalAt = $partial ? $partial->supervision_at?->copy()->addDays(self::PARTIAL_SUPERVISION_DAYS) : ($list->fimLancado ? Carbon::parse($list->fimLancado) : null);
 
@@ -74,7 +74,7 @@ class PaymentListRowPresenter
 
         // Medição (Despacho e Serviços): o mesmo prazo do Acompanhamento. Parcial: 8 dias úteis da aprovação do engenheiro; Final: da entrega da ADS.
         if ($profile !== 'partner') {
-            $adsAt     = $partial ? $partial->created_at : ($ads ? ($tacit ? $ads->tacit_delivered_at : $ads->created_at) : null);
+            $adsAt     = $partial ? $partial->informedAt() : ($ads ? ($tacit ? $ads->tacit_delivered_at : $ads->created_at) : null);
             $adsAge    = $adsAt ? (int) Carbon::parse($adsAt)->startOfDay()->diffInDays(Carbon::today(), true) : null;
             $deadline  = $this->accompany->deadline($partial, $partial ? null : $adsAt, $tacit);
             $dueDate   = $deadline['dueAt'];
@@ -102,7 +102,7 @@ class PaymentListRowPresenter
 
         $informedAt = $wf
             ? ($wf->informed_at ?: $wf->created_at)
-            : $partial?->created_at;
+            : $partial?->informedAt();
 
         $assignee = $production?->User?->name ?: $production?->Company?->name;
         $parts    = $assignee ? explode(' ', $assignee) : [];

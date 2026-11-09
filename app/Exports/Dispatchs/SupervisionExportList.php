@@ -244,7 +244,7 @@ class SupervisionExportList implements FromCollection, WithEvents, WithPropertie
             ? Carbon::parse($d5->completed_at)->startOfDay()->diffInDays(Carbon::now())
             : '---';
 
-        $informedAt = $workForm?->informed_at ?? $partial?->created_at;
+        $informedAt = $workForm?->informed_at ?? $partial?->informedAt();
 
         $this->typeByRow[] = $type;
 

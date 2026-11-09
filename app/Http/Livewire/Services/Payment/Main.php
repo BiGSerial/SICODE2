@@ -345,7 +345,7 @@ class Main extends Component
 
         if ($this->paymentTargetPartialId) {
             $this->partial     = true;
-            $this->partialDate = $note->Partials->firstWhere('id', $this->paymentTargetPartialId)?->created_at;
+            $this->partialDate = $note->Partials->firstWhere('id', $this->paymentTargetPartialId)?->informedAt();
         } elseif (!$this->note->WorkForm) {
             if ($latestPartial
             && $latestPartial->allow
@@ -353,7 +353,7 @@ class Main extends Component
             && !$latestPartial->payment
             ) {
                 $this->partial     = true;
-                $this->partialDate = $latestPartial->created_at;
+                $this->partialDate = $latestPartial->informedAt();
             }
         }
 
@@ -1050,7 +1050,7 @@ class Main extends Component
         return view('livewire.services.payment.main', [
             'lists'                => $lists,
             'rows'                 => $rows,
-            'canceledByProduction' => $this->buildCanceledWorkReportByProductionIds($this->serviceProductionIds($lists instanceof \Illuminate\Contracts\Pagination\Paginator ? $lists->items() : $lists, $this->service->uuid)),
+            'canceledByProduction' => app(\App\Services\Production\CanceledInformeService::class)->forProductions($this->serviceProductionIds($lists instanceof \Illuminate\Contracts\Pagination\Paginator ? $lists->items() : $lists, $this->service->uuid)),
             'update'               => Cache::remember('payment-dispatch:bancoupdate', 60, fn () => Bancoupdate::orderByDesc('created_at')->first()),
         ]);
     }

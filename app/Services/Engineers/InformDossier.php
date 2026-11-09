@@ -123,6 +123,7 @@ class InformDossier
                 ['label' => 'Material', 'value' => $partial->Note?->material],
                 ['label' => 'Responsável (empreiteira)', 'value' => $partial->responsible],
                 ['label' => 'Enviado por', 'value' => $partial->User?->name],
+                ['label' => 'Data do informe', 'value' => $partial->informedAt()?->format('d/m/Y H:i')],
                 ['label' => 'Ordens', 'value' => $orders->pluck('ordem')->filter()->unique()->implode(', ')],
             ],
             'ads'      => null,

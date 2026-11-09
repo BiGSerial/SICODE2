@@ -4,8 +4,8 @@ namespace Tests\Feature;
 
 use App\Http\Livewire\Reports\PostWorkProcessReport;
 use App\Models\{Adsform, Company, FiveNote, Note, Partial, Production, Service, SystemSetting, User, WorkReport};
-use App\Support\SicodeRules;
 use App\Services\Reports\PostWorkProcessReportService;
+use App\Support\SicodeRules;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -41,7 +41,7 @@ class PostWorkProcessReportTest extends TestCase
             'note_id' => $note->id, 'company_id' => $company->id, 'user_id' => $user->id,
             'allow'   => !$deny, 'deny' => $deny,
         ]);
-        $partial->forceFill(['created_at' => '2026-03-02 10:00:00'])->save();
+        $partial->forceFill(['created_at' => '2026-03-02 10:00:00', 'informed_at' => '2026-03-02 10:00:00'])->save();
 
         return $partial;
     }
@@ -123,10 +123,11 @@ class PostWorkProcessReportTest extends TestCase
         $row = $this->rows('partial')->firstWhere('id', $partial->id);
 
         $this->assertSame('done', $row['current_stage']);
-        $this->assertSame(1, $row['stages']['fiscal_dispatch']['days']);
+        // A data do informe é a aprovação (informed_at = decision_at): o tempo do engenheiro não entra no prazo da equipe.
+        $this->assertSame(0, $row['stages']['fiscal_dispatch']['days']);
         $this->assertSame(1, $row['stages']['fiscalization']['days']);
         $this->assertSame(1, $row['stages']['measurement']['days']);
-        $this->assertSame(3, $row['stages']['total']['days']);
+        $this->assertSame(2, $row['stages']['total']['days']);
         $this->assertFalse($row['any_late']);
         $this->assertSame([], $row['issues']);
         // A chave `payment` guarda os marcos (array) e não a flag booleana do parcial.
@@ -224,6 +225,17 @@ class PostWorkProcessReportTest extends TestCase
         $this->assertFalse($d5->firstWhere('id', $withInform->id)['deadline_applies']);
         $this->assertFalse($d5->firstWhere('id', $withInform->id)['any_late']);
         $this->assertNull($d5->firstWhere('id', $withoutInform->id));
+
+        // Gantt e matriz também não marcam estouro para a D5 (célula só colore com informe sujeito a prazo).
+        $this->assertSame([null], collect($d5->firstWhere('id', $withInform->id)['gantt'])->pluck('limit_end')->unique()->values()->all());
+
+        $service = app(PostWorkProcessReportService::class);
+        $onlyD5  = $service->matrix($d5->where('id', $withInform->id));
+        $cells   = collect($onlyD5['rows'])->flatMap(fn ($r) => $r['cells'])->where('count', '>', 0);
+        $this->assertSame(['ok'], $cells->pluck('status')->unique()->values()->all());
+
+        $withFinal = $service->matrix($this->rows('final')->where('id', $report->id));
+        $this->assertContains('late', collect($withFinal['rows'])->flatMap(fn ($r) => $r['cells'])->where('count', '>', 0)->pluck('status')->all());
     }
 
     public function test_start_can_be_the_ads_delivery_date_and_limits_are_user_parameterizable(): void
@@ -314,7 +326,7 @@ class PostWorkProcessReportTest extends TestCase
         $mk = function (array $attrs) use ($company, $user) {
             $note    = Note::create(['note' => uniqid('4'), 'dt_status' => '2026-01-10 08:00:00', 'nstats' => 'NEW']);
             $partial = Partial::create(array_merge(['note_id' => $note->id, 'company_id' => $company->id, 'user_id' => $user->id, 'allow' => true], $attrs['fields']));
-            $partial->forceFill(['created_at' => $attrs['created_at']])->save();
+            $partial->forceFill(['created_at' => $attrs['created_at'], 'informed_at' => $attrs['created_at']])->save();
 
             return $partial;
         };
