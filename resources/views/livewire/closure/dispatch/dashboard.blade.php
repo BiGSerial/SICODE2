@@ -6,6 +6,7 @@
     $cmp         = $management['comparator'];
     $sum         = $management['summary'];
     $problems    = $management['problems'];
+    $pauses      = $management['pauses'];
     $partners    = $management['partners'];
     $activities  = $management['activities'];
     $period      = $f['from']->format('d/m/Y') . ' a ' . $f['to']->format('d/m/Y');
@@ -228,6 +229,36 @@
                                     </tr>
                                 @empty
                                     <tr><td colspan="4" class="text-center text-muted py-4">Sem ocorrências no período.</td></tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <h2 class="mp-section-title">Pausas e tempo parado</h2>
+        <div class="row g-3 mb-4">
+            <div class="col-12">
+                <section class="mp-panel h-100">
+                    <div class="mp-panel-head"><div><h3 class="mp-panel-title">Tempo parado por causa da pausa</h3><div class="mp-panel-sub">{{ $period }} · {{ $n($pauses['total']) }} pausa(s), {{ $duration($pauses['total_seconds']) }} parado(s) no total, {{ $n($pauses['open']) }} em curso agora. Pausas anteriores à categorização ficam em "Sem categoria".</div></div></div>
+                    <div class="ops-table-wrap">
+                        <table class="table mp-table align-middle mb-0">
+                            <colgroup><col><col style="width: 90px"><col style="width: 90px"><col style="width: 120px"><col style="width: 150px"><col style="width: 150px"><col style="width: 80px"></colgroup>
+                            <thead><tr><th class="text-start">Causa</th><th class="text-center">Pausas</th><th class="text-center">Ordens</th><th class="text-center">Em pausa agora</th><th class="text-center">Tempo parado</th><th class="text-center">Média por pausa</th><th class="text-center">%</th></tr></thead>
+                            <tbody>
+                                @forelse ($pauses['rows'] as $row)
+                                    <tr wire:key="pause-{{ $row['category_id'] ?? 'none' }}">
+                                        <td class="text-start fw-semibold">{{ $row['name'] }}</td>
+                                        <td class="text-center">{{ $n($row['total']) }}</td>
+                                        <td class="text-center">{{ $n($row['orders']) }}</td>
+                                        <td class="text-center">{{ $n($row['open']) }}</td>
+                                        <td class="text-center fw-semibold">{{ $duration($row['seconds']) }}</td>
+                                        <td class="text-center">{{ $duration($row['avg_seconds']) }}</td>
+                                        <td class="text-center">{{ $pauses['total_seconds'] > 0 ? number_format($row['seconds'] / $pauses['total_seconds'] * 100, 0, ',', '.') . '%' : '—' }}</td>
+                                    </tr>
+                                @empty
+                                    <tr><td colspan="7" class="text-center text-muted py-4">Nenhuma pausa no período.</td></tr>
                                 @endforelse
                             </tbody>
                         </table>

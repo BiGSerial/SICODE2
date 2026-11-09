@@ -1,0 +1,9 @@
+[Unit]
+Description=Observa pacotes de deploy do SICODE em /incoming
+
+[Path]
+PathExistsGlob=/dados/sftp-jail/incoming/*/*.ready
+Unit=sicode-deploy.service
+
+[Install]
+WantedBy=multi-user.target

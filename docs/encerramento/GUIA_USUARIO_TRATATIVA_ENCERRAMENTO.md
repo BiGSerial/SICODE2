@@ -17,7 +17,7 @@ A aba/item **ATIVIDADES DISPONÍVEIS** só aparece se o despachante ligou a auto
 | Disponível | na pilha, ninguém assumiu |
 | Atribuída | com um responsável |
 | Em andamento | você começou a tratar |
-| Pausa | parada temporária (motivo obrigatório) |
+| Pausa | parada temporária (**causa** e motivo obrigatórios; a causa — ex.: *Problema de comparação no EO* — mede o tempo parado no Painel analítico) |
 | Aguardando Parceira | esperando retorno da parceira (motivo obrigatório; o envio de pendência faz isso automaticamente) |
 | Depósito Bloqueado / Liberado | situação do depósito (bloqueado exige motivo) |
 | Finalizado | você concluiu; falta o SAP encerrar |

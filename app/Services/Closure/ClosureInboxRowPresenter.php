@@ -39,6 +39,7 @@ class ClosureInboxRowPresenter
             'typeLabel'  => ClosureMetaClassifier::label($order->meta_type),
             'work'       => $order->descricao ?: null,
             'city'       => $order->city_name ?: null,
+            'rubric'     => $order->rubrica ?: null,
             'planned'    => $order->custPlanejado,
             'actual'     => $order->custRealizado,
             'statusSap'  => $order->statusSist ?: null,

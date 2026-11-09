@@ -119,7 +119,7 @@
             <div class="ops-table-wrap" wire:loading.delay.class="d-none" wire:target="{{ $loadingTargets }}">
                 <table class="table ops-table">
                     <colgroup>
-                        <col style="width: 38px"><col style="width: 52px"><col style="width: 150px"><col style="width: 84px"><col style="width: 180px"><col style="width: 120px">
+                        <col style="width: 38px"><col style="width: 52px"><col style="width: 150px"><col style="width: 84px"><col style="width: 180px"><col style="width: 120px"><col style="width: 120px">
                         <col style="width: 92px"><col style="width: 64px">@if ($showHolder)<col style="width: 160px">@endif<col style="width: 210px"><col style="width: 110px"><col style="width: 150px">
                     </colgroup>
                     <thead>
@@ -129,6 +129,7 @@
                             <th class="is-left">Ordem / Nota</th>
                             <th title="Mês de competência da meta">Compet.</th>
                             <th class="is-left">Obra / Município</th>
+                            <th class="is-left" title="Rubrica da Nota">Rubrica</th>
                             <th class="is-right" title="Custo planejado (acima) e custo realizado (abaixo) da Ordem">Valor da obra</th>
                             <th>Status SAP</th>
                             <th title="Operações confirmadas / total">Ops.</th>
@@ -176,6 +177,7 @@
                                     <div class="text-truncate fw-semibold" title="{{ $order?->Note?->lexp }}">{{ $order?->Note?->lexp ?: '—' }}</div>
                                     <span class="ops-sub text-truncate" title="{{ $order?->Note?->pep }}">{{ $order?->Note?->pep ?: '—' }}</span>
                                 </td>
+                                <td class="is-left"><div class="text-truncate" title="{{ $order?->Note?->rubrica }}">{{ $order?->Note?->rubrica ?: '—' }}</div></td>
                                 <x-closure.order-cost :planned="$order?->custPlanejado" :actual="$order?->custRealizado" />
                                 <td><x-ops.badge tone="muted" mono :label="$this->sapHeadline($order?->statusSist)" :hint="'Status do sistema (SAP): ' . ($order?->statusSist ?: '—')" /></td>
                                 <td><button type="button" class="btn btn-outline-secondary btn-sm ops-action" wire:click="showOperations({{ $state->id }})" title="Ver as operações da Ordem" aria-label="Ver operações da Ordem {{ $order?->ordem }}">{{ $conf }}/{{ $ops->count() }}</button></td>

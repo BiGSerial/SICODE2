@@ -483,7 +483,7 @@ class ClosureDispatchListQuery
             ->select('orders.*')
             ->join('notes', 'notes.id', '=', 'orders.note_id')
             ->leftJoin('closure_order_states as s', 's.order_id', '=', 'orders.id')
-            ->selectRaw('notes.note as note_number, notes.nexp as city_code')
+            ->selectRaw('notes.note as note_number, notes.nexp as city_code, notes.rubrica as rubrica')
             ->selectRaw('s.id as state_id, s.operational_status, s.priority as is_priority, s.assigned_user_id, s.current_holder_company_id, s.current_holder_user_id, s.entered_current_status_at')
             ->selectRaw('(select c.municipio from cities c where c.rdMunicipio = notes.nexp limit 1) as city_name')
             ->selectRaw('(select co.name from companies co where co.id = s.current_holder_company_id limit 1) as holder_company_name')

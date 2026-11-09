@@ -3,7 +3,7 @@
 namespace App\Support\Catalog;
 
 use App\Models\{CancellationCategory, Category, ProjectReviewCategory, ProjectReviewItem, ProjectReviewSubcategory, QualityRejectionCategory, Subcategory, User};
-use App\Models\Closure\{ClosureIssueCategory, ClosureIssueSubcategory};
+use App\Models\Closure\{ClosureIssueCategory, ClosureIssueSubcategory, ClosurePauseCategory};
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -143,6 +143,22 @@ final class CatalogRegistry
                         'order' => 'display_order', 'active' => true, 'description' => true, 'slug' => true,
                         'flags' => ['requires_description' => ['label' => 'Exige descrição', 'hint' => 'Quem abrir a pendência precisa descrever o problema.', 'icon' => 'ri-text', 'default' => false]],
                         'usage' => ['Issues' => 'pendências'],
+                    ],
+                ],
+            ],
+
+            'encerramento-pausas' => [
+                'label'     => 'Causas de pausa do Encerramento',
+                'group'     => 'encerramento',
+                'icon'      => 'ri-pause-circle-line',
+                'hint'      => 'Causa escolhida ao pausar uma Ordem; o Painel analítico soma o tempo parado por causa.',
+                'consumers' => ['Encerramento: pausa (Minha atividade, controle e Gestão da Obra)', 'Painel analítico gerencial'],
+                'can'       => fn (User $user) => Gate::forUser($user)->allows('closure.manage') || Gate::forUser($user)->allows('admin'),
+                'levels'    => [
+                    [
+                        'label' => 'Causa', 'plural' => 'Causas', 'model' => ClosurePauseCategory::class,
+                        'order' => 'display_order', 'active' => true, 'description' => true, 'slug' => true,
+                        'usage' => ['Periods' => 'períodos de pausa'],
                     ],
                 ],
             ],

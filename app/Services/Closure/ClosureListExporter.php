@@ -17,7 +17,7 @@ use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 class ClosureListExporter
 {
     public const HEADINGS = [
-        'Tipo', 'Nota', 'Ordem', 'Competência', 'Município', 'Descrição da obra', 'Empresa (informe)', 'Valor planejado R$', 'Valor realizado R$', 'Status SAP', 'Status usuário',
+        'Tipo', 'Nota', 'Ordem', 'Competência', 'Município', 'Descrição da obra', 'Rubrica', 'Empresa (informe)', 'Valor planejado R$', 'Valor realizado R$', 'Status SAP', 'Status usuário',
         'Operações confirmadas', 'Operações total', 'Status da atividade', 'Depósito bloqueado', 'Responsável', 'Empresa (posse atual)',
         'Prioridade', 'Horas no status', 'Data de entrada no status', 'Data fim real OP 0020',
     ];
@@ -41,6 +41,7 @@ class ClosureListExporter
                 ClosureMetaClassifier::competenceLabel($order->competence),
                 $order->city_name,
                 $order->descricao,
+                $order->rubrica,
                 $order->inform_company_name,
                 $order->custPlanejado,
                 $order->custRealizado,
@@ -83,6 +84,7 @@ class ClosureListExporter
                 ClosureMetaClassifier::competenceLabel($state->competence ?? null),
                 $order?->Note?->lexp,
                 $order?->descricao,
+                $order?->Note?->rubrica,
                 null,
                 $order?->custPlanejado,
                 $order?->custRealizado,

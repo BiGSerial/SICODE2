@@ -25,6 +25,7 @@
     <div class="text-truncate fw-semibold" title="{{ $order?->Note?->lexp }}">{{ $order?->Note?->lexp ?: '—' }}</div>
     <span class="ops-sub text-truncate" title="{{ $order?->Note?->pep }}">{{ $order?->Note?->pep ?: '—' }}</span>
 </td>
+<td class="is-left"><div class="text-truncate" title="{{ $order?->Note?->rubrica }}">{{ $order?->Note?->rubrica ?: '—' }}</div></td>
 <x-closure.order-cost :planned="$order?->custPlanejado" :actual="$order?->custRealizado" />
 <td><x-ops.badge tone="muted" mono :label="$order?->statusSist ? implode(' ', array_slice(preg_split('/\s+/', trim($order->statusSist)), 0, 2)) : '—'" :hint="'Status do sistema (SAP): ' . ($order?->statusSist ?: '—')" /></td>
 <td><span class="ops-sub text-body" title="Operações confirmadas / total">{{ $conf }}/{{ $ops->count() }}</span></td>

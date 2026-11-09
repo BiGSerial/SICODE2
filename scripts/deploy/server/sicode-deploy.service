@@ -1,0 +1,13 @@
+[Unit]
+Description=Aplica pacotes de deploy do SICODE
+
+[Service]
+Type=oneshot
+User=ftpcip
+Group=laravel
+UMask=0002
+ExecStart=/usr/local/sbin/sicode-deploy-apply
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/dados/sites/ftpcip /dados/sftp-jail/incoming
