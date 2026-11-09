@@ -144,21 +144,22 @@ class ActivityDashboardAnalytics
             $p = $current->get($row['id']);
 
             return $row + ['columns' => [
-                'nstats'      => $n?->nstats,
-                'status'      => $n?->status,
-                'company'     => $p?->company,
-                'user'        => $p?->user_name,
-                'assigned_at' => $date($p?->att_at ?: $p?->dispatch_at),
-                'finished_at' => $date($p?->completed_at),
-                'created_at'  => $date($n?->dt_created),
-                'status_at'   => $date($n?->dt_status),
-                'group2'      => $n?->group2,
-                'material'    => $n?->material,
-                'city'        => $n?->lexp,
-                'build_base'  => $n?->baseConstrucao,
-                'issuer'      => $n?->client,
-                'days_left'   => $n?->days_left === null ? null : (int) $n->days_left,
-                'poles'       => $n?->postes === null ? null : (int) $n->postes,
+                'nstats'        => $n?->nstats,
+                'status'        => $n?->status,
+                'company'       => $p?->company,
+                'user'          => $p?->user_name,
+                'assigned_at'   => $date($p?->att_at ?: $p?->dispatch_at),
+                'finished_at'   => $date($p?->completed_at),
+                'created_at'    => $date($n?->dt_created),
+                'status_at'     => $date($n?->dt_status),
+                'group2'        => $n?->group2,
+                'material'      => $n?->material,
+                'city'          => $n?->lexp,
+                'build_base'    => $n?->baseConstrucao,
+                'issuer'        => $n?->client,
+                'deadline_text' => $n?->pze_parecer,
+                'days_left'     => $n?->days_left === null ? null : (int) $n->days_left,
+                'poles'         => $n?->postes === null ? null : (int) $n->postes,
             ]];
         }, $rows);
     }
