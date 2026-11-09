@@ -26,6 +26,7 @@ class ClosureOrderState extends Model
         'status_user_seen',
         'status_user_changed_at',
         'status_user_estimated',
+        'pause_category_id',
         'closed_at',
         'closed_meta_type',
         'closed_meta_period',
@@ -42,6 +43,11 @@ class ClosureOrderState extends Model
         'closed_at'                   => 'datetime',
         'cancelled_at'                => 'datetime',
     ];
+
+    public function PauseCategory()
+    {
+        return $this->belongsTo(ClosurePauseCategory::class, 'pause_category_id');
+    }
 
     public function Order()
     {

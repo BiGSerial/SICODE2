@@ -5,7 +5,7 @@ namespace App\Http\Livewire\Closure\Work;
 use App\Enum\ClosureOperationalStatus;
 use App\Http\Livewire\Closure\Work\Concerns\ClosureWorkListing;
 use App\Http\Livewire\Concerns\WithListFilters;
-use App\Models\Closure\{ClosureIssueCategory, ClosureOrderState};
+use App\Models\Closure\{ClosureIssueCategory, ClosureOrderState, ClosurePauseCategory};
 use App\Models\{Company, Operation, User, UserDelegation};
 use App\Services\Closure\{ClosureIssueWorkflowException, ClosureIssueWorkflowService, ClosureMetaClassifier, ClosureOrderBatchWorkflowService, ClosureOrderWorkflowException, ClosureOrderWorkflowService, ClosureSettings};
 use App\Services\Closure\Queries\ClosureDispatchListQuery;
@@ -70,6 +70,9 @@ class Index extends Component
     public ?string $pendingStatus = null;
 
     public string $actionReason = '';
+
+    /** Causa da pausa (modal individual e lote). */
+    public string $pauseCategoryId = '';
 
     public ?int $confirmFinishId = null;
 
@@ -184,9 +187,10 @@ class Index extends Component
             'issueCategories'   => $this->partnerStateId
                 ? ClosureIssueCategory::query()->where('active', true)->with(['Subcategories' => fn ($q) => $q->where('active', true)->orderBy('display_order')->orderBy('name')])->orderBy('display_order')->orderBy('name')->get()
                 : collect(),
-            'pendingState' => $this->pendingStateId ? ClosureOrderState::query()->with('Order.Note')->find($this->pendingStateId) : null,
-            'opsState'     => $this->opsStateId ? ClosureOrderState::query()->with('Order.Note')->find($this->opsStateId) : null,
-            'opsList'      => $this->opsStateId ? $this->operationsFor($this->opsStateId) : collect(),
+            'pauseCategories' => $this->pausePicker() ? ClosurePauseCategory::query()->active()->orderBy('display_order')->orderBy('name')->get(['id', 'name', 'description']) : collect(),
+            'pendingState'    => $this->pendingStateId ? ClosureOrderState::query()->with('Order.Note')->find($this->pendingStateId) : null,
+            'opsState'        => $this->opsStateId ? ClosureOrderState::query()->with('Order.Note')->find($this->opsStateId) : null,
+            'opsList'         => $this->opsStateId ? $this->operationsFor($this->opsStateId) : collect(),
         ]);
     }
 
@@ -408,6 +412,7 @@ class Index extends Component
         $this->batchReceipt      = [];
         $this->batchReason       = '';
         $this->batchStatus       = '';
+        $this->pauseCategoryId   = '';
         $this->managerCompanyId  = null;
         $this->managerAssigneeId = null;
         $this->managerPriority   = '1';
@@ -416,12 +421,13 @@ class Index extends Component
 
     public function closeBatch(): void
     {
-        $this->showBatch    = false;
-        $this->batchAction  = '';
-        $this->batchPreview = [];
-        $this->batchReceipt = [];
-        $this->batchReason  = '';
-        $this->batchStatus  = '';
+        $this->showBatch       = false;
+        $this->batchAction     = '';
+        $this->batchPreview    = [];
+        $this->batchReceipt    = [];
+        $this->batchReason     = '';
+        $this->batchStatus     = '';
+        $this->pauseCategoryId = '';
     }
 
     /** Volta da prévia para os campos, sem perder a seleção. */
@@ -736,6 +742,12 @@ class Index extends Component
             return;
         }
 
+        if ($this->pendingAction === 'status' && $this->pendingStatus === ClosureOrderWorkflowService::STATUS_PAUSED && $this->pauseCategoryId === '') {
+            $this->toast('Causa obrigatória', 'Escolha a causa da pausa antes de continuar.', 'warning');
+
+            return;
+        }
+
         $state = $this->visibleStatesQuery()->find($this->pendingStateId);
 
         if (!$state) {
@@ -751,10 +763,11 @@ class Index extends Component
 
     public function cancelActionWithReason(): void
     {
-        $this->pendingStateId = null;
-        $this->pendingAction  = null;
-        $this->pendingStatus  = null;
-        $this->actionReason   = '';
+        $this->pendingStateId  = null;
+        $this->pendingAction   = null;
+        $this->pendingStatus   = null;
+        $this->actionReason    = '';
+        $this->pauseCategoryId = '';
     }
 
     /** Retorno do SweetAlert de confirmação de "Finalizar". */
@@ -859,6 +872,7 @@ class Index extends Component
             $this->clearSelection();
             $this->batchReason       = '';
             $this->batchStatus       = '';
+            $this->pauseCategoryId   = '';
             $this->managerCompanyId  = null;
             $this->managerAssigneeId = null;
             $this->batchPreview      = [];
@@ -1137,12 +1151,20 @@ class Index extends Component
             ], true);
     }
 
+    /** True quando algum modal que escolhe a causa da pausa está aberto (evita consulta à toa). */
+    private function pausePicker(): bool
+    {
+        return ($this->pendingAction === 'status' && $this->pendingStatus === ClosureOrderWorkflowService::STATUS_PAUSED)
+            || ($this->showBatch && $this->batchAction === 'change_status' && $this->batchStatus === ClosureOrderWorkflowService::STATUS_PAUSED);
+    }
+
     private function openReason(int $stateId, string $action, ?string $status = null): void
     {
-        $this->pendingStateId = $stateId;
-        $this->pendingAction  = $action;
-        $this->pendingStatus  = $status;
-        $this->actionReason   = '';
+        $this->pendingStateId  = $stateId;
+        $this->pendingAction   = $action;
+        $this->pendingStatus   = $status;
+        $this->actionReason    = '';
+        $this->pauseCategoryId = '';
     }
 
     private function askFinish(ClosureOrderState $state): void
@@ -1270,7 +1292,7 @@ class Index extends Component
 
                     break;
                 case 'status':
-                    $workflow->changeStatus($state, (string) $newStatus, $user, $reason);
+                    $workflow->changeStatus($state, (string) $newStatus, $user, $reason, null, $this->pauseCategoryId !== '' ? (int) $this->pauseCategoryId : null);
                     $this->toast('Status alterado', "Ordem {$ordem}: " . ClosureOperationalStatus::labelFor($newStatus) . '.');
 
                     break;
@@ -1312,6 +1334,12 @@ class Index extends Component
 
         if ($needsReason && trim($this->batchReason) === '') {
             $this->toast('Motivo obrigatório', 'Informe o motivo antes de aplicar esta ação em lote.', 'warning');
+
+            return false;
+        }
+
+        if ($this->batchAction === 'change_status' && $this->batchStatus === ClosureOrderWorkflowService::STATUS_PAUSED && $this->pauseCategoryId === '') {
+            $this->toast('Causa obrigatória', 'Escolha a causa da pausa para o lote.', 'warning');
 
             return false;
         }
@@ -1358,6 +1386,10 @@ class Index extends Component
 
         if ($this->batchAction === 'change_status') {
             $payload['status'] = $this->batchStatus;
+
+            if ($this->batchStatus === ClosureOrderWorkflowService::STATUS_PAUSED) {
+                $payload['pause_category_id'] = (int) $this->pauseCategoryId;
+            }
         }
 
         return $payload;

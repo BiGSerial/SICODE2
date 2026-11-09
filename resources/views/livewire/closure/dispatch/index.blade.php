@@ -108,7 +108,7 @@
                 <table class="table ops-table">
                     <colgroup>
                         <col style="width: 38px"><col style="width: 52px"><col style="width: 100px"><col style="width: 104px"><col style="width: 98px">
-                        <col style="width: 166px"><col style="width: 110px"><col style="width: 120px"><col style="width: 90px"><col style="width: 56px">
+                        <col style="width: 166px"><col style="width: 120px"><col style="width: 110px"><col style="width: 120px"><col style="width: 90px"><col style="width: 56px">
                         <col style="width: 150px"><col style="width: 110px"><col style="width: 40px"><col style="width: 100px"><col style="width: 130px">
                     </colgroup>
                     <thead>
@@ -119,6 +119,7 @@
                             <th>Ordem</th>
                             <th aria-sort="{{ $sortField === 'competence' ? ($sortDir === 'asc' ? 'ascending' : 'descending') : 'none' }}"><button type="button" class="ops-sort" wire:click="sortBy('competence')" title="Ordenar por competência">Competência <i class="{{ $sortIcon }}" aria-hidden="true"></i></button></th>
                             <th class="is-left">Obra / Município</th>
+                            <th class="is-left" title="Rubrica da Nota">Rubrica</th>
                             <th class="is-left" title="Empresa da relação com o informe">Empresa</th>
                             <th class="is-right" title="Custo planejado (acima) e custo realizado (abaixo) da Ordem">Valor da obra</th>
                             <th>Status SAP</th>
@@ -169,6 +170,7 @@
                                     <div class="text-truncate" title="{{ $order->descricao }}">{{ $order->descricao ?: '—' }}</div>
                                     <span class="ops-sub text-truncate" title="{{ $order->city_name }}">{{ $order->city_name ?: '—' }}</span>
                                 </td>
+                                <td class="is-left"><div class="text-truncate" title="{{ $order->rubrica }}">{{ $order->rubrica ?: '—' }}</div></td>
                                 <td class="is-left"><div class="text-truncate" title="{{ $order->inform_company_name ? 'Empresa do informe: ' . $order->inform_company_name : 'Sem informe/parcial vinculado' }}{{ $order->holder_company_name ? ' · Com a Ordem agora: ' . $order->holder_company_name : '' }}">{{ $order->inform_company_name ?: '—' }}</div></td>
                                 <x-closure.order-cost :planned="$order->custPlanejado" :actual="$order->custRealizado" />
                                 <td><x-ops.badge tone="muted" mono :hint="'Status do sistema (SAP)'" :label="$order->statusSist ?: '—'" /></td>

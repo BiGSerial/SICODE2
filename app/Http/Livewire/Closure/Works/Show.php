@@ -76,6 +76,8 @@ class Show extends Component
 
     public string $statusReason = '';
 
+    public string $statusPauseCategoryId = '';
+
     public bool $statusConfirming = false;
 
     // Modal de operações da Ordem
@@ -213,9 +215,10 @@ class Show extends Component
 
     public function updatedStatusStateId(): void
     {
-        $this->statusTarget     = '';
-        $this->statusReason     = '';
-        $this->statusConfirming = false;
+        $this->statusTarget          = '';
+        $this->statusReason          = '';
+        $this->statusPauseCategoryId = '';
+        $this->statusConfirming      = false;
     }
 
     /** Service preso ao público da rota: o nível e o escopo de empresa seguem a rota, não o usuário. */
@@ -510,10 +513,11 @@ class Show extends Component
     public function selectStateForStatus(int $stateId): void
     {
         $this->guardInternal();
-        $this->statusStateId    = $this->noteStates()->findOrFail($stateId)->id;
-        $this->statusTarget     = '';
-        $this->statusReason     = '';
-        $this->statusConfirming = false;
+        $this->statusStateId         = $this->noteStates()->findOrFail($stateId)->id;
+        $this->statusTarget          = '';
+        $this->statusReason          = '';
+        $this->statusPauseCategoryId = '';
+        $this->statusConfirming      = false;
     }
 
     public function prepareStatusChange(): void
@@ -523,6 +527,12 @@ class Show extends Component
 
         if (!$state || $this->statusTarget === '') {
             $this->notify('Escolha a Ordem e o novo status.', 'warning');
+
+            return;
+        }
+
+        if ($this->statusTarget === ClosureOrderWorkflowService::STATUS_PAUSED && $this->statusPauseCategoryId === '') {
+            $this->addError('statusPauseCategoryId', 'Escolha a causa da pausa.');
 
             return;
         }
@@ -547,7 +557,7 @@ class Show extends Component
         }
 
         try {
-            app(ClosureOrderWorkflowService::class)->changeStatus($state, $this->statusTarget, auth()->user(), $this->statusReason ?: null);
+            app(ClosureOrderWorkflowService::class)->changeStatus($state, $this->statusTarget, auth()->user(), $this->statusReason ?: null, null, $this->statusPauseCategoryId !== '' ? (int) $this->statusPauseCategoryId : null);
         } catch (ClosureOrderWorkflowException $e) {
             $this->statusConfirming = false;
             $this->notify($e->getMessage(), 'warning');
@@ -555,13 +565,13 @@ class Show extends Component
             return;
         }
 
-        $this->reset('statusStateId', 'statusTarget', 'statusReason', 'statusConfirming');
+        $this->reset('statusStateId', 'statusTarget', 'statusReason', 'statusPauseCategoryId', 'statusConfirming');
         $this->notify('Status da atividade alterado.', 'success');
     }
 
     public function cancelStatusChange(): void
     {
-        $this->reset('statusStateId', 'statusTarget', 'statusReason', 'statusConfirming');
+        $this->reset('statusStateId', 'statusTarget', 'statusReason', 'statusPauseCategoryId', 'statusConfirming');
         $this->resetValidation();
     }
 

@@ -76,13 +76,14 @@ class ClosureManagementAnalytics
     public function snapshot(array $filters = []): array
     {
         $f   = $this->normalize($filters);
-        $key = 'closure.management.v1.' . $f['from']->toDateString() . '.' . $f['to']->toDateString();
+        $key = 'closure.management.v2.' . $f['from']->toDateString() . '.' . $f['to']->toDateString();
 
         return Cache::remember($key, self::CACHE_SECONDS, function () use ($f) {
             $comparator = $this->comparator($f['to']);
             $partners   = $this->partners($f['from'], $f['to']);
             $activities = $this->activities($f['from'], $f['to']);
             $problems   = $this->problems($f['from'], $f['to']);
+            $pauses     = $this->pauses($f['from'], $f['to']);
 
             return [
                 'filters'    => $f,
@@ -90,6 +91,7 @@ class ClosureManagementAnalytics
                 'summary'    => $this->summary($f['from'], $f['to'], $comparator),
                 'comparator' => $comparator,
                 'problems'   => $problems,
+                'pauses'     => $pauses,
                 'partners'   => $partners,
                 'activities' => $activities,
             ];
@@ -271,6 +273,42 @@ class ClosureManagementAnalytics
             'ri_reasons'    => $riReasons,
             'deposits'      => $deposits,
             'total'         => (int) array_sum(array_column($ranking, 'total')),
+        ];
+    }
+
+    /**
+     * Tempo parado por causa de pausa: períodos de status PAUSED iniciados no período, somados por causa (pausa em curso conta até agora).
+     * Pausas anteriores à categorização aparecem como "Sem categoria".
+     *
+     * @return array{rows: array<int, array<string, mixed>>, total_seconds: int, total: int, open: int}
+     */
+    public function pauses(Carbon $from, Carbon $to): array
+    {
+        $rows = DB::table('closure_order_state_periods as p')
+            ->leftJoin('closure_pause_categories as c', 'c.id', '=', 'p.pause_category_id')
+            ->where('p.operational_status', 'PAUSED')
+            ->whereBetween('p.started_at', [$from, $to])
+            ->selectRaw(
+                "p.pause_category_id as category_id, coalesce(c.name, 'Sem categoria') as name, count(*) as total,"
+                . ' count(distinct p.closure_order_state_id) as orders, coalesce(sum(p.ended_at is null), 0) as open_now,'
+                . ' coalesce(sum(timestampdiff(SECOND, p.started_at, coalesce(p.ended_at, now()))), 0) as seconds'
+            )
+            ->groupBy('p.pause_category_id', 'c.name')->orderByDesc('seconds')->get()
+            ->map(fn ($r) => [
+                'category_id' => $r->category_id ? (int) $r->category_id : null,
+                'name'        => $r->name,
+                'total'       => (int) $r->total,
+                'orders'      => (int) $r->orders,
+                'open'        => (int) $r->open_now,
+                'seconds'     => (int) $r->seconds,
+                'avg_seconds' => $r->total > 0 ? (int) round($r->seconds / $r->total) : null,
+            ])->all();
+
+        return [
+            'rows'          => $rows,
+            'total'         => (int) array_sum(array_column($rows, 'total')),
+            'open'          => (int) array_sum(array_column($rows, 'open')),
+            'total_seconds' => (int) array_sum(array_column($rows, 'seconds')),
         ];
     }
 

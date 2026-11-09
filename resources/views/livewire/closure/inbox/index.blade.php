@@ -347,6 +347,7 @@
                         <div class="ops-modal-card-body">
                             <div class="fw-semibold">{{ $detail['work'] ?? '—' }}</div>
                             <div class="ops-sub">{{ $detail['city'] ?? '—' }} · Competência {{ $detail['competence'] ?: '—' }}</div>
+                            <div class="ops-sub">Rubrica: {{ $detail['rubric'] ?? '—' }}</div>
                             <div class="mt-2 d-flex flex-wrap gap-2">
                                 <x-ops.badge :tone="$detail['typeTone']" :label="$detail['typeLabel'] ?? '—'" sm />
                                 @if ($detail['statusUser'])<x-ops.badge tone="blue" :label="$detail['statusUser']" hint="Status usuário atual" sm />@endif

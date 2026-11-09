@@ -19,6 +19,7 @@ const CLOSURE_UPGRADE_MIGRATIONS = [
     '2026_10_22_100000_add_requirements_to_closure_issues_table',
     '2026_10_23_100000_add_area_routing_to_closure_issues_table',
     '2026_10_23_100100_add_status_user_tracking_to_closure_order_states_table',
+    '2026_11_09_100000_create_closure_pause_categories',
 ];
 
 function closureRunUpgradeMigrations(): void
@@ -33,7 +34,7 @@ function closureDropOperationalTables(): void
     Schema::disableForeignKeyConstraints();
 
     foreach ([
-        'closure_work_messages', 'closure_order_state_periods', 'closure_issue_events', 'closure_issues',
+        'closure_work_messages', 'closure_order_state_periods', 'closure_pause_categories', 'closure_issue_events', 'closure_issues',
         'closure_issue_subcategories', 'closure_issue_categories', 'closure_order_events', 'closure_order_states',
     ] as $table) {
         Schema::dropIfExists($table);

@@ -242,6 +242,7 @@ final class ClosureDashboardReport
                 [$r['verdict']['delta'] === null ? null : round((float) $r['verdict']['delta'], 1), $r['verdict']['percent'] === null ? null : round((float) $r['verdict']['percent'], 1), $verdictText($r['verdict'])],
             ), $cmp['rows']),
             'problems'   => array_map(fn (array $p) => [$p['label'], $p['source'], $p['total'], $p['open'], $p['avg_days'], $p['affected'] ?? null], $m['problems']['ranking']),
+            'pauses'     => array_map(fn (array $p) => [$p['name'], $p['total'], $p['orders'], $p['open'], round($p['seconds'] / 86400, 1), $p['avg_seconds'] === null ? null : round($p['avg_seconds'] / 86400, 1)], $m['pauses']['rows']),
             'partners'   => array_map(fn (array $p) => [$p['name'], $p['received'], $p['open'], $p['awaiting'], $p['avg_days'], $p['returns'], $p['rework'], $p['top_reason'], $p['deposits']], $m['partners']),
             'activities' => array_map(fn (array $a) => [$a['name'], $a['unit'], $a['received'], $a['received_prev'], $a['received'] - $a['received_prev'], $a['resolved'], $a['open'], $a['awaiting'], $a['avg_days'], $a['returns'], $a['rework'], $a['in_box']], $m['activities']),
         ];

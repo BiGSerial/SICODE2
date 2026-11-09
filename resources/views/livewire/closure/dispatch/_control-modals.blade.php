@@ -80,6 +80,16 @@
             </div>
             <div class="cpop-body">
                 <div class="cpop-hint">{{ $isReturn ? 'A Ordem volta para a pilha e fica disponível para outro responsável.' : 'O novo status passa a valer assim que você confirmar.' }} O motivo fica visível na linha do tempo da Ordem.</div>
+                @if (!$isReturn && $pendingStatus === \App\Services\Closure\ClosureOrderWorkflowService::STATUS_PAUSED)
+                    <label for="closure-work-pause-category" class="cpop-label">Causa da pausa <span class="text-danger">*</span></label>
+                    <select id="closure-work-pause-category" class="form-select mb-3" wire:model="pauseCategoryId">
+                        <option value="">Selecione a causa…</option>
+                        @foreach ($pauseCategories as $pauseCategory)
+                            <option value="{{ $pauseCategory->id }}">{{ $pauseCategory->name }}</option>
+                        @endforeach
+                    </select>
+                    <div class="cpop-hint">A causa alimenta o tempo parado por gargalo no Painel analítico. Sem causa adequada, use a que mais se aproxima e detalhe no motivo.</div>
+                @endif
                 <label for="closure-work-action-reason" class="cpop-label">Motivo <span class="text-danger">*</span></label>
                 <textarea id="closure-work-action-reason" class="form-control" rows="3" wire:model.defer="actionReason" placeholder="Descreva o motivo de forma objetiva." autofocus></textarea>
             </div>

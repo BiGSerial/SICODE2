@@ -95,7 +95,7 @@
             <div class="ops-table-wrap" wire:loading.delay.class="d-none" wire:target="{{ $loadingTargets }}">
                 <table class="table ops-table">
                     <colgroup>
-                        <col style="width: 38px"><col style="width: 52px"><col style="width: 100px"><col style="width: 108px"><col style="width: 92px"><col style="width: 190px">
+                        <col style="width: 38px"><col style="width: 52px"><col style="width: 100px"><col style="width: 108px"><col style="width: 92px"><col style="width: 190px"><col style="width: 120px">
                         <col style="width: 120px"><col style="width: 92px"><col style="width: 210px"><col style="width: 150px"><col style="width: 60px">
                     </colgroup>
                     <thead>
@@ -106,6 +106,7 @@
                             <th>Ordem</th>
                             <th>Compet.</th>
                             <th class="is-left">Obra / Município</th>
+                            <th class="is-left" title="Rubrica da Nota">Rubrica</th>
                             <th class="is-right" title="Custo planejado (acima) e custo realizado (abaixo) da Ordem">Valor da obra</th>
                             <th>Status SAP</th>
                             <th class="is-left">Status da atividade</th>
@@ -148,6 +149,7 @@
                                     <div class="text-truncate" title="{{ $order->descricao }}">{{ $order->descricao ?: '—' }}</div>
                                     <span class="ops-sub text-truncate" title="{{ $order->city_name }}">{{ $order->city_name ?: '—' }}</span>
                                 </td>
+                                <td class="is-left"><div class="text-truncate" title="{{ $order->rubrica }}">{{ $order->rubrica ?: '—' }}</div></td>
                                 <x-closure.order-cost :planned="$order->custPlanejado" :actual="$order->custRealizado" />
                                 <td><x-ops.badge tone="muted" mono :label="$order->statusSist ?: '—'" hint="Status do sistema (SAP)" /></td>
                                 <td class="is-left">

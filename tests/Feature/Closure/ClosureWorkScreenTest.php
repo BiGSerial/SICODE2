@@ -119,6 +119,9 @@ it('changes status with a mandatory reason via toast feedback', function () {
         ->assertDispatchedBrowserEvent('notification:toast', fn ($name, $data) => $data['icon'] === 'warning')
         ->set('actionReason', 'Aguardando material')
         ->call('confirmActionWithReason')
+        ->assertDispatchedBrowserEvent('notification:toast', fn ($name, $data) => $data['title'] === 'Causa obrigatória')
+        ->set('pauseCategoryId', (string) \App\Models\Closure\ClosurePauseCategory::query()->active()->value('id'))
+        ->call('confirmActionWithReason')
         ->assertDispatchedBrowserEvent('notification:toast', fn ($name, $data) => $data['title'] === 'Status alterado')
         ->assertSet('pendingAction', null);
 
