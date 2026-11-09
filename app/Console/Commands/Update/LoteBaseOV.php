@@ -134,10 +134,10 @@ class LoteBaseOV extends Command
                         $noteId = $recordToUpdate['note_id'];
                         unset($recordToUpdate['note_id']);
                         // Não substitui valor existente quando a origem vier vazia.
-                        // dt_vencimento fica de fora do filtro: origem vazia zera o valor calculado.
+                        // Vale também para dt_vencimento: sem data na origem nem days_left para calcular, mantém a que a nota já tem.
                         $recordToUpdate = array_filter(
                             $recordToUpdate,
-                            fn ($value, $key) => $key === 'dt_vencimento' || $this->hasSourceValue($value),
+                            fn ($value) => $this->hasSourceValue($value),
                             ARRAY_FILTER_USE_BOTH
                         );
                         $chk = Note::where('id', $noteId)->update($recordToUpdate);
@@ -226,7 +226,7 @@ class LoteBaseOV extends Command
             'days_stat'     => $record->diasNoStatus,
             'pze_parecer'   => $record->parecerPrazo,
             'days_left'     => $record->diasPVencimento,
-            'dt_vencimento' => DaysLeft::parseDueDate($record->dtVencimento ?? null),
+            'dt_vencimento' => DaysLeft::resolveDueDate(2, $record->dtVencimento ?? null, null, $record->diasPVencimento),
         ];
     }
 
@@ -264,7 +264,7 @@ class LoteBaseOV extends Command
             'days_stat'     => $record->diasNoStatus,
             'pze_parecer'   => $record->parecerPrazo,
             'days_left'     => $record->diasPVencimento,
-            'dt_vencimento' => DaysLeft::parseDueDate($record->dtVencimento ?? null),
+            'dt_vencimento' => DaysLeft::resolveDueDate(2, $record->dtVencimento ?? null, null, $record->diasPVencimento),
         ];
     }
 }

@@ -128,8 +128,8 @@ class BaseOV extends Command
                         && $this->hasSourceValue($record->diasPVencimento)
                         && $this->valuesDiffer($existing->days_left, $record->diasPVencimento);
 
-                    // Data de vencimento da origem; sem data válida, o destino é zerado
-                    // para o DaysLeft recalcular a partir do days_left atualizado.
+                    // Data de vencimento da origem; sem data válida, o vencimento é calculado
+                    // do days_left atualizado (DaysLeft::resolveDueDate), preenchendo o vazio.
                     $sourceDueDate   = DaysLeft::parseDueDate($record->dtVencimento ?? null);
                     $dueDateDiverged = $existing
                         && $sourceDueDate !== null
@@ -195,14 +195,14 @@ class BaseOV extends Command
                         'type_note'     => 2,
                     ];
 
-                    $data['dt_vencimento'] = $sourceDueDate;
+                    $data['dt_vencimento'] = DaysLeft::resolveDueDate(2, $sourceDueDate, null, $record->diasPVencimento);
 
                     if ($existing) {
                         // Não substitui um valor existente quando a origem vier vazia.
-                        // dt_vencimento fica de fora do filtro: origem vazia zera o valor calculado.
+                        // Vale também para dt_vencimento: sem data na origem nem days_left para calcular, mantém a que a nota já tem.
                         $data = array_filter(
                             $data,
-                            fn ($value, $key) => $key === 'dt_vencimento' || $this->hasSourceValue($value),
+                            fn ($value) => $this->hasSourceValue($value),
                             ARRAY_FILTER_USE_BOTH
                         );
                         $existing->update($data);
