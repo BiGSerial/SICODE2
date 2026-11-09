@@ -25,6 +25,7 @@ class Partial extends Model
         'supervision_id',
         'payment_id',
         'decision_at',
+        'informed_at',
         'payment_at',
         'supervision_at',
         'complete',
@@ -34,6 +35,7 @@ class Partial extends Model
 
     protected $casts = [
         'decision_at'    => 'datetime',
+        'informed_at'    => 'datetime',
         'payment_at'     => 'datetime',
         'supervision_at' => 'datetime',
         'complete'       => 'boolean',
@@ -43,6 +45,33 @@ class Partial extends Model
         'supervision'    => 'boolean',
         'value'          => 'decimal:2',
     ];
+
+    /**
+     * `created_at` é a entrega do informe pelo parceiro e nunca muda. `informed_at` é a data do informe para prazos e relatórios:
+     * nasce igual à entrega e, quando o engenheiro aprova, passa a ser a data da aprovação (`decision_at`). Rejeição não mexe nela.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (Partial $partial) {
+            $partial->informed_at ??= ($partial->allow && $partial->decision_at) ? $partial->decision_at : ($partial->created_at ?? now());
+        });
+
+        static::saving(function (Partial $partial) {
+            if (!$partial->exists || !$partial->allow || !$partial->decision_at) {
+                return;
+            }
+
+            if ($partial->isDirty('allow') || $partial->isDirty('decision_at')) {
+                $partial->informed_at = $partial->decision_at;
+            }
+        });
+    }
+
+    /** Data do informe para prazos e relatórios (aprovação do engenheiro; antes dela, a entrega). */
+    public function informedAt(): ?\Illuminate\Support\Carbon
+    {
+        return $this->informed_at ?? $this->created_at;
+    }
 
     public function scopeLabel(): string
     {

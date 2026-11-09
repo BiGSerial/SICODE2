@@ -66,7 +66,7 @@ class SupervisionListRowPresenter
             $adsAt = $list->Adsform->created_at;
         }
 
-        $informedAt = $workForm ? $workForm->informed_at : $latestPartial?->created_at;
+        $informedAt = $workForm ? $workForm->informed_at : $latestPartial?->informedAt();
         $informedAt = $informedAt ? Carbon::parse($informedAt) : null;
         $adsAt      = $adsAt ? Carbon::parse($adsAt) : null;
 

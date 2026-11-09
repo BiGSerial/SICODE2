@@ -178,7 +178,7 @@ class DispatchPaymentMain implements FromCollection, WithMapping, WithHeadings, 
             $type     = 'PARCIAL';
             $orders   = $partial->Orders ?? collect();
             $company  = $partial->Company?->name;
-            $dateInfo = $partial->created_at;
+            $dateInfo = $partial->informedAt();
             $adsDate  = $dateInfo;
         } else {
             $type     = 'DESCONHECIDO';

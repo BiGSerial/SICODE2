@@ -50,7 +50,7 @@ class PaymentAccompanyRowPresenter
         $adsAt    = $ads ? ($tacit ? $ads->tacit_delivered_at : $ads->created_at) : null;
         $five     = $this->fiveNotes->resolve($list);
         $deadline = $this->deadline($partial, $adsAt, $tacit);
-        $adsDate  = $partial ? $partial->created_at : $adsAt;
+        $adsDate  = $partial ? $partial->informedAt() : $adsAt;
         $adsDays  = $adsDate ? (int) Carbon::parse($adsDate)->startOfDay()->diffInDays(Carbon::today(), true) : null;
 
         $informant = trim((string) ($partial ? $partial->responsible : $workForm?->informer));

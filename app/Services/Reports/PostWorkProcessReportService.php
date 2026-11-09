@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
  * Fontes por tipo (mesmos marcos do consolidado `note_inform_flows`, que alimenta o log SAP):
  *   - Final   : produções de fiscalização/medição do `note_inform_flows` (fallback: vínculos do informe,
  *               enquanto a linha do informe ainda não foi sincronizada).
- *   - Parcial : campos do próprio parcial. Aprovação do engenheiro (decision_at) = despacho da fiscalização,
+ *   - Parcial : campos do próprio parcial. Data do informe (informed_at = aprovação do engenheiro) = despacho da fiscalização,
  *               supervision_at = fim da fiscalização e despacho da medição, payment_at = fim da medição.
  *   - D5      : produções posteriores à conclusão da D5; is_supervisioned/is_payed (com a data) completam o que
  *               a produção não registrou.
@@ -300,7 +300,7 @@ class PostWorkProcessReportService
             // Parcial rejeitado (deny) sai do processo de medição.
             ->where(fn ($q) => $q->whereNull('deny')->orWhere('deny', false));
 
-        $this->applyRange($query, 'created_at', $filters);
+        $this->applyRange($query, 'informed_at', $filters);
         $this->applyCompany($query, $filters);
         $this->applySearch($query, $filters);
 
@@ -328,7 +328,7 @@ class PostWorkProcessReportService
                 'dispatcher'   => $partial->supervisor?->name,
             ] : null;
 
-            return $this->buildRow(self::TYPE_PARTIAL, $partial->created_at, $fiscal, $payment, [
+            return $this->buildRow(self::TYPE_PARTIAL, $partial->informedAt(), $fiscal, $payment, [
                 'id'               => $partial->id,
                 'orders'           => $partial->orders->pluck('ordem')->filter()->values()->all(),
                 'note'             => $partial->Note?->note,

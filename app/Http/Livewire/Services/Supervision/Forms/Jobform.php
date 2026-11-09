@@ -585,7 +585,7 @@ class Jobform extends Component
             'company'     => $workForm?->Company?->name ?? $this->production->Company?->name ?? '---',
             'date'        => $workForm?->date
                 ? Carbon::parse($workForm->date)->format('d/m/Y')
-                : ($latestPartial?->created_at ? Carbon::parse($latestPartial->created_at)->format('d/m/Y') : '---'),
+                : ($latestPartial?->informedAt() ? Carbon::parse($latestPartial->informedAt())->format('d/m/Y') : '---'),
             'sicodeDate' => $workForm?->informed_at
                 ? Carbon::parse($workForm->informed_at)->format('d/m/Y H:i:s')
                 : ($this->production->partial ? 'Não aplica' : '---'),

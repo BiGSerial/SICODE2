@@ -345,7 +345,7 @@ class Main extends Component
 
         if ($this->paymentTargetPartialId) {
             $this->partial     = true;
-            $this->partialDate = $note->Partials->firstWhere('id', $this->paymentTargetPartialId)?->created_at;
+            $this->partialDate = $note->Partials->firstWhere('id', $this->paymentTargetPartialId)?->informedAt();
         } elseif (!$this->note->WorkForm) {
             if ($latestPartial
             && $latestPartial->allow
@@ -353,7 +353,7 @@ class Main extends Component
             && !$latestPartial->payment
             ) {
                 $this->partial     = true;
-                $this->partialDate = $latestPartial->created_at;
+                $this->partialDate = $latestPartial->informedAt();
             }
         }
 
