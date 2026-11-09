@@ -19,7 +19,7 @@ use PhpOffice\PhpSpreadsheet\Style\ConditionalFormatting\{ConditionalDataBar, Co
  *  - center: [colunas centralizadas];           - wrap: [colunas com quebra de linha];  - widths: [coluna => largura];
  *  - totalRows: [índices (0-base, dentro de $rows) de linhas de total];
  *  - rowFills: [índice => RGB do tom da linha]; - rowEdges: [índice => RGB da borda lateral];
- *  - dataBars: [coluna => RGB da barra];        - chart: [type: stackedBar|columns|line|doughnut, title, category: coluna, series: [colunas], colors: [RGB],
+ *  - dataBars: [coluna => RGB da barra];        - chart: [type: stackedBar (barras na horizontal)|stackedColumns (colunas empilhadas)|columns|line|doughnut, title, category: coluna, series: [colunas], colors: [RGB],
  *    rows: quantidade de linhas do gráfico, from/to: âncoras (ex. 'J4' / 'S22')].
  */
 class DashboardTableSheet implements FromArray, WithCharts, WithEvents, WithStrictNullComparison, WithTitle
@@ -97,15 +97,16 @@ class DashboardTableSheet implements FromArray, WithCharts, WithEvents, WithStri
         $order = range(0, count($values) - 1);
 
         $dataSeries = match ($chart['type']) {
-            'stackedBar' => new DataSeries(DataSeries::TYPE_BARCHART, DataSeries::GROUPING_STACKED, $order, $names, $categories, $values),
-            'columns'    => new DataSeries(DataSeries::TYPE_BARCHART, DataSeries::GROUPING_CLUSTERED, $order, $names, $categories, $values),
-            'line'       => new DataSeries(DataSeries::TYPE_LINECHART, DataSeries::GROUPING_STANDARD, $order, $names, $categories, $values),
-            default      => new DataSeries(DataSeries::TYPE_DONUTCHART, null, $order, $names, $categories, $values),
+            'stackedBar'     => new DataSeries(DataSeries::TYPE_BARCHART, DataSeries::GROUPING_STACKED, $order, $names, $categories, $values),
+            'columns'        => new DataSeries(DataSeries::TYPE_BARCHART, DataSeries::GROUPING_CLUSTERED, $order, $names, $categories, $values),
+            'stackedColumns' => new DataSeries(DataSeries::TYPE_BARCHART, DataSeries::GROUPING_STACKED, $order, $names, $categories, $values),
+            'line'           => new DataSeries(DataSeries::TYPE_LINECHART, DataSeries::GROUPING_STANDARD, $order, $names, $categories, $values),
+            default          => new DataSeries(DataSeries::TYPE_DONUTCHART, null, $order, $names, $categories, $values),
         };
 
         if ($chart['type'] === 'stackedBar') {
             $dataSeries->setPlotDirection(DataSeries::DIRECTION_BAR);
-        } elseif ($chart['type'] === 'columns') {
+        } elseif (in_array($chart['type'], ['columns', 'stackedColumns'], true)) {
             $dataSeries->setPlotDirection(DataSeries::DIRECTION_COL);
         }
 

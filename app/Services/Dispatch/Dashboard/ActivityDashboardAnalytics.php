@@ -97,7 +97,70 @@ class ActivityDashboardAnalytics
 
         $built = $this->build($service, $f, null);
 
-        return $built + ['critical_all' => $built['critical'], 'generated_at' => now(), 'service' => $service];
+        return $built + ['critical_all' => $this->withNoteColumns($service, $built['critical']), 'generated_at' => now(), 'service' => $service];
+    }
+
+    /**
+     * Acrescenta a cada linha da pilha crítica as colunas da nota (`notes`), a base de construção do município e a atribuição aberta na atividade
+     * (empresa, usuário, datas), para o Excel (aba "Pilha crítica"). Lê em blocos, pois a pilha inteira pode ter dezenas de milhares de notas.
+     *
+     * @param array<int, array<string, mixed>> $rows linhas de `critical()` (chave `id` = notes.id)
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function withNoteColumns(Service $service, array $rows): array
+    {
+        $ids     = collect($rows)->pluck('id')->unique()->values();
+        $notes   = collect();
+        $current = collect();
+
+        foreach ($ids->chunk(2000) as $chunk) {
+            $notes = $notes->union(
+                DB::table('notes')
+                    ->leftJoin('cities', 'cities.rdMunicipio', '=', 'notes.nexp')
+                    ->whereIn('notes.id', $chunk->all())
+                    ->get(['notes.id', 'notes.nstats', 'notes.status', 'notes.dt_created', 'notes.dt_status', 'notes.group2', 'notes.material', 'notes.lexp', 'notes.client', 'notes.days_left', 'notes.pze_parecer', 'notes.postes', 'cities.baseConstrucao'])
+                    ->keyBy('id')
+            );
+
+            $current = $current->union(
+                DB::table('productions as p')
+                    ->leftJoin('users', 'users.id', '=', 'p.user_id')
+                    ->leftJoin('companies', 'companies.id', '=', 'p.company_id')
+                    ->where('p.service_id', $service->uuid)
+                    ->where('p.confirmed', false)
+                    ->whereIn('p.note_id', $chunk->all())
+                    ->orderByDesc('p.created_at')
+                    ->get(['p.note_id', 'users.name as user_name', 'companies.name as company', 'p.att_at', 'p.dispatch_at', 'p.completed_at'])
+                    ->groupBy('note_id')
+                    ->map->first()
+            );
+        }
+
+        $date = fn ($v) => $v ? Carbon::parse($v) : null;
+
+        return array_map(function (array $row) use ($notes, $current, $date) {
+            $n = $notes->get($row['id']);
+            $p = $current->get($row['id']);
+
+            return $row + ['columns' => [
+                'nstats'      => $n?->nstats,
+                'status'      => $n?->status,
+                'company'     => $p?->company,
+                'user'        => $p?->user_name,
+                'assigned_at' => $date($p?->att_at ?: $p?->dispatch_at),
+                'finished_at' => $date($p?->completed_at),
+                'created_at'  => $date($n?->dt_created),
+                'status_at'   => $date($n?->dt_status),
+                'group2'      => $n?->group2,
+                'material'    => $n?->material,
+                'city'        => $n?->lexp,
+                'build_base'  => $n?->baseConstrucao,
+                'issuer'      => $n?->client,
+                'days_left'   => $n?->days_left === null ? null : (int) $n->days_left,
+                'poles'       => $n?->postes === null ? null : (int) $n->postes,
+            ]];
+        }, $rows);
     }
 
     /** @return array<string, mixed> */
