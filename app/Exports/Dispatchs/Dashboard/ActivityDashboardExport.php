@@ -140,10 +140,10 @@ class ActivityDashboardExport implements WithMultipleSheets, WithProperties
         $add(
             'Pilha crítica',
             count($r['critical_all']) . ' nota(s) da pilha, do prazo mais consumido para o menos (a tela mostra as ' . Data::CRITICAL_LIMIT . ' primeiras). Colunas da tabela de notas.',
-            ['OV', 'numStat', 'Status', 'Empresa', 'Usuário', 'dhAtribuição', 'dhFinalizado', 'dtCriacao', 'dtStatus', 'grpCliente2', 'Rúbrica', 'Material', 'Local Exp', 'baseConstrucao', 'Cliente', 'Prazo', 'PrazoReal', $profile['key'] === 'status' ? 'diasNoStatus' : 'diasDesdeInforme', 'Postes'],
+            ['OV', 'numStat', 'Status', 'Empresa', 'Usuário', 'dhAtribuição', 'dhFinalizado', 'dtCriacao', 'dtStatus', 'grpCliente2', 'Rúbrica', 'Material', 'Local Exp', 'baseConstrucao', 'Cliente', 'Prazo', 'dtVencimento', 'PrazoReal', $profile['key'] === 'status' ? 'diasNoStatus' : 'diasDesdeInforme', 'Postes'],
             array_map(fn (array $x) => $this->criticalRow($x, $profile['key'] === 'status'), $r['critical_all']),
-            ['tab'       => DashboardTheme::RED, 'center' => ['B', 'F', 'G', 'H', 'I', 'P', 'Q', 'R', 'S'], 'formats' => ['F' => self::DATETIME, 'G' => self::DATETIME, 'H' => self::DATE, 'I' => self::DATE, 'Q' => $int, 'R' => $int, 'S' => $int],
-                'widths' => ['A' => 14, 'B' => 9, 'C' => 16, 'D' => 18, 'E' => 26, 'F' => 18, 'G' => 18, 'H' => 13, 'I' => 13, 'J' => 18, 'K' => 20, 'L' => 30, 'M' => 22, 'N' => 18, 'O' => 36, 'P' => 20, 'Q' => 11, 'R' => 15, 'S' => 9]],
+            ['tab'       => DashboardTheme::RED, 'center' => ['B', 'F', 'G', 'H', 'I', 'P', 'Q', 'R', 'S', 'T'], 'formats' => ['F' => self::DATETIME, 'G' => self::DATETIME, 'H' => self::DATE, 'I' => self::DATE, 'Q' => self::DATE, 'R' => $int, 'S' => $int, 'T' => $int],
+                'widths' => ['A' => 14, 'B' => 9, 'C' => 16, 'D' => 18, 'E' => 26, 'F' => 18, 'G' => 18, 'H' => 13, 'I' => 13, 'J' => 18, 'K' => 20, 'L' => 30, 'M' => 22, 'N' => 18, 'O' => 36, 'P' => 20, 'Q' => 14, 'R' => 11, 'S' => 15, 'T' => 9]],
         );
 
         $bands = $r['bands'];
@@ -164,8 +164,8 @@ class ActivityDashboardExport implements WithMultipleSheets, WithProperties
     }
 
     /**
-     * Uma linha da aba "Pilha crítica", nas colunas da tabela de notas. `Prazo` é o texto do prazo (`notes.pze_parecer`: Vencido / Não vencido, nas atividades por status;
-     * o prazo da regra própria nas demais) e `PrazoReal` são os dias que faltam (negativo = vencido).
+     * Uma linha da aba "Pilha crítica", nas colunas da tabela de notas. `Prazo` é o texto do prazo (Vencido / Não vencido, nas atividades por status;
+     * o prazo da regra própria nas demais) e `PrazoReal` são os dias que faltam e `dtVencimento` a data de vencimento da nota (`App\Helpers\DaysLeft`: OV pela `dt_vencimento`, Nota pela mensalização; negativo = vencido).
      *
      * @param array<string, mixed> $x linha de `critical_all`
      *
@@ -175,7 +175,7 @@ class ActivityDashboardExport implements WithMultipleSheets, WithProperties
     {
         $c     = $x['columns'];
         $excel = fn ($date) => $date ? \PhpOffice\PhpSpreadsheet\Shared\Date::PHPToExcel($date) : null;
-        $left  = $c['days_left'];
+        $left  = $x['days_left'];
 
         return [
             $x['note'],
@@ -193,8 +193,9 @@ class ActivityDashboardExport implements WithMultipleSheets, WithProperties
             $c['city'],
             $c['build_base'],
             $c['issuer'],
-            $byStatus ? ($c['deadline_text'] ?: ($left === null ? 'Sem prazo' : ($left < 0 ? 'Vencido' : 'Não vencido'))) : $x['deadline_label'],
-            $byStatus ? $left : $x['days_left'],
+            $byStatus ? ($left === null ? 'Sem prazo' : ($left < 0 ? 'Vencido' : 'Não vencido')) : $x['deadline_label'],
+            $excel($x['due_at'] ?? null),
+            $left,
             $x['status_days'],
             $c['poles'],
         ];
