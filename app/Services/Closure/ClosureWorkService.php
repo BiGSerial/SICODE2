@@ -221,6 +221,7 @@ class ClosureWorkService
                 'type_note' => $note->type_note,
                 'city'      => $note->City?->cidade ?? $note->City?->municipio,
                 'client'    => $note->client,
+                'rubric'    => $partnerOnly ? null : ($note->rubrica ?: null),
                 'value'     => $note->value,
                 'currency'  => $note->currency,
                 'status'    => $note->status,

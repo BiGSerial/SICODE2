@@ -47,6 +47,7 @@
                 <div class="od-hero-meta">
                     {!! \App\Services\Closure\ClosureMetaClassifier::badge($metaType) !!}
                     <span>Nota/OV {{ $order->Note?->note ?? '—' }}</span>
+                    @if ($order->Note?->rubrica)<span>Rubrica {{ $order->Note->rubrica }}</span>@endif
                     <span>Competência {{ \App\Services\Closure\ClosureMetaClassifier::competenceLabel($competence) }}</span>
                     @if ($city?->municipio ?? $order->Note?->lexp)
                         <span><i class="ri-map-pin-2-line"></i> {{ $city?->municipio ?? $order->Note?->lexp }}</span>
@@ -187,6 +188,7 @@
         <div class="od-section-head"><h3><i class="ri-information-line text-muted"></i> Dados de complemento da Ordem e obra</h3></div>
         <div class="row g-3 px-3 pb-3">
             @foreach ([
+                ['Rubrica', $order->Note?->rubrica],
                 ['Município', $city?->municipio ?? $order->Note?->lexp],
                 ['Regional', $city?->regional],
                 ['Região', $city?->regiao],

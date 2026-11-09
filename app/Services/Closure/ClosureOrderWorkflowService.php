@@ -2,7 +2,7 @@
 
 namespace App\Services\Closure;
 
-use App\Models\Closure\{ClosureInternalReturn, ClosureIssue, ClosureOrderEvent, ClosureOrderState, ClosureOrderStatePeriod};
+use App\Models\Closure\{ClosureInternalReturn, ClosureIssue, ClosureOrderEvent, ClosureOrderState, ClosureOrderStatePeriod, ClosurePauseCategory};
 use App\Models\{Company, Order, Production, User};
 use Illuminate\Support\Facades\DB;
 
@@ -323,13 +323,15 @@ class ClosureOrderWorkflowService
     /**
      * Mudança manual de status pelo dono da atividade (ou gestor), conforme MANUAL_TRANSITIONS.
      */
-    public function changeStatus(ClosureOrderState $state, string $newStatus, User $actor, ?string $reason = null, ?string $batchId = null): ClosureOrderState
+    public function changeStatus(ClosureOrderState $state, string $newStatus, User $actor, ?string $reason = null, ?string $batchId = null, ?int $pauseCategoryId = null): ClosureOrderState
     {
         if (in_array($newStatus, self::REASON_REQUIRED_TARGETS, true)) {
             $this->requireReason((string) $reason);
         }
 
-        return $this->transition($state, $actor, self::EVENT_STATUS_CHANGED, $batchId, function (ClosureOrderState $state) use ($newStatus, $actor, $reason): array {
+        $pauseCategory = $newStatus === self::STATUS_PAUSED ? $this->requirePauseCategory($pauseCategoryId) : null;
+
+        return $this->transition($state, $actor, self::EVENT_STATUS_CHANGED, $batchId, function (ClosureOrderState $state) use ($newStatus, $actor, $reason, $pauseCategory): array {
             $this->assertOwnerOrManager($state, $actor);
 
             $allowed = self::MANUAL_TRANSITIONS[$state->operational_status] ?? [];
@@ -346,7 +348,16 @@ class ClosureOrderWorkflowService
                 throw new ClosureOrderWorkflowException('Há pendência bloqueadora aberta; resolva-a para sair de Aguardando Parceira.');
             }
 
-            $changes = ['operational_status' => $newStatus, 'reason' => $reason !== null && trim($reason) !== '' ? trim($reason) : null];
+            // A causa só vale enquanto a Ordem está em pausa: ao sair, o período seguinte nasce sem categoria.
+            $changes = [
+                'operational_status' => $newStatus,
+                'pause_category_id'  => $pauseCategory?->id,
+                'reason'             => $reason !== null && trim($reason) !== '' ? trim($reason) : null,
+            ];
+
+            if ($pauseCategory) {
+                $changes['meta'] = ['pause_category_id' => $pauseCategory->id, 'pause_category' => $pauseCategory->name];
+            }
 
             if ($newStatus === self::STATUS_WAITING_PARTNER) {
                 return $changes + [
@@ -623,6 +634,11 @@ class ClosureOrderWorkflowService
 
             if ($rotatePeriod) {
                 $data['entered_current_status_at'] = now();
+
+                // Qualquer saída da pausa (atribuir, devolver, finalizar, pendência…) zera a causa gravada no estado.
+                if (($data['operational_status'] ?? $state->operational_status) !== self::STATUS_PAUSED) {
+                    $data['pause_category_id'] = null;
+                }
             }
 
             $state->update($data);
@@ -673,6 +689,7 @@ class ClosureOrderWorkflowService
             'holder_type'            => $state->current_holder_type,
             'holder_user_id'         => $state->current_holder_user_id,
             'holder_company_id'      => $state->current_holder_company_id,
+            'pause_category_id'      => $state->operational_status === self::STATUS_PAUSED ? $state->pause_category_id : null,
             'started_at'             => $state->entered_current_status_at,
             'started_event_id'       => $event->id,
         ]);
@@ -722,6 +739,18 @@ class ClosureOrderWorkflowService
         if (!in_array($state->operational_status, $allowed, true)) {
             throw new ClosureOrderWorkflowException('A transição não é permitida no estado operacional atual.');
         }
+    }
+
+    /** Pausa exige a causa (cadastro ativo): é ela que separa o tempo parado por tipo de gargalo. */
+    private function requirePauseCategory(?int $id): ClosurePauseCategory
+    {
+        $category = $id ? ClosurePauseCategory::query()->active()->find($id) : null;
+
+        if (!$category) {
+            throw new ClosureOrderWorkflowException('Escolha a causa da pausa.');
+        }
+
+        return $category;
     }
 
     private function requireReason(string $reason): void

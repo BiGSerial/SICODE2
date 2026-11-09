@@ -67,7 +67,7 @@ function riActions(array $f): array
         'start'         => fn () => $w->start($s, $f['internal']),
         'waitForReturn' => fn () => $w->waitForReturn($s, $f['internal'], 'motivo'),
         'setPriority'   => fn () => $w->setPriority($s, true, $f['dispatcher']),
-        'changeStatus'  => fn () => $w->changeStatus($s, 'PAUSED', $f['internal'], 'motivo'),
+        'changeStatus'  => fn () => $w->changeStatus($s, 'PAUSED', $f['internal'], 'motivo', null, \App\Models\Closure\ClosurePauseCategory::query()->active()->value('id')),
         'finish'        => fn () => $w->finish($s, $f['internal']),
         'blockForIssue' => fn () => $w->blockForIssue($s, $f['dispatcher'], 1, 'motivo'),
         'blockingIssue' => function () use ($f) {

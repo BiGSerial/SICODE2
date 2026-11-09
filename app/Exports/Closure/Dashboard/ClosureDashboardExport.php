@@ -97,6 +97,18 @@ class ClosureDashboardExport implements WithMultipleSheets, WithProperties
         );
 
         $add(
+            'Pausas por causa',
+            'Tempo parado por causa de pausa no período ' . $m['period'] . '. Conta os períodos de pausa iniciados no período; a pausa em curso conta até agora. Dias corridos.',
+            ['Causa', 'Pausas', 'Ordens', 'Em pausa agora', 'Tempo parado (dias)', 'Média por pausa (dias)'],
+            $m['pauses'],
+            [
+                'tab'      => DashboardTheme::AMBER, 'center' => ['B', 'C', 'D', 'E', 'F'],
+                'formats'  => ['B' => DashboardTableSheet::INT, 'C' => DashboardTableSheet::INT, 'D' => DashboardTableSheet::INT, 'E' => '0.0', 'F' => '0.0'],
+                'dataBars' => ['E' => DashboardTheme::AMBER], 'widths' => ['A' => 42],
+            ],
+        );
+
+        $add(
             'Por parceira',
             'Pendências por parceira no período ' . $m['period'] . '. Retrabalho = devoluções para correção ÷ retornos recebidos (%). Em aberto e aguardando são de agora.',
             ['Parceira', 'Recebidas', 'Em aberto', 'Aguardando', 'Resposta média (dias)', 'Devoluções', 'Retrabalho (%)', 'Principal motivo', 'Depósitos bloqueados'],

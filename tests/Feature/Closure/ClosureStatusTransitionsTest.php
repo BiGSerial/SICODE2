@@ -1,7 +1,7 @@
 <?php
 
 use App\Enum\ClosureOperationalStatus;
-use App\Models\Closure\ClosureOrderState;
+use App\Models\Closure\{ClosureOrderState, ClosurePauseCategory};
 use App\Models\{Company, Note, Operation, Order, Production, Service, User};
 use App\Services\Closure\{ClosureOrderWorkflowException, ClosureOrderWorkflowService, ClosureSettings};
 use Carbon\Carbon;
@@ -46,7 +46,7 @@ it('changes status for the owner with immutable event and rotated period', funct
     ['owner' => $owner, 'state' => $state] = transitionFixture('2026-09-10');
     $service                               = app(ClosureOrderWorkflowService::class);
 
-    $paused = $service->changeStatus($state, 'PAUSED', $owner, 'Aguardando material');
+    $paused = $service->changeStatus($state, 'PAUSED', $owner, 'Aguardando material', null, \App\Models\Closure\ClosurePauseCategory::query()->active()->value('id'));
 
     expect($paused->operational_status)->toBe('PAUSED')
         ->and($paused->LastEvent->type)->toBe('STATUS_CHANGED')
@@ -66,11 +66,11 @@ it('enforces the transition matrix, mandatory reasons and ownership', function (
     ['owner' => $owner, 'other' => $other, 'manager' => $manager, 'state' => $state] = transitionFixture('2026-09-10');
     $service                                                                         = app(ClosureOrderWorkflowService::class);
 
-    expect(fn () => $service->changeStatus($state, 'PAUSED', $owner))->toThrow(ClosureOrderWorkflowException::class, 'motivo')
+    expect(fn () => $service->changeStatus($state, 'PAUSED', $owner, null, null, \App\Models\Closure\ClosurePauseCategory::query()->active()->value('id')))->toThrow(ClosureOrderWorkflowException::class, 'motivo')
         ->and(fn () => $service->changeStatus($state, 'DEPOSIT_BLOCKED', $owner, ' '))->toThrow(ClosureOrderWorkflowException::class, 'motivo')
         ->and(fn () => $service->changeStatus($state, 'AVAILABLE', $owner))->toThrow(ClosureOrderWorkflowException::class, 'não é permitida')
         ->and(fn () => $service->changeStatus($state, 'CLOSED', $owner))->toThrow(ClosureOrderWorkflowException::class, 'não é permitida')
-        ->and(fn () => $service->changeStatus($state, 'PAUSED', $other, 'x'))->toThrow(ClosureOrderWorkflowException::class, 'responsável');
+        ->and(fn () => $service->changeStatus($state, 'PAUSED', $other, 'x', null, \App\Models\Closure\ClosurePauseCategory::query()->active()->value('id')))->toThrow(ClosureOrderWorkflowException::class, 'responsável');
 
     // Depósito: liberar quem não está bloqueado não faz sentido, e bloquear de novo quem já está bloqueado também não.
     expect(fn () => $service->changeStatus($state, 'DEPOSIT_RELEASED', $owner))->toThrow(ClosureOrderWorkflowException::class, 'não é permitida');
@@ -82,7 +82,7 @@ it('enforces the transition matrix, mandatory reasons and ownership', function (
     expect($released->operational_status)->toBe('DEPOSIT_RELEASED')
         ->and(fn () => $service->changeStatus($released, 'DEPOSIT_RELEASED', $owner))->toThrow(ClosureOrderWorkflowException::class, 'não é permitida');
 
-    $byManager = $service->changeStatus($released, 'PAUSED', $manager, 'Gestor pausou');
+    $byManager = $service->changeStatus($released, 'PAUSED', $manager, 'Gestor pausou', null, \App\Models\Closure\ClosurePauseCategory::query()->active()->value('id'));
     expect($byManager->operational_status)->toBe('PAUSED');
 });
 
@@ -151,4 +151,44 @@ it('does not promote a WAITING order whose type cannot be classified', function 
 
     expect(app(ClosureOrderWorkflowService::class)->promoteWaiting())->toBe(0)
         ->and($state->fresh()->operational_status)->toBe('WAITING');
+});
+
+it('requires an active pause category and records it on the state, period and event', function () {
+    ['owner' => $owner, 'state' => $state] = transitionFixture('2026-09-10');
+    $service                               = app(ClosureOrderWorkflowService::class);
+    $category                              = ClosurePauseCategory::query()->where('slug', 'problema-de-comparacao-no-eo')->firstOrFail();
+
+    expect(fn () => $service->changeStatus($state, 'PAUSED', $owner, 'sem causa'))->toThrow(ClosureOrderWorkflowException::class, 'causa da pausa');
+
+    $category->update(['active' => false]);
+    expect(fn () => $service->changeStatus($state, 'PAUSED', $owner, 'inativa', null, $category->id))->toThrow(ClosureOrderWorkflowException::class, 'causa da pausa');
+    $category->update(['active' => true]);
+
+    $paused = $service->changeStatus($state, 'PAUSED', $owner, 'Comparação não fecha', null, $category->id);
+
+    expect($paused->pause_category_id)->toBe($category->id)
+        ->and($paused->Periods()->where('operational_status', 'PAUSED')->value('pause_category_id'))->toBe($category->id)
+        ->and($paused->Events()->latest('id')->first()->meta['pause_category'])->toBe($category->name);
+
+    $back = $service->changeStatus($paused, 'IN_PROGRESS', $owner);
+
+    expect($back->pause_category_id)->toBeNull()
+        ->and($back->Periods()->where('operational_status', 'IN_PROGRESS')->latest('id')->first()->pause_category_id)->toBeNull();
+});
+
+it('sums stopped time by pause category in the management analytics', function () {
+    ['owner' => $owner, 'state' => $state] = transitionFixture('2026-09-10');
+    $service                               = app(ClosureOrderWorkflowService::class);
+    $category                              = ClosurePauseCategory::query()->where('slug', 'problema-de-comparacao-no-eo')->firstOrFail();
+
+    $paused = $service->changeStatus($state, 'PAUSED', $owner, 'Comparação não fecha', null, $category->id);
+    Carbon::setTestNow('2026-10-16 15:00:00');
+    $service->changeStatus($paused, 'IN_PROGRESS', $owner);
+
+    $pauses = app(\App\Services\Closure\Analytics\ClosureManagementAnalytics::class)
+        ->pauses(Carbon::parse('2026-10-01'), Carbon::parse('2026-10-31 23:59:59'));
+    $row = collect($pauses['rows'])->firstWhere('category_id', $category->id);
+
+    expect($row['total'])->toBe(1)->and($row['seconds'])->toBe(5 * 3600)->and($row['open'])->toBe(0)
+        ->and($pauses['total_seconds'])->toBe(5 * 3600);
 });

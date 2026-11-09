@@ -159,6 +159,9 @@ it('changes the status with confirmation and demands a reason when required', fu
         ->call('selectStateForStatus', $f['state']->id)
         ->set('statusTarget', 'PAUSED')
         ->call('prepareStatusChange')
+        ->assertHasErrors(['statusPauseCategoryId'])
+        ->set('statusPauseCategoryId', (string) \App\Models\Closure\ClosurePauseCategory::query()->active()->value('id'))
+        ->call('prepareStatusChange')
         ->assertHasErrors(['statusReason'])
         ->assertSet('statusConfirming', false);
 
@@ -181,7 +184,7 @@ it('does not let an internal user without ownership change status or finish', fu
 
     Livewire::actingAs($other)->test(Show::class, ['noteId' => $f['note']->id])
         ->call('selectStateForStatus', $f['state']->id)
-        ->set('statusTarget', 'PAUSED')->set('statusReason', 'x')
+        ->set('statusTarget', 'PAUSED')->set('statusPauseCategoryId', (string) \App\Models\Closure\ClosurePauseCategory::query()->active()->value('id'))->set('statusReason', 'x')
         ->call('prepareStatusChange')->call('confirmStatusChange')
         ->assertSee('Somente o responsável');
 

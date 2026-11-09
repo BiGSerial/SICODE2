@@ -24,12 +24,18 @@ class ClosureOrderStatePeriod extends Model
         'ended_at',
         'started_event_id',
         'ended_event_id',
+        'pause_category_id',
     ];
 
     protected $casts = [
         'started_at' => 'datetime',
         'ended_at'   => 'datetime',
     ];
+
+    public function PauseCategory()
+    {
+        return $this->belongsTo(ClosurePauseCategory::class, 'pause_category_id');
+    }
 
     public function State()
     {

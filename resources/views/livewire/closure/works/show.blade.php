@@ -45,6 +45,7 @@
         $statusChips      = $countable->groupBy(fn ($r) => $sapClosedOf($r) ? 'SAP_CLOSED' : ($r['has_state'] ? $r['operational_status'] : 'NOT_DISPATCHED'))->map->count();
         $metaItems        = [
             ['ri-map-pin-2-line', $note['city'] ?: null],
+            ['ri-price-tag-3-line', !empty($note['rubric']) ? 'Rubrica ' . $note['rubric'] : null],
             ['ri-user-3-line', $note['client'] ?: null],
             ['ri-money-dollar-circle-line', $note['value'] !== null ? ($note['currency'] ?: 'R$') . ' ' . number_format((float) $note['value'], 2, ',', '.') : null],
         ];
@@ -327,6 +328,18 @@
                             @endforeach
                         </select>
                     </div>
+                    @if ($statusTarget === 'PAUSED')
+                        <div class="mb-3">
+                            <label class="cpop-label">Causa da pausa <span class="text-danger">*</span></label>
+                            <select class="form-select @error('statusPauseCategoryId') is-invalid @enderror" wire:model="statusPauseCategoryId" @disabled($statusConfirming)>
+                                <option value="">Selecione a causa…</option>
+                                @foreach (\App\Models\Closure\ClosurePauseCategory::query()->active()->orderBy('display_order')->orderBy('name')->get(['id', 'name']) as $pauseCategory)
+                                    <option value="{{ $pauseCategory->id }}">{{ $pauseCategory->name }}</option>
+                                @endforeach
+                            </select>
+                            @error('statusPauseCategoryId') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                        </div>
+                    @endif
                     <label class="cpop-label">Motivo @if ($statusTarget !== '' && $this->reasonRequired($statusState, $statusTarget)) <span class="text-danger">*</span> @endif</label>
                     <textarea class="form-control @error('statusReason') is-invalid @enderror" rows="3" wire:model.defer="statusReason" maxlength="500" @disabled($statusConfirming) placeholder="Descreva o motivo de forma objetiva."></textarea>
                     @error('statusReason') <div class="invalid-feedback">{{ $message }}</div> @enderror

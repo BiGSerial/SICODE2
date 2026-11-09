@@ -234,6 +234,11 @@ class ClosureOrderBatchWorkflowService
                 && empty(trim((string) ($payload['reason'] ?? '')))) {
                 return 'Informe o motivo da mudança de status.';
             }
+
+            if ($status === ClosureOrderWorkflowService::STATUS_PAUSED
+                && !\App\Models\Closure\ClosurePauseCategory::query()->active()->whereKey((int) ($payload['pause_category_id'] ?? 0))->exists()) {
+                return 'Escolha a causa da pausa.';
+            }
         }
 
         return null;
@@ -286,6 +291,7 @@ class ClosureOrderBatchWorkflowService
                 $actor,
                 $this->reasonFromPayload($payload),
                 $batchId,
+                isset($payload['pause_category_id']) && $payload['pause_category_id'] !== '' ? (int) $payload['pause_category_id'] : null,
             ),
             self::ACTION_FINISH       => $this->workflow->finish($state, $actor, $batchId),
             self::ACTION_SET_PRIORITY => $this->workflow->setPriority(

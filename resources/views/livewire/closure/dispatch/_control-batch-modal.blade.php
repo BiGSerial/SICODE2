@@ -114,6 +114,17 @@
                                     </select>
                                 </div>
                             @endif
+                            @if ($batchAction === 'change_status' && $batchStatus === 'PAUSED')
+                                <div class="col-md-6">
+                                    <label for="closure-batch-pause-category" class="form-label text-uppercase small fw-bold">Causa da pausa *</label>
+                                    <select id="closure-batch-pause-category" class="form-select" wire:model="pauseCategoryId">
+                                        <option value="">Selecione a causa…</option>
+                                        @foreach ($pauseCategories as $pauseCategory)
+                                            <option value="{{ $pauseCategory->id }}">{{ $pauseCategory->name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            @endif
                             @if ($reason)
                                 <div class="col-12">
                                     <label for="closure-batch-reason" class="form-label text-uppercase small fw-bold">Motivo *</label>

@@ -22,9 +22,10 @@ Rota `/dispatch/{atividade}/dashboard` (Gestão do ciclo → Painel analítico),
 2. **Painel executivo**: Melhoramos ou pioramos? · Pendências em aberto · Resposta média · Devoluções para correção.
 3. **Comparador mensal**: tabela de 10 indicadores × 6 meses com variação e veredito, gráfico Pendências por mês e os rankings "O que mais melhorou" / "O que mais piorou".
 4. **Principais problemas**: ranking (top 10) e quadro "De onde vêm" (por origem).
-5. **Problemas por parceira**: gráfico (top 10) e quadro completo.
-6. **Problemas por atividade**: Parceiras, Medição, Fiscalização e Desenho (RI).
-7. **Operação agora** (situação de hoje, filtros próprios: tipo, empresa, no status desde/até): cartões, volumetria por usuário, Ordens por status, matriz clicável, lista de Ordens, pedidos de prioridade, pendências por usuário e obras críticas.
+5. **Pausas e tempo parado**: tabela por causa de pausa (pausas, Ordens, em pausa agora, tempo parado, média e %).
+6. **Problemas por parceira**: gráfico (top 10) e quadro completo.
+7. **Problemas por atividade**: Parceiras, Medição, Fiscalização e Desenho (RI).
+8. **Operação agora** (situação de hoje, filtros próprios: tipo, empresa, no status desde/até): cartões, volumetria por usuário, Ordens por status, matriz clicável, lista de Ordens, pedidos de prioridade, pendências por usuário e obras críticas.
 
 ## Regras de cálculo
 
@@ -34,6 +35,7 @@ Rota `/dispatch/{atividade}/dashboard` (Gestão do ciclo → Painel analítico),
 - **Resposta média** = dias corridos entre `requested_at` e `responded_at`, das pendências respondidas no período (só quem tem as duas datas). Tempo do RI = `sent_at` → `returned_at`, dos devolvidos no período.
 - **Retrabalho** = devoluções para correção do período ÷ retornos recebidos no período.
 - **Principais problemas**: lista única, do maior para o menor, de motivos de pendência (categoria · subcategoria, origem = área de destino), motivos de RI (subcategoria/categoria do `Reclaim`; "Sem motivo informado" quando não há) e depósitos bloqueados (rótulo do depósito; mostra as Ordens afetadas). O gráfico/lista mostra 10; o Excel traz todos.
+- **Pausas e tempo parado**: períodos de status `PAUSED` (`closure_order_state_periods`) **iniciados** no período, somados por `pause_category_id` (causa cadastrada em Administração → Catálogos → Causas de pausa do Encerramento). Tempo = `started_at` → `ended_at` (pausa em curso conta até agora). Pausas anteriores à categorização aparecem como "Sem categoria". Toda pausa nova exige a causa (Minha atividade, Controle, lote e Gestão da Obra); a causa vai também no `meta` do evento e zera ao sair da pausa. Semente inicial: *Problema de comparação no EO*, *Aguardando informação ou documento*, *Dependência de outra área*, *Instabilidade ou indisponibilidade do SAP*, *Outro motivo*.
 - **Por parceira**: pendências com `destination_company_id`. Recebidas e devoluções usam o período; "em aberto" e "aguardando" são de agora; "principal motivo" é a categoria mais frequente no período.
 - **Por atividade**: pendência sem `destination_area` é da **Parceira** (padrão histórico); Medição e Fiscalização pelo `destination_area`; **Desenho** = RI. "Recebidas" comparadas ao período imediatamente anterior de **mesma duração** (menos é melhor). "Ordens na caixa" = Ordens hoje nos status mapeados da área (`ClosureInboxQuery::accompanyingCounts`).
 - Tempos em dias corridos; só o que existe no banco (sem estimativas). ES e SP são deployments separados: a tela mostra a região do deployment.
@@ -45,4 +47,4 @@ Rota `/dispatch/{atividade}/dashboard` (Gestão do ciclo → Painel analítico),
 
 ## Excel
 
-Abas novas (logo após o Resumo): **Comparador mensal**, **Principais problemas**, **Por parceira**, **Por atividade**; seguem as de sempre (Volumetria, Por status, Matriz, Ordens ativas, Atividades por status, Parceiras, Pendências por usuário, Obras críticas, Prioridades). O Resumo lista o período usado.
+Abas novas (logo após o Resumo): **Comparador mensal**, **Principais problemas**, **Pausas por causa**, **Por parceira**, **Por atividade**; seguem as de sempre (Volumetria, Por status, Matriz, Ordens ativas, Atividades por status, Parceiras, Pendências por usuário, Obras críticas, Prioridades). O Resumo lista o período usado.

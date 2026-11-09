@@ -16,7 +16,7 @@
                 <span class="cpop-icon"><i class="ri-list-check-2"></i></span>
                 <div class="flex-grow-1">
                     <h3 class="cpop-title">Operações da Ordem {{ $opsOrder->ordem }}</h3>
-                    <div class="cpop-sub">Nota {{ $opsOrder->Note?->note ?? '—' }} · {{ $opsConf }} de {{ $opsTotal }} confirmadas</div>
+                    <div class="cpop-sub">Nota {{ $opsOrder->Note?->note ?? '—' }}@if ($opsOrder->Note?->rubrica) · Rubrica {{ $opsOrder->Note->rubrica }}@endif · {{ $opsConf }} de {{ $opsTotal }} confirmadas</div>
                     <div class="cpop-progress" aria-hidden="true"><span style="width: {{ $opsPct }}%;"></span></div>
                 </div>
                 <button type="button" class="cpop-close" aria-label="Fechar" wire:click="{{ $opsClose }}"><i class="ri-close-line"></i></button>
