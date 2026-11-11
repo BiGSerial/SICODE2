@@ -166,7 +166,8 @@ class Index extends Component
     {
         $settings = app(ClosureSettings::class);
 
-        $states  = $this->visibleStatesQuery()->paginate($this->perPage);
+        $states = $this->visibleStatesQuery()->paginate($this->perPage);
+        $states->getCollection()->load('PauseCategory');
         $signals = app(\App\Services\Closure\ClosurePartnerSignalService::class);
 
         return view($this->listView(), [

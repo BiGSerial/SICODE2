@@ -30,6 +30,9 @@
         $openPeriods = $state ? $state->Periods->sortByDesc('started_at') : collect();
         $totalMin    = $openPeriods->sum(fn ($p) => $p->started_at ? max(0, (int) $p->started_at->diffInMinutes($p->ended_at ?? now())) : 0);
         $events      = $state ? $state->Events->sortByDesc('created_at')->values() : collect();
+        $pauseEvent  = $state && $state->operational_status === 'PAUSED'
+            ? $events->first(fn ($e) => ($e->after_data['operational_status'] ?? null) === 'PAUSED' && ($e->before_data['operational_status'] ?? null) !== 'PAUSED')
+            : null;
     @endphp
 
     <div class="od-crumbs">
@@ -86,6 +89,9 @@
                 <div class="od-big d-flex align-items-center gap-2 flex-wrap">{{ $state && $canViewOperational ? \App\Enum\ClosureOperationalStatus::labelFor($state->operational_status) : 'Não despachada' }}
                     @if ($state && $canViewOperational && !in_array($state->operational_status, ['CLOSED', 'CANCELLED'], true))<span class="od-pill">Fila ativa</span>@endif
                 </div>
+                @if ($pauseEvent && $canViewOperational)
+                    <div class="small mt-2"><strong>Causa da pausa:</strong> {{ $pauseEvent->meta['pause_category'] ?? 'Não informada' }}@if (!empty($pauseEvent->meta['reason'])) · {{ $pauseEvent->meta['reason'] }}@endif <span class="text-muted">({{ $pauseEvent->Actor?->name ?? 'Sistema' }}, {{ $pauseEvent->created_at?->format('d/m/Y H:i') }})</span></div>
+                @endif
                 <div class="small text-muted mt-2">Acompanhamento operacional da Ordem, separado do SAP corporativo.@if ($ops->count()) Operações: <strong>{{ $opsConf }}/{{ $ops->count() }}</strong> confirmadas.@endif</div>
             </div>
         </div>
@@ -130,16 +136,17 @@
                     <div class="od-section-head"><div><h3><i class="ri-line-chart-line text-muted"></i> Linha do tempo</h3><div class="small text-muted mt-1">Eventos registrados para esta Ordem.</div></div><span class="od-count">{{ $events->count() }} eventos</span></div>
                     <div class="table-responsive">
                         <table class="table od-table align-middle">
-                            <thead><tr><th>Quando</th><th>Evento</th><th>Responsável</th></tr></thead>
+                            <thead><tr><th>Quando</th><th>Evento</th><th>Detalhe</th><th>Responsável</th></tr></thead>
                             <tbody>
                                 @forelse ($events as $event)
                                     <tr>
                                         <td class="text-nowrap">@if ($loop->first)<span class="od-dot"></span>@endif{{ $event->created_at?->format('d/m/Y H:i') }}</td>
                                         <td><span class="od-ev"><i class="{{ \App\Services\Closure\ClosureEventLabels::icon($event->type) }}"></i>{{ \App\Services\Closure\ClosureEventLabels::label($event->type) }}</span></td>
+                                        <td class="small">@if (!empty($event->meta['pause_category']))<strong>Causa: {{ $event->meta['pause_category'] }}</strong>@endif @if (!empty($event->meta['reason']))<div class="text-muted">{{ $event->meta['reason'] }}</div>@endif @if (empty($event->meta['pause_category']) && empty($event->meta['reason']))—@endif</td>
                                         <td>{{ $event->Actor?->name ?? 'Sistema' }}</td>
                                     </tr>
                                 @empty
-                                    <tr><td colspan="3" class="text-center text-muted py-4">Ainda não há eventos registrados.</td></tr>
+                                    <tr><td colspan="4" class="text-center text-muted py-4">Ainda não há eventos registrados.</td></tr>
                                 @endforelse
                             </tbody>
                         </table>

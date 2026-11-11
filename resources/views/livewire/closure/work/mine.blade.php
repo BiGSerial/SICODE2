@@ -200,6 +200,9 @@
                                         @else
                                         <x-ops.badge :tone="\App\Enum\ClosureOperationalStatus::toneFor($state->operational_status)" :label="\App\Enum\ClosureOperationalStatus::labelFor($state->operational_status)" :hint="$presenter::statusHint($state->operational_status)" />
                                         <span class="ops-sub">{{ $presenter::statusHint($state->operational_status) }}</span>
+                                        @if ($state->operational_status === 'PAUSED' && $state->PauseCategory)
+                                            <span class="ops-sub"><strong>Causa:</strong> {{ $state->PauseCategory->name }}</span>
+                                        @endif
                                         @endif
                                         @if ($deposit)
                                             <x-ops.badge sm :tone="$deposit['tone']" :icon="$deposit['locked'] ? 'ri-lock-line' : 'ri-error-warning-line'" :label="$deposit['label']" :hint="$deposit['hint']" />
