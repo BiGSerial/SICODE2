@@ -1016,7 +1016,7 @@ class PartnerMain extends Component
             $base->where(function ($q) {
                 $q->whereNull('lp.latest_prod_id')
                   ->orWhereNull('lp.latest_user_id')
-                  ->orWhere('lp.latest_user_id', 0);
+                  ->orWhere('lp.latest_user_id', '');   // user_id é UUID (char): comparar com 0 numérico faz todo UUID que começa com letra virar "livre"
             });
         }
 
