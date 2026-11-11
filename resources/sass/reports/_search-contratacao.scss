@@ -1,0 +1,148 @@
+// Ficha da nota — seção contratacao. Só classes novas desta seção; vocabulário comum em _search.scss.
+.report-search-page {
+    // Número da ordem na tabela (alerta quando a operação 0010 não está confirmada há mais de 24 h).
+    .rs-viab-order {
+        align-items: center;
+        display: inline-flex;
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
+        gap: .3rem;
+
+        &.is-late {
+            color: var(--bs-danger);
+        }
+    }
+
+    .rs-viab-orders {
+        display: flex;
+        flex-direction: column;
+        gap: .15rem;
+    }
+
+    .rs-viab-user {
+        align-items: center;
+        display: inline-flex;
+        gap: .35rem;
+    }
+
+    .rs-viab-teams {
+        color: var(--bs-primary);
+        font-size: 1.15rem;
+        line-height: 1;
+        text-decoration: none;
+    }
+
+    // Janela de detalhe da viabilidade.
+    .rs-viab-modal {
+        .modal-content {
+            background: #fff;
+            border: 1px solid var(--mp-line);
+            border-radius: 14px;
+            overflow: hidden;
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, rgba(15, 118, 110, .09), rgba(8, 145, 178, .09));
+            border-bottom: 1px solid var(--mp-line);
+            padding: 14px var(--mp-edge);
+        }
+
+        .modal-body {
+            padding: 16px var(--mp-edge);
+        }
+
+        .modal-footer {
+            background: #fff;
+            border-top: 1px solid var(--mp-line);
+        }
+    }
+
+    .rs-viab-title {
+        color: var(--mp-ink);
+        font-size: 1rem;
+        font-weight: 800;
+        margin: 0;
+    }
+
+    .rs-viab-sub {
+        color: var(--mp-muted);
+        font-size: .78rem;
+    }
+
+    .rs-viab-section {
+        margin-top: 1.1rem;
+    }
+
+    .rs-viab-section-title {
+        align-items: center;
+        color: var(--mp-ink);
+        display: flex;
+        font-size: .72rem;
+        font-weight: 800;
+        gap: .5rem;
+        letter-spacing: .06em;
+        margin: 0 0 .55rem;
+        text-transform: uppercase;
+
+        &::after {
+            background: var(--mp-line);
+            content: '';
+            flex: 1;
+            height: 1px;
+        }
+    }
+
+    .rs-viab-orders-wrap {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .4rem;
+    }
+
+    .rs-viab-text {
+        background: var(--mp-track);
+        border: 1px solid var(--mp-line);
+        border-left: 4px solid var(--mp-muted);
+        border-radius: 10px;
+        color: var(--mp-ink);
+        font-size: .88rem;
+        line-height: 1.5;
+        min-height: 72px;
+        padding: .7rem .9rem;
+        white-space: pre-wrap;
+        word-break: break-word;
+
+        &.is-empty {
+            color: var(--mp-muted);
+            font-style: italic;
+        }
+
+        &.is-reason {
+            border-left-color: var(--bs-warning);
+        }
+
+        &.is-result {
+            border-left-color: var(--bs-info);
+        }
+    }
+
+    .rs-viab-texts {
+        display: grid;
+        gap: .75rem;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .rs-viab-text-key {
+        color: var(--mp-muted);
+        font-size: .62rem;
+        font-weight: 800;
+        letter-spacing: .06em;
+        margin-bottom: .3rem;
+        text-transform: uppercase;
+    }
+
+    @media (max-width: 991px) {
+        .rs-viab-texts {
+            grid-template-columns: 1fr;
+        }
+    }
+}

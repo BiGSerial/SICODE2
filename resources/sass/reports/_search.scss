@@ -1,0 +1,775 @@
+// Buscar Nota/OV (Central de Consulta). Antes vivia num <style> dentro da view (resources/views/livewire/reports/search.blade.php).
+// O hero e o campo de busca usam o padrão compartilhado (.mp-hero / .mp-filters); aqui ficam só as seções da ficha (.rs-*).
+
+.report-search-page {
+    --rs-bg: #f6f7fb;
+    --rs-surface: #ffffff;
+    --rs-ink: #1f2933;
+    --rs-muted: #6b7280;
+    --rs-border: #e5e7eb;
+    --rs-accent: #0f766e;
+    --rs-accent-dark: #0f172a;
+    background: transparent;
+    padding: 1.5rem 0;
+}
+
+.report-search-page .rs-shell {
+    max-width: 100%;
+    background: transparent !important;
+}
+
+.report-search-page .card {
+    background: rgba(255, 255, 255, .82);
+    border: 1px solid var(--rs-border) !important;
+    border-radius: .7rem !important;
+    box-shadow: 0 12px 24px rgba(15, 23, 42, 0.06);
+}
+
+.report-search-page .card-header {
+    padding: .75rem 1rem;
+    background: transparent;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.report-search-page .card-body {
+    padding: 1.1rem 1.15rem;
+}
+
+.report-search-page .row+.card {
+    margin-top: 1rem;
+}
+
+.report-search-page .table {
+    margin-bottom: 0;
+}
+
+.report-search-page .table thead th {
+    font-size: .73rem;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.report-search-page .table tbody td {
+    font-size: .88rem;
+    vertical-align: middle;
+}
+
+.report-search-page .table-responsive {
+    border-top: 1px solid #f1f5f9;
+    border-radius: 0 !important;
+}
+
+.report-search-page .rs-section-title {
+    margin: 0;
+    color: #f8fafc;
+    font-size: 1rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+}
+
+.report-search-page .rs-search-card .card-body {
+    padding-top: .95rem;
+}
+
+.report-search-page .rs-note-card.edp-bg-sprucegreen-70 {
+    background: transparent !important;
+}
+
+.report-search-page .rs-head-unified {
+    background: linear-gradient(120deg, #0f172a, #0f766e 80%) !important;
+    border-bottom: 0 !important;
+}
+
+.report-search-page .table,
+.report-search-page .table thead,
+.report-search-page .table tbody,
+.report-search-page .table tr,
+.report-search-page .table th,
+.report-search-page .table td {
+    border-radius: 0 !important;
+}
+
+.report-search-page .rs-order-header {
+    background: linear-gradient(120deg, #0f172a, #0f766e 80%) !important;
+    color: #f8fafc !important;
+    border-bottom: 0 !important;
+}
+
+.report-search-page .rs-order-header .order-label {
+    color: #86efac;
+    font-weight: 700;
+}
+
+.report-search-page .rs-note-header h4,
+.report-search-page .rs-note-header h4 strong {
+    color: #f8fafc !important;
+    font-weight: 700;
+}
+
+.report-search-page .rs-note-card dt.edp-bg-sprucegreen-100 {
+    background: #e7f5f2 !important;
+    color: #0f766e !important;
+    border-radius: .45rem;
+    padding: .28rem .55rem;
+    font-size: .78rem;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+}
+
+.report-search-page .rs-note-card dd.text-white {
+    color: #0f172a !important;
+    margin-bottom: .55rem;
+    font-weight: 500;
+}
+
+.report-search-page .rs-note-card .text-warning {
+    color: #ca8a04 !important;
+}
+
+.report-search-page .rs-note-card .btn-outline-light {
+    border-color: #0f766e;
+    color: #0f766e;
+}
+
+.report-search-page .rs-note-card .btn-outline-light:hover {
+    background: #0f766e;
+    color: #fff;
+}
+
+.report-search-page .rs-cancel-note-btn {
+    font-weight: 700;
+    letter-spacing: .02em;
+    border-width: 2px;
+    box-shadow: 0 8px 18px rgba(15, 23, 42, 0.25);
+    transform: translateY(0);
+    transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
+}
+
+.report-search-page .rs-cancel-note-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 12px 24px rgba(15, 23, 42, 0.3);
+    filter: brightness(1.03);
+}
+
+.report-search-page .rs-cancel-note-btn:focus-visible {
+    outline: 3px solid rgba(255, 255, 255, 0.45);
+    outline-offset: 2px;
+}
+
+.report-search-page .rs-cancel-note-btn.is-inconsistent {
+    border-color: #dc2626 !important;
+    box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.25), 0 12px 24px rgba(15, 23, 42, 0.3);
+}
+
+.report-search-page .rs-cancel-note-btn.is-submitted,
+.report-search-page .rs-cancel-order-btn.is-submitted {
+    background: #0ea5e9 !important;
+    border-color: #0369a1 !important;
+    color: #fff !important;
+}
+
+.report-search-page .rs-cancel-note-btn.is-in-progress,
+.report-search-page .rs-cancel-order-btn.is-in-progress {
+    background: #f59e0b !important;
+    border-color: #b45309 !important;
+    color: #111827 !important;
+}
+
+.report-search-page .rs-cancel-note-btn.is-done,
+.report-search-page .rs-cancel-order-btn.is-done {
+    background: #dc2626 !important;
+    border-color: #991b1b !important;
+    color: #fff !important;
+    box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.25), 0 12px 24px rgba(15, 23, 42, 0.32);
+}
+
+.report-search-page .rs-cancel-order-btn {
+    font-weight: 700;
+    letter-spacing: .02em;
+    border-width: 2px;
+}
+
+.report-search-page .rs-workform-canceled-row {
+    background: #fef2f2 !important;
+}
+
+.report-search-page .rs-result-pill {
+    font-size: .95rem;
+    padding: .42rem .68rem;
+    border: 2px solid rgba(248, 250, 252, 0.4);
+    box-shadow: 0 8px 18px rgba(15, 23, 42, 0.24);
+}
+
+.report-search-page .rs-kv {
+    display: grid;
+    grid-template-columns: 150px 1fr;
+    gap: .35rem .6rem;
+    font-size: .86rem;
+}
+
+.report-search-page .rs-kv .k {
+    color: #64748b;
+    font-weight: 600;
+}
+
+.report-search-page .rs-kv .v {
+    color: #0f172a;
+    font-weight: 600;
+    word-break: break-word;
+}
+
+@media (max-width: 991px) {
+
+    .report-search-page .rs-kv {
+        grid-template-columns: 120px 1fr;
+    }
+}
+
+// ───────────────────────────────────────────────────────────────────────────
+// Ficha da nota — vocabulário compartilhado pelas seções (docs/PADRAO_FICHA_NOTA.md)
+// Painel = .mp-panel (+ -head / -body); tabela = .mp-table; selo = <x-ops.badge>; data = <x-ops.date>.
+// ───────────────────────────────────────────────────────────────────────────
+.report-search-page {
+    // Campos da ficha: cartão com rótulo em cima e valor embaixo (alinhamento não depende do tamanho do rótulo).
+    .rs-fields {
+        display: grid;
+        gap: .6rem;
+        grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    }
+
+    .rs-field {
+        background: #fff;
+        border: 1px solid var(--mp-line);
+        border-radius: 10px;
+        min-width: 0;
+        padding: .6rem .85rem;
+
+        &.is-wide {
+            grid-column: 1 / -1;
+        }
+    }
+
+    .rs-field-key {
+        color: var(--mp-muted);
+        font-size: .62rem;
+        font-weight: 800;
+        letter-spacing: .06em;
+        text-transform: uppercase;
+    }
+
+    .rs-field-val {
+        color: var(--mp-ink);
+        font-size: .92rem;
+        font-weight: 700;
+        line-height: 1.35;
+        margin-top: .2rem;
+        word-break: break-word;
+    }
+
+    // Elemento clicável (substitui style="cursor:pointer").
+    .rs-click {
+        cursor: pointer;
+    }
+
+    // Espaço entre painéis da ficha.
+    .rs-stack > * + * {
+        margin-top: 1rem;
+    }
+
+    // Esqueleto: só aparece no bloco que está carregando (wire:loading + wire:target).
+    .rs-skel {
+        animation: rs-shimmer 1.2s ease-in-out infinite;
+        background: linear-gradient(90deg, var(--mp-track) 25%, #f1f5f9 50%, var(--mp-track) 75%);
+        background-size: 200% 100%;
+        border-radius: 6px;
+        display: block;
+        height: 14px;
+
+        &.is-title {
+            height: 18px;
+            width: 38%;
+        }
+
+        &.is-field {
+            height: 58px;
+            border-radius: 10px;
+        }
+
+        &.is-row {
+            height: 34px;
+        }
+    }
+
+    @keyframes rs-shimmer {
+        from { background-position: 200% 0; }
+        to { background-position: -200% 0; }
+    }
+}
+
+@import 'search-contratacao';
+@import 'search-informes';
+
+// ── Ficha: peças usadas pelo topo (dados da nota, ordens, arquivos, histórico e produção) ──
+.report-search-page {
+    // D5 associadas / reclamações: linha com abrir + selos.
+    .rs-d5-row {
+        align-items: center;
+        display: flex;
+        flex-wrap: wrap;
+        gap: .4rem;
+        margin-top: .35rem;
+
+        &:first-child {
+            margin-top: 0;
+        }
+    }
+
+    .rs-d5-open {
+        background: none;
+        border: 0;
+        color: var(--mp-ink);
+        font-weight: 800;
+        padding: 0;
+
+        .ri-eye-line {
+            color: var(--dash-blue);
+        }
+    }
+
+    .rs-badge-row {
+        align-items: center;
+        display: flex;
+        flex-wrap: wrap;
+        gap: .3rem;
+        margin-top: .2rem;
+    }
+
+    .rs-teams,
+    .rs-status-btn {
+        background: none;
+        border: 0;
+        padding: 0;
+    }
+
+    .rs-teams {
+        color: var(--dash-blue);
+        font-size: 1.1rem;
+        line-height: 1;
+        vertical-align: middle;
+    }
+
+    .rs-files-foot {
+        align-items: center;
+        display: flex;
+        flex-wrap: wrap;
+        gap: .5rem;
+        justify-content: space-between;
+    }
+
+    .rs-row-current td {
+        background: rgba(15, 118, 110, .07);
+    }
+
+    // Linha do tempo da Produção: coluna do marco com o fio vertical ligando uma atividade à próxima.
+    .rs-timeline {
+        // O .mp-table dá respiro à 1ª coluna; aqui a coluna é só do marco, então o centro dela tem de ser o do fio.
+        td.rs-tl-cell:first-child,
+        th:first-child {
+            padding-left: 0;
+            padding-right: 0;
+        }
+
+        .rs-tl-cell {
+            padding-bottom: 0;
+            padding-top: 0;
+            position: relative;
+            text-align: center;
+
+            &::before {
+                background: var(--mp-line);
+                bottom: 0;
+                content: '';
+                left: 50%;
+                position: absolute;
+                top: 0;
+                transform: translateX(-50%);
+                width: 2px;
+            }
+        }
+
+        tbody tr:first-child .rs-tl-cell::before {
+            top: 50%;
+        }
+
+        tbody tr:last-child .rs-tl-cell::before {
+            bottom: 50%;
+        }
+
+        tbody tr:only-child .rs-tl-cell::before {
+            display: none;
+        }
+
+        td {
+            padding-bottom: .7rem;
+            padding-top: .7rem;
+        }
+    }
+
+    .rs-tl-node {
+        align-items: center;
+        background: #fff;
+        border: 2px solid var(--k);
+        border-radius: 50%;
+        box-shadow: 0 0 0 4px var(--tone-soft);
+        color: var(--k);
+        display: inline-flex;
+        font-size: 1rem;
+        height: 32px;
+        justify-content: center;
+        position: relative;
+        width: 32px;
+        z-index: 1;
+    }
+}
+
+// Ordem encerrada: operações sob um véu verde translúcido com desfoque forte (quase ilegível); ao passar o mouse
+// (ou focar/tocar) o véu abre, sem verde, só um desfoque leve, e dá para ler. Ao sair, o véu volta.
+.report-search-page {
+    .rs-closed {
+        min-height: 120px;
+        outline: 0;
+        position: relative;
+    }
+
+    .rs-closed-veil {
+        align-items: center;
+        -webkit-backdrop-filter: blur(7px);
+        backdrop-filter: blur(7px);
+        background: rgba(15, 138, 119, .58);
+        display: flex;
+        inset: 0;
+        justify-content: center;
+        pointer-events: none;
+        position: absolute;
+        transition: background .28s ease, backdrop-filter .28s ease, -webkit-backdrop-filter .28s ease;
+        z-index: 2;
+    }
+
+    .rs-closed-label {
+        background: rgba(15, 23, 42, .55);
+        border-radius: 999px;
+        color: #fff;
+        font-size: .95rem;
+        font-weight: 800;
+        letter-spacing: .04em;
+        padding: .45rem 1.1rem;
+        text-transform: uppercase;
+        transition: opacity .2s ease;
+
+        .ri-lock-2-line {
+            margin-right: .35rem;
+        }
+    }
+
+    .rs-closed:hover,
+    .rs-closed:focus,
+    .rs-closed:focus-within {
+        .rs-closed-veil {
+            -webkit-backdrop-filter: blur(1.2px);
+            backdrop-filter: blur(1.2px);
+            background: rgba(15, 138, 119, 0);
+        }
+
+        .rs-closed-label {
+            opacity: 0;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .rs-closed-veil,
+        .rs-closed-label {
+            transition: none;
+        }
+    }
+}
+
+// Marcos da Produção ainda em andamento: pulsam na cor do status (atribuído, em andamento...); em pausa brilha em âmbar.
+// Finalizado e demais ficam estáticos.
+.report-search-page {
+    .rs-tl-node.is-active {
+        animation: rs-node-pulse 1.7s ease-out infinite;
+    }
+
+    .rs-tl-node.is-paused {
+        animation: rs-node-glow 2.4s ease-in-out infinite;
+        box-shadow: 0 0 0 4px rgba(247, 210, 0, .35), 0 0 14px 3px rgba(247, 210, 0, .6);
+    }
+
+    @keyframes rs-node-pulse {
+        0% { box-shadow: 0 0 0 0 var(--k), 0 0 0 4px var(--tone-soft); }
+        70% { box-shadow: 0 0 0 11px rgba(255, 255, 255, 0), 0 0 0 4px var(--tone-soft); }
+        100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0), 0 0 0 4px var(--tone-soft); }
+    }
+
+    @keyframes rs-node-glow {
+        0%, 100% { box-shadow: 0 0 0 4px rgba(247, 210, 0, .3), 0 0 8px 2px rgba(247, 210, 0, .45); }
+        50% { box-shadow: 0 0 0 5px rgba(247, 210, 0, .5), 0 0 20px 6px rgba(247, 210, 0, .85); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .rs-tl-node.is-active,
+        .rs-tl-node.is-paused {
+            animation: none;
+        }
+    }
+}
+
+// ── Dados da nota: indicadores em destaque + campos com ícone ──
+.report-search-page {
+    .rs-kpis {
+        display: grid;
+        gap: .75rem;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    }
+
+    .rs-kpi {
+        align-items: center;
+        background: linear-gradient(135deg, var(--tone-soft), #fff 70%);
+        border: 1px solid var(--mp-line);
+        border-left: 4px solid var(--k);
+        border-radius: 12px;
+        display: flex;
+        gap: .85rem;
+        padding: .85rem 1rem;
+        transition: box-shadow .18s ease, transform .18s ease;
+
+        &:hover {
+            box-shadow: 0 8px 20px rgba(15, 23, 42, .09);
+            transform: translateY(-1px);
+        }
+    }
+
+    .rs-kpi-ico {
+        align-items: center;
+        background: #fff;
+        border-radius: 50%;
+        box-shadow: 0 0 0 4px var(--tone-soft);
+        color: var(--k);
+        display: inline-flex;
+        flex: 0 0 42px;
+        font-size: 1.3rem;
+        height: 42px;
+        justify-content: center;
+        width: 42px;
+    }
+
+    .rs-kpi-val {
+        color: var(--mp-ink);
+        font-size: 1.2rem;
+        font-weight: 800;
+        line-height: 1.2;
+    }
+
+    .rs-kpi-sub {
+        color: var(--tone, var(--mp-muted));
+        font-size: .74rem;
+        font-weight: 700;
+        margin-top: .15rem;
+    }
+
+    // Campo com ícone à esquerda (rótulo e valor à direita).
+    .rs-field.has-ico {
+        align-items: center;
+        display: flex;
+        gap: .7rem;
+        transition: border-color .18s ease, box-shadow .18s ease;
+
+        &:hover {
+            border-color: rgba(15, 118, 110, .45);
+            box-shadow: 0 4px 12px rgba(15, 23, 42, .06);
+        }
+
+        .rs-field-body {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+    }
+
+    .rs-field-ico {
+        align-items: center;
+        background: linear-gradient(135deg, rgba(15, 118, 110, .14), rgba(8, 145, 178, .14));
+        border-radius: 10px;
+        color: var(--dash-teal);
+        display: inline-flex;
+        flex: 0 0 34px;
+        font-size: 1.05rem;
+        height: 34px;
+        justify-content: center;
+        width: 34px;
+    }
+}
+
+// Linhas da Produção: degradê bem claro da esquerda para a direita na cor do status (listrado: pares um pouco mais fortes).
+.report-search-page .rs-timeline tbody,
+.report-search-page .rs-grad tbody {
+    tr {
+        background-color: var(--tone-soft);
+        background-image: linear-gradient(90deg, color-mix(in srgb, var(--k) 11%, #fff) 0%, color-mix(in srgb, var(--k) 3%, #fff) 72%, #fff 100%);
+        transition: background-image .18s ease;
+
+        &:nth-child(even) {
+            background-image: linear-gradient(90deg, color-mix(in srgb, var(--k) 17%, #fff) 0%, color-mix(in srgb, var(--k) 6%, #fff) 72%, #fff 100%);
+        }
+
+        &:hover {
+            background-image: linear-gradient(90deg, color-mix(in srgb, var(--k) 24%, #fff) 0%, color-mix(in srgb, var(--k) 9%, #fff) 72%, #fff 100%);
+        }
+    }
+
+    // O tom vem da linha; as células não pintam por cima do degradê.
+    td {
+        background-color: transparent;
+    }
+}
+
+// Operações: ABER (claro) e ENT/ENC (forte) — mesma família de degradê do status, em intensidades diferentes.
+.report-search-page .rs-grad tbody tr {
+    &.is-light {
+        background-image: linear-gradient(90deg, color-mix(in srgb, var(--k) 5%, #fff) 0%, #fff 70%);
+
+        &:nth-child(even) {
+            background-image: linear-gradient(90deg, color-mix(in srgb, var(--k) 8%, #fff) 0%, #fff 70%);
+        }
+    }
+
+    &.is-strong {
+        background-image: linear-gradient(90deg, color-mix(in srgb, var(--k) 16%, #fff) 0%, color-mix(in srgb, var(--k) 5%, #fff) 72%, #fff 100%);
+
+        &:nth-child(even) {
+            background-image: linear-gradient(90deg, color-mix(in srgb, var(--k) 22%, #fff) 0%, color-mix(in srgb, var(--k) 8%, #fff) 72%, #fff 100%);
+        }
+    }
+
+    td {
+        background-color: transparent;
+    }
+}
+
+// Avatar do usuário (<x-user.avatar>) e linha "pessoa" (avatar + nome + empresa).
+.ui-avatar {
+    align-items: center;
+    background: linear-gradient(135deg, rgba(15, 118, 110, .2), rgba(8, 145, 178, .2));
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(15, 23, 42, .12);
+    color: #0f766e;
+    display: inline-flex;
+    flex: 0 0 auto;
+    font-size: .7rem;
+    font-weight: 800;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+
+    img {
+        height: 100%;
+        inset: 0;
+        object-fit: cover;
+        position: absolute;
+        width: 100%;
+    }
+
+    &--sm { height: 24px; width: 24px; font-size: .6rem; }
+    &--md { height: 36px; width: 36px; }
+    &--lg { height: 46px; width: 46px; font-size: .85rem; }
+}
+
+.report-search-page {
+    .rs-person {
+        align-items: center;
+        display: flex;
+        gap: .65rem;
+    }
+
+    .rs-person-body {
+        min-width: 0;
+    }
+
+    .rs-person-name {
+        align-items: center;
+        display: flex;
+        flex-wrap: wrap;
+        gap: .3rem;
+    }
+}
+
+// Pessoa: nome em cima; embaixo, o logo do Teams antes do nome da empresa.
+.report-search-page {
+    .rs-person-company {
+        align-items: center;
+        display: flex;
+        gap: .3rem;
+    }
+}
+
+// Linha do tempo (Produção) — fio mais firme: 3px, na cor do marco, com um degradê que "respira" entre um marco e o próximo.
+.report-search-page .rs-timeline {
+    .rs-tl-cell::before {
+        background: linear-gradient(to bottom, color-mix(in srgb, var(--k) 28%, #dbe2ea), color-mix(in srgb, var(--k) 55%, #dbe2ea) 50%, color-mix(in srgb, var(--k) 28%, #dbe2ea));
+        border-radius: 3px;
+        width: 3px;
+    }
+
+    // Marcos maiores, com anel branco que separa o marco do fio e a cor do status no contorno.
+    .rs-tl-node {
+        border-width: 3px;
+        box-shadow: 0 0 0 4px #fff, 0 0 0 6px var(--tone-soft);
+        font-size: 1.05rem;
+        height: 36px;
+        width: 36px;
+    }
+
+    .rs-tl-node.is-active {
+        animation-name: rs-node-pulse-ring;
+    }
+
+    .rs-tl-node.is-paused {
+        animation-name: rs-node-glow-ring;
+        box-shadow: 0 0 0 4px #fff, 0 0 0 6px rgba(247, 210, 0, .45), 0 0 16px 4px rgba(247, 210, 0, .6);
+    }
+
+    @keyframes rs-node-pulse-ring {
+        0% { box-shadow: 0 0 0 4px #fff, 0 0 0 4px var(--k); }
+        70% { box-shadow: 0 0 0 4px #fff, 0 0 0 14px rgba(255, 255, 255, 0); }
+        100% { box-shadow: 0 0 0 4px #fff, 0 0 0 4px rgba(255, 255, 255, 0); }
+    }
+
+    @keyframes rs-node-glow-ring {
+        0%, 100% { box-shadow: 0 0 0 4px #fff, 0 0 0 6px rgba(247, 210, 0, .4), 0 0 10px 2px rgba(247, 210, 0, .45); }
+        50% { box-shadow: 0 0 0 4px #fff, 0 0 0 7px rgba(247, 210, 0, .6), 0 0 22px 7px rgba(247, 210, 0, .85); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .rs-tl-node.is-active,
+        .rs-tl-node.is-paused {
+            animation: none;
+        }
+    }
+}
+
+// Usuário removido: avatar em preto e branco, esmaecido (sem o Teams, que a view omite).
+.ui-avatar.is-inactive {
+    box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(15, 23, 42, .08);
+    opacity: .5;
+
+    img {
+        filter: grayscale(1);
+    }
+}
+
+.report-search-page .rs-person-removed {
+    color: var(--mp-muted);
+    font-size: .72rem;
+    font-weight: 600;
+}

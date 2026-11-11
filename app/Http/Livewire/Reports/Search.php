@@ -18,8 +18,11 @@ class Search extends Component
 
     public bool $hasProtestOverview = false;
 
-    /** @var \App\Models\Note|null */
-    public $lists = null;
+    /** Nota/OV encontrada (id); o model vem de `getListsProperty()`. */
+    public $noteId = null;
+
+    /** Seções já carregadas: ['files' => true, 'production' => true, ...]. */
+    public array $loaded = [];
 
     protected $queryString = [
         'search' => ['except' => '', 'as' => 's'],
@@ -35,21 +38,79 @@ class Search extends Component
         $this->openServiceId = $serviceId;
     }
 
+    /** Seções da ficha carregadas sob demanda, na ordem em que aparecem (uma requisição cada; o esqueleto cobre o que falta). */
+    public const SECTIONS = ['files', 'production', 'viabilities', 'informes'];
+
+    /** Nota/OV montada nesta requisição (memo); `lists` é calculada de `noteId` + `loaded`, nunca persistida. */
+    private $noteMemo = false;
+
     /**
-     * Busca a Nota/OV com tudo que a view usa (exceto HISTÓRICO, que é sob demanda)
+     * Acha a Nota/OV e carrega só o essencial (dados da nota, D5, ordens, protestos, cancelamentos).
+     * O resto vem por `loadSection()`, uma seção por vez, enquanto a view mostra o esqueleto de cada uma.
      */
     public function findNote()
     {
         $term = trim($this->search);
 
-        $this->lists = Note::query()
+        $this->noteMemo = false;
+        $this->loaded   = [];
+        $this->noteId   = Note::query()
             ->where(function ($q) use ($term) {
                 $q->where('note', $term)
                   ->orWhereHas('Orders', fn ($qq) => $qq->where('ordem', $term))
                   ->orWhereHas('FiveNote', fn ($qq) => $qq->where('note_d5', $term))
                   ->orWhereHas('FiveNotes', fn ($qq) => $qq->where('note_d5', $term));
             })
-            ->with([
+            ->value('id');
+
+        // reset de estados voláteis
+        $this->hasProtestOverview = $this->noteId ? $this->lists->Protests->isNotEmpty() : false;
+        $this->historico          = null;   // só carrega se clicarem
+        $this->openServiceId      = null;
+        $this->selectedFiles      = [];
+    }
+
+    /** Carrega uma seção da ficha (chamada pelo `wire:init` do esqueleto, em sequência). */
+    public function loadSection(string $section): void
+    {
+        if (!$this->noteId || !in_array($section, self::SECTIONS, true) || ($this->loaded[$section] ?? false)) {
+            return;
+        }
+
+        $this->loaded[$section] = true;
+        $this->noteMemo         = false;
+    }
+
+    /** A Nota/OV com as seções já carregadas, cada relação com a sua restrição (montada uma vez por requisição). */
+    public function getListsProperty(): ?Note
+    {
+        if ($this->noteMemo !== false) {
+            return $this->noteMemo;
+        }
+
+        $note = $this->noteId ? Note::query()->with($this->relationsFor('base'))->find($this->noteId) : null;
+
+        if ($note) {
+            // Sem a seção carregada, `Files` fica vazia (nunca lazy-load): a view mostra o esqueleto no lugar.
+            $note->setRelation('Files', collect());
+
+            foreach (self::SECTIONS as $section) {
+                if (!($this->loaded[$section] ?? false)) {
+                    continue;
+                }
+
+                $section === 'files' ? $this->attachFiles($note) : $note->load($this->relationsFor($section));
+            }
+        }
+
+        return $this->noteMemo = $note;
+    }
+
+    /** @return array<string, mixed> relações (com restrições) de cada seção. */
+    private function relationsFor(string $section): array
+    {
+        return match ($section) {
+            'base' => [
                 // D5
                 'FiveNote' => function ($q) {
                     $q->with([
@@ -99,10 +160,6 @@ class Search extends Component
                     ]);
                 },
 
-                // Arquivos
-                'Files:id,note_id,service_id,user_id,file_name,original_name,ext,path,disk,mime,size,sha256,noexists,created_at,updated_at',
-                'Files.Service:id,service',
-
                 // Ordens + Operações
                 'Orders:id,note_id,ordem,statusSist',
                 'Orders.Operations:id,order_id,operacao,descOperacao,status,cenTrab,inicioPlanejado,fimPlanejado,inicioReal,fimReal',
@@ -119,12 +176,14 @@ class Search extends Component
                     ]);
                 },
 
+            ],
+            'production' => [
                 // Projeto (Productions)
                 'Productions' => function ($q) {
                     $q->where('rejected', false)
                       ->with([
                           'Service:id,uuid,service',
-                          'User:id,name,email',
+                          'User:id,name,email,avatar,deleted_at',
                           'Company:id,name',
                           'WorkReportFlowProductions:id,work_report_id,production_id,stage,final_scope,is_current',
                           'partialInforms:id',
@@ -136,6 +195,8 @@ class Search extends Component
                       ]);
                 },
 
+            ],
+            'viabilities' => [
                 // Contratação (Viabilities)
                 'Viabilities' => function ($q) {
                     $q->with([
@@ -159,6 +220,8 @@ class Search extends Component
                     ]);
                 },
 
+            ],
+            'informes' => [
                 // Informes (Work / Ramal / Parciais)
                 'WorkForm' => function ($q) {
                     $q->with([
@@ -316,23 +379,12 @@ class Search extends Component
                         'Orders:id,ordem',
                         'Company:id,name',
                     ])->select([
-                        'id', 'note_id', 'company_id', 'responsible', 'deny', 'allow', 'supervision', 'payment', 'complete', 'created_at',
+                        'id', 'note_id', 'company_id', 'responsible', 'deny', 'allow', 'supervision', 'payment', 'complete', 'created_at', 'decision_at', 'supervision_at', 'payment_at',
                     ]);
                 },
-            ])
-            ->first();
-
-        if ($this->lists) {
-            $this->loadVisibleFilesForCurrentSearch($term);
-        }
-
-        // reset de estados voláteis
-        $this->hasProtestOverview = $this->lists
-            ? $this->lists->Protests()->exists()
-            : false;
-        $this->historico     = null;   // só carrega se clicarem
-        $this->openServiceId = null;
-        $this->selectedFiles = [];
+            ],
+            default => [],
+        };
     }
 
     /**
@@ -486,15 +538,15 @@ class Search extends Component
         ]);
     }
 
-    private function loadVisibleFilesForCurrentSearch(string $term): void
+    private function attachFiles(Note $noteModel): void
     {
-        $term = trim($term);
-        $note = trim((string) $this->lists->note);
+        $term = trim($this->search);
+        $note = trim((string) $noteModel->note);
 
         $files = File::query()
             ->with(['Service:id,service', 'User:id,name'])
-            ->where(function ($q) use ($term, $note) {
-                $q->where('note_id', (int) $this->lists->id);
+            ->where(function ($q) use ($term, $note, $noteModel) {
+                $q->where('note_id', (int) $noteModel->id);
 
                 foreach (array_unique(array_filter([$term, $note])) as $value) {
                     $q->orWhere('file_name', 'like', '%' . $value . '%')
@@ -520,7 +572,7 @@ class Search extends Component
                 'updated_at',
             ]);
 
-        $this->lists->setRelation('Files', $files);
+        $noteModel->setRelation('Files', $files);
     }
 
     public function render()
