@@ -130,22 +130,21 @@
                                 </td>
 
                                 <td>
-                                    <x-ops.badge :tone="$row['isPartial'] || $row['isConnection'] ? 'amber' : 'green'" :label="$row['isPartial'] ? 'Parcial' : 'Final'"
-                                        :hint="$row['isPartial'] ? 'Informe parcial' : ($row['isConnection'] ? 'Informe final de ligação' : 'Informe final')" />
+                                    <x-ops.informe-tag :id="$row['isPartial'] ? $row['partialId'] : $row['workReportId']" :partial="$row['isPartial']" :scopes="$row['scopes']" compact />
                                 </td>
 
                                 <td>
                                     @if ($row['ri'])
-                                        <x-ops.note :note="$row['note']" kind="ri" tone="blue" hint="Retorno Interno – clique para ver" :sub="$row['workReportId'] ? 'Informe #' . $row['workReportId'] : null"
+                                        <x-ops.note :note="$row['note']" kind="ri" tone="blue" hint="Retorno Interno – clique para ver"
                                             wire:click.prevent="$emitTo('dispatchs.common.reclaim-info', 'getInfoByProduction', {{ $row['id'] }})">
                                             @include('livewire.dispatchs.supervision.partials.control-note-extras')
                                         </x-ops.note>
                                     @elseif ($row['d5'])
-                                        <x-ops.note :note="$row['note']" kind="d5" tone="muted" hint="D5 já despachada – aguardando fiscalização" :sub="$row['workReportId'] ? 'Informe #' . $row['workReportId'] : null">
+                                        <x-ops.note :note="$row['note']" kind="d5" tone="muted" hint="D5 já despachada – aguardando fiscalização">
                                             @include('livewire.dispatchs.supervision.partials.control-note-extras')
                                         </x-ops.note>
                                     @else
-                                        <x-ops.note :note="$row['note']" :sub="$row['workReportId'] ? 'Informe #' . $row['workReportId'] : null">
+                                        <x-ops.note :note="$row['note']">
                                             @include('livewire.dispatchs.supervision.partials.control-note-extras')
                                         </x-ops.note>
                                     @endif

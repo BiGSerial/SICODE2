@@ -400,7 +400,7 @@ class Main extends Component
             $lists->setCollection($this->expandPublicationRows($lists->getCollection()));
 
             $presenter = app(PublicationListRowPresenter::class);
-            $rows      = $lists->getCollection()->map(fn (Note $list) => $presenter->present($list, $this->service->uuid))->values()->all();
+            $rows      = $lists->getCollection()->map(fn (Note $list) => $presenter->present($list, $this->service->uuid, true))->values()->all();
 
             return ['lists' => $lists, 'rows' => $rows];
         })();

@@ -199,3 +199,33 @@ it('as views das listas operacionais não têm cor nem cursor em style inline', 
         expect(file_get_contents(resource_path('views/' . $view)))->not->toMatch('/style="[^"]*(color|cursor|background)/');
     }
 });
+
+it('a etiqueta do informe tem duas linhas: tipo + escopo em cima, número embaixo; compacta usa siglas', function () {
+    $final = Blade::render('<x-ops.informe-tag :id="20206" :scopes="[[\'label\' => \'Rede\', \'tone\' => \'blue\']]" />');
+    $comp  = Blade::render('<x-ops.informe-tag :id="17814" :scopes="[[\'label\' => \'Ligação\', \'tone\' => \'muted\']]" compact />');
+    $part  = Blade::render('<x-ops.informe-tag :id="45" partial compact />');
+    $codes = Blade::render('<x-ops.informe-tag :codes="[[\'label\' => \'RI\', \'key\' => \'ri\']]" compact />');
+
+    expect($final)->toContain('FINAL')->toContain('REDE')->toContain('is-network')->toContain('#20206')
+        ->and($comp)->toContain('>F<')->toContain('>L<')->toContain('is-connection')->toContain('is-compact')->toContain('#17814')
+        ->and($part)->toContain('>P<')->toContain('is-partial')->toContain('#45')
+        ->and($codes)->toContain('>RI<')->toContain('&nbsp;')->not->toContain('#');
+});
+
+it('x-ops.note desenha o informe e a parcial como etiqueta, não como texto solto', function () {
+    $html = Blade::render('<x-ops.note note="4001" :informe="77" :parcial="8" />');
+
+    expect($html)->toContain('#77')->toContain('#8')->toContain('ops-informe-tag')->not->toContain('ops-sub');
+});
+
+it('"Só livres" nunca compara user_id (UUID) com o número 0: no MariaDB todo UUID que começa com letra é igual a 0', function () {
+    foreach ([
+        'Jobs/Dispatchs/ExportDispatchPaymentJob.php',
+        'Http/Livewire/Services/Payment/Main.php',
+        'Http/Livewire/Dispatchs/Payment/Main.php',
+        'Http/Livewire/Dispatchs/Payment/PartnerMain.php',
+        'Http/Controllers/Api/DispatchPaymentController.php',
+    ] as $file) {
+        expect(file_get_contents(app_path($file)))->not->toMatch("/latest_user_id',\s*0\)/", "{$file} compara UUID com 0");
+    }
+});

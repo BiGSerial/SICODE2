@@ -122,23 +122,20 @@
 
                                 <td>
                                     <div class="ops-cell-stack is-center">
-                                        <x-ops.badge :tone="$row['isPartial'] ? 'amber' : 'green'" :label="$row['isPartial'] ? 'Parcial' : 'Final'" :hint="$row['isPartial'] ? 'Informe parcial' : 'Informe final'" />
-                                        @foreach ($row['scopes'] as $scope)
-                                            <x-ops.badge sm :tone="$scope['tone']" :label="$scope['label']" hint="Escopo do informe final" />
-                                        @endforeach
+                                        <x-ops.informe-tag :id="$row['isPartial'] ? $row['partialId'] : $row['workReportId']" :partial="$row['isPartial']" :scopes="$row['scopes']" compact />
                                     </div>
                                 </td>
 
                                 <td>
                                     @if ($row['d5'])
-                                        <x-ops.note :note="$row['note']" kind="d5" :tone="$row['d5']['tone']" :hint="$row['d5']['hint']" :sub="$row['workReportId'] ? 'Informe #' . $row['workReportId'] : null">
+                                        <x-ops.note :note="$row['note']" kind="d5" :tone="$row['d5']['tone']" :hint="$row['d5']['hint']">
                                             @if ($row['express'])
                                                 <x-ops.badge sm tone="red" icon="ri-fire-line" label="Expressa" :hint="$row['express']" />
                                             @endif
                                             <x-legal.note-demand-tags :demands="$row['legal']" :row-key="'dispatchs-supervision-main-' . $row['key']" />
                                         </x-ops.note>
                                     @else
-                                        <x-ops.note :note="$row['note']" :sub="$row['workReportId'] ? 'Informe #' . $row['workReportId'] : null">
+                                        <x-ops.note :note="$row['note']">
                                             @if ($row['express'])
                                                 <x-ops.badge sm tone="red" icon="ri-fire-line" label="Expressa" :hint="$row['express']" />
                                             @endif

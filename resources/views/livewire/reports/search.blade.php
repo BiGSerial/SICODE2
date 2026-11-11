@@ -205,6 +205,8 @@
 
                         <div class="rs-field has-ico"><span class="rs-field-ico"><i class="ri-file-text-line" aria-hidden="true"></i></span><div><div class="rs-field-key">Descrição</div><div class="rs-field-val">{{ $lists->numPedido ?: '—' }}</div></div></div>
                         <div class="rs-field has-ico"><span class="rs-field-ico"><i class="ri-map-pin-2-line" aria-hidden="true"></i></span><div><div class="rs-field-key">Município</div><div class="rs-field-val">{{ $lists->lexp ?: '—' }}</div></div></div>
+                        <div class="rs-field has-ico"><span class="rs-field-ico"><i class="ri-map-2-line" aria-hidden="true"></i></span><div><div class="rs-field-key">Região</div><div class="rs-field-val">{{ $lists->City?->regiao ?: '—' }}</div></div></div>
+                        <div class="rs-field has-ico"><span class="rs-field-ico"><i class="ri-community-line" aria-hidden="true"></i></span><div><div class="rs-field-key">Regional</div><div class="rs-field-val">{{ $lists->City?->regional ?: '—' }}</div></div></div>
 
                         @if ($lists->type_note == 1)
                             <div class="rs-field has-ico"><span class="rs-field-ico"><i class="ri-building-2-line" aria-hidden="true"></i></span><div><div class="rs-field-key">Centro de trabalho</div><div class="rs-field-val">{{ $lists->centerjob ?: '—' }}</div></div></div>
@@ -271,9 +273,8 @@
                                                 {{ $fiveNote->note_d5 ?: 'A GERAR D5' }} <i class="ri-eye-line" aria-hidden="true"></i>
                                             </button>
                                             @if ($d5Link['report'])
-                                                <x-ops.badge sm mono tone="muted" :label="'#' . $d5Link['report']" hint="Informe de obra" />
+                                                <x-ops.informe-tag :id="$d5Link['report']" :scopes="[['label' => $d5Link['scope'], 'tone' => $d5Link['scope_tone'], 'hint' => 'Informe de obra ao qual esta D5 está ligada']]" compact />
                                             @endif
-                                            <x-ops.badge sm :tone="$d5Link['scope_tone']" :label="$d5Link['scope']" />
                                             <x-ops.badge sm :tone="$d5Link['status_tone']" :label="$d5Link['status'] ?: 'Status indisponível'" />
                                         </div>
                                     @empty
@@ -571,11 +572,12 @@
                     <div class="table-responsive">
                         <table class="table table-sm align-middle mb-0 mp-table rs-timeline">
                             <colgroup>
-                                <col class="col-pct-5"><col class="col-pct-15"><col class="col-pct-17"><col class="col-pct-10"><col class="col-pct-9"><col class="col-pct-9"><col class="col-pct-9"><col class="col-pct-6"><col class="col-pct-12"><col class="col-pct-8"><col class="col-pct-5">
+                                <col class="col-pct-5"><col class="col-pct-7"><col class="col-pct-11"><col class="col-pct-15"><col class="col-pct-9"><col class="col-pct-9"><col class="col-pct-8"><col class="col-pct-8"><col class="col-pct-5"><col class="col-pct-11"><col class="col-pct-7"><col class="col-pct-5">
                             </colgroup>
                             <thead>
                                 <tr>
                                     <th scope="col"><span class="visually-hidden">Marco</span></th>
+                                    <th scope="col"><span class="visually-hidden">Selo</span></th>
                                     <th scope="col">Atividade</th>
                                     <th scope="col">Responsável</th>
                                     <th scope="col">Status</th>
@@ -596,10 +598,8 @@
                                             : collect();
                                         $finalScopes = $currentFlowLinks->pluck('final_scope')->filter()->unique()->values();
                                         $currentWorkReportIds = $currentFlowLinks->pluck('work_report_id')->filter()->map(fn ($id) => (int) $id)->unique()->values();
-                                        $informIds = $currentWorkReportIds
-                                            ->merge($p->partialInforms->pluck('id')->map(fn ($id) => (int) $id))
-                                            ->unique()
-                                            ->values();
+                                        // Finais e parciais são tabelas diferentes: o número pode coincidir, então nunca se misturam numa lista só.
+                                        $partialInformIds = $p->partialInforms->pluck('id')->map(fn ($id) => (int) $id)->unique()->values();
                                         $pStatus = \App\Custom\Notestatus::status($p->status);
                                         $pTone = $tone($pStatus->colorbg);
                                         // Marco da linha do tempo: finalizado fica estático (verde); em atividade pulsa na cor do status;
@@ -619,20 +619,32 @@
                                             </span>
                                         </td>
                                         <td>
+                                            @php
+                                                $actCodes = collect()
+                                                    ->when($p->d5, fn ($c) => $c->push(['label' => 'RI', 'key' => 'ri', 'hint' => 'Retorno interno']))
+                                                    ->when($p->dfive, fn ($c) => $c->push(['label' => 'D5', 'key' => 'd5', 'hint' => 'D5']))
+                                                    ->when($p->partial, fn ($c) => $c->push(['label' => 'P', 'key' => 'partial', 'hint' => 'Parcial']))
+                                                    ->when(! $p->partial && $finalScopes->isNotEmpty(), fn ($c) => $c->push(...$finalScopes->map(fn ($sc) => [
+                                                        'label' => 'F',
+                                                        'key'   => $sc === 'connection' ? 'connection' : 'final',
+                                                        'hint'  => $sc === 'connection' ? 'Final Ligação' : 'Final',
+                                                    ])->all()))
+                                                    ->all();
+                                                // Uma etiqueta por informe da atividade (siglas em cima, nº embaixo); sem informe, só as siglas e a linha de baixo em branco.
+                                                $actInformIds = $currentWorkReportIds->merge($partialInformIds)->all();
+                                            @endphp
+                                            @if ($actCodes || $actInformIds)
+                                                <div class="rs-badge-row">
+                                                    @forelse ($actInformIds as $informId)
+                                                        <x-ops.informe-tag :id="$informId" :codes="$actCodes" compact />
+                                                    @empty
+                                                        <x-ops.informe-tag :codes="$actCodes" compact />
+                                                    @endforelse
+                                                </div>
+                                            @endif
+                                        </td>
+                                        <td>
                                             <div class="fw-bold">{{ $p->Service?->service ?? 'Desconhecido' }}</div>
-                                            <div class="rs-badge-row">
-                                                @if ($p->d5)<x-ops.badge sm tone="teal" label="RI" hint="Retorno interno" />@endif
-                                                @if ($p->dfive)<x-ops.badge sm tone="blue" label="D5" />@endif
-                                                @if ($p->partial)<x-ops.badge sm tone="amber" label="P" hint="Parcial" />@endif
-                                                @if (!$p->partial && $finalScopes->isNotEmpty())
-                                                    @foreach ($finalScopes as $finalScope)
-                                                        <x-ops.badge sm :tone="$finalScope === 'connection' ? 'amber' : 'green'" label="F" :hint="$finalScope === 'connection' ? 'Final Ligação' : 'Final'" />
-                                                    @endforeach
-                                                @endif
-                                                @foreach ($informIds as $informId)
-                                                    <x-ops.badge sm mono tone="muted" :label="'#' . $informId" hint="Informe de obra" />
-                                                @endforeach
-                                            </div>
                                         </td>
                                         <td>
                                             <div class="rs-person">

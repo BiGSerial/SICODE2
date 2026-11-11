@@ -69,9 +69,7 @@
                     </td>
                     @unless ($waiting)
                         <td>
-                            @foreach ($row['scopes'] as $scope)
-                                <x-ops.badge sm :tone="$scope['tone']" :label="$scope['label']" :hint="$scope['hint']" />
-                            @endforeach
+                            <x-ops.informe-tag :id="$row['informeId']" :scopes="$row['scopes']" compact />
                         </td>
                     @endunless
                     <td>

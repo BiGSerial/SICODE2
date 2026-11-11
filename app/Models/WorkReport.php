@@ -209,6 +209,19 @@ class WorkReport extends Model
             ->all();
     }
 
+    /** Escopos do informe final como [label, tone] para a etiqueta <x-ops.informe-tag>. */
+    public function finalScopeTags(): array
+    {
+        return collect($this->finalScopeBadges())->map(fn (array $b) => [
+            'label' => $b['label'],
+            'tone'  => match ($b['class']) {
+                'text-bg-primary' => 'blue',
+                'text-bg-warning' => 'amber',
+                default           => 'muted',
+            },
+        ])->all();
+    }
+
     public function finalScopeLabel(string $scope): string
     {
         return match ($scope) {

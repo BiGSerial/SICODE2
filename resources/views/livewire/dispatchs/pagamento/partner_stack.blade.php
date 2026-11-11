@@ -144,7 +144,7 @@
                                 <td><input class="form-check-input" type="checkbox" data-ops-row value="{{ $list->id }}" wire:model.defer="selected" aria-label="Selecionar {{ $list->Note->note }}" @change="recount()"></td>
 
                                 <td>
-                                    <x-ops.badge :tone="$list->partial ? 'amber' : ($isConnection ? 'amber' : 'green')" :label="$list->partial ? 'Parcial' : 'Final'" :hint="$list->partial ? 'Informe parcial' : ($isConnection ? 'Informe final de ligação' : 'Informe final')" />
+                                    <x-ops.informe-tag :id="$list->partial ? $partial?->id : $workForm?->id" :partial="(bool) $list->partial" :scopes="$workForm && ! $list->partial ? $workForm->finalScopeTags() : []" compact />
                                 </td>
 
                                 <td class="copy-text" data-value="{{ $list->Note->note }}">
@@ -158,7 +158,6 @@
                                         @else
                                             <span class="ops-note">{{ $list->Note->note }}</span>
                                         @endif
-                                        <span class="ops-sub">{{ $workForm ? 'Informe #' . $workForm->id : ($partial ? 'Parcial #' . $partial->id : 'Sem informe') }}</span>
                                         @if ($list->priority)
                                             <x-ops.badge sm tone="red" icon="ri-alert-fill" class="ops-clickable" label="Prioridade" hint="Prioritária – clique para ver o motivo"
                                                 wire:click.prevent="$emitTo('components.modal.priority', 'infoPriority', {{ $list->id }})" />

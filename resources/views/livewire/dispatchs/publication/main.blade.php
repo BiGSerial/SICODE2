@@ -66,7 +66,7 @@
             <span class="mp-pill" wire:loading.delay>Atualizando…</span>
         </div>
 
-        <x-ops.skeleton wire:loading.delay.class.remove="d-none" class="d-none" :rows="min(10, max(4, $rows->count()))" :cols="8" />
+        <x-ops.skeleton wire:loading.delay.class.remove="d-none" class="d-none" :rows="min(10, max(4, $rows->count()))" :cols="9" />
 
         @if ($rows->isEmpty())
             <div class="mp-panel-body">
@@ -82,13 +82,14 @@
             <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                 <table class="table ops-table">
                     <colgroup>
-                        @foreach ([38, 150, 64, 104, 150, 104, 160, 120, 96, 112, 130, 100, 112] as $w)
+                        @foreach ([38, 64, 150, 64, 104, 150, 104, 160, 120, 96, 112, 130, 100, 112] as $w)
                             <col style="width: {{ $w }}px">
                         @endforeach
                     </colgroup>
                     <thead>
                         <tr>
                             <th><input class="form-check-input" type="checkbox" wire:model="selectall" aria-label="Selecionar todas as linhas da página"></th>
+                            <th>Tipo</th>
                             <th>Nota</th>
                             <th>Inf. digitação</th>
                             <th>Rubrica</th>
@@ -111,7 +112,11 @@
                                 </td>
 
                                 <td>
-                                    <x-ops.note :note="$row['note']" :sub="$row['workReportId'] ? 'Informe #' . $row['workReportId'] : null">
+                                    <x-ops.informe-tag :id="$row['workReportId']" :scopes="collect($row['scopes'])->map(fn ($sc) => $sc + ['hint' => $sc['publishable'] ? 'Escopo publicável' : 'Escopo do informe final'])->all()" compact />
+                                </td>
+
+                                <td>
+                                    <x-ops.note :note="$row['note']">
                                         @if ($row['is45'])
                                             <x-ops.badge sm tone="red" icon="ri-fire-line" label="Expressa" hint="Nota expressa: prazo de execução de 45 dias" />
                                         @endif

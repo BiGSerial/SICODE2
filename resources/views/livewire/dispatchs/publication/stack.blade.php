@@ -78,7 +78,7 @@
             </div>
         </div>
 
-        <x-ops.skeleton wire:loading.delay.class.remove="d-none" class="d-none" :rows="min(10, max(4, $rows->count()))" :cols="8" />
+        <x-ops.skeleton wire:loading.delay.class.remove="d-none" class="d-none" :rows="min(10, max(4, $rows->count()))" :cols="9" />
 
         @if ($rows->isEmpty())
             <div class="mp-panel-body">
@@ -94,13 +94,14 @@
             <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                 <table class="table ops-table">
                     <colgroup>
-                        @foreach ([38, 160, 64, 112, 100, 130, 104, 140, 120, 96, 96, 104, 120, 52] as $w)
+                        @foreach ([38, 64, 160, 64, 112, 100, 130, 104, 140, 120, 96, 96, 104, 120, 52] as $w)
                             <col style="width: {{ $w }}px">
                         @endforeach
                     </colgroup>
                     <thead>
                         <tr>
                             <th><input class="form-check-input" type="checkbox" wire:model="selectAll" wire:click="setSelectAll()" @checked($this->checkAllSelect($lists)) aria-label="Selecionar todas as linhas da página"></th>
+                            <th>Tipo</th>
                             <th>Nota</th>
                             <th>Inf. digitação</th>
                             <th>Ordem</th>
@@ -120,6 +121,10 @@
                         @foreach ($rows as $row)
                             <tr wire:key="line-{{ $row['id'] }}" @class(['ops-row-priority' => $row['priority']])>
                                 <td><input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model.defer="selected" aria-label="Selecionar {{ $row['note'] }}" @change="recount()"></td>
+
+                                <td>
+                                    <x-ops.informe-tag :id="$row['workReportId']" :scopes="collect($row['scopes'])->map(fn ($sc) => $sc + ['hint' => $sc['publishable'] ? 'Escopo publicável' : 'Escopo do informe final'])->all()" compact />
+                                </td>
 
                                 <td>
                                     @if ($row['ri'])

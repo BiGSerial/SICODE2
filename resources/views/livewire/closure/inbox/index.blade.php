@@ -148,7 +148,7 @@
                                     @endphp
                                     <tr wire:key="inbox-order-{{ $row['id'] }}" @class(['signal-row', 'signal-' . $row['signalKey'] => $row['signalKey']]) @if ($row['signalKey']) data-signal="{{ $row['signalKey'] }}" title="{{ $row['signalHint'] }}" @endif data-ordem="{{ $row['ordem'] }}">
                                         <td><x-ops.badge :tone="$row['typeTone']" :label="$row['typeLetter'] ?? '—'" :hint="$row['typeLabel']" sm mono /></td>
-                                        <td><x-ops.note :note="$row['note']" :sub="$row['partialId'] ? 'Parcial #' . $row['partialId'] : null" /></td>
+                                        <td><x-ops.note :note="$row['note']" :parcial="$row['partialId']" /></td>
                                         <td>
                                             <div class="ops-cell-stack is-center">
                                                 <span class="ops-note">{{ $row['ordem'] }}</span>

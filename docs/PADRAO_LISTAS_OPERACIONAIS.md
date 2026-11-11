@@ -56,6 +56,7 @@ Tom semântico único: `green` (ok/concluído), `blue` (informativo/em andamento
 
 - **Selo** `<x-ops.badge tone label icon hint sm mono>`: 22 px de altura (`sm` = 18 px), pílula, 800. `mono` para códigos curtos (status de operação do SAP). Sempre `hint` explicando o que é.
 - **Nota/OV** `<x-ops.note :note :kind :tone :hint :sub>`: número simples, ou dentro do selo com `kind="d5"` / `kind="ri"` (RI usa o mesmo selo do 1º ciclo da D5: azul; 2º ciclo verde; despachada cinza).
+- **Etiqueta do informe** `<x-ops.informe-tag :id :partial :scopes compact :codes>`: duas linhas. Em cima, segmentos coloridos que se esticam na largura: tipo (FINAL verde / PARCIAL amarelo) + escopo (Rede azul, Ligação amarelo, Geral azul claro); embaixo, em branco, o número do informe. Nas listas use `compact` (siglas F, P, R, L, G) na coluna **Tipo**, e não repita o número sob a nota. Na linha do tempo de Produção do search a etiqueta usa `codes` (RI teal, D5 azul, P, F) e, sem informe, a linha de baixo fica em branco. Só use `<x-ops.note :informe :parcial>` onde a lista não tem coluna de tipo. Nunca `Informe #…` em texto solto (`ops-sub`).
 - **Data** `<x-ops.date :date :tone time hint>`: sempre `dd/mm/aaaa` (hora opcional em segunda linha). Tom `muted` = só informação, sem fundo; qualquer outro tom ganha fundo e cor. Sem data mostra "—".
 - **Valor** `<x-ops.money :value signed>`: `R$ 1.234,56`, algarismos tabulares; `signed` pinta negativo de vermelho e positivo de verde (saldo).
 - **Ausência** é sempre "—" (`.ops-empty`), nunca vazio, `---` ou `----`.

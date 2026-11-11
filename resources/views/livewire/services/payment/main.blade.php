@@ -125,10 +125,7 @@
 
                                 <td>
                                     <div class="ops-cell-stack is-center">
-                                        <x-ops.badge :tone="$row['isPartial'] ? 'amber' : 'green'" :label="$row['isPartial'] ? 'Parcial' : 'Final'" :hint="$row['isPartial'] ? 'Informe parcial' : 'Informe final'" />
-                                        @foreach ($row['scopes'] as $scope)
-                                            <x-ops.badge sm :tone="$scope['tone']" :label="$scope['label']" hint="Escopo do informe final" />
-                                        @endforeach
+                                        <x-ops.informe-tag :id="$row['isPartial'] ? $row['partialId'] : $row['workReportId']" :partial="$row['isPartial']" :scopes="$row['scopes']" compact />
                                     </div>
                                 </td>
 
@@ -138,12 +135,6 @@
                                             <x-ops.badge class="ops-note-badge ops-clickable" :tone="$row['d5']['tone']" :hint="$row['d5']['hint']"><strong>D5</strong> {{ $row['note'] }}</x-ops.badge>
                                         @else
                                             <span class="ops-note">{{ $row['note'] }}</span>
-                                        @endif
-                                        @if ($row['workReportId'])
-                                            <span class="ops-sub">Informe #{{ $row['workReportId'] }}</span>
-                                        @endif
-                                        @if ($row['partialId'])
-                                            <span class="ops-sub">Parcial #{{ $row['partialId'] }}</span>
                                         @endif
                                         <x-work-report.canceled-badge :report="$row['productionId'] ? ($canceledByProduction[$row['productionId']] ?? null) : null" />
                                         <x-legal.note-demand-tags :note-id="$row['noteId']" :row-key="'services-payment-main-' . $row['key']" />

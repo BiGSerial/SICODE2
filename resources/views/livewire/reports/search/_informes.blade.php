@@ -62,10 +62,8 @@
                                         <tr wire:key="partial-{{ $partial->id }}"
                                             wire:dblclick="$emitTo('partner.show.show-partial-info','show_form',{{ $partial->id }})">
                                             <td>
-                                                <div class="rs-inf-kind">
-                                                    <x-ops.badge tone="amber" label="PARCIAL" sm />
-                                                    <span class="rs-inf-id">#{{ $partial->id }}</span>
-                                                </div>
+                                                <x-ops.informe-tag :id="$partial->id" partial />
+                                                </span>
                                             </td>
                                             <td>
                                                 <div class="rs-inf-orders">
@@ -262,14 +260,15 @@
                                             @unless($workFormCanceled)
                                                 wire:dblclick="$emitTo('partner.show.show-work-form','show_form',{{ $workForm->id }})"
                                             @endunless
-                                            class="{{ $workFormCanceled ? 'rs-workform-canceled-row' : '' }}">
+                                            @class([
+                                                'rs-workform-canceled-row' => $workFormCanceled,
+                                                'rs-inf-row-rejected'      => ! $workFormCanceled && $workForm->rejected,
+                                            ])>
                                             <td>
                                                 <div class="rs-inf-kind">
-                                                    <x-ops.badge :tone="$workFormCanceled ? 'red' : 'blue'" label="FINAL" sm />
-                                                    @foreach ($workForm->finalScopeBadges() as $scopeBadge)
-                                                        <x-ops.badge :tone="$infTone($scopeBadge['class'])" :label="$scopeBadge['label']" sm />
-                                                    @endforeach
-                                                    <span class="rs-inf-id">#{{ $workForm->id }}</span>
+                                                    <x-ops.informe-tag :id="$workForm->id" :canceled="$workFormCanceled" :scopes="collect($workForm->finalScopeBadges())->map(fn ($b) => ['label' => $b['label'], 'tone' => $infTone($b['class'])])->all()" />
+                                                    </span>
+                                                    </span>
                                                 </div>
                                             </td>
                                             <td>
@@ -314,7 +313,7 @@
                                                         @endif
                                                     @else
                                                         @if ($workForm->rejected)
-                                                            <x-ops.badge tone="amber" label="Informe em Revisão" icon="ri-edit-line" sm />
+                                                            <x-ops.badge tone="amber" label="Informe em Revisão" icon="ri-edit-line" sm class="rs-inf-badge-pulse" />
                                                         @endif
                                                         <x-ops.badge :tone="$infTone($workStatus['class'] ?? '')" :label="$workStatus['label']" sm />
                                                     @endif

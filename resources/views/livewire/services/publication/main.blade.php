@@ -111,9 +111,7 @@
 
                                 <td>
                                     <div class="ops-cell-stack is-center">
-                                        @foreach ($row['scopes'] as $scope)
-                                            <x-ops.badge :tone="$scope['tone']" :label="$scope['label'] . ($scope['publishable'] ? ' · publicável' : '')" hint="Escopo do informe final" />
-                                        @endforeach
+                                        <x-ops.informe-tag :id="$row['workReportId']" :scopes="collect($row['scopes'])->map(fn ($sc) => $sc + ['hint' => $sc['publishable'] ? 'Escopo publicável' : 'Escopo do informe final'])->all()" compact />
                                     </div>
                                 </td>
 

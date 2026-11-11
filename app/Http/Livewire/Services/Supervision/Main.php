@@ -434,6 +434,8 @@ class Main extends Component
             'rejected'     => $rejected,
             'd5'           => $cycleTwo,
             'workReportId' => $workForm?->id,
+            'partialId'    => $list->partial ? ($note->Partials?->last()?->id) : null,
+            'scopes'       => $workForm && !$list->partial ? $workForm->finalScopeTags() : [],
             'orders'       => $workForm?->Orders ? $workForm->Orders->pluck('ordem')->filter()->values()->all() : [],
             'dd'           => $lastWpa?->dd,
             'files'        => $note->Files,

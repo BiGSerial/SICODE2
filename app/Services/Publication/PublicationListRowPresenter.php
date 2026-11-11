@@ -54,9 +54,9 @@ class PublicationListRowPresenter
         };
     }
 
-    public function present(Note $list, string $serviceUuid): array
+    public function present(Note $list, string $serviceUuid, bool $withScopes = false): array
     {
-        return $this->presentWith($list, $this->currentProduction($list, $serviceUuid));
+        return $this->presentWith($list, $this->currentProduction($list, $serviceUuid), $withScopes);
     }
 
     /**
@@ -174,6 +174,8 @@ class PublicationListRowPresenter
             'block'        => (bool) $list->block,
             'ramalOnly'    => !$workForm && $ramal,
             'inReview'     => (bool) ($workForm && $workForm->rejected),
+            'workReportId' => $workForm?->id,
+            'scopes'       => $this->scopes($workForm),
             'orders'       => $orders->pluck('ordem')->filter()->values()->all(),
             'rubrica'      => $note->rubrica,
             'material'     => $note->material,

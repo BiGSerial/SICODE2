@@ -101,6 +101,7 @@ class SupervisionListRowPresenter
                 : null,
             'express'      => (string) $list->pze === '25' ? 'Nota expressa: prazo de execução de ' . $list->pze . ' dias' : null,
             'workReportId' => $workReportId ?: null,
+            'partialId'    => $partialId ?: null,
             'legal'        => $legalTags[$list->note_id ?? $list->id] ?? [],
             'orders'       => $orders->pluck('ordem')->filter()->values()->all(),
             'dd'           => SicodeRules::dispatchDdFor($list, $serviceUuid, $production),
