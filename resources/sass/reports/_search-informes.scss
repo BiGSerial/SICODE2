@@ -10,18 +10,23 @@
     }
 
     // Informe rejeitado (em revisão): barra e degradê vermelho na linha; o selo "em revisão" pulsa.
+    // Informe cancelado sistemicamente: a mesma marca vermelha da linha (degradê + barra).
     // As células do `.table` (Bootstrap) são opacas e cobririam o degradê da linha: ficam transparentes, e a barra vai na 1ª célula.
     .rs-inf-table tbody tr.rs-inf-row-rejected,
-    .rs-inf-table tbody tr.rs-inf-row-rejected:hover {
+    .rs-inf-table tbody tr.rs-inf-row-rejected:hover,
+    .rs-inf-table tbody tr.rs-workform-canceled-row,
+    .rs-inf-table tbody tr.rs-workform-canceled-row:hover {
         background: linear-gradient(90deg, var(--ops-reject-from), var(--ops-reject-to) 70%);
     }
 
-    .rs-inf-table tbody tr.rs-inf-row-rejected > td {
+    .rs-inf-table tbody tr.rs-inf-row-rejected > td,
+    .rs-inf-table tbody tr.rs-workform-canceled-row > td {
         background-color: transparent;
         box-shadow: none;
     }
 
-    .rs-inf-table tbody tr.rs-inf-row-rejected > td:first-child {
+    .rs-inf-table tbody tr.rs-inf-row-rejected > td:first-child,
+    .rs-inf-table tbody tr.rs-workform-canceled-row > td:first-child {
         box-shadow: inset 5px 0 0 var(--ops-reject-bar);
     }
 
