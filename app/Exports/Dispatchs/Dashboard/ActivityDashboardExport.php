@@ -17,6 +17,15 @@ class ActivityDashboardExport implements WithMultipleSheets, WithProperties
 {
     private const DATE = 'dd/mm/yyyy';
 
+    private const DATETIME = 'dd/mm/yyyy hh:mm';
+
+    /** Cores dos gráficos da tela (`ActivityDashboardCharts`), sem o `#`. */
+    private const GREEN = '16A34A';
+
+    private const SLATE = '94A3B8';
+
+    private const VIOLET = '7C3AED';
+
     /** @var array<string, string> */
     private array $descriptions = [];
 
@@ -95,7 +104,8 @@ class ActivityDashboardExport implements WithMultipleSheets, WithProperties
             ucfirst($profile['unit']) . ' da pilha por dias (' . mb_strtolower($profile['time']['basis']) . '), em atribuição e na pilha.',
             [$profile['time']['axis'], 'Em atribuição', 'Na pilha', 'Total'],
             array_map(fn ($l, $x, $y) => [$l, $x, $y, $x + $y], $a['labels'], $a['assigned'], $a['unassigned']),
-            ['tab' => DashboardTheme::BLUE, 'center' => ['A', 'B', 'C', 'D'], 'formats' => ['B' => $int, 'C' => $int, 'D' => $int], 'dataBars' => ['D' => DashboardTheme::BLUE], 'widths' => ['A' => 16, 'B' => 16, 'C' => 14, 'D' => 12]],
+            ['tab'      => DashboardTheme::BLUE, 'center' => ['A', 'B', 'C', 'D'], 'formats' => ['B' => $int, 'C' => $int, 'D' => $int], 'dataBars' => ['D' => DashboardTheme::BLUE], 'widths' => ['A' => 16, 'B' => 16, 'C' => 14, 'D' => 12],
+                'chart' => ['type' => 'stackedColumns', 'title' => $profile['time']['title'], 'category' => 'A', 'series' => ['B', 'C'], 'colors' => [self::GREEN, DashboardTheme::BLUE], 'rows' => count($a['labels']), 'from' => 'F4', 'to' => 'Q24']],
         );
 
         $d    = $r['deadline'];
@@ -109,7 +119,8 @@ class ActivityDashboardExport implements WithMultipleSheets, WithProperties
 
                 return array_merge([$label], $vals, [array_sum($vals)]);
             }, $d['labels'], array_keys($d['labels'])),
-            ['tab' => DashboardTheme::TEAL, 'center' => ['A', 'B', 'C', 'D', 'E', 'F'], 'formats' => ['B' => $int, 'C' => $int, 'D' => $int, 'E' => $int, 'F' => $int], 'widths' => ['A' => 18, 'B' => 12, 'C' => 12, 'D' => 16, 'E' => 18, 'F' => 12]],
+            ['tab'      => DashboardTheme::TEAL, 'center' => ['A', 'B', 'C', 'D', 'E', 'F'], 'formats' => ['B' => $int, 'C' => $int, 'D' => $int, 'E' => $int, 'F' => $int], 'widths' => ['A' => 18, 'B' => 12, 'C' => 12, 'D' => 16, 'E' => 18, 'F' => 12],
+                'chart' => ['type' => 'stackedColumns', 'title' => $profile['deadline']['title'], 'category' => 'A', 'series' => ['B', 'C', 'D', 'E'], 'colors' => [self::SLATE, DashboardTheme::BLUE, DashboardTheme::TEAL, self::VIOLET], 'rows' => count($d['labels']), 'from' => 'H4', 'to' => 'T24']],
         );
 
         $u = $r['users'];
@@ -122,15 +133,17 @@ class ActivityDashboardExport implements WithMultipleSheets, WithProperties
 
                 return array_merge([$name], $vals, [array_sum($vals)]);
             }, $u['labels'], array_keys($u['labels'])),
-            ['tab' => DashboardTheme::GREEN, 'center' => ['B', 'C', 'D', 'E'], 'formats' => ['B' => $int, 'C' => $int, 'D' => $int, 'E' => $int], 'dataBars' => ['E' => DashboardTheme::GREEN], 'widths' => ['A' => 34, 'B' => 14, 'C' => 14, 'D' => 18, 'E' => 12]],
+            ['tab'      => DashboardTheme::GREEN, 'center' => ['B', 'C', 'D', 'E'], 'formats' => ['B' => $int, 'C' => $int, 'D' => $int, 'E' => $int], 'dataBars' => ['E' => DashboardTheme::GREEN], 'widths' => ['A' => 34, 'B' => 14, 'C' => 14, 'D' => 18, 'E' => 12],
+                'chart' => ['type' => 'stackedBar', 'title' => 'Atribuições abertas por colaborador', 'category' => 'A', 'series' => ['B', 'C', 'D'], 'colors' => [self::GREEN, DashboardTheme::AMBER, DashboardTheme::RED], 'rows' => count($u['labels']), 'from' => 'G4', 'to' => 'R24']],
         );
 
         $add(
             'Pilha crítica',
-            count($r['critical_all']) . ' nota(s) da pilha, do prazo mais consumido para o menos (a tela mostra as ' . Data::CRITICAL_LIMIT . ' primeiras).',
-            ['Nota/OV', 'Tipo', 'Rubrica', 'Município', $profile['key'] === 'status' ? 'Data do status' : 'Data do informe', $profile['time']['column'] . ' (dias)', 'Prazo', 'Dias restantes', 'Situação', 'Responsável'],
-            array_map(fn (array $x) => [$x['note'], $x['kind'], $x['rubrica'], $x['city'], $x['status_at'] ? \PhpOffice\PhpSpreadsheet\Shared\Date::PHPToExcel($x['status_at']) : null, $x['status_days'], $x['deadline_label'], $x['days_left'], $x['assigned'] ? 'Em atribuição' : 'Na pilha', $x['assigned_user']], $r['critical_all']),
-            ['tab' => DashboardTheme::RED, 'center' => ['B', 'E', 'F', 'G', 'H', 'I'], 'formats' => ['E' => self::DATE, 'F' => $int, 'H' => $int], 'widths' => ['A' => 16, 'B' => 8, 'C' => 22, 'D' => 24, 'E' => 14, 'F' => 14, 'G' => 20, 'H' => 14, 'I' => 16, 'J' => 28]],
+            count($r['critical_all']) . ' nota(s) da pilha, do prazo mais consumido para o menos (a tela mostra as ' . Data::CRITICAL_LIMIT . ' primeiras). Colunas da tabela de notas.',
+            ['OV', 'numStat', 'Status', 'Empresa', 'Usuário', 'dhAtribuição', 'dhFinalizado', 'dtCriacao', 'dtStatus', 'grpCliente2', 'Rúbrica', 'Material', 'Local Exp', 'baseConstrucao', 'Cliente', 'Prazo', 'dtVencimento', 'PrazoReal', $profile['key'] === 'status' ? 'diasNoStatus' : 'diasDesdeInforme', 'Postes'],
+            array_map(fn (array $x) => $this->criticalRow($x, $profile['key'] === 'status'), $r['critical_all']),
+            ['tab'       => DashboardTheme::RED, 'center' => ['B', 'F', 'G', 'H', 'I', 'P', 'Q', 'R', 'S', 'T'], 'formats' => ['F' => self::DATETIME, 'G' => self::DATETIME, 'H' => self::DATE, 'I' => self::DATE, 'Q' => self::DATE, 'R' => $int, 'S' => $int, 'T' => $int],
+                'widths' => ['A' => 14, 'B' => 9, 'C' => 16, 'D' => 18, 'E' => 26, 'F' => 18, 'G' => 18, 'H' => 13, 'I' => 13, 'J' => 18, 'K' => 20, 'L' => 30, 'M' => 22, 'N' => 18, 'O' => 36, 'P' => 20, 'Q' => 14, 'R' => 11, 'S' => 15, 'T' => 9]],
         );
 
         $bands = $r['bands'];
@@ -142,10 +155,49 @@ class ActivityDashboardExport implements WithMultipleSheets, WithProperties
                 'OVs concluídas por faixa de dias entre a data do status e a conclusão, por mês de conclusão. Primeira faixa: até ' . $bands['limit'] . ' dias.',
                 array_merge(['Mês'], $bands['band_labels'], ['Total', '% na 1ª faixa']),
                 array_map(fn ($m, $i) => array_merge([$m['label']], array_map(fn ($b) => $g['series'][$b][$i] ?? 0, range(0, 3)), [$m['total'], $m['pct']]), $g['months'], array_keys($g['months'])),
-                ['tab' => DashboardTheme::TEAL, 'center' => ['A', 'B', 'C', 'D', 'E', 'F', 'G'], 'formats' => ['B' => $int, 'C' => $int, 'D' => $int, 'E' => $int, 'F' => $int], 'widths' => ['A' => 12, 'B' => 16, 'C' => 16, 'D' => 16, 'E' => 16, 'F' => 10, 'G' => 16]],
+                ['tab'      => DashboardTheme::TEAL, 'center' => ['A', 'B', 'C', 'D', 'E', 'F', 'G'], 'formats' => ['B' => $int, 'C' => $int, 'D' => $int, 'E' => $int, 'F' => $int], 'widths' => ['A' => 12, 'B' => 16, 'C' => 16, 'D' => 16, 'E' => 16, 'F' => 10, 'G' => 16],
+                    'chart' => ['type' => 'stackedColumns', 'title' => $title, 'category' => 'A', 'series' => ['B', 'C', 'D', 'E'], 'colors' => [self::GREEN, self::SLATE, DashboardTheme::TEAL, DashboardTheme::RED], 'rows' => count($g['months']), 'from' => 'I4', 'to' => 'T24']],
             );
         }
 
         return $sheets;
+    }
+
+    /**
+     * Uma linha da aba "Pilha crítica", nas colunas da tabela de notas. `Prazo` é o texto do prazo (Vencido / Não vencido, nas atividades por status;
+     * o prazo da regra própria nas demais) e `PrazoReal` são os dias que faltam e `dtVencimento` a data de vencimento da nota (`App\Helpers\DaysLeft`: OV pela `dt_vencimento`, Nota pela mensalização; negativo = vencido).
+     *
+     * @param array<string, mixed> $x linha de `critical_all`
+     *
+     * @return array<int, mixed>
+     */
+    private function criticalRow(array $x, bool $byStatus): array
+    {
+        $c     = $x['columns'];
+        $excel = fn ($date) => $date ? \PhpOffice\PhpSpreadsheet\Shared\Date::PHPToExcel($date) : null;
+        $left  = $x['days_left'];
+
+        return [
+            $x['note'],
+            $c['nstats'],
+            $c['status'],
+            $c['company'],
+            $c['user'],
+            $excel($c['assigned_at']),
+            $excel($c['finished_at']),
+            $excel($c['created_at']),
+            $excel($c['status_at']),
+            $c['group2'],
+            $x['rubrica'],
+            $c['material'],
+            $c['city'],
+            $c['build_base'],
+            $c['issuer'],
+            $byStatus ? ($left === null ? 'Sem prazo' : ($left < 0 ? 'Vencido' : 'Não vencido')) : $x['deadline_label'],
+            $excel($x['due_at'] ?? null),
+            $left,
+            $x['status_days'],
+            $c['poles'],
+        ];
     }
 }

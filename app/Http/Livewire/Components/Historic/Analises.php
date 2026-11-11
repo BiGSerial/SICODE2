@@ -59,6 +59,8 @@ class Analises extends Component
                 'motivo as Motivo',
                 'postes as Postes',
                 'doe as Depende Orgão Externo',
+                'ne_reason as Motivo do NE',
+                'ne_cause as Causa do NE',
                 'card as Carta',
                 'preresult as Finalidade',
                 'info as Informação',
@@ -71,12 +73,22 @@ class Analises extends Component
         $this->exibition = null;
 
         if ($this->production?->Analise) {
+            $ne = $this->production->not_executed;
+            $ma = $this->production->ma;
+
             $this->exibition = collect($this->production->Analise->toArray())->map(function ($value, $key) {
                 return [
                     'chave' => $key,
                     'valor' => trim((string) $value) ? $value : null,
                 ];
-            });
+            })->flatMap(function (array $row) use ($ne, $ma) {
+                // Meio Ambiente e Não executado (NE) são da production (o motivo e a causa do NE, da análise): entram na ordem do formulário.
+                return match ($row['chave']) {
+                    'Depende Orgão Externo' => [$row, ['chave' => 'Meio Ambiente', 'valor' => is_null($ma) ? null : ($ma ? 'SIM' : 'NÃO')]],
+                    'Motivo do NE'          => [['chave' => 'Não executado (NE)', 'valor' => is_null($ne) ? null : ($ne ? 'SIM' : 'NÃO')], $row],
+                    default                 => [$row],
+                };
+            })->values();
 
             $this->conclusion = $this->production->Analise->conclusion;
         }

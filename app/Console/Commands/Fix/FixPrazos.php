@@ -203,7 +203,7 @@ class FixPrazos extends Command
                 if (
                     $origem
                     && $chk->days_left == $origem->diasPVencimento
-                    && ($chk->dt_vencimento?->format('Y-m-d')) === DaysLeft::parseDueDate($origem->dtVencimento ?? null)
+                    && (DaysLeft::parseDueDate($origem->dtVencimento ?? null) === null || ($chk->dt_vencimento?->format('Y-m-d')) === DaysLeft::parseDueDate($origem->dtVencimento ?? null))
                     && $chk->pze_parecer == $origem->parecerPrazo
                 ) {
                     $count['ne']++;
@@ -234,7 +234,7 @@ class FixPrazos extends Command
             || (int) $note->nstats !== (int) $baseOv->numStat
             || !$this->sameDateTime($note->dt_status, $baseOv->dhStat)
             || (string) $note->days_left !== (string) $baseOv->diasPVencimento
-            || ($note->dt_vencimento?->format('Y-m-d')) !== DaysLeft::parseDueDate($baseOv->dtVencimento ?? null)
+            || (DaysLeft::parseDueDate($baseOv->dtVencimento ?? null) !== null && ($note->dt_vencimento?->format('Y-m-d')) !== DaysLeft::parseDueDate($baseOv->dtVencimento))
             || (string) $note->pze_parecer !== (string) $baseOv->parecerPrazo;
     }
 
@@ -280,7 +280,7 @@ class FixPrazos extends Command
             'days_stat'     => $baseOv->diasNoStatus,
             'pze_parecer'   => $baseOv->parecerPrazo,
             'days_left'     => $baseOv->diasPVencimento,
-            'dt_vencimento' => DaysLeft::parseDueDate($baseOv->dtVencimento ?? null),
+            'dt_vencimento' => DaysLeft::resolveDueDate(2, $baseOv->dtVencimento ?? null, null, $baseOv->diasPVencimento),
         ];
     }
 

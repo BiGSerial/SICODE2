@@ -43,6 +43,7 @@
                     @else
                     @php
                         $longKeys  = ['Informação', 'Motivo', 'Restrição'];
+                        $flagKeys  = ['Depende Orgão Externo', 'Meio Ambiente', 'Não executado (NE)'];
                         $skipKeys  = ['production_id', 'conclusion', 'Conclusão'];
                         $allFields = collect($exibition ?? [])
                             ->filter(fn($r) => !in_array($r['chave'], $skipKeys) && $r['valor'] !== null);
@@ -67,11 +68,20 @@
                             <div class="analise-section-title">Dados Técnicos</div>
                             <div class="analise-fields-grid">
                                 @foreach ($tableFields as $row)
-                                @php $vals = preg_split('/<br\s*\/?>/i', (string) $row['valor']); @endphp
-                                <div class="analise-field-row">
+                                @php
+                                    $vals    = preg_split('/<br\s*\/?>/i', (string) $row['valor']);
+                                    $isFlag  = in_array($row['chave'], $flagKeys, true);
+                                    $flagVal = $isFlag ? ($row['valor'] === 'NAO' ? 'NÃO' : ($row['valor'] === 'NAO SEI' ? 'NÃO SEI' : $row['valor'])) : null;
+                                    $isNe    = $row['chave'] === 'Não executado (NE)' && $flagVal === 'SIM';
+                                @endphp
+                                <div class="analise-field">
                                     <div class="analise-field-key">{{ $row['chave'] }}</div>
                                     <div class="analise-field-val">
-                                        @foreach ($vals as $i => $v)@if($i)&nbsp;·&nbsp;@endif{{ $v }}@endforeach
+                                        @if ($isFlag)
+                                            <span class="analise-pill {{ $isNe ? 'is-warn' : '' }}">{{ $flagVal }}</span>
+                                        @else
+                                            @foreach ($vals as $i => $v)@if($i)&nbsp;·&nbsp;@endif{{ $v }}@endforeach
+                                        @endif
                                     </div>
                                 </div>
                                 @endforeach
@@ -228,52 +238,52 @@
     /* Grid 2-col para campos */
     .analise-fields-grid {
         display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 0;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: .6rem;
+    }
+
+    .analise-field {
+        display: flex;
+        flex-direction: column;
+        gap: .25rem;
+        padding: .6rem .85rem;
         border: 1px solid #dde5ef;
         border-radius: 8px;
-        overflow: hidden;
         background: #fff;
-    }
-
-    @media (max-width: 575px) {
-        .analise-fields-grid { grid-template-columns: 1fr; }
-    }
-
-    .analise-field-row {
-        display: flex;
-        align-items: baseline;
-        gap: .5rem;
-        padding: .48rem .75rem;
-        border-bottom: 1px solid #f1f5f9;
-        background: #fff;
-        transition: background .12s;
-    }
-
-    .analise-field-row:hover { background: #f8fafc; }
-
-    .analise-field-row:nth-child(odd) { background: #fafbfd; }
-    .analise-field-row:nth-child(odd):hover { background: #f3f6fa; }
-
-    .analise-field-row:last-child,
-    .analise-field-row:nth-last-child(2):nth-child(odd) {
-        border-bottom: none;
+        min-width: 0;
     }
 
     .analise-field-key {
-        font-size: .72rem;
-        font-weight: 600;
+        font-size: .62rem;
+        font-weight: 700;
+        letter-spacing: .06em;
+        text-transform: uppercase;
         color: #64748b;
-        white-space: nowrap;
-        min-width: 7rem;
-        flex-shrink: 0;
     }
 
     .analise-field-val {
-        font-size: .85rem;
+        font-size: .9rem;
+        font-weight: 600;
         color: #1e293b;
         word-break: break-word;
-        line-height: 1.4;
+        line-height: 1.35;
+    }
+
+    .analise-pill {
+        display: inline-block;
+        padding: .1rem .6rem;
+        border-radius: 999px;
+        border: 1px solid #cbd5e1;
+        background: #f1f5f9;
+        color: #334155;
+        font-size: .75rem;
+        font-weight: 700;
+    }
+
+    .analise-pill.is-warn {
+        background: #fff7ed;
+        border-color: #fdba74;
+        color: #9a3412;
     }
 
     /* Wide text fields */

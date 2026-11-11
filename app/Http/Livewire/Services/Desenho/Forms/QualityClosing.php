@@ -44,6 +44,13 @@ class QualityClosing extends Component
 
     public string $ma = '';
 
+    /** Não executado (NE): 'SIM' | 'NAO' | ''; motivo e causa vêm do catálogo `levantamento-ne`. */
+    public string $ne = '';
+
+    public string $neReasonId = '';
+
+    public string $neCauseId = '';
+
     public bool $cadastro = false;
 
     public string $postesC = '';
@@ -92,7 +99,7 @@ class QualityClosing extends Component
             return;
         }
 
-        $this->reset(['observation', 'orders', 'selectedFileIds', 'files', 'awaitingFiles', 'conclusion', 'postes', 'doe', 'ma', 'cadastro', 'postesC', 'info', 'answers']);
+        $this->reset(['observation', 'orders', 'selectedFileIds', 'files', 'awaitingFiles', 'conclusion', 'postes', 'doe', 'ma', 'ne', 'neReasonId', 'neCauseId', 'cadastro', 'postesC', 'info', 'answers']);
         $this->resetErrorBag();
         $this->productionId = $productionId;
         $this->processId    = $process->id;
@@ -264,9 +271,20 @@ class QualityClosing extends Component
         ]);
     }
 
+    public function updatedNe(): void
+    {
+        $this->neReasonId = '';
+        $this->neCauseId  = '';
+    }
+
+    public function updatedNeReasonId(): void
+    {
+        $this->neCauseId = '';
+    }
+
     private function surveyPayload(): array
     {
-        return ['conclusion' => $this->conclusion, 'postes' => $this->postes, 'doe' => $this->doe, 'ma' => $this->ma, 'cadastro' => $this->cadastro, 'postes_c' => $this->postesC, 'info' => $this->info];
+        return ['conclusion' => $this->conclusion, 'postes' => $this->postes, 'doe' => $this->doe, 'ma' => $this->ma, 'ne' => $this->ne, 'ne_reason_id' => $this->neReasonId, 'ne_cause_id' => $this->neCauseId, 'cadastro' => $this->cadastro, 'postes_c' => $this->postesC, 'info' => $this->info];
     }
 
     /** Nas rodadas seguintes o informe volta preenchido com o que o usuário enviou antes. */
@@ -287,6 +305,9 @@ class QualityClosing extends Component
         $this->postes     = (string) $data['postes'];
         $this->doe        = (string) $data['doe'];
         $this->ma         = (string) $data['ma'];
+        $this->ne         = (string) ($data['ne'] ?? '');
+        $this->neReasonId = (string) ($data['ne_reason_id'] ?? '');
+        $this->neCauseId  = (string) ($data['ne_cause_id'] ?? '');
         $this->cadastro   = (bool) $data['cadastro'];
         $this->postesC    = $data['cadastro'] ? (string) $data['postes_c'] : '';
         $this->info       = (string) ($data['info'] ?? '');
@@ -331,6 +352,7 @@ class QualityClosing extends Component
             'history'          => $process ? $process->Stages()->where('kind', QualityStageKind::EXECUTION->value)->where('status', 'COMPLETED')->reorder('id', 'desc')->with('Files.File')->get() : collect(),
             'serviceName'      => $process ? app(QualityActivities::class)->serviceFor($process->phase)?->service : null,
             'conclusions'      => SelectOptions::getSurveyConclusions(),
+            'neReasons'        => $this->viewForm && $this->ne === 'SIM' ? app(\App\Services\Survey\NotExecutedRules::class)->options() : collect(),
             'process'          => $process,
             'stage'            => $process ? $this->stage() : null,
             'rejections'       => $process ? $process->Rejections()->with(['Items.Category', 'Items.Subcategory', 'Author'])->get() : collect(),

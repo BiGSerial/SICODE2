@@ -93,6 +93,22 @@ it('conta a pilha, a atribuição e o prazo vencido a partir da mesma consulta',
         ->and(collect($s['critical'])->firstWhere('note', '4000070002')['assigned_user'])->toBe($this->user->name);
 });
 
+it('o prazo vem da data de vencimento da nota: OV pela dt_vencimento, Nota pela mensalização, e tela e Excel concordam', function () {
+    $ov   = dashNote('4000071001', ['days_left' => 20, 'dt_vencimento' => now()->subDays(4)->toDateString()]);
+    $nota = dashNote('4000071002', ['type_note' => 1, 'days_left' => 20, 'dt_vencimento' => null, 'mesalization' => 'M' . now()->subMonths(2)->month . '/' . now()->subMonths(2)->year]);
+
+    $analytics = app(ActivityDashboardAnalytics::class);
+    $s         = $analytics->snapshot($this->service, ['type' => '']);
+    $rows      = collect($analytics->report($this->service, ['type' => ''])['critical_all'])->keyBy('note');
+
+    expect($s['summary']['overdue'])->toBe(2)
+        ->and($rows['4000071001']['days_left'])->toBe(-4)
+        ->and($rows['4000071001']['due_at']->toDateString())->toBe(now()->subDays(4)->toDateString())
+        ->and($rows['4000071002']['days_left'])->toBeLessThan(0)
+        ->and($rows['4000071002']['due_at']->day)->toBe(28)
+        ->and($ov->fresh()->dt_vencimento->toDateString())->toBe(now()->subDays(4)->toDateString());
+});
+
 it('a rubrica Acompanhamento só entra quando pedida', function () {
     dashNote('4000070010', ['rubrica' => 'Acompanhamento']);
     dashNote('4000070011');

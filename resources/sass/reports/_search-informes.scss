@@ -1,0 +1,53 @@
+// Ficha da nota — seção informes. Só classes novas desta seção; vocabulário comum em _search.scss.
+.report-search-page {
+    // Tabela larga (16 colunas): rola na horizontal em vez de espremer o conteúdo.
+    .rs-inf-table--wide {
+        min-width: 1480px;
+    }
+
+    .rs-inf-table th {
+        white-space: nowrap;
+    }
+
+    // Tipo do informe: selo(s) + número, em coluna.
+    .rs-inf-kind {
+        align-items: flex-start;
+        display: flex;
+        flex-direction: column;
+        gap: .25rem;
+    }
+
+    .rs-inf-id {
+        color: var(--mp-muted);
+        font-size: .72rem;
+        font-weight: 700;
+    }
+
+    // Uma ordem por linha, em fonte tabular.
+    .rs-inf-orders {
+        color: var(--mp-ink);
+        display: flex;
+        flex-direction: column;
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+        gap: .1rem;
+    }
+
+    // Selos/botões empilhados dentro de uma célula.
+    .rs-inf-stack {
+        align-items: flex-start;
+        display: flex;
+        flex-direction: column;
+        gap: .3rem;
+    }
+
+    .rs-inf-note {
+        color: var(--mp-muted);
+        font-size: .72rem;
+    }
+
+    .rs-workform-canceled-row .rs-inf-orders,
+    .rs-workform-canceled-row .rs-inf-id {
+        color: var(--mp-muted);
+    }
+}

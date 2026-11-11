@@ -27,9 +27,10 @@ class ProductionRecordsSheet implements FromQuery, WithChunkReading, WithColumnF
     private const HEADINGS = [
         'Fim (data)', 'Fim (hora)', 'Início (data)', 'Início (hora)', 'Data do status', 'Hora do status', 'Usuário', 'Empresa', 'Atividade', 'Nota', 'Material', 'Grupo 2', 'Grupo 5',
         'Depende de órgão externo', 'Meio ambiente', 'RI', 'Parado (dias)', 'Postes/ativos', 'Situação', 'Conclusão',
+        'Não executado (NE)', 'Motivo do NE', 'Causa do NE',
     ];
 
-    private const WIDTHS = [13, 10, 13, 10, 14, 10, 28, 14, 24, 14, 28, 22, 14, 14, 12, 8, 12, 12, 18, 38];
+    private const WIDTHS = [13, 10, 13, 10, 14, 10, 28, 14, 24, 14, 28, 22, 14, 14, 12, 8, 12, 12, 18, 38, 14, 40, 40];
 
     public function __construct(private readonly Builder $query)
     {
@@ -78,6 +79,9 @@ class ProductionRecordsSheet implements FromQuery, WithChunkReading, WithColumnF
             $row->postes_u ? ProductionReportAnalytics::postes($row) : null,
             $row->confirmed ? 'Contabilizado' : 'Não contabilizado',
             $row->Analise->conclusion ?? '',
+            is_null($row->not_executed) ? '' : ($row->not_executed ? 'SIM' : 'NÃO'),
+            $row->not_executed ? ($row->Analise->ne_reason ?? '') : '',
+            $row->not_executed ? ($row->Analise->ne_cause ?? '') : '',
         ];
     }
 

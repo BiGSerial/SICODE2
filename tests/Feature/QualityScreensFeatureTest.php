@@ -220,7 +220,7 @@ class QualityScreensFeatureTest extends TestCase
             ->assertSee('Aguardando Usuário')->assertSee($this->designer->name)->assertSee('Trocar o usuário')->assertDontSee('É a sua vez');
 
         // finalizou: é a vez do N1 analisar
-        $process = $workflow->submitExecution($process, $this->designer, [], null, ['survey' => ['conclusion' => 'EM CONTATO COM CLIENTE', 'postes' => 2, 'doe' => 'NAO', 'ma' => 'NAO']]);
+        $process = $workflow->submitExecution($process, $this->designer, [], null, ['survey' => ['conclusion' => 'EM CONTATO COM CLIENTE', 'postes' => 2, 'doe' => 'NAO', 'ma' => 'NAO', 'ne' => 'NAO']]);
         $this->ok($this->actingAs($this->n1)->get(route('quality.process', $process)))->assertSee('É a sua vez')->assertSee('Sua análise: aprovar ou rejeitar')->assertSee('Analisar');
 
         // aprovado pelo N1: é a vez do N2; o N1 vê "Aguardando N2" sem SAP
@@ -305,7 +305,7 @@ class QualityScreensFeatureTest extends TestCase
     {
         $workflow = app(QualityWorkflowService::class);
         $process  = $workflow->assignDesigner($this->process, $this->n1, $this->designer->id);
-        $process  = $workflow->submitExecution($process, $this->designer, [], null, ['survey' => ['conclusion' => 'EM CONTATO COM CLIENTE', 'postes' => 1, 'doe' => 'NAO', 'ma' => 'NAO']]);
+        $process  = $workflow->submitExecution($process, $this->designer, [], null, ['survey' => ['conclusion' => 'EM CONTATO COM CLIENTE', 'postes' => 1, 'doe' => 'NAO', 'ma' => 'NAO', 'ne' => 'NAO']]);
         $workflow->approve($process, $this->n1);
         $this->process->forceFill(['state_changed_at' => now()->subDays(2)])->save();
 
@@ -338,7 +338,7 @@ class QualityScreensFeatureTest extends TestCase
         $this->actingAs($this->n1)->post(route('quality.process.assign', $this->process), ['designer_id' => $this->designer->id])->assertSessionHasNoErrors();
         $this->assertSame(QualityProcessState::AWAITING_DESIGNER, $this->process->fresh()->state);
 
-        app(QualityWorkflowService::class)->submitExecution($this->process, $this->designer, [$this->file()->id], null, ['survey' => ['conclusion' => 'EM CONTATO COM CLIENTE', 'postes' => 1, 'doe' => 'NAO', 'ma' => 'NAO']]);
+        app(QualityWorkflowService::class)->submitExecution($this->process, $this->designer, [$this->file()->id], null, ['survey' => ['conclusion' => 'EM CONTATO COM CLIENTE', 'postes' => 1, 'doe' => 'NAO', 'ma' => 'NAO', 'ne' => 'NAO']]);
         $a     = QualityRejectionCategory::create(['name' => 'Croqui', 'applies_project' => true, 'applies_budget' => false]);
         $b     = QualityRejectionCategory::create(['name' => 'Documentação', 'applies_project' => true, 'applies_budget' => false]);
         $child = QualityRejectionCategory::create(['name' => 'Medida incorreta', 'parent_id' => $a->id, 'applies_project' => true, 'applies_budget' => false]);
@@ -521,7 +521,7 @@ class QualityScreensFeatureTest extends TestCase
             ->assertSee('Atividade da Qualidade')->assertSee('Informe de encerramento')->assertSee('Concluir Levantamento')
             ->call('submit')
             ->assertHasErrors('workflow')
-            ->set('conclusion', 'EM CONTATO COM CLIENTE')->set('postes', '4')->set('doe', 'NAO')->set('ma', 'NAO')
+            ->set('conclusion', 'EM CONTATO COM CLIENTE')->set('postes', '4')->set('doe', 'NAO')->set('ma', 'NAO')->set('ne', 'NAO')
             ->set('selectedFileIds', [(string) $file->id])
             ->call('submit')
             ->assertSet('awaitingFiles', true)
@@ -648,7 +648,7 @@ class QualityScreensFeatureTest extends TestCase
         // muda o estado fora da tela: o próximo poll (refresh) já traz o novo estado
         $workflow = app(QualityWorkflowService::class);
         $process  = $workflow->assignDesigner($this->process, $this->n1, $this->designer->id);
-        $workflow->submitExecution($process, $this->designer, [], null, ['survey' => ['conclusion' => 'EM CONTATO COM CLIENTE', 'postes' => 1, 'doe' => 'NAO', 'ma' => 'NAO']]);
+        $workflow->submitExecution($process, $this->designer, [], null, ['survey' => ['conclusion' => 'EM CONTATO COM CLIENTE', 'postes' => 1, 'doe' => 'NAO', 'ma' => 'NAO', 'ne' => 'NAO']]);
 
         $html = $sidebar->call('$refresh')->lastRenderedDom;
         $this->assertMatchesRegularExpression('/ANALISAR<\/span>\s*<span class="badge[^>]*>1<\/span>/', $html);
@@ -664,7 +664,7 @@ class QualityScreensFeatureTest extends TestCase
     {
         $workflow = app(QualityWorkflowService::class);
         $process  = $workflow->assignDesigner($this->process, $this->n1, $this->designer->id);
-        $process  = $workflow->submitExecution($process, $this->designer, [], null, ['survey' => ['conclusion' => 'EM CONTATO COM CLIENTE', 'postes' => 1, 'doe' => 'NAO', 'ma' => 'NAO']]);
+        $process  = $workflow->submitExecution($process, $this->designer, [], null, ['survey' => ['conclusion' => 'EM CONTATO COM CLIENTE', 'postes' => 1, 'doe' => 'NAO', 'ma' => 'NAO', 'ne' => 'NAO']]);
 
         $html = $this->ok($this->actingAs($this->n1)->get(route('quality.process', $process)))->assertSee('Escolha o que fazer')->assertSee('Aprovar')->assertSee('Rejeitar')->getContent();
         $this->assertMatchesRegularExpression('/id="q-approve" class="decision-pane d-none"/', $html, 'aprovar começa oculto');

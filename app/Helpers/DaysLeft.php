@@ -14,7 +14,7 @@ final class DaysLeft
         $this->note = $note;
     }
 
-    private function convertMensalizationToDate(?string $mesalization): ?string
+    public static function convertMensalizationToDate(?string $mesalization): ?string
     {
         if (empty($mesalization) || $mesalization === 'erro') {
             return null;
@@ -35,6 +35,29 @@ final class DaysLeft
         } else {
             return "{$ano}-12-28 0:00:00"; // Default to December if month is invalid
         }
+    }
+
+    /**
+     * Vencimento que a nota deve ter gravado em `notes.dt_vencimento` (Y-m-d), pela regra de cada tipo:
+     *  - Nota (`type_note = 1`): a mensalização, sempre o dia 28 do mês dela (mês inválido = dezembro); sem mensalização, sem vencimento (null);
+     *  - OV (`type_note = 2`): a data da origem (`dtVencimento`); origem vazia, hoje + `days_left` (preenche o vazio); sem nenhum dos dois, null.
+     * Quem sincroniza só grava o resultado quando ele existe: origem vazia nunca apaga o vencimento que a nota já tem.
+     */
+    public static function resolveDueDate(int $typeNote, mixed $sourceDueDate, ?string $mesalization, mixed $daysLeft): ?string
+    {
+        if ($typeNote === 1) {
+            $date = self::convertMensalizationToDate($mesalization);
+
+            return $date ? Carbon::parse($date)->format('Y-m-d') : null;
+        }
+
+        $source = self::parseDueDate($sourceDueDate);
+
+        if ($source !== null) {
+            return $source;
+        }
+
+        return $daysLeft === null || $daysLeft === '' ? null : Carbon::today()->addDays((int) $daysLeft)->format('Y-m-d');
     }
 
     /**

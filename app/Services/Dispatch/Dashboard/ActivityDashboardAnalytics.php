@@ -3,6 +3,7 @@
 namespace App\Services\Dispatch\Dashboard;
 
 use App\Custom\RuleBuilder;
+use App\Helpers\DaysLeft;
 use App\Models\{Note, Service};
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -14,8 +15,10 @@ use Illuminate\Support\Facades\{Cache, DB};
  *
  * Regras de cálculo:
  *  - Pilha: notas que a atividade enxerga para despacho; "em atribuição" = tem Production aberta (`confirmed = 0`) na atividade.
- *  - Tempo no status: dias desde `notes.dt_status` (30+ agrupa o resto). Prazo real: `30 - notes.days_left` (dias consumidos).
- *  - Prazo vencido: `notes.days_left < 0`. Cor do prazo: vermelho com menos de 6 dias restantes, âmbar até 9, verde com 10 ou mais.
+ *  - Tempo no status: dias desde `notes.dt_status` (30+ agrupa o resto). Prazo real: `30 - dias que faltam` (dias consumidos).
+ *  - Dias que faltam: a referência é SEMPRE a data de vencimento da nota, como em `App\Helpers\DaysLeft`: OV (`type_note = 2`) usa `notes.dt_vencimento`
+ *    (sem ela, hoje + `days_left`); Nota (`type_note = 1`) usa a mensalização (`notes.mesalization`, dia 28 do mês). Sem nenhuma das duas = sem prazo.
+ *    A tela agrega em SQL (`dueSql()`) e o Excel usa o próprio `DaysLeft` (`due()`), com o mesmo resultado. Prazo vencido: dias que faltam < 0. Cor do prazo: vermelho com menos de 6 dias restantes, âmbar até 9, verde com 10 ou mais.
  *  - Por colaborador: Productions abertas com usuário, idade desde ATT (ou despacho/criação): até 4, 5 a 8, mais de 8 dias.
  *  - Recorte (`DashboardNoteScope`): Grupo1/2/5, Rubrica, Região, Regional e Município, como na Lista para Desenho; vale para pilha e aderência.
  *  - Aderência: Productions concluídas no período (sem RI/D5), dias entre `dt_note` e a conclusão, por mês de conclusão e
@@ -97,7 +100,69 @@ class ActivityDashboardAnalytics
 
         $built = $this->build($service, $f, null);
 
-        return $built + ['critical_all' => $built['critical'], 'generated_at' => now(), 'service' => $service];
+        return $built + ['critical_all' => $this->withNoteColumns($service, $built['critical']), 'generated_at' => now(), 'service' => $service];
+    }
+
+    /**
+     * Acrescenta a cada linha da pilha crítica as colunas da nota (`notes`), a base de construção do município e a atribuição aberta na atividade
+     * (empresa, usuário, datas), para o Excel (aba "Pilha crítica"). Lê em blocos, pois a pilha inteira pode ter dezenas de milhares de notas.
+     *
+     * @param array<int, array<string, mixed>> $rows linhas de `critical()` (chave `id` = notes.id)
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function withNoteColumns(Service $service, array $rows): array
+    {
+        $ids     = collect($rows)->pluck('id')->unique()->values();
+        $notes   = collect();
+        $current = collect();
+
+        foreach ($ids->chunk(2000) as $chunk) {
+            $notes = $notes->union(
+                DB::table('notes')
+                    ->leftJoin('cities', 'cities.rdMunicipio', '=', 'notes.nexp')
+                    ->whereIn('notes.id', $chunk->all())
+                    ->get(['notes.id', 'notes.nstats', 'notes.status', 'notes.dt_created', 'notes.dt_status', 'notes.group2', 'notes.material', 'notes.lexp', 'notes.client', 'notes.postes', 'cities.baseConstrucao'])
+                    ->keyBy('id')
+            );
+
+            $current = $current->union(
+                DB::table('productions as p')
+                    ->leftJoin('users', 'users.id', '=', 'p.user_id')
+                    ->leftJoin('companies', 'companies.id', '=', 'p.company_id')
+                    ->where('p.service_id', $service->uuid)
+                    ->where('p.confirmed', false)
+                    ->whereIn('p.note_id', $chunk->all())
+                    ->orderByDesc('p.created_at')
+                    ->get(['p.note_id', 'users.name as user_name', 'companies.name as company', 'p.att_at', 'p.dispatch_at', 'p.completed_at'])
+                    ->groupBy('note_id')
+                    ->map->first()
+            );
+        }
+
+        $date = fn ($v) => $v ? Carbon::parse($v) : null;
+
+        return array_map(function (array $row) use ($notes, $current, $date) {
+            $n = $notes->get($row['id']);
+            $p = $current->get($row['id']);
+
+            return $row + ['columns' => [
+                'nstats'      => $n?->nstats,
+                'status'      => $n?->status,
+                'company'     => $p?->company,
+                'user'        => $p?->user_name,
+                'assigned_at' => $date($p?->att_at ?: $p?->dispatch_at),
+                'finished_at' => $date($p?->completed_at),
+                'created_at'  => $date($n?->dt_created),
+                'status_at'   => $date($n?->dt_status),
+                'group2'      => $n?->group2,
+                'material'    => $n?->material,
+                'city'        => $n?->lexp,
+                'build_base'  => $n?->baseConstrucao,
+                'issuer'      => $n?->client,
+                'poles'       => $n?->postes === null ? null : (int) $n->postes,
+            ]];
+        }, $rows);
     }
 
     /** @return array<string, mixed> */
@@ -167,16 +232,17 @@ class ActivityDashboardAnalytics
     protected function aggregatePile(Service $service, array $f, ?int $criticalLimit): array
     {
         $statusDays = 'CASE WHEN notes.dt_status IS NULL THEN NULL WHEN DATEDIFF(CURDATE(), notes.dt_status) < 0 THEN 0 ELSE DATEDIFF(CURDATE(), notes.dt_status) END';
+        $left       = $this->leftSql();
         $assigned   = 'EXISTS (SELECT 1 FROM productions p WHERE p.note_id = notes.id AND p.service_id = ? AND p.confirmed = 0)';
         $company    = "CASE WHEN {$assigned} THEN COALESCE((SELECT LOWER(companies.name) FROM productions p LEFT JOIN companies ON companies.id = p.company_id WHERE p.note_id = notes.id AND p.service_id = ? AND p.confirmed = 0 ORDER BY p.created_at DESC LIMIT 1), '') ELSE NULL END";
 
         $rows = $this->stack($service, $f)
             ->selectRaw(
                 "CASE WHEN notes.dt_status IS NULL THEN 'Sem data' WHEN {$statusDays} >= 30 THEN '30+' ELSE CAST({$statusDays} AS CHAR) END as age_bucket,
-                CASE WHEN notes.days_left IS NULL THEN 'Sem prazo' WHEN (30 - notes.days_left) < 0 THEN '0' ELSE CAST((30 - notes.days_left) AS CHAR) END as deadline_bucket,
+                CASE WHEN {$left} IS NULL THEN 'Sem prazo' WHEN (30 - {$left}) < 0 THEN '0' ELSE CAST((30 - {$left}) AS CHAR) END as deadline_bucket,
                 ({$assigned}) as is_assigned,
                 {$company} as company,
-                SUM(CASE WHEN notes.days_left < 0 THEN 1 ELSE 0 END) as overdue,
+                SUM(CASE WHEN {$left} < 0 THEN 1 ELSE 0 END) as overdue,
                 SUM({$statusDays}) as days_sum,
                 SUM(CASE WHEN notes.dt_status IS NULL THEN 0 ELSE 1 END) as days_n,
                 MAX({$statusDays}) as days_max,
@@ -272,10 +338,11 @@ class ActivityDashboardAnalytics
      */
     public function critical(Service $service, array $f, ?int $limit): array
     {
+        $left  = $this->leftSql();
         $query = $this->stack($service, $f)
-            ->select('notes.id', 'notes.note', 'notes.type_note', 'notes.rubrica', 'notes.lexp', 'notes.days_left', 'notes.dt_status')
-            ->orderByRaw('CASE WHEN notes.days_left IS NULL THEN 1 ELSE 0 END ASC')
-            ->orderByRaw('GREATEST(30 - notes.days_left, 0) DESC')
+            ->select('notes.id', 'notes.note', 'notes.type_note', 'notes.rubrica', 'notes.lexp', 'notes.days_left', 'notes.dt_vencimento', 'notes.mesalization', 'notes.dt_status')
+            ->orderByRaw("CASE WHEN {$left} IS NULL THEN 1 ELSE 0 END ASC")
+            ->orderByRaw("GREATEST(30 - {$left}, 0) DESC")
             ->orderBy('notes.dt_status');
 
         $notes = $limit ? $query->limit($limit)->get() : $query->get();
@@ -290,7 +357,8 @@ class ActivityDashboardAnalytics
         $today = now()->startOfDay();
 
         return $notes->map(function ($n) use ($open, $today) {
-            $daysLeft = $n->days_left === null ? null : (int) $n->days_left;
+            $due      = $this->due($n);
+            $daysLeft = $due['left'] ?? null;
             $since    = $n->dt_status ? Carbon::parse($n->dt_status) : null;
 
             return [
@@ -300,6 +368,7 @@ class ActivityDashboardAnalytics
                 'rubrica'        => $n->rubrica,
                 'city'           => $n->lexp,
                 'days_left'      => $daysLeft,
+                'due_at'         => $due['date'] ?? null,
                 'deadline_used'  => $daysLeft === null ? null : max(0, 30 - $daysLeft),
                 'deadline_label' => $daysLeft === null ? '—' : max(0, 30 - $daysLeft) . ' ' . (max(0, 30 - $daysLeft) === 1 ? 'dia' : 'dias'),
                 'deadline_tone'  => $daysLeft === null ? 'muted' : ($daysLeft < 6 ? 'red' : ($daysLeft < 10 ? 'amber' : 'green')),
@@ -309,6 +378,50 @@ class ActivityDashboardAnalytics
                 'assigned_user'  => $open->get($n->id)?->first()->user_name,
             ];
         })->all();
+    }
+
+    /**
+     * Data de vencimento da nota em SQL, a mesma regra de `App\Helpers\DaysLeft` (veja `due()`): Nota = mensalização `Mmm/aaaa` no dia 28 (mês inválido
+     * vira dezembro); OV = `dt_vencimento` válida (2000 em diante) ou hoje + `days_left`; NULL quando não há de onde tirar.
+     */
+    protected function dueSql(): string
+    {
+        $month = "CAST(SUBSTRING(SUBSTRING_INDEX(notes.mesalization, '/', 1), 2) AS UNSIGNED)";
+        $year  = "CAST(SUBSTRING_INDEX(notes.mesalization, '/', -1) AS UNSIGNED)";
+
+        return "CASE WHEN notes.type_note = 1 THEN
+                    CASE WHEN notes.mesalization REGEXP '^M[0-9]{1,2}/[0-9]{4}\$' THEN STR_TO_DATE(CONCAT({$year}, '-', IF({$month} BETWEEN 1 AND 12, {$month}, 12), '-28'), '%Y-%m-%d') END
+                WHEN notes.dt_vencimento >= '2000-01-01' THEN notes.dt_vencimento
+                WHEN notes.days_left IS NOT NULL THEN DATE_ADD(CURDATE(), INTERVAL notes.days_left DAY)
+                END";
+    }
+
+    /** Dias que faltam para vencer (negativo = vencido), em SQL; NULL sem prazo. */
+    protected function leftSql(): string
+    {
+        return 'DATEDIFF(' . $this->dueSql() . ', CURDATE())';
+    }
+
+    /**
+     * Vencimento e dias que faltam de uma nota (linha com `type_note`, `dt_vencimento`, `mesalization`, `days_left`) pelo `DaysLeft`, sem gravar nada
+     * (o modelo é transitório, então a data calculada não é persistida). Sem de onde tirar a data, devolve null.
+     *
+     * @return array{date: Carbon, left: int}|null
+     */
+    protected function due(object $n): ?array
+    {
+        $note = (new Note())->forceFill(['type_note' => $n->type_note, 'dt_vencimento' => $n->dt_vencimento, 'mesalization' => $n->mesalization, 'days_left' => $n->days_left]);
+        $has  = (int) $n->type_note === 1
+            ? (bool) preg_match('/\d+\/\d+/', (string) $n->mesalization)
+            : (DaysLeft::parseDueDate($n->dt_vencimento) !== null || $n->days_left !== null);
+
+        if (!$has) {
+            return null;
+        }
+
+        $helper = new DaysLeft($note);
+
+        return ['date' => Carbon::createFromFormat('d/m/Y', $helper->getLastDate())->startOfDay(), 'left' => $helper->getDaysLeft()];
     }
 
     /** @param array<string, array<int, int>> $counts rótulo => [0 => na pilha, 1 => em atribuição] */

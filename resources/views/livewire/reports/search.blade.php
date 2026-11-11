@@ -1,463 +1,52 @@
-<div class="report-search-page">
-    {{-- Loading --}}
-    <x-show-loading />
-
-    <style>
-        .report-search-page {
-            --rs-bg: #f6f7fb;
-            --rs-surface: #ffffff;
-            --rs-ink: #1f2933;
-            --rs-muted: #6b7280;
-            --rs-border: #e5e7eb;
-            --rs-accent: #0f766e;
-            --rs-accent-dark: #0f172a;
-            background: transparent;
-            padding: 1.5rem 0;
-        }
-
-        .report-search-page .rs-shell {
-            max-width: 100%;
-            background: transparent !important;
-        }
-
-        .report-search-page .rs-hero {
-            background: linear-gradient(120deg, var(--rs-accent-dark), var(--rs-accent) 70%);
-            color: #f8fafc;
-            border-radius: 1rem;
-            padding: 1.4rem 1.5rem;
-            box-shadow: 0 16px 32px rgba(15, 23, 42, 0.2);
-            margin-bottom: 1rem;
-        }
-
-        .report-search-page .rs-hero .eyebrow {
-            text-transform: uppercase;
-            letter-spacing: .08em;
-            font-size: .72rem;
-            margin-bottom: .35rem;
-            opacity: .75;
-            font-weight: 600;
-        }
-
-        .report-search-page .rs-hero h2 {
-            margin: 0;
-            font-size: 1.55rem;
-            line-height: 1.2;
-            font-weight: 700;
-        }
-
-        .report-search-page .rs-hero p {
-            margin: .45rem 0 0;
-            opacity: .86;
-        }
-
-        .report-search-page .rs-hero-chip {
-            background: rgba(248, 250, 252, .12);
-            border: 1px solid rgba(248, 250, 252, .3);
-            border-radius: .65rem;
-            padding: .5rem .75rem;
-            font-size: .8rem;
-            min-width: 170px;
-        }
-
-        .report-search-page .rs-hero-chip strong {
-            display: block;
-            font-size: .94rem;
-            color: #fff;
-        }
-
-        .report-search-page .card {
-            background: rgba(255, 255, 255, .82);
-            border: 1px solid var(--rs-border) !important;
-            border-radius: .7rem !important;
-            box-shadow: 0 12px 24px rgba(15, 23, 42, 0.06);
-        }
-
-        .report-search-page .card-header {
-            padding: .75rem 1rem;
-            background: transparent;
-            border-bottom: 1px solid #e5e7eb;
-        }
-
-        .report-search-page .card-body {
-            padding: 1.1rem 1.15rem;
-        }
-
-        .report-search-page .row+.card {
-            margin-top: 1rem;
-        }
-
-        .report-search-page .table {
-            margin-bottom: 0;
-        }
-
-        .report-search-page .table thead th {
-            font-size: .73rem;
-            letter-spacing: .06em;
-            text-transform: uppercase;
-            white-space: nowrap;
-        }
-
-        .report-search-page .table tbody td {
-            font-size: .88rem;
-            vertical-align: middle;
-        }
-
-        .report-search-page .table-responsive {
-            border-top: 1px solid #f1f5f9;
-            border-radius: 0 !important;
-        }
-
-        .report-search-page .rs-section-title {
-            margin: 0;
-            color: #f8fafc;
-            font-size: 1rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: .04em;
-        }
-
-        .report-search-page .rs-search-card .card-body {
-            padding-top: .95rem;
-        }
-
-        .report-search-page .rs-note-card.edp-bg-sprucegreen-70 {
-            background: transparent !important;
-        }
-
-        .report-search-page .rs-head-unified {
-            background: linear-gradient(120deg, #0f172a, #0f766e 80%) !important;
-            border-bottom: 0 !important;
-        }
-
-        .report-search-page .table,
-        .report-search-page .table thead,
-        .report-search-page .table tbody,
-        .report-search-page .table tr,
-        .report-search-page .table th,
-        .report-search-page .table td {
-            border-radius: 0 !important;
-        }
-
-        .report-search-page .rs-order-header {
-            background: linear-gradient(120deg, #0f172a, #0f766e 80%) !important;
-            color: #f8fafc !important;
-            border-bottom: 0 !important;
-        }
-
-        .report-search-page .rs-order-header .order-label {
-            color: #86efac;
-            font-weight: 700;
-        }
-
-        .report-search-page .rs-note-header h4,
-        .report-search-page .rs-note-header h4 strong {
-            color: #f8fafc !important;
-            font-weight: 700;
-        }
-
-        .report-search-page .rs-note-card dt.edp-bg-sprucegreen-100 {
-            background: #e7f5f2 !important;
-            color: #0f766e !important;
-            border-radius: .45rem;
-            padding: .28rem .55rem;
-            font-size: .78rem;
-            text-transform: uppercase;
-            letter-spacing: .03em;
-        }
-
-        .report-search-page .rs-note-card dd.text-white {
-            color: #0f172a !important;
-            margin-bottom: .55rem;
-            font-weight: 500;
-        }
-
-        .report-search-page .rs-note-card .text-warning {
-            color: #ca8a04 !important;
-        }
-
-        .report-search-page .rs-note-card .btn-outline-light {
-            border-color: #0f766e;
-            color: #0f766e;
-        }
-
-        .report-search-page .rs-note-card .btn-outline-light:hover {
-            background: #0f766e;
-            color: #fff;
-        }
-
-        .report-search-page .rs-cancel-note-btn {
-            font-weight: 700;
-            letter-spacing: .02em;
-            border-width: 2px;
-            box-shadow: 0 8px 18px rgba(15, 23, 42, 0.25);
-            transform: translateY(0);
-            transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
-        }
-
-        .report-search-page .rs-cancel-note-btn:hover {
-            transform: translateY(-1px);
-            box-shadow: 0 12px 24px rgba(15, 23, 42, 0.3);
-            filter: brightness(1.03);
-        }
-
-        .report-search-page .rs-cancel-note-btn:focus-visible {
-            outline: 3px solid rgba(255, 255, 255, 0.45);
-            outline-offset: 2px;
-        }
-
-        .report-search-page .rs-cancel-note-btn.is-inconsistent {
-            border-color: #dc2626 !important;
-            box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.25), 0 12px 24px rgba(15, 23, 42, 0.3);
-        }
-
-        .report-search-page .rs-cancel-note-btn.is-submitted,
-        .report-search-page .rs-cancel-order-btn.is-submitted {
-            background: #0ea5e9 !important;
-            border-color: #0369a1 !important;
-            color: #fff !important;
-        }
-
-        .report-search-page .rs-cancel-note-btn.is-in-progress,
-        .report-search-page .rs-cancel-order-btn.is-in-progress {
-            background: #f59e0b !important;
-            border-color: #b45309 !important;
-            color: #111827 !important;
-        }
-
-        .report-search-page .rs-cancel-note-btn.is-done,
-        .report-search-page .rs-cancel-order-btn.is-done {
-            background: #dc2626 !important;
-            border-color: #991b1b !important;
-            color: #fff !important;
-            box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.25), 0 12px 24px rgba(15, 23, 42, 0.32);
-        }
-
-        .report-search-page .rs-cancel-order-btn {
-            font-weight: 700;
-            letter-spacing: .02em;
-            border-width: 2px;
-        }
-
-        .report-search-page .rs-viab-view-btn {
-            font-weight: 700;
-            border-width: 1px;
-            letter-spacing: .02em;
-        }
-
-        .report-search-page .rs-workform-canceled-row {
-            background: #fef2f2 !important;
-        }
-
-        .report-search-page .rs-viab-modal .modal-content {
-            border: 1px solid #dbe5ef;
-            border-radius: .95rem;
-            box-shadow: 0 20px 35px rgba(15, 23, 42, 0.2);
-            background: #dfe7f1;
-        }
-
-        .report-search-page .rs-viab-modal .modal-header {
-            background: linear-gradient(120deg, #0f172a, #0f766e 78%);
-            color: #f8fafc;
-            border-bottom: 0;
-        }
-
-        .report-search-page .rs-viab-modal .modal-body {
-            background: radial-gradient(circle at 8% 0%, #cfd8e5 0%, transparent 38%),
-                        radial-gradient(circle at 95% 10%, #d6e1ee 0%, transparent 34%),
-                        #dbe4ef;
-        }
-
-        .report-search-page .rs-viab-modal .modal-footer {
-            background: #dbe4ef;
-            border-top: 1px solid #c7d2e3;
-        }
-
-        .report-search-page .rs-viab-modal .modal-title {
-            font-weight: 700;
-            letter-spacing: .02em;
-        }
-
-        .report-search-page .rs-viab-hero {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: .75rem;
-            margin-bottom: .9rem;
-        }
-
-        .report-search-page .rs-viab-stat {
-            background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-            border: 1px solid #dbe5ef;
-            border-radius: .75rem;
-            padding: .7rem .8rem;
-            min-height: 84px;
-            box-shadow: 0 12px 24px rgba(15, 23, 42, 0.18);
-        }
-
-        .report-search-page .rs-viab-stat .label {
-            display: block;
-            font-size: .72rem;
-            text-transform: uppercase;
-            letter-spacing: .05em;
-            color: #64748b;
-            font-weight: 700;
-            margin-bottom: .3rem;
-        }
-
-        .report-search-page .rs-viab-stat .value {
-            color: #0f172a;
-            font-weight: 700;
-            line-height: 1.2;
-        }
-
-        .report-search-page .rs-viab-stat.is-result {
-            background: linear-gradient(120deg, #0f172a, #0f766e 80%);
-            border-color: #0f766e;
-            box-shadow: 0 10px 20px rgba(15, 118, 110, 0.25);
-        }
-
-        .report-search-page .rs-viab-stat.is-result .label,
-        .report-search-page .rs-viab-stat.is-result .value {
-            color: #f8fafc;
-        }
-
-        .report-search-page .rs-result-pill {
-            font-size: .95rem;
-            padding: .42rem .68rem;
-            border: 2px solid rgba(248, 250, 252, 0.4);
-            box-shadow: 0 8px 18px rgba(15, 23, 42, 0.24);
-        }
-
-        .report-search-page .rs-viab-block {
-            border: 1px solid #e5e7eb;
-            border-radius: .75rem;
-            background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
-            padding: .85rem;
-            height: 100%;
-            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55);
-            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55), 0 12px 24px rgba(15, 23, 42, 0.16);
-        }
-
-        .report-search-page .rs-viab-block h6 {
-            text-transform: uppercase;
-            letter-spacing: .04em;
-            font-size: .78rem;
-            color: #0f172a;
-            margin-bottom: .7rem;
-            font-weight: 700;
-        }
-
-        .report-search-page .rs-kv {
-            display: grid;
-            grid-template-columns: 150px 1fr;
-            gap: .35rem .6rem;
-            font-size: .86rem;
-        }
-
-        .report-search-page .rs-kv .k {
-            color: #64748b;
-            font-weight: 600;
-        }
-
-        .report-search-page .rs-kv .v {
-            color: #0f172a;
-            font-weight: 600;
-            word-break: break-word;
-        }
-
-        .report-search-page .rs-viab-text {
-            border: 1px solid #e2e8f0;
-            border-radius: .65rem;
-            background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-            min-height: 88px;
-            padding: .7rem;
-            white-space: pre-wrap;
-            font-size: .87rem;
-        }
-
-        .report-search-page .rs-viab-block.is-reason {
-            background: linear-gradient(180deg, #fff7ed 0%, #ffedd5 100%);
-            border-color: #fdba74;
-            box-shadow: 0 10px 22px rgba(249, 115, 22, 0.14);
-        }
-
-        .report-search-page .rs-viab-block.is-description {
-            background: linear-gradient(180deg, #ecfeff 0%, #cffafe 100%);
-            border-color: #67e8f9;
-            box-shadow: 0 10px 22px rgba(6, 182, 212, 0.16);
-        }
-
-        .report-search-page .rs-viab-block.is-reason .rs-viab-text,
-        .report-search-page .rs-viab-block.is-description .rs-viab-text {
-            border-width: 2px;
-            font-weight: 500;
-        }
-
-        .report-search-page .rs-viab-block.is-reason .rs-viab-text {
-            border-color: #fdba74;
-        }
-
-        .report-search-page .rs-viab-block.is-description .rs-viab-text {
-            border-color: #22d3ee;
-        }
-
-        @media (max-width: 991px) {
-            .report-search-page .rs-hero {
-                padding: 1.2rem;
-            }
-
-            .report-search-page .rs-kv {
-                grid-template-columns: 120px 1fr;
-            }
-
-            .report-search-page .rs-viab-hero {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-        }
-    </style>
+<div class="closure-dash my-panel ops-list report-search-page">
 
     <div class="container-fluid rs-shell">
-        <div class="rs-hero d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
-            <div>
-                <div class="eyebrow">Central de Consulta</div>
-                <h2>Buscar Nota / OV</h2>
-                <p>Visão consolidada de progresso, informes, ADS e documentos por serviço.</p>
+        <header class="mp-hero">
+            <div class="mp-hero-text">
+                <div class="mp-eyebrow">Consultas · Central de Consulta</div>
+                <h1 class="mp-hero-title">Buscar Nota / OV</h1>
+                <p class="mp-hero-sub">
+                    @if ($lists)
+                        Nota <strong>{{ $lists->note }}</strong> · criada em {{ optional($lists->created_at)->format('d/m/Y H:i') }} · atualizada em {{ optional($lists->updated_at)->format('d/m/Y H:i') }}
+                    @else
+                        Visão consolidada de progresso, informes, ADS e documentos por serviço.
+                    @endif
+                </p>
             </div>
-            <div class="d-flex flex-wrap gap-2">
-                <div class="rs-hero-chip">
-                    Referência
-                    <strong>{{ $lists?->note ?? 'Sem Nota Selecionada' }}</strong>
-                </div>
-                @if ($lists)
-                    <div class="rs-hero-chip">
-                        Data de Criação
-                        <strong>{{ optional($lists->created_at)->format('d/m/Y H:i') }}</strong>
-                    </div>
-                    <div class="rs-hero-chip">
-                        Última Atualização
-                        <strong>{{ optional($lists->updated_at)->format('d/m/Y H:i') }}</strong>
-                    </div>
-                @endif
-            </div>
-        </div>
+        </header>
 
-    {{-- BUSCAR NOTA/OV --}}
-    <div class="card border-0 shadow rs-search-card">
-        <div class="card-header rs-head-unified">
-            <h4 class="rs-section-title">BUSCAR NOTA/OV</h4>
-        </div>
-        <div class="card-body">
-            <div class="row align-items-end g-2">
-                <div class="col-md-3">
-                    <label for="searchInput" class="form-label">Buscar</label>
-                    <input id="searchInput" class="form-control" type="text" placeholder="Informe a Nota/OV"
+    {{-- Busca --}}
+    <section class="mp-filters filter-bar" aria-label="Buscar Nota ou OV">
+        <div class="row g-3 align-items-end">
+            <div class="col-12 col-md-6 col-xl-4">
+                <label for="searchInput" class="form-label small mb-1">Nota ou OV</label>
+                <div class="input-group input-group-sm">
+                    <input id="searchInput" class="form-control" type="search" placeholder="Informe a Nota/OV"
                         wire:model.defer="search" wire:keydown.enter="findNote">
-                </div>
-                <div class="col-md-2">
-                    <button class="btn btn-primary w-100" wire:click.prevent="findNote">Buscar</button>
+                    <button class="btn btn-primary" type="button" wire:click.prevent="findNote" wire:loading.attr="disabled" wire:target="findNote">
+                        <i class="ri-search-line"></i> Buscar
+                    </button>
                 </div>
             </div>
         </div>
+    </section>
+
+    {{-- Esqueleto da busca: aparece assim que clica em Buscar (fica fora do @if porque na 1ª busca ainda não há ficha) --}}
+    <div class="rs-stack mt-3" wire:loading.block wire:target="findNote" aria-hidden="true">
+        <x-reports.skeleton variant="fields" :count="10" />
+        <x-reports.skeleton variant="rows" :count="5" />
+        <x-reports.skeleton variant="rows" :count="4" />
     </div>
+
+    @if (!$lists)
+        <section class="mp-panel mb-3" wire:loading.remove wire:target="findNote">
+            @if (filled($search))
+                <x-closure.empty-state icon="ri-search-eye-line" title="Nota/OV não encontrada" text="Confira o número informado e busque novamente." />
+            @else
+                <x-closure.empty-state icon="ri-search-line" title="Informe a Nota ou OV" text="Digite o número e busque para ver a ficha completa: produção por atividade, D5, obra, viabilidades, cancelamentos e arquivos." />
+            @endif
+        </section>
+    @endif
 
     @if ($lists)
         {{-- DADOS DA NOTA --}}
@@ -520,1115 +109,606 @@
             }
         @endphp
 
-        <div class="card border-0 mt-4 shadow edp-bg-sprucegreen-70 edp-text-verde-dark rs-note-card">
-            <div class="card-header rs-head-unified rs-note-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <h4 class="mb-0">
-                    NOTA/OV: <strong class="text-uppercase">{{ $lists->note }}</strong>
-                </h4>
-                <div class="d-flex flex-wrap gap-2">
-                    @if ($noteCancel && $noteCancelLabel)
-                        <a href="{{ route('cancellations.show', ['request' => $noteCancel->id]) }}"
-                            class="btn btn-sm rs-cancel-note-btn {{ $noteCancelClass }} {{ $noteCancelInconsistent ? 'is-inconsistent' : '' }}"
-                            target="_blank" rel="noopener">
-                            <i class="ri-alarm-warning-line me-1"></i>
-                            {{ $noteCancelLabel }}
-                            @if ($noteCancelInconsistent)
-                                <span class="ms-1">• Inconsistente</span>
-                            @endif
-                        </a>
-                    @endif
-                    @if ($hasProtestOverview)
-                        <a href="{{ route('protests.common.note', ['note' => $lists->id]) }}" target="_blank" class="btn btn-outline-light btn-sm">
-                            <i class="ri-external-link-line me-1"></i>
-                            Detalhes do Protesto
-                        </a>
-                    @endif
+        @php
+            $tone = fn ($class) => \App\Support\Ops\BootstrapTone::tone($class);
+            $lastDate = (new \App\Helpers\DaysLeft($lists))->getLastDate();
+            $d5Items = ($lists->FiveNotes ?? collect())
+                ->merge($lists->LegacyFiveNote ? collect([$lists->LegacyFiveNote]) : collect())
+                ->unique('id')
+                ->values();
+            $cancelTone = ['is-submitted' => 'amber', 'is-in-progress' => 'blue', 'is-done' => 'red'];
+            // A ficha carrega em sequência: só a próxima seção pendente dispara o carregamento (wire:init); as demais esperam com o esqueleto.
+            $nextSection = collect(\App\Http\Livewire\Reports\Search::SECTIONS)->first(fn ($section) => !($loaded[$section] ?? false));
+        @endphp
+
+        <div class="rs-stack mt-3" wire:loading.remove wire:target="findNote">
+            {{-- DADOS DA NOTA --}}
+            <section class="mp-panel">
+                <div class="mp-panel-head">
+                    <div>
+                        <h3 class="mp-panel-title">Nota/OV {{ $lists->note }}</h3>
+                        <div class="mp-panel-sub">{{ $lists->rubrica }}@if ($lists->lexp) · {{ $lists->lexp }}@endif</div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 align-items-center">
+                        @if ($noteCancel && $noteCancelLabel)
+                            <a href="{{ route('cancellations.show', ['request' => $noteCancel->id]) }}" target="_blank" rel="noopener"
+                                class="ops-badge tone-{{ $noteInconsistentTone = $noteCancelInconsistent ? 'red' : ($cancelTone[$noteCancelClass] ?? 'amber') }}">
+                                <i class="ri-alarm-warning-line" aria-hidden="true"></i> {{ $noteCancelLabel }}@if ($noteCancelInconsistent) · Inconsistente @endif
+                            </a>
+                        @endif
+                        @if ($hasProtestOverview)
+                            <a href="{{ route('protests.common.note', ['note' => $lists->id]) }}" target="_blank" class="btn btn-outline-secondary btn-sm">
+                                <i class="ri-external-link-line"></i> Detalhes do Protesto
+                            </a>
+                        @endif
+                    </div>
                 </div>
-            </div>
-            <div class="card-body">
-                <div class="row">
-                    {{-- COLUNA ESQUERDA --}}
-                    <div class="col-md-7">
-                        <dl class="row ms-2">
-                            <dt class="col-sm-4 edp-bg-sprucegreen-100 mb-1">RUBRICA</dt>
-                            <dd class="col-sm-8 text-white text-uppercase">{{ $lists->rubrica }}</dd>
+                <div class="mp-panel-body">
+                    @php
+                        // Prazo da obra: mostra se está vencido ou quantos dias faltam (tom vermelho / âmbar / verde).
+                        $prazoTone = 'muted';
+                        $prazoSub  = null;
+                        try {
+                            $prazoDate = \Carbon\Carbon::createFromFormat('d/m/Y', (string) $lastDate)->startOfDay();
+                            $prazoDays = (int) now()->startOfDay()->diffInDays($prazoDate, false);
+                            $prazoTone = $prazoDays < 0 ? 'red' : ($prazoDays <= 7 ? 'amber' : 'green');
+                            $prazoSub  = $prazoDays < 0 ? 'Vencido há ' . abs($prazoDays) . ($prazoDays === -1 ? ' dia' : ' dias') : ($prazoDays === 0 ? 'Vence hoje' : 'Vence em ' . $prazoDays . ($prazoDays === 1 ? ' dia' : ' dias'));
+                        } catch (\Throwable) {
+                        }
+                        $criticidade = $lists->txpriority;
+                    @endphp
 
-                            @if ($lists->type_note == 2)
-                                <dt class="col-sm-4 edp-bg-sprucegreen-100 mb-1">GRUPO 1</dt>
-                                <dd class="col-sm-8 text-white text-uppercase">{{ $lists->group1 }}</dd>
-                                <dt class="col-sm-4 edp-bg-sprucegreen-100 mb-1">GRUPO 2</dt>
-                                <dd class="col-sm-8 text-white text-uppercase">{{ $lists->group2 }}</dd>
-                                <dt class="col-sm-4 edp-bg-sprucegreen-100 mb-1">GRUPO 4</dt>
-                                <dd class="col-sm-8 text-white text-uppercase">{{ $lists->group4 }}</dd>
-                                <dt class="col-sm-4 edp-bg-sprucegreen-100 mb-1">GRUPO 5</dt>
-                                <dd class="col-sm-8 text-white text-uppercase">{{ $lists->group5 }}</dd>
-                            @endif
+                    {{-- Indicadores em destaque --}}
+                    <div class="rs-kpis">
+                        <div class="rs-kpi tone-teal">
+                            <span class="rs-kpi-ico"><i class="ri-flag-2-line" aria-hidden="true"></i></span>
+                            <div>
+                                <div class="rs-field-key">Status atual</div>
+                                <div class="rs-kpi-val">{{ $lists->nstats ?: '—' }}</div>
+                            </div>
+                        </div>
+                        <div class="rs-kpi tone-{{ $prazoTone }}">
+                            <span class="rs-kpi-ico"><i class="ri-calendar-event-line" aria-hidden="true"></i></span>
+                            <div>
+                                <div class="rs-field-key">Prazo da obra</div>
+                                <div class="rs-kpi-val">{{ $lastDate ?: '—' }}</div>
+                                @if ($prazoSub)<div class="rs-kpi-sub">{{ $prazoSub }}</div>@endif
+                            </div>
+                        </div>
+                        <div class="rs-kpi tone-{{ filled($criticidade) ? 'red' : 'muted' }}">
+                            <span class="rs-kpi-ico"><i class="ri-alarm-warning-line" aria-hidden="true"></i></span>
+                            <div>
+                                <div class="rs-field-key">Criticidade</div>
+                                <div class="rs-kpi-val">{{ filled($criticidade) ? $criticidade : 'Sem criticidade' }}</div>
+                            </div>
+                        </div>
+                        <div class="rs-kpi tone-{{ $lists->mmgd ? 'amber' : 'muted' }}">
+                            <span class="rs-kpi-ico"><i class="ri-sun-line" aria-hidden="true"></i></span>
+                            <div>
+                                <div class="rs-field-key">MMGD</div>
+                                <div class="rs-kpi-val">{{ $lists->mmgd ? 'SIM' : 'NÃO' }}</div>
+                                <div class="rs-kpi-sub">Micro e minigeração distribuída</div>
+                            </div>
+                        </div>
+                    </div>
 
-                            <dt class="col-sm-4 edp-bg-sprucegreen-100 mb-1">DESCRIÇÃO</dt>
-                            <dd class="col-sm-8 text-white text-uppercase">{{ $lists->numPedido }}</dd>
+                    {{-- Classificação da nota --}}
+                    <div class="rs-fields mt-3">
+                        <div class="rs-field has-ico"><span class="rs-field-ico"><i class="ri-price-tag-3-line" aria-hidden="true"></i></span><div><div class="rs-field-key">Rubrica</div><div class="rs-field-val">{{ $lists->rubrica ?: '—' }}</div></div></div>
 
-                            <dt class="col-sm-4 edp-bg-sprucegreen-100 mb-1">MUNICÍPIO</dt>
-                            <dd class="col-sm-8 text-white text-uppercase">{{ $lists->lexp }}</dd>
+                        @if ($lists->type_note == 2)
+                            <div class="rs-field has-ico"><span class="rs-field-ico"><i class="ri-home-4-line" aria-hidden="true"></i></span><div><div class="rs-field-key">Grupo 1</div><div class="rs-field-val">{{ $lists->group1 ?: '—' }}</div></div></div>
+                            <div class="rs-field has-ico"><span class="rs-field-ico"><i class="ri-flashlight-line" aria-hidden="true"></i></span><div><div class="rs-field-key">Grupo 2</div><div class="rs-field-val">{{ $lists->group2 ?: '—' }}</div></div></div>
+                            <div class="rs-field has-ico"><span class="rs-field-ico"><i class="ri-git-branch-line" aria-hidden="true"></i></span><div><div class="rs-field-key">Grupo 4</div><div class="rs-field-val">{{ $lists->group4 ?: '—' }}</div></div></div>
+                            <div class="rs-field has-ico"><span class="rs-field-ico"><i class="ri-shield-flash-line" aria-hidden="true"></i></span><div><div class="rs-field-key">Grupo 5</div><div class="rs-field-val">{{ $lists->group5 ?: '—' }}</div></div></div>
+                        @endif
 
-                            <dt class="col-sm-4 edp-bg-sprucegreen-100 mb-1">MMGD</dt>
-                            <dd class="col-sm-8 text-white text-uppercase">{{ $lists->mmgd ? 'SIM' : 'NÃO' }}</dd>
+                        <div class="rs-field has-ico"><span class="rs-field-ico"><i class="ri-file-text-line" aria-hidden="true"></i></span><div><div class="rs-field-key">Descrição</div><div class="rs-field-val">{{ $lists->numPedido ?: '—' }}</div></div></div>
+                        <div class="rs-field has-ico"><span class="rs-field-ico"><i class="ri-map-pin-2-line" aria-hidden="true"></i></span><div><div class="rs-field-key">Município</div><div class="rs-field-val">{{ $lists->lexp ?: '—' }}</div></div></div>
 
-                            <dt class="col-sm-4 edp-bg-sprucegreen-100 mb-1">STATUS ATUAL</dt>
-                            <dd class="col-sm-8 fw-bold text-white text-uppercase">{{ $lists->nstats }}</dd>
+                        @if ($lists->type_note == 1)
+                            <div class="rs-field has-ico"><span class="rs-field-ico"><i class="ri-building-2-line" aria-hidden="true"></i></span><div><div class="rs-field-key">Centro de trabalho</div><div class="rs-field-val">{{ $lists->centerjob ?: '—' }}</div></div></div>
+                        @endif
 
-                            @if ($lists->type_note == 1)
-                                <dt class="col-sm-4 edp-bg-sprucegreen-100 mb-1">CENTRO DE TRABALHO</dt>
-                                <dd class="col-sm-8 fw-bold text-white text-uppercase">{{ $lists->centerjob }}</dd>
-                            @endif
-
-                            @php $lastDate = (new \App\Helpers\DaysLeft($lists))->getLastDate(); @endphp
-                            <dt class="col-sm-4 edp-bg-sprucegreen-100 mb-1">PRAZO OBRA</dt>
-                            <dd class="col-sm-8 fw-bold text-warning text-uppercase">{{ $lastDate }}</dd>
-
-                            <dt class="col-sm-4 edp-bg-sprucegreen-100 mb-1">CRITICIDADE</dt>
-                            <dd class="col-sm-8 text-white text-uppercase">{{ $lists->txpriority ?: '---' }}</dd>
-
-                            {{-- D5s por informe --}}
-                            @php
-                                $d5Items = ($lists->FiveNotes ?? collect())
-                                    ->merge($lists->LegacyFiveNote ? collect([$lists->LegacyFiveNote]) : collect())
-                                    ->unique("id")
-                                    ->values();
-                            @endphp
-                            <dt class="col-sm-4 edp-bg-sprucegreen-100 mb-1">D5 ASSOCIADAS</dt>
-                            <dd class="col-sm-8 text-white">
+                        <div class="rs-field is-wide has-ico">
+                            <span class="rs-field-ico"><i class="ri-links-line" aria-hidden="true"></i></span>
+                            <div class="rs-field-body">
+                            <div class="rs-field-key">D5 associadas</div>
+                            <div class="rs-field-val">
                                 @forelse ($d5Items as $fiveNote)
                                     @php
-                                        // A D5 se liga a UM informe (report) + escopo, ponto. Fiscalizacao/Pagamento/
-                                        // Publicacao sao atividades relacionadas (etapas de execucao), nao uma
-                                        // dimensao separada de vinculo.
+                                        // A D5 se liga a UM informe (report) + escopo. Fiscalização/Pagamento/Publicação são
+                                        // atividades relacionadas (etapas de execução), não uma dimensão separada de vínculo.
                                         $d5Links = collect();
                                         if ($fiveNote->work_report_id) {
                                             $reportScopes = collect($fiveNote->WorkReport?->selected_final_scopes ?? [])->filter()->values();
                                             if ($reportScopes->isEmpty()) {
-                                                $reportScopes = collect(["general"]);
+                                                $reportScopes = collect(['general']);
                                             }
                                             foreach ($reportScopes as $reportScope) {
                                                 $scope = match ($reportScope) {
-                                                    "connection" => ["label" => "Ligação", "class" => "text-bg-warning"],
-                                                    "network" => ["label" => "Rede", "class" => "text-bg-success"],
-                                                    default => ["label" => "Geral", "class" => "text-bg-success"],
+                                                    'connection' => ['label' => 'Ligação', 'tone' => 'amber'],
+                                                    'network'    => ['label' => 'Rede', 'tone' => 'green'],
+                                                    default      => ['label' => 'Geral', 'tone' => 'green'],
                                                 };
                                                 $d5Links->push([
-                                                    "report" => $fiveNote->work_report_id,
-                                                    "scope" => $scope["label"],
-                                                    "class" => $scope["class"],
-                                                    "status" => $fiveNote->WorkReport?->current_status_label,
-                                                    "status_class" => $fiveNote->WorkReport?->current_status_class ?: "text-bg-secondary",
+                                                    'report'      => $fiveNote->work_report_id,
+                                                    'scope'       => $scope['label'],
+                                                    'scope_tone'  => $scope['tone'],
+                                                    'status'      => $fiveNote->WorkReport?->current_status_label,
+                                                    'status_tone' => $tone($fiveNote->WorkReport?->current_status_class),
                                                 ]);
                                             }
                                         }
                                         if (!$fiveNote->work_report_id) {
-                                        $d5LinkedFlows = ($fiveNote->productions ?? collect())
-                                            ->flatMap(fn ($d5Production) => ($d5Production->WorkReportFlowProductions ?? collect())
-                                                ->where("is_current", true)
-                                                ->whereNotNull("work_report_id"))
-                                            // O mesmo informe pode estar linkado por mais de uma producao
-                                            // (fiscalizacao e pagamento, por exemplo) - mostra uma vez so.
-                                            ->unique("work_report_id");
+                                            $d5LinkedFlows = ($fiveNote->productions ?? collect())
+                                                ->flatMap(fn ($d5Production) => ($d5Production->WorkReportFlowProductions ?? collect())
+                                                    ->where('is_current', true)
+                                                    ->whereNotNull('work_report_id'))
+                                                // O mesmo informe pode estar linkado por mais de uma produção
+                                                // (fiscalização e pagamento, por exemplo) - mostra uma vez só.
+                                                ->unique('work_report_id');
 
-                                        foreach ($d5LinkedFlows as $d5Flow) {
-                                            $scope = match ($d5Flow->final_scope) {
-                                                "connection" => ["label" => "Ligação", "class" => "text-bg-warning"],
-                                                "network" => ["label" => "Rede", "class" => "text-bg-success"],
-                                                default => ["label" => "Geral", "class" => "text-bg-success"],
-                                            };
-                                            $d5Links->push([
-                                                "report" => $d5Flow->work_report_id,
-                                                "scope" => $scope["label"],
-                                                "class" => $scope["class"],
-                                                "status" => $d5Flow->WorkReport?->current_status_label,
-                                                "status_class" => $d5Flow->WorkReport?->current_status_class ?: "text-bg-secondary",
-                                            ]);
-                                        }
+                                            foreach ($d5LinkedFlows as $d5Flow) {
+                                                $scope = match ($d5Flow->final_scope) {
+                                                    'connection' => ['label' => 'Ligação', 'tone' => 'amber'],
+                                                    'network'    => ['label' => 'Rede', 'tone' => 'green'],
+                                                    default      => ['label' => 'Geral', 'tone' => 'green'],
+                                                };
+                                                $d5Links->push([
+                                                    'report'      => $d5Flow->work_report_id,
+                                                    'scope'       => $scope['label'],
+                                                    'scope_tone'  => $scope['tone'],
+                                                    'status'      => $d5Flow->WorkReport?->current_status_label,
+                                                    'status_tone' => $tone($d5Flow->WorkReport?->current_status_class),
+                                                ]);
+                                            }
                                         }
                                     @endphp
                                     @forelse ($d5Links as $d5Link)
-                                        <div class="d-flex flex-wrap align-items-center gap-1 mb-2">
-                                            <span class="fw-bold me-1" style="cursor:pointer"
-                                                wire:click.prevent="$emitTo(&quot;components.d5.d5details&quot;, &quot;openD5Details&quot;, {{ $lists->id }}, {{ $fiveNote->id }})">
-                                                {{ $fiveNote->note_d5 ?: "A GERAR D5" }}
-                                                <i class="ri-eye-line ms-1 text-primary"></i>
-                                            </span>
-                                            @if ($d5Link["report"])
-                                                <span class="badge bg-light text-dark">#{{ $d5Link["report"] }}</span>
+                                        <div class="rs-d5-row">
+                                            <button type="button" class="rs-d5-open rs-click" wire:click.prevent="$emitTo('components.d5.d5details', 'openD5Details', {{ $lists->id }}, {{ $fiveNote->id }})" title="Ver detalhes da D5">
+                                                {{ $fiveNote->note_d5 ?: 'A GERAR D5' }} <i class="ri-eye-line" aria-hidden="true"></i>
+                                            </button>
+                                            @if ($d5Link['report'])
+                                                <x-ops.badge sm mono tone="muted" :label="'#' . $d5Link['report']" hint="Informe de obra" />
                                             @endif
-                                            <span class="badge {{ $d5Link["class"] }}">{{ $d5Link["scope"] }}</span>
-                                            <span class="badge {{ $d5Link["status_class"] }}">{{ $d5Link["status"] ?: "Status indisponível" }}</span>
+                                            <x-ops.badge sm :tone="$d5Link['scope_tone']" :label="$d5Link['scope']" />
+                                            <x-ops.badge sm :tone="$d5Link['status_tone']" :label="$d5Link['status'] ?: 'Status indisponível'" />
                                         </div>
                                     @empty
-                                        <div class="d-flex align-items-center gap-1 mb-2">
-                                            <span class="fw-bold" style="cursor:pointer"
-                                                wire:click.prevent="$emitTo(&quot;components.d5.d5details&quot;, &quot;openD5Details&quot;, {{ $lists->id }}, {{ $fiveNote->id }})">
-                                                {{ $fiveNote->note_d5 ?: "A GERAR D5" }}
-                                                <i class="ri-eye-line ms-1 text-primary"></i>
-                                            </span>
-                                            <span class="badge text-bg-secondary">Legada / Nota</span>
+                                        <div class="rs-d5-row">
+                                            <button type="button" class="rs-d5-open rs-click" wire:click.prevent="$emitTo('components.d5.d5details', 'openD5Details', {{ $lists->id }}, {{ $fiveNote->id }})" title="Ver detalhes da D5">
+                                                {{ $fiveNote->note_d5 ?: 'A GERAR D5' }} <i class="ri-eye-line" aria-hidden="true"></i>
+                                            </button>
+                                            <x-ops.badge sm tone="muted" label="Legada / Nota" />
                                         </div>
                                     @endforelse
                                 @empty
-                                    ---
+                                    <span class="ops-empty">—</span>
                                 @endforelse
-                            </dd>
-                       
-                        {{-- PROTESTOS --}}
+                            </div>
+                            </div>
+                        </div>
+
                         @if ($lists->Protests->count())
-                            <dt class="col-sm-4 edp-bg-sprucegreen-100 mb-1">RECLAMAÇÃO</dt>
-                            <dd class="col-sm-8 text-white text-uppercase">
-                                @foreach ($lists->Protests as $protest)
-                                    <p class="mb-1">
-                                        {{ $protest->nota }} - {{ $protest->tipoNota }}
-                                        <a href="{{ route('protests.dispatch.view_only', ['protest' => $protest->nota]) }}"
-                                            target="_blank" class="ms-2 text-primary">
-                                            <i class="ri-external-link-line"></i>
-                                        </a>
-                                    </p>
-                                @endforeach
-                            </dd>
+                            <div class="rs-field is-wide has-ico">
+                                <span class="rs-field-ico"><i class="ri-customer-service-2-line" aria-hidden="true"></i></span>
+                                <div class="rs-field-body">
+                                    <div class="rs-field-key">Reclamação</div>
+                                    <div class="rs-field-val">
+                                        @foreach ($lists->Protests as $protest)
+                                            <div class="rs-d5-row">
+                                                <span>{{ $protest->nota }} · {{ $protest->tipoNota }}</span>
+                                                <a href="{{ route('protests.dispatch.view_only', ['protest' => $protest->nota]) }}" target="_blank" class="btn btn-outline-secondary btn-sm" title="Abrir reclamação">
+                                                    <i class="ri-external-link-line"></i>
+                                                </a>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            </div>
                         @endif
-                         </dl>
+                    </div>
+                </div>
+            </section>
 
-                        {{-- ORDENS (já vêm com Operations) --}}
-                        @if ($lists->Orders->count())
-                            @foreach ($lists->Orders as $order)
-                                @php
-                                    $orderCancellation = $lists->CancellationRequests
-                                        ->filter(fn($req) => $req->Orders->contains('id', $order->id))
-                                        ->filter(function ($req) use ($order, $validStatuses) {
-                                            $status = $req->status?->value ?? $req->status;
-                                            $isCurrentDone = $status === \App\Enum\CancellationRequestStatus::DONE->value && (bool) $order->canceled;
-                                            $isOpen = in_array($status, [
-                                                \App\Enum\CancellationRequestStatus::SUBMITTED->value,
-                                                \App\Enum\CancellationRequestStatus::ASSIGNED->value,
-                                                \App\Enum\CancellationRequestStatus::PAUSED->value,
-                                            ], true);
+            <div class="row g-3">
+                {{-- ORDENS (já vêm com Operations) --}}
+                <div class="col-12 col-xl-7">
+                    <div class="rs-stack">
+                        @forelse ($lists->Orders as $order)
+                            @php
+                                $orderCancellation = $lists->CancellationRequests
+                                    ->filter(fn ($req) => $req->Orders->contains('id', $order->id))
+                                    ->filter(function ($req) use ($order, $validStatuses) {
+                                        $status = $req->status?->value ?? $req->status;
+                                        $isCurrentDone = $status === \App\Enum\CancellationRequestStatus::DONE->value && (bool) $order->canceled;
+                                        $isOpen = in_array($status, [
+                                            \App\Enum\CancellationRequestStatus::SUBMITTED->value,
+                                            \App\Enum\CancellationRequestStatus::ASSIGNED->value,
+                                            \App\Enum\CancellationRequestStatus::PAUSED->value,
+                                        ], true);
 
-                                            return in_array($status, $validStatuses, true) && ($isOpen || $isCurrentDone);
-                                        })
-                                        ->sortByDesc('created_at')
-                                        ->first();
+                                        return in_array($status, $validStatuses, true) && ($isOpen || $isCurrentDone);
+                                    })
+                                    ->sortByDesc('created_at')
+                                    ->first();
 
-                                    $orderCancelStatus = $orderCancellation?->status?->value ?? $orderCancellation?->status;
-                                    $orderCancelLabel = null;
-                                    $orderCancelClass = '';
+                                $orderCancelStatus = $orderCancellation?->status?->value ?? $orderCancellation?->status;
+                                $orderCancelLabel = null;
+                                $orderCancelClass = '';
 
-                                    if ($orderCancelStatus === \App\Enum\CancellationRequestStatus::SUBMITTED->value) {
-                                        $orderCancelLabel = 'Solicitado Cancelamento';
-                                        $orderCancelClass = 'is-submitted';
-                                    } elseif (in_array($orderCancelStatus, [
-                                        \App\Enum\CancellationRequestStatus::ASSIGNED->value,
-                                        \App\Enum\CancellationRequestStatus::PAUSED->value,
-                                    ], true)) {
-                                        $orderCancelLabel = 'Em Cancelamento';
-                                        $orderCancelClass = 'is-in-progress';
-                                    } elseif ($orderCancelStatus === \App\Enum\CancellationRequestStatus::DONE->value) {
-                                        $orderCancelLabel = 'Cancelado';
-                                        $orderCancelClass = 'is-done';
-                                    }
-                                @endphp
-                                <div class="card border-0 shadow mb-3">
-                                    <div class="card-header rs-order-header d-flex justify-content-between align-items-center">
-                                        <div>
-                                            <span class="order-label">ORDEM:</span>
-                                            {{ $order->ordem }}
-                                            ({{ $order->statusSist ? explode(' ', $order->statusSist)[0] : '' }})
-                                        </div>
+                                if ($orderCancelStatus === \App\Enum\CancellationRequestStatus::SUBMITTED->value) {
+                                    $orderCancelLabel = 'Solicitado Cancelamento';
+                                    $orderCancelClass = 'is-submitted';
+                                } elseif (in_array($orderCancelStatus, [
+                                    \App\Enum\CancellationRequestStatus::ASSIGNED->value,
+                                    \App\Enum\CancellationRequestStatus::PAUSED->value,
+                                ], true)) {
+                                    $orderCancelLabel = 'Em Cancelamento';
+                                    $orderCancelClass = 'is-in-progress';
+                                } elseif ($orderCancelStatus === \App\Enum\CancellationRequestStatus::DONE->value) {
+                                    $orderCancelLabel = 'Cancelado';
+                                    $orderCancelClass = 'is-done';
+                                }
+
+                                $closed = \Illuminate\Support\Str::startsWith($order->statusSist ?? '', ['ENTE', 'ENCE']);
+                                $orderStatusCode = $order->statusSist ? explode(' ', $order->statusSist)[0] : '';
+                            @endphp
+                            <section class="mp-panel" wire:key="order-{{ $order->id }}">
+                                <div class="mp-panel-head">
+                                    <div>
+                                        <h3 class="mp-panel-title">Ordem {{ $order->ordem }}</h3>
+                                        <div class="mp-panel-sub">{{ $order->Operations->count() ? $order->Operations->count() . ' ' . ($order->Operations->count() === 1 ? 'operação' : 'operações') : 'Sem operações' }}{{ $closed ? ' · encerrada' : '' }}</div>
+                                    </div>
+                                    <div class="d-flex flex-wrap gap-2 align-items-center">
+                                        @if ($orderStatusCode)
+                                            <x-ops.badge :tone="$closed ? 'muted' : 'teal'" :label="$orderStatusCode" hint="Status do sistema" />
+                                        @endif
                                         @if ($orderCancellation && $orderCancelLabel)
-                                            <a class="btn btn-sm rs-cancel-order-btn {{ $orderCancelClass }}"
-                                                href="{{ route('cancellations.show', ['request' => $orderCancellation->id]) }}"
-                                                target="_blank" rel="noopener">
-                                                {{ $orderCancelLabel }}
+                                            <a class="ops-badge tone-{{ $cancelTone[$orderCancelClass] ?? 'amber' }}" href="{{ route('cancellations.show', ['request' => $orderCancellation->id]) }}" target="_blank" rel="noopener">
+                                                <i class="ri-alarm-warning-line" aria-hidden="true"></i> {{ $orderCancelLabel }}
                                             </a>
                                         @endif
                                     </div>
+                                </div>
 
-                                    @php
-                                        $closed = \Illuminate\Support\Str::startsWith($order->statusSist ?? '', [
-                                            'ENTE',
-                                            'ENCE',
-                                        ]);
-                                    @endphp
+                                @php
+                                    $closedTitle = \Illuminate\Support\Str::startsWith($order->statusSist ?? '', 'ENCE') ? 'Ordem encerrada' : 'Ordem encerrada tecnicamente';
+                                @endphp
 
-                                    @if ($closed || !$order->Operations->count())
-                                        <div class="card-body text-bg-secondary text-center">
-                                            @if ($closed)
-                                                @if (\Illuminate\Support\Str::startsWith($order->statusSist ?? '', 'ENCE'))
-                                                    <h5>ORDEM ENCERRADA</h5>
-                                                @else
-                                                    <h5>ORDEM ENCERRADA TÉCNICAMENTE</h5>
-                                                @endif
-                                            @else
-                                                <h5>SEM OPERAÇÕES PARA ESSA ORDEM</h5>
-                                            @endif
-                                        </div>
-                                    @else
+                                @if (!$order->Operations->count())
+                                    <x-closure.empty-state
+                                        :icon="$closed ? 'ri-lock-2-line' : 'ri-list-check-2'"
+                                        :title="$closed ? $closedTitle : 'Sem operações para essa ordem'" />
+                                @else
+                                    {{-- Ordem encerrada: as operações ficam sob um véu verde desfocado; com o mouse (ou foco/toque) o véu abre e dá para ler. --}}
+                                    <div @class(['rs-closed' => $closed]) @if ($closed) tabindex="0" title="Passe o mouse para ler as operações" @endif>
                                         <div class="table-responsive">
-                                            <table class="table table-sm table-striped mb-0">
-                                                <thead class="table-dark">
+                                            <table class="table table-sm align-middle mb-0 mp-table rs-grad">
+                                                <colgroup>
+                                                    <col class="col-pct-8"><col><col class="col-pct-10"><col class="col-pct-10"><col class="col-pct-10"><col class="col-pct-10"><col class="col-pct-10"><col class="col-pct-10">
+                                                </colgroup>
+                                                <thead>
                                                     <tr>
-                                                        <th>Operação</th>
-                                                        <th>Descrição</th>
-                                                        <th>Status</th>
-                                                        <th>CenTrab</th>
-                                                        <th>IniPlan</th>
-                                                        <th>FimPlan</th>
-                                                        <th>IniReal</th>
-                                                        <th>FimReal</th>
+                                                        <th scope="col">Operação</th>
+                                                        <th scope="col">Descrição</th>
+                                                        <th scope="col">Status</th>
+                                                        <th scope="col">CenTrab</th>
+                                                        <th scope="col">Ini. plan.</th>
+                                                        <th scope="col">Fim plan.</th>
+                                                        <th scope="col">Ini. real</th>
+                                                        <th scope="col">Fim real</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
                                                     @foreach ($order->Operations->sortBy('operacao') as $op)
-                                                        <tr>
-                                                            <td>{{ $op->operacao }}</td>
+                                                        @php
+                                                            // Status da operação no SAP: CONF verde · CNPA amarelo · CANC vermelho · LIB azul · ABER claro · ENT/ENC cinza.
+                                                            $opCode = $op->status ? explode(' ', $op->status)[0] : '';
+                                                            [$opTone, $opShade] = match (true) {
+                                                                $opCode === 'CONF' => ['green', ''],
+                                                                $opCode === 'CNPA' => ['amber', ''],
+                                                                str_starts_with($opCode, 'CANC') => ['red', ''],
+                                                                $opCode === 'LIB' => ['blue', ''],
+                                                                $opCode === 'ABER' => ['muted', 'is-light'],
+                                                                str_starts_with($opCode, 'ENT'), str_starts_with($opCode, 'ENC') => ['secondary', 'is-strong'],
+                                                                default => ['muted', 'is-light'],
+                                                            };
+                                                        @endphp
+                                                        <tr class="tone-{{ $opTone }} {{ $opShade }}">
+                                                            <td class="fw-bold">{{ $op->operacao }}</td>
                                                             <td>{{ $op->descOperacao }}</td>
-                                                            <td>{{ $op->status ? explode(' ', $op->status)[0] : '' }}
-                                                            </td>
-                                                            <td>{{ $op->cenTrab }}</td>
-                                                            <td>{{ $op->inicioPlanejado ? \Carbon\Carbon::parse($op->inicioPlanejado)->format('d/m/Y') : '-' }}
-                                                            </td>
-                                                            <td>{{ $op->fimPlanejado ? \Carbon\Carbon::parse($op->fimPlanejado)->format('d/m/Y') : '-' }}
-                                                            </td>
-                                                            <td>{{ $op->inicioReal ? \Carbon\Carbon::parse($op->inicioReal)->format('d/m/Y') : '-' }}
-                                                            </td>
-                                                            <td>{{ $op->fimReal ? \Carbon\Carbon::parse($op->fimReal)->format('d/m/Y') : '-' }}
-                                                            </td>
+                                                            <td>@if ($op->status)<x-ops.badge sm :tone="$opTone" :label="$opCode" :hint="$op->status" />@else <span class="ops-empty">—</span>@endif</td>
+                                                            <td>{{ $op->cenTrab ?: '—' }}</td>
+                                                            <td><x-ops.date :date="$op->inicioPlanejado" /></td>
+                                                            <td><x-ops.date :date="$op->fimPlanejado" /></td>
+                                                            <td><x-ops.date :date="$op->inicioReal" /></td>
+                                                            <td><x-ops.date :date="$op->fimReal" /></td>
                                                         </tr>
                                                     @endforeach
                                                 </tbody>
                                             </table>
                                         </div>
-                                    @endif
-                                </div>
-                            @endforeach
-                        @endif
+                                        @if ($closed)
+                                            <div class="rs-closed-veil">
+                                                <span class="rs-closed-label"><i class="ri-lock-2-line" aria-hidden="true"></i> {{ $closedTitle }}</span>
+                                            </div>
+                                        @endif
+                                    </div>
+                                @endif
+                            </section>
+                        @empty
+                            <section class="mp-panel">
+                                <div class="mp-panel-head"><div><h3 class="mp-panel-title">Ordens</h3></div></div>
+                                <x-closure.empty-state icon="ri-file-list-3-line" title="Sem ordens nesta nota" />
+                            </section>
+                        @endforelse
                     </div>
+                </div>
 
-                    {{-- COLUNA DIREITA --}}
-                    <div class="col-md-5">
+                <div class="col-12 col-xl-5">
+                    <div class="rs-stack">
                         {{-- ARQUIVOS (download/zip via HTTP) --}}
-                        <div class="card border-0 mb-3 shadow">
-                            <div class="card-header rs-head-unified d-flex justify-content-between align-items-center">
-                                <h5 class="rs-section-title">ARQUIVOS</h5>
+                        @if ($loaded['files'] ?? false)
+                        <section class="mp-panel">
+                            <div class="mp-panel-head">
                                 <div>
-                                    @can('admin')
-                                        <button class="btn btn-sm btn-primary"
-                                            wire:click.prevent="$emitTo('files.manager.createfiles','createFile',{{ $lists->id }})">
-                                            <i class="ri-chat-new-fill fs-5 align-middle"></i>
-                                        </button>
-                                        <button class="btn btn-sm btn-primary" wire:click="$emit('update_list')">
-                                            <i class="ri-refresh-line fs-5"></i>
-                                        </button>
-                                    @endcan
+                                    <h3 class="mp-panel-title">Arquivos</h3>
+                                    <div class="mp-panel-sub">{{ $lists->Files->count() }} {{ $lists->Files->count() === 1 ? 'arquivo' : 'arquivos' }} na nota</div>
                                 </div>
+                                @can('admin')
+                                    <div class="d-flex gap-2">
+                                        <button class="btn btn-outline-secondary btn-sm" title="Novo arquivo" wire:click.prevent="$emitTo('files.manager.createfiles','createFile',{{ $lists->id }})">
+                                            <i class="ri-add-line"></i> Novo
+                                        </button>
+                                        <button class="btn btn-outline-secondary btn-sm" title="Atualizar lista" wire:click="$emit('update_list')">
+                                            <i class="ri-refresh-line"></i>
+                                        </button>
+                                    </div>
+                                @endcan
                             </div>
 
                             @if ($lists->Files->count())
                                 <div wire:key="attachments-note-{{ $lists?->id ?? 'empty' }}">
                                     <x-files.note-attachments :files="$lists->Files" selectionModel="selectedFiles" />
                                 </div>
-                                <div class="d-flex justify-content-end gap-2 p-2 border-top bg-light-subtle">
-                                    <span class="small text-muted align-self-center">
-                                        Selecionados: <strong>{{ count($selectedFiles) }}</strong>
-                                    </span>
-                                    <button class="btn btn-sm btn-outline-secondary" wire:click="$set('selectedFiles', [])">
-                                        Limpar seleção
-                                    </button>
-                                    <button class="btn btn-sm btn-primary" wire:click.prevent="zipFiles">
-                                        <i class="bx bxs-cloud-download"></i> Baixar Selecionados
-                                    </button>
+                                <div class="mp-panel-foot rs-files-foot">
+                                    <span class="small text-muted">Selecionados: <strong>{{ count($selectedFiles) }}</strong></span>
+                                    <div class="d-flex gap-2">
+                                        <button class="btn btn-outline-secondary btn-sm" wire:click="$set('selectedFiles', [])">Limpar seleção</button>
+                                        <button class="btn btn-primary btn-sm" wire:click.prevent="zipFiles" wire:loading.attr="disabled" wire:target="zipFiles">
+                                            <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true" wire:loading wire:target="zipFiles"></span>
+                                            <i class="ri-download-cloud-2-line" wire:loading.remove wire:target="zipFiles"></i> Baixar selecionados
+                                        </button>
+                                    </div>
                                 </div>
                             @else
-                                <div class="card-body">
-                                    <h6 class="text-center text-muted">SEM ARQUIVOS</h6>
-                                </div>
+                                <x-closure.empty-state icon="ri-folder-open-line" title="Sem arquivos" text="Nenhum arquivo anexado a esta nota." />
                             @endif
-                        </div>
+                        </section>
+                        @else
+                            <div wire:key="sk-files-{{ $nextSection === 'files' ? 'go' : 'wait' }}" @if ($nextSection === 'files') wire:init="loadSection('files')" @endif aria-hidden="true">
+                                <x-reports.skeleton variant="rows" :count="4" />
+                            </div>
+                        @endif
 
                         {{-- STATUS HISTÓRICO (único sob demanda; outro banco) --}}
-                        <div class="card border-0 shadow">
-                            <div class="card-header rs-head-unified py-1 d-flex justify-content-between align-items-center">
-                                <h5 class="rs-section-title">STATUS HISTÓRICO</h5>
-                                <button class="btn btn-sm btn-primary" wire:click="loadHistorico">Carregar</button>
+                        <section class="mp-panel">
+                            <div class="mp-panel-head">
+                                <div>
+                                    <h3 class="mp-panel-title">Status histórico</h3>
+                                    <div class="mp-panel-sub">Carregado sob demanda</div>
+                                </div>
+                                <button class="btn btn-outline-secondary btn-sm" wire:click="loadHistorico" wire:loading.attr="disabled" wire:target="loadHistorico">
+                                    <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true" wire:loading wire:target="loadHistorico"></span>
+                                    <i class="ri-history-line" wire:loading.remove wire:target="loadHistorico"></i> {{ $historico ? 'Recarregar' : 'Carregar' }}
+                                </button>
                             </div>
-                            @if ($historico && $historico->count())
-                                <div class="table-responsive">
-                                    <table class="table table-sm table-striped table-hover mb-0">
-                                        <thead class="table-dark">
-                                            <tr>
-                                                <th class="text-center">Data</th>
-                                                <th class="text-center">Nstats</th>
-                                                <th class="text-center">Desc</th>
-                                                <th class="text-center">Usuário</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            @foreach ($historico as $hist)
-                                                <tr class="{{ $loop->first ? 'table-primary' : '' }}">
-                                                    <td class="text-center">
-                                                        {{ $hist->dt_stats->format('d/m/Y H:i:s') }}</td>
-                                                    <td class="text-center fw-bold">{{ $hist->num_stat }}</td>
-                                                    <td class="text-center">{{ $hist->status }}</td>
-                                                    <td class="text-center">{{ $hist->transicao_usuario }}</td>
+
+                            {{-- Esqueleto só deste painel, enquanto o histórico carrega --}}
+                            <div class="mp-panel-body" wire:loading.block wire:target="loadHistorico" aria-hidden="true">
+                                <div class="d-grid gap-2"><span class="rs-skel is-row"></span><span class="rs-skel is-row"></span><span class="rs-skel is-row"></span></div>
+                            </div>
+
+                            <div wire:loading.remove wire:target="loadHistorico">
+                                @if ($historico && $historico->count())
+                                    <div class="table-responsive">
+                                        <table class="table table-sm align-middle mb-0 mp-table">
+                                            <colgroup><col class="col-pct-30"><col class="col-pct-12"><col><col class="col-pct-26"></colgroup>
+                                            <thead>
+                                                <tr>
+                                                    <th scope="col">Data</th>
+                                                    <th scope="col">Nstats</th>
+                                                    <th scope="col">Descrição</th>
+                                                    <th scope="col">Usuário</th>
                                                 </tr>
-                                            @endforeach
-                                        </tbody>
-                                    </table>
-                                </div>
-                            @else
-                                <div class="card-body">
-                                    <h6 class="text-center text-muted">SEM HISTÓRICO CARREGADO</h6>
-                                </div>
-                            @endif
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        {{-- PROJETO --}}
-        @php
-            $searchWorkReportIds = ($lists->WorkForms ?? collect())->pluck('id')->map(fn ($id) => (int) $id);
-            $visibleProductions = $lists->Productions->filter(function ($production) use ($searchWorkReportIds) {
-                $currentLinks = $production->relationLoaded('WorkReportFlowProductions') ? $production->WorkReportFlowProductions->where('is_current', true) : collect();
-                return $searchWorkReportIds->isEmpty() || $currentLinks->isEmpty() || $currentLinks->contains(fn ($link) => $searchWorkReportIds->contains((int) $link->work_report_id));
-            })->values();
-
-        @endphp
-        @if ($visibleProductions->count())
-            <div class="card border-0 mt-3 shadow">
-                <div class="card-header rs-head-unified">
-                    <h5 class="rs-section-title">PROJETO</h5>
-                </div>
-                <div class="table-responsive">
-                    <table class="table table-sm table-striped mb-0">
-                        <thead class="table-dark">
-                            <tr>
-                                <th>#</th>
-                                <th>Serviço</th>
-                                <th>Status</th>
-                                <th>Usuário</th>
-                                <th>Empresa</th>
-                                <th>Status</th>
-                                <th>Data Despacho</th>
-                                <th>Data Atribuído</th>
-                                <th>Data Conclusão</th>
-                                <th>Parado</th>
-                                <th>Conclusão</th>
-                                <th>Ent Manual</th>
-                                <th>Conf Prod</th>
-                                <th>#</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($visibleProductions as $p)
-                                @php
-                                    $currentFlowLinks = $p->relationLoaded('WorkReportFlowProductions')
-                                        ? $p->WorkReportFlowProductions->where('is_current', true)
-                                        : collect();
-                                    $finalScopes = $currentFlowLinks
-                                        ->pluck('final_scope')
-                                        ->filter()
-                                        ->unique()
-                                        ->values();
-                                    $currentWorkReportIds = $currentFlowLinks
-                                        ->pluck('work_report_id')
-                                        ->filter()
-                                        ->map(fn ($id) => (int) $id)
-                                        ->unique()
-                                        ->values();
-                                    $informIds = $currentWorkReportIds
-                                        ->merge($p->partialInforms->pluck("id")->map(fn ($id) => (int) $id))
-                                        ->unique()
-                                        ->values();
-                                @endphp
-                                <tr wire:key="prod-{{ $p->id }}">
-                                    <td>
-                                        @if ($p->d5)
-                                            <span class="badge text-bg-info">RI</span>
-                                        @endif
-                                        @if ($p->dfive)
-                                            <span class="badge text-bg-primary">D5</span>
-                                        @endif
-                                        @if ($p->partial)
-                                            <span class="badge text-bg-warning">P</span>
-                                        @endif
-                                        @if (!$p->partial && $finalScopes->isNotEmpty())
-                                            @foreach ($finalScopes as $finalScope)
-                                                <span class="badge {{ $finalScope === 'connection' ? 'text-bg-warning' : 'text-bg-success' }}"
-                                                    title="{{ $finalScope === 'connection' ? 'Final Ligação' : 'Final' }}">
-                                                    F
-                                                </span>
-                                            @endforeach
-                                        @endif
-                                    </td>
-                                    <td>
-                                        <div>{{ $p->Service?->service ?? 'Desconhecido' }}</div>
-                                        @foreach ($informIds as $informId)
-                                            <div class="small text-muted">#{{ $informId }}</div>
-                                        @endforeach
-                                    </td>
-                                    <td>{{ $p->status_note }}</td>
-                                    <td>
-                                        @if ($p->User?->email)
-                                            <i class="bx bxl-microsoft-teams text-primary fs-4 align-middle"
-                                                style="cursor:pointer"
-                                                onclick="window.open('msteams://teams.microsoft.com/l/chat/0/0?users={{ $p->User?->email }}', '_blank')"></i>
-                                        @endif
-                                        {{ $p->User?->name ?? 'Desconhecido' }}
-                                    </td>
-                                    <td>{{ $p->Company?->name ?? 'Desconhecido' }}</td>
-                                    <td>
-                                        <span class="badge {{ \App\Custom\Notestatus::status($p->status)->colorbg }}"
-                                            style="cursor:pointer;"
-                                            wire:click.prevent="$emitTo('components.status.show-status','showStatus', {{ $p->id }}, {{ $p->status }})">
-                                            {{ \App\Custom\Notestatus::status($p->status)->status }}
-                                        </span>
-                                    </td>
-                                    <td>{{ $p->dispatch_at ? date('d/m/Y H:i:s', strtotime($p->dispatch_at)) : '-' }}
-                                    </td>
-                                    <td>{{ $p->att_at ? date('d/m/Y H:i:s', strtotime($p->att_at)) : '-' }}
-                                    </td>
-                                    <td>{{ $p->completed_at ? date('d/m/Y H:i:s', strtotime($p->completed_at)) : '-' }}
-                                    </td>
-                                    <td>{{ \Carbon\CarbonInterval::seconds((int) $p->stopped)->cascade()->forHumans(['short' => true]) }}
-                                    </td>
-                                    <td>
-                                        @livewire('components.historic.analises', ['production_id' => $p->id], key('hist-' . $p->id))
-                                    </td>
-                                    <td>{{ $p->manual ? 'SIM' : 'NÃO' }}</td>
-                                    <td>{{ $p->confirmed ? 'SIM' : 'NÃO' }}</td>
-                                    <td class="text-center">
-                                        @livewire('production.actions.geralreattribute', ['production' => $p, 'chave' => hash('sha512', $p->id)], key('reatt-' . $p->id))
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        @else
-            <div class="card border-0 mt-3 shadow">
-                <div class="card-body">
-                    <h6 class="text-center text-muted">
-                        SEM INFORMAÇÃO DE ATIVIDADES EM PROJETOS NA NOTA/OV
-                    </h6>
-                </div>
-            </div>
-        @endif
-
-        {{-- CONTRATAÇÃO --}}
-        @if ($lists->Viabilities->count())
-            <div class="card border-0 mt-3 shadow">
-                <div class="card-header rs-head-unified">
-                    <h5 class="rs-section-title">CONTRATAÇÃO</h5>
-                </div>
-                <div class="table-responsive">
-                    <table class="table table-sm table-striped mb-0">
-                        <thead class="table-dark">
-                            <tr>
-                                <th>#</th>
-                                <th>Ordem</th>
-                                <th>Contratante</th>
-                                <th>Contratado</th>
-                                <th>Tácitamente</th>
-                                <th>Dt Contratação</th>
-                                <th>Dt Envio</th>
-                                <th>Dt Retorno</th>
-                                <th>Responsável</th>
-                                <th>Empreiteira</th>
-                                <th>Resp Informe</th>
-                                <th>Viabilidade</th>
-                                <th>Ação</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($lists->Viabilities as $v)
-                                @php
-                                    $formApproved = (bool) ($v->Form?->approved ?? false);
-                                    $formRejected = (bool) ($v->Form?->rejected ?? false);
-                                    $viabilityApproved = (bool) ($v->approved ?? false);
-                                    $viabilityRejected = (bool) ($v->rejected ?? false);
-
-                                    $approved = $formApproved || $viabilityApproved;
-                                    $rejected = $formRejected || $viabilityRejected;
-
-                                    $viabilityResultLabel = 'Em Análise';
-                                    $viabilityResultClass = 'bg-secondary';
-                                    if ($approved) {
-                                        $viabilityResultLabel = 'Aprovada';
-                                        $viabilityResultClass = 'bg-success';
-                                    } elseif ($rejected) {
-                                        $viabilityResultLabel = 'Reprovada';
-                                        $viabilityResultClass = 'bg-danger';
-                                    }
-                                @endphp
-                                <tr>
-                                    <td></td>
-                                    <td class="align-middle">
-                                        @foreach ($v->Orders as $o)
-                                            @php $op = $o->Operations->where('operacao','0010')->first(); @endphp
-                                            <p
-                                                class="my-0 {{ $op && !\Illuminate\Support\Str::startsWith($op->status, 'CONF') && $v?->hired_at?->lt(now()->subHours(24)) ? 'text-danger' : '' }}">
-                                                {{ $o->ordem }}
-                                                @if ($op && !\Illuminate\Support\Str::startsWith($op->status, 'CONF'))
-                                                    <i class="ri-alert-line"></i>
-                                                @endif
-                                            </p>
-                                        @endforeach
-                                    </td>
-                                    <td class="align-middle">
-                                        @if ($v->User?->email)
-                                            <i class="bx bxl-microsoft-teams text-primary fs-4 align-middle"
-                                                style="cursor:pointer"
-                                                onclick="window.open('msteams://teams.microsoft.com/l/chat/0/0?users={{ $v->User?->email }}', '_blank')"></i>
-                                        @endif
-                                        {{ $v->User?->name }}
-                                    </td>
-                                    <td class="align-middle">{{ $v->hired ? 'SIM' : 'NÃO' }}</td>
-                                    <td class="align-middle">{{ $v->tacit ? 'SIM' : 'NÃO' }}</td>
-                                    <td class="align-middle">
-                                        {{ $v->hired_at ? date('d/m/Y H:i:s', strtotime($v->hired_at)) : '---' }}
-                                    </td>
-                                    <td class="align-middle">
-                                        {{ $v->sended_at ? date('d/m/Y H:i:s', strtotime($v->sended_at)) : '---' }}
-                                    </td>
-                                    <td class="align-middle">
-                                        {{ $v->returned_at ? date('d/m/Y H:i:s', strtotime($v->returned_at)) : '---' }}
-                                    </td>
-                                    <td class="align-middle">{{ $v->Engineer->name ?? '---' }}</td>
-                                    <td class="align-middle">{{ $v->Company->name ?? '---' }}</td>
-                                    <td class="align-middle">{{ $v->Form?->responsible ?? '---' }}</td>
-                                    <td class="align-middle">
-                                        <span class="badge {{ $viabilityResultClass }}">{{ $viabilityResultLabel }}</span>
-                                    </td>
-                                    <td class="align-middle">
-                                        <button type="button" class="btn btn-sm btn-outline-primary rs-viab-view-btn"
-                                            data-bs-toggle="modal" data-bs-target="#viabilityDetailModal-{{ $v->id }}">
-                                            <i class="ri-eye-line me-1"></i> Ver
-                                        </button>
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            @foreach ($lists->Viabilities as $v)
-                @php
-                    $formApproved = (bool) ($v->Form?->approved ?? false);
-                    $formRejected = (bool) ($v->Form?->rejected ?? false);
-                    $viabilityApproved = (bool) ($v->approved ?? false);
-                    $viabilityRejected = (bool) ($v->rejected ?? false);
-                    $approved = $formApproved || $viabilityApproved;
-                    $rejected = $formRejected || $viabilityRejected;
-
-                    $viabilityResultLabel = 'Em Análise';
-                    $viabilityResultClass = 'bg-secondary';
-                    if ($approved) {
-                        $viabilityResultLabel = 'Aprovada';
-                        $viabilityResultClass = 'bg-success';
-                    } elseif ($rejected) {
-                        $viabilityResultLabel = 'Reprovada';
-                        $viabilityResultClass = 'bg-danger';
-                    }
-
-                    $statusIndex = (int) ($v->status ?? 0);
-                    if ($statusIndex < 0 || $statusIndex > 16) {
-                        $statusIndex = 0;
-                    }
-                    $statusMeta = \App\Custom\Viabilitiesstatus::status($statusIndex);
-                    $mappedStatusLabel = $statusMeta->status ?? 'Sem Status';
-                    $mappedStatusClass = $statusMeta->colorbg ?? 'text-bg-secondary';
-                    $mappedStatusIcon = $statusMeta->icon ?? 'ri-information-line';
-
-                    $formFiles = $v->Form?->Files ?? collect();
-                    $viabilityFiles = $v->Files ?? collect();
-                    $allFiles = $formFiles->merge($viabilityFiles)->unique('id')->values();
-                    $formFileIds = $formFiles->pluck('id')->all();
-                @endphp
-
-                <div class="modal fade rs-viab-modal" id="viabilityDetailModal-{{ $v->id }}" tabindex="-1" aria-hidden="true">
-                    <div class="modal-dialog modal-xl modal-dialog-scrollable">
-                        <div class="modal-content">
-                            <div class="modal-header">
-                                <h5 class="modal-title">
-                                    Nota/OV {{ $lists->note }} · Resultado <span class="badge {{ $viabilityResultClass }} ms-2">{{ $viabilityResultLabel }}</span>
-                                </h5>
-                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
-                            </div>
-                            <div class="modal-body">
-                                <div class="rs-viab-hero">
-                                    <div class="rs-viab-stat is-result">
-                                        <span class="label">Resultado da Viabilidade</span>
-                                        <div class="value">
-                                            <span class="badge {{ $viabilityResultClass }} rs-result-pill">{{ $viabilityResultLabel }}</span>
-                                            <div class="small mt-1">Registro #{{ $v->id }}</div>
-                                        </div>
-                                    </div>
-                                    <div class="rs-viab-stat">
-                                        <span class="label">Status do Fluxo</span>
-                                        <div class="value">
-                                            <span class="badge {{ $mappedStatusClass }}">
-                                                <i class="{{ $mappedStatusIcon }} me-1"></i>{{ $mappedStatusLabel }}
-                                            </span>
-                                            <div class="small text-muted mt-1">Código: {{ $statusIndex }}</div>
-                                        </div>
-                                    </div>
-                                    <div class="rs-viab-stat">
-                                        <span class="label">Responsável</span>
-                                        <div class="value">{{ $v->Engineer->name ?? '---' }}</div>
-                                    </div>
-                                    <div class="rs-viab-stat">
-                                        <span class="label">Empreiteira</span>
-                                        <div class="value">{{ $v->Company->name ?? '---' }}</div>
-                                    </div>
-                                </div>
-
-                                <div class="row g-3 mb-3">
-                                    <div class="col-md-4">
-                                        <div class="rs-viab-block">
-                                            <h6>Resumo Executivo</h6>
-                                            <div class="rs-kv">
-                                                <div class="k">Contratada</div>
-                                                <div class="v">{{ $v->hired ? 'SIM' : 'NÃO' }}</div>
-                                                <div class="k">Tácita</div>
-                                                <div class="v">{{ $v->tacit ? 'SIM' : 'NÃO' }}</div>
-                                                <div class="k">Concluída</div>
-                                                <div class="v">{{ $v->completed ? 'SIM' : 'NÃO' }}</div>
-                                                <div class="k">Cancelada</div>
-                                                <div class="v">{{ $v->canceled ? 'SIM' : 'NÃO' }}</div>
-                                                <div class="k">Valor</div>
-                                                <div class="v">{{ isset($v->value) ? number_format((float) $v->value, 2, ',', '.') : '---' }}</div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="rs-viab-block">
-                                            <h6>Responsáveis</h6>
-                                            <div class="rs-kv">
-                                                <div class="k">Contratante</div>
-                                                <div class="v">{{ $v->User->name ?? '---' }}</div>
-                                                <div class="k">Responsável</div>
-                                                <div class="v">{{ $v->Engineer->name ?? '---' }}</div>
-                                                <div class="k">Empreiteira</div>
-                                                <div class="v">{{ $v->Company->name ?? '---' }}</div>
-                                                <div class="k">Resp. informe</div>
-                                                <div class="v">{{ $v->Form?->responsible ?? '---' }}</div>
-                                                <div class="k">Usuário do form</div>
-                                                <div class="v">{{ $v->Form?->User?->name ?? '---' }}</div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="rs-viab-block">
-                                            <h6>Datas</h6>
-                                            <div class="rs-kv">
-                                                <div class="k">Início</div>
-                                                <div class="v">{{ optional($v->init_at)->format('d/m/Y H:i') ?: '---' }}</div>
-                                                <div class="k">Envio</div>
-                                                <div class="v">{{ optional($v->sended_at)->format('d/m/Y H:i') ?: '---' }}</div>
-                                                <div class="k">Retorno</div>
-                                                <div class="v">{{ optional($v->returned_at)->format('d/m/Y H:i') ?: '---' }}</div>
-                                                <div class="k">Decisão Eng.</div>
-                                                <div class="v">{{ optional($v->engineer_at)->format('d/m/Y H:i') ?: '---' }}</div>
-                                                <div class="k">Contratação</div>
-                                                <div class="v">{{ optional($v->hired_at)->format('d/m/Y H:i') ?: '---' }}</div>
-                                                <div class="k">Conclusão</div>
-                                                <div class="v">{{ optional($v->completed_at)->format('d/m/Y H:i') ?: '---' }}</div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="row g-3 mb-3">
-                                    <div class="col-md-6">
-                                        <div class="rs-viab-block">
-                                            <h6>Ordens Relacionadas</h6>
-                                            @if ($v->Orders->count())
-                                                @foreach ($v->Orders as $o)
-                                                    <span class="badge bg-light text-dark border me-1 mb-1">{{ $o->ordem }}</span>
-                                                @endforeach
-                                            @else
-                                                <span class="text-muted">Sem ordens vinculadas.</span>
-                                            @endif
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <div class="rs-viab-block">
-                                            <h6>Campos do Formulário</h6>
-                                            <div class="rs-kv">
-                                                <div class="k">Aprovado (form)</div>
-                                                <div class="v">{{ $v->Form?->approved ? 'SIM' : 'NÃO' }}</div>
-                                                <div class="k">Rejeitado (form)</div>
-                                                <div class="v">{{ $v->Form?->rejected ? 'SIM' : 'NÃO' }}</div>
-                                                <div class="k">Alterações</div>
-                                                <div class="v">{{ $v->Form?->changes ? 'SIM' : 'NÃO' }}</div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="row g-3 mb-3">
-                                    <div class="col-md-4">
-                                        <div class="rs-viab-block is-reason">
-                                            <h6>Motivo</h6>
-                                            <div class="rs-viab-text">{{ $v->Form?->reason ?: 'Sem motivo informado.' }}</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="rs-viab-block is-description">
-                                            <h6>Resultado / Descrição</h6>
-                                            <div class="rs-viab-text">{{ $v->Form?->description ?: 'Sem descrição informada.' }}</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="rs-viab-block">
-                                            <h6>Histórico</h6>
-                                            <div class="rs-viab-text">{{ $v->Form?->historic ?: 'Sem histórico informado.' }}</div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="rs-viab-block">
-                                    <h6>Arquivos Associados à Viabilidade</h6>
-                                    @if ($allFiles->isNotEmpty())
-                                        <div class="table-responsive">
-                                            <table class="table table-sm table-striped mb-0">
-                                                <thead>
-                                                    <tr>
-                                                        <th>Arquivo</th>
-                                                        <th>Origem</th>
-                                                        <th>Ext.</th>
-                                                        <th>Enviado por</th>
-                                                        <th>Data</th>
-                                                        <th>Ação</th>
+                                            </thead>
+                                            <tbody>
+                                                @foreach ($historico as $hist)
+                                                    <tr class="{{ $loop->first ? 'rs-row-current' : '' }}">
+                                                        <td><x-ops.date :date="$hist->dt_stats" :time="true" /></td>
+                                                        <td><x-ops.badge sm mono :tone="$loop->first ? 'teal' : 'muted'" :label="$hist->num_stat" /></td>
+                                                        <td>{{ $hist->status }}</td>
+                                                        <td>{{ $hist->transicao_usuario }}</td>
                                                     </tr>
-                                                </thead>
-                                                <tbody>
-                                                    @foreach ($allFiles as $file)
-                                                        <tr>
-                                                            <td>{{ $file->original_name ?? $file->file_name }}</td>
-                                                            <td>{{ in_array($file->id, $formFileIds, true) ? 'Formulário' : 'Viabilidade' }}</td>
-                                                            <td>{{ strtoupper($file->ext ?? '-') }}</td>
-                                                            <td>{{ $file->User->name ?? '---' }}</td>
-                                                            <td>{{ optional($file->created_at)->format('d/m/Y H:i') ?: '---' }}</td>
-                                                            <td>
-                                                                <a href="{{ route('files.download', ['file' => $file->id]) }}"
-                                                                    class="btn btn-sm btn-outline-primary">
-                                                                    Baixar
-                                                                </a>
-                                                            </td>
-                                                        </tr>
-                                                    @endforeach
-                                                </tbody>
-                                            </table>
-                                        </div>
-                                    @else
-                                        <div class="text-muted">Nenhum arquivo associado a esta viabilidade.</div>
-                                    @endif
-                                </div>
+                                                @endforeach
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                @else
+                                    <x-closure.empty-state icon="ri-history-line" title="Histórico não carregado" text="Use “Carregar” para consultar os status da nota." />
+                                @endif
                             </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
-                            </div>
-                        </div>
+                        </section>
                     </div>
                 </div>
-            @endforeach
-        @else
-            <div class="card border-0 mt-3 shadow">
-                <div class="card-body">
-                    <h6 class="text-center text-muted">
-                        SEM INFORMAÇÃO DE CONTRATAÇÃO NA NOTA/OV
-                    </h6>
-                </div>
             </div>
-        @endif
 
-        @php
-            $workForms = $lists->WorkFormsAny ?? collect();
-        @endphp
+            @if ($loaded['production'] ?? false)
+            {{-- PRODUÇÃO: linha do tempo das atividades (da mais antiga para a mais nova), com o ícone do status em cada marco --}}
+            @php
+                $searchWorkReportIds = ($lists->WorkForms ?? collect())->pluck('id')->map(fn ($id) => (int) $id);
+                $visibleProductions = $lists->Productions->filter(function ($production) use ($searchWorkReportIds) {
+                    $currentLinks = $production->relationLoaded('WorkReportFlowProductions') ? $production->WorkReportFlowProductions->where('is_current', true) : collect();
 
-        {{-- INFORMES DE OBRA (Parciais, Ramal, Work) --}}
-        @if ($workForms->isNotEmpty() || $lists->RamalForm || $lists->Partials->isNotEmpty())
-            <div class="card border-0 mt-3 shadow">
-                <div class="card-header rs-head-unified">
-                    <h5 class="rs-section-title">INFORMES DE OBRA</h5>
+                    return $searchWorkReportIds->isEmpty() || $currentLinks->isEmpty() || $currentLinks->contains(fn ($link) => $searchWorkReportIds->contains((int) $link->work_report_id));
+                })
+                    ->sortBy(fn ($production) => [$production->dispatch_at?->timestamp ?? PHP_INT_MAX, $production->id])
+                    ->values();
+            @endphp
+            <section class="mp-panel">
+                <div class="mp-panel-head">
+                    <div>
+                        <h3 class="mp-panel-title">Produção</h3>
+                        <div class="mp-panel-sub">Linha do tempo das atividades desta nota, da mais antiga para a mais recente</div>
+                    </div>
+                    <span class="mp-pill">{{ $visibleProductions->count() }} {{ $visibleProductions->count() === 1 ? 'atividade' : 'atividades' }}</span>
                 </div>
-                <div class="table-responsive">
-                    <table class="table table-sm table-striped mb-0">
-                        <thead class="table-dark">
-                            <tr>
-                                <th class="text-center">Tipo</th>
-                                <th class="text-center">Ordens</th>
-                                <th class="text-center">Empresa</th>
-                                <th class="text-center">Equipamentos</th>
-                                <th class="text-center">Alteração</th>
-                                <th class="text-center">Equipe WPA</th>
-                                <th class="text-center">Responsável</th>
-                                <th class="text-center">Conclusão Informada</th>
-                                <th class="text-center">Primeira Entrega</th>
-                                <th class="text-center">Rejeições</th>
-                                <th class="text-center">Última Devolução</th>
-                                <th class="text-center">Status Atual</th>
-                                <th class="text-center">ADS</th>
-                                <th class="text-center">Aceite Usuario</th>
-                                <th class="text-center">Entregue Em</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {{-- Parciais --}}
-                            @if ($lists->Partials->count())
-                                @foreach ($lists->Partials as $partial)
-                                    <tr wire:key="partial-{{ $partial->id }}"
-                                        wire:dblclick="$emitTo('partner.show.show-partial-info','show_form',{{ $partial->id }})">
-                                        <td class="text-center text-bg-warning align-middle"><div class="d-grid gap-1"><span>PARCIAL</span><span class="badge bg-light text-dark">#{{ $partial->id }}</span></div></td>
-                                        <td class="text-center align-middle">
-                                            @foreach ($partial->Orders as $o)
-                                                <p class="my-0">{{ $o->ordem }}</p>
-                                            @endforeach
+
+                @if ($visibleProductions->count())
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0 mp-table rs-timeline">
+                            <colgroup>
+                                <col class="col-pct-5"><col class="col-pct-15"><col class="col-pct-17"><col class="col-pct-10"><col class="col-pct-9"><col class="col-pct-9"><col class="col-pct-9"><col class="col-pct-6"><col class="col-pct-12"><col class="col-pct-8"><col class="col-pct-5">
+                            </colgroup>
+                            <thead>
+                                <tr>
+                                    <th scope="col"><span class="visually-hidden">Marco</span></th>
+                                    <th scope="col">Atividade</th>
+                                    <th scope="col">Responsável</th>
+                                    <th scope="col">Status</th>
+                                    <th scope="col">Despacho</th>
+                                    <th scope="col">Atribuído</th>
+                                    <th scope="col">Conclusão</th>
+                                    <th scope="col">Parado</th>
+                                    <th scope="col">Resultado</th>
+                                    <th scope="col">Contagem</th>
+                                    <th scope="col"><span class="visually-hidden">Ações</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($visibleProductions as $p)
+                                    @php
+                                        $currentFlowLinks = $p->relationLoaded('WorkReportFlowProductions')
+                                            ? $p->WorkReportFlowProductions->where('is_current', true)
+                                            : collect();
+                                        $finalScopes = $currentFlowLinks->pluck('final_scope')->filter()->unique()->values();
+                                        $currentWorkReportIds = $currentFlowLinks->pluck('work_report_id')->filter()->map(fn ($id) => (int) $id)->unique()->values();
+                                        $informIds = $currentWorkReportIds
+                                            ->merge($p->partialInforms->pluck('id')->map(fn ($id) => (int) $id))
+                                            ->unique()
+                                            ->values();
+                                        $pStatus = \App\Custom\Notestatus::status($p->status);
+                                        $pTone = $tone($pStatus->colorbg);
+                                        // Marco da linha do tempo: finalizado fica estático (verde); em atividade pulsa na cor do status;
+                                        // em pausa brilha em âmbar.
+                                        $pCode = (int) $p->status;
+                                        $pState = match (true) {
+                                            $pCode === 4 => 'is-paused',
+                                            in_array($pCode, [2, 3, 9, 10, 14, 18, 26, 27, 30], true) => 'is-active',
+                                            default => '',
+                                        };
+                                        $pNodeTone = $pCode === 4 ? 'amber' : $pTone;
+                                    @endphp
+                                    <tr wire:key="prod-{{ $p->id }}" class="tone-{{ $pNodeTone }}">
+                                        <td class="rs-tl-cell">
+                                            <span class="rs-tl-node tone-{{ $pNodeTone }} {{ $pState }}" title="{{ $pStatus->status }}">
+                                                <i class="{{ $pStatus->icon ?? 'ri-checkbox-blank-circle-line' }}" aria-hidden="true"></i>
+                                            </span>
                                         </td>
-                                        <td class="text-center align-middle">{{ $partial->Company->name }}</td>
-                                        <td class="text-center align-middle">---</td>
-                                        <td class="text-center align-middle">---</td>
-                                        <td class="text-center align-middle">---</td>
-                                        <td class="text-center align-middle">
-                                            {{ $partial->responsible ?? 'Desconhecido' }}
+                                        <td>
+                                            <div class="fw-bold">{{ $p->Service?->service ?? 'Desconhecido' }}</div>
+                                            <div class="rs-badge-row">
+                                                @if ($p->d5)<x-ops.badge sm tone="teal" label="RI" hint="Retorno interno" />@endif
+                                                @if ($p->dfive)<x-ops.badge sm tone="blue" label="D5" />@endif
+                                                @if ($p->partial)<x-ops.badge sm tone="amber" label="P" hint="Parcial" />@endif
+                                                @if (!$p->partial && $finalScopes->isNotEmpty())
+                                                    @foreach ($finalScopes as $finalScope)
+                                                        <x-ops.badge sm :tone="$finalScope === 'connection' ? 'amber' : 'green'" label="F" :hint="$finalScope === 'connection' ? 'Final Ligação' : 'Final'" />
+                                                    @endforeach
+                                                @endif
+                                                @foreach ($informIds as $informId)
+                                                    <x-ops.badge sm mono tone="muted" :label="'#' . $informId" hint="Informe de obra" />
+                                                @endforeach
+                                            </div>
                                         </td>
-                                        <td class="text-center align-middle">---</td>
-                                        <td class="text-center align-middle">
-                                            {{ $partial->informedAt() ? $partial->informedAt()->format('d/m/Y') : 'Desconhecido' }}
+                                        <td>
+                                            <div class="rs-person">
+                                                <x-user.avatar :user="$p->User" />
+                                                <div class="rs-person-body">
+                                                    @php $userRemoved = (bool) $p->User?->trashed(); @endphp
+                                                    <div class="rs-person-name fw-semibold {{ $userRemoved ? 'text-muted' : '' }}">{{ \Illuminate\Support\Str::title(\Illuminate\Support\Str::lower($p->User?->name ?? 'Desconhecido')) }}@if ($userRemoved) <span class="rs-person-removed">· removido</span>@endif</div>
+                                                    <div class="rs-person-company small text-muted">
+                                                        @if ($p->User?->email && !$userRemoved)
+                                                            <button type="button" class="rs-teams rs-click" title="Abrir conversa no Teams"
+                                                                onclick="window.open('msteams://teams.microsoft.com/l/chat/0/0?users={{ $p->User?->email }}', '_blank')">
+                                                                <i class="bx bxl-microsoft-teams" aria-hidden="true"></i>
+                                                            </button>
+                                                        @endif
+                                                        <span>{{ \Illuminate\Support\Str::title(\Illuminate\Support\Str::lower($p->Company?->name ?? 'Desconhecida')) }}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
                                         </td>
-                                        <td class="text-center align-middle">---</td>
-                                        <td class="text-center align-middle">---</td>
-                                        <td class="text-center align-middle">
-                                            @if ($partial->deny)
-                                                <span class="badge bg-warning">REJEITADO</span>
-                                            @elseif($partial->allow && !$partial->supervision)
-                                                <span class="badge bg-warning">EM FISCALIZAÇÃO</span>
-                                            @elseif($partial->allow && $partial->supervision && !$partial->payment)
-                                                <span class="badge bg-warning">EM MEDIÇÃO</span>
-                                            @elseif($partial->allow && $partial->complete)
-                                                <span class="badge bg-warning">PAGO</span>
-                                            @else
-                                                <span class="badge bg-secondary text-white">DESCONHECIDO</span>
+                                        <td>
+                                            <button type="button" class="rs-status-btn rs-click" title="Ver histórico de status da atividade"
+                                                wire:click.prevent="$emitTo('components.status.show-status','showStatus', {{ $p->id }}, {{ $p->status }})">
+                                                <x-ops.badge sm :tone="$pTone" :label="$pStatus->status" />
+                                            </button>
+                                            @if ($p->status_note)
+                                                <div class="small text-muted">{{ $p->status_note }}</div>
                                             @endif
                                         </td>
-                                        <td class="text-center align-middle">---</td>
-                                        <td class="text-center align-middle">---</td>
-                                        <td class="text-center align-middle">
-                                            {{ $partial->informedAt() ? $partial->informedAt()->format('d/m/Y') : 'Desconhecido' }}
+                                        <td><x-ops.date :date="$p->dispatch_at" :time="true" /></td>
+                                        <td><x-ops.date :date="$p->att_at" :time="true" /></td>
+                                        <td><x-ops.date :date="$p->completed_at" :time="true" /></td>
+                                        <td>{{ \Carbon\CarbonInterval::seconds((int) $p->stopped)->cascade()->forHumans(['short' => true]) }}</td>
+                                        <td>
+                                            @livewire('components.historic.analises', ['production_id' => $p->id], key('hist-' . $p->id))
+                                        </td>
+                                        <td>
+                                            <div class="rs-badge-row">
+                                                <x-ops.badge sm :tone="$p->confirmed ? 'green' : 'muted'" :label="$p->confirmed ? 'Contabilizada' : 'Não contabilizada'" />
+                                                @if ($p->manual)<x-ops.badge sm tone="amber" label="Manual" hint="Entrada manual" />@endif
+                                            </div>
+                                        </td>
+                                        <td class="text-center">
+                                            @livewire('production.actions.geralreattribute', ['production' => $p, 'chave' => hash('sha512', $p->id)], key('reatt-' . $p->id))
                                         </td>
                                     </tr>
                                 @endforeach
-                            @endif
-
-                            {{-- RAMAL --}}
-                            @if ($lists->RamalForm)
-                                <tr wire:key="ramal-{{ $lists->RamalForm?->id }}"
-                                    wire:dblclick="$emitTo('btzero.view.compare-form','showCompareForm',{{ $lists->id }})">
-                                    <td class="text-center text-bg-success align-middle">SMC</td>
-                                    <td class="text-center align-middle">
-                                        @foreach ($lists->RamalForm?->Orders as $o)
-                                            <p class="my-0">{{ $o->ordem }}</p>
-                                        @endforeach
-                                    </td>
-                                    <td class="text-center align-middle">{{ $lists->RamalForm?->Company->name }}</td>
-                                    <td class="text-center align-middle">
-                                        {!! $lists->RamalForm?->BtzeroEquipment->count()
-                                            ? "<span class='badge bg-dark text-white'>" . $lists->RamalForm?->BtzeroEquipment->count() . '</span>'
-                                            : '' !!}
-                                    </td>
-                                    <td class="text-center align-middle">---</td>
-                                    <td class="text-center align-middle">---</td>
-                                    <td class="text-center align-middle">
-                                        {{ $lists->RamalForm?->User->name ?? 'Desconhecido' }}
-                                    </td>
-                                    <td class="text-center align-middle">---</td>
-                                    <td class="text-center align-middle">
-                                        {{ $lists->RamalForm?->created_at ? date('d/m/Y', strtotime($lists->RamalForm?->created_at)) : 'Desconhecido' }}
-                                    </td>
-                                    <td class="text-center align-middle">
-                                        @if ($lists->RamalForm?->ReturnRamal?->count())
-                                            <span class="badge bg-warning fw-bold" style="cursor:pointer;"
-                                                wire:click.prevent="$emitTo('components.workform.view-reason-return', 'workReturnViews', {{ $lists->id }})">
-                                                {{ $lists->RamalForm?->ReturnRamal?->count() }}
-                                            </span>
-                                        @else
-                                            ---
-                                        @endif
-                                    </td>
-                                    <td class="text-center align-middle">
-                                        {{ $lists->RamalForm?->ReturnRamal?->last()?->created_at
-                                            ? date('d/m/Y', strtotime($lists->RamalForm?->ReturnRamal?->last()?->created_at))
-                                            : '---' }}
-                                    </td>
-                                    <td class="text-center align-middle">
-                                        <span
-                                            class="badge {{ $lists->RamalForm?->rejected ? 'bg-warning text-wrap' : 'bg-primary text-wrap' }}">
-                                            {{ $lists->RamalForm?->rejected ? 'Informe em Revisão' : 'Normal' }}
-                                        </span>
-                                    </td>
-                                    <td class="text-center align-middle">---</td>
-                                    <td class="text-center align-middle">---</td>
-                                    <td class="text-center align-middle">
-                                        {{ $lists->RamalForm?->created_at ? date('d/m/Y', strtotime($lists->RamalForm?->created_at)) : 'Desconhecido' }}
-                                    </td>
-                                </tr>
-                            @endif
-
-                            {{-- WORK FORMS --}}
-                            @foreach ($workForms as $workForm)
-                                @php
-                                    $workFormCanceled = (bool) $workForm->canceled;
-                                @endphp
-                                <tr wire:key="work-{{ $workForm->id }}"
-                                    @unless($workFormCanceled)
-                                        wire:dblclick="$emitTo('partner.show.show-work-form','show_form',{{ $workForm->id }})"
-                                    @endunless
-                                    class="{{ $workFormCanceled ? 'rs-workform-canceled-row' : '' }}">
-                                    <td class="text-center {{ $workFormCanceled ? 'bg-danger text-white' : 'bg-primary text-white' }} align-middle">
-                                        <div class="d-grid gap-1">
-                                            <span>FINAL</span>
-                                            @foreach ($workForm->finalScopeBadges() as $scopeBadge)
-                                                <span class="badge {{ $scopeBadge['class'] }}">
-                                                    {{ $scopeBadge['label'] }}
-                                                </span>
-                                            @endforeach
-                                                <span class="badge bg-light text-dark">#{{ $workForm->id }}</span>
-                                        </div>
-                                    </td>
-                                    <td class="text-center align-middle">
-                                        @foreach ($workForm->Orders as $o)
-                                            <p class="my-0">{{ $o->ordem }}</p>
-                                        @endforeach
-                                    </td>
-                                    <td class="text-center align-middle">{{ $workForm->Company->name ?? '---' }}</td>
-                                    <td class="text-center align-middle">
-                                        {!! $workForm->Equipment->count()
-                                            ? "<span class='badge bg-dark text-white'>" . $workForm?->Equipment?->count() . '</span>'
-                                            : '' !!}
-                                    </td>
-                                    <td class="text-center align-middle">
-                                        {{ $workForm->changes ? 'SIM' : 'NÃO' }}
-                                    </td>
-                                    <td class="text-center align-middle">
-                                        {{ $workForm->team ?? 'Desconhecido' }}
-                                    </td>
-                                    <td class="text-center align-middle">
-                                        {{ $workForm->responsible ?? 'Desconhecido' }}
-                                    </td>
-                                    <td class="text-center align-middle">
-                                        {{ $workForm->date ? date('d/m/Y', strtotime($workForm?->date)) : 'Desconhecido' }}
-                                    </td>
-                                    <td class="text-center align-middle">
-                                        {{ $workForm->created_at ? date('d/m/Y', strtotime($workForm?->created_at)) : 'Desconhecido' }}
-                                    </td>
-                                    <td class="text-center align-middle">
-                                        @if ($workForm->Returnwork->count())
-                                            <span class="badge bg-warning fw-bold" style="cursor:pointer;"
-                                                wire:click.prevent="$emitTo('components.workform.view-reason-return', 'workReturnViews', {{ $workForm->id }})">
-                                                {{ $workForm?->Returnwork?->count() }}
-                                            </span>
-                                        @else
-                                            ---
-                                        @endif
-                                    </td>
-                                    <td class="text-center align-middle">
-                                        {{ $workForm?->Returnwork?->last()?->created_at
-                                            ? date('d/m/Y', strtotime($workForm?->Returnwork?->last()?->created_at))
-                                            : '---' }}
-                                    </td>
-                                    <td class="text-center align-middle">
-                                        @php
-                                            $workStatus = app(\App\Services\WorkReports\WorkReportStatusResolver::class)->resolve($workForm);
-                                        @endphp
-
-                                        <div class="d-grid gap-1">
-                                            @if ($workFormCanceled)
-                                                <span class="badge bg-danger text-wrap">Cancelado Sistemicamente</span>
-                                                @if ($workForm->canceled_at)
-                                                    <small class="text-muted">em {{ date('d/m/Y H:i', strtotime($workForm->canceled_at)) }}</small>
-                                                @endif
-                                            @else
-                                                @if ($workForm->rejected)
-                                                    <span class="badge bg-warning text-wrap">Informe em Revisão</span>
-                                                @endif
-                                                <span class="badge {{ $workStatus['class'] }} text-wrap">
-                                                    {{ $workStatus['label'] }}
-                                                </span>
-                                            @endif
-                                        </div>
-                                    </td>
-                                    <td class="text-center align-middle">
-                                        @php
-                                            $workAds = $workForm->Adsform;
-                                        @endphp
-                                        @if ($workAds)
-                                            @if ($workAds->tacit)
-                                                <div class="d-grid gap-1">
-                                                    <span class="badge text-bg-dark">ADS TÁCITA</span>
-                                                    <span class="badge {{ $workAds->tacit_delivered_at ? 'bg-success' : 'bg-danger' }}">
-                                                        {{ $workAds->tacit_delivered_at ? 'ENTREGUE' : 'NÃO ENTREGUE' }}
-                                                    </span>
-                                                </div>
-                                            @else
-                                                <span class="badge bg-success">ADS NORMAL</span>
-                                            @endif
-                                        @else
-                                            <span class="badge bg-secondary">SEM ADS</span>
-                                        @endif
-                                    </td>
-                                    <td class="text-center align-middle">
-                                        @if ($workForm->acceptance_accepted)
-                                            <div class="d-grid gap-1">
-                                                <span class="badge text-bg-success">ACEITO</span>
-                                                <button class="btn btn-outline-success btn-sm"
-                                                    wire:click.prevent="$emitTo('components.workform.acceptance-info', 'openAcceptanceInfo', {{ $workForm->id }})">
-                                                    Ver aceite
-                                                </button>
-                                            </div>
-                                        @elseif($workForm->acceptance_name || $workForm->acceptance_at || $workForm->acceptance_meta)
-                                            <div class="d-grid gap-1">
-                                                <span class="badge text-bg-warning">PENDENTE</span>
-                                                <button class="btn btn-outline-warning btn-sm"
-                                                    wire:click.prevent="$emitTo('components.workform.acceptance-info', 'openAcceptanceInfo', {{ $workForm->id }})">
-                                                    Ver aceite
-                                                </button>
-                                            </div>
-                                        @else
-                                            <span class="badge bg-secondary">SEM ACEITE</span>
-                                        @endif
-                                    </td>
-                                    <td class="text-center align-middle">
-                                        {{ $workForm?->informed_at ? date('d/m/Y', strtotime($workForm?->informed_at)) : 'Desconhecido' }}
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+                            </tbody>
+                        </table>
+                    </div>
+                @else
+                    <x-closure.empty-state icon="ri-draft-line" title="Sem atividades de produção" text="Nenhuma atividade foi encontrada para esta nota/OV." />
+                @endif
+            </section>
+            @else
+                <div wire:key="sk-production-{{ $nextSection === 'production' ? 'go' : 'wait' }}" @if ($nextSection === 'production') wire:init="loadSection('production')" @endif aria-hidden="true">
+                    <x-reports.skeleton variant="rows" :count="6" />
                 </div>
-            </div>
+            @endif
+
+        @if ($loaded['viabilities'] ?? false)
+            @include('livewire.reports.search._contratacao')
         @else
-            <div class="card border-0 mt-3 shadow">
-                <div class="card-body">
-                    <h6 class="text-center text-muted">SEM INFORME DE OBRA</h6>
-                </div>
+            <div wire:key="sk-viabilities-{{ $nextSection === 'viabilities' ? 'go' : 'wait' }}" @if ($nextSection === 'viabilities') wire:init="loadSection('viabilities')" @endif aria-hidden="true">
+                <x-reports.skeleton variant="rows" :count="4" />
             </div>
         @endif
+
+        @if ($loaded['informes'] ?? false)
+            @include('livewire.reports.search._informes')
         @else
-            <div class="card border-0 mt-4 shadow">
-                <div class="card-body">
-                    <h6 class="text-center text-muted">NADA PARA EXIBIR</h6>
-                </div>
+            <div wire:key="sk-informes-{{ $nextSection === 'informes' ? 'go' : 'wait' }}" @if ($nextSection === 'informes') wire:init="loadSection('informes')" @endif aria-hidden="true">
+                <x-reports.skeleton variant="rows" :count="4" />
             </div>
         @endif
+        </div>
+    @endif
     </div>
 
     {{-- Modals --}}
