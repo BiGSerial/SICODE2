@@ -80,6 +80,7 @@ Duas abas de naturezas diferentes **não se misturam** e têm identidade distint
 | `age-chip` | `since*` (data), `prefix`, `estimated` | "há N dias", com selo "desde o 1º registro" se estimado |
 | `status-badge` | `status*`, `map` | Selo de status com cor semântica |
 | `lock-badge` | `reason*`, `since` | "Travada · RI com o Desenho há N dias" + tooltip |
+| `next-step` | `summary*` (de `CloseSteps::summary()`), `alerts` | Barra "Próximo passo" do formulário de encerramento: etapa pendente, ícone verde/âmbar e selos de lembrete. As etapas vêm de `App\Services\Closure\CloseSteps` (+ uma classe por atividade, ex. `SurveyCloseSteps` do Levantamento); o botão Encerrar usa `CloseSteps::canFinish()` e o servidor revalida. Estilo em `sass/closure/_next-step.scss`. A Fiscalização (`Jobform`) ainda tem a versão antiga com CSS inline. |
 | `timeline` | `items*` (`label`,`at`,`by`,`duration`,`tone`) | Etapas com data e duração |
 | `drawer` | `id*`, `title*`, slot | Painel lateral (offcanvas) |
 | `empty-state` | `icon`, `title*`, `text` | Estado vazio explicativo |

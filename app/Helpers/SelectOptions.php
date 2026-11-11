@@ -579,6 +579,25 @@ class SelectOptions
     }
 
 
+    /** "Depende de órgão externo" do encerramento do Levantamento (normal e da Qualidade). */
+    public static function getSurveyDoe()
+    {
+        return [
+            (object)['reason' => 'SIM', 'value' => 'SIM'],
+            (object)['reason' => 'NÃO', 'value' => 'NAO'],
+            (object)['reason' => 'NÃO SEI', 'value' => 'NAO SEI'],
+        ];
+    }
+
+    /** SIM/NÃO do encerramento do Levantamento (interferência em vegetação e Não executado). */
+    public static function getSurveyYesNo()
+    {
+        return [
+            (object)['reason' => 'SIM', 'value' => 'SIM'],
+            (object)['reason' => 'NÃO', 'value' => 'NAO'],
+        ];
+    }
+
     // Motivos PAUSE
     public static function getPauseNotesCategory()
     {

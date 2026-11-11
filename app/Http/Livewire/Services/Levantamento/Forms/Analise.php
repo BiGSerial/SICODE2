@@ -3,6 +3,8 @@
 namespace App\Http\Livewire\Services\Levantamento\Forms;
 
 use App\Models\{Analise as ModelsAnalise, Note, Notetimeline, Production, Reclaim};
+use App\Services\Closure\CloseSteps;
+use App\Services\Survey\{NotExecutedException, NotExecutedRules, SurveyCloseSteps};
 use Carbon\Carbon;
 use Livewire\Component;
 
@@ -75,18 +77,27 @@ class Analise extends Component
     public $analise;
 
     public $postes;
+
     public $postes_c;
+
     public $cadastro;
 
     public $hasFile = false;
 
     public $ma;
 
+    /** Não executado (NE): 'SIM' | 'NAO' | ''. Motivo e causa vêm do catálogo `levantamento-ne`. */
+    public $ne = '';
+
+    public $ne_reason_id = '';
+
+    public $ne_cause_id = '';
+
     protected $listeners = [
         'open_analise_lev' => 'openAnalise',
         'analise_clean'    => 'clean',
         'confirm_goFinish' => 'goFinish',
-        'savedFiles' => 'savedFiles',
+        'savedFiles'       => 'savedFiles',
         'hasFile',
         'continue' => 'toContinue',
 
@@ -97,10 +108,49 @@ class Analise extends Component
         $this->hasFile = $value;
     }
 
+    /** Etapas do "Próximo passo" (mesmas regras do Encerrar). */
+    public function getCloseStepsProperty(): array
+    {
+        return app(SurveyCloseSteps::class)->build([
+            'postes'       => $this->postes,
+            'doe'          => $this->doe,
+            'ma'           => $this->ma,
+            'conclusion'   => $this->conclusion,
+            'ne'           => $this->ne,
+            'ne_reason_id' => $this->ne_reason_id,
+            'ne_cause_id'  => $this->ne_cause_id,
+            'info'         => $this->info,
+            'cadastro'     => $this->cadastro,
+            'postes_c'     => $this->postes_c,
+            'has_files'    => (bool) $this->hasFile,
+        ]);
+    }
+
+    public function getCloseStepSummaryProperty(): array
+    {
+        return CloseSteps::summary($this->closeSteps);
+    }
+
+    public function getCanCloseFinishProperty(): bool
+    {
+        return CloseSteps::canFinish($this->closeSteps);
+    }
+
+    public function updatedNe($value)
+    {
+        $this->ne_reason_id = '';
+        $this->ne_cause_id  = '';
+    }
+
+    public function updatedNeReasonId($value)
+    {
+        $this->ne_cause_id = '';
+    }
+
     public function updatedPostes($value)
     {
-        if ($value > 300) {
-            $this->postes = 300;
+        if ($value > 500) {
+            $this->postes = 500;
         }
 
         if ($value < 0) {
@@ -145,18 +195,25 @@ class Analise extends Component
             // $this->area = $this->analise->area + 0.00;
             // $this->endereco = $this->analise->endereco;
             // $this->documento = $this->analise->documento;
-            $this->postes = (int) $this->analise->postes_u;
+            $this->postes   = (int) $this->analise->postes_u;
             $this->postes_c = $this->production->postes_c;
             $this->cadastro = (bool) $this->production->cadastro;
-            $this->doe    = $this->analise->doe;
-            $this->ma     = $this->analise->ma;
+            $this->doe      = $this->analise->doe;
+            $this->ma       = $this->analise->ma;
         } else {
             $this->clean_form();
             $this->production->Analise()->create();
-            $this->analise = ModelsAnalise::where('production_id', $productionId)->first();
+            $this->analise  = ModelsAnalise::where('production_id', $productionId)->first();
             $this->postes_c = $this->production->postes_c;
             $this->cadastro = (bool) $this->production->cadastro;
         }
+
+        // "Depende de órgão externo" abre em NÃO quando ainda não foi respondido (o usuário só muda se depender).
+        $this->doe = in_array($this->analise?->doe, ['SIM', 'NAO', 'NAO SEI'], true) ? $this->analise->doe : 'NAO';
+
+        $this->ne           = NotExecutedRules::choice($this->production);
+        $this->ne_reason_id = (string) ($this->analise?->ne_reason_id ?? '');
+        $this->ne_cause_id  = (string) ($this->analise?->ne_cause_id ?? '');
 
         if ($this->production && $this->note) {
 
@@ -182,11 +239,11 @@ class Analise extends Component
                 $user = Auth()->User()->name;
 
                 Notetimeline::Create([
-                    'note_id'      => $this->note->id,
-                    'service_id'   => $this->production->service_id,
-                    'user_id'      => Auth()->User()->id,
-                    'info'         => "Usuário {$user} iniciou a Nota/OV.",
-                    'status'       => 3,
+                    'note_id'       => $this->note->id,
+                    'service_id'    => $this->production->service_id,
+                    'user_id'       => Auth()->User()->id,
+                    'info'          => "Usuário {$user} iniciou a Nota/OV.",
+                    'status'        => 3,
                     'production_id' => $this->production->id,
                 ]);
             }
@@ -272,6 +329,30 @@ class Analise extends Component
             'doe'    => $this->doe,
             'postes' => (int) $this->postes,
         ]);
+
+        app(NotExecutedRules::class)->draft($this->production, $this->neData());
+    }
+
+    private function neData(): array
+    {
+        return ['ne' => $this->ne, 'ne_reason_id' => $this->ne_reason_id, 'ne_cause_id' => $this->ne_cause_id, 'info' => $this->info];
+    }
+
+    /** Valida o NE (obrigatório) e devolve o valor normalizado; em erro mostra o aviso e devolve null. */
+    private function validatedNe(): ?array
+    {
+        try {
+            return app(NotExecutedRules::class)->validate($this->neData());
+        } catch (NotExecutedException $e) {
+            $this->dispatchBrowserEvent('swal', [
+                'position' => 'center',
+                'icon'     => 'warning',
+                'title'    => 'NÃO EXECUTADO (NE)',
+                'html'     => e($e->getMessage()),
+            ]);
+
+            return null;
+        }
     }
 
     public function to_pause()
@@ -322,6 +403,19 @@ class Analise extends Component
         //     return;
         // }
 
+        if (!$this->canCloseFinish) {
+            $summary = $this->closeStepSummary;
+
+            $this->dispatchBrowserEvent('swal', [
+                'position' => 'center',
+                'icon'     => 'warning',
+                'title'    => strtoupper($summary['label']),
+                'html'     => e($summary['message']),
+            ]);
+
+            return;
+        }
+
         if (!$this->conclusion) {
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
@@ -331,6 +425,10 @@ class Analise extends Component
                 ',
             ]);
 
+            return;
+        }
+
+        if ($this->validatedNe() === null) {
             return;
         }
 
@@ -385,13 +483,21 @@ class Analise extends Component
 
     public function goFinish()
     {
+        $ne = $this->validatedNe();
+
+        if ($ne === null) {
+            return;
+        }
+
+        app(NotExecutedRules::class)->persist($this->production, $ne);
+
         $chk = $this->production->update([
             'status'       => 5,
             'completed_at' => date('Y-m-d H:i:s'),
             'postes_u'     => (int) $this->postes,
             'cadastro'     => $this->cadastro ? true : false,
             'postes_c'     => $this->postes_c ? (int) $this->postes_c : 0,
-            'ma'          => $this->ma ? true : false,
+            'ma'           => $this->ma ? true : false,
             'completed'    => true,
             'confirmed'    => false,
             'priority'     => false,
@@ -430,14 +536,14 @@ class Analise extends Component
 
                 if ($d5) {
                     $d5->update([
-                        'completed' => true,
+                        'completed'    => true,
                         'completed_at' => date('Y-m-d H:i:s'),
                     ]);
 
                     if ($d5->Viabilities->count()) {
                         foreach ($d5->Viabilities as $viab) {
                             $viab->update([
-                                'status' => 13
+                                'status' => 13,
                             ]);
                         }
                     }
@@ -466,7 +572,7 @@ class Analise extends Component
             'icon'     => 'success',
             'title'    => 'ENCERRADO COM SUCESSO',
             'html'     => 'Nota/OV encerrada com sucesso.',
-            'timer'   => 2500,
+            'timer'    => 2500,
         ]);
 
     }
@@ -478,8 +584,6 @@ class Analise extends Component
         $this->dispatchBrowserEvent('hideModal');
         $this->emit('refresh_accomany');
     }
-
-
 
     public function gerarCarta($res, $sub)
     {
@@ -621,16 +725,19 @@ class Analise extends Component
 
     public function clean()
     {
-        $this->production  = null;
-        $this->note        = null;
-        $this->motivo      = null;
-        $this->info        = null;
-        $this->restriction = null;
-        $this->card        = null;
-        $this->view_form   = false;
-        $this->postes      = '';
-        $this->postes_c    = '';
-        $this->cadastro    = false;
+        $this->production   = null;
+        $this->note         = null;
+        $this->motivo       = null;
+        $this->info         = null;
+        $this->restriction  = null;
+        $this->card         = null;
+        $this->view_form    = false;
+        $this->postes       = '';
+        $this->postes_c     = '';
+        $this->cadastro     = false;
+        $this->ne           = '';
+        $this->ne_reason_id = '';
+        $this->ne_cause_id  = '';
 
     }
 
@@ -660,12 +767,19 @@ class Analise extends Component
         $this->postes        = '';
         $this->postes_c      = '';
         $this->cadastro      = false;
-        $this->ma          = false;
+        $this->ma            = false;
+        $this->ne            = '';
+        $this->ne_reason_id  = '';
+        $this->ne_cause_id   = '';
 
     }
 
     public function render()
     {
-        return view('livewire.services.levantamento.forms.analise');
+        $rules = app(NotExecutedRules::class);
+
+        return view('livewire.services.levantamento.forms.analise', [
+            'neReasons' => $this->view_form && $this->ne === NotExecutedRules::YES ? $rules->options() : collect(),
+        ]);
     }
 }

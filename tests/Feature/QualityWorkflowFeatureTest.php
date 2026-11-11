@@ -755,7 +755,7 @@ class QualityWorkflowFeatureTest extends TestCase
 
     private function survey(): array
     {
-        return ['conclusion' => 'EM CONTATO COM CLIENTE', 'postes' => 3, 'doe' => 'NAO', 'ma' => 'NAO', 'cadastro' => false, 'info' => 'ok'];
+        return ['conclusion' => 'EM CONTATO COM CLIENTE', 'postes' => 3, 'doe' => 'NAO', 'ma' => 'NAO', 'ne' => 'NAO', 'cadastro' => false, 'info' => 'ok'];
     }
 
     /** Usuário finaliza a rodada: 1º ciclo exige o informe do Levantamento; 2º ciclo, as ordens. */

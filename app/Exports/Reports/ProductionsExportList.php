@@ -179,7 +179,9 @@ class ProductionsExportList implements FromQuery, WithEvents, WithProperties, Wi
             $d5?->supervisioned_at?->format('d/m/Y H:i:s'),
             $d5?->updated_at?->format('d/m/Y H:i:s'),
             $d5 ? ($d5->is_archived ? 'ENCERRADO' : 'ATIVO') : '',
-
+            is_null($row->not_executed) ? '' : ($row->not_executed ? 'SIM' : 'NÃO'),
+            $row->not_executed ? ($row->Analise->ne_reason ?? '') : '',
+            $row->not_executed ? ($row->Analise->ne_cause ?? '') : '',
         ];
     }
 
@@ -245,7 +247,9 @@ class ProductionsExportList implements FromQuery, WithEvents, WithProperties, Wi
             'Data Fiscalização D5',
             'Ultima Atualização D5',
             'Status D5',
-
+            'Não Executado (NE)',
+            'Motivo do NE',
+            'Causa do NE',
         ];
     }
 

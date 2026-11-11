@@ -138,7 +138,7 @@ class ProductionReportAnalytics
     {
         return $this->query($f)
             ->select('productions.*')
-            ->with(['User:id,name', 'Company:id,name', 'Service:uuid,service', 'Note:id,note,doe,ma,group2,group5,material', 'Analise:id,production_id,conclusion'])
+            ->with(['User:id,name', 'Company:id,name', 'Service:uuid,service', 'Note:id,note,doe,ma,group2,group5,material', 'Analise:id,production_id,conclusion,ne_reason,ne_cause'])
             ->orderByDesc('productions.completed_at')
             ->orderByDesc('productions.id');
     }

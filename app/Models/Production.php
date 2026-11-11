@@ -66,6 +66,7 @@ class Production extends Model
         'cad',
         'partial',
         'ma', //Meio Ambiente
+        'not_executed', // Não executado (NE) do Levantamento
         'supervision_by_partner_photos',
     ];
 
@@ -76,6 +77,7 @@ class Production extends Model
         'd5'                            => 'boolean',
         'cad'                           => 'boolean',
         'partial'                       => 'boolean',
+        'not_executed'                  => 'boolean',
         'supervision_by_partner_photos' => 'boolean',
         'completed'                     => 'boolean',
         'confirmed'                     => 'boolean',

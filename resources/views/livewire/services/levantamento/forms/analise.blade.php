@@ -77,61 +77,53 @@
 
             {{-- Seção 2: Resultado Levantamento --}}
             <section id="resultado-levantamento" class="mb-5">
-                <h2 class="h4 mb-3">2. Resultado do Levantamento</h2>
+                <h2 class="h4 mb-1">2. Resultado do Levantamento</h2>
+                <p class="text-muted small mb-3"><span class="text-danger">*</span> Campo obrigatório para encerrar.</p>
                 <div class="card shadow-sm">
                     <div class="card-body">
                         <form class="row g-4">
 
                             <div class="col-lg-3">
-                                <label class="form-label fw-semibold">Postes</label>
-                                <input type="number" min="0" max="500"
+                                <label class="form-label fw-semibold" for="survey-input-postes">Postes <span class="text-danger">*</span></label>
+                                <input id="survey-input-postes" type="number" min="0" max="500"
                                     class="form-control border border-1 @error('postes') is-invalid @enderror"
-                                    wire:model.defer="postes">
+                                    wire:model.lazy="postes">
                                 @error('postes')
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
                             </div>
 
                             <div class="col-md-3">
-                                <label class="form-label fw-semibold">Depende Órgão Externo</label>
-                                <select class="form-select border border-1 @error('doe') is-invalid @enderror"
-                                    wire:model.defer="doe">
-                                    <option value="">Selecione...</option>
-                                    <option value="SIM">SIM</option>
-                                    <option value="NAO">NÃO</option>
-                                    <option value="NAO SEI">NÃO SEI</option>
-                                </select>
-                                @error('doe')
-                                    <div class="invalid-feedback">{{ $message }}</div>
-                                @enderror
+                                <x-survey.select label="Depende Órgão Externo" wire:model.lazy="doe" :options="SelectOptions::getSurveyDoe()" />
                             </div>
 
                             <div class="col-md-3">
-                                <label class="form-label fw-semibold">Haverá Interferência em Vegetação</label>
-                                <select class="form-select border border-1 @error('ma') is-invalid @enderror"
-                                    wire:model.defer="ma">
-                                    <option value="">Selecione...</option>
-                                    <option value="SIM">SIM</option>
-                                    <option value="NAO">NÃO</option>
-                                </select>
-                                @error('ma')
-                                    <div class="invalid-feedback">{{ $message }}</div>
-                                @enderror
+                                <x-survey.select label="Haverá Interferência em Vegetação" wire:model.lazy="ma" :options="SelectOptions::getSurveyYesNo()" />
                             </div>
 
                             <div class="col-md-3">
-                                <label class="form-label fw-semibold">Conclusão</label>
-                                <select class="form-select border border-1 @error('conclusion') is-invalid @enderror"
-                                    wire:model="conclusion">
-                                    <option value="">Selecione...</option>
-                                    @foreach (SelectOptions::getSurveyConclusions() as $option)
-                                        <option value="{{ $option->value }}">{{ $option->reason }}</option>
-                                    @endforeach
-                                </select>
-                                @error('conclusion')
-                                    <div class="invalid-feedback">{{ $message }}</div>
-                                @enderror
+                                <x-survey.select label="Conclusão" wire:model="conclusion" :options="SelectOptions::getSurveyConclusions()" />
                             </div>
+
+                            <div class="col-md-3">
+                                <x-survey.select label="Não Executado (NE)?" wire:model="ne" :options="SelectOptions::getSurveyYesNo()" />
+                            </div>
+
+                            @if ($ne === 'SIM')
+                                @php
+                                    $neCauses = collect($neReasons->firstWhere('id', (int) $ne_reason_id)?->Causes ?? []);
+                                @endphp
+
+                                <div class="col-md-5">
+                                    <x-survey.select label="Motivo" wire:model="ne_reason_id" :options="$neReasons" />
+                                </div>
+
+                                @if ($neCauses->isNotEmpty())
+                                    <div class="col-md-4">
+                                        <x-survey.select label="Causa" wire:model="ne_cause_id" :options="$neCauses" />
+                                    </div>
+                                @endif
+                            @endif
 
                             <div class="col-12 d-flex align-items-center gap-3 flex-wrap">
                                 <div class="form-check mb-0">
@@ -142,10 +134,10 @@
 
                                 @if ($cadastro)
                                     <div style="max-width: 220px; width: 100%;">
-                                        <label class="form-label fw-semibold mb-1">Postes Cadastro</label>
+                                        <label class="form-label fw-semibold mb-1">Postes Cadastro <span class="text-danger">*</span></label>
                                         <input type="number" min="0" max="500"
                                             class="form-control border border-1 @error('postes_c') is-invalid @enderror"
-                                            wire:model.defer="postes_c">
+                                            wire:model.lazy="postes_c">
                                         @error('postes_c')
                                             <div class="invalid-feedback">{{ $message }}</div>
                                         @enderror
@@ -181,12 +173,12 @@
 
                         <div class="mt-4">
                             <label class="form-label fw-semibold">
-                                Informações Adicionais
+                                Informações Adicionais @if ($ne === 'SIM') <span class="text-danger">*</span>@endif
                                 <i class="ri-file-copy-line copyButton" data-id="infoTextArea"
                                     style="cursor: pointer;"></i>
                             </label>
                             <textarea id="infoTextArea" class="form-control border border-1 @error('info') is-invalid @enderror" rows="6"
-                                wire:model.defer="info"></textarea>
+                                wire:model.lazy="info"></textarea>
                             @error('info')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
@@ -198,12 +190,28 @@
 
         </main>
 
-        <footer class="bg-white py-3 border-top">
-            <div class="container d-flex justify-content-end gap-2">
-                <button class="btn btn-warning" wire:click.prevent="to_pause">Pausar</button>
-                <button class="btn btn-primary" wire:click.prevent="save_info">Salvar</button>
-                <button class="btn btn-success"
-                    wire:click.prevent="to_finish({{ $analise->production_id }})">Encerrar</button>
+        <footer class="next-step-dock">
+            @php
+                $closeSummary = $this->closeStepSummary;
+                $canFinish    = $this->canCloseFinish;
+                $closeAlerts  = [];
+
+                if (!$hasFile) {
+                    $closeAlerts[] = ['icon' => 'ri-attachment-2', 'label' => 'Sem arquivos', 'hint' => 'Anexe os arquivos do levantamento antes de encerrar.'];
+                }
+            @endphp
+
+            <div class="container d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <x-closure.next-step :summary="$closeSummary" :alerts="$closeAlerts" />
+
+                <div class="d-flex gap-2">
+                    <button class="btn btn-warning" wire:click.prevent="to_pause">Pausar</button>
+                    <button class="btn btn-primary" wire:click.prevent="save_info">Salvar</button>
+                    <span @if (!$canFinish) title="{{ $closeSummary['message'] }}" @endif>
+                        <button class="btn btn-success" @disabled(!$canFinish)
+                            wire:click.prevent="to_finish({{ $analise->production_id }})">Encerrar</button>
+                    </span>
+                </div>
             </div>
         </footer>
     @else

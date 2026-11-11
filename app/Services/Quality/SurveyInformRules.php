@@ -4,16 +4,17 @@ namespace App\Services\Quality;
 
 use App\Helpers\SelectOptions;
 use App\Models\{Analise, Note, Production};
+use App\Services\Survey\{NotExecutedException, NotExecutedRules};
 
 /**
  * Informe de encerramento do LEVANTAMENTO (1º ciclo), com os mesmos campos e opções do encerramento normal
- * (Services\Levantamento\Forms\Analise): postes, DOE, interferência em vegetação, conclusão, cadastro e informações.
+ * (Services\Levantamento\Forms\Analise): postes, DOE, interferência em vegetação, conclusão, Não executado (NE, com motivo e causa), cadastro e informações.
  */
 class SurveyInformRules
 {
-    public const DOE = ['SIM', 'NAO', 'NAO SEI'];
-
-    public const MA = ['SIM', 'NAO'];
+    public function __construct(private readonly NotExecutedRules $notExecuted)
+    {
+    }
 
     /** @return array<string, mixed> informe normalizado; lança QualityWorkflowException se inválido. */
     public function validate(array $data): array
@@ -31,12 +32,20 @@ class SurveyInformRules
             throw new QualityWorkflowException('Informe a quantidade de postes (0 a 500).');
         }
 
-        if (!in_array($data['doe'] ?? '', self::DOE, true)) {
+        if (!in_array($data['doe'] ?? '', collect(SelectOptions::getSurveyDoe())->pluck('value')->all(), true)) {
             throw new QualityWorkflowException('Informe se depende de órgão externo.');
         }
 
-        if (!in_array($data['ma'] ?? '', self::MA, true)) {
+        if (!in_array($data['ma'] ?? '', collect(SelectOptions::getSurveyYesNo())->pluck('value')->all(), true)) {
             throw new QualityWorkflowException('Informe se haverá interferência em vegetação.');
+        }
+
+        $info = trim((string) ($data['info'] ?? '')) ?: null;
+
+        try {
+            $ne = $this->notExecuted->validate($data);
+        } catch (NotExecutedException $e) {
+            throw new QualityWorkflowException($e->getMessage());
         }
 
         $cadastro = filter_var($data['cadastro'] ?? false, FILTER_VALIDATE_BOOLEAN);
@@ -48,8 +57,8 @@ class SurveyInformRules
 
         return [
             'conclusion' => $conclusion, 'postes' => (int) $postes, 'doe' => $data['doe'], 'ma' => $data['ma'],
-            'cadastro'   => $cadastro, 'postes_c' => (int) $postesC, 'info' => trim((string) ($data['info'] ?? '')) ?: null,
-        ];
+            'cadastro'   => $cadastro, 'postes_c' => (int) $postesC, 'info' => $info,
+        ] + $ne;
     }
 
     /** Grava o informe na análise e na atividade, como o encerramento normal faz ao salvar/encerrar. */
@@ -58,6 +67,7 @@ class SurveyInformRules
         $analise = Analise::query()->firstOrCreate(['production_id' => $production->id]);
         $analise->update(['conclusion' => $inform['conclusion'], 'info' => $inform['info'], 'doe' => $inform['doe'], 'postes' => $inform['postes']]);
         $production->update(['postes_u' => $inform['postes'], 'cadastro' => $inform['cadastro'], 'postes_c' => $inform['postes_c'], 'ma' => $inform['ma'] === 'SIM']);
+        $this->notExecuted->persist($production, $inform);
     }
 
     /** Efeito na Nota no encerramento do Levantamento (normal: doe, ma, postes). */

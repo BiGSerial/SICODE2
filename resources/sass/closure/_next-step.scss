@@ -1,0 +1,89 @@
+// Barra "Próximo passo" dos formulários de encerramento (<x-closure.next-step>), usada hoje no Levantamento.
+// Mesma linguagem da barra da Fiscalização; cores só por token. Cor tem significado fixo (PADRAO_UI_ENCERRAMENTO.md §3):
+// verde = pronto, âmbar = pendente.
+
+.next-step {
+    --ns-ink: #102033;
+    --ns-muted: #64748b;
+    --ns-ready: #16a34a;
+    --ns-pending: #d97706;
+    --ns-warn-bg: #fff7ed;
+    --ns-warn-line: #fdba74;
+    --ns-warn-ink: #9a3412;
+
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    min-width: min(100%, 280px);
+}
+
+.next-step__icon {
+    align-items: center;
+    background: var(--ns-pending);
+    border-radius: 7px;
+    color: #fff;
+    display: inline-flex;
+    flex: 0 0 34px;
+    font-size: 1rem;
+    height: 34px;
+    justify-content: center;
+    width: 34px;
+
+    &.is-ready {
+        background: var(--ns-ready);
+    }
+}
+
+.next-step__eyebrow {
+    color: var(--ns-muted);
+    font-size: .64rem;
+    font-weight: 900;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.next-step__label {
+    color: var(--ns-ink);
+    font-size: .86rem;
+    font-weight: 900;
+    line-height: 1.2;
+}
+
+.next-step__message {
+    color: var(--ns-muted);
+    font-size: .72rem;
+    font-weight: 700;
+    margin-top: .1rem;
+}
+
+.next-step__alerts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem;
+}
+
+.next-step__pill {
+    align-items: center;
+    background: var(--ns-warn-bg);
+    border: 1px solid var(--ns-warn-line);
+    border-radius: 999px;
+    color: var(--ns-warn-ink);
+    display: inline-flex;
+    font-size: .68rem;
+    font-weight: 800;
+    gap: .3rem;
+    min-height: 24px;
+    padding: .14rem .5rem;
+}
+
+// Rodapé do formulário de encerramento: barra + botões grudados na base da tela, sempre visíveis (como na Fiscalização).
+.next-step-dock {
+    background: #fff;
+    border-top: 1px solid #dbe3ef;
+    bottom: 0;
+    box-shadow: 0 -8px 22px rgba(15, 23, 42, .10);
+    padding: .75rem 0;
+    position: sticky;
+    z-index: 3;
+}

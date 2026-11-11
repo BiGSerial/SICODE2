@@ -2,14 +2,14 @@
 
 namespace App\Support\Catalog;
 
-use App\Models\{CancellationCategory, Category, ProjectReviewCategory, ProjectReviewItem, ProjectReviewSubcategory, QualityRejectionCategory, Subcategory, User};
+use App\Models\{CancellationCategory, Category, ProjectReviewCategory, ProjectReviewItem, ProjectReviewSubcategory, QualityRejectionCategory, Subcategory, SurveyNeCause, SurveyNeReason, User};
 use App\Models\Closure\{ClosureIssueCategory, ClosureIssueSubcategory, ClosurePauseCategory};
 use Illuminate\Support\Facades\Gate;
 
 /**
  * Registro único dos catálogos "categoria → subcategoria → item" cadastráveis pelo admin (docs/admin/CATALOGOS.md).
  *
- * Cada catálogo descreve as tabelas que JÁ existem (nenhuma migration): o motor `CatalogService` e a tela
+ * Cada catálogo descreve as tabelas do cadastro: o motor `CatalogService` e a tela
  * `Admin\Catalog\Manager` leem só daqui. Catálogo novo = uma entrada aqui, sem tela nova.
  *
  * Catálogo: `label`, `group` (área/atividade que usa), `icon`, `hint`, `consumers` (telas que leem o cadastro), `can` (quem edita),
@@ -23,6 +23,7 @@ final class CatalogRegistry
     /** Áreas na ordem do fluxo (mesma ideia do menu superior). */
     public const GROUPS = [
         'engenharia'   => ['label' => 'Engenharia', 'icon' => 'ri-compasses-2-line'],
+        'levantamento' => ['label' => 'Levantamento', 'icon' => 'ri-map-pin-line'],
         'responsavel'  => ['label' => 'Responsável e retorno interno', 'icon' => 'ri-reply-line'],
         'pagamento'    => ['label' => 'Pagamento e despacho', 'icon' => 'ri-bank-card-line'],
         'qualidade'    => ['label' => 'Qualidade', 'icon' => 'ri-shield-check-line'],
@@ -56,6 +57,27 @@ final class CatalogRegistry
                         'label'  => 'Item', 'plural' => 'Itens', 'model' => ProjectReviewItem::class, 'parent' => 'subcategory_id',
                         'active' => true,
                         'usage'  => ['Findings' => 'apontamentos'],
+                    ],
+                ],
+            ],
+
+            'levantamento-ne' => [
+                'label'     => 'Não executado (NE) do Levantamento',
+                'group'     => 'levantamento',
+                'icon'      => 'ri-forbid-line',
+                'hint'      => 'Motivo (macro) e causa (opcional) escolhidos quando o Levantamento é encerrado como Não executado. Motivo com causas ativas obriga a escolher a causa.',
+                'consumers' => ['Levantamento: encerramento (normal e da Qualidade)', 'Relatórios de produção (colunas Motivo e Causa do NE)'],
+                'can'       => fn (User $user) => Gate::forUser($user)->allows('admin'),
+                'levels'    => [
+                    [
+                        'label' => 'Motivo', 'plural' => 'Motivos', 'model' => SurveyNeReason::class,
+                        'order' => 'display_order', 'active' => true, 'description' => true, 'uppercase' => true,
+                        'usage' => ['Causes' => 'causas', 'Analises' => 'levantamentos'],
+                    ],
+                    [
+                        'label' => 'Causa', 'plural' => 'Causas', 'model' => SurveyNeCause::class, 'parent' => 'survey_ne_reason_id',
+                        'order' => 'display_order', 'active' => true, 'description' => true, 'uppercase' => true,
+                        'usage' => ['Analises' => 'levantamentos'],
                     ],
                 ],
             ],

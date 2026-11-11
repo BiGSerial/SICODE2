@@ -1,3 +1,6 @@
+@php
+    use App\Helpers\SelectOptions;
+@endphp
 <div>
     @if ($viewForm && $process && $stage)
         @php $isBudget = $process->phase === \App\Enum\QualityStageType::BUDGET; @endphp
@@ -170,6 +173,9 @@
                                         @if (!empty($past->submission_data['survey']))
                                             @php $sv = $past->submission_data['survey']; @endphp
                                             <div class="text-muted">Postes {{ $sv['postes'] }} · DOE {{ $sv['doe'] }} · Vegetação {{ $sv['ma'] }} · {{ $sv['conclusion'] }}@if (!empty($sv['cadastro'])) · Cadastro {{ $sv['postes_c'] }}@endif</div>
+                                            @if (($sv['ne'] ?? '') === 'SIM')
+                                                <div class="text-muted">Não executado (NE) · {{ $sv['ne_reason'] ?? '' }}{{ !empty($sv['ne_cause']) ? ' › ' . $sv['ne_cause'] : '' }}</div>
+                                            @endif
                                         @endif
                                         @foreach ($past->submission_data['orders'] ?? [] as $order)
                                             <span class="badge text-bg-light border">{{ $order['order_number'] }} · {{ number_format((float) $order['total_cost'], 2, ',', '.') }}</span>
@@ -201,35 +207,33 @@
                     @else
                     @if (!$isBudget)
                         <div class="card shadow-sm mb-3">
-                            <div class="card-header fw-bold">Informe de encerramento{{ $serviceName ? ' · ' . $serviceName : '' }}</div>
+                            <div class="card-header fw-bold">Informe de encerramento{{ $serviceName ? ' · ' . $serviceName : '' }} <small class="fw-normal text-muted ms-2"><span class="text-danger">*</span> obrigatório</small></div>
                             <div class="card-body row g-3">
                                 <div class="col-md-3">
-                                    <label class="form-label fw-semibold">Postes</label>
-                                    <input type="number" min="0" max="500" class="form-control" wire:model.defer="postes">
+                                    <label class="form-label fw-semibold" for="survey-input-postes">Postes <span class="text-danger">*</span></label>
+                                    <input id="survey-input-postes" type="number" min="0" max="500" class="form-control border border-1" wire:model.defer="postes">
                                 </div>
-                                <div class="col-md-3">
-                                    <label class="form-label fw-semibold">Depende de órgão externo</label>
-                                    <select class="form-select" wire:model.defer="doe"><option value="">Selecione...</option><option value="SIM">SIM</option><option value="NAO">NÃO</option><option value="NAO SEI">NÃO SEI</option></select>
-                                </div>
-                                <div class="col-md-3">
-                                    <label class="form-label fw-semibold">Interferência em vegetação</label>
-                                    <select class="form-select" wire:model.defer="ma"><option value="">Selecione...</option><option value="SIM">SIM</option><option value="NAO">NÃO</option></select>
-                                </div>
-                                <div class="col-md-3">
-                                    <label class="form-label fw-semibold">Conclusão</label>
-                                    <select class="form-select" wire:model.defer="conclusion">
-                                        <option value="">Selecione...</option>
-                                        @foreach ($conclusions as $option)<option value="{{ $option->value }}">{{ $option->reason }}</option>@endforeach
-                                    </select>
-                                </div>
+                                <div class="col-md-3"><x-survey.select label="Depende de órgão externo" wire:model.defer="doe" :options="SelectOptions::getSurveyDoe()" /></div>
+                                <div class="col-md-3"><x-survey.select label="Interferência em vegetação" wire:model.defer="ma" :options="SelectOptions::getSurveyYesNo()" /></div>
+                                <div class="col-md-3"><x-survey.select label="Conclusão" wire:model.defer="conclusion" :options="$conclusions" /></div>
+                                <div class="col-md-3"><x-survey.select label="Não executado (NE)?" wire:model="ne" :options="SelectOptions::getSurveyYesNo()" /></div>
+                                @if ($ne === 'SIM')
+                                    @php
+                                        $neCauses = collect($neReasons->firstWhere('id', (int) $neReasonId)?->Causes ?? []);
+                                    @endphp
+                                    <div class="col-md-5"><x-survey.select label="Motivo" wire:model="neReasonId" :options="$neReasons" /></div>
+                                    @if ($neCauses->isNotEmpty())
+                                        <div class="col-md-4"><x-survey.select label="Causa" wire:model="neCauseId" :options="$neCauses" /></div>
+                                    @endif
+                                @endif
                                 <div class="col-12 d-flex align-items-center gap-3 flex-wrap">
                                     <div class="form-check mb-0"><input class="form-check-input" type="checkbox" wire:model="cadastro" id="qCadastro"><label class="form-check-label" for="qCadastro">Cadastro</label></div>
                                     @if ($cadastro)
-                                        <div style="max-width: 220px;"><label class="form-label mb-1 fw-semibold">Postes do cadastro</label><input type="number" min="0" max="500" class="form-control" wire:model.defer="postesC"></div>
+                                        <div style="max-width: 220px;"><label class="form-label mb-1 fw-semibold">Postes do cadastro <span class="text-danger">*</span></label><input type="number" min="0" max="500" class="form-control" wire:model.defer="postesC"></div>
                                     @endif
                                 </div>
                                 <div class="col-12">
-                                    <label class="form-label fw-semibold">Informações adicionais</label>
+                                    <label class="form-label fw-semibold">Informações adicionais @if ($ne === 'SIM') <span class="text-danger">*</span>@endif</label>
                                     <textarea class="form-control" rows="4" wire:model.defer="info"></textarea>
                                 </div>
                             </div>
