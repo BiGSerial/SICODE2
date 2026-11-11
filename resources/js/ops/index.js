@@ -3,4 +3,5 @@
 import './filter-panel';
 import './selection';
 import './copy';
+import './copy-excel';
 import './table-fit';

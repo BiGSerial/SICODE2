@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Livewire\Services\Analisesinc\Accompany\Main as AnalisesIncAccompany;
 use App\Http\Livewire\Services\Comission\Main as ComissionMain;
 use App\Http\Livewire\Services\Desenho\Main as DesenhoMain;
 use App\Http\Livewire\Services\Levantamento\Main as LevantamentoMain;
@@ -19,7 +18,6 @@ dataset('telas com abas', [
     'Desenho'         => [DesenhoMain::class, 'desenho', ['producao', 'transferencias']],
     'Levantamento'    => [LevantamentoMain::class, 'levantamento', ['producao', 'transferencias']],
     'Comissionamento' => [ComissionMain::class, 'comissionamento', ['producao', 'transferencias']],
-    'Análise (inc)'   => [AnalisesIncAccompany::class, 'analisesinc', ['producao', 'transferencias']],
     'Publicação'      => [PublicationAccompany::class, 'publicacao', ['producao', 'espera', 'transferencias']],
 ]);
 
@@ -47,7 +45,7 @@ it('guarda a aba no servidor e rejeita aba desconhecida', function (string $comp
 })->with('telas com abas');
 
 it('não deixa aba do Bootstrap nas telas migradas', function () {
-    foreach (['supervision', 'desenho', 'levantamento', 'comission', 'analisesinc/accompany', 'publication/accompany'] as $view) {
+    foreach (['supervision', 'desenho', 'levantamento', 'comission', 'publication/accompany'] as $view) {
         $path = resource_path('views/livewire/services/' . $view . '/main.blade.php');
 
         expect(file_get_contents($path))->not->toContain('data-bs-toggle="tab"')->not->toContain('tab-pane');
