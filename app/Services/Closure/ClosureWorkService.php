@@ -257,6 +257,7 @@ class ClosureWorkService
      */
     private function orderRows(Note $note, Collection $states, Collection $openByOrder, bool $partnerOnly, bool $includeCanceled): array
     {
+        $states->loadMissing('PauseCategory');
         $byOrder = $states->keyBy('order_id');
         $orders  = Order::query()
             ->when(
@@ -292,6 +293,7 @@ class ClosureWorkService
                 'competence'         => $classified->get($o->id)['competence'] ?? null,
                 'dt_entrada'         => $o->dtEntrada ? \Illuminate\Support\Carbon::parse($o->dtEntrada) : null,
                 'operational_status' => $s?->operational_status,
+                'pause_category'     => $s?->operational_status === 'PAUSED' ? $s->PauseCategory?->name : null,
                 'priority'           => (bool) $s?->priority,
                 'assignee'           => $s?->Assignee ? ['id' => $s->Assignee->id, 'name' => $s->Assignee->name] : null,
                 'holder_type'        => $s?->current_holder_type,

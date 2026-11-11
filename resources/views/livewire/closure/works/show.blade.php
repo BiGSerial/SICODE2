@@ -220,6 +220,7 @@
                             <td>
                                 @if ($row['has_state'])
                                     <span class="st-chip" style="background: {{ $colors[0] }}; color: {{ $colors[1] }};">{{ ClosureOperationalStatus::labelFor($row['operational_status']) }}</span>
+                                    @if ($row['pause_category'])<div class="ord-sub">Causa: {{ $row['pause_category'] }}</div>@endif
                                     @if ($sig = ($depositSignals[$row['state_id']] ?? null))
                                         <div class="mt-1"><span class="st-chip" style="background:#fee2e2;color:#b91c1c;" title="Depósito {{ $sig->deposit_code }}{{ $sig->deposit_label ? ' · ' . $sig->deposit_label : '' }} bloqueado desde {{ $sig->created_at?->format('d/m/Y') }}{{ $sig->origin === 'CALENDAR' ? ' (inventário)' : '' }}. Volta ao status anterior quando o depósito for liberado."><i class="ri-lock-line"></i> Depósito {{ $sig->deposit_code }}</span></div>
                                     @endif
