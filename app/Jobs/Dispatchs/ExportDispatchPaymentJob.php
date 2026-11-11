@@ -250,7 +250,7 @@ class ExportDispatchPaymentJob implements ShouldQueue
             $builder = $base;
 
             // Caminho/arquivo
-            $serviceSuffix = '_' . preg_replace('/\s+/', '_', mb_strtolower($service->service));
+            $serviceSuffix = '_' . str($service->service)->slug('_');
             $filePath      = 'exports/' . now()->format('YmdHis') . "{$serviceSuffix}_dispatch_payment.xlsx";
 
             // Exporta no disco configurado para relatórios privados.
