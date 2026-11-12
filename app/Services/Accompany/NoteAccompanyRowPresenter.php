@@ -33,7 +33,7 @@ class NoteAccompanyRowPresenter
         $now ??= now();
         $note   = $production->Note;
         $status = (int) $production->status;
-        $left   = PrazoReal::daysLeft($note?->dt_created ? \Carbon\Carbon::parse($note->dt_created) : null, $note ? (new \App\Helpers\DaysLeft($note))->remaining() : null, $profile['prazo'], $now);
+        $left   = PrazoReal::daysLeft($note?->dt_created ? \Carbon\Carbon::parse($note->dt_created) : null, $note?->days_left, $profile['prazo'], $now);
 
         $started = (bool) $production->completed === false && !$production->block;
 
