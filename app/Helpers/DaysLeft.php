@@ -80,12 +80,21 @@ final class DaysLeft
     }
 
     /**
-     * Só OVs (type_note = 2) usam dt_vencimento. Se a coluna não veio no select do model,
+     * Dias entre hoje e o vencimento, só por data (hora ignorada): vencimento hoje = 0, amanhã = 1, ontem = -1.
+     * O "Prazo real" é `30 - isto`: vence hoje 30, venceu ontem 31, vence amanhã 29.
+     */
+    public static function daysUntil(Carbon $due): int
+    {
+        return (int) Carbon::today()->diffInDays($due->copy()->startOfDay(), false);
+    }
+
+    /**
+     * `notes.dt_vencimento` válido (2000 em diante), de qualquer tipo. Se a coluna não veio no select do model,
      * consulta o banco para não sobrescrever uma data da origem com a calculada.
      */
-    private function storedDueDate(): ?Carbon
+    private function columnDueDate(): ?Carbon
     {
-        if (!$this->note || $this->note->type_note != 2) {
+        if (!$this->note) {
             return null;
         }
 
@@ -98,6 +107,12 @@ final class DaysLeft
         $date = DaysLeft::parseDueDate($value);
 
         return $date ? Carbon::parse($date)->startOfDay() : null;
+    }
+
+    /** Só OVs (type_note = 2) usam dt_vencimento como fonte própria; a Nota deriva da mensalização. */
+    private function storedDueDate(): ?Carbon
+    {
+        return $this->note && $this->note->type_note == 2 ? $this->columnDueDate() : null;
     }
 
     /**
@@ -132,6 +147,12 @@ final class DaysLeft
         }
 
         if ($this->note->type_note == 1) {
+            $column = $this->columnDueDate();
+
+            if ($column) {
+                return self::daysUntil($column);
+            }
+
             $dataString = $this->convertMensalizationToDate($this->note->mesalization);
 
             if ($dataString === null) {
@@ -145,15 +166,27 @@ final class DaysLeft
                 return 0; // Or log the error and return a default value
             }
 
-            $hoje      = Carbon::now();
-            $days_left = $hoje->diffInDays($dataCarbon, false);
-
-            return $days_left;
+            return self::daysUntil($dataCarbon);
         } else {
             $due = $this->resolveOvDueDate();
 
-            return $due ? (int) Carbon::today()->diffInDays($due, false) : 0;
+            return $due ? self::daysUntil($due) : 0;
         }
+    }
+
+    /** Como `getDaysLeft()`, mas null quando a nota não tem de onde tirar o vencimento (sem `dt_vencimento`, mensalização nem `days_left`). */
+    public function remaining(): ?int
+    {
+        if (!$this->note) {
+            return null;
+        }
+
+        $hasSource = $this->columnDueDate() !== null
+            || ($this->note->type_note == 1
+                ? $this->convertMensalizationToDate($this->note->mesalization) !== null
+                : $this->note->days_left !== null);
+
+        return $hasSource ? $this->getDaysLeft() : null;
     }
 
     public function getLastDate(): string
@@ -163,6 +196,12 @@ final class DaysLeft
         }
 
         if ($this->note->type_note == 1) {
+            $column = $this->columnDueDate();
+
+            if ($column) {
+                return $column->format('d/m/Y');
+            }
+
             $dataString = $this->convertMensalizationToDate($this->note->mesalization);
 
             if ($dataString === null) {

@@ -154,7 +154,7 @@ class DesignListRowPresenter
             'days'        => $days,
             'daysTone'    => self::daysInStatusTone($days, 5),
             'daysHint'    => self::daysInStatusHint(5),
-            'deadline'    => $this->deadline($list->days_left === null ? null : (int) $list->days_left),
+            'deadline'    => $this->deadline((new DaysLeft($list))->remaining()),
             'parecer'     => $parecer,
             'state'       => self::rowState($eval, (bool) $stack),
             'reason'      => $stack ? 'Disponível na pilha da empresa para atribuição individual.' : (self::REASONS[$eval['reason'] ?? ''] ?? null),
@@ -168,7 +168,7 @@ class DesignListRowPresenter
     public function control(Production $list): array
     {
         $note     = $list->Note;
-        $daysLeft = (new DaysLeft($note))->getDaysLeft();
+        $daysLeft = (new DaysLeft($note))->remaining();
         $days     = $this->daysSinceStatus($note);
 
         $company      = $list->Company?->name;
@@ -252,7 +252,7 @@ class DesignListRowPresenter
             'daysHint'       => self::daysInStatusHint(6),
             'dispatchDays'   => $this->daysSince($list->dispatch_at),
             'attDays'        => $this->daysSince($list->att_at),
-            'deadline'       => $this->deadline($note->days_left === null ? null : (int) $note->days_left),
+            'deadline'       => $this->deadline((new DaysLeft($note))->remaining()),
             'status'         => $status,
             'reviewTracked'  => $tracked,
             'reviewBadge'    => $this->reviewBadge($status),

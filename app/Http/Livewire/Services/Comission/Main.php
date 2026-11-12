@@ -239,7 +239,7 @@ class Main extends Component
     private function presentRow(Production $production, ComissionListRowPresenter $presenter): array
     {
         $note     = $production->Note;
-        $daysLeft = (int) $note->days_left;
+        $daysLeft = (new \App\Helpers\DaysLeft($note))->getDaysLeft();
         $wpa      = $production->Wpas->sortByDesc('created_at')->first();
 
         return [

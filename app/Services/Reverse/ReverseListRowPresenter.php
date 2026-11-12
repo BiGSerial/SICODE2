@@ -101,7 +101,7 @@ class ReverseListRowPresenter
             'group2'      => $list->group2,
             'center'      => (int) $list->type_note === 1 ? $list->centerjob : null,
             'status'      => $list->nstats,
-            'deadline'    => $this->deadline($list->days_left),
+            'deadline'    => $this->deadline((new DaysLeft($list))->getDaysLeft()),
             'parecer'     => $this->parecer($list->pze_parecer),
         ];
     }
@@ -205,7 +205,7 @@ class ReverseListRowPresenter
             'material'    => $list->material,
             'status'      => $list->nstats,
             'statusAt'    => $list->dt_status,
-            'deadline'    => $this->deadline($list->days_left),
+            'deadline'    => $this->deadline((new DaysLeft($list))->getDaysLeft()),
             'parecer'     => $this->parecer($list->pze_parecer),
         ];
     }

@@ -28,7 +28,7 @@ class Main extends Component
             ->where('dt_note', $note->dt_status)
             ->first();
 
-        $daysLeft = $note->days_left !== null ? (int) $note->days_left : null;
+        $daysLeft = (new \App\Helpers\DaysLeft($note))->remaining();
 
         return [
             'id'        => $note->id,

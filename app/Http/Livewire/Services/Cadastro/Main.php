@@ -46,7 +46,7 @@ class Main extends Component
             };
         }
 
-        $daysLeft = $note->days_left !== null ? (int) $note->days_left : null;
+        $daysLeft = (new \App\Helpers\DaysLeft($note))->remaining();
 
         $assignee = null;
 

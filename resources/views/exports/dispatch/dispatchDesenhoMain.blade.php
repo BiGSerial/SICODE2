@@ -109,12 +109,13 @@
                 @endif
                 <td class="fw-light text-center">{{ $list->dt_status ? $list->dt_status->diffInDays() : '_____' }}
                 </td>
+                @php($daysLeft = (new \App\Helpers\DaysLeft($list))->remaining())
                 <td scope="col"
                     class="text-center
-                @if ($list->days_left < 0) text-bg-secondary
-                @elseif($list->days_left >= 0 && $list->days_left < 6)
+                @if ($daysLeft === null) @elseif ($daysLeft < 0) text-bg-secondary
+                @elseif($daysLeft >= 0 && $daysLeft < 6)
                 table-danger
-                @elseif($list->days_left >= 6 && $list->days_left < 10)
+                @elseif($daysLeft >= 6 && $daysLeft < 10)
                     table-warning
                 @else
                     table-success @endif
@@ -128,7 +129,7 @@
                 <span class='fs-4 text-danger'>&#9632;</span> 5< DIAS PARA VENCER <br>
                 <span class='fs-4 text-secondary'>&#9632;</span> VENCIDO <br>
                 ">
-                    {{ 30 - $list->days_left }}
+                    {{ $daysLeft === null ? '' : 30 - $daysLeft }}
                 </td>
 
 

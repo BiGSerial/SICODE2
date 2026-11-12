@@ -86,12 +86,13 @@
                 <td class="fw-light text-center @if ($list->priority) text-danger fw-bold @endif">
                     {{ Carbon::now()->diffInDays(Carbon::parse($list->att_at)->format('Y-m-d')) }}
                 </td>
+                @php($daysLeft = (new \App\Helpers\DaysLeft($list->Note))->remaining())
                 <td scope="col"
                     class="text-center 
-                @if ($list->Note->days_left < 0) text-bg-secondary
-                @elseif($list->Note->days_left >= 0 && $list->Note->days_left < 6)
+                @if ($daysLeft === null) @elseif ($daysLeft < 0) text-bg-secondary
+                @elseif($daysLeft >= 0 && $daysLeft < 6)
                 table-danger
-                @elseif($list->Note->days_left >= 6 && $list->Note->days_left < 10)
+                @elseif($daysLeft >= 6 && $daysLeft < 10)
                     table-warning
                 @else
                     table-success @endif
@@ -105,7 +106,7 @@
         <span class='fs-4 text-danger'>&#9632;</span> 5< DIAS PARA VENCER <br>
         <span class='fs-4 text-secondary'>&#9632;</span> VENCIDO <br>
         ">
-                    {{ 30 - $list->Note->days_left }}
+                    {{ $daysLeft === null ? '' : 30 - $daysLeft }}
                 </td>
                 {{-- <td class="fw-light text-center">
                     <span

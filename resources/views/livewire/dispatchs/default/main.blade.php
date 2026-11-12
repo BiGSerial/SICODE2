@@ -158,7 +158,7 @@
                                 </td>
 
                                 <td>{{ $row['status'] ?: '—' }}</td>
-                                <td><span title="Prazo da atividade (30 dias; 45 para MMGD aéreo primário MT) menos os dias restantes da nota">{{ $row['realDays'] }}</span></td>
+                                <td><span title="Prazo de resolução em projeto: 30 dias menos os dias até o vencimento da nota (vence hoje = 30, venceu ontem = 31)">{{ $row['realDays'] }}</span></td>
                                 <td><x-ops.badge sm :tone="$row['parecer']['tone']" :label="$row['parecer']['label']" :hint="$row['parecer']['hint']" /></td>
 
                                 @if ($partner)
