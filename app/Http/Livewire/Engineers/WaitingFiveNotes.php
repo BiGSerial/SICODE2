@@ -5,7 +5,7 @@ namespace App\Http\Livewire\Engineers;
 use App\Custom\Notestatus;
 use App\Helpers\TextFormatter;
 use App\Jobs\Engineers\ExportWaitingFiveNotesJob;
-use App\Models\{FiveNote, MeasurementProductionContext, Production, Service};
+use App\Models\{FiveNote, MeasurementProductionContext, Production, Service, WorkReport};
 use App\Services\D5\D5StageResolver;
 use App\Services\Engineers\{D5ConsultAnalytics, D5ConsultCharts};
 use App\Traits\{AppliesQueryFilters, WildcardFormmater};
@@ -333,9 +333,16 @@ class WaitingFiveNotes extends Component
             'evidenceFiles',
         ]);
 
+        // Data de entrega (informed_at) de cada informe citado na página, numa consulta só.
+        $reportIds = collect($page->items())->flatMap(fn ($fiveNote) => collect([$fiveNote->work_report_id])
+            ->merge($fiveNote->productions->flatMap(fn ($production) => $production->WorkReportFlowProductions->pluck('work_report_id'))))
+            ->filter()->unique()->values();
+        $informedAt = $reportIds->isEmpty() ? collect() : WorkReport::query()->whereIn('id', $reportIds)->pluck('informed_at', 'id');
+
         foreach ($page->items() as $fiveNote) {
             $meta = $this->buildTrackingMeta($fiveNote);
             $fiveNote->setAttribute('tracking_meta', $meta);
+            $fiveNote->setAttribute('informed_at_by_report', $informedAt);
         }
 
         return $page;
@@ -363,9 +370,9 @@ class WaitingFiveNotes extends Component
     protected function exportPayload(): array
     {
         return [
-            'search'       => $this->search,
-            'multiD5'      => $this->multiD5,
-            'multiNote'    => $this->multiNote,
+            'search'        => $this->search,
+            'multiD5'       => $this->multiD5,
+            'multiNote'     => $this->multiNote,
             'statusFilter'  => $this->statusFilter,
             'hideFinalized' => $this->hideFinalized,
             'filtersState'  => $this->filtersState,

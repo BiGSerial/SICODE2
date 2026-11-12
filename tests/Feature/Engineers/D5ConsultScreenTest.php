@@ -3,7 +3,7 @@
 namespace Tests\Feature\Engineers;
 
 use App\Http\Livewire\Engineers\WaitingFiveNotes;
-use App\Models\{Company, FiveNote, Note, User};
+use App\Models\{Company, FiveNote, Note, User, WorkReport};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Livewire;
@@ -44,6 +44,23 @@ class D5ConsultScreenTest extends TestCase
             ->assertSee('data-my-panel-chart="stage"', false)
             ->assertSee('data-my-panel-chart="flow"', false)
             ->assertSee('data-my-panel-chart="age"', false);
+    }
+
+    public function test_informe_column_uses_the_tag_and_shows_the_informed_at_date(): void
+    {
+        $five   = FiveNote::where('note_d5', '1')->first();
+        $report = WorkReport::create([
+            'note_id'     => $five->note_id, 'company_id' => $five->company_id, 'date' => '2026-10-13',
+            'informed_at' => '2026-10-13 08:45:00', 'rejected' => false, 'canceled' => false,
+        ]);
+        $five->update(['work_report_id' => $report->id]);
+
+        Livewire::test(WaitingFiveNotes::class)
+            ->assertSee('DT Informe')
+            ->assertSee('ops-informe-tag', false)
+            ->assertSee('#' . $report->id)
+            ->assertSee('13/10/2026')
+            ->assertSee('08:45');
     }
 
     public function test_stage_chip_filters_only_the_list_not_the_cards(): void

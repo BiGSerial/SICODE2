@@ -344,13 +344,14 @@
             <div class="table-responsive">
                 <table class="table table-sm align-middle mb-0 mp-table">
                     <colgroup>
-                        <col class="col-pct-7"><col class="col-pct-8"><col class="col-pct-9"><col class="col-pct-11"><col class="col-pct-11"><col class="col-pct-7">
-                        <col class="col-pct-7"><col class="col-pct-7"><col class="col-pct-9"><col class="col-pct-7"><col class="col-pct-9"><col>
+                        <col class="col-pct-7"><col class="col-pct-7"><col class="col-pct-7"><col class="col-pct-8"><col class="col-pct-10"><col class="col-pct-10">
+                        <col class="col-pct-7"><col class="col-pct-7"><col class="col-pct-7"><col class="col-pct-8"><col class="col-pct-7"><col class="col-pct-8"><col>
                     </colgroup>
                     <thead>
                         <tr>
                             <th scope="col">Nota D5</th>
                             <th scope="col">Informe</th>
+                            <th scope="col">DT Informe</th>
                             <th scope="col">Nota</th>
                             <th scope="col">Empreiteira</th>
                             <th scope="col">Motivo</th>
@@ -423,15 +424,27 @@
                                 <td>
                                     @forelse ($d5Associations as $association)
                                         @php
-                                            $scopeLabel = match ($association['scope']) {
-                                                'connection' => 'Ligação',
-                                                'network'    => 'Rede',
-                                                default      => 'Geral',
+                                            $scopeTag = match ($association['scope']) {
+                                                'connection' => ['label' => 'Ligação', 'tone' => 'amber'],
+                                                'network'    => ['label' => 'Rede', 'tone' => 'blue'],
+                                                default      => ['label' => 'Geral', 'tone' => 'muted'],
                                             };
                                         @endphp
+                                        <div class="mb-1"><x-ops.informe-tag :id="$association['report']" :scopes="[$scopeTag]" compact /></div>
+                                    @empty
+                                        <span class="text-muted">—</span>
+                                    @endforelse
+                                </td>
+                                <td>
+                                    @forelse ($d5Associations->pluck('report')->unique() as $reportId)
+                                        @php $informedAt = $list->informed_at_by_report[$reportId] ?? null; @endphp
                                         <div>
-                                            <span class="badge bg-light text-dark border">#{{ $association['report'] }}</span>
-                                            <span class="badge text-bg-{{ $association['scope'] === 'connection' ? 'warning' : 'success' }}">{{ $scopeLabel }}</span>
+                                            @if ($informedAt)
+                                                {{ $informedAt->format('d/m/Y') }}
+                                                <div class="small text-muted">{{ $informedAt->format('H:i') }}</div>
+                                            @else
+                                                <span class="text-muted">—</span>
+                                            @endif
                                         </div>
                                     @empty
                                         <span class="text-muted">—</span>
