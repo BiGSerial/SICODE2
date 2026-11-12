@@ -7,6 +7,7 @@ use App\Jobs\Dispatchs\ActivityDashboardExportJob;
 use App\Models\{Note, Service};
 use App\Services\Dispatch\Dashboard\{ActivityDashboardAnalytics, ActivityDashboardCharts};
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Livewire\Component;
 
 /**
@@ -95,6 +96,24 @@ class Dashboard extends Component
 
     public function exportToExcel(): void
     {
+        // A resposta só avisa o usuário: não renderiza o dashboard de novo (cálculo pesado com recorte), o que deixava a chamada lenta e dava margem a repetição.
+        $this->skipRender();
+
+        // Pedido idêntico (mesmo usuário, atividade e filtros) em até 1 minuto não gera outro Excel: o clique repetido só reavisa.
+        $key = 'dispatch-dashboard-export:' . auth()->id() . ':' . md5(json_encode([$this->serviceId, $this->filters()]));
+
+        if (!Cache::add($key, true, 60)) {
+            $this->dispatchBrowserEvent('swal', [
+                'position' => 'center',
+                'icon'     => 'info',
+                'title'    => 'EXPORTAÇÃO JÁ SOLICITADA.',
+                'text'     => 'Esse mesmo Excel já está sendo gerado. Aguarde a notificação na Central.',
+                'timer'    => 4000,
+            ]);
+
+            return;
+        }
+
         ActivityDashboardExportJob::dispatch($this->serviceId, $this->filters(), auth()->id())
             ->onConnection((string) config('queue.channels.exports.connection', 'database'))
             ->onQueue((string) config('queue.channels.exports.queue', 'exports'));
