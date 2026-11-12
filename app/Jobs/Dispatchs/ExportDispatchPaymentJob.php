@@ -265,7 +265,7 @@ class ExportDispatchPaymentJob implements ShouldQueue
                 $this->params['selected_partial_ids'] ?? [],
                 $this->params['selected_context_keys'] ?? [],
                 (bool) ($this->params['filter_d5'] ?? false),
-            ))->rows();
+            ))->screenRows();
 
             $report      = app(PaymentExportReport::class);
             $generatedAt = Carbon::now();

@@ -146,7 +146,7 @@ class PaymentExportReport
             'executed'          => $executed ? Carbon::parse($executed) : null,
             'informed'          => $row['informedAt'] ? Carbon::parse($row['informedAt']) : null,
             'ads_at'            => $row['adsAt'] ? Carbon::parse($row['adsAt']) : null,
-            'status'            => $note->type_note == 2 ? $note->nstats : ($note->centerjob ?? '—'),
+            'status'            => $note->nstats ?: '—',
             'op20_end'          => $row['finalOp20'],
             'due'               => $this->date((new DaysLeft($note))->getLastDate()),
             'assignee'          => $row['assignee'] ?: 'Não atribuído',
