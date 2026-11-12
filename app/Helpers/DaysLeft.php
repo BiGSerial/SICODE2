@@ -186,7 +186,12 @@ final class DaysLeft
                 ? $this->convertMensalizationToDate($this->note->mesalization) !== null
                 : $this->note->days_left !== null);
 
-        return $hasSource ? $this->getDaysLeft() : null;
+        if ($hasSource) {
+            return $this->getDaysLeft();
+        }
+
+        // Nota sem vencimento nem mensalização: o `days_left` da origem é o que há (como as telas mostravam antes).
+        return $this->note->days_left === null ? null : (int) $this->note->days_left;
     }
 
     public function getLastDate(): string
