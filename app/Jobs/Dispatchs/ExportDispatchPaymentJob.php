@@ -2,19 +2,21 @@
 
 namespace App\Jobs\Dispatchs;
 
-use App\Exports\Dispatchs\DispatchPaymentMain;
-use App\Models\{Note, Service, User};
+use App\Exports\Dispatchs\{DispatchPaymentMain, PaymentDispatchWorkbook};
+use App\Models\{Company, Note, Service, User};
 use App\Notifications\SystemNotification;
 use App\Services\Files\ExportStorage;
-use App\Services\Payment\NoteFilter;
+use App\Services\Payment\{NoteFilter, PaymentExportReport};
 use App\Support\Notifications\UserNotificationData;
 use App\Support\SicodeRules;
+use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\{InteractsWithQueue, SerializesModels};
 use Illuminate\Support\Facades\{DB, Log, URL};
+use Maatwebsite\Excel\Facades\Excel;
 use Throwable;
 
 class ExportDispatchPaymentJob implements ShouldQueue
@@ -30,6 +32,8 @@ class ExportDispatchPaymentJob implements ShouldQueue
     public string $userId;
 
     public $tries = 2;
+
+    public int $timeout = 900;
 
     public $backoff = [30, 120];
 
@@ -253,15 +257,27 @@ class ExportDispatchPaymentJob implements ShouldQueue
             $serviceSuffix = '_' . str($service->service)->slug('_');
             $filePath      = 'exports/' . now()->format('YmdHis') . "{$serviceSuffix}_dispatch_payment.xlsx";
 
-            // Exporta no disco configurado para relatórios privados.
-            (new DispatchPaymentMain(
+            // Excel analítico (resumo, lista, por usuário e controle): os mesmos dados da tela, no disco configurado para relatórios privados.
+            $rows = (new DispatchPaymentMain(
                 $builder,
                 $service->uuid,
                 $this->params['selected_work_report_ids'] ?? [],
                 $this->params['selected_partial_ids'] ?? [],
                 $this->params['selected_context_keys'] ?? [],
                 (bool) ($this->params['filter_d5'] ?? false),
-            ))->store($filePath, $exports->diskName());
+            ))->rows();
+
+            $report      = app(PaymentExportReport::class);
+            $generatedAt = Carbon::now();
+
+            Excel::store(new PaymentDispatchWorkbook(
+                $report->list($rows, $service, $user),
+                $report->users($service, $user, $generatedAt),
+                (string) ($user?->name ?? 'SICODE'),
+                $this->filterTexts(),
+                $this->auditRows($user, $service, $generatedAt, $rows->count()),
+                $generatedAt,
+            ), $filePath, $exports->diskName());
 
             // Notifica sucesso
             if ($user && $exports->exists($filePath)) {
@@ -293,6 +309,42 @@ class ExportDispatchPaymentJob implements ShouldQueue
 
             throw $e;
         }
+    }
+
+    /** @return array<string, string> filtros aplicados, em texto (aba Resumo) */
+    private function filterTexts(): array
+    {
+        $p     = $this->params;
+        $list  = fn ($v) => collect((array) $v)->filter()->implode(', ');
+        $names = fn ($ids) => $ids ? Company::query()->whereIn('id', (array) $ids)->orderBy('name')->pluck('name')->implode(', ') : '';
+
+        return array_filter([
+            'Busca'               => $list($p['multiSearch'] ?? []) ?: (string) ($p['search'] ?? ''),
+            'Tipo'                => ['1' => 'Somente Notas', '2' => 'Somente OVs'][(string) ($p['typeNote'] ?? '')] ?? '',
+            'Empreiteira'         => $names($p['company_ids'] ?? []),
+            'Rubrica'             => $list($p['rubricas'] ?? []),
+            'Região'              => $list($p['regions'] ?? []),
+            'Regional'            => $list($p['regionals'] ?? []),
+            'Município'           => $list($p['cities'] ?? []),
+            'Só livres'           => !empty($p['not_assigned']) ? 'Sim' : '',
+            'Somente D5'          => !empty($p['filter_d5']) ? 'Sim' : '',
+            'Linhas selecionadas' => !empty($p['selected_ids']) ? (string) count((array) $p['selected_ids']) : '',
+        ], fn ($v) => $v !== '');
+    }
+
+    /** @return array<string, string> aba "Controle Exportacao" */
+    private function auditRows(?User $user, Service $service, Carbon $at, int $lines): array
+    {
+        $filters = $this->filterTexts();
+
+        return [
+            'Usuário'   => (string) ($user?->name ?? '—'),
+            'E-mail'    => (string) ($user?->email ?? '—'),
+            'Data/hora' => $at->format('d/m/Y H:i:s'),
+            'Tipo'      => 'Lista para ' . $service->service,
+            'Linhas'    => (string) $lines,
+            'Filtros'   => $filters ? collect($filters)->map(fn ($v, $k) => $k . ': ' . $v)->implode(' · ') : 'Sem filtros',
+        ];
     }
 
     public function failed(Throwable $exception): void

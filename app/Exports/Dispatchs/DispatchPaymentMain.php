@@ -71,6 +71,17 @@ class DispatchPaymentMain implements FromCollection, WithMapping, WithHeadings, 
 
     public function collection()
     {
+        return $this->rows();
+    }
+
+    /**
+     * Uma linha por Informe elegível, Parcial em medição ou D5 sem informe (as mesmas da lista), cada uma com o contexto
+     * (`payment_context_key`, `payment_work_report_id`, `dispatch_partial_id`, `dispatch_five_note_id`). Compartilhada com o Excel analítico.
+     *
+     * @return \Illuminate\Support\Collection<int, Note>
+     */
+    public function rows()
+    {
         $notes = $this->queryBuilder->with([
             'WorkReports' => fn ($q) => $q->where('canceled', false),
             'WorkReports.Note',
