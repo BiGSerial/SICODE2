@@ -59,6 +59,7 @@ class PublicationAccompanyRowPresenter
             'legal'        => $legalTags,
             'files'        => $note?->Files,
             'orders'       => $form ? $form->Orders->pluck('ordem')->all() : [],
+            'informeId'    => $work?->id,
             'scopes'       => $this->scopes($work, $ramal),
             'equipment'    => $work ? $work->Equipment->count() : ($ramal && $ramal->BtzeroEquipment->isNotEmpty() ? $ramal->BtzeroEquipment->count() : null),
             'company'      => $form?->Company?->name,
