@@ -248,6 +248,18 @@
         letter-spacing: 0;
     }
 
+    // Selo em duas linhas (ex.: prazo real do Desenho): a data em cima e os dias embaixo, na cor do tom.
+    .ops-badge--stack {
+        border-radius: 12px;
+        flex-direction: column;
+        gap: 2px;
+        line-height: 1.15;
+        padding: 5px 12px;
+    }
+
+    .ops-badge-day { font-size: .78rem; font-variant-numeric: tabular-nums; }
+    .ops-badge-sub { font-size: .66rem; font-weight: 700; opacity: .85; }
+
     .ops-date {
         align-items: center;
         border-radius: 8px;
@@ -384,6 +396,21 @@
         overflow-x: auto;
         scrollbar-color: var(--ops-scroll-thumb) var(--ops-scroll-track);
         scrollbar-width: thin;
+    }
+
+    // Cabeçalho fixo em toda lista de página (`.ops-list.my-panel`; os modais `.ops-list` sem `my-panel` ficam de fora): o `thead` gruda
+    // logo abaixo da barra do topo (`--ops-sticky-top`) enquanto a página rola. Para isso nenhum ancestral pode ser contêiner de rolagem: o painel corta com
+    // `overflow: clip` e o wrapper só rola na horizontal (`.is-scrolling`, ligado por resources/js/ops/table-fit.js) quando as colunas
+    // não cabem na largura.
+    &.my-panel {
+        --ops-sticky-top: 60px;
+
+        .mp-panel { overflow: clip; }
+
+        .ops-table-wrap { overflow-x: visible; }
+        .ops-table-wrap.is-scrolling { overflow-x: auto; }
+
+        .ops-table thead th { top: var(--ops-sticky-top); }
     }
 
     .ops-table {

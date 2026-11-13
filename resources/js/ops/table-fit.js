@@ -31,13 +31,28 @@ const fit = (table) => {
     });
 };
 
-const fitAll = () => {
-    document.querySelectorAll('.ops-list .ops-table-wrap > .ops-table').forEach((table) => {
-        fit(table);
+// Só rola na horizontal quando a tabela não cabe: `overflow-x: auto` no wrapper impediria o cabeçalho de grudar sob a barra do topo
+// (CSS `.ops-list.my-panel`). Mede a largura real da tabela, então vale também para tabela sem `colgroup`.
+const scroll = (wrap) => {
+    const table = wrap.querySelector('table');
+    if (!table || !wrap.clientWidth) { return; }   // escondida (carregando): mede quando voltar
 
-        if (window.ResizeObserver && !watched.has(table.parentElement)) {
-            watched.add(table.parentElement);
-            new ResizeObserver(() => fit(table)).observe(table.parentElement);
+    wrap.classList.toggle('is-scrolling', table.offsetWidth > wrap.clientWidth + 1);
+};
+
+const fitAll = () => {
+    document.querySelectorAll('.ops-list .ops-table-wrap > .ops-table').forEach(fit);
+
+    document.querySelectorAll('.ops-list .ops-table-wrap').forEach((wrap) => {
+        scroll(wrap);
+
+        if (window.ResizeObserver && !watched.has(wrap)) {
+            watched.add(wrap);
+            new ResizeObserver(() => {
+                const table = wrap.querySelector(':scope > .ops-table');
+                if (table) { fit(table); }
+                scroll(wrap);
+            }).observe(wrap);
         }
     });
 };
