@@ -86,6 +86,7 @@ class DefaultListRowPresenter
             'mmgd'        => (bool) $note->mmgd,
             'createdAt'   => $note->dt_created,
             'numPedido'   => mb_strtoupper((string) $note->numPedido),
+            'material'    => $note->material,
             'rubrica'     => $note->rubrica,
             'city'        => $note->lexp,
             'group1'      => $note->group1,

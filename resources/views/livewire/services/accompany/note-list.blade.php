@@ -115,14 +115,12 @@
                     <table class="table ops-table">
                         <colgroup>
                             @if ($bulk)<col style="width: 36px">@endif
-                            <col style="width: 140px">
+                            <col style="width: 156px">
                             <col style="width: 96px">
-                            <col style="width: 96px">
-                            <col style="width: 96px">
+                            <col style="width: 200px">
                             <col style="width: 130px">
                             <col style="width: 70px">
                             @if ($groupTwo)<col style="width: 120px">@endif
-                            <col style="width: 160px">
                             <col style="width: 96px">
                             <col style="width: 90px">
                             @if ($pauseCol)<col style="width: 110px">@endif
@@ -137,14 +135,12 @@
                                             @change="$root.querySelectorAll('input[data-ops-row]').forEach(c => { if (c.checked !== $event.target.checked) { c.checked = $event.target.checked; c.dispatchEvent(new Event('change', { bubbles: true })); } }); recount()">
                                     </th>
                                 @endif
-                                <th>Nota</th>
+                                <th>Nota · rubrica</th>
                                 <th>Criado em</th>
-                                <th>Pedido</th>
-                                <th>Rubrica</th>
+                                <th class="is-left">Pedido · material</th>
                                 <th class="is-left">Município</th>
                                 <th>Zona</th>
                                 @if ($groupTwo)<th>Grupo 2</th>@endif
-                                <th class="is-left">Descrição</th>
                                 <th>Atribuído</th>
                                 <th>Prazo real</th>
                                 @if ($pauseCol)<th>Em pausa</th>@endif
@@ -162,7 +158,7 @@
                                     @endif
 
                                     <td>
-                                        <x-ops.note :note="$row['note']">
+                                        <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null">
                                             @if ($row['priority'])
                                                 <x-ops.badge sm tone="red" icon="ri-alert-fill" label="Prioridade" class="ops-clickable" hint="Clique para ver a informação da prioridade desta Nota/OV" wire:click.prevent="$emit('infoPriority', '{{ $row['id'] }}')" />
                                             @endif
@@ -171,12 +167,10 @@
                                     </td>
 
                                     <td><x-ops.date :date="$row['createdAt']" :since="$row['createdDays']" hint="Data de criação da nota e dias desde então" /></td>
-                                    <td>{{ $row['order'] ?: '—' }}</td>
-                                    <td>{{ $row['rubrica'] ?: '—' }}</td>
+                                    <td class="is-left"><x-ops.pedido :pedido="$row['order']" :material="$row['material']" /></td>
                                     <td class="is-left"><span class="d-block text-truncate" title="{{ $row['city'] }}">{{ $row['city'] ?: '—' }}</span></td>
                                     <td>{{ $row['zone'] ?: '—' }}</td>
                                     @if ($groupTwo)<td>{{ $row['group2'] ?: '—' }}</td>@endif
-                                    <td class="is-left"><span class="d-block text-truncate" title="{{ $row['material'] }}">{{ $row['material'] ?: '—' }}</span></td>
                                     <td><x-ops.age :date="$row['attAt']" :days="$row['attDays']" rule="assigned" /></td>
                                     <td><x-ops.prazo :left="$row['prazoLeft']" :source="$profile['prazo']" /></td>
                                     @if ($pauseCol)

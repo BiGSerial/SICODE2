@@ -93,17 +93,16 @@
             <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                 <table class="table ops-table">
                     <colgroup>
-                        @foreach ([36, 140, 60, 110, 100, 110, 76, 160, 100, 120, 96, 96, 96, 100, 52] as $w)
+                        @foreach ([36, 156, 60, 110, 110, 76, 160, 100, 120, 96, 96, 96, 100, 52] as $w)
                             <col style="width: {{ $w }}px">
                         @endforeach
                     </colgroup>
                     <thead>
                         <tr>
                             <th><input class="form-check-input" type="checkbox" wire:model="selectAll" wire:click="setSelectAll()" @checked($selectAll) aria-label="Selecionar todas as linhas da página"></th>
-                            <th>Nota</th>
+                            <th>Nota · rubrica</th>
                             <th>MMGD</th>
                             <th>Grp2</th>
-                            <th class="is-left">Rubrica</th>
                             <th class="is-left">Município</th>
                             <th>Zona</th>
                             <th class="is-left">Descrição</th>
@@ -122,7 +121,7 @@
                                 <td><input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model.defer="selected" aria-label="Selecionar {{ $row['note'] }}" @change="recount()"></td>
 
                                 <td>
-                                    <x-ops.note :note="$row['note']">
+                                    <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null">
                                         @if ($row['priority'])
                                             <x-ops.badge sm tone="red" icon="ri-alert-fill" class="ops-clickable" label="Prioridade" hint="Prioritária – clique para ver o motivo"
                                                 wire:click.prevent="$emitTo('components.modal.priority', 'infoPriority', {{ $row['id'] }})" />
@@ -142,7 +141,6 @@
                                 </td>
 
                                 <td><span class="d-block text-truncate" title="{{ $row['group2'] }}">{{ $row['group2'] ?: '—' }}</span></td>
-                                <td class="is-left"><span class="d-block text-truncate" title="{{ $row['rubrica'] }}">{{ $row['rubrica'] ?: '—' }}</span></td>
                                 <td class="is-left"><span class="d-block text-truncate" title="{{ $row['city'] }}">{{ $row['city'] ?: '—' }}</span></td>
                                 <td>{{ $row['group1'] ?: '—' }}</td>
                                 <td class="is-left"><span class="d-block text-truncate" title="{{ $row['material'] }}">{{ $row['material'] ?: '—' }}</span></td>

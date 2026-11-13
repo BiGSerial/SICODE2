@@ -540,6 +540,7 @@ class Main extends Component
             'group2'      => $note->group2,
             'city'        => $note->lexp,
             'order'       => $note->numPedido,
+            'material'    => $note->material,
             'status'      => $note->nstats,
             'centerjob'   => $note->centerjob,
             'folder'      => $this->resolveFolderLabel($note),

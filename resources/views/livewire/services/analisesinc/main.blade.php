@@ -69,14 +69,12 @@
             <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                 <table class="table ops-table">
                     <colgroup>
-                        <col style="width: 112px">
+                        <col style="width: 136px">
                         <col style="width: 100px">
-                        <col style="width: 108px">
-                        <col style="width: 100px">
+                        <col style="width: 220px">
                         <col style="width: 160px">
                         <col style="width: 84px">
                         <col style="width: 84px">
-                        <col style="width: 220px">
                         <col style="width: 70px">
                         <col style="width: 70px">
                         <col style="width: 116px">
@@ -86,14 +84,12 @@
                     </colgroup>
                     <thead>
                         <tr>
-                            <th>Nota</th>
+                            <th>Nota · rubrica</th>
                             <th>Criado em</th>
-                            <th>Pedido</th>
-                            <th>Rubrica</th>
+                            <th class="is-left">Pedido · material</th>
                             <th class="is-left">Município</th>
                             <th>Grupo 1</th>
                             <th>Grupo 2</th>
-                            <th class="is-left">Descrição</th>
                             <th>Status</th>
                             <th>Pze</th>
                             <th>Data do status</th>
@@ -105,14 +101,12 @@
                     <tbody>
                         @foreach ($rows as $row)
                             <tr wire:key="note-{{ $row['id'] }}" @class(['ops-row-' . $row['state'] => $row['state'] !== 'free'])>
-                                <td><x-ops.note :note="$row['note']" /></td>
+                                <td><x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null" /></td>
                                 <td><x-ops.date :date="$row['createdAt']" hint="Data de criação da nota" /></td>
-                                <td>{{ $row['order'] ?: '—' }}</td>
-                                <td>{{ $row['rubrica'] ?: '—' }}</td>
+                                <td class="is-left"><x-ops.pedido :pedido="$row['order']" :material="$row['material']" /></td>
                                 <td class="is-left">{{ $row['city'] ?: '—' }}</td>
                                 <td>{{ $row['group1'] ?: '—' }}</td>
                                 <td>{{ $row['group2'] ?: '—' }}</td>
-                                <td class="is-left"><span class="d-block text-truncate" title="{{ $row['material'] }}">{{ $row['material'] ?: '—' }}</span></td>
                                 <td>{{ $row['status'] ?: '—' }}</td>
                                 <td>{{ $row['pze'] ?? '—' }}</td>
                                 <td><x-ops.date :date="$row['statusAt']" time hint="Data e hora do status atual da nota" /></td>

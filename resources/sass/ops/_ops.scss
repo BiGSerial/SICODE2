@@ -164,14 +164,10 @@
     }
 
     .ops-filter-count {
+        @include count-pill(18px, 6px, .68rem);
         background: var(--ops-accent);
         border-radius: 999px;
         color: var(--ops-surface);
-        font-size: .68rem;
-        font-weight: 800;
-        min-width: 18px;
-        padding: 1px 6px;
-        text-align: center;
     }
 
     .ops-filter .dropdown-menu { min-width: 270px; }
@@ -418,7 +414,11 @@
         font-size: .95rem;
         font-weight: 800;
         gap: 6px;
+        line-height: 1.15;
     }
+
+    // Linha pequena colada ao número da nota (ex.: rubrica): sem o respiro da altura de linha herdada.
+    .ops-note-sub { line-height: 1.1; margin-top: -2px; }
 
     // ---------- Tabela ----------
     .ops-table-wrap {

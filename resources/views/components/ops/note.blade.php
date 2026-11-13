@@ -24,7 +24,7 @@
         <x-ops.informe-tag :id="$parcial" partial compact />
     @endif
     @if ($sub)
-        <span class="ops-sub">{{ $sub }}</span>
+        <span class="ops-sub ops-note-sub">{{ $sub }}</span>
     @endif
     {{ $slot }}
 </div>

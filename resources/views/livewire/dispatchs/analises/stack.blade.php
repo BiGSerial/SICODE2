@@ -91,16 +91,15 @@
             <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                 <table class="table ops-table">
                     <colgroup>
-                        @foreach ([38, 132, 80, 108, 80, 108, 80, 170, 100, 130, 108, 108, 112, 112, 52] as $w)
+                        @foreach ([38, 148, 80, 80, 108, 80, 170, 100, 130, 108, 108, 112, 112, 52] as $w)
                             <col style="width: {{ $w }}px">
                         @endforeach
                     </colgroup>
                     <thead>
                         <tr>
                             <th><input class="form-check-input" type="checkbox" wire:model="selectAll" wire:click="setSelectAll()" @checked($this->checkAllSelect($lists)) aria-label="Selecionar todas as linhas da página"></th>
-                            <th>Nota</th>
+                            <th>Nota · rubrica</th>
                             <th>Grp2</th>
-                            <th>Rubrica</th>
                             <th>Centro</th>
                             <th>Município</th>
                             <th>Zona</th>
@@ -121,7 +120,7 @@
 
                                 <td>
                                     @if ($row['ri'])
-                                        <x-ops.note :note="$row['note']" kind="ri" tone="blue" hint="Retorno Interno – clique para ver"
+                                        <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null" kind="ri" tone="blue" hint="Retorno Interno – clique para ver"
                                             wire:click.prevent="$emitTo('dispatchs.common.reclaim-info', 'getInfoByProduction', {{ $row['id'] }})">
                                             @if ($row['priority'])
                                                 <x-ops.badge sm tone="red" icon="ri-alert-fill" class="ops-clickable" label="Prioridade" hint="Prioritária – clique para ver o motivo"
@@ -129,7 +128,7 @@
                                             @endif
                                         </x-ops.note>
                                     @else
-                                        <x-ops.note :note="$row['note']">
+                                        <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null">
                                             @if ($row['priority'])
                                                 <x-ops.badge sm tone="red" icon="ri-alert-fill" class="ops-clickable" label="Prioridade" hint="Prioritária – clique para ver o motivo"
                                                     wire:click.prevent="$emitTo('components.modal.priority', 'infoPriority', {{ $row['id'] }})" />
@@ -142,7 +141,6 @@
                                 </td>
 
                                 <td>{{ $row['group2'] ?: '—' }}</td>
-                                <td>{{ $row['rubrica'] ?: '—' }}</td>
                                 <td>{{ $row['center'] ?: '—' }}</td>
                                 <td>{{ $row['city'] ?: '—' }}</td>
                                 <td>{{ $row['zone'] ?: '—' }}</td>

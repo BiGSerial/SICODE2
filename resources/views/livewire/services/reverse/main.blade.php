@@ -4,7 +4,7 @@
         ? $service->Status->where('exclusion', false)->unique('value')->pluck('value')->implode(' · ')
         : null;
     $hasCriteria = $this->hasListFilters() || filled($search) || $not_assigned;
-    $widths = array_merge([120, 100, 110, 110, 130], $manage ? [80] : [], [80], $manage ? [160] : [], [100, 130, 90, 100, 110]);
+    $widths = array_merge([136, 100, $manage ? 200 : 130, 130], $manage ? [80] : [], [80], [100, 130, 90, 100, 110]);
 @endphp
 
 {{-- Lista operacional de Serviços (auto-atribuição): padrão em docs/PADRAO_LISTAS_OPERACIONAIS.md. --}}
@@ -78,18 +78,14 @@
                     </colgroup>
                     <thead>
                         <tr>
-                            <th>Nota</th>
+                            <th>Nota · rubrica</th>
                             <th>Criado em</th>
-                            <th>Pedido</th>
-                            <th>Rubrica</th>
+                            <th class="is-left">{{ $manage ? 'Pedido · material' : 'Pedido' }}</th>
                             <th class="is-left">Município</th>
                             @if ($manage)
                                 <th>Grp1</th>
                             @endif
                             <th>Grp2</th>
-                            @if ($manage)
-                                <th class="is-left">Descrição</th>
-                            @endif
                             <th>Status</th>
                             <th>Data</th>
                             <th>Prazo real</th>
@@ -102,23 +98,19 @@
                             <tr wire:key="note-{{ $row['key'] }}" @class(['ops-row-' . $row['state'] => $row['state'] !== 'free'])>
                                 <td>
                                     @if ($row['note'])
-                                        <x-ops.note :note="$row['note']" />
+                                        <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null" />
                                     @else
                                         <span class="ops-empty" title="O número da nota só aparece para a gestão e para quem está com ela">—</span>
                                     @endif
                                 </td>
 
                                 <td><x-ops.date :date="$row['createdAt']" /></td>
-                                <td>{{ $row['numPedido'] ?: '—' }}</td>
-                                <td>{{ $row['rubrica'] ?: '—' }}</td>
+                                <td class="is-left"><x-ops.pedido :pedido="$row['numPedido']" :material="$manage ? $row['material'] : null" /></td>
                                 <td class="is-left"><span class="d-block text-truncate" title="{{ $row['city'] }}">{{ $row['city'] ?: '—' }}</span></td>
                                 @if ($manage)
                                     <td>{{ $row['group1'] ?: '—' }}</td>
                                 @endif
                                 <td>{{ $row['group2'] ?: '—' }}</td>
-                                @if ($manage)
-                                    <td class="is-left"><span class="d-block text-truncate" title="{{ $row['material'] }}">{{ $row['material'] ?: '—' }}</span></td>
-                                @endif
                                 <td>{{ $row['status'] ?: '—' }}</td>
                                 <td><x-ops.date :date="$row['statusAt']" time /></td>
                                 <td><x-ops.badge :tone="$row['deadline']['tone']" :label="$row['deadline']['label']" :hint="$row['deadline']['hint']" /></td>

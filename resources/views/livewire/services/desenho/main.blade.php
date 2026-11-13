@@ -96,16 +96,15 @@
                     <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                         <table class="table ops-table">
                             <colgroup>
-                                @foreach ([138, 70, 52, 100, 130, 150, 70, 96, 96, 144, 120, 150, 150] as $w)
+                                @foreach ([154, 70, 52, 130, 150, 70, 96, 96, 144, 120, 150, 150] as $w)
                                     <col style="width: {{ $w }}px">
                                 @endforeach
                             </colgroup>
                             <thead>
                                 <tr>
-                                    <th>Nota</th>
+                                    <th>Nota · rubrica</th>
                                     <th>Arquivos</th>
                                     <th>DOE</th>
-                                    <th class="is-left">Rubrica</th>
                                     <th class="is-left">Localização</th>
                                     <th class="is-left">Descrição</th>
                                     <th>Postes L</th>
@@ -128,12 +127,12 @@
                                                     @include('livewire.services.desenho.partials.note-extras', ['row' => $row])
                                                 </div>
                                             @elseif ($row['ri'])
-                                                <x-ops.note :note="$row['note']" kind="ri" tone="blue" hint="Retorno Interno – clique para ver"
+                                                <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null" kind="ri" tone="blue" hint="Retorno Interno – clique para ver"
                                                     wire:click="$emitTo('services.desenho.actions.responserinfo', 'getInfoResponse', {{ $row['id'] }})">
                                                     @include('livewire.services.desenho.partials.note-extras', ['row' => $row])
                                                 </x-ops.note>
                                             @else
-                                                <x-ops.note :note="$row['note']">
+                                                <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null">
                                                     @include('livewire.services.desenho.partials.note-extras', ['row' => $row])
                                                 </x-ops.note>
                                             @endif
@@ -149,7 +148,6 @@
                                             @endif
                                         </td>
 
-                                        <td class="is-left"><span class="d-block text-truncate" title="{{ $row['rubrica'] }}">{{ $row['rubrica'] ?: '—' }}</span></td>
 
                                         <td class="is-left">
                                             <span class="fw-semibold d-block text-truncate" title="{{ $row['city'] }}">{{ $row['city'] ?: '—' }}</span>

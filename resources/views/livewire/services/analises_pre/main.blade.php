@@ -7,8 +7,9 @@
     $hasCriteria = $this->hasListFilters() || filled($search) || $not_assigned || $assigned_mmgd || !empty($multiSearch);
     $canManage = auth()->user()->can('management');
     $widths = $canManage
-        ? [38, 120, 70, 92, 84, 108, 96, 120, 96, 130, 76, 96, 70, 104, 108, 100, 112]
-        : [38, 120, 70, 92, 84, 108, 96, 120, 96, 76, 96, 70, 104, 108, 100, 112];
+        // Nota · rubrica, MMGD, Criada, Retorno, Pedido · material, Município, [Grp1], Grp2, Status, Pze, Data do status, Prazo real, Situação, Ação
+        ? [38, 136, 70, 92, 84, 200, 120, 76, 76, 96, 70, 112, 120, 100, 112]
+        : [38, 136, 70, 92, 84, 130, 120, 76, 96, 70, 112, 120, 100, 112];
 @endphp
 
 {{-- Lista operacional (Serviços, auto-atribuição): padrão em docs/PADRAO_LISTAS_OPERACIONAIS.md. Hero → ferramentas → painel com a tabela. --}}
@@ -88,20 +89,16 @@
                     <thead>
                         <tr>
                             <th><input class="form-check-input" type="checkbox" wire:model="selectAll" wire:click="setSelectAllFiltered" @checked($selectAll) aria-label="Selecionar todas as notas do filtro"></th>
-                            <th>Nota</th>
+                            <th>Nota · rubrica</th>
                             <th>MMGD</th>
                             <th>Criada em</th>
                             <th>Retorno</th>
-                            <th>Pedido</th>
-                            <th>Rubrica</th>
+                            <th class="is-left">{{ $canManage ? 'Pedido · material' : 'Pedido' }}</th>
                             <th class="is-left">Município</th>
                             @if ($canManage)
                                 <th>Grp1</th>
                             @endif
                             <th>Grp2</th>
-                            @if ($canManage)
-                                <th class="is-left">Descrição</th>
-                            @endif
                             <th>Status</th>
                             <th>Pze</th>
                             <th>Data do status</th>
@@ -117,7 +114,7 @@
                                     <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['key'] }}" wire:model.defer="selected" aria-label="Selecionar {{ $row['note'] }}" @change="recount()">
                                 </td>
 
-                                <td><x-ops.note :note="$row['note']" /></td>
+                                <td><x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null" /></td>
 
                                 <td>
                                     @if ($row['mmgd'])
@@ -137,16 +134,12 @@
                                     @endif
                                 </td>
 
-                                <td>{{ $row['numPedido'] ?: '—' }}</td>
-                                <td>{{ $row['rubrica'] ?: '—' }}</td>
+                                <td class="is-left"><x-ops.pedido :pedido="$row['numPedido']" :material="$canManage ? $row['material'] : null" /></td>
                                 <td class="is-left"><span class="d-block text-truncate" title="{{ $row['city'] }}">{{ $row['city'] ?: '—' }}</span></td>
                                 @if ($canManage)
                                     <td>{{ $row['group1'] ?: '—' }}</td>
                                 @endif
                                 <td>{{ $row['group2'] ?: '—' }}</td>
-                                @if ($canManage)
-                                    <td class="is-left"><span class="d-block text-truncate" title="{{ $row['material'] }}">{{ $row['material'] ?: '—' }}</span></td>
-                                @endif
                                 <td>{{ $row['status'] ?: '—' }}</td>
                                 <td>{{ $row['pze'] ?: '—' }}</td>
                                 <td><x-ops.date :date="$row['dtStatus']" time /></td>

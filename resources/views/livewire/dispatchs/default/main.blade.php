@@ -79,7 +79,7 @@
             <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                 <table class="table ops-table">
                     <colgroup>
-                        @foreach ([36, 112, 60, 96, 100, 100, 110, 76, 100, 76, 76, 96, 90, 64, 92] as $w)
+                        @foreach ([36, 128, 60, 96, 160, 110, 76, 100, 76, 76, 96, 90, 64, 92] as $w)
                             <col style="width: {{ $w }}px">
                         @endforeach
                         @if ($partner)
@@ -92,11 +92,10 @@
                     <thead>
                         <tr>
                             <th><input class="form-check-input" type="checkbox" wire:model="selectall" wire:click="setSelectAll" @checked($this->checkAllSelect($lists)) aria-label="Selecionar todas as linhas da página"></th>
-                            <th>Nota</th>
+                            <th>Nota · rubrica</th>
                             <th>MMGD</th>
                             <th>Criado em</th>
-                            <th>Pedido</th>
-                            <th class="is-left">Rubrica</th>
+                            <th class="is-left">Pedido · material</th>
                             <th class="is-left">Município</th>
                             <th>Grp1</th>
                             <th>Grp2</th>
@@ -122,7 +121,7 @@
                                 </td>
 
                                 <td>
-                                    <x-ops.note :note="$row['note']">
+                                    <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null">
                                         @if (isset($legalNoteIds[$row['noteId']]))
                                             <x-legal.note-demand-tags :note-id="$row['noteId']" :row-key="'dispatchs-default-main-' . $row['key']" />
                                         @endif
@@ -138,8 +137,7 @@
                                 </td>
 
                                 <td><x-ops.date :date="$row['createdAt']" hint="Data de criação da nota" /></td>
-                                <td>{{ $row['numPedido'] ?: '—' }}</td>
-                                <td class="is-left"><span class="d-block text-truncate" title="{{ $row['rubrica'] }}">{{ $row['rubrica'] ?: '—' }}</span></td>
+                                <td class="is-left"><x-ops.pedido :pedido="$row['numPedido']" :material="$row['material']" /></td>
                                 <td class="is-left"><span class="d-block text-truncate" title="{{ $row['city'] }}">{{ $row['city'] ?: '—' }}</span></td>
                                 <td>{{ $row['group1'] ?: '—' }}</td>
                                 <td><span class="d-block text-truncate" title="{{ $row['group2'] }}">{{ $row['group2'] ?: '—' }}</span></td>
