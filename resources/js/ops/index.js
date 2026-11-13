@@ -5,3 +5,4 @@ import './selection';
 import './copy';
 import './copy-excel';
 import './table-fit';
+import './sticky-head';

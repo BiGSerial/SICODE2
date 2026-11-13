@@ -411,6 +411,13 @@
         .ops-table-wrap.is-scrolling { overflow-x: auto; }
 
         .ops-table thead th { top: var(--ops-sticky-top); }
+
+        // Com rolagem lateral o wrapper vira o contêiner de rolagem e o sticky não gruda mais na página: o cabeçalho fica no topo da
+        // tabela e é deslocado por resources/js/ops/sticky-head.js (`--ops-head-shift`) para ficar sob a barra do topo durante a rolagem.
+        .ops-table-wrap.is-scrolling .ops-table thead th {
+            top: 0;
+            transform: translateY(var(--ops-head-shift, 0));
+        }
     }
 
     .ops-table {

@@ -1,3 +1,5 @@
+import { refreshStickyHead } from './sticky-head';
+
 // A tabela da lista usa `table-layout: fixed` com as larguras em px no `<colgroup>` (a soma é o mínimo que cada coluna precisa).
 // O navegador não reparte a sobra quando todas as colunas têm largura: num monitor largo as linhas terminavam antes do fim do painel.
 // Aqui a sobra é dividida entre as colunas, proporcional à largura de cada uma, para a tabela ocupar toda a área. Se não couber, fica
@@ -38,6 +40,7 @@ const scroll = (wrap) => {
     if (!table || !wrap.clientWidth) { return; }   // escondida (carregando): mede quando voltar
 
     wrap.classList.toggle('is-scrolling', table.offsetWidth > wrap.clientWidth + 1);
+    refreshStickyHead();
 };
 
 const fitAll = () => {
