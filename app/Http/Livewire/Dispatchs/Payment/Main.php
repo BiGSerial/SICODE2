@@ -21,6 +21,7 @@ class Main extends Component
     use \App\Http\Livewire\Concerns\BuildsPaymentRows;
     use Concerns\HasPaymentListFilters;
     use \App\Http\Livewire\Concerns\WithDueWindow;
+    use \App\Http\Livewire\Concerns\WithSapPendingFilter;
     use WithPagination;
     use TextFormatter;
 
@@ -130,6 +131,7 @@ class Main extends Component
         'filters'      => ['except' => [], 'as' => 'f'],
         'prazos'       => ['except' => [], 'as' => 'prazo'],
         'sortDue'      => ['except' => '', 'as' => 'venc'],
+        'sapPending'   => ['except' => false, 'as' => 'sap'],
     ];
 
     protected $noteFilter;
@@ -975,8 +977,14 @@ class Main extends Component
         return $this->dueWindowMemo ??= app(\App\Services\Payment\MeasurementDueWindow::class);
     }
 
-    /** `$withDue` = false: o recorte sem o filtro de prazo (contagem dos cartões). */
-    private function baseQuery(bool $withDue = true)
+    /** Atalho "SAP pendente": nota com medição concluída há mais que a espera do SAP; a linha é conferida pelo avaliador (por informe). */
+    protected function applySapPending(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
+    {
+        return \App\Support\Ops\SapPending::paymentNotes($query, $this->service->uuid);
+    }
+
+    /** `$withDue` = false: o recorte sem o filtro de prazo (contagem dos cartões); `$withSap` = false: sem o atalho "SAP pendente". */
+    private function baseQuery(bool $withDue = true, bool $withSap = true)
     {
         $useAnySituationFromMassSearch = ($this->bulkSearchAnyStatus || $this->multi_search_any_situation)
             && !empty($this->multiSearch);
@@ -1166,6 +1174,10 @@ class Main extends Component
              ->orderByRaw('(fimLancado IS NULL) DESC')
              ->orderBy('fimLancado', 'ASC');
 
+        if ($withSap && $this->sapPending) {
+            $this->applySapPending($base);
+        }
+
         // Atalhos de prazo e ordenação pelo vencimento no banco; o id da nota desempata sempre (as linhas não trocam de lugar).
         if ($withDue) {
             $this->applyDueWindow($base);
@@ -1186,6 +1198,11 @@ class Main extends Component
         $rows = $this->expandPaymentRows($page->getCollection());
 
         // Com atalho de prazo ligado, só as linhas (informe/Parcial) no tom escolhido: a tela e o "selecionar todos" leem a mesma coleção.
+        // "SAP pendente": por informe, como o avaliador pinta a linha (concluída e o informe ainda qualificado no SAP).
+        if ($this->sapPending) {
+            $rows = $rows->filter(fn (Note $note) => ($this->rowDispatchState($note)['eval']['reason'] ?? null) === \App\Support\Ops\SapPending::PAYMENT_REASON)->values();
+        }
+
         if ($this->prazos) {
             $presenter = app(PaymentListRowPresenter::class);
             $rows      = $rows->filter(fn (Note $note) => $this->rowMatchesPrazos($presenter->present($note, $this->rowDispatchState($note))))->values();
@@ -1323,6 +1340,7 @@ class Main extends Component
             'lists'     => $lists,
             'rows'      => $rows,
             'dueCounts' => $this->dueCounts($this->baseQuery(false)),
+            'sapCount'  => $this->sapPendingCount($this->baseQuery(false, false)),
             // Nota com atividade aberta cujo informe foi cancelado: aparece sinalizada (sem atividade aberta nem entra na lista).
             'canceledByProduction' => app(CanceledInformeService::class)->forProductions($rows->pluck('productionId')->all()),
             'update'               => Cache::remember('payment-dispatch:bancoupdate', 60, fn () => Bancoupdate::orderByDesc('created_at')->first()),

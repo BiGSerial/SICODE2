@@ -12,6 +12,9 @@ class BlockEvaluator
     public const HOLD_GREEN  = 3; // concluída há menos de 24 h, SAP pendente
     public const HOLD_RED    = 4; // concluída há 24 h ou mais, SAP pendente
 
+    /** Horas que a medição concluída espera o SAP mudar antes de virar "SAP pendente" (vermelho). Fonte do atalho da Lista. */
+    public const SAP_WAIT_HOURS = 24;
+
     public function evaluate(Note $note, Service $service): array
     {
         // Ciclo 1 com D5 pendente selecionada: cada atividade é isolada. Produção anterior
@@ -83,7 +86,7 @@ class BlockEvaluator
         if ($this->demandStillQualifiesInSap($workReport, $fiveNote, $partial)) {
             $completedAt = $production->completed_at ?: $production->created_at;
 
-            return $completedAt && $completedAt->lessThanOrEqualTo(now()->subDay())
+            return $completedAt && $completedAt->lessThanOrEqualTo(now()->subHours(self::SAP_WAIT_HOURS))
                 ? $this->res(self::HOLD_RED, false, 'completed_over_24h_sap_not_updated', $production)
                 : $this->res(self::HOLD_GREEN, false, 'completed_under_24h_waiting_sap', $production);
         }

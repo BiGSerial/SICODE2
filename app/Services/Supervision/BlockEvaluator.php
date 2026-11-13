@@ -13,6 +13,9 @@ class BlockEvaluator
     public const HOLD_GREEN  = 3; // Concluído / Sucesso
     public const HOLD_RED    = 4; // Erro de sincronia SAP / Confirmado
 
+    /** Horas que a fiscalização concluída espera o SAP mudar antes de virar vermelho. Fonte do atalho "SAP pendente" da Lista. */
+    public const SAP_WAIT_HOURS = 12;
+
     /**
      * Avalia o status de bloqueio para a Note e o Serviço fornecidos.
      */
@@ -282,7 +285,7 @@ class BlockEvaluator
     {
         $finishedAt = $production->completed_at ?? $production->updated_at ?? $production->created_at;
 
-        if ($finishedAt && $finishedAt->greaterThan(now()->subHours(12))) {
+        if ($finishedAt && $finishedAt->greaterThan(now()->subHours(self::SAP_WAIT_HOURS))) {
             return $this->res(self::HOLD_GREEN, false, $reason . '_aguardando_sap', $production, $isPartial);
         }
 

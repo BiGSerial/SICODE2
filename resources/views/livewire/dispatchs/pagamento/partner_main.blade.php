@@ -3,7 +3,7 @@
     $statusCodes = $service->Status->count()
         ? $service->Status->where('exclusion', false)->unique('value')->pluck('value')->implode(' · ')
         : null;
-    $hasCriteria = $this->hasListFilters() || filled($search) || filled($typeNote) || $not_assigned || $filter_d5 || !empty($multiSearch);
+    $hasCriteria = $this->hasListFilters() || filled($search) || filled($typeNote) || $not_assigned || $filter_d5 || !empty($multiSearch) || !empty($prazos) || $sortDue !== '' || $sapPending;
 @endphp
 
 {{-- Lista operacional: padrão em docs/PADRAO_LISTAS_OPERACIONAIS.md. Hero → ferramentas (busca, tipo, atalhos, filtros) → painel com a tabela. --}}
@@ -22,6 +22,8 @@
         </div>
     </x-ops.hero>
 
+    <x-ops.due-stats :counts="$dueCounts" :prazos="$prazos" what="do vencimento da nota" />
+
     <section class="ops-toolbar" aria-label="Filtros da lista">
         <div class="ops-toolbar-row">
             <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota ou ordem" label="Buscar nota ou ordem">
@@ -34,6 +36,8 @@
 
             <x-ops.toggle label="Não atribuídos" icon="ri-user-unfollow-line" :on="$not_assigned" wire:click.prevent="filterStatus" title="Mostra só o que ainda não foi atribuído a ninguém" />
             <x-ops.toggle label="Somente D5" icon="ri-file-list-3-line" :on="$filter_d5" wire:click.prevent="filterD5" title="Mostra só notas que têm D5" />
+            <x-ops.due-toggles :prazos="$prazos" />
+            <x-ops.toggle label="SAP pendente" icon="ri-time-line" :on="$sapPending" :count="$sapCount" wire:click.prevent="toggleSapPending" :title="\App\Support\Ops\SapPending::hint(\App\Services\Payment\BlockEvaluator::SAP_WAIT_HOURS)" />
 
             <span class="ops-toolbar-spacer"></span>
 
@@ -112,7 +116,7 @@
                             <th>Informe</th>
                             <th>ADS</th>
                             <th>Fiscalizado</th>
-                            <th>Vencimento</th>
+                            <x-ops.sort-th label="Vencimento" :dir="$sortDue" action="sortByDue" hint="Ordenar pelo vencimento da nota (crescente, decrescente, padrão)" />
                             <th><span class="visually-hidden">Ação</span></th>
                         </tr>
                     </thead>

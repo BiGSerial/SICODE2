@@ -182,10 +182,11 @@ abstract class DueWindow
         $today = Carbon::today();
         $left  = fn (Carbon $base) => $this->policy->remainingIn($this->policy->dueAtIn($base, $rule['days'], $rule['business']), $rule['business'], $today);
 
-        // O vencimento só cresce com a base: desce dia a dia a partir de hoje até achar cada faixa (poucas dezenas de passos).
+        // O vencimento só cresce com a base: desce dia a dia até achar cada faixa (poucas dezenas de passos). Começa depois da última
+        // base que ainda pode ser "vencendo" (base no futuro, quando ela já é o próprio vencimento, como na lista da parceira).
         $red = $amber = null;
 
-        for ($base = $today->copy(), $i = 0; $i < 400 && $red === null; $i++, $base->subDay()) {
+        for ($base = $today->copy()->addDays($this->warnUntil() + 1), $i = 0; $i < 400 && $red === null; $i++, $base->subDay()) {
             $remaining = $left($base);
 
             if ($amber === null && $remaining <= $this->warnUntil()) {

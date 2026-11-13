@@ -3,7 +3,7 @@
     $statusCodes = $service->Status->count()
         ? $service->Status->where('exclusion', false)->unique('value')->pluck('value')->implode(' · ')
         : null;
-    $hasCriteria = $this->hasListFilters() || filled($search) || filled($typeNote) || $not_assigned || $filter_d5 || !empty($multiSearch) || !empty($prazos) || $sortDue !== '';
+    $hasCriteria = $this->hasListFilters() || filled($search) || filled($typeNote) || $not_assigned || $filter_d5 || !empty($multiSearch) || !empty($prazos) || $sortDue !== '' || $sapPending;
 @endphp
 
 {{-- Lista operacional: padrão em docs/PADRAO_LISTAS_OPERACIONAIS.md. Hero → ferramentas (busca, tipo, atalhos, filtros) → painel com a tabela. --}}
@@ -37,6 +37,7 @@
             <x-ops.toggle label="Não atribuídos" icon="ri-user-unfollow-line" :on="$not_assigned" wire:click.prevent="filterStatus" title="Mostra só o que ainda não foi atribuído a ninguém" />
             <x-ops.toggle label="Somente D5" icon="ri-file-list-3-line" :on="$filter_d5" wire:click.prevent="filterD5" title="Mostra só notas que têm D5" />
             <x-ops.due-toggles :prazos="$prazos" />
+            <x-ops.toggle label="SAP pendente" icon="ri-time-line" :on="$sapPending" :count="$sapCount" wire:click.prevent="toggleSapPending" :title="\App\Support\Ops\SapPending::hint(\App\Services\Payment\BlockEvaluator::SAP_WAIT_HOURS)" />
 
             <span class="ops-toolbar-spacer"></span>
 

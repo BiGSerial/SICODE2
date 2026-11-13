@@ -101,6 +101,10 @@ trait HasSupervisionList
             $this->sortDue = '';
         }
 
+        if (property_exists($this, 'sapPending')) {
+            $this->sapPending = false;
+        }
+
         $this->afterListFiltersChanged();
     }
 

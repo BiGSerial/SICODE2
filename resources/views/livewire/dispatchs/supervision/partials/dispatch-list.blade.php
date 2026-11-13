@@ -5,9 +5,9 @@
     $statusCodes = $service->Status->count()
         ? $service->Status->where('exclusion', false)->unique('value')->pluck('value')->implode(' · ')
         : null;
-    $hasCriteria = $this->hasListFilters() || filled($search) || filled($typeNote) || $not_assigned || $filter_d5 || !empty($multiSearch) || !empty($prazos ?? []) || ($sortDue ?? '') !== '';
-    // Vencimento (cartões, atalhos e ordenação) só na lista operacional; a da parceira mostra a coluna, sem os controles.
-    $hasDue = !$partner && isset($dueCounts);
+    $hasCriteria = $this->hasListFilters() || filled($search) || filled($typeNote) || $not_assigned || $filter_d5 || !empty($multiSearch) || !empty($prazos ?? []) || ($sortDue ?? '') !== '' || ($sapPending ?? false);
+    // Vencimento (cartões, atalhos e ordenação): lista operacional e da parceira (o mesmo prazo de fiscalização).
+    $hasDue = isset($dueCounts);
 @endphp
 
 {{-- Lista operacional da Fiscalização (Despacho e Parceira): padrão em docs/PADRAO_LISTAS_OPERACIONAIS.md. Hero → ferramentas (busca, tipo, atalhos, filtros) → painel com a tabela. --}}
@@ -47,6 +47,7 @@
             <x-ops.toggle label="Somente D5" icon="ri-file-list-3-line" :on="$filter_d5" wire:click.prevent="filterD5" title="Mostra só notas que têm D5" />
             @if ($hasDue)
                 <x-ops.due-toggles :prazos="$prazos" />
+                <x-ops.toggle label="SAP pendente" icon="ri-time-line" :on="$sapPending" :count="$sapCount" wire:click.prevent="toggleSapPending" :title="\App\Support\Ops\SapPending::hint(\App\Services\Supervision\BlockEvaluator::SAP_WAIT_HOURS)" />
             @endif
 
             <span class="ops-toolbar-spacer"></span>
