@@ -183,10 +183,10 @@ class SyncNoteInformFlowsD5AssociationTest extends TestCase
         $this->assertDatabaseHas('note_inform_flows', [
             'flow_key'                    => "work_report:{$report->id}",
             'fiscalization_production_id' => $fiscalNewer->id,
-            'fiscalization_entered_at'    => '2026-10-04 08:00:00',
+            'fiscal_assigned_at'          => '2026-10-04 08:00:00',
             'fiscalization_completed_at'  => null,
             'measurement_production_id'   => $paymentNewer->id,
-            'measurement_entered_at'      => '2026-10-07 08:00:00',
+            'measurement_assigned_at'     => '2026-10-07 08:00:00',
             'measurement_completed_at'    => null,
             'measurement_exited_at'       => '2026-10-08 08:00:00',
         ]);
@@ -250,8 +250,8 @@ class SyncNoteInformFlowsD5AssociationTest extends TestCase
                 'flow_key'                    => "work_report:{$report->id}:network",
                 'fiscalization_production_id' => $fiscal->id,
                 'measurement_production_id'   => $payment->id,
-                'fiscalization_entered_at'    => '2026-10-01 09:00:00',
-                'measurement_entered_at'      => '2026-10-01 10:00:00',
+                'fiscal_assigned_at'          => '2026-10-01 09:00:00',
+                'measurement_assigned_at'     => '2026-10-01 10:00:00',
             ]);
         } finally {
             Carbon::setTestNow();
@@ -326,11 +326,11 @@ class SyncNoteInformFlowsD5AssociationTest extends TestCase
 
     public function test_single_scope_report_uses_fiscalization_linked_in_another_scope(): void
     {
-        $company = Company::create(['name' => 'Empresa Teste', 'email' => 'teste@example.com']);
-        $user    = User::factory()->create(['company_id' => $company->id]);
-        $note    = Note::create(['note' => '4000009926', 'type_note' => 1]);
-        $order   = Order::create(['note_id' => $note->id, 'ordem' => '1700000005']);
-        $report  = $this->workReport($note, $company, $user, '2026-10-01 08:00:00');
+        $company                       = Company::create(['name' => 'Empresa Teste', 'email' => 'teste@example.com']);
+        $user                          = User::factory()->create(['company_id' => $company->id]);
+        $note                          = Note::create(['note' => '4000009926', 'type_note' => 1]);
+        $order                         = Order::create(['note_id' => $note->id, 'ordem' => '1700000005']);
+        $report                        = $this->workReport($note, $company, $user, '2026-10-01 08:00:00');
         $report->selected_final_scopes = ['network'];
         $report->save();
         $report->Orders()->attach($order->id);

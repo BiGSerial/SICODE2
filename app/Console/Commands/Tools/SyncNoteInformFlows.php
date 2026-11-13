@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\Tools;
 
+use App\Models\Partial;
 use App\Services\WorkReports\{WorkReportFinalScopeResolver, WorkReportStatusResolver};
 use Carbon\Carbon;
 use Illuminate\Console\Command;
@@ -125,7 +126,11 @@ class SyncNoteInformFlows extends Command
                 'p.id',
                 'p.note_id',
                 'p.company_id',
+                'p.scope',
+                'p.allow',
+                'p.value',
                 'p.decision_at',
+                'p.informed_at',
                 'p.supervision_id',
                 'p.supervision',
                 'p.supervision_at',
@@ -137,6 +142,7 @@ class SyncNoteInformFlows extends Command
                 'p.updated_at',
                 'n.note as note_number',
                 'n.numPedido as ovi',
+                'n.type_note',
                 'fiscal.name as fiscal_user_name',
                 'o.id as order_id',
                 'o.ordem as order_number',
@@ -157,17 +163,41 @@ class SyncNoteInformFlows extends Command
         $processed = 0;
 
         $query->chunkById($chunkSize, function (Collection $rows) use (&$processed, $dryRun) {
-            $now           = now();
-            $noteContexts  = $this->loadNoteContexts($rows->pluck('note_id')->all());
-            $adsByNote     = $this->loadLatestAdsByNote($rows->pluck('note_id')->all(), true);
-            $op20ByPartial = $this->loadOperation20ByPartial($rows->pluck('id')->all());
-            $upserts       = [];
+            $now             = now();
+            $noteContexts    = $this->loadNoteContexts($rows->pluck('note_id')->all());
+            $ordersByPartial = $this->loadOrdersByPartial($rows->pluck('id')->all());
+            $op20ByPartial   = $this->loadOperation20ByPartial($rows->pluck('id')->all());
+            $productions     = $this->loadProductionsForPartials($rows);
+            $sapByOrder      = $this->loadSapOperationsByOrder(collect($ordersByPartial)->flatten(1)->pluck('order_id')->all());
+            $statusResolver  = app(WorkReportStatusResolver::class);
+            $upserts         = [];
 
             foreach ($rows as $row) {
-                $context = $noteContexts[$row->note_id] ?? ['service_id' => null];
-                $ads     = $adsByNote[$row->note_id] ?? null;
-                $op20    = $op20ByPartial[$row->id] ?? null;
-                $stage   = $this->resolvePartialStage($row);
+                $context     = $noteContexts[$row->note_id] ?? ['service_id' => null];
+                $orders      = $ordersByPartial[$row->id] ?? collect();
+                $op20        = $op20ByPartial[$row->id] ?? null;
+                $fiscalProd  = $this->pickProduction($productions[$row->id]['fiscalization'] ?? collect(), true);
+                $paymentProd = $this->pickProduction($productions[$row->id]['payment'] ?? collect(), true);
+                $sap         = $this->sapStatusForOrders($sapByOrder, $orders->pluck('order_id')->all());
+                $scope       = in_array($row->scope, [WorkReportFinalScopeResolver::SCOPE_NETWORK, WorkReportFinalScopeResolver::SCOPE_CONNECTION], true)
+                    ? $row->scope
+                    : WorkReportFinalScopeResolver::SCOPE_GENERAL;
+                // Aprovacao do engenheiro faz o papel da ADS na Parcial; rejeicao (engenheiro, Fiscalizacao ou
+                // Medicao) devolve a Parcial e tira o fluxo dos prazos.
+                $approved   = (bool) $row->allow && $row->decision_at !== null;
+                $isRejected = (bool) $row->deny;
+                // As etapas vem das productions da propria Parcial (despacho, atribuicao, conclusao). Parcial
+                // antiga sem production guarda so a baixa de cada etapa (supervision / complete).
+                $resolvedStatus = $statusResolver->resolveState([
+                    'has_ads'                   => $approved,
+                    'normal_fiscal_associated'  => $fiscalProd !== null || (bool) $row->supervision,
+                    'normal_fiscal_finished'    => $fiscalProd ? (bool) $fiscalProd->completed : (bool) $row->supervision,
+                    'normal_payment_associated' => $paymentProd !== null || (bool) $row->complete,
+                    'normal_payment_finished'   => $paymentProd ? ((bool) $paymentProd->completed || (bool) $paymentProd->confirmed) : (bool) $row->complete,
+                ]);
+                $stageKey = $isRejected
+                    ? ($row->supervision_at ? 'rejected_fiscalization' : 'rejected')
+                    : $resolvedStatus['key'];
 
                 $upserts[] = [
                     'note_id'                     => $row->note_id,
@@ -179,52 +209,54 @@ class SyncNoteInformFlows extends Command
                     'service_id'                  => $context['service_id'],
                     'note_number'                 => $row->note_number,
                     'ovi'                         => $row->ovi,
+                    'note_type'                   => $row->type_note,
                     'order_id'                    => $row->order_id,
                     'order_number'                => $row->order_number,
                     'op20_order_number'           => $op20->order_number ?? null,
                     'op20_finished_at'            => $op20->finished_at ?? null,
-                    'informed_at'                 => $row->created_at,
+                    'informed_at'                 => $row->informed_at ?? $row->created_at,
                     'inform_type'                 => 'partial',
-                    'final_scope'                 => WorkReportFinalScopeResolver::SCOPE_GENERAL,
-                    'final_scope_resolution'      => 'legacy_general',
-                    'final_scope_orders'          => null,
+                    'final_scope'                 => $scope,
+                    'final_scope_resolution'      => 'partial_scope',
+                    'final_scope_orders'          => json_encode($orders->map(fn (object $order) => ['id' => $order->order_id, 'number' => $order->order_number])->values()->all()),
                     'is_validated_by_publication' => false,
                     'publication_validated_at'    => null,
                     'publication_required'        => false,
                     'publication_policy'          => 'not_applicable_partial',
-                    'has_ads'                     => true,
-                    'ads_form_id'                 => $ads->id ?? null,
-                    'ads_sent_at'                 => $row->decision_at ?? $row->created_at,
-                    'ads_type'                    => $ads ? ($ads->tacit ? 'tacit' : 'manual') : 'not_sent',
-                    'ads_is_tacit'                => (bool) ($ads->tacit ?? false),
-                    'ads_amount'                  => $ads->amount ?? null,
-                    'fiscalization_entered_at'    => $row->decision_at,
+                    'has_ads'                     => $approved,
+                    'ads_form_id'                 => null,
+                    'ads_sent_at'                 => $approved ? $row->decision_at : null,
+                    'ads_type'                    => $approved ? 'manual' : 'not_sent',
+                    'ads_is_tacit'                => false,
+                    'ads_amount'                  => $row->value,
+                    'fiscalization_entered_at'    => $fiscalProd->dispatch_at ?? null,
                     'fiscalization_type'          => 'partial',
-                    'fiscal_assigned_at'          => $row->decision_at,
-                    'fiscal_user_id'              => $row->supervision_id,
-                    'fiscal_user_name'            => $row->fiscal_user_name,
-                    // No parcial, supervision marca o encerramento da etapa de
-                    // Fiscalizacao. complete/payment_at pertencem exclusivamente
-                    // ao encerramento da Medicao/Pagamento e nao podem baixar a
-                    // Fiscalizacao.
-                    'fiscalization_completed_at'        => $row->supervision_at,
-                    'fiscalization_closed_in_sicode'    => (bool) ($row->supervision ?? false),
-                    'fiscalization_closed_in_sicode_at' => ($row->supervision ?? false) ? $row->supervision_at : null,
-                    'fiscalization_closed_in_sap'       => false,
-                    'fiscalization_closed_in_sap_at'    => null,
+                    'fiscal_assigned_at'          => $fiscalProd->att_at ?? null,
+                    'fiscal_user_id'              => $fiscalProd ? $fiscalProd->user_id : $row->supervision_id,
+                    'fiscal_user_name'            => $fiscalProd ? $fiscalProd->user_name : $row->fiscal_user_name,
+                    // Conclusao e baixa no SICODE seguem a production, como no final. complete/payment_at
+                    // pertencem so a Medicao e nunca baixam a Fiscalizacao.
+                    'fiscalization_completed_at'        => $fiscalProd ? $fiscalProd->completed_at : $row->supervision_at,
+                    'fiscalization_closed_in_sicode'    => $fiscalProd ? (bool) $fiscalProd->confirmed : (bool) $row->supervision,
+                    'fiscalization_closed_in_sicode_at' => $fiscalProd ? $fiscalProd->confirmed_at : ($row->supervision ? $row->supervision_at : null),
+                    'fiscalization_closed_in_sap'       => (bool) $sap['op30_all_conf'],
+                    'fiscalization_closed_in_sap_at'    => $sap['op30_finished_at'],
+                    'baixa_fiscal_status'               => $sap['op30_text'],
                     'has_d5'                            => false,
                     'five_note_id'                      => null,
                     'five_note_number'                  => null,
                     'five_note_created_at'              => null,
-                    'measurement_entered_at'            => $row->payment_at,
+                    'measurement_entered_at'            => $paymentProd->dispatch_at ?? null,
+                    'measurement_assigned_at'           => $paymentProd->att_at ?? null,
                     'measurement_type'                  => 'partial',
-                    'measurement_completed_at'          => $row->payment_at,
-                    'measurement_exited_at'             => $row->complete ? $row->payment_at : null,
-                    'measurement_closed_in_sap'         => false,
-                    'measurement_closed_in_sap_at'      => null,
+                    'measurement_completed_at'          => $paymentProd ? $paymentProd->completed_at : $row->payment_at,
+                    'measurement_exited_at'             => $paymentProd ? $paymentProd->confirmed_at : ($row->complete ? $row->payment_at : null),
+                    'measurement_closed_in_sap'         => (bool) $sap['op50_all_conf'],
+                    'measurement_closed_in_sap_at'      => $sap['op50_finished_at'],
+                    'baixa_measurement_status'          => $sap['op50_text'],
                     'ads_production_id'                 => null,
-                    'fiscalization_production_id'       => null,
-                    'measurement_production_id'         => null,
+                    'fiscalization_production_id'       => $fiscalProd->id ?? null,
+                    'measurement_production_id'         => $paymentProd->id ?? null,
                     'd5_fiscalization_production_id'    => null,
                     'd5_fiscal_user_name'               => null,
                     'd5_fiscalization_entered_at'       => null,
@@ -237,20 +269,39 @@ class SyncNoteInformFlows extends Command
                     'regulatory_deadline_applies'       => false,
                     'final_cycle_started_at'            => null,
                     'final_cycle_ended_at'              => null,
-                    'current_stage'                     => $stage,
-                    'blocking_reason'                   => $this->blockingReasonFromStage($stage),
+                    'current_stage'                     => $isRejected ? 'Informe Rejeitado' : $resolvedStatus['label'],
+                    'blocking_reason'                   => $this->blockingReasonFromStage($stageKey),
                     'active'                            => true,
                     'source_created_at'                 => $row->created_at,
                     'source_updated_at'                 => $row->updated_at,
                     'calculated_at'                     => $now,
                     'resolver_payload'                  => json_encode([
-                        'source'        => 'partials',
-                        'rule_version'  => 2,
-                        'field_sources' => [
-                            'fiscalization_completed_at'        => 'partials.supervision_at',
-                            'fiscalization_closed_in_sicode'    => 'partials.supervision',
-                            'fiscalization_closed_in_sicode_at' => 'partials.supervision_at',
-                            'measurement_exited_at'             => 'partials.complete + partials.payment_at',
+                        'source'          => 'partials',
+                        'rule_version'    => 3,
+                        'final_scope'     => $scope,
+                        'status_resolver' => [
+                            'key'   => $stageKey,
+                            'label' => $resolvedStatus['label'],
+                        ],
+                        'production_resolver' => [
+                            'fiscalization' => $fiscalProd->link_source ?? 'none',
+                            'payment'       => $paymentProd->link_source ?? 'none',
+                        ],
+                        'operation_20' => [
+                            'order_number' => $op20->order_number ?? null,
+                            'finished_at'  => $op20->finished_at ?? null,
+                        ],
+                        'sap_operations' => [
+                            'fiscalization' => [
+                                'operation'   => '0030',
+                                'confirmed'   => (bool) $sap['op30_all_conf'],
+                                'finished_at' => $sap['op30_finished_at'],
+                            ],
+                            'measurement' => [
+                                'operation'   => '0050',
+                                'confirmed'   => (bool) $sap['op50_all_conf'],
+                                'finished_at' => $sap['op50_finished_at'],
+                            ],
                         ],
                     ]),
                     'created_at' => $now,
@@ -350,14 +401,18 @@ class SyncNoteInformFlows extends Command
             $noteContexts                                           = $this->loadNoteContexts($noteIds);
             $nextCycleEnd                                           = $this->loadNextFinalInformedAtByWorkReport($noteIds);
             [$linkedFiscalByWorkReport, $linkedPaymentByWorkReport] = $this->loadLinkedProductionsForFinals($workReportIds, $noteIds);
-            [$legacyFiscalByWorkReport, $legacyPaymentByWorkReport] = $this->loadProductionsByServiceForFinals($workReportIds, $nextCycleEnd);
-            $ordersByWorkReport                                     = $this->loadOrdersByWorkReport($workReportIds);
-            $op20ByWorkReport                                       = $this->loadOperation20ByWorkReport($workReportIds);
-            $sapByWorkReport                                        = $this->loadSapOperationStatusByWorkReportsFromNotes($rows);
-            $scopeResolver                                          = app(WorkReportFinalScopeResolver::class);
-            $statusResolver                                         = app(WorkReportStatusResolver::class);
-            $upserts                                                = [];
-            $expectedFinalFlowKeys                                  = [];
+            [$legacyFiscalByWorkReport, $legacyPaymentByWorkReport] = $this->loadProductionsByServiceForFinals(
+                $workReportIds,
+                // A inferencia legada so vale para o escopo geral.
+                array_map(fn (array $ends) => $ends[WorkReportFinalScopeResolver::SCOPE_GENERAL] ?? null, $nextCycleEnd)
+            );
+            $ordersByWorkReport    = $this->loadOrdersByWorkReport($workReportIds);
+            $op20ByWorkReport      = $this->loadOperation20ByWorkReport($workReportIds);
+            $sapByOrder            = $this->loadSapOperationsByOrder(collect($ordersByWorkReport)->flatten(1)->pluck('order_id')->all());
+            $scopeResolver         = app(WorkReportFinalScopeResolver::class);
+            $statusResolver        = app(WorkReportStatusResolver::class);
+            $upserts               = [];
+            $expectedFinalFlowKeys = [];
 
             foreach ($rows as $row) {
                 $context       = $noteContexts[$row->note_id] ?? ['service_id' => null];
@@ -367,13 +422,16 @@ class SyncNoteInformFlows extends Command
                 );
 
                 foreach ($scopePayloads as $scopePayload) {
-                    $scope              = $scopePayload['scope'];
-                    $op20               = $this->resolveOperation20($op20ByWorkReport[$row->id] ?? collect());
+                    $scope       = $scopePayload['scope'];
+                    $scopeOrders = collect($scopePayload['orders']);
+                    // Rede e Ligacao sao fluxos paralelos: o ciclo, a 0020 e a baixa SAP olham so o proprio escopo.
+                    $cycleEnd           = $nextCycleEnd[$row->id][$scope] ?? null;
+                    $op20               = $this->resolveOperation20(($op20ByWorkReport[$row->id] ?? collect())->whereIn('order_number', $scopeOrders->pluck('number')->all()));
                     $useLegacyInference = $scope === WorkReportFinalScopeResolver::SCOPE_GENERAL;
-                    $linkedFiscalProds  = $this->eligibleLinkedProductions($this->linksForScope($linkedFiscalByWorkReport[$row->id] ?? [], $scope, count($scopePayloads) === 1), $row, $nextCycleEnd);
-                    $linkedPaymentProds = $this->eligibleLinkedProductions($this->linksForScope($linkedPaymentByWorkReport[$row->id] ?? [], $scope, count($scopePayloads) === 1), $row, $nextCycleEnd);
-                    $hasD5      = $row->five_note_id !== null;
-                    $isRejected = (bool) ($row->rejected ?? false);
+                    $linkedFiscalProds  = $this->eligibleLinkedProductions($this->linksForScope($linkedFiscalByWorkReport[$row->id] ?? [], $scope, count($scopePayloads) === 1), $row, $cycleEnd);
+                    $linkedPaymentProds = $this->eligibleLinkedProductions($this->linksForScope($linkedPaymentByWorkReport[$row->id] ?? [], $scope, count($scopePayloads) === 1), $row, $cycleEnd);
+                    $hasD5              = $row->five_note_id !== null;
+                    $isRejected         = (bool) ($row->rejected ?? false);
                     // Pool de cada etapa e sempre do proprio informe: vinculo explicito, ou
                     // (so escopo geral) inferencia legada. A D5 nao entra no log (so serve para achar o 1o ciclo): com D5
                     // associada vale a ultima Fiscalizacao sem D5 marcado e a primeira Medicao com D5 marcado (a solicitacao,
@@ -396,11 +454,11 @@ class SyncNoteInformFlows extends Command
                     $normalFiscalProd  = $fiscalProd;
                     $normalPaymentProd = $paymentProd;
                     $resolvedStatus    = $statusResolver->resolveState([
-                        'has_ads'                     => $row->ads_form_id !== null && $scopeResolver->publicationRequired($scope),
-                        'normal_fiscal_associated'    => $normalFiscalProd !== null,
-                        'normal_fiscal_finished'      => (bool) ($normalFiscalProd->completed ?? false),
-                        'normal_payment_associated'   => $normalPaymentProd !== null,
-                        'normal_payment_finished'     => (bool) ($normalPaymentProd->completed ?? false) || (bool) ($normalPaymentProd->confirmed ?? false),
+                        'has_ads'                   => $row->ads_form_id !== null && $scopeResolver->publicationRequired($scope),
+                        'normal_fiscal_associated'  => $normalFiscalProd !== null,
+                        'normal_fiscal_finished'    => (bool) ($normalFiscalProd->completed ?? false),
+                        'normal_payment_associated' => $normalPaymentProd !== null,
+                        'normal_payment_finished'   => (bool) ($normalPaymentProd->completed ?? false) || (bool) ($normalPaymentProd->confirmed ?? false),
                         // D5 fora do log: a atividade do informe termina no encerramento da Medicao do 1o ciclo.
                         'd5_associated_to_note'       => false,
                         'd5_associated_to_production' => false,
@@ -413,16 +471,9 @@ class SyncNoteInformFlows extends Command
                     ]);
                     $fiscalResolver  = $linkedFiscalProd ? 'explicit_link' : ($fiscalProd ? 'legacy_inference' : 'none');
                     $paymentResolver = $linkedPaymentProd ? 'explicit_link' : ($paymentProd ? 'legacy_inference' : 'none');
-                    $sap             = $sapByWorkReport[$row->id] ?? [
-                        'op30_all_conf'    => false,
-                        'op30_finished_at' => null,
-                        'op30_text'        => 'Nao',
-                        'op50_all_conf'    => false,
-                        'op50_finished_at' => null,
-                        'op50_text'        => 'Nao',
-                    ];
-                    $informedAt = $row->informed_at ?? $row->created_at;
-                    $flowKey    = $scope === WorkReportFinalScopeResolver::SCOPE_GENERAL
+                    $sap             = $this->sapStatusForOrders($sapByOrder, $scopeOrders->pluck('id')->filter()->all());
+                    $informedAt      = $row->informed_at ?? $row->created_at;
+                    $flowKey         = $scope === WorkReportFinalScopeResolver::SCOPE_GENERAL
                         ? "work_report:{$row->id}"
                         : "work_report:{$row->id}:{$scope}";
                     $expectedFinalFlowKeys[] = $flowKey;
@@ -437,6 +488,7 @@ class SyncNoteInformFlows extends Command
                         'service_id'                  => $context['service_id'],
                         'note_number'                 => $row->note_number,
                         'ovi'                         => $row->ovi,
+                        'note_type'                   => $row->type_note,
                         'order_id'                    => $scopePayload['order_id'] ?? $row->order_id,
                         'order_number'                => $scopePayload['order_number'] ?? $row->order_number,
                         'op20_order_number'           => $op20->order_number ?? null,
@@ -456,11 +508,13 @@ class SyncNoteInformFlows extends Command
                         'ads_type'                    => $scopeResolver->publicationRequired($scope) ? ($row->ads_form_id ? ($row->tacit ? 'tacit' : 'manual') : 'not_sent') : 'not_applicable',
                         'ads_is_tacit'                => $scopeResolver->publicationRequired($scope) && (bool) $row->tacit,
                         'ads_amount'                  => $row->ads_amount,
-                        'fiscalization_entered_at'    => $fiscalProd->att_at ?? null,
-                        'fiscalization_type'          => 'final',
-                        'fiscal_assigned_at'          => $fiscalProd->att_at ?? null,
-                        'fiscal_user_id'              => $fiscalProd->user_id ?? null,
-                        'fiscal_user_name'            => $fiscalProd->user_name ?? null,
+                        // Entrada = despacho (dispatch_at); atribuicao = att_at. Sao as colunas Despacho e
+                        // Atribuido da linha do tempo da nota.
+                        'fiscalization_entered_at' => $fiscalProd->dispatch_at ?? null,
+                        'fiscalization_type'       => 'final',
+                        'fiscal_assigned_at'       => $fiscalProd->att_at ?? null,
+                        'fiscal_user_id'           => $fiscalProd->user_id ?? null,
+                        'fiscal_user_name'         => $fiscalProd->user_name ?? null,
                         // Conclusao e baixa sao eventos distintos para Productions:
                         // completed registra a execucao; confirmed registra a baixa
                         // administrativa no SICODE.
@@ -476,7 +530,8 @@ class SyncNoteInformFlows extends Command
                         'five_note_id'                   => null,
                         'five_note_number'               => null,
                         'five_note_created_at'           => null,
-                        'measurement_entered_at'         => $paymentProd->att_at ?? null,
+                        'measurement_entered_at'         => $paymentProd->dispatch_at ?? null,
+                        'measurement_assigned_at'        => $paymentProd->att_at ?? null,
                         'measurement_type'               => 'final',
                         'measurement_completed_at'       => $paymentProd->completed_at ?? null,
                         'measurement_exited_at'          => $paymentProd->confirmed_at ?? null,
@@ -497,7 +552,7 @@ class SyncNoteInformFlows extends Command
                         'd5_measurement_exited_at'       => null,
                         'regulatory_deadline_applies'    => !$isRejected,
                         'final_cycle_started_at'         => $informedAt,
-                        'final_cycle_ended_at'           => $nextCycleEnd[$row->id] ?? null,
+                        'final_cycle_ended_at'           => $cycleEnd,
                         'current_stage'                  => $isRejected ? 'Informe Rejeitado' : $resolvedStatus['label'],
                         'blocking_reason'                => $this->blockingReasonFromStage($isRejected ? 'rejected' : $resolvedStatus['key']),
                         'active'                         => true,
@@ -506,7 +561,7 @@ class SyncNoteInformFlows extends Command
                         'calculated_at'                  => $now,
                         'resolver_payload'               => json_encode([
                             'source'                 => 'work_reports',
-                            'rule_version'           => 5,
+                            'rule_version'           => 6,
                             'final_scope'            => $scope,
                             'final_scope_resolution' => $scopePayload['resolution'],
                             'publication_policy'     => $scopeResolver->publicationPolicy($scope),
@@ -521,7 +576,7 @@ class SyncNoteInformFlows extends Command
                                 'payment_origin_work_report_id'       => $paymentProd->linked_work_report_id ?? null,
                             ],
                             'd5_resolver'  => 'excluded_from_log',
-                            'cycle_rule'   => 'main_columns_cycle1_only; d5_columns_separate',
+                            'cycle_rule'   => 'main_columns_cycle1_only; d5_columns_separate; cycle_per_scope',
                             'operation_20' => [
                                 'order_number' => $op20->order_number ?? null,
                                 'finished_at'  => $op20->finished_at ?? null,
@@ -580,7 +635,7 @@ class SyncNoteInformFlows extends Command
         return $singleScope ? collect($linksByScope)->flatten(1)->values() : collect();
     }
 
-    private function eligibleLinkedProductions(Collection $productions, object $workReport, array $nextCycleEnd): Collection
+    private function eligibleLinkedProductions(Collection $productions, object $workReport, ?string $cycleEnd): Collection
     {
         if ($productions->isEmpty()) {
             return collect();
@@ -594,11 +649,12 @@ class SyncNoteInformFlows extends Command
             return $exact;
         }
 
-        return empty($nextCycleEnd[$workReport->id]) ? $productions->values() : collect();
+        return empty($cycleEnd) ? $productions->values() : collect();
     }
 
     /**
-     * Escolhe uma unica production da etapa: a ultima (maior att_at, depois id) ou a primeira.
+     * Escolhe uma unica production da etapa: a ultima (maior atribuicao, ou despacho se ainda nao
+     * atribuida, depois id) ou a primeira.
      */
     private function pickProduction(Collection $productions, bool $latest): ?object
     {
@@ -606,7 +662,7 @@ class SyncNoteInformFlows extends Command
             return null;
         }
 
-        $sorted = $productions->sortBy(fn (object $production) => [(string) ($production->att_at ?? ''), (int) $production->id])->values();
+        $sorted = $productions->sortBy(fn (object $production) => [(string) ($production->att_at ?? $production->dispatch_at ?? ''), (int) $production->id])->values();
 
         return $latest ? $sorted->last() : $sorted->first();
     }
@@ -700,6 +756,18 @@ class SyncNoteInformFlows extends Command
                 })
                 ->where('pa.updated_at', '>=', $since)
                 ->pluck('fn.note_id'),
+            // Vinculo Production <-> Parcial (despacho de Fiscalizacao/Medicao da Parcial).
+            DB::table('productionables as pa')
+                ->join('partials as p', function ($join) {
+                    $join->on('p.id', '=', 'pa.productionable_id')
+                        ->where('pa.productionable_type', (new Partial())->getMorphClass());
+                })
+                ->where('pa.updated_at', '>=', $since)
+                ->pluck('p.note_id'),
+            DB::table('measurement_production_contexts as mpc')
+                ->join('partials as p', 'p.id', '=', 'mpc.partial_id')
+                ->where('mpc.updated_at', '>=', $since)
+                ->pluck('p.note_id'),
             DB::table('order_partial as op')
                 ->join('partials as p', 'p.id', '=', 'op.partial_id')
                 ->where('op.updated_at', '>=', $since)
@@ -811,69 +879,66 @@ class SyncNoteInformFlows extends Command
         return $map;
     }
 
-    private function loadLatestAdsByNote(array $noteIds, bool $partial): array
-    {
-        if (empty($noteIds)) {
-            return [];
-        }
-
-        $rows = DB::table('adsforms as af')
-            ->joinSub(
-                DB::table('adsforms')
-                    ->selectRaw('note_id, MAX(id) as max_id')
-                    ->whereIn('note_id', $noteIds)
-                    ->where('partial', $partial)
-                    ->groupBy('note_id'),
-                'laf',
-                function ($join) {
-                    $join->on('laf.max_id', '=', 'af.id');
-                }
-            )
-            ->select([
-                'af.id',
-                'af.note_id',
-                'af.tacit',
-                'af.amount',
-                'af.tacit_delivered_at',
-                'af.created_at',
-            ])
-            ->get();
-
-        return $rows->keyBy('note_id')->all();
-    }
-
+    /**
+     * Fim do ciclo de cada escopo do informe: o proximo informe da mesma nota que cobre o mesmo escopo.
+     * Rede e Ligacao sao fluxos paralelos (um nao encerra o outro); o escopo geral cobre os dois.
+     *
+     * @return array<int, array<string, string>> [work_report_id => [scope => data do proximo informe]]
+     */
     private function loadNextFinalInformedAtByWorkReport(array $noteIds): array
     {
         if (empty($noteIds)) {
             return [];
         }
 
-        $rows = DB::table('work_reports')
-            ->whereIn('note_id', $noteIds)
-            ->where('canceled', false)
+        $rows = DB::table('work_reports as wr')
+            ->join('notes as n', 'n.id', '=', 'wr.note_id')
+            ->whereIn('wr.note_id', $noteIds)
+            ->where('wr.canceled', false)
             // Informe rejeitado nao inicia novo ciclo: nao pode cortar as producoes do informe anterior.
-            ->where(fn ($q) => $q->whereNull('rejected')->orWhere('rejected', false))
-            ->select(['id', 'note_id', 'informed_at', 'created_at'])
-            ->orderBy('note_id')
-            ->orderByRaw('COALESCE(informed_at, created_at)')
-            ->orderBy('id')
-            ->get()
-            ->groupBy('note_id');
+            ->where(fn ($q) => $q->whereNull('wr.rejected')->orWhere('wr.rejected', false))
+            ->select(['wr.id', 'wr.note_id', 'wr.informed_at', 'wr.created_at', 'wr.selected_final_scopes', 'n.type_note'])
+            ->orderBy('wr.note_id')
+            ->orderByRaw('COALESCE(wr.informed_at, wr.created_at)')
+            ->orderBy('wr.id')
+            ->get();
+
+        $orders        = $this->loadOrdersByWorkReport($rows->pluck('id')->all());
+        $scopeResolver = app(WorkReportFinalScopeResolver::class);
+        $scopesByWr    = [];
+
+        foreach ($rows as $row) {
+            $scopesByWr[$row->id] = collect($this->filterScopePayloadsByPartnerSelection(
+                $scopeResolver->resolve((int) $row->type_note, $orders[$row->id] ?? collect()),
+                $row->selected_final_scopes ?? null
+            ))->pluck('scope')->all();
+        }
 
         $nextByWr = [];
 
-        foreach ($rows as $group) {
-            $list      = $group->values();
-            $lastIndex = $list->count() - 1;
+        foreach ($rows->groupBy('note_id') as $group) {
+            $list = $group->values();
 
-            for ($i = 0; $i <= $lastIndex; $i++) {
-                $current                = $list[$i];
-                $next                   = $i < $lastIndex ? $list[$i + 1] : null;
-                $nextByWr[$current->id] = $next ? ($next->informed_at ?? $next->created_at) : null;
+            foreach ($list as $index => $current) {
+                foreach ($scopesByWr[$current->id] as $scope) {
+                    $next = $list->slice($index + 1)
+                        ->first(fn (object $candidate) => $this->scopesOverlap($scope, $scopesByWr[$candidate->id]));
+
+                    if ($next) {
+                        $nextByWr[$current->id][$scope] = $next->informed_at ?? $next->created_at;
+                    }
+                }
             }
         }
 
         return $nextByWr;
+    }
+
+    private function scopesOverlap(string $scope, array $otherScopes): bool
+    {
+        return $scope === WorkReportFinalScopeResolver::SCOPE_GENERAL
+            || in_array(WorkReportFinalScopeResolver::SCOPE_GENERAL, $otherScopes, true)
+            || in_array($scope, $otherScopes, true);
     }
 
     private function loadLinkedProductionsForFinals(array $workReportIds, array $noteIds): array
@@ -904,6 +969,7 @@ class SyncNoteInformFlows extends Command
                 'wrfp.linked_at',
                 'prod.id',
                 'srv.service',
+                'prod.dispatch_at',
                 'prod.att_at',
                 'prod.user_id',
                 'usr.name as user_name',
@@ -968,6 +1034,132 @@ class SyncNoteInformFlows extends Command
             ->get()
             ->groupBy('work_report_id')
             ->all();
+    }
+
+    private function loadOrdersByPartial(array $partialIds): array
+    {
+        if (empty($partialIds)) {
+            return [];
+        }
+
+        return DB::table('order_partial as op')
+            ->join('orders as o', 'o.id', '=', 'op.order_id')
+            ->whereIn('op.partial_id', $partialIds)
+            ->select([
+                'op.partial_id',
+                'o.id as order_id',
+                'o.ordem as order_number',
+            ])
+            ->orderBy('op.partial_id')
+            ->orderBy('o.ordem')
+            ->get()
+            ->groupBy('partial_id')
+            ->all();
+    }
+
+    /**
+     * Productions de Fiscalizacao e Medicao de cada Parcial. Fonte primaria e o vinculo gravado no
+     * despacho (productionables / contexto da Medicao). Production de Parcial antiga, sem vinculo
+     * nenhum, vai para a Parcial da nota entregue por ultimo antes do despacho dela.
+     *
+     * @return array<int, array{fiscalization?: Collection, payment?: Collection}>
+     */
+    private function loadProductionsForPartials(Collection $partialRows): array
+    {
+        $partialIds = $partialRows->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $noteIds    = $partialRows->pluck('note_id')->unique()->values()->all();
+
+        if (empty($partialIds)) {
+            return [];
+        }
+
+        $morphClass = (new Partial())->getMorphClass();
+        $links      = DB::table('productionables')
+            ->where('productionable_type', $morphClass)
+            ->whereIn('productionable_id', $partialIds)
+            ->select(['productionable_id as partial_id', 'production_id'])
+            ->union(
+                DB::table('measurement_production_contexts')
+                    ->whereIn('partial_id', $partialIds)
+                    ->select(['partial_id', 'production_id'])
+            )
+            ->get();
+
+        $baseQuery = fn () => DB::table('productions as prod')
+            ->join('services as srv', 'srv.uuid', '=', 'prod.service_id')
+            ->leftJoin('users as usr', 'usr.id', '=', 'prod.user_id')
+            ->whereIn('srv.service', ['Fiscalizacao', 'Fiscalização', 'Pagamento'])
+            ->select([
+                'prod.id',
+                'prod.note_id',
+                'srv.service',
+                'prod.dispatch_at',
+                'prod.att_at',
+                'prod.created_at',
+                'prod.user_id',
+                'usr.name as user_name',
+                'prod.completed',
+                'prod.completed_at',
+                'prod.confirmed_at',
+                'prod.confirmed',
+            ]);
+
+        $linkedProductions = $links->isEmpty()
+            ? collect()
+            : $baseQuery()->whereIn('prod.id', $links->pluck('production_id')->unique()->all())->get()->keyBy('id');
+
+        $assigned = [];
+
+        foreach ($links as $link) {
+            if ($production = $linkedProductions->get($link->production_id)) {
+                $assigned[(int) $link->partial_id][$production->id] = (object) ((array) $production + ['link_source' => 'explicit_link']);
+            }
+        }
+
+        $legacyProductions = $baseQuery()
+            ->whereIn('prod.note_id', $noteIds)
+            ->where('prod.partial', true)
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('productionables as pa')
+                ->whereColumn('pa.production_id', 'prod.id')
+                ->where('pa.productionable_type', $morphClass))
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('measurement_production_contexts as mpc')
+                ->whereColumn('mpc.production_id', 'prod.id')
+                ->whereNotNull('mpc.partial_id'))
+            ->get();
+
+        if ($legacyProductions->isNotEmpty()) {
+            $partialsByNote = DB::table('partials')
+                ->whereIn('note_id', $noteIds)
+                ->select(['id', 'note_id', 'created_at'])
+                ->orderBy('created_at')
+                ->orderBy('id')
+                ->get()
+                ->groupBy('note_id');
+
+            foreach ($legacyProductions as $production) {
+                $startedAt = $production->dispatch_at ?? $production->att_at ?? $production->created_at;
+                $partial   = ($partialsByNote[$production->note_id] ?? collect())
+                    ->filter(fn (object $partial) => $startedAt === null || (string) $partial->created_at <= (string) $startedAt)
+                    ->last();
+
+                if ($partial && in_array((int) $partial->id, $partialIds, true)) {
+                    $assigned[(int) $partial->id][$production->id] = (object) ((array) $production + ['link_source' => 'legacy_inference']);
+                }
+            }
+        }
+
+        $map = [];
+
+        foreach ($assigned as $partialId => $productions) {
+            foreach ($productions as $production) {
+                $stage = $this->normalizeServiceName((string) $production->service) === 'fiscalizacao' ? 'fiscalization' : 'payment';
+
+                $map[$partialId][$stage] ??= collect();
+                $map[$partialId][$stage]->push($production);
+            }
+        }
+
+        return $map;
     }
 
     private function loadOperation20ByPartial(array $partialIds): array
@@ -1062,6 +1254,7 @@ class SyncNoteInformFlows extends Command
                 'wr.id as work_report_id',
                 'prod.id',
                 'srv.service',
+                'prod.dispatch_at',
                 'prod.att_at',
                 'prod.user_id',
                 'usr.name as user_name',
@@ -1114,6 +1307,7 @@ class SyncNoteInformFlows extends Command
             'service_id',
             'note_number',
             'ovi',
+            'note_type',
             'order_id',
             'order_number',
             'op20_order_number',
@@ -1149,6 +1343,7 @@ class SyncNoteInformFlows extends Command
             'five_note_number',
             'five_note_created_at',
             'measurement_entered_at',
+            'measurement_assigned_at',
             'measurement_type',
             'measurement_completed_at',
             'measurement_exited_at',
@@ -1196,27 +1391,6 @@ class SyncNoteInformFlows extends Command
         return null;
     }
 
-    private function resolvePartialStage(object $row): string
-    {
-        if (!$row->decision_at) {
-            return 'waiting_fiscalization_entry';
-        }
-
-        if ((bool) $row->deny && $row->supervision_at) {
-            return 'rejected_fiscalization';
-        }
-
-        if (!$row->payment_at) {
-            return 'waiting_measurement_entry';
-        }
-
-        if (!(bool) $row->complete) {
-            return 'waiting_measurement_exit';
-        }
-
-        return 'completed';
-    }
-
     private function blockingReasonFromStage(string $stage): ?string
     {
         return match ($stage) {
@@ -1242,24 +1416,25 @@ class SyncNoteInformFlows extends Command
         };
     }
 
-    private function loadSapOperationStatusByWorkReportsFromNotes(Collection $finalRows): array
+    /**
+     * Situacao das operacoes 0030/0050 por Ordem. A apuracao do fluxo agrega so as Ordens do proprio
+     * escopo (ou da Parcial), para Rede e Ligacao, ou duas D5/informes da mesma nota, nao
+     * compartilharem a confirmacao nem o fimReal.
+     *
+     * @return array<int, object> [order_id => flags]
+     */
+    private function loadSapOperationsByOrder(array $orderIds): array
     {
-        if ($finalRows->isEmpty()) {
+        $orderIds = array_values(array_unique(array_filter(array_map('intval', $orderIds))));
+
+        if (empty($orderIds)) {
             return [];
         }
 
-        $workReportIds = $finalRows->pluck('id')->map(fn ($id) => (int) $id)->all();
-
-        // A apuracao SAP deve respeitar o vinculo explicito Ordem -> Informe.
-        // Assim, duas D5/informes da mesma nota nao compartilham indevidamente
-        // a confirmacao nem o fimReal das operacoes 0030 e 0050.
-        $rows = DB::table('order_work_report as owr')
-            ->join('orders as o', 'o.id', '=', 'owr.order_id')
-            ->leftJoin('operations as op', 'op.order_id', '=', 'o.id')
-            ->whereIn('owr.work_report_id', $workReportIds)
+        return DB::table('operations as op')
+            ->whereIn('op.order_id', $orderIds)
             ->select([
-                'owr.work_report_id',
-                'o.id as order_id',
+                'op.order_id',
                 DB::raw("MAX(CASE WHEN op.operacao = '0030' AND op.status LIKE 'CONF%' THEN 1 ELSE 0 END) as has_30_conf"),
                 DB::raw("MAX(CASE WHEN op.operacao = '0050' AND op.status LIKE 'CONF%' THEN 1 ELSE 0 END) as has_50_conf"),
                 DB::raw("MAX(CASE WHEN op.operacao = '0030' AND op.status LIKE 'CNPA%' THEN 1 ELSE 0 END) as has_30_cnpa"),
@@ -1267,52 +1442,39 @@ class SyncNoteInformFlows extends Command
                 DB::raw("MAX(CASE WHEN op.operacao = '0030' THEN op.fimReal ELSE NULL END) as op30_finished_at"),
                 DB::raw("MAX(CASE WHEN op.operacao = '0050' THEN op.fimReal ELSE NULL END) as op50_finished_at"),
             ])
-            ->groupBy('owr.work_report_id', 'o.id')
+            ->groupBy('op.order_id')
             ->get()
-            ->groupBy('work_report_id');
+            ->keyBy('order_id')
+            ->all();
+    }
 
-        $map = [];
+    /** @param array<int, object> $sapByOrder */
+    private function sapStatusForOrders(array $sapByOrder, array $orderIds): array
+    {
+        $orderIds = array_values(array_unique(array_filter(array_map('intval', $orderIds))));
+        // Ordem sem nenhuma operacao conta como nao confirmada.
+        $items = collect($orderIds)->map(fn (int $orderId) => $sapByOrder[$orderId] ?? (object) [
+            'has_30_conf'      => 0,
+            'has_50_conf'      => 0,
+            'has_30_cnpa'      => 0,
+            'has_50_cnpa'      => 0,
+            'op30_finished_at' => null,
+            'op50_finished_at' => null,
+        ]);
+        $ordersCount  = $items->count();
+        $orders30Conf = $items->where('has_30_conf', 1)->count();
+        $orders50Conf = $items->where('has_50_conf', 1)->count();
+        $op30AllConf  = $ordersCount > 0 && $orders30Conf === $ordersCount;
+        $op50AllConf  = $ordersCount > 0 && $orders50Conf === $ordersCount;
 
-        foreach ($rows as $workReportId => $items) {
-            $ordersCount  = $items->count();
-            $orders30Conf = $items->where('has_30_conf', 1)->count();
-            $orders50Conf = $items->where('has_50_conf', 1)->count();
-            $orders30Cnpa = $items->where('has_30_cnpa', 1)->count();
-            $orders50Cnpa = $items->where('has_50_cnpa', 1)->count();
-
-            $op30AllConf = $ordersCount > 0 && $orders30Conf === $ordersCount;
-            $op50AllConf = $ordersCount > 0 && $orders50Conf === $ordersCount;
-
-            $op30AnyConf = $orders30Conf > 0;
-            $op50AnyConf = $orders50Conf > 0;
-            $op30AnyCnpa = $orders30Cnpa > 0;
-            $op50AnyCnpa = $orders50Cnpa > 0;
-
-            $op30Text = $this->resolveBaixaTextStatus($op30AllConf, $op30AnyConf, $op30AnyCnpa);
-            $op50Text = $this->resolveBaixaTextStatus($op50AllConf, $op50AnyConf, $op50AnyCnpa);
-
-            $map[(int) $workReportId] = [
-                'op30_all_conf'    => $op30AllConf,
-                'op30_finished_at' => $items->pluck('op30_finished_at')->filter()->max(),
-                'op30_text'        => $op30Text,
-                'op50_all_conf'    => $op50AllConf,
-                'op50_finished_at' => $items->pluck('op50_finished_at')->filter()->max(),
-                'op50_text'        => $op50Text,
-            ];
-        }
-
-        foreach ($workReportIds as $workReportId) {
-            $map[$workReportId] ??= [
-                'op30_all_conf'    => false,
-                'op30_finished_at' => null,
-                'op30_text'        => 'Nao',
-                'op50_all_conf'    => false,
-                'op50_finished_at' => null,
-                'op50_text'        => 'Nao',
-            ];
-        }
-
-        return $map;
+        return [
+            'op30_all_conf'    => $op30AllConf,
+            'op30_finished_at' => $items->pluck('op30_finished_at')->filter()->max(),
+            'op30_text'        => $this->resolveBaixaTextStatus($op30AllConf, $orders30Conf > 0, $items->where('has_30_cnpa', 1)->isNotEmpty()),
+            'op50_all_conf'    => $op50AllConf,
+            'op50_finished_at' => $items->pluck('op50_finished_at')->filter()->max(),
+            'op50_text'        => $this->resolveBaixaTextStatus($op50AllConf, $orders50Conf > 0, $items->where('has_50_cnpa', 1)->isNotEmpty()),
+        ];
     }
 
     private function resolveBaixaTextStatus(bool $allConf, bool $anyConf, bool $anyCnpa): string

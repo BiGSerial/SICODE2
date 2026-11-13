@@ -246,23 +246,31 @@ class SyncNoteInformFlowsToSqlServer extends Command
             'id_local'                          => (int) $row->id,
             'flow_key'                          => $row->flow_key,
             'flow_type'                         => $row->flow_type,
+            'inform_type'                       => $row->inform_type,
             'note_number'                       => $row->note_number,
             'ovi'                               => $row->ovi,
+            'note_type'                         => $this->noteTypeLabel($row->note_type),
+            'final_scope'                       => $this->finalScopeLabel($row->final_scope),
             'order_number'                      => $row->order_number,
-            'op20_order_number'                 => $row->op20_order_number,
-            'op20_finished_at'                  => $row->op20_finished_at,
+            'final_scope_orders'                => $this->scopeOrdersText($row->final_scope_orders),
             'company_informe_name'              => $row->company_informe_name,
+            'current_stage'                     => $row->current_stage,
+            'blocking_reason'                   => $row->blocking_reason,
+            'regulatory_deadline_applies'       => (bool) $row->regulatory_deadline_applies,
             'informed_at'                       => $row->informed_at,
-            'inform_type'                       => $row->inform_type,
+            'final_cycle_started_at'            => $row->final_cycle_started_at,
+            'final_cycle_ended_at'              => $row->final_cycle_ended_at,
             'is_validated_by_publication'       => (bool) $row->is_validated_by_publication,
             'publication_validated_at'          => $row->publication_validated_at,
             'has_ads'                           => (bool) $row->has_ads,
-            'ads_sent_at'                       => $row->ads_sent_at,
             'ads_type'                          => $row->ads_type,
             'ads_is_tacit'                      => (bool) $row->ads_is_tacit,
+            'ads_sent_at'                       => $row->ads_sent_at,
             'ads_amount'                        => $row->ads_amount,
-            'fiscalization_entered_at'          => $row->fiscalization_entered_at,
+            'op20_order_number'                 => $row->op20_order_number,
+            'op20_finished_at'                  => $row->op20_finished_at,
             'fiscalization_type'                => $row->fiscalization_type,
+            'fiscalization_entered_at'          => $row->fiscalization_entered_at,
             'fiscal_assigned_at'                => $row->fiscal_assigned_at,
             'fiscal_user_name'                  => $row->fiscal_user_name,
             'fiscal_user_company_name'          => $row->fiscal_user_company_name,
@@ -272,18 +280,19 @@ class SyncNoteInformFlowsToSqlServer extends Command
             'fiscalization_closed_in_sap'       => (bool) $row->fiscalization_closed_in_sap,
             'fiscalization_closed_in_sap_at'    => $row->fiscalization_closed_in_sap_at,
             'baixa_fiscal_status'               => $row->baixa_fiscal_status,
-            'has_d5'                            => (bool) $row->has_d5,
-            'five_note_number'                  => $row->five_note_number,
-            'five_note_created_at'              => $row->five_note_created_at,
-            'measurement_entered_at'            => $row->measurement_entered_at,
             'measurement_type'                  => $row->measurement_type,
+            'measurement_entered_at'            => $row->measurement_entered_at,
+            'measurement_assigned_at'           => $row->measurement_assigned_at,
+            'payment_user_name'                 => $row->payment_user_name,
+            'payment_user_company_name'         => $row->payment_user_company_name,
             'measurement_completed_at'          => $row->measurement_completed_at,
             'measurement_exited_at'             => $row->measurement_exited_at,
             'measurement_closed_in_sap'         => (bool) $row->measurement_closed_in_sap,
             'measurement_closed_in_sap_at'      => $row->measurement_closed_in_sap_at,
             'baixa_measurement_status'          => $row->baixa_measurement_status,
-            'payment_user_name'                 => $row->payment_user_name,
-            'payment_user_company_name'         => $row->payment_user_company_name,
+            'has_d5'                            => (bool) $row->has_d5,
+            'five_note_number'                  => $row->five_note_number,
+            'five_note_created_at'              => $row->five_note_created_at,
             'd5_fiscal_user_name'               => $row->d5_fiscal_user_name,
             'd5_fiscalization_entered_at'       => $row->d5_fiscalization_entered_at,
             'd5_fiscalization_completed_at'     => $row->d5_fiscalization_completed_at,
@@ -291,18 +300,46 @@ class SyncNoteInformFlowsToSqlServer extends Command
             'd5_measurement_entered_at'         => $row->d5_measurement_entered_at,
             'd5_measurement_completed_at'       => $row->d5_measurement_completed_at,
             'd5_measurement_exited_at'          => $row->d5_measurement_exited_at,
-            'regulatory_deadline_applies'       => (bool) $row->regulatory_deadline_applies,
-            'final_cycle_started_at'            => $row->final_cycle_started_at,
-            'final_cycle_ended_at'              => $row->final_cycle_ended_at,
-            'current_stage'                     => $row->current_stage,
-            'blocking_reason'                   => $row->blocking_reason,
             'active'                            => (bool) $row->active,
             'source_created_at'                 => $row->source_created_at,
             'source_updated_at'                 => $row->source_updated_at,
             'calculated_at'                     => $row->calculated_at,
-            'resolver_payload'                  => $row->resolver_payload,
             'synced_at'                         => now(),
+            'resolver_payload'                  => $row->resolver_payload,
         ]);
+    }
+
+    private function noteTypeLabel(mixed $noteType): ?string
+    {
+        return match ((int) $noteType) {
+            1       => 'Nota',
+            2       => 'OV',
+            default => null,
+        };
+    }
+
+    private function finalScopeLabel(?string $scope): ?string
+    {
+        return match ($scope) {
+            'network'    => 'Rede',
+            'connection' => 'Ligação',
+            'general'    => 'Geral',
+            default      => null,
+        };
+    }
+
+    /** Ordens do escopo em texto ("170..., 190...") para a planilha, sem JSON. */
+    private function scopeOrdersText(?string $orders): ?string
+    {
+        $decoded = json_decode((string) $orders, true);
+
+        if (!is_array($decoded)) {
+            return null;
+        }
+
+        $numbers = collect($decoded)->pluck('number')->filter()->unique()->values();
+
+        return $numbers->isEmpty() ? null : $numbers->implode(', ');
     }
 
     private function describeMode(bool $full, bool $yesterdayOnly, Carbon $yesterdayStart, Carbon $yesterdayEnd, Carbon $since): string
@@ -323,23 +360,31 @@ class SyncNoteInformFlowsToSqlServer extends Command
         return [
             'flow_key',
             'flow_type',
+            'inform_type',
             'note_number',
             'ovi',
+            'note_type',
+            'final_scope',
             'order_number',
-            'op20_order_number',
-            'op20_finished_at',
+            'final_scope_orders',
             'company_informe_name',
+            'current_stage',
+            'blocking_reason',
+            'regulatory_deadline_applies',
             'informed_at',
-            'inform_type',
+            'final_cycle_started_at',
+            'final_cycle_ended_at',
             'is_validated_by_publication',
             'publication_validated_at',
             'has_ads',
-            'ads_sent_at',
             'ads_type',
             'ads_is_tacit',
+            'ads_sent_at',
             'ads_amount',
-            'fiscalization_entered_at',
+            'op20_order_number',
+            'op20_finished_at',
             'fiscalization_type',
+            'fiscalization_entered_at',
             'fiscal_assigned_at',
             'fiscal_user_name',
             'fiscal_user_company_name',
@@ -349,18 +394,19 @@ class SyncNoteInformFlowsToSqlServer extends Command
             'fiscalization_closed_in_sap',
             'fiscalization_closed_in_sap_at',
             'baixa_fiscal_status',
-            'has_d5',
-            'five_note_number',
-            'five_note_created_at',
-            'measurement_entered_at',
             'measurement_type',
+            'measurement_entered_at',
+            'measurement_assigned_at',
+            'payment_user_name',
+            'payment_user_company_name',
             'measurement_completed_at',
             'measurement_exited_at',
             'measurement_closed_in_sap',
             'measurement_closed_in_sap_at',
             'baixa_measurement_status',
-            'payment_user_name',
-            'payment_user_company_name',
+            'has_d5',
+            'five_note_number',
+            'five_note_created_at',
             'd5_fiscal_user_name',
             'd5_fiscalization_entered_at',
             'd5_fiscalization_completed_at',
@@ -368,17 +414,12 @@ class SyncNoteInformFlowsToSqlServer extends Command
             'd5_measurement_entered_at',
             'd5_measurement_completed_at',
             'd5_measurement_exited_at',
-            'regulatory_deadline_applies',
-            'final_cycle_started_at',
-            'final_cycle_ended_at',
-            'current_stage',
-            'blocking_reason',
             'active',
             'source_created_at',
             'source_updated_at',
             'calculated_at',
-            'resolver_payload',
             'synced_at',
+            'resolver_payload',
         ];
     }
 
