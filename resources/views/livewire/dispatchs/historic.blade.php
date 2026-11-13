@@ -1,311 +1,190 @@
 @php
-    use App\Custom\Notestatus;
-    use Carbon\Carbon;
+    $hasCriteria = $this->hasCriteria();
 @endphp
 
-<div class="dispatch-history-page">
-    <x-show-loading />
+{{-- HISTÓRICO DE DESPACHOS (consulta do que já foi despachado). Padrão: docs/PADRAO_LISTAS_OPERACIONAIS.md, variante de controle (§10):
+     linhas sem cor de situação, a situação vive no selo de Status. Linha pronta em App\Services\Dispatchs\DispatchHistoryRowPresenter. --}}
+<div class="closure-dash my-panel ops-list ops-control">
 
-    <style>
-        .dispatch-history-page {
-            --history-bg: #f4f7fb;
-            --history-surface: #ffffff;
-            --history-border: #dbe4ef;
-            --history-ink: #1f2937;
-            --history-muted: #64748b;
-            background: var(--history-bg);
-            padding: 1.5rem 0;
-        }
+    <x-ops.hero
+        class="ops-hero--control"
+        :eyebrow="'Histórico · ' . $service->service"
+        title="Histórico de despachos"
+        subtitle="Notas e OVs que você despachou: para quem foram, quando foram atribuídas e concluídas e quanto tempo levaram."
+        :updated-at="null">
+        <div class="d-flex flex-wrap gap-2 justify-content-end align-items-center">
+            <span class="ops-mode-pill" title="Aqui só se consulta o que já foi despachado."><i class="ri-history-line" aria-hidden="true"></i> Histórico</span>
+            <a class="btn btn-light btn-sm btn-dash" href="{{ route('dispatch.main', ['service' => $service->uuid]) }}"><i class="ri-arrow-left-right-line" aria-hidden="true"></i> Ir para a Lista para {{ $service->service }}</a>
+        </div>
+    </x-ops.hero>
 
-        .dispatch-history-header {
-            background: linear-gradient(120deg, #0f172a, #0f766e 70%);
-            color: #f8fafc;
-            border-radius: 0.75rem;
-            padding: 1.4rem 1.6rem;
-            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
-            margin-bottom: 1rem;
-        }
+    <section class="ops-toolbar" aria-label="Filtros do histórico">
+        <div class="ops-toolbar-row">
+            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota, material ou rubrica…" label="Buscar no histórico">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#buscar_multi" title="Buscar várias notas de uma vez" aria-label="Buscar várias notas de uma vez">
+                    <i class="ri-list-check-2" aria-hidden="true"></i>
+                </button>
+            </x-ops.search>
 
-        .dispatch-history-header h2 {
-            font-weight: 700;
-            letter-spacing: 0;
-            margin: 0;
-        }
+            <x-ops.segmented name="historicNoteType" label="Tipo de nota" wire:model="typeNote" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
-        .dispatch-history-header .meta {
-            color: rgba(248, 250, 252, 0.78);
-            font-size: 0.9rem;
-        }
+            <span class="ops-toolbar-spacer"></span>
 
-        .dispatch-history-header .count {
-            font-size: 1.7rem;
-            font-weight: 700;
-            line-height: 1;
-        }
+            @if ($hasCriteria)
+                <button type="button" class="ops-chips-clear" wire:click="clearAllCriteria"><i class="ri-filter-off-line" aria-hidden="true"></i> Limpar filtros</button>
+            @endif
+        </div>
 
-        .dispatch-history-panel {
-            background: var(--history-surface);
-            border: 1px solid var(--history-border);
-            border-radius: 0.75rem;
-            padding: 1rem;
-            height: 100%;
-            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
-        }
+        <div class="ops-toolbar-row">
+            <span class="ops-toolbar-label">Despachado</span>
+            <div class="mp-presets" role="group" aria-label="Período do despacho">
+                @foreach (\App\Http\Livewire\Dispatchs\Historic::PERIODS as $key => $label)
+                    <button type="button" @class(['mp-preset', 'is-active' => $period === $key]) wire:click="setPeriod('{{ $key }}')" aria-pressed="{{ $period === $key ? 'true' : 'false' }}">{{ $label }}</button>
+                @endforeach
+            </div>
+            @if ($period === 'range')
+                <label class="visually-hidden" for="historicFrom">De</label>
+                <input id="historicFrom" type="date" class="form-control form-control-sm w-auto" wire:model.lazy="dateFrom" max="{{ $dateTo ?: now()->toDateString() }}" title="Despachado a partir de">
+                <span class="ops-sub">até</span>
+                <label class="visually-hidden" for="historicTo">Até</label>
+                <input id="historicTo" type="date" class="form-control form-control-sm w-auto" wire:model.lazy="dateTo" min="{{ $dateFrom }}" max="{{ now()->toDateString() }}" title="Despachado até">
+            @endif
+        </div>
 
-        .dispatch-history-panel h6 {
-            color: var(--history-muted);
-            font-size: 0.75rem;
-            font-weight: 700;
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
-        }
+        <div class="ops-toolbar-row">
+            <span class="ops-toolbar-label">Filtros</span>
+            <x-ops.filters :payload="$this->listFilterPayload()" />
+        </div>
 
-        .dispatch-history-table {
-            background: var(--history-surface);
-            border: 1px solid var(--history-border);
-            border-radius: 0.75rem;
-            overflow: hidden;
-            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
-        }
+        @if ($this->hasListFilters() || $multiSearch)
+            <div class="ops-toolbar-row">
+                @if ($multiSearch)
+                    <div class="ops-chips" aria-label="Busca em massa">
+                        <span class="ops-chip">
+                            <span title="{{ implode(', ', $multiSearch) }}"><strong>Busca em massa:</strong> {{ count($multiSearch) }} {{ count($multiSearch) === 1 ? 'nota' : 'notas' }}</span>
+                            <button type="button" class="btn-close" aria-label="Remover busca em massa" wire:click="clearMultiSearch"></button>
+                        </span>
+                    </div>
+                @endif
+                <x-ops.chips :chips="$this->listFilterChips()" />
+            </div>
+        @endif
+    </section>
 
-        .dispatch-history-table .table {
-            margin-bottom: 0;
-        }
-
-        .dispatch-history-table thead th {
-            font-size: 0.76rem;
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
-            white-space: nowrap;
-        }
-
-        .dispatch-history-table tbody td {
-            font-size: 0.9rem;
-            vertical-align: middle;
-        }
-
-        .dispatch-history-note {
-            color: var(--history-muted);
-            font-size: 0.8rem;
-        }
-    </style>
-
-    <div class="container-fluid">
-        <div class="dispatch-history-header d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+    <section class="mp-panel" aria-label="Histórico de despachos de {{ $service->service }}">
+        <div class="mp-panel-head">
             <div>
-                <div class="meta text-uppercase">Histórico de despachos</div>
-                <h2>{{ mb_strtoupper($service->service) }}</h2>
-                <div class="meta mt-1">Notas e OVs despachadas por usuário</div>
+                <h2 class="mp-panel-title">Despachos de {{ mb_strtolower($service->service) }}</h2>
+                <div class="mp-panel-sub">{{ number_format($lists->total(), 0, ',', '.') }} {{ $lists->total() === 1 ? 'registro' : 'registros' }}@if ($hasCriteria) com os filtros atuais @endif</div>
             </div>
-            <div class="text-lg-end">
-                <div class="meta">Registros encontrados</div>
-                <div class="count">{{ $lists->total() }}</div>
-            </div>
+            <span class="mp-pill" wire:loading.delay>Atualizando…</span>
         </div>
 
-        <div class="row g-3 mb-3">
-            <div class="col-12 col-xl-4">
-                <div class="dispatch-history-panel">
-                    <h6>Pesquisa</h6>
-                    <div class="row g-2">
-                        <div class="col-12 col-sm-4">
-                            <div class="form-floating">
-                                <select class="form-select border border-secondary" wire:model="perPage" id="dispatchHistoryPerPage">
-                                    <option value="25">25</option>
-                                    <option value="50">50</option>
-                                    <option value="100">100</option>
-                                    <option value="200">200</option>
-                                </select>
-                                <label for="dispatchHistoryPerPage">Por página</label>
-                            </div>
-                        </div>
-                        <div class="col-12 col-sm-8">
-                            <div class="form-floating">
-                                <input wire:model.bounce.700ms="search" type="text" class="form-control border border-secondary"
-                                    id="dispatchHistorySearch" placeholder="Buscar nota, material ou rubrica">
-                                <label for="dispatchHistorySearch">Nota, material ou rubrica</label>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+        <x-ops.skeleton wire:loading.delay.class.remove="d-none" class="d-none" :rows="min(10, max(4, $rows->count()))" :cols="8" />
 
-            <div class="col-12 col-xl-4">
-                <div class="dispatch-history-panel">
-                    <h6>Período de despacho</h6>
-                    <div class="row g-2">
-                        <div class="col-12 col-md-4">
-                            <div class="form-floating">
-                                <select class="form-select border border-secondary" wire:model="date_prod_s" id="dispatchHistoryPeriod">
-                                    <option value="">Todos</option>
-                                    @foreach ($periods as $period)
-                                        <option value="{{ $period->mes_ano }}">
-                                            {{ $meses[date('n', strtotime($period->mes_ano))] }} {{ date('Y', strtotime($period->mes_ano)) }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                                <label for="dispatchHistoryPeriod">Mês</label>
-                            </div>
-                        </div>
-                        <div class="col-12 col-md-4">
-                            <div class="form-floating">
-                                <input id="dispatchHistoryFrom" type="date" class="form-control border border-secondary" wire:model="date_from">
-                                <label for="dispatchHistoryFrom">Data inicial</label>
-                            </div>
-                        </div>
-                        <div class="col-12 col-md-4">
-                            <div class="form-floating">
-                                <input id="dispatchHistoryTo" type="date" class="form-control border border-secondary" wire:model="date_to">
-                                <label for="dispatchHistoryTo">Data final</label>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+        @if ($rows->isEmpty())
+            <div class="mp-panel-body">
+                <x-closure.empty-state
+                    :title="$hasCriteria ? 'Nenhum despacho para os filtros escolhidos' : 'Nenhum despacho de ' . $service->service . ' ainda'"
+                    :text="$hasCriteria ? 'Ajuste ou limpe os filtros para ver mais despachos.' : 'Quando você despachar uma nota nesta atividade, ela aparece aqui.'"
+                    icon="ri-history-line" />
+                @if ($hasCriteria)
+                    <div class="text-center mt-2"><button type="button" class="btn btn-outline-primary btn-sm btn-dash" wire:click="clearAllCriteria">Limpar filtros</button></div>
+                @endif
             </div>
-
-            <div class="col-12 col-xl-4">
-                <div class="dispatch-history-panel">
-                    <h6>Usuários</h6>
-                    <div class="row g-2">
-                        @can('superadm')
-                            <div class="col-12 col-md-6">
-                                <div class="form-floating">
-                                    <input wire:model.bounce.700ms="dispatcher_search" type="text" class="form-control border border-secondary"
-                                        id="dispatchHistoryDispatcherSearch" placeholder="Buscar despachante">
-                                    <label for="dispatchHistoryDispatcherSearch">Buscar despachante</label>
-                                </div>
-                            </div>
-                            <div class="col-12 col-md-6">
-                                <div class="form-floating">
-                                    <select class="form-select border border-secondary" wire:model="dispatcher_s" id="dispatchHistoryDispatcher">
-                                        <option value="">Meus despachos</option>
-                                        @foreach ($dispatcher_l as $dispatcher)
-                                            <option value="{{ $dispatcher->id }}">
-                                                {{ $dispatcher->name }}{{ $dispatcher->trashed() ? ' (inativo)' : '' }}
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                    <label for="dispatchHistoryDispatcher">Despachante</label>
-                                </div>
-                            </div>
-                        @endcan
-                        <div class="col-12 col-md-6">
-                            <div class="form-floating">
-                                <input wire:model.bounce.700ms="assigned_search" type="text" class="form-control border border-secondary"
-                                    id="dispatchHistoryAssignedSearch" placeholder="Buscar atribuído">
-                                <label for="dispatchHistoryAssignedSearch">Buscar atribuído</label>
-                            </div>
-                        </div>
-                        <div class="col-12 col-md-6">
-                            <div class="form-floating">
-                                <select class="form-select border border-secondary" wire:model="assigned_s" id="dispatchHistoryAssigned">
-                                    <option value="">Todos</option>
-                                    @foreach ($assigned_l as $assigned)
-                                        <option value="{{ $assigned->id }}">
-                                            {{ $assigned->name }}{{ $assigned->trashed() ? ' (inativo)' : '' }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                                <label for="dispatchHistoryAssigned">Atribuído</label>
-                            </div>
-                        </div>
-                        <div class="col-12">
-                            <button class="btn btn-outline-secondary w-100" type="button" wire:click="clearFilters">
-                                <i class="ri-filter-off-line me-1"></i>Limpar filtros
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        @if ($lists->count())
-            <div class="bg-white border rounded-3 px-3 py-2 mb-3 d-flex flex-column flex-lg-row justify-content-between gap-2">
-                <div>{{ $lists->links() }}</div>
-                <div class="dispatch-history-note">
-                    Exibindo <strong>{{ $lists->firstItem() }}</strong> até <strong>{{ $lists->lastItem() }}</strong>
-                    de <strong>{{ $lists->total() }}</strong> registros.
-                </div>
+        @else
+            <div class="ops-table-wrap" wire:loading.delay.class="d-none">
+                <table class="table ops-table">
+                    <colgroup>
+                        @foreach ([140, 150, 150, 150, 104, 104, 104, 120, 100, 130, 200] as $w)
+                            <col style="width: {{ $w }}px">
+                        @endforeach
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th>Nota/OV</th>
+                            <th class="is-left">Despachante</th>
+                            <th class="is-left">Atribuidor</th>
+                            <th class="is-left">Usuário</th>
+                            <th>Despachado</th>
+                            <th>Atribuído em</th>
+                            <th>Concluído</th>
+                            <th>Tempo até concluir</th>
+                            <th>Tempo parado</th>
+                            <th>Situação</th>
+                            <th class="is-left">Resultado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($rows as $row)
+                            <tr wire:key="historic-{{ $row['id'] }}">
+                                <td>
+                                    @if ($row['note'])
+                                        <x-ops.note :note="$row['note']" :kind="$row['ri'] ? 'ri' : null" :hint="$row['ri'] ? 'Retorno interno' : null" :sub="$row['material']" />
+                                    @else
+                                        <span class="ops-empty">—</span>
+                                    @endif
+                                </td>
+                                @foreach (['dispatcher', 'assigner', 'user'] as $who)
+                                    <td class="is-left">
+                                        @if ($row['people'][$who]['name'])
+                                            <span class="fw-semibold d-block text-truncate" title="{{ $row['people'][$who]['name'] }}">{{ $row['people'][$who]['name'] }}</span>
+                                            @if ($row['people'][$who]['company'])
+                                                <span class="ops-sub d-block text-truncate" title="{{ $row['people'][$who]['company'] }}">{{ $row['people'][$who]['company'] }}</span>
+                                            @endif
+                                        @else
+                                            <span class="ops-empty">—</span>
+                                        @endif
+                                    </td>
+                                @endforeach
+                                <td><x-ops.date :date="$row['dispatchAt']" time /></td>
+                                <td><x-ops.date :date="$row['attAt']" time /></td>
+                                <td><x-ops.date :date="$row['completedAt']" time /></td>
+                                <td>{!! $row['duration'] ? e($row['duration']) : '<span class="ops-empty">—</span>' !!}</td>
+                                <td>{!! $row['stopped'] ? e($row['stopped']) : '<span class="ops-empty">—</span>' !!}</td>
+                                <td>
+                                    <div class="ops-cell-stack is-center">
+                                        <x-ops.badge :tone="$row['status']['tone']" :label="$row['status']['label']" hint="Situação atual da produção" />
+                                        @if ($row['transferred'])
+                                            <x-ops.badge sm tone="blue" label="Transferido" hint="A produção foi transferida para outra pessoa" />
+                                        @endif
+                                        @if ($row['rejected'])
+                                            <x-ops.badge sm tone="red" label="Rejeitado" hint="A produção foi rejeitada" />
+                                        @endif
+                                    </div>
+                                </td>
+                                <td class="is-left"><span class="d-block text-break">{{ $row['result'] ?: '—' }}</span></td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
             </div>
         @endif
 
-        <div class="dispatch-history-table">
-            @if (!$lists->count())
-                <div class="py-5 text-center">
-                    <i class="ri-history-line display-5 text-secondary"></i>
-                    <h4 class="mt-3 mb-1">Nenhum despacho encontrado</h4>
-                    <p class="text-muted mb-0">Não existem despachos de {{ mb_strtoupper($service->service) }} para os filtros informados.</p>
+        <x-ops.pager :paginator="$lists" :per-page="$perPage" :sizes="[25, 50, 100, 200]" />
+    </section>
+
+    {{-- MODAIS --}}
+    <div wire:ignore.self class="modal fade ops-modal" id="buscar_multi" tabindex="-1" aria-labelledby="historicBuscarMultiLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content closure-dash ops-list">
+                <div class="modal-header">
+                    <h1 class="modal-title" id="historicBuscarMultiLabel">
+                        <span class="modal-eyebrow">Busca</span>
+                        Buscar em massa
+                    </h1>
+                    <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="modal" aria-label="Fechar"></button>
                 </div>
-            @else
-                <div class="table-responsive">
-                    <table class="table table-sm table-striped table-condensed">
-                        <thead class="table-dark">
-                            <tr>
-                                <th>Nota/OV</th>
-                                <th>Serviço</th>
-                                <th>Empresa</th>
-                                <th>Atribuído</th>
-                                <th>Despachado em</th>
-                                <th>Atribuído em</th>
-                                <th>Concluído em</th>
-                                <th>Tempo até conclusão</th>
-                                <th>Tempo parado</th>
-                                <th>Situação</th>
-                                <th>Resultado</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($lists as $item)
-                                @php
-                                    $status = $item->status === null ? '' : strtr(Notestatus::status($item->status)->status ?? '', [
-                                        'Nao' => 'Não',
-                                        'Atribuido' => 'Atribuído',
-                                    ]);
-                                    $tempoConclusao = ($item->dispatch_at && $item->completed_at)
-                                        ? $item->dispatch_at->diffForHumans($item->completed_at, true, false, 2)
-                                        : '';
-                                    $tempoParado = $item->stopped
-                                        ? Carbon::now()->startOfDay()->addSeconds((int) $item->stopped)->diffForHumans(Carbon::now()->startOfDay(), true, false, 2)
-                                        : '';
-                                @endphp
-                                <tr>
-                                    <td class="fw-bold">
-                                        <div class="d-flex align-items-center gap-1">
-                                            <span>{{ $item->Note?->note ?? '---' }}</span>
-                                            @if ($item->d5)
-                                                <span class="badge text-bg-primary">RI</span>
-                                            @endif
-                                        </div>
-                                        <div class="dispatch-history-note">{{ $item->Note?->material }}</div>
-                                    </td>
-                                    <td>{{ $service->service }}</td>
-                                    <td>{{ $item->Company?->name ?? '---' }}</td>
-                                    <td>{{ $item->User?->name ?? '---' }}</td>
-                                    <td>{{ $item->dispatch_at?->format('d/m/Y H:i') ?? '---' }}</td>
-                                    <td>{{ $item->att_at?->format('d/m/Y H:i') ?? '---' }}</td>
-                                    <td>{{ $item->completed_at?->format('d/m/Y H:i') ?? '---' }}</td>
-                                    <td>{{ $tempoConclusao ?: '---' }}</td>
-                                    <td>{{ $tempoParado ?: '---' }}</td>
-                                    <td>
-                                        <span class="badge text-bg-{{ $item->completed ? 'success' : 'warning' }}">
-                                            {{ $status ?: ($item->completed ? 'Concluído' : 'Em andamento') }}
-                                        </span>
-                                        @if ($item->transferred)
-                                            <span class="badge text-bg-info">Transferido</span>
-                                        @endif
-                                        @if ($item->rejected)
-                                            <span class="badge text-bg-danger">Rejeitado</span>
-                                        @endif
-                                    </td>
-                                    <td class="text-wrap" style="min-width: 280px;">
-                                        {{ $item->Analise?->conclusion ?: '---' }}
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+                <div class="modal-body">
+                    <label class="form-label" for="historicAdvancedSearch">Notas, OVs ou ordens</label>
+                    <textarea class="form-control" id="historicAdvancedSearch" rows="8" wire:model.defer="advancedSearch" wire:keydown.ctrl.enter="buscarMulti"
+                        placeholder="Cole uma nota por linha ou separe por espaço, vírgula ou ponto e vírgula."></textarea>
                 </div>
-            @endif
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" wire:click="buscarMulti"><i class="ri-search-line" aria-hidden="true"></i> Aplicar busca</button>
+                </div>
+            </div>
         </div>
     </div>
 </div>
