@@ -175,7 +175,7 @@
                                         </td>
 
                                         <td>
-                                            <x-ops.date :tone="$row['deadline']['tone']" :date="$row['deadline']['due']" :sub="$row['deadline']['label']" :hint="$row['deadline']['hint']" />
+                                            <x-ops.date flip :tone="$row['deadline']['tone']" :date="$row['deadline']['due']" :sub="$row['deadline']['label']" :hint="$row['deadline']['hint']" />
                                         </td>
 
                                         <td>
