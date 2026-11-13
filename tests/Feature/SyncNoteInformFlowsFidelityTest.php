@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\{Company, Note, Operation, Order, Partial, Production, Service, User, WorkReport, WorkReportFlowProduction};
+use App\Models\{Company, FiveNote, Note, Operation, Order, Partial, Production, Service, User, WorkReport, WorkReportFlowProduction};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -241,6 +241,35 @@ class SyncNoteInformFlowsFidelityTest extends TestCase
             'flow_key'                  => "work_report:{$network->id}:network",
             'measurement_production_id' => null,
             'measurement_entered_at'    => null,
+        ]);
+    }
+
+    /** Caso real (informe 1003): D5 ligada ao informe sem Medicao marcada D5 nao pode esconder a Medicao normal. */
+    public function test_report_with_d5_and_no_d5_flagged_measurement_uses_its_regular_measurement(): void
+    {
+        $company = Company::create(['name' => 'Empresa Teste', 'email' => 'teste@example.com']);
+        $user    = User::factory()->create(['company_id' => $company->id]);
+        $note    = Note::create(['note' => '4000009937']);
+        $report  = $this->workReport($note, $company, $user, '2026-10-28 15:33:01');
+        FiveNote::create(['note_id' => $note->id, 'work_report_id' => $report->id, 'company_id' => $company->id, 'note_d5' => '17500003']);
+
+        [, $paymentService] = $this->services('Medição');
+        $payment            = Production::create([
+            'note_id'     => $note->id, 'service_id' => $paymentService->uuid, 'company_id' => $company->id, 'user_id' => $user->id,
+            'dispatch_at' => '2026-11-04 08:03:00', 'att_at' => '2026-11-06 12:08:00',
+            'completed'   => true, 'completed_at' => '2026-11-08 19:22:00',
+            'confirmed'   => true, 'confirmed_at' => '2026-11-08 19:22:00',
+        ]);
+        $this->link($report, $payment, WorkReportFlowProduction::STAGE_PAYMENT);
+
+        $this->artisan('sicode:sync-note-inform-flows', ['--note_id' => $note->id])->assertSuccessful();
+
+        $this->assertDatabaseHas('note_inform_flows', [
+            'flow_key'                  => "work_report:{$report->id}",
+            'measurement_production_id' => $payment->id,
+            'measurement_entered_at'    => '2026-11-04 08:03:00',
+            'measurement_assigned_at'   => '2026-11-06 12:08:00',
+            'measurement_completed_at'  => '2026-11-08 19:22:00',
         ]);
     }
 

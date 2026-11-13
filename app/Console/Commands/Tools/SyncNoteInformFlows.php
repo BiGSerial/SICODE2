@@ -438,7 +438,8 @@ class SyncNoteInformFlows extends Command
                     // Pool de cada etapa e sempre do proprio informe: vinculo explicito, ou
                     // (so escopo geral) inferencia legada. A D5 nao entra no log (so serve para achar o 1o ciclo): com D5
                     // associada vale a ultima Fiscalizacao sem D5 marcado e a primeira Medicao com D5 marcado (a solicitacao,
-                    // que encerra o 1o ciclo); sem D5, a ultima Fiscalizacao e a ultima Medicao.
+                    // que encerra o 1o ciclo) ou, sem nenhuma marcada, a ultima Medicao normal do informe (ex.: D5 de um
+                    // ciclo anterior ligada a este informe); sem D5, a ultima Fiscalizacao e a ultima Medicao.
                     $fiscalPool = $linkedFiscalProds->isNotEmpty()
                         ? $linkedFiscalProds
                         : ($useLegacyInference ? ($legacyFiscalByWorkReport[$row->id] ?? collect()) : collect());
@@ -450,7 +451,7 @@ class SyncNoteInformFlows extends Command
                         ? $this->pickProduction($fiscalPool->reject($isD5Flagged), true)
                         : $this->pickProduction($fiscalPool, true);
                     $paymentProd = $hasD5
-                        ? $this->pickProduction($paymentPool->filter($isD5Flagged), false)
+                        ? ($this->pickProduction($paymentPool->filter($isD5Flagged), false) ?? $this->pickProduction($paymentPool->reject($isD5Flagged), true))
                         : $this->pickProduction($paymentPool, true);
                     $linkedFiscalProd  = $linkedFiscalProds->isNotEmpty() ? $fiscalProd : null;
                     $linkedPaymentProd = $linkedPaymentProds->isNotEmpty() ? $paymentProd : null;
