@@ -167,7 +167,7 @@
                                             </div>
                                         </td>
 
-                                        <td><x-ops.badge :tone="$row['daysTone']" :label="$row['days'] ?? '—'" :hint="$row['daysHint']" /></td>
+                                        <td><x-ops.badge-stack :tone="$row['daysTone']" :date="$row['statusAt']" :days="$row['days']" :hint="$row['daysHint']" /></td>
 
                                         <td>
                                             <div class="ops-cell-stack is-center">
@@ -179,11 +179,7 @@
                                         </td>
 
                                         <td>
-                                            @if ($row['deadline']['value'] !== null)
-                                                <x-ops.badge :tone="$row['deadline']['tone']" :label="$row['deadline']['value']" :hint="$row['deadline']['hint']" />
-                                            @else
-                                                <span class="ops-empty">—</span>
-                                            @endif
+                                            <x-ops.badge-stack :tone="$row['deadline']['tone']" :date="$row['deadline']['due']" :days="$row['deadline']['value']" :hint="$row['deadline']['hint']" />
                                         </td>
 
                                         <td>

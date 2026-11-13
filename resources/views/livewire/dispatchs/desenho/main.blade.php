@@ -135,7 +135,7 @@
                                 <td><input class="form-check-input" type="checkbox" wire:click.prevent="check_is45({{ $row['id'] }})" @checked($row['is45']) title="Marca ou desmarca Art90 (nota expressa de 45 dias)" aria-label="Art90 da nota {{ $row['note'] }}"></td>
 
                                 <td><x-ops.date :date="$row['createdAt']" /></td>
-                                <td>{{ $row['numPedido'] ?: '—' }}</td>
+                                <td class="is-left"><span class="d-block text-break" title="{{ $row['numPedido'] }}">{{ $row['numPedido'] ?: '—' }}</span></td>
                                 <td class="is-left"><span class="d-block text-truncate" title="{{ $row['rubrica'] }}">{{ $row['rubrica'] ?: '—' }}</span></td>
                                 <td class="is-left"><span class="d-block text-truncate" title="{{ $row['city'] }}">{{ $row['city'] ?: '—' }}</span></td>
                                 <td class="is-left"><span class="d-block text-truncate" title="{{ $row['material'] }}">{{ $row['material'] ?: '—' }}</span></td>
@@ -153,7 +153,7 @@
                                     @if ($row['returnUser'])
                                         <div class="ops-cell-stack is-center">
                                             <x-ops.badge sm tone="muted" :label="$row['returnCount']" hint="Quantas vezes esta Nota/OV já passou por este serviço" />
-                                            <span class="ops-sub text-truncate" title="Última pessoa a encerrar esta Nota/OV neste serviço">{{ $row['returnUser'] }}</span>
+                                            <span class="ops-sub text-truncate" title="Última pessoa a encerrar esta Nota/OV neste serviço: {{ $row['returnUserFull'] }}">{{ $row['returnUser'] }}</span>
                                         </div>
                                     @else
                                         <span class="ops-empty">—</span>
@@ -169,14 +169,10 @@
                                     </div>
                                 </td>
 
-                                <td><x-ops.badge :tone="$row['daysTone']" :label="$row['days'] ?? '—'" :hint="$row['daysHint']" /></td>
+                                <td><x-ops.badge-stack :tone="$row['daysTone']" :date="$row['statusAt']" :days="$row['days']" :hint="$row['daysHint']" /></td>
 
                                 <td>
-                                    @if ($row['deadline']['value'] !== null)
-                                        <x-ops.badge :tone="$row['deadline']['tone']" :label="$row['deadline']['value']" :hint="$row['deadline']['hint']" />
-                                    @else
-                                        <span class="ops-empty">—</span>
-                                    @endif
+                                    <x-ops.badge-stack :tone="$row['deadline']['tone']" :date="$row['deadline']['due']" :days="$row['deadline']['value']" :hint="$row['deadline']['hint']" />
                                 </td>
 
                                 <td><x-ops.badge :tone="$row['parecer']['tone']" :label="$row['parecer']['label']" :hint="$row['parecer']['hint']" /></td>

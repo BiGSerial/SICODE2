@@ -109,7 +109,7 @@
                 @endif
                 <td class="fw-light text-center">{{ $list->dt_status ? $list->dt_status->diffInDays() : '_____' }}
                 </td>
-                @php($daysLeft = (new \App\Helpers\DaysLeft($list))->remaining())
+                @php($daysLeft = (new \App\Helpers\DaysLeft($list))->remaining(null, \App\Support\SicodeRules::designDeadlineUsesBusinessDays()))
                 <td scope="col"
                     class="text-center
                 @if ($daysLeft === null) @elseif ($daysLeft < 0) text-bg-secondary

@@ -86,7 +86,7 @@
                 <td class="fw-light text-center @if ($list->priority) text-danger fw-bold @endif">
                     {{ Carbon::now()->diffInDays(Carbon::parse($list->att_at)->format('Y-m-d')) }}
                 </td>
-                @php($daysLeft = (new \App\Helpers\DaysLeft($list->Note))->remaining())
+                @php($daysLeft = (new \App\Helpers\DaysLeft($list->Note))->remaining(null, \App\Support\SicodeRules::designDeadlineUsesBusinessDays()))
                 <td scope="col"
                     class="text-center 
                 @if ($daysLeft === null) @elseif ($daysLeft < 0) text-bg-secondary

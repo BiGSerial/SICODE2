@@ -5,7 +5,8 @@ namespace App\Services\Dispatchs;
 use App\Helpers\DaysLeft;
 use App\Models\{Note, Production};
 use App\Services\Design\BlockEvaluator;
-use App\Support\Ops\RowState;
+use App\Support\Ops\{PrazoReal, RowState};
+use App\Support\SicodeRules;
 
 /**
  * Monta, para as listas do Desenho (Despacho, Controle e Serviços), tudo o que uma linha mostra, já com tom semântico
@@ -79,13 +80,25 @@ class DesignListRowPresenter
 
     public const DEADLINE_HINT = 'Prazo real, já descontados os tempos em status não contabilizáveis. Verde: 10 ou mais dias para vencer. Âmbar: de 6 a 9. Vermelho: até 5. Cinza: vencido.';
 
-    /** @return array<string, mixed> */
-    public function deadline(?int $daysLeft): array
+    /**
+     * Prazo real do Desenho: `30 - dias até o vencimento`. Em dias úteis (sem fim de semana e feriado do estado) onde a região pede
+     * (`SicodeRules::designDeadlineUsesBusinessDays()`, São Paulo), senão corridos. `due` é a data do vencimento, para a view mostrar
+     * a data em cima e os dias embaixo.
+     *
+     * @return array<string, mixed>
+     */
+    public function deadline(?Note $note): array
     {
+        $calc     = new DaysLeft($note);
+        $business = SicodeRules::designDeadlineUsesBusinessDays();
+        $daysLeft = $calc->remaining(null, $business);
+        $unit     = $business ? 'dias úteis' : 'dias corridos';
+
         return [
-            'value' => $daysLeft === null ? null : 30 - $daysLeft,
+            'value' => $daysLeft === null ? null : PrazoReal::EXECUTION_DAYS - $daysLeft,
+            'due'   => $calc->dueDate(),
             'tone'  => self::deadlineTone($daysLeft),
-            'hint'  => ($daysLeft !== null && $daysLeft < 0 ? 'Vencido. ' : '') . self::DEADLINE_HINT,
+            'hint'  => ($daysLeft !== null && $daysLeft < 0 ? 'Vencido. ' : '') . 'Em ' . $unit . '. ' . self::DEADLINE_HINT,
             'late'  => $daysLeft !== null && $daysLeft < 0,
         ];
     }
@@ -146,15 +159,17 @@ class DesignListRowPresenter
             'group5'      => $list->group5,
             'postes'      => $list->postes,
             'returnCount' => (int) ($eval['count'] ?? 0),
-            'returnUser'  => $production?->User?->name,
+            'returnUser'  => $this->shortName($production?->User?->name),
+            'returnUserFull' => $production?->User?->name,
             'nstats'      => $list->nstats,
             // Nota (tipo 1) mostra o centro de trabalho com o status pequeno; OV mostra só o status.
             'statusMain'  => $isNote ? ($list->centerjob ?: null) : $list->nstats,
             'statusSub'   => $isNote ? $list->nstats : null,
+            'statusAt'    => $list->dt_status,
             'days'        => $days,
             'daysTone'    => self::daysInStatusTone($days, 5),
             'daysHint'    => self::daysInStatusHint(5),
-            'deadline'    => $this->deadline((new DaysLeft($list))->remaining()),
+            'deadline'    => $this->deadline($list),
             'parecer'     => $parecer,
             'state'       => self::rowState($eval, (bool) $stack),
             'reason'      => $stack ? 'Disponível na pilha da empresa para atribuição individual.' : (self::REASONS[$eval['reason'] ?? ''] ?? null),
@@ -168,7 +183,6 @@ class DesignListRowPresenter
     public function control(Production $list): array
     {
         $note     = $list->Note;
-        $daysLeft = (new DaysLeft($note))->remaining();
         $days     = $this->daysSinceStatus($note);
 
         $company      = $list->Company?->name;
@@ -211,10 +225,11 @@ class DesignListRowPresenter
             'dispatchDays' => $this->daysSince($list->dispatch_at),
             'attAt'        => $list->att_at,
             'attDays'      => $this->daysSince($list->att_at),
+            'statusAt'     => $note->dt_status,
             'days'         => $days,
             'daysTone'     => self::daysInStatusTone($days, 6),
             'daysHint'     => self::daysInStatusHint(6),
-            'deadline'     => $this->deadline($daysLeft),
+            'deadline'     => $this->deadline($note),
             'status'       => (int) $list->status,
         ];
     }
@@ -247,12 +262,13 @@ class DesignListRowPresenter
             'postes'         => $note->postes,
             'noteStatus'     => $isOv ? $note->nstats : $note->centerjob,
             'receivedStatus' => $isOv ? $list->status_note : $list->centroTrab,
+            'statusAt'       => $note->dt_status,
             'days'           => $days,
             'daysTone'       => self::daysInStatusTone($days, 6),
             'daysHint'       => self::daysInStatusHint(6),
             'dispatchDays'   => $this->daysSince($list->dispatch_at),
             'attDays'        => $this->daysSince($list->att_at),
-            'deadline'       => $this->deadline((new DaysLeft($note))->remaining()),
+            'deadline'       => $this->deadline($note),
             'status'         => $status,
             'reviewTracked'  => $tracked,
             'reviewBadge'    => $this->reviewBadge($status),

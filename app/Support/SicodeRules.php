@@ -191,6 +191,12 @@ class SicodeRules
         return self::boolRule('payment.measurement_deadline.business_days', self::ruleset() === 'sp');
     }
 
+    /** Prazo real do Desenho em dias úteis (sem fim de semana e feriado)? Padrão: São Paulo sim, as demais regiões dias corridos. */
+    public static function designDeadlineUsesBusinessDays(): bool
+    {
+        return self::boolRule('design.deadline.business_days', self::ruleset() === 'sp');
+    }
+
     /** Prazo para publicar após a entrega do INFORME (padrão: 2 dias). */
     public static function publicationDeadlineDays(): int
     {

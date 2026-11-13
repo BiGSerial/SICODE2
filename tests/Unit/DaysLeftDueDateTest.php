@@ -47,6 +47,9 @@ it('remaining() é null sem fonte de vencimento e igual a getDaysLeft() com ela'
     expect($note(['type_note' => 2])->remaining())->toBeNull()
         ->and($note(['type_note' => 1])->remaining())->toBeNull()
         ->and($note(['type_note' => 1, 'days_left' => 7])->remaining())->toBe(7)
+        ->and($note(['type_note' => 2, 'dt_vencimento' => '2026-11-08'])->remaining(30))->toBe(31)
+        ->and($note(['type_note' => 2, 'dt_vencimento' => now()->toDateString()])->remaining(30))->toBe(30)
+        ->and($note(['type_note' => 2])->remaining(30))->toBeNull()
         ->and($note(['type_note' => 2, 'dt_vencimento' => '2026-11-08'])->remaining())->toBe(-1)
         ->and($note(['type_note' => 1, 'dt_vencimento' => '2026-11-10'])->remaining())->toBe(1)
         ->and($note(['type_note' => 1, 'mesalization' => 'M11/2026'])->remaining())->toBe(19);

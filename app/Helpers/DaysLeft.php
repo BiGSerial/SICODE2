@@ -3,6 +3,7 @@
 namespace App\Helpers;
 
 use App\Models\Note;
+use App\Services\Calendar\BusinessCalendar;
 use Carbon\Carbon;
 
 final class DaysLeft
@@ -174,24 +175,53 @@ final class DaysLeft
         }
     }
 
-    /** Como `getDaysLeft()`, mas null quando a nota não tem de onde tirar o vencimento (sem `dt_vencimento`, mensalização nem `days_left`). */
-    public function remaining(): ?int
+    /**
+     * Vencimento da nota (só data) ou null quando não há de onde tirar: `dt_vencimento`; na Nota, a mensalização; senão hoje + `days_left` da origem.
+     */
+    public function dueDate(): ?Carbon
     {
         if (!$this->note) {
             return null;
         }
 
-        $hasSource = $this->columnDueDate() !== null
-            || ($this->note->type_note == 1
-                ? $this->convertMensalizationToDate($this->note->mesalization) !== null
-                : $this->note->days_left !== null);
+        $column = $this->columnDueDate();
 
-        if ($hasSource) {
-            return $this->getDaysLeft();
+        if ($column) {
+            return $column;
+        }
+
+        if ($this->note->type_note == 1) {
+            $dataString = $this->convertMensalizationToDate($this->note->mesalization);
+
+            if ($dataString !== null) {
+                return Carbon::parse($dataString)->startOfDay();
+            }
+        } elseif ($this->note->days_left !== null) {
+            return $this->resolveOvDueDate();
         }
 
         // Nota sem vencimento nem mensalização: o `days_left` da origem é o que há (como as telas mostravam antes).
-        return $this->note->days_left === null ? null : (int) $this->note->days_left;
+        return $this->note->days_left === null ? null : Carbon::today()->addDays((int) $this->note->days_left);
+    }
+
+    /**
+     * Como `getDaysLeft()`, mas null quando a nota não tem de onde tirar o vencimento (sem `dt_vencimento`, mensalização nem `days_left`).
+     *
+     * Sem argumento: dias que faltam, decrescente (vence hoje 0, amanhã 1, ontem -1).
+     * Com `$total`: o consumido desse prazo, progressivo, `$total - dias que faltam` (`remaining(30)`: vence hoje 30, ontem 31, amanhã 29).
+     * `$businessDays = true` conta só dias úteis até o vencimento (sem sábado, domingo e feriado do estado), em vez de dias corridos.
+     */
+    public function remaining(?int $total = null, bool $businessDays = false): ?int
+    {
+        $due = $this->dueDate();
+
+        if ($due === null) {
+            return null;
+        }
+
+        $days = $businessDays ? app(BusinessCalendar::class)->between(Carbon::today(), $due) : self::daysUntil($due);
+
+        return $total === null ? $days : $total - $days;
     }
 
     public function getLastDate(): string

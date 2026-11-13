@@ -160,9 +160,11 @@
                                 <td><x-ops.age :date="$row['dispatchAt']" :days="$row['dispatchDays']" rule="dispatch" /></td>
                                 <td><x-ops.age :date="$row['attAt']" :days="$row['attDays']" rule="assigned" /></td>
 
-                                <td><x-ops.badge :tone="$row['daysTone']" :label="$row['days'] ?? '—'" :hint="$row['daysHint']" /></td>
+                                <td><x-ops.badge-stack :tone="$row['daysTone']" :date="$row['statusAt']" :days="$row['days']" :hint="$row['daysHint']" /></td>
 
-                                <td><x-ops.badge :tone="$row['deadline']['tone']" :label="$row['deadline']['value'] ?? '—'" :hint="$row['deadline']['hint']" /></td>
+                                <td>
+                                    <x-ops.badge-stack :tone="$row['deadline']['tone']" :date="$row['deadline']['due']" :days="$row['deadline']['value']" :hint="$row['deadline']['hint']" />
+                                </td>
 
                                 <td>
                                     <div class="ops-cell-stack is-center">
