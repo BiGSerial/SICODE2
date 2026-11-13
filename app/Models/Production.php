@@ -259,6 +259,24 @@ class Production extends Model
         )->withTimestamps();
     }
 
+    /**
+     * A Parcial DESTA produção: a do vínculo gravado no despacho (`partialInforms`). Só produção antiga, sem vínculo, cai na regra
+     * antiga (a última Parcial da nota). Nunca use "a última da nota" para uma produção de Parcial: a nota pode ter várias em fluxo.
+     */
+    public function partialForThis(): ?Partial
+    {
+        return $this->linkedPartial()
+            ?? ($this->Note?->relationLoaded('Partials') ? $this->Note->Partials->sortByDesc('id')->first() : $this->Note?->Partials()->orderByDesc('id')->first());
+    }
+
+    /** Só a Parcial do vínculo (sem cair na última da nota). */
+    public function linkedPartial(): ?Partial
+    {
+        return $this->relationLoaded('partialInforms')
+            ? $this->partialInforms->sortByDesc('id')->first()
+            : $this->partialInforms()->orderByDesc('partials.id')->first();
+    }
+
     public function partialInforms(): MorphToMany
     {
         return $this->morphedByMany(
@@ -390,7 +408,8 @@ class Production extends Model
     // Encerramento de Parcial
     public function partialFiscalDone(): ?\App\Models\Partial
     {
-        $partial = $this->Note->Partials()
+        // A Parcial desta produção; sem vínculo (produção antiga), a última pendente da nota.
+        $partial = $this->linkedPartial() ?? $this->Note->Partials()
             ->orderBy('id', 'desc')
             ->where('allow', true)
             ->where('deny', false)
@@ -410,7 +429,7 @@ class Production extends Model
 
     public function partialPaymentDone(): ?\App\Models\Partial
     {
-        $partial = $this->Note->Partials()
+        $partial = $this->linkedPartial() ?? $this->Note->Partials()
             ->orderBy('id', 'desc')
             ->where('allow', true)
             ->where('deny', false)
@@ -434,7 +453,7 @@ class Production extends Model
 
     public function partialReject(string $motivo, bool $payment = false): ?\App\Models\Partial
     {
-        $partial = $this->Note->Partials()
+        $partial = $this->linkedPartial() ?? $this->Note->Partials()
             ->orderBy('id', 'desc')
             ->where('allow', true)
             ->where('deny', false)

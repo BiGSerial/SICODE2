@@ -34,7 +34,7 @@ class PaymentAccompanyRowPresenter
     public function present(Production $list, array $legalTags = [], bool $blockedByWaiting = false, ?array $canceled = null): array
     {
         $note    = $list->Note;
-        $partial = $list->partial ? $note?->Partials?->last() : null;
+        $partial = $list->partial ? $list->partialForThis() : null;   // a Parcial desta produção, não a última da nota
 
         $flowReport = $list->WorkReportFlowProductions
             ->firstWhere('stage', WorkReportFlowProduction::STAGE_PAYMENT)

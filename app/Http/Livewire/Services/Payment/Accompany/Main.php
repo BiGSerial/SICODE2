@@ -251,7 +251,12 @@ class Main extends Component
             'fiveNotes:five_notes.id,note_id,work_report_id,note_d5,is_supervisioned,is_completed,is_archived,is_payed,completed_at',
             'measurementContext.fiveNote',
             'Note.Partials.Company:id,name,deleted_at',
-            'Note.Partials.Orders' => fn ($q) => $q->select(['orders.id', 'orders.note_id', 'orders.ordem', 'orders.pep', 'orders.moaberto']),
+            // A Parcial desta produção (vínculo do despacho): é ela que a linha mostra, não a última da nota.
+            'partialInforms.Company:id,name,deleted_at',
+            'partialInforms.Orders' => fn ($q) => $q->select(['orders.id', 'orders.note_id', 'orders.ordem', 'orders.pep', 'orders.moaberto']),
+            'partialInforms.Orders.Pep:objeto,disponivel',
+            'partialInforms.Orders.Operations' => fn ($q) => $q->select(['id', 'order_id', 'operacao', 'status', 'cenTrab', 'fimReal']),
+            'Note.Partials.Orders'             => fn ($q) => $q->select(['orders.id', 'orders.note_id', 'orders.ordem', 'orders.pep', 'orders.moaberto']),
             'Note.Partials.Orders.Pep:objeto,disponivel',
             'Note.Partials.Orders.Operations' => fn ($q) => $q->select(['id', 'order_id', 'operacao', 'status', 'cenTrab', 'fimReal']),
             'WorkReportFlowProductions'       => fn ($q) => $q
