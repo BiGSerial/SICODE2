@@ -4,7 +4,7 @@ namespace App\Services\Comission;
 
 use App\Helpers\DaysLeft;
 use App\Models\Note;
-use App\Support\Ops\{Deadline, RowState};
+use App\Support\Ops\{RowState};
 use Carbon\Carbon;
 
 /**
@@ -66,7 +66,7 @@ class ComissionListRowPresenter
             'dueAt'       => Carbon::today()->addDays($daysLeft),
             'dueDays'     => $daysLeft,
             'dueTone'     => $this->dueTone($daysLeft),
-            'dueSub'      => Deadline::remainingText($daysLeft),
+            'dueSub'      => \App\Support\Ops\DateLabel::left($daysLeft),
             'elapsedDays' => self::TOTAL_DAYS - $daysLeft,
             'sap'         => $this->sap($note->pze_parecer),
             'state'       => $blocked ? $this->stateOf($production) : RowState::FREE,

@@ -170,7 +170,7 @@
                                         </x-ops.note>
                                     </td>
 
-                                    <td><x-ops.date :date="$row['createdAt']" :sub="$row['createdDays'] !== null ? $row['createdDays'] . ' d' : null" hint="Data de criação da nota e dias desde então" /></td>
+                                    <td><x-ops.date :date="$row['createdAt']" :since="$row['createdDays']" hint="Data de criação da nota e dias desde então" /></td>
                                     <td>{{ $row['order'] ?: '—' }}</td>
                                     <td>{{ $row['rubrica'] ?: '—' }}</td>
                                     <td class="is-left"><span class="d-block text-truncate" title="{{ $row['city'] }}">{{ $row['city'] ?: '—' }}</span></td>

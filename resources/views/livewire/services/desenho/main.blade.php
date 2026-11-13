@@ -96,7 +96,7 @@
                     <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                         <table class="table ops-table">
                             <colgroup>
-                                @foreach ([138, 70, 52, 100, 130, 190, 70, 96, 72, 104, 76, 150, 190] as $w)
+                                @foreach ([138, 70, 52, 100, 130, 150, 70, 96, 96, 144, 120, 150, 150] as $w)
                                     <col style="width: {{ $w }}px">
                                 @endforeach
                             </colgroup>
@@ -167,19 +167,17 @@
                                             </div>
                                         </td>
 
-                                        <td><x-ops.badge-stack :tone="$row['daysTone']" :date="$row['statusAt']" :days="$row['days']" :hint="$row['daysHint']" /></td>
+                                        <td><x-ops.date :tone="$row['daysTone']" :date="$row['statusAt']" :since="$row['days']" :hint="$row['daysHint']" /></td>
 
                                         <td>
-                                            <div class="ops-cell-stack is-center">
-                                                <span class="ops-sub">Despachado</span>
-                                                <span>{{ $row['dispatchDays'] !== null ? $row['dispatchDays'] . ' d' : '—' }}</span>
-                                                <span class="ops-sub">Atribuído</span>
-                                                <span>{{ $row['attDays'] !== null ? $row['attDays'] . ' d' : '—' }}</span>
-                                            </div>
+                                            <x-ops.times :items="[
+                                                ['label' => 'Despachado', 'days' => $row['dispatchDays'], 'date' => $row['dispatchAt'], 'rule' => 'dispatch'],
+                                                ['label' => 'Atribuído', 'days' => $row['attDays'], 'date' => $row['attAt'], 'rule' => 'assigned'],
+                                            ]" />
                                         </td>
 
                                         <td>
-                                            <x-ops.badge-stack :tone="$row['deadline']['tone']" :date="$row['deadline']['due']" :days="$row['deadline']['value']" :hint="$row['deadline']['hint']" />
+                                            <x-ops.date :tone="$row['deadline']['tone']" :date="$row['deadline']['due']" :sub="$row['deadline']['label']" :hint="$row['deadline']['hint']" />
                                         </td>
 
                                         <td>

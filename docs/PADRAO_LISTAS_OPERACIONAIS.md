@@ -183,6 +183,17 @@ Todo modal aberto a partir de uma lista segue o mesmo desenho (SCSS global `reso
 
 Data que antes pintava a **célula inteira** (`text-bg-*`, `table-*`, fundo por prazo) passa a ser sempre o selo `<x-ops.date>`, com o tom vindo de `Deadline` (`remaining` para "dias para vencer", `age` para idade) ou de uma regra da atividade escrita no apresentador/componente, nunca na view. A célula fica neutra; só o selo tem cor. Data informativa (sem prazo) usa o mesmo componente com tom `muted`. O texto do tooltip (`hint`) diz a regra.
 
+### Linha de baixo da data: sempre legível (`DateLabel`)
+
+Toda data com contagem é o `<x-ops.date>` (data em cima, texto pequeno embaixo); o texto sai de `App\Support\Ops\DateLabel`, nunca é montado na view:
+
+| Sentido | Como chamar | Texto |
+|---|---|---|
+| Há quanto tempo (despacho, atribuição, informe, ADS, status) | `:since="$dias"` ou `since` (calcula da data) | "hoje", "1 dia", "12 dias" |
+| Quanto falta (a data é o vencimento) | `due` (calcula da data) ou `:left="$diasQueFaltam"` (+ `business` para dias úteis) | "faltam 12 dias", "falta 1 dia útil", "vence hoje", "3 dias vencidos" |
+
+Proibido: "12 d", "dia(s)", número negativo, ou **dias consumidos do prazo embaixo da data de vencimento** (era o caso de Desenho, Pré-análise, Levantamento: "31" sob o vencimento não diz se falta ou passou). `sub` fica só para texto que não é contagem ("D5"). O `<x-ops.badge-stack>` foi removido.
+
 ### Data + dias nas telas de controle: `<x-ops.age>`
 
 Em toda tela de **controle** (stack), a coluna que diz "há quanto tempo" (despachado, atribuído, informado) é o selo `<x-ops.age>`: a data em cima, os **dias corridos** embaixo ("N d") e o tom do prazo. Não se escreve `<x-ops.date ... :sub="$dias . ' d'">` à mão nem se calcula o tom na view.
@@ -262,6 +273,8 @@ Legenda: ✔ no padrão · — não existe · ✖ fora do padrão (a definir). D
 - **Usuários da empresa terceira** (`/partner/admin/users`): `Partner\Admin\Users` (Livewire) no padrão de controle (`ops-control`): cartões-filtro (ativos, online, nunca acessaram, administradores, desativados), `WithListFilters` (empresa/filial, perfil, conexão), menu "⋮" por linha e barra de seleção para ações em massa. Escopo (matriz + filiais, só `onlyparner`), regras de proteção (ninguém desativa a si mesmo nem remove o próprio admin; reset só em ativo) e auditoria ficam em `App\Services\PartnerAccess\PartnerUserManager`, também usado pelo `PartnerAdminController`. Toda alteração de acesso passa por modal de confirmação que explica o efeito; desativar é reversível (rota `users.restore`). Ação em massa grava um único evento de auditoria (`bulk_updated_users`); ação em um usuário grava o evento dela. Testes: `tests/Feature/PartnerAdminUsersTest.php`.
 
 - **Histórico de despachos** (`dispatch/{service}/historic`, `Dispatchs\Historic`): variante de controle (`ops-control`, sem cor de linha); busca com debounce e em massa (`#buscar_multi`), tipo Nota/OV/Ambos, período do despacho por atalho (`mp-presets`: Todos, Últimos 7 dias, Últimos 30 dias, Mês atual, Entre datas) e os filtros do `WithNoteListFilters` (Empreiteira, Rubrica, Região, Regional, Município) mais Atribuído e Despachante (este só para o superadm), tudo na URL. Colunas Despachante, Atribuidor e Usuário com nome e empresa; linha pronta em `Services\Dispatchs\DispatchHistoryRowPresenter`. Testes: `tests/Feature/DispatchHistoricListTest.php`.
+
+- **Controle de dados → Informe de obra** (`admin/control/workreports`, `Admin\Control\WorkReportList`): variante de controle. Cartões de aprovação (Pendentes, Aprovados, Rejeitados, Cancelados) e de **conferência** (`App\Services\WorkReports\WorkReportDataQuality`: Sem ordens, Ordem em outro informe, Aprovado e rejeitado, Sem data de informe; só informes ativos, só aparecem as regras com ocorrência), todos filtros na URL (`situacao`, `conferir`). Empresa e Situação no fluxo pelo `WithListFilters`; busca simples e em massa, que avisa o que não encontrou. Linha pronta em `WorkReportControlRowPresenter`; a conferência da página é uma consulta por regra (nunca por linha). Remover pede confirmação em `x-ops.modal` mostrando o que sai junto. O editor (`WorkReportEdit`) é um `ops-modal` aberto por estado, em abas por servidor (Dados, Ordens e escopo, Produções, ADS, Arquivos), com a faixa de conferência no topo levando à aba que resolve; aprovação é escolha única (pendente/aprovado/rejeitado) e salvar mantém o editor aberto. Estilo em `resources/sass/ops/_data-control.scss`; esta é a base para as demais telas de Controle de dados (Notas D5, Viabilidade, Notas, Informe parcial). Testes: `tests/Feature/AdminWorkReportControlListTest.php`.
 
 Pendências conhecidas (dívida que as migrações revelaram):
 - **Acompanhamento de Publicação** migrado: `WithListFilters` (Rubrica e Município, na URL), busca com `debounce.500ms` e em lote, tipo por `<x-ops.segmented>`, uma tabela (`publication/accompany/table.blade.php`) para as duas abas, selos/datas por `<x-ops.*>`, ações com verbo (Iniciar/Continuar/Retomar, Transferir, Devolver). Cor de linha: bloqueada = azul, informe em revisão = vermelho. Vencimento = `DaysLeft` (data da nota) com `Deadline::remaining(…, 15)`; "Informado" = `<x-ops.age rule="informed">`. "Copiar para Excel" copia nota + ordens da página (`resources/js/ops/copy-excel.js`).

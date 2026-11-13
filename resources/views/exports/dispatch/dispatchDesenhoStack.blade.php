@@ -88,25 +88,9 @@
                 </td>
                 @php($prazo = new \App\Helpers\DaysLeft($list->Note))
                 @php($daysLeft = $prazo->remaining())
-                <td scope="col"
-                    class="text-center 
-                @if ($daysLeft === null) @elseif ($daysLeft < 0) text-bg-secondary
-                @elseif($daysLeft >= 0 && $daysLeft < 6)
-                table-danger
-                @elseif($daysLeft >= 6 && $daysLeft < 10)
-                    table-warning
-                @else
-                    table-success @endif
-            "
-                    tabindex="0" data-bs-toggle="popover" data-bs-trigger="hover focus" data-bs-placement="top"
-                    data-bs-title="Prazo Real"
-                    data-bs-content="
-        <p>Os prazos contados já foram expurgado os tempos em status não contabilizáveis.</p>
-        <span class='fs-4 text-success'>&#9632;</span> 10> DIAS PARA VENCER <br>
-        <span class='fs-4 text-warning'>&#9632;</span> 10< DIAS PARA VENCER <br>
-        <span class='fs-4 text-danger'>&#9632;</span> 5< DIAS PARA VENCER <br>
-        <span class='fs-4 text-secondary'>&#9632;</span> VENCIDO <br>
-        ">
+                {{-- Mesma regra da tela (DesignListRowPresenter::deadlineTone): no prazo verde, 3 últimos dias (28 a 30) âmbar, vencido vermelho. --}}
+                <td scope="col" class="text-center {{ match (\App\Services\Dispatchs\DesignListRowPresenter::deadlineTone($daysLeft)) { 'red' => 'table-danger', 'amber' => 'table-warning', 'green' => 'table-success', default => '' } }}"
+                    title="{{ \App\Services\Dispatchs\DesignListRowPresenter::DEADLINE_HINT }}">
                     {{ $prazo->remaining(30) ?? '' }}
                 </td>
                 {{-- <td class="fw-light text-center">

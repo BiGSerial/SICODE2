@@ -159,8 +159,8 @@
 
                                 <td><x-ops.badge :tone="$row['folder']['tone']" :label="$row['folder']['label']" hint="Pasta em que a nota está hoje na Entidade Externa" /></td>
 
-                                <td><x-ops.date :date="$row['statusAt']" :tone="$row['statusTone']" :sub="$row['statusDays'] . ' dias'" hint="Dias no status atual (verde até 60 dias, âmbar de 61 a 120, vermelho acima de 120)" /></td>
-                                <td><x-ops.date :date="$row['createdAt']" :tone="$row['totalTone']" :sub="($row['totalDays'] ?? 0) . ' dias'" hint="Dias desde a criação da nota (verde abaixo de 27 dias, âmbar de 27 a 30, vermelho acima de 30)" /></td>
+                                <td><x-ops.date :date="$row['statusAt']" :tone="$row['statusTone']" :since="$row['statusDays']" hint="Dias no status atual (verde até 60 dias, âmbar de 61 a 120, vermelho acima de 120)" /></td>
+                                <td><x-ops.date :date="$row['createdAt']" :tone="$row['totalTone']" :since="$row['totalDays'] ?? 0" hint="Dias desde a criação da nota (verde abaixo de 27 dias, âmbar de 27 a 30, vermelho acima de 30)" /></td>
 
                                 <td>
                                     <button type="button" class="btn btn-primary btn-sm ops-action"

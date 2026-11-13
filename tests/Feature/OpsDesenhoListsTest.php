@@ -165,12 +165,12 @@ class OpsDesenhoListsTest extends TestCase
         $this->assertSame('red', DesignListRowPresenter::daysInStatusTone(7, 6));
 
         // Prazo real: vencido cinza; 0–5 vermelho; 6–9 âmbar; 10+ verde.
-        $this->assertSame('muted', DesignListRowPresenter::deadlineTone(-1));
-        $this->assertSame('red', DesignListRowPresenter::deadlineTone(0));
-        $this->assertSame('red', DesignListRowPresenter::deadlineTone(5));
-        $this->assertSame('amber', DesignListRowPresenter::deadlineTone(6));
-        $this->assertSame('amber', DesignListRowPresenter::deadlineTone(9));
-        $this->assertSame('green', DesignListRowPresenter::deadlineTone(10));
+        // No prazo verde; 3 últimos dias com o do vencimento (faltam 2, 1, 0 = 28, 29, 30) âmbar; vencido vermelho.
+        $this->assertSame('red', DesignListRowPresenter::deadlineTone(-1));
+        $this->assertSame('amber', DesignListRowPresenter::deadlineTone(0));
+        $this->assertSame('amber', DesignListRowPresenter::deadlineTone(2));
+        $this->assertSame('green', DesignListRowPresenter::deadlineTone(3));
+        $this->assertSame('green', DesignListRowPresenter::deadlineTone(20));
     }
 
     public function test_control_list_renders_filters_by_user_and_has_no_per_row_component(): void

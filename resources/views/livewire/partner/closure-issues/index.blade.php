@@ -189,7 +189,7 @@
                                     </td>
                                     <td>
                                         <x-ops.date :date="$since" :time="!$waitingReply || $sinceDays === null"
-                                            :sub="$waitingReply && $sinceDays !== null ? ($sinceDays === 0 ? 'hoje' : 'há ' . $sinceDays . ' ' . ($sinceDays === 1 ? 'dia' : 'dias')) : null"
+                                            :since="$waitingReply ? $sinceDays : null"
                                             hint="Dias corridos desde a solicitação (informativo)" />
                                     </td>
                                     <td><x-ops.date :date="$issue->last_event_at" :time="true" /></td>

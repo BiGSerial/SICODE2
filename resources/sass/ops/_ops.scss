@@ -314,6 +314,35 @@
     .ops-cell-stack.is-center { align-items: center; }
     .ops-cell-stack.is-end { align-items: flex-end; }
 
+    // Carimbo de tempos do acompanhamento (<x-ops.times>): linhas "rótulo · N dias", o valor na cor da faixa.
+    .ops-times {
+        background: var(--ops-surface);
+        border: 1px solid var(--ops-line);
+        border-radius: 8px;
+        display: inline-grid;
+        gap: 2px;
+        min-width: 128px;
+        padding: 3px;
+    }
+
+    .ops-times-row {
+        align-items: center;
+        border-radius: 5px;
+        display: flex;
+        gap: 8px;
+        justify-content: space-between;
+        line-height: 1.2;
+        padding: 2px 6px;
+        white-space: nowrap;
+    }
+
+    .ops-times-label { color: var(--ops-muted); font-size: .66rem; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
+
+    .ops-times-value { color: var(--ops-ink); font-size: .78rem; font-variant-numeric: tabular-nums; font-weight: 800; }
+
+    .ops-times-row:not(.tone-muted) { background: var(--tone-soft); }
+    .ops-times-row:not(.tone-muted) .ops-times-value { color: var(--tone); }
+
     // Etiqueta do informe em duas linhas (<x-ops.informe-tag>): tipo + escopo coloridos em cima; número embaixo, em branco.
     .ops-informe-tag {
         background: var(--ops-surface);

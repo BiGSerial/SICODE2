@@ -166,15 +166,15 @@
                                 </td>
 
                                 <td>
-                                    <x-ops.date :date="$row['dueAt']" :tone="$row['dueTone']" :sub="$row['dueAge'] . ' d'"
-                                        hint="Criação da nota + 30 dias, e dias corridos desde a criação. Verde até 20 dias, âmbar até 30, vermelho acima." />
+                                    <x-ops.date :date="$row['dueAt']" :tone="$row['dueTone']" due
+                                        hint="Vencimento: criação da nota + 30 dias; embaixo, quanto falta. Verde com mais de 10 dias para vencer, âmbar até o vencimento, vermelho vencido." />
                                 </td>
                                 <td>
-                                    <x-ops.date :date="$row['dispatchAt']" :tone="$row['dispatchTone']" :sub="$row['dispatchAge'] !== null ? $row['dispatchAge'] . ' d' : null"
+                                    <x-ops.date :date="$row['dispatchAt']" :tone="$row['dispatchTone']" :since="$row['dispatchAge']"
                                         hint="Data do despacho e dias corridos desde então. Verde até 21 dias, âmbar até 30, vermelho acima." />
                                 </td>
                                 <td>
-                                    <x-ops.date :date="$row['attAt']" :tone="$row['attTone']" :sub="$row['attAge'] !== null ? $row['attAge'] . ' d' : null"
+                                    <x-ops.date :date="$row['attAt']" :tone="$row['attTone']" :since="$row['attAge']"
                                         hint="Data em que foi atribuída ao usuário e dias corridos desde então. Verde até 7 dias, âmbar até 9, vermelho acima." />
                                 </td>
 

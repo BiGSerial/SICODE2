@@ -82,7 +82,7 @@
                     <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                         <table class="table ops-table">
                             <colgroup>
-                                @foreach ([66, 140, 100, 90, 60, 64, 56, 74, 92, 130, 90, 90, 100, 104, 100, 100] as $w)
+                                @foreach ([96, 140, 100, 90, 60, 64, 56, 74, 92, 130, 90, 90, 100, 104, 100, 100] as $w)
                                     <col style="width: {{ $w }}px">
                                 @endforeach
                             </colgroup>
@@ -113,8 +113,12 @@
                                         @class(['ops-row-priority' => $row['priority'], 'ops-row-late' => !$row['priority'] && $row['rejected']])>
 
                                         <td>
-                                            <x-ops.badge :tone="$row['isPartial'] || $row['isConnection'] ? 'amber' : 'green'" :label="$row['isPartial'] ? 'Parcial' : 'Final'"
-                                                :hint="$row['isPartial'] ? 'Informe parcial' : ($row['isConnection'] ? 'Informe final de ligação' : 'Informe final')" />
+                                            @if ($row['isPartial'] ? $row['partialId'] : $row['workReportId'])
+                                                <x-ops.informe-tag compact :id="$row['isPartial'] ? $row['partialId'] : $row['workReportId']" :partial="$row['isPartial']" :scopes="$row['scopes']" />
+                                            @else
+                                                <x-ops.badge :tone="$row['isPartial'] ? 'amber' : 'green'" :label="$row['isPartial'] ? 'Parcial' : 'Final'"
+                                                    :hint="($row['isPartial'] ? 'Informe parcial' : 'Informe final') . ' (sem informe vinculado)'" />
+                                            @endif
                                         </td>
 
                                         <td>
@@ -150,18 +154,18 @@
                                         <td class="is-left"><span class="d-block text-truncate" title="{{ $row['city'] }}">{{ $row['city'] ?: '—' }}</span></td>
                                         <td class="is-left"><span class="d-block text-truncate" title="{{ $row['material'] }}">{{ $row['material'] ?: '—' }}</span></td>
 
-                                        <td><x-ops.date :date="$row['dispatchAt']" :sub="$row['dispatchAt'] ? $row['dispatchDays'] . ($row['dispatchDays'] === 1 ? ' dia' : ' dias') : null" hint="Data em que foi despachada e dias desde então" /></td>
-                                        <td><x-ops.date :date="$row['attAt']" :sub="$row['attAt'] ? $row['attDays'] . ($row['attDays'] === 1 ? ' dia' : ' dias') : null" hint="Data em que foi atribuída a você e dias desde então" /></td>
+                                        <td><x-ops.date :date="$row['dispatchAt']" :since="$row['dispatchDays']" hint="Data em que foi despachada e dias desde então" /></td>
+                                        <td><x-ops.date :date="$row['attAt']" :since="$row['attDays']" hint="Data em que foi atribuída a você e dias desde então" /></td>
 
                                         <td>
-                                            <x-ops.date :date="$row['informedAt']" :tone="$row['informedTone']" :sub="$row['cycleTwo'] ? 'D5' : $row['informedDays'] . ($row['informedDays'] === 1 ? ' dia' : ' dias')"
+                                            <x-ops.date :date="$row['informedAt']" :tone="$row['informedTone']" :sub="$row['cycleTwo'] ? 'D5' : null" :since="$row['informedDays']"
                                                 :hint="$row['cycleTwo'] ? 'D5 de 2º ciclo: o prazo do informe não é cobrado aqui' : 'Dias desde o informe (verde até 20 dias, âmbar de 21 a 27, vermelho a partir de 28)'" />
                                         </td>
 
                                         <td>
                                             <div class="ops-cell-stack is-center">
                                                 @if ($row['adsAt'])
-                                                    <x-ops.date :date="$row['adsAt']" :tone="$row['adsTone']" :sub="$row['cycleTwo'] ? 'D5' : $row['adsDays'] . ($row['adsDays'] === 1 ? ' dia' : ' dias')"
+                                                    <x-ops.date :date="$row['adsAt']" :tone="$row['adsTone']" :sub="$row['cycleTwo'] ? 'D5' : null" :since="$row['adsDays']"
                                                         :hint="$row['cycleTwo'] ? 'D5 de 2º ciclo: o prazo da ADS não é cobrado aqui' : 'Entrega da ADS e dias desde então (verde até 6 dias, âmbar até 9, vermelho acima de 9)'" />
                                                 @elseif ($row['adsTacit'])
                                                     <x-ops.badge sm tone="red" label="Aguardando entrega" hint="ADS tácita ainda não entregue" />

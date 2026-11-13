@@ -154,14 +154,14 @@
 
                                 <td>
                                     <x-ops.date :date="$row['informedAt']" :tone="$row['informedTone']"
-                                        :sub="$row['informedText'] ?? ($row['informedDays'] !== null ? $row['informedDays'] . ' dia(s)' : null)"
+                                        :sub="$row['informedText'] ?? null" :since="$row['informedDays']"
                                         :hint="$row['cycleTwo'] ? 'D5 de 2º ciclo: o prazo do informe não é cobrado aqui' : 'Dias desde o informe (verde até 20 dias, âmbar de 21 a 27, vermelho a partir de 28)'" />
                                 </td>
 
                                 <td>
                                     <div class="ops-cell-stack is-center">
                                         <x-ops.date :date="$row['adsAt']" :tone="$row['adsTone']"
-                                            :sub="$row['adsText'] ?? ($row['adsAfter'] !== null ? $row['adsAfter'] . ' dia(s)' : null)"
+                                            :sub="$row['adsText'] ?? ($row['adsAfter'] !== null ? \App\Support\Ops\DateLabel::since($row['adsAfter']) . ' após o informe' : null)"
                                             :hint="$row['adsAt'] ? 'Entrega da ADS em ' . $row['adsAt']->format('d/m/Y H:i:s') . ($row['adsAfter'] !== null ? ' · ' . $row['adsAfter'] . ' dia(s) após o informe' : '') : null" />
                                         @if ($row['adsTacit'])
                                             <x-ops.badge sm tone="amber" label="Tácito" hint="ADS entregue de forma tácita" />
@@ -216,7 +216,7 @@
                                 @if ($showPartnerDates)
                                     <td>
                                         <x-ops.date :date="$row['dispatchedAt']"
-                                            :sub="$row['dispatchedAt'] ? $row['dispatchedAt']->copy()->startOfDay()->diffInDays(now()->startOfDay()) . ' dia(s)' : null"
+                                            since
                                             hint="Data em que a atividade foi despachada para a empreiteira e dias desde então" />
                                     </td>
                                 @endif

@@ -168,11 +168,11 @@
 
                                 <td>{{ $row['attDays'] !== null ? $row['attDays'] . ' dias' : '—' }}</td>
 
-                                <td><x-ops.date :date="$row['created']" :tone="$row['createdTone']" :sub="$row['createdAge'] . ' d'" :hint="'Criada há ' . $row['createdAge'] . ' dias; o prazo é de 30 dias. Verde até 20 dias, âmbar até 30, vermelho acima.'" /></td>
+                                <td><x-ops.date :date="$row['created']" :tone="$row['createdTone']" :since="$row['createdAge']" :hint="'Criada há ' . $row['createdAge'] . ' dias; o prazo é de 30 dias. Verde até 20 dias, âmbar até 30, vermelho acima.'" /></td>
 
-                                <td><x-ops.date :date="$item->dispatch_at" :tone="$row['dispatchTone']" :sub="$row['dispatchAge'] !== null ? $row['dispatchAge'] . ' d' : null" hint="Data do despacho e dias corridos desde então. Verde até 21 dias, âmbar até 30, vermelho acima." /></td>
+                                <td><x-ops.date :date="$item->dispatch_at" :tone="$row['dispatchTone']" :since="$row['dispatchAge']" hint="Data do despacho e dias corridos desde então. Verde até 21 dias, âmbar até 30, vermelho acima." /></td>
 
-                                <td><x-ops.date :date="$item->att_at" :tone="$row['attTone']" :sub="$row['attAge'] !== null ? $row['attAge'] . ' d' : null" hint="Data da atribuição ao responsável e dias corridos desde então. Verde até 7 dias, âmbar até 9, vermelho acima." /></td>
+                                <td><x-ops.date :date="$item->att_at" :tone="$row['attTone']" :since="$row['attAge']" hint="Data da atribuição ao responsável e dias corridos desde então. Verde até 7 dias, âmbar até 9, vermelho acima." /></td>
 
                                 <td>
                                     <x-ops.badge class="ops-clickable" :tone="Tone::forProductionStatus($item->status)" :label="Notestatus::status($item->status)->status" hint="Clique para ver o histórico de status"

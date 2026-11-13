@@ -196,7 +196,7 @@
                                 <td>
                                     @if ($deadline)
                                         <x-ops.date :date="$deadline['due_at']" :tone="$deadlineTone"
-                                            :sub="$deadline['remaining_days'] < 0 ? abs($deadline['remaining_days']) . ($deadline['remaining_days'] === -1 ? ' dia vencido' : ' dias vencidos') : $deadline['remaining_days'] . ($deadline['remaining_days'] === 1 ? ' dia' : ' dias')"
+                                            :left="$deadline['remaining_days']" :business="$deadline['business'] ?? false"
                                             hint="Prazo da medição. Verde: mais de 4 dias para vencer. Âmbar: até o vencimento. Vermelho: vencido." />
                                     @else
                                         <span class="ops-empty">—</span>

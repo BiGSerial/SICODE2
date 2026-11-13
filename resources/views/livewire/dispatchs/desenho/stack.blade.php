@@ -93,7 +93,7 @@
             <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                 <table class="table ops-table">
                     <colgroup>
-                        @foreach ([36, 138, 70, 64, 90, 66, 100, 62, 138, 62, 84, 128, 76, 76, 64, 70, 104, 52] as $w)
+                        @foreach ([36, 138, 70, 64, 90, 66, 100, 62, 118, 62, 64, 128, 76, 76, 96, 120, 104, 52] as $w)
                             <col style="width: {{ $w }}px">
                         @endforeach
                     </colgroup>
@@ -160,10 +160,10 @@
                                 <td><x-ops.age :date="$row['dispatchAt']" :days="$row['dispatchDays']" rule="dispatch" /></td>
                                 <td><x-ops.age :date="$row['attAt']" :days="$row['attDays']" rule="assigned" /></td>
 
-                                <td><x-ops.badge-stack :tone="$row['daysTone']" :date="$row['statusAt']" :days="$row['days']" :hint="$row['daysHint']" /></td>
+                                <td><x-ops.date :tone="$row['daysTone']" :date="$row['statusAt']" :since="$row['days']" :hint="$row['daysHint']" /></td>
 
                                 <td>
-                                    <x-ops.badge-stack :tone="$row['deadline']['tone']" :date="$row['deadline']['due']" :days="$row['deadline']['value']" :hint="$row['deadline']['hint']" />
+                                    <x-ops.date :tone="$row['deadline']['tone']" :date="$row['deadline']['due']" :sub="$row['deadline']['label']" :hint="$row['deadline']['hint']" />
                                 </td>
 
                                 <td>

@@ -189,11 +189,11 @@
 
                                 <td><x-ops.money :value="$row['adsAmount']" /></td>
 
-                                <td><x-ops.date :date="$row['informedAt']" :tone="$row['informedTone']" :sub="$row['cycleTwo'] ? 'D5' : ($row['informedDays'] !== null ? $row['informedDays'] . ' d' : null)"
+                                <td><x-ops.date :date="$row['informedAt']" :tone="$row['informedTone']" :sub="$row['cycleTwo'] ? 'D5' : null" :since="$row['informedDays']"
                                     :hint="$row['cycleTwo'] ? 'D5 de 2º ciclo: o prazo do informe não é cobrado aqui' : 'Dias desde o informe (verde até 5 dias, âmbar de 6 a 8, vermelho acima de 8)'" /></td>
-                                <td><x-ops.date :date="$row['dispatchAt']" :tone="$row['dispatchTone']" :sub="$row['dispatchDays'] !== null ? $row['dispatchDays'] . ' d' : null"
+                                <td><x-ops.date :date="$row['dispatchAt']" :tone="$row['dispatchTone']" :since="$row['dispatchDays']"
                                     hint="Despachada há quantos dias (verde até 21 dias, âmbar até 30, vermelho acima de 30)" /></td>
-                                <td><x-ops.date :date="$row['attAt']" :tone="$row['attTone']" :sub="$row['attDays'] !== null ? $row['attDays'] . ' d' : null"
+                                <td><x-ops.date :date="$row['attAt']" :tone="$row['attTone']" :since="$row['attDays']"
                                     hint="Atribuída ao responsável atual há quantos dias (verde até 7 dias, âmbar até 9, vermelho acima de 9)" /></td>
 
                                 <td>

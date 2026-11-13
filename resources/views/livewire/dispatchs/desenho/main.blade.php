@@ -81,7 +81,7 @@
             <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                 <table class="table ops-table">
                     <colgroup>
-                        @foreach ([36, 124, 44, 54, 54, 92, 96, 88, 104, 130, 70, 60, 108, 78, 64, 70, 92, 104] as $w)
+                        @foreach ([36, 124, 44, 54, 54, 92, 86, 88, 104, 112, 70, 60, 96, 78, 96, 120, 92, 104] as $w)
                             <col style="width: {{ $w }}px">
                         @endforeach
                     </colgroup>
@@ -169,10 +169,10 @@
                                     </div>
                                 </td>
 
-                                <td><x-ops.badge-stack :tone="$row['daysTone']" :date="$row['statusAt']" :days="$row['days']" :hint="$row['daysHint']" /></td>
+                                <td><x-ops.date :tone="$row['daysTone']" :date="$row['statusAt']" :since="$row['days']" :hint="$row['daysHint']" /></td>
 
                                 <td>
-                                    <x-ops.badge-stack :tone="$row['deadline']['tone']" :date="$row['deadline']['due']" :days="$row['deadline']['value']" :hint="$row['deadline']['hint']" />
+                                    <x-ops.date :tone="$row['deadline']['tone']" :date="$row['deadline']['due']" :sub="$row['deadline']['label']" :hint="$row['deadline']['hint']" />
                                 </td>
 
                                 <td><x-ops.badge :tone="$row['parecer']['tone']" :label="$row['parecer']['label']" :hint="$row['parecer']['hint']" /></td>

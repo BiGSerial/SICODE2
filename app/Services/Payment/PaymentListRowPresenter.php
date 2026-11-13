@@ -68,8 +68,8 @@ class PaymentListRowPresenter
         $dueDate   = $dueLabel === '---' ? null : Carbon::createFromFormat('d/m/Y', $dueLabel)->startOfDay();
         $dueRemain = $dueDate ? $dueDays->getDaysLeft() : null;
         $dueTone   = Deadline::remaining($dueRemain);
-        $dueText   = null;
-        $adsText   = null;
+        $dueText   = \App\Support\Ops\DateLabel::left($dueRemain);
+        $adsText   = \App\Support\Ops\DateLabel::since($adsAge);
         $dueHint   = Deadline::remainingText($dueRemain) . ' (verde acima de 15 dias, âmbar até 15, vermelho vencido)';
 
         // Medição (Despacho e Serviços): o mesmo prazo do Acompanhamento. Parcial: 8 dias úteis da aprovação do engenheiro; Final: da entrega da ADS.
@@ -82,7 +82,7 @@ class PaymentListRowPresenter
             $dueTone   = $deadline['tone'];
             $dueHint   = $deadline['hint'];
             $dueText   = $this->accompany->dueLabel($dueRemain, $deadline['unit']);
-            $adsText   = $adsAge === null ? null : $adsAge . ($adsAge === 1 ? ' dia' : ' dias');
+            $adsText   = \App\Support\Ops\DateLabel::since($adsAge);
         }
 
         // D5 de 2º ciclo (retorno para liberar a carta): a medição daquele informe já foi feita, então não há prazo a cumprir.

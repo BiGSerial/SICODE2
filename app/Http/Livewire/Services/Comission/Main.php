@@ -257,7 +257,7 @@ class Main extends Component
             'attDays'     => $production->att_at ? (int) Carbon::now()->diffInDays(Carbon::parse($production->att_at)->startOfDay()) : null,
             'dueAt'       => Carbon::today()->addDays($daysLeft),
             'dueTone'     => $presenter->dueTone($daysLeft),
-            'dueSub'      => \App\Support\Ops\Deadline::remainingText($daysLeft),
+            'dueSub'      => \App\Support\Ops\DateLabel::left($daysLeft),
             'elapsedDays' => ComissionListRowPresenter::TOTAL_DAYS - $daysLeft,
             'status'      => $production->status,
             'waiting'     => (bool) ($production->transferred && $production->block_wpa),

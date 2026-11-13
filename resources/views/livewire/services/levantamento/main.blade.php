@@ -128,8 +128,8 @@
                                         </td>
 
                                         <td>
-                                            <x-ops.date :date="$row['dueAt']" :tone="$row['dueTone']" :sub="$row['dueAge'] !== null ? $row['dueAge'] . ' d' : null"
-                                                hint="Criação da nota + 30 dias, e dias corridos desde a criação. Verde até 20 dias, âmbar até 30, vermelho acima." />
+                                            <x-ops.date :date="$row['dueAt']" :tone="$row['dueTone']" due
+                                                hint="Vencimento: criação da nota + 30 dias; embaixo, quanto falta. Verde com mais de 10 dias para vencer, âmbar até o vencimento, vermelho vencido." />
                                         </td>
 
                                         <td>

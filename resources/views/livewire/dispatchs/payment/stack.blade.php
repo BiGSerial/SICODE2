@@ -204,14 +204,14 @@
                                     </div>
                                 </td>
 
-                                <td><x-ops.date :date="$adsDate" :tone="($deadline['status'] ?? null) === 'd5' ? 'secondary' : 'muted'" :sub="($deadline['status'] ?? null) === 'd5' ? 'D5' : ($adsDays === null ? null : $adsDays . ($adsDays === 1 ? ' dia' : ' dias'))" :hint="($deadline['status'] ?? null) === 'd5' ? 'D5 de 2º ciclo (retorno): não conta prazo de medição' : ($partial ? 'Data da ADS da parcial' : 'Entrega da ADS do informe')" /></td>
+                                <td><x-ops.date :date="$adsDate" :tone="($deadline['status'] ?? null) === 'd5' ? 'secondary' : 'muted'" :sub="($deadline['status'] ?? null) === 'd5' ? 'D5' : null" :since="$adsDays" :hint="($deadline['status'] ?? null) === 'd5' ? 'D5 de 2º ciclo (retorno): não conta prazo de medição' : ($partial ? 'Data da ADS da parcial' : 'Entrega da ADS do informe')" /></td>
                                 <td><x-ops.age :date="$list->dispatch_at" rule="dispatch" /></td>
                                 <td><x-ops.age :date="$list->att_at" rule="assigned" /></td>
 
                                 <td>
                                     @if ($deadline)
                                         <x-ops.date :date="$deadline['due_at']" :tone="$deadlineTone"
-                                            :sub="$deadline['status'] === 'd5' ? 'D5' : ($deadline['remaining_days'] < 0 ? abs($deadline['remaining_days']) . ($deadline['remaining_days'] === -1 ? ' dia vencido' : ' dias vencido') : $deadline['remaining_days'] . ($deadline['remaining_days'] === 1 ? ' dia útil' : ' dias úteis'))"
+                                            :sub="$deadline['status'] === 'd5' ? 'D5' : null" :left="$deadline['remaining_days']" :business="$deadline['business'] ?? false"
                                             :hint="$deadline['status'] === 'd5' ? 'D5 de 2º ciclo (retorno para liberar a carta): não tem prazo de medição e não entra nos filtros de prazo' : $deadline['hint']" />
                                     @else
                                         <span class="ops-empty">—</span>

@@ -65,19 +65,18 @@ class DesignListRowPresenter
         return 'Dias no status atual. Verde: menos de 4. Âmbar: de 4 a ' . $dangerAbove . '. Vermelho: ' . ($dangerAbove + 1) . ' ou mais. Os prazos de Nota não seguem com precisão os regulatórios das OVs; avalie caso a caso.';
     }
 
-    /** Tom do prazo real: vencido cinza, 0–5 dias vermelho, 6–9 âmbar, 10 ou mais verde. */
+    /** Tom do prazo real (dias que faltam): no prazo verde; nos 3 últimos dias, contando o dia do vencimento, âmbar; vencido vermelho. */
     public static function deadlineTone(?int $daysLeft): string
     {
         return match (true) {
             $daysLeft === null => 'muted',
-            $daysLeft < 0      => 'muted',
-            $daysLeft < 6      => 'red',
-            $daysLeft < 10     => 'amber',
+            $daysLeft < 0      => 'red',
+            $daysLeft <= 2     => 'amber',
             default            => 'green',
         };
     }
 
-    public const DEADLINE_HINT = 'Prazo real, já descontados os tempos em status não contabilizáveis. Verde: 10 ou mais dias para vencer. Âmbar: de 6 a 9. Vermelho: até 5. Cinza: vencido.';
+    public const DEADLINE_HINT = 'Prazo real de 30 dias, já descontados os tempos em status não contabilizáveis: embaixo, os dias corridos contados (30 = vence hoje; acima de 30, vencido). Verde: no prazo. Âmbar: nos 3 últimos dias (28 a 30). Vermelho: vencido.';
 
     /**
      * Prazo real do Desenho: `DaysLeft::remaining(30)` = 30 - dias corridos até o vencimento (só por data): vence hoje = 30, venceu ontem = 31.
@@ -90,8 +89,13 @@ class DesignListRowPresenter
         $calc     = new DaysLeft($note);
         $daysLeft = $calc->remaining();
 
+        $value = $calc->remaining(PrazoReal::EXECUTION_DAYS);
+
         return [
-            'value' => $calc->remaining(PrazoReal::EXECUTION_DAYS),
+            'value' => $value,
+            // Desenho conta sempre para cima (remaining(30)): nunca "faltam N" antes e "N vencidos" depois.
+            'label' => $value === null ? null : $value . (abs($value) === 1 ? ' dia' : ' dias'),
+            'left'  => $daysLeft,
             'due'   => $calc->dueDate(),
             'tone'  => self::deadlineTone($daysLeft),
             'hint'  => ($daysLeft !== null && $daysLeft < 0 ? 'Vencido. ' : '') . self::DEADLINE_HINT,
@@ -141,23 +145,23 @@ class DesignListRowPresenter
         };
 
         return [
-            'id'          => (int) $list->id,
-            'note'        => $list->note,
-            'is45'        => (bool) $list->is45,
-            'doe'         => (bool) $list->doe,
-            'mmgd'        => (bool) $list->mmgd,
-            'createdAt'   => $list->dt_created,
-            'numPedido'   => $list->numPedido ? mb_strtoupper($list->numPedido) : null,
-            'rubrica'     => $list->rubrica,
-            'city'        => $list->lexp,
-            'material'    => $list->material,
-            'group2'      => $list->group2,
-            'group5'      => $list->group5,
-            'postes'      => $list->postes,
-            'returnCount' => (int) ($eval['count'] ?? 0),
-            'returnUser'  => $this->shortName($production?->User?->name),
+            'id'             => (int) $list->id,
+            'note'           => $list->note,
+            'is45'           => (bool) $list->is45,
+            'doe'            => (bool) $list->doe,
+            'mmgd'           => (bool) $list->mmgd,
+            'createdAt'      => $list->dt_created,
+            'numPedido'      => $list->numPedido ? mb_strtoupper($list->numPedido) : null,
+            'rubrica'        => $list->rubrica,
+            'city'           => $list->lexp,
+            'material'       => $list->material,
+            'group2'         => $list->group2,
+            'group5'         => $list->group5,
+            'postes'         => $list->postes,
+            'returnCount'    => (int) ($eval['count'] ?? 0),
+            'returnUser'     => $this->shortName($production?->User?->name),
             'returnUserFull' => $production?->User?->name,
-            'nstats'      => $list->nstats,
+            'nstats'         => $list->nstats,
             // Nota (tipo 1) mostra o centro de trabalho com o status pequeno; OV mostra só o status.
             'statusMain'  => $isNote ? ($list->centerjob ?: null) : $list->nstats,
             'statusSub'   => $isNote ? $list->nstats : null,
@@ -178,8 +182,8 @@ class DesignListRowPresenter
     /** Linha do Controle do Desenho (uma Production). */
     public function control(Production $list): array
     {
-        $note     = $list->Note;
-        $days     = $this->daysSinceStatus($note);
+        $note = $list->Note;
+        $days = $this->daysSinceStatus($note);
 
         $company      = $list->Company?->name;
         $companyLabel = null;
@@ -262,7 +266,9 @@ class DesignListRowPresenter
             'days'           => $days,
             'daysTone'       => self::daysInStatusTone($days, 6),
             'daysHint'       => self::daysInStatusHint(6),
+            'dispatchAt'     => $list->dispatch_at,
             'dispatchDays'   => $this->daysSince($list->dispatch_at),
+            'attAt'          => $list->att_at,
             'attDays'        => $this->daysSince($list->att_at),
             'deadline'       => $this->deadline($note),
             'status'         => $status,

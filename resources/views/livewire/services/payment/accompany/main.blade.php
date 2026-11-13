@@ -105,7 +105,7 @@
                 <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                     <table class="table ops-table">
                         <colgroup>
-                            <col style="width: 76px">
+                            <col style="width: 96px">
                             <col style="width: 140px">
                             <col style="width: 64px">
                             <col style="width: 88px">
@@ -143,7 +143,11 @@
                                 <tr wire:key="acc-{{ $row['id'] }}" @class(['ops-row-priority' => $row['priority']])>
                                     <td @if ($row['detail']) class="ops-clickable" title="Duplo clique para ver os detalhes do informe"
                                         wire:dblclick="$emitTo('{{ $row['detail']['kind'] === 'partial' ? 'partner.show.show-partial-info' : 'partner.show.show-work-form' }}', 'show_form', {{ $row['detail']['id'] }})" @endif>
-                                        <x-ops.badge :tone="$row['scopeTone']" :label="$row['scopeText']" :hint="$row['scopeHint']" />
+                                        @if ($row['informe'])
+                                            <x-ops.informe-tag compact :id="$row['informe']['id']" :partial="$row['informe']['partial']" :scopes="$row['informe']['scopes']" :canceled="$row['informe']['canceled']" />
+                                        @else
+                                            <x-ops.badge :tone="$row['scopeTone']" :label="$row['scopeText']" :hint="$row['scopeHint'] . ' (sem informe vinculado)'" />
+                                        @endif
                                     </td>
 
                                     <td>

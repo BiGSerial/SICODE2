@@ -1,14 +1,34 @@
 @props([
-    'date'  => null,
-    'tone'  => 'muted',
-    'time'  => false,
-    'hint'  => null,
-    'sub'   => null,
+    'date'     => null,
+    'tone'     => 'muted',
+    'time'     => false,
+    'hint'     => null,
+    'sub'      => null,
+    'since'    => null,
+    'due'      => false,
+    'left'     => null,
+    'business' => false,
 ])
 
-{{-- Data de tela operacional: sempre dd/mm/aaaa (hora opcional, ou o texto de `sub`, em segunda linha). O tom vem de `App\Support\Ops\Deadline`; "muted" = sem prazo, só informação. --}}
+{{-- Data de tela operacional: sempre dd/mm/aaaa em cima e, embaixo, o que o número significa, escrito por App\Support\Ops\DateLabel
+     (o mesmo texto em toda lista; nunca "12 d" montado na view):
+       :since="true" (ou o número já calculado) → há quanto tempo: "hoje", "1 dia", "12 dias";
+       due (a data é o vencimento) ou :left="N" (dias que faltam já calculados; `business` = dias úteis) → "faltam 12 dias", "vence hoje", "3 dias vencidos".
+     `sub` só para um texto que não é contagem (ex.: "D5"); `time` mostra a hora. O tom vem de `App\Support\Ops\Deadline`; "muted" = sem prazo. --}}
 @if ($date)
-    @php $date = $date instanceof \Carbon\CarbonInterface ? $date : \Carbon\Carbon::parse($date); @endphp
+    @php
+        $date = $date instanceof \Carbon\CarbonInterface ? $date : \Carbon\Carbon::parse($date);
+        if ($sub === null) {
+            if ($left !== null || $due) {
+                $daysLeft = $left !== null ? (int) $left : \App\Support\Ops\DateLabel::daysUntil($date);
+                $sub      = \App\Support\Ops\DateLabel::left($daysLeft, (bool) $business);
+                // Telas em que vencido é cinza (Desenho, Análises…): o selo mantém fundo, senão o texto fica solto entre as colunas.
+                $tone = $tone === 'muted' && $daysLeft !== null && $daysLeft < 0 ? 'secondary' : $tone;
+            } elseif ($since !== null && $since !== false) {
+                $sub = \App\Support\Ops\DateLabel::since($since === true ? \App\Support\Ops\DateLabel::daysSince($date) : (int) $since);
+            }
+        }
+    @endphp
     <span {{ $attributes->class(['ops-date', 'tone-' . $tone, 'is-alert' => $tone !== 'muted']) }} @if ($hint) title="{{ $hint }}" @endif>
         <span class="ops-date-day">{{ $date->format('d/m/Y') }}</span>
         @if ($sub)

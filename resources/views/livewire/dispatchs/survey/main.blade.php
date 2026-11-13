@@ -189,7 +189,7 @@
 
                                 <td>
                                     <x-ops.date :date="$row['deadline']['date']" :tone="$row['deadline']['tone']"
-                                        :sub="$row['deadline']['overdue'] ? 'Vencido' : $row['deadline']['elapsed'] . ' d'"
+                                        :left="$row['deadline']['days']"
                                         hint="Prazo real, já descontados os status não contabilizáveis. Verde: 10 dias ou mais para vencer. Âmbar: de 6 a 9 dias. Vermelho: menos de 6 dias ou vencido." />
                                 </td>
 
