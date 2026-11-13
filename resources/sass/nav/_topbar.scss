@@ -130,15 +130,10 @@
 
     .tb-count,
     .tb-count-agg {
+        @include count-pill(20px, 7px, .68rem);
         background: var(--tb-count-bg);
         border-radius: 999px;
         color: var(--tb-count-ink);
-        font-size: .68rem;
-        font-weight: 800;
-        line-height: 1;
-        min-width: 20px;
-        padding: 3px 7px;
-        text-align: center;
     }
 
     .tb-count[hidden],
@@ -251,18 +246,10 @@
 // (public/assets/css/style.css: `.header-nav .nav-profile span { font-size: 14px }`) é mais específico e espremia o número na pílula.
 .tb-trigger-count,
 .header-nav .tb-trigger .tb-trigger-count {
-    align-items: center;
+    @include count-pill;
     background: var(--tb-count-bg, #e32c2c);
     border-radius: 999px;
     color: #fff;
-    display: inline-flex;
-    font-size: .66rem;
-    font-weight: 800;
-    height: 18px;
-    justify-content: center;
-    line-height: 1;
-    min-width: 18px;
-    padding: 0 5px;
 
     &[hidden] { display: none; }
 }
@@ -274,4 +261,9 @@
 @media (prefers-reduced-motion: reduce) {
     .tb-menu .tb-group-body,
     .tb-menu .tb-chevron { transition: none; }
+}
+
+// Sino e contadores legados do topo (`.badge-number` do tema antigo, com padding em cima e embaixo): mesma pílula centralizada.
+.header-nav .badge-number {
+    @include count-pill;
 }

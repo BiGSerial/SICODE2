@@ -122,12 +122,10 @@
     }
 
     .ops-editor-tab-count {
+        @include count-pill(18px, 6px, .7rem);
         background: var(--ops-surface-soft);
         border-radius: 999px;
         color: var(--ops-muted);
-        font-size: .7rem;
-        font-weight: 800;
-        padding: 1px 7px;
     }
 
     .ops-editor-tab-dot {

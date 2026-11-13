@@ -325,12 +325,9 @@
     }
 
     .badge {
+        @include count-pill(20px, 7px, .68rem);
         border-radius: 99px;
-        font-size: .68rem;
-        font-weight: 800;
         margin: 0 !important;
-        min-width: 22px;
-        padding: 3px 7px;
     }
 
     .badge.text-bg-danger,
