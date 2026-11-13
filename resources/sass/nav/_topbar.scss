@@ -247,8 +247,10 @@
     &::after { margin-left: 0; }
 }
 
-// Contagem no gatilho do menu (soma dos itens), ao lado do nome.
-.tb-trigger-count {
+// Contagem no gatilho do menu (soma dos itens), ao lado do nome. Seletor com `.header-nav .tb-trigger` porque o tema legado
+// (public/assets/css/style.css: `.header-nav .nav-profile span { font-size: 14px }`) é mais específico e espremia o número na pílula.
+.tb-trigger-count,
+.header-nav .tb-trigger .tb-trigger-count {
     align-items: center;
     background: var(--tb-count-bg, #e32c2c);
     border-radius: 999px;
