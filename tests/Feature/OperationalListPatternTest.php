@@ -218,7 +218,7 @@ it('x-ops.note desenha o informe e a parcial como etiqueta, não como texto solt
     expect($html)->toContain('#77')->toContain('#8')->toContain('ops-informe-tag')->not->toContain('ops-sub');
 });
 
-it('"Só livres" nunca compara user_id (UUID) com o número 0: no MariaDB todo UUID que começa com letra é igual a 0', function () {
+it('"Não atribuídos" nunca compara user_id (UUID) com o número 0: no MariaDB todo UUID que começa com letra é igual a 0', function () {
     foreach ([
         'Jobs/Dispatchs/ExportDispatchPaymentJob.php',
         'Http/Livewire/Services/Payment/Main.php',

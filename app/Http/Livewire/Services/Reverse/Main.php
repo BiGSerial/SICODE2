@@ -30,7 +30,7 @@ class Main extends Component
 
     public $last_update;
 
-    // Atalho "Só livres".
+    // Atalho "Não atribuídos".
     public $not_assigned = false;
 
     protected $listeners = [

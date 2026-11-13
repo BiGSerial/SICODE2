@@ -34,7 +34,7 @@
 
             <x-ops.segmented name="servicePaymentDeadline" label="Prazo de medição" wire:model="prazo" :options="['' => 'Todos', 'no_prazo' => 'No prazo', 'vencendo' => 'Vencendo', 'vencido' => 'Vencidos']" />
 
-            <x-ops.toggle label="Só livres" icon="ri-user-unfollow-line" :on="$not_assigned" wire:click.prevent="filterStatus" title="Mostra só o que ainda não foi atribuído a ninguém" />
+            <x-ops.toggle label="Não atribuídos" icon="ri-user-unfollow-line" :on="$not_assigned" wire:click.prevent="filterStatus" title="Mostra só o que ainda não foi atribuído a ninguém" />
             <x-ops.toggle label="Somente D5" icon="ri-file-list-3-line" :on="$filter_d5" wire:click.prevent="filterD5" title="Mostra só notas que têm D5" />
 
             <span class="ops-toolbar-spacer"></span>

@@ -326,7 +326,7 @@ class ExportDispatchPaymentJob implements ShouldQueue
             'Região'              => $list($p['regions'] ?? []),
             'Regional'            => $list($p['regionals'] ?? []),
             'Município'           => $list($p['cities'] ?? []),
-            'Só livres'           => !empty($p['not_assigned']) ? 'Sim' : '',
+            'Não atribuídos'           => !empty($p['not_assigned']) ? 'Sim' : '',
             'Somente D5'          => !empty($p['filter_d5']) ? 'Sim' : '',
             'Linhas selecionadas' => !empty($p['selected_ids']) ? (string) count((array) $p['selected_ids']) : '',
         ], fn ($v) => $v !== '');

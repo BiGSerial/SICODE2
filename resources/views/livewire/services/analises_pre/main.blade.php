@@ -32,7 +32,7 @@
                 </button>
             </x-ops.search>
 
-            <x-ops.toggle label="Só livres" icon="ri-user-unfollow-line" :on="$not_assigned" wire:click.prevent="filterStatus" title="Mostra só o que ainda não foi atribuído a ninguém" />
+            <x-ops.toggle label="Não atribuídos" icon="ri-user-unfollow-line" :on="$not_assigned" wire:click.prevent="filterStatus" title="Mostra só o que ainda não foi atribuído a ninguém" />
             <x-ops.toggle label="Somente MMGD" icon="ri-sun-line" :on="$assigned_mmgd" wire:click.prevent="filterMMGD" title="Mostra só notas de micro e minigeração distribuída" />
 
             <span class="ops-toolbar-spacer"></span>

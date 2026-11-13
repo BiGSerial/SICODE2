@@ -32,7 +32,7 @@
                 </button>
             </x-ops.search>
 
-            <x-ops.toggle label="Só livres" icon="ri-user-unfollow-line" :on="$not_assigned" wire:click.prevent="filterStatus" title="Mostra só o que ainda não foi atribuído a ninguém" />
+            <x-ops.toggle label="Não atribuídos" icon="ri-user-unfollow-line" :on="$not_assigned" wire:click.prevent="filterStatus" title="Mostra só o que ainda não foi atribuído a ninguém" />
             @unless ($isPartner)
                 <x-ops.toggle label="Ocultar MMGD" icon="ri-eye-off-line" :on="$mmgd" wire:click.prevent="filterMMGD" title="Esconde as notas cujo material é MMGD" />
             @endunless
