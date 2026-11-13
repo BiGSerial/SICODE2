@@ -194,7 +194,7 @@ class SyncNoteInformFlows extends Command
                     'publication_policy'          => 'not_applicable_partial',
                     'has_ads'                     => true,
                     'ads_form_id'                 => $ads->id ?? null,
-                    'ads_sent_at'                 => $row->created_at,
+                    'ads_sent_at'                 => $row->decision_at ?? $row->created_at,
                     'ads_type'                    => $ads ? ($ads->tacit ? 'tacit' : 'manual') : 'not_sent',
                     'ads_is_tacit'                => (bool) ($ads->tacit ?? false),
                     'ads_amount'                  => $ads->amount ?? null,
@@ -353,7 +353,6 @@ class SyncNoteInformFlows extends Command
             [$legacyFiscalByWorkReport, $legacyPaymentByWorkReport] = $this->loadProductionsByServiceForFinals($workReportIds, $nextCycleEnd);
             $ordersByWorkReport                                     = $this->loadOrdersByWorkReport($workReportIds);
             $op20ByWorkReport                                       = $this->loadOperation20ByWorkReport($workReportIds);
-            $d5States                                               = $this->loadD5ProductionStates($rows->pluck('five_note_id')->filter()->unique()->values()->all());
             $sapByWorkReport                                        = $this->loadSapOperationStatusByWorkReportsFromNotes($rows);
             $scopeResolver                                          = app(WorkReportFinalScopeResolver::class);
             $statusResolver                                         = app(WorkReportStatusResolver::class);
@@ -373,13 +372,12 @@ class SyncNoteInformFlows extends Command
                     $useLegacyInference = $scope === WorkReportFinalScopeResolver::SCOPE_GENERAL;
                     $linkedFiscalProds  = $this->eligibleLinkedProductions($this->linksForScope($linkedFiscalByWorkReport[$row->id] ?? [], $scope, count($scopePayloads) === 1), $row, $nextCycleEnd);
                     $linkedPaymentProds = $this->eligibleLinkedProductions($this->linksForScope($linkedPaymentByWorkReport[$row->id] ?? [], $scope, count($scopePayloads) === 1), $row, $nextCycleEnd);
-                    $d5State            = $d5States[$row->five_note_id] ?? [];
                     $hasD5      = $row->five_note_id !== null;
                     $isRejected = (bool) ($row->rejected ?? false);
                     // Pool de cada etapa e sempre do proprio informe: vinculo explicito, ou
-                    // (so escopo geral) inferencia legada. Com D5 associada vale a ultima
-                    // Fiscalizacao sem D5 marcado e a primeira Medicao com D5 marcado (a
-                    // solicitacao); sem D5, a ultima Fiscalizacao e a ultima Medicao.
+                    // (so escopo geral) inferencia legada. A D5 nao entra no log (so serve para achar o 1o ciclo): com D5
+                    // associada vale a ultima Fiscalizacao sem D5 marcado e a primeira Medicao com D5 marcado (a solicitacao,
+                    // que encerra o 1o ciclo); sem D5, a ultima Fiscalizacao e a ultima Medicao.
                     $fiscalPool = $linkedFiscalProds->isNotEmpty()
                         ? $linkedFiscalProds
                         : ($useLegacyInference ? ($legacyFiscalByWorkReport[$row->id] ?? collect()) : collect());
@@ -395,10 +393,6 @@ class SyncNoteInformFlows extends Command
                         : $this->pickProduction($paymentPool, true);
                     $linkedFiscalProd  = $linkedFiscalProds->isNotEmpty() ? $fiscalProd : null;
                     $linkedPaymentProd = $linkedPaymentProds->isNotEmpty() ? $paymentProd : null;
-                    // Colunas d5_*: ultimo marco do ciclo D5 propriamente dito (productions
-                    // vinculadas a D5 do informe), separado do ciclo 1.
-                    $d5FiscalProd  = $d5State['latest_fiscal'] ?? null;
-                    $d5PaymentProd = $d5State['latest_payment'] ?? null;
                     $normalFiscalProd  = $fiscalProd;
                     $normalPaymentProd = $paymentProd;
                     $resolvedStatus    = $statusResolver->resolveState([
@@ -407,14 +401,15 @@ class SyncNoteInformFlows extends Command
                         'normal_fiscal_finished'      => (bool) ($normalFiscalProd->completed ?? false),
                         'normal_payment_associated'   => $normalPaymentProd !== null,
                         'normal_payment_finished'     => (bool) ($normalPaymentProd->completed ?? false) || (bool) ($normalPaymentProd->confirmed ?? false),
-                        'd5_associated_to_note'       => $row->five_note_id !== null,
-                        'd5_associated_to_production' => (bool) ($d5State['associated_to_production'] ?? false),
-                        'd5_completed'                => (bool) ($row->five_note_completed ?? false),
-                        'd5_fiscal_associated'        => (bool) ($d5State['fiscal_associated'] ?? false),
-                        'd5_fiscal_finished'          => (bool) ($d5State['fiscal_finished'] ?? false),
-                        'd5_payment_associated'       => (bool) ($d5State['payment_associated'] ?? false),
-                        'd5_payment_finished'         => (bool) ($d5State['payment_finished'] ?? false) || (bool) ($row->five_note_archived ?? false),
-                        'letter_released'             => (bool) ($row->five_note_payed ?? false) || (bool) ($row->five_note_archived ?? false),
+                        // D5 fora do log: a atividade do informe termina no encerramento da Medicao do 1o ciclo.
+                        'd5_associated_to_note'       => false,
+                        'd5_associated_to_production' => false,
+                        'd5_completed'                => false,
+                        'd5_fiscal_associated'        => false,
+                        'd5_fiscal_finished'          => false,
+                        'd5_payment_associated'       => false,
+                        'd5_payment_finished'         => false,
+                        'letter_released'             => false,
                     ]);
                     $fiscalResolver  = $linkedFiscalProd ? 'explicit_link' : ($fiscalProd ? 'legacy_inference' : 'none');
                     $paymentResolver = $linkedPaymentProd ? 'explicit_link' : ($paymentProd ? 'legacy_inference' : 'none');
@@ -477,10 +472,10 @@ class SyncNoteInformFlows extends Command
                         // da operacao, sem misturar datas de Production.
                         'fiscalization_closed_in_sap_at' => $sap['op30_finished_at'],
                         'baixa_fiscal_status'            => $sap['op30_text'],
-                        'has_d5'                         => $row->five_note_id !== null,
-                        'five_note_id'                   => $row->five_note_id,
-                        'five_note_number'               => $row->five_note_number,
-                        'five_note_created_at'           => $row->five_note_created_at,
+                        'has_d5'                         => false,
+                        'five_note_id'                   => null,
+                        'five_note_number'               => null,
+                        'five_note_created_at'           => null,
                         'measurement_entered_at'         => $paymentProd->att_at ?? null,
                         'measurement_type'               => 'final',
                         'measurement_completed_at'       => $paymentProd->completed_at ?? null,
@@ -491,15 +486,15 @@ class SyncNoteInformFlows extends Command
                         'ads_production_id'              => $scopeResolver->publicationRequired($scope) ? ($paymentProd->id ?? null) : null,
                         'fiscalization_production_id'    => $fiscalProd->id ?? null,
                         'measurement_production_id'      => $paymentProd->id ?? null,
-                        'd5_fiscalization_production_id' => $d5FiscalProd->id ?? null,
-                        'd5_fiscal_user_name'            => $d5FiscalProd->user_name ?? null,
-                        'd5_fiscalization_entered_at'    => $d5FiscalProd->att_at ?? null,
-                        'd5_fiscalization_completed_at'  => $d5FiscalProd->completed_at ?? null,
-                        'd5_measurement_production_id'   => $d5PaymentProd->id ?? null,
-                        'd5_payment_user_name'           => $d5PaymentProd->user_name ?? null,
-                        'd5_measurement_entered_at'      => $d5PaymentProd->att_at ?? null,
-                        'd5_measurement_completed_at'    => $d5PaymentProd->completed_at ?? null,
-                        'd5_measurement_exited_at'       => $d5PaymentProd->confirmed_at ?? null,
+                        'd5_fiscalization_production_id' => null,
+                        'd5_fiscal_user_name'            => null,
+                        'd5_fiscalization_entered_at'    => null,
+                        'd5_fiscalization_completed_at'  => null,
+                        'd5_measurement_production_id'   => null,
+                        'd5_payment_user_name'           => null,
+                        'd5_measurement_entered_at'      => null,
+                        'd5_measurement_completed_at'    => null,
+                        'd5_measurement_exited_at'       => null,
                         'regulatory_deadline_applies'    => !$isRejected,
                         'final_cycle_started_at'         => $informedAt,
                         'final_cycle_ended_at'           => $nextCycleEnd[$row->id] ?? null,
@@ -525,7 +520,7 @@ class SyncNoteInformFlows extends Command
                                 'fiscalization_origin_work_report_id' => $fiscalProd->linked_work_report_id ?? null,
                                 'payment_origin_work_report_id'       => $paymentProd->linked_work_report_id ?? null,
                             ],
-                            'd5_resolver'  => $row->five_note_id ? 'explicit_work_report_link' : 'none',
+                            'd5_resolver'  => 'excluded_from_log',
                             'cycle_rule'   => 'main_columns_cycle1_only; d5_columns_separate',
                             'operation_20' => [
                                 'order_number' => $op20->order_number ?? null,
@@ -1040,120 +1035,9 @@ class SyncNoteInformFlows extends Command
         return null;
     }
 
-    private function loadD5ProductionStates(array $fiveNoteIds): array
-    {
-        if (empty($fiveNoteIds)) {
-            return [];
-        }
-
-        $rows = DB::table('productionables as pa')
-            ->join('productions as prod', 'prod.id', '=', 'pa.production_id')
-            ->join('services as srv', 'srv.uuid', '=', 'prod.service_id')
-            ->leftJoin('users as usr', 'usr.id', '=', 'prod.user_id')
-            ->whereIn('pa.productionable_id', $fiveNoteIds)
-            ->where('pa.productionable_type', 'App\\Models\\FiveNote')
-            // O vinculo explicito Production -> D5 -> Informe basta: a flag `partial` da
-            // production nao pode esconder uma D5 atribuida.
-            ->whereIn('srv.service', ['Fiscalizacao', 'Fiscalização', 'Pagamento'])
-            ->select([
-                'pa.productionable_id as five_note_id',
-                'prod.id',
-                'srv.service',
-                'prod.att_at',
-                'prod.completed',
-                'prod.completed_at',
-                'prod.confirmed',
-                'prod.confirmed_at',
-                'prod.created_at',
-                'prod.user_id',
-                'usr.name as user_name',
-            ])
-            ->orderBy('pa.productionable_id')
-            ->orderBy('prod.att_at')
-            ->orderBy('prod.id')
-            ->get()
-            ->groupBy('five_note_id');
-
-        $states = [];
-
-        foreach ($rows as $fiveNoteId => $productions) {
-            $fiscalizations = $productions
-                ->filter(fn ($production) => $this->normalizeServiceName((string) $production->service) === 'fiscalizacao')
-                ->values();
-            $payments = $productions
-                ->filter(fn ($production) => $this->normalizeServiceName((string) $production->service) === 'pagamento')
-                ->values();
-            $latestFiscalDate  = $this->latestProductionDate($fiscalizations, true);
-            $effectivePayments = $latestFiscalDate
-                ? $payments->filter(function ($payment) use ($latestFiscalDate) {
-                    $paymentDate = $this->productionDate($payment, true);
-
-                    return $paymentDate && $paymentDate->greaterThanOrEqualTo($latestFiscalDate);
-                })->values()
-                : $payments;
-
-            $states[(int) $fiveNoteId] = [
-                'production_ids'           => $productions->pluck('id')->map(fn ($id) => (int) $id)->all(),
-                'associated_to_production' => $productions->isNotEmpty(),
-                'fiscal_associated'        => $fiscalizations->isNotEmpty(),
-                'fiscal_finished'          => $fiscalizations->isNotEmpty()
-                    && $fiscalizations->every(fn ($production) => (bool) $production->completed),
-                'payment_associated' => $effectivePayments->isNotEmpty(),
-                'payment_finished'   => $effectivePayments->contains(fn ($production) => (bool) $production->completed || (bool) $production->confirmed),
-                // Para D5, os marcos exibidos sao sempre os da ultima
-                // Fiscalizacao e do ultimo Pagamento.
-                'latest_fiscal'  => $this->latestProductionRow($fiscalizations),
-                'latest_payment' => $this->latestProductionRow($effectivePayments),
-            ];
-        }
-
-        return $states;
-    }
-
-    private function latestProductionRow(Collection $productions): ?object
-    {
-        $latest = $productions
-            ->sortBy(fn ($production) => [
-                $this->productionDate($production, false)?->getTimestamp() ?? 0,
-                (int) $production->id,
-            ])
-            ->last();
-
-        return $latest ? (object) [
-            'id'           => $latest->id,
-            'user_id'      => $latest->user_id,
-            'user_name'    => $latest->user_name,
-            'att_at'       => $latest->att_at,
-            'completed'    => (bool) $latest->completed,
-            'completed_at' => $latest->completed_at,
-            'confirmed'    => (bool) $latest->confirmed,
-            'confirmed_at' => $latest->confirmed_at,
-            'd5'           => true,
-            'dfive'        => true,
-        ] : null;
-    }
-
     private function normalizeServiceName(string $service): string
     {
         return Str::lower(trim(Str::ascii($service)));
-    }
-
-    private function latestProductionDate(Collection $productions, bool $preferCompleted): ?Carbon
-    {
-        return $productions
-            ->map(fn ($production) => $this->productionDate($production, $preferCompleted))
-            ->filter()
-            ->sort()
-            ->last();
-    }
-
-    private function productionDate(object $production, bool $preferCompleted): ?Carbon
-    {
-        $value = $preferCompleted
-            ? ($production->completed_at ?? $production->confirmed_at ?? $production->att_at ?? $production->created_at ?? null)
-            : ($production->att_at ?? $production->completed_at ?? $production->confirmed_at ?? $production->created_at ?? null);
-
-        return $value ? Carbon::parse($value) : null;
     }
 
     private function loadProductionsByServiceForFinals(array $workReportIds, array $nextCycleEnd = []): array

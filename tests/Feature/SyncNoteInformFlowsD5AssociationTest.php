@@ -34,16 +34,14 @@ class SyncNoteInformFlowsD5AssociationTest extends TestCase
         $this->artisan('sicode:sync-note-inform-flows', ['--note_id' => $note->id])
             ->assertSuccessful();
 
-        $this->assertDatabaseHas('note_inform_flows', [
-            'flow_key'         => "work_report:{$firstReport->id}",
-            'five_note_id'     => $firstD5->id,
-            'five_note_number' => '17500001',
-        ]);
-        $this->assertDatabaseHas('note_inform_flows', [
-            'flow_key'         => "work_report:{$secondReport->id}",
-            'five_note_id'     => $secondD5->id,
-            'five_note_number' => '17500002',
-        ]);
+        // A D5 nao entra no log: cada informe sai sem D5, so com o 1o ciclo.
+        foreach ([$firstReport, $secondReport] as $report) {
+            $this->assertDatabaseHas('note_inform_flows', [
+                'flow_key'     => "work_report:{$report->id}",
+                'has_d5'       => 0,
+                'five_note_id' => null,
+            ]);
+        }
     }
 
     public function test_it_exports_the_preferred_operation_20_and_ads_amount(): void
@@ -260,7 +258,7 @@ class SyncNoteInformFlowsD5AssociationTest extends TestCase
         }
     }
 
-    public function test_with_d5_uses_last_fiscalization_without_d5_and_first_measurement_with_d5(): void
+    public function test_with_d5_keeps_only_cycle_one_and_leaves_d5_columns_out(): void
     {
         $company        = Company::create(['name' => 'Empresa Teste', 'email' => 'teste@example.com']);
         $user           = User::factory()->create(['company_id' => $company->id]);
@@ -312,16 +310,17 @@ class SyncNoteInformFlowsD5AssociationTest extends TestCase
 
         $this->assertDatabaseHas('note_inform_flows', [
             'flow_key'                       => "work_report:{$report->id}",
-            'has_d5'                         => 1,
+            'has_d5'                         => 0,
+            'five_note_id'                   => null,
             'regulatory_deadline_applies'    => 1,
             'fiscalization_production_id'    => $cycleOneFiscal->id,
             'fiscalization_completed_at'     => '2026-10-03 08:00:00',
             'measurement_production_id'      => $cycleOnePayment->id,
             'measurement_completed_at'       => '2026-10-05 08:00:00',
-            'd5_fiscalization_production_id' => $d5Fiscal->id,
-            'd5_fiscalization_completed_at'  => '2026-10-21 08:00:00',
-            'd5_measurement_production_id'   => $d5Payment->id,
-            'd5_measurement_completed_at'    => '2026-10-23 08:00:00',
+            'd5_fiscalization_production_id' => null,
+            'd5_fiscalization_completed_at'  => null,
+            'd5_measurement_production_id'   => null,
+            'd5_measurement_completed_at'    => null,
         ]);
     }
 
