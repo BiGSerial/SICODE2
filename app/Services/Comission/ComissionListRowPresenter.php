@@ -53,6 +53,7 @@ class ComissionListRowPresenter
             'mmgd'        => (bool) $note->mmgd,
             'createdAt'   => $this->date($note->dt_created),
             'order'       => $note->numPedido ? mb_strtoupper($note->numPedido) : null,
+            'material'    => $note->material,
             'rubrica'     => $note->rubrica,
             'city'        => $note->lexp ?: null,
             'group1'      => $note->group1,

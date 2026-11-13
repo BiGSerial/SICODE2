@@ -94,7 +94,7 @@
             <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                 <table class="table ops-table">
                     <colgroup>
-                        @foreach ([38, 64, 160, 64, 112, 100, 130, 104, 140, 120, 96, 96, 104, 120, 52] as $w)
+                        @foreach ([38, 64, 176, 64, 112, 130, 104, 140, 120, 96, 96, 104, 120, 52] as $w)
                             <col style="width: {{ $w }}px">
                         @endforeach
                     </colgroup>
@@ -102,10 +102,9 @@
                         <tr>
                             <th><input class="form-check-input" type="checkbox" wire:model="selectAll" wire:click="setSelectAll()" @checked($this->checkAllSelect($lists)) aria-label="Selecionar todas as linhas da página"></th>
                             <th>Tipo</th>
-                            <th>Nota</th>
+                            <th>Nota · rubrica</th>
                             <th>Inf. digitação</th>
                             <th>Ordem</th>
-                            <th>Rubrica</th>
                             <th class="is-left">Material</th>
                             <th>Município</th>
                             <th class="is-left">Empresa</th>
@@ -128,12 +127,12 @@
 
                                 <td>
                                     @if ($row['ri'])
-                                        <x-ops.note :note="$row['note']" kind="ri" tone="blue" hint="Retorno Interno – clique para ver"
+                                        <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null" kind="ri" tone="blue" hint="Retorno Interno – clique para ver"
                                             wire:click.prevent="$emitTo('dispatchs.common.reclaim-info', 'getInfoByProduction', {{ $row['id'] }})">
                                             @include('livewire.dispatchs.publication.partials.stack-note-tags')
                                         </x-ops.note>
                                     @else
-                                        <x-ops.note :note="$row['note']">
+                                        <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null">
                                             @include('livewire.dispatchs.publication.partials.stack-note-tags')
                                             @if (isset($legalNoteIds[$row['noteId']]))
                                                 <x-legal.note-demand-tags :note-id="$row['noteId']" :row-key="'dispatchs-publication-' . $row['id']" />
@@ -152,7 +151,6 @@
 
                                 <td><div class="ops-cell-stack is-center">@forelse ($row['orders'] as $ordem)<span class="fw-semibold">{{ $ordem }}</span>@empty<span class="ops-empty">—</span>@endforelse</div></td>
 
-                                <td>{{ $row['rubrica'] ?: '—' }}</td>
                                 <td class="is-left"><span class="d-block text-truncate" title="{{ $row['material'] }}">{{ $row['material'] ?: '—' }}</span></td>
                                 <td>{{ $row['city'] ?: '—' }}</td>
 

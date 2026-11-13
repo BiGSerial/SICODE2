@@ -105,11 +105,11 @@
                         <tr>
                             <th><input class="form-check-input" type="checkbox" wire:model="selectAll" wire:click="setSelectAll()" @checked($this->checkAllSelect($lists)) aria-label="Selecionar todas as linhas da página"></th>
                             <th>Tipo</th>
-                            <th>Nota</th>
+                            <th>Nota · rubrica</th>
                             <th>Ordem</th>
                             <th>Valor ADS</th>
                             <th>Empresa do informe</th>
-                            <th>Rubrica / Município</th>
+                            <th>Município</th>
                             <th>Responsável</th>
                             <th>Saldo PEP</th>
                             <th>ADS</th>
@@ -160,6 +160,9 @@
                                         @else
                                             <span class="ops-note">{{ $list->Note->note }}</span>
                                         @endif
+                                        @if ($list->Note->rubrica)
+                                            <span class="ops-sub ops-note-sub">{{ $list->Note->rubrica }}</span>
+                                        @endif
                                         @if ($list->priority)
                                             <x-ops.badge sm tone="red" icon="ri-alert-fill" class="ops-clickable" label="Prioridade" hint="Prioritária – clique para ver o motivo"
                                                 wire:click.prevent="$emitTo('components.modal.priority', 'infoPriority', {{ $list->id }})" />
@@ -182,10 +185,7 @@
 
                                 <td class="is-left"><span class="fw-semibold d-block text-truncate" title="{{ $workForm?->Company?->name ?? $partial?->Company?->name }}">{{ $workForm?->Company?->name ?? $partial?->Company?->name ?? '—' }}</span></td>
 
-                                <td class="is-left">
-                                    <span class="fw-semibold d-block text-truncate" title="{{ $list->Note->rubrica }}">{{ $list->Note->rubrica ?: '—' }}</span>
-                                    <span class="ops-sub text-truncate">{{ $list->Note->lexp }}</span>
-                                </td>
+                                <td class="is-left"><span class="d-block text-truncate" title="{{ $list->Note->lexp }}">{{ $list->Note->lexp ?: '—' }}</span></td>
 
                                 <td class="is-left">
                                     <span class="fw-semibold d-block text-truncate"><x-user.status-name :user="$list->User" /></span>

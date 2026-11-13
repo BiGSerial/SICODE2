@@ -97,7 +97,7 @@
             <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                 <table class="table ops-table">
                     <colgroup>
-                        @foreach ([92, 62, 150, 96, 88, 92, 64, 52, 112, 98, 90, 90, 90, 90, 96, 52] as $w)
+                        @foreach ([92, 62, 166, 96, 92, 64, 52, 112, 98, 90, 90, 90, 90, 96, 52] as $w)
                             <col style="width: {{ $w }}px">
                         @endforeach
                     </colgroup>
@@ -105,9 +105,8 @@
                         <tr>
                             <th class="is-left">Despachante</th>
                             <th>Tipo</th>
-                            <th>Nota</th>
+                            <th>Nota · rubrica</th>
                             <th>DD</th>
-                            <th>Rubrica</th>
                             <th>Município</th>
                             <th>Grupo 2</th>
                             <th>Postes</th>
@@ -135,16 +134,16 @@
 
                                 <td>
                                     @if ($row['ri'])
-                                        <x-ops.note :note="$row['note']" kind="ri" tone="blue" hint="Retorno Interno – clique para ver"
+                                        <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null" kind="ri" tone="blue" hint="Retorno Interno – clique para ver"
                                             wire:click.prevent="$emitTo('dispatchs.common.reclaim-info', 'getInfoByProduction', {{ $row['id'] }})">
                                             @include('livewire.dispatchs.supervision.partials.control-note-extras')
                                         </x-ops.note>
                                     @elseif ($row['d5'])
-                                        <x-ops.note :note="$row['note']" kind="d5" tone="muted" hint="D5 já despachada – aguardando fiscalização">
+                                        <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null" kind="d5" tone="muted" hint="D5 já despachada – aguardando fiscalização">
                                             @include('livewire.dispatchs.supervision.partials.control-note-extras')
                                         </x-ops.note>
                                     @else
-                                        <x-ops.note :note="$row['note']">
+                                        <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null">
                                             @include('livewire.dispatchs.supervision.partials.control-note-extras')
                                         </x-ops.note>
                                     @endif
@@ -161,7 +160,6 @@
                                     @endif
                                 </td>
 
-                                <td class="is-left"><span class="d-block text-truncate" title="{{ $row['rubrica'] }}">{{ $row['rubrica'] ?: '—' }}</span></td>
                                 <td class="is-left"><span class="d-block text-truncate" title="{{ $row['city'] }}">{{ $row['city'] ?: '—' }}</span></td>
                                 <td>@if ($row['group2'])<span>{{ $row['group2'] }}</span>@else<span class="ops-empty">—</span>@endif</td>
                                 <td>@if ($row['postes'] !== null)<span class="fw-semibold">{{ $row['postes'] }}</span>@else<span class="ops-empty">—</span>@endif</td>

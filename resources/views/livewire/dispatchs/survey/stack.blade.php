@@ -96,16 +96,15 @@
             <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                 <table class="table ops-table">
                     <colgroup>
-                        @foreach ([140, 124, 132, 100, 132, 80, 140, 84, 108, 108, 108, 100, 52] as $w)
+                        @foreach ([140, 140, 132, 132, 80, 140, 84, 108, 108, 108, 100, 52] as $w)
                             <col style="width: {{ $w }}px">
                         @endforeach
                     </colgroup>
                     <thead>
                         <tr>
                             <th class="is-left">Despachante</th>
-                            <th>Nota</th>
+                            <th>Nota · rubrica</th>
                             <th>DD</th>
-                            <th>Rubrica</th>
                             <th class="is-left">Município</th>
                             <th>Grupo 2</th>
                             <th class="is-left">Usuário</th>
@@ -129,12 +128,12 @@
 
                                 <td>
                                     @if ($row['ri'])
-                                        <x-ops.note :note="$row['note']" kind="ri" tone="blue" hint="Retorno Interno – clique para ver"
+                                        <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null" kind="ri" tone="blue" hint="Retorno Interno – clique para ver"
                                             wire:click="$emitTo('dispatchs.common.reclaim-info', 'getInfoByProduction', {{ $row['id'] }})">
                                             @include('livewire.dispatchs.survey.partials.stack-note-extras')
                                         </x-ops.note>
                                     @else
-                                        <x-ops.note :note="$row['note']">
+                                        <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null">
                                             @include('livewire.dispatchs.survey.partials.stack-note-extras')
                                         </x-ops.note>
                                     @endif
@@ -146,7 +145,6 @@
                                     </div>
                                 </td>
 
-                                <td>{{ $row['rubrica'] ?: '—' }}</td>
                                 <td class="is-left"><span class="d-block text-truncate" title="{{ $row['city'] }}">{{ $row['city'] ?: '—' }}</span></td>
                                 <td>{{ $row['group2'] ?: '—' }}</td>
 

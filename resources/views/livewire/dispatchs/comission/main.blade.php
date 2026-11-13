@@ -81,19 +81,18 @@
             <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                 <table class="table ops-table">
                     <colgroup>
-                        @foreach ([36, 112, 84, 64, 92, 100, 100, 120, 64, 64, 64, 64, 100, 100, 100, 92, 112] as $w)
+                        @foreach ([36, 128, 84, 64, 92, 170, 120, 64, 64, 64, 64, 100, 100, 100, 92, 112] as $w)
                             <col style="width: {{ $w }}px">
                         @endforeach
                     </colgroup>
                     <thead>
                         <tr>
                             <th><input class="form-check-input" type="checkbox" wire:click="setSelectAll" @checked($selectall) aria-label="Selecionar todas as linhas da página"></th>
-                            <th>Nota</th>
+                            <th>Nota · rubrica</th>
                             <th>DD</th>
                             <th>MMGD</th>
                             <th>Criado em</th>
-                            <th>Pedido</th>
-                            <th>Rubrica</th>
+                            <th class="is-left">Pedido · material</th>
                             <th>Município</th>
                             <th>Grp1</th>
                             <th>Grp2</th>
@@ -114,7 +113,7 @@
                                 </td>
 
                                 <td>
-                                    <x-ops.note :note="$row['note']">
+                                    <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null">
                                         @if (isset($legalNoteIds[$row['noteId']]))
                                             <x-legal.note-demand-tags :note-id="$row['noteId']" :row-key="'dispatchs-comission-main-' . $row['key']" />
                                         @endif
@@ -139,8 +138,7 @@
 
                                 <td><x-ops.date :date="$row['createdAt']" hint="Data de criação da nota" /></td>
 
-                                <td>{{ $row['order'] ?: '—' }}</td>
-                                <td>{{ $row['rubrica'] ?: '—' }}</td>
+                                <td class="is-left"><x-ops.pedido :pedido="$row['order']" :material="$row['material'] ?? null" /></td>
 
                                 <td>
                                     @if ($row['city'])

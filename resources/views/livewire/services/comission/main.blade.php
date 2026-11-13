@@ -87,17 +87,16 @@
                     <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                         <table class="table ops-table">
                             <colgroup>
-                                @foreach ([128, 100, 70, 84, 110, 130, 84, 200, 90, 110, 120, 170] as $w)
+                                @foreach ([144, 100, 70, 84, 130, 84, 200, 90, 110, 120, 170] as $w)
                                     <col style="width: {{ $w }}px">
                                 @endforeach
                             </colgroup>
                             <thead>
                                 <tr>
-                                    <th>Nota</th>
+                                    <th>Nota · rubrica</th>
                                     <th>DD</th>
                                     <th>MMGD</th>
                                     <th>Grupo 2</th>
-                                    <th>Rubrica</th>
                                     <th>Município</th>
                                     <th>Zona</th>
                                     <th class="is-left">Descrição</th>
@@ -111,7 +110,7 @@
                                 @foreach ($rows as $row)
                                     <tr wire:key="prod-{{ $row['id'] }}" @class(['ops-row-priority' => $row['priority']])>
                                         <td>
-                                            <x-ops.note :note="$row['note']">
+                                            <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null">
                                                 @if ($row['priority'])
                                                     <x-ops.badge sm tone="red" icon="ri-alert-fill" class="ops-clickable" label="Prioridade" hint="Prioritária – clique para ver o motivo"
                                                         wire:click.prevent="$emit('infoPriority', '{{ $row['id'] }}')" />
@@ -136,7 +135,6 @@
                                         </td>
 
                                         <td>{{ $row['group2'] ?: '—' }}</td>
-                                        <td>{{ $row['rubrica'] ?: '—' }}</td>
                                         <td>{{ $row['city'] ?: '—' }}</td>
                                         <td>{{ $row['zone'] ?: '—' }}</td>
                                         <td class="is-left"><span class="d-block text-truncate" title="{{ $row['material'] }}">{{ $row['material'] ?: '—' }}</span></td>
