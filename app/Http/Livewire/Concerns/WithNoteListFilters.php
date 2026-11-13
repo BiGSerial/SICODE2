@@ -50,6 +50,13 @@ trait WithNoteListFilters
         $this->not_assigned  = false;
         $this->filter_d5     = false;
         $this->typeNote      = '';
+
+        // Listas de Pagamento com atalhos de prazo e ordenação pelo vencimento (`WithDueWindow`).
+        if (property_exists($this, 'prazos')) {
+            $this->prazos  = [];
+            $this->sortDue = '';
+        }
+
         $this->afterListFiltersChanged();
     }
 

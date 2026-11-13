@@ -8,7 +8,8 @@ use Carbon\CarbonInterface;
  * Linha de baixo do selo de data (<x-ops.date>) em todas as listas: o texto diz o que o número é, nunca "12 d" solto nem dias
  * consumidos embaixo de uma data de vencimento. Dois sentidos só:
  *  - `since()`: há quanto tempo (despacho, atribuição, informe, ADS, status): "hoje", "1 dia", "12 dias".
- *  - `left()`: quanto falta para um vencimento: "faltam 12 dias", "falta 1 dia útil", "vence hoje", "117 dias vencidos".
+ *  - `left()`: quanto falta para um vencimento: "faltam 12 dias", "falta 1 dia útil", "vence hoje", "117 dias vencidos" (atraso
+ *    sempre em dias corridos).
  * Padrão: docs/PADRAO_LISTAS_OPERACIONAIS.md §13.
  */
 final class DateLabel
@@ -29,10 +30,11 @@ final class DateLabel
 
         return match (true) {
             $daysLeft === null => null,
-            $daysLeft < 0      => abs($daysLeft) . ' ' . $unit(abs($daysLeft)) . (abs($daysLeft) === 1 ? ' vencido' : ' vencidos'),
-            $daysLeft === 0    => 'vence hoje',
-            $daysLeft === 1    => 'falta 1 ' . $unit(1),
-            default            => 'faltam ' . $daysLeft . ' ' . $unit($daysLeft),
+            // Atraso é sempre em dias corridos (o dia útil só conta para o prazo).
+            $daysLeft < 0   => abs($daysLeft) . (abs($daysLeft) === 1 ? ' dia vencido' : ' dias vencidos'),
+            $daysLeft === 0 => 'vence hoje',
+            $daysLeft === 1 => 'falta 1 ' . $unit(1),
+            default         => 'faltam ' . $daysLeft . ' ' . $unit($daysLeft),
         };
     }
 

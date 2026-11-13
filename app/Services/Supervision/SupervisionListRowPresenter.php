@@ -83,6 +83,19 @@ class SupervisionListRowPresenter
 
         $latestProduction = $state['count'] ? $production : null;
 
+        // Vencimento da fiscalização (despacho fiscal + fiscalização, dias úteis): o mesmo de `SupervisionDueWindow` no SQL da lista.
+        $window  = app(SupervisionDueWindow::class);
+        $dueBase = match (true) {
+            $passiveD5 || $cycleTwo => null,
+            $partial                => $latestPartial?->informedAt(),
+            default                 => SupervisionDueWindow::startsAtAds() ? $workForm?->Adsform?->created_at : $workForm?->informed_at,
+        };
+        $due = $window->due($dueBase ? Carbon::parse($dueBase)->startOfDay() : null);
+
+        if ($due) {
+            $due['hint'] = $window->hint($due);
+        }
+
         return [
             'key'       => (string) $state['key'],
             'noteId'    => (int) $list->id,
@@ -116,9 +129,11 @@ class SupervisionListRowPresenter
             'adsTone'      => $cycleTwo && $adsAt ? 'secondary' : 'muted',
             'adsText'      => $cycleTwo && $adsAt ? 'D5' : null,
             'cycleTwo'     => $cycleTwo,
+            'due'          => $due,
             'adsTacit'     => (bool) (($workForm?->Adsform?->tacit ?? null) ?? ($list->Adsform?->tacit ?? false)),
             'numPedido'    => $list->numPedido ? mb_strtoupper($list->numPedido) : null,
             'rubrica'      => $list->rubrica,
+            'material'     => $list->material,
             'city'         => $list->lexp,
             'amount'       => $partner
                 ? ($workForm?->Adsform?->amount ?? $list->Adsform?->amount)

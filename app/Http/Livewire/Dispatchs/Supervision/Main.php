@@ -17,6 +17,7 @@ use Livewire\{Component, WithPagination};
 class Main extends Component
 {
     use HasSupervisionList;
+    use \App\Http\Livewire\Concerns\WithDueWindow;
     use WithPagination;
     use TextFormatter;
 
@@ -109,6 +110,8 @@ class Main extends Component
         'not_assigned' => ['except' => false, 'as' => 'livres'],
         'filter_d5'    => ['except' => false, 'as' => 'd5'],
         'filters'      => ['except' => [], 'as' => 'f'],
+        'prazos'       => ['except' => [], 'as' => 'prazo'],
+        'sortDue'      => ['except' => '', 'as' => 'venc'],
     ];
 
     public function view_edit($key)
@@ -170,6 +173,21 @@ class Main extends Component
 
         $this->service     = Service::where('uuid', $service)->with('Status')->first();
         $this->last_update = $this->lastSapUpdate();
+        $this->normalizeDueWindow();
+    }
+
+    private ?\App\Services\Supervision\SupervisionDueWindow $dueWindowMemo = null;
+
+    /** Vencimento da fiscalização (despacho fiscal + fiscalização, parametrização do Pós Obra) no banco: atalhos, cartões e ordenação. */
+    protected function dueWindow(): \App\Services\Ops\DueWindow
+    {
+        return $this->dueWindowMemo ??= app(\App\Services\Supervision\SupervisionDueWindow::class);
+    }
+
+    /** Uma linha por informe/Parcial/D5: desempata pela nota e pela linha. */
+    protected function dueTieColumns(): array
+    {
+        return ['notes.id', 'dispatch_rows.work_report_id', 'dispatch_rows.partial_id'];
     }
 
     public function export_excel()
@@ -1015,6 +1033,12 @@ class Main extends Component
 
     public function getListsProperty()
     {
+        return $this->applyDueWindow($this->listQuery());
+    }
+
+    /** O recorte da lista sem o filtro de prazo (base dos cartões e da lista). */
+    private function listQuery(): Builder
+    {
         $query = app(SupervisionDispatchListQuery::class)->build([
             'serviceUuid'         => $this->service->uuid,
             'user'                => Auth()->User(),
@@ -1100,6 +1124,7 @@ class Main extends Component
         return view('livewire.dispatchs.supervision.main', [
             'lists'      => $lists,
             'rows'       => $rows,
+            'dueCounts'  => $this->dueCounts($this->listQuery()),
             'lastUpdate' => $this->last_update,
         ]);
     }

@@ -119,6 +119,7 @@ it('escreve a linha de baixo de toda data pelo DateLabel: há quanto tempo ou qu
         ->and(\App\Support\Ops\DateLabel::since(1))->toBe('1 dia')
         ->and(\App\Support\Ops\DateLabel::since(175))->toBe('175 dias')
         ->and(\App\Support\Ops\DateLabel::left(3, true))->toBe('faltam 3 dias úteis')
+        ->and(\App\Support\Ops\DateLabel::left(-3, true))->toBe('3 dias vencidos')
         ->and(\App\Support\Ops\DateLabel::left(1, true))->toBe('falta 1 dia útil')
         ->and(\App\Support\Ops\DateLabel::left(-117))->toBe('117 dias vencidos');
 

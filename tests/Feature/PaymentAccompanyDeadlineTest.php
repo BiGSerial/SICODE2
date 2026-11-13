@@ -78,13 +78,15 @@ it('na ADS tácita vale a data de entrega, e sem entrega o prazo ainda não come
         ->and($entregue['dueAt']->toDateString())->toBe('2026-11-11');
 });
 
-it('vencido fica vermelho e conta os dias úteis em atraso', function () {
+it('vencido fica vermelho e o atraso conta em dias corridos (o dia útil só vale para o prazo)', function () {
     $row = accompanyRow(accompanyPartial('2026-10-01 10:00:00'));   // vence 13/10
 
+    $late = (int) \Carbon\Carbon::parse('2026-10-13')->diffInDays(\Carbon\Carbon::today());
+
     expect($row['dueAt']->toDateString())->toBe('2026-10-13')
-        ->and($row['dueDays'])->toBeLessThan(0)
+        ->and($row['dueDays'])->toBe(-$late)
         ->and($row['dueTone'])->toBe('red')
-        ->and($row['dueLabel'])->toMatch('/^\d+ dias? úte(is|il) vencidos?$/');
+        ->and($row['dueLabel'])->toBe($late . ($late === 1 ? ' dia vencido' : ' dias vencidos'));
 });
 
 it('feriado do estado não conta como dia útil', function () {

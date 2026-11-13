@@ -12,7 +12,6 @@ use App\Services\Payment\{BlockEvaluator, NoteFilter, PaymentListRowPresenter};
 use App\Services\WorkReports\{WorkReportFinalScopeOptions};
 use App\Support\SicodeRules;
 use Carbon\Carbon;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\{Auth, Cache, DB};
 use Livewire\{Component, WithPagination};
 
@@ -26,6 +25,7 @@ class Main extends Component
     use BulkSelfAssignable;
     use \App\Http\Livewire\Concerns\BuildsPaymentRows;
     use \App\Http\Livewire\Services\Concerns\BuildsCanceledWorkReportTags;
+    use \App\Http\Livewire\Concerns\WithDueWindow;
 
     protected $paginationTheme = 'bootstrap';
 
@@ -71,12 +71,6 @@ class Main extends Component
 
     public $assigned_mmgd = false;
 
-    /** Atalho de prazo de medição: '' (todos), 'no_prazo', 'vencendo' (de 1 a 0 dias úteis) ou 'vencido'. */
-    public $prazo = '';
-
-    /** Atalho de prazo => tom do selo de vencimento (`Deadline`). */
-    public const PRAZOS = ['vencido' => 'red', 'vencendo' => 'amber', 'no_prazo' => 'green'];
-
     public $count = [
         'total'    => 0,
         'partials' => 0,
@@ -99,7 +93,8 @@ class Main extends Component
         'partials'     => ['except' => false, 'as' => 'parciais'],
         'not_assigned' => ['except' => false, 'as' => 'livres'],
         'filter_d5'    => ['except' => false, 'as' => 'd5'],
-        'prazo'        => ['except' => '', 'as' => 'prazo'],
+        'prazos'       => ['except' => [], 'as' => 'prazo'],
+        'sortDue'      => ['except' => '', 'as' => 'venc'],
         'filters'      => ['except' => [], 'as' => 'f'],
     ];
 
@@ -108,9 +103,6 @@ class Main extends Component
     private ?User $assignmentUser = null;
 
     private array $workReportScopeCache = [];
-
-    /** Linhas já apresentadas da página quando o atalho de prazo está ligado. */
-    private $deadlineRows;
 
     public function boot(NoteFilter $noteFilter)
     {
@@ -150,8 +142,8 @@ class Main extends Component
 
         $rows = $this->expandPaymentRows($page);
 
-        return $this->prazo
-            ? $rows->filter(fn (Note $note) => $this->presentRow($note)['dueTone'] === self::PRAZOS[$this->prazo])->values()
+        return $this->prazos
+            ? $rows->filter(fn (Note $note) => $this->rowMatchesPrazos($this->presentRow($note)))->values()
             : $rows;
     }
 
@@ -202,6 +194,7 @@ class Main extends Component
     {
         $this->service     = Service::where('uuid', $service)->with('Status')->first();
         $this->last_update = Cache::remember('payment-dispatch:last-status-at', 60, fn () => optional(Note::orderByDesc('dt_status')->first())->dt_status);
+        $this->normalizeDueWindow();
     }
 
     public function filterD5()
@@ -642,7 +635,16 @@ class Main extends Component
         $this->gotoPage(1);
     }
 
-    private function baseQuery()
+    private ?\App\Services\Payment\MeasurementDueWindow $dueWindowMemo = null;
+
+    /** Vencimento da medição (regra da parametrização) no banco: atalhos, cartões e ordenação. */
+    protected function dueWindow(): \App\Services\Ops\DueWindow
+    {
+        return $this->dueWindowMemo ??= app(\App\Services\Payment\MeasurementDueWindow::class);
+    }
+
+    /** `$withDue` = false: o recorte sem o filtro de prazo (contagem dos cartões). */
+    private function baseQuery(bool $withDue = true)
     {
         $useAnySituationFromMassSearch = ($this->bulkSearchAnyStatus || $this->multi_search_any_situation)
             && !empty($this->multiSearch);
@@ -821,23 +823,30 @@ class Main extends Component
         // dentro de cada bucket, manter tua lógica: nulos por último e data crescente
         $base->orderBy('sort_bucket', 'ASC')
              ->orderByRaw('(fimLancado IS NULL) DESC')
-             ->orderBy('fimLancado', 'ASC')
-             ->orderBy('notes.id', 'ASC');
+             ->orderBy('fimLancado', 'ASC');
+
+        // Atalhos de prazo e ordenação pelo vencimento no banco; o id da nota desempata sempre.
+        if ($withDue) {
+            $this->applyDueWindow($base);
+        }
 
         return $base;
     }
 
     public function getListsProperty()
     {
-        if ($this->prazo) {
-            return $this->deadlineLists();
-        }
-
         $page = $this->baseQuery()->paginate($this->perPage);
 
         $page->load($this->listRelations());
 
-        $page->setCollection($this->expandPaymentRows($page->getCollection()));
+        $rows = $this->expandPaymentRows($page->getCollection());
+
+        // Com atalho de prazo ligado, só as linhas (informe/Parcial) no tom escolhido: a tela e o "selecionar todos" leem a mesma coleção.
+        if ($this->prazos) {
+            $rows = $rows->filter(fn (Note $note) => $this->rowMatchesPrazos($this->presentRow($note)))->values();
+        }
+
+        $page->setCollection($rows);
 
         return $page;
     }
@@ -932,48 +941,15 @@ class Main extends Component
         ];
     }
 
-    /**
-     * Atalho de prazo: o vencimento é calculado em PHP (dias úteis e feriados), então filtra a lista inteira e pagina depois.
-     * As linhas já apresentadas ficam em `$deadlineRows`, que o render reaproveita.
-     */
-    private function deadlineLists(): LengthAwarePaginator
-    {
-        $notes = $this->baseQuery()->get();
-        $notes->load($this->listRelations());
-
-        $tone = self::PRAZOS[$this->prazo];
-        $rows = $this->expandPaymentRows($notes)
-            ->map(fn (Note $note) => [$note, $this->presentRow($note)])
-            ->filter(fn (array $pair) => $pair[1]['dueTone'] === $tone)
-            ->values();
-
-        $page  = (int) ($this->page ?: 1);
-        $slice = $rows->forPage($page, (int) $this->perPage)->values();
-
-        $this->deadlineRows = $slice->map(fn (array $pair) => $pair[1]);
-
-        return new LengthAwarePaginator($slice->map(fn (array $pair) => $pair[0]), $rows->count(), (int) $this->perPage, $page, ['path' => request()->url(), 'pageName' => 'page']);
-    }
-
     private function presentRow(Note $note): array
     {
         return app(PaymentListRowPresenter::class)->present($note, $this->rowDispatchState($note), 'service');
     }
 
-    public function updatedPrazo(): void
-    {
-        if (!array_key_exists($this->prazo, self::PRAZOS)) {
-            $this->prazo = '';
-        }
-
-        $this->selected  = [];
-        $this->selectAll = false;
-        $this->gotoPage(1);
-    }
-
     public function clearAllCriteria(): void
     {
-        $this->prazo = '';
+        $this->prazos  = [];
+        $this->sortDue = '';
         $this->clearNoteCriteria();
     }
 
@@ -1043,13 +1019,16 @@ class Main extends Component
     {
         $lists = $this->lists;
 
-        $rows = $this->prazo
-            ? $this->deadlineRows
-            : $lists->getCollection()->map(fn (Note $note) => $this->presentRow($note));
+        // A nota entrou pelo vencimento mais urgente; com atalho ligado, cada linha aberta (informe/Parcial) aparece só se bater.
+        $rows = $lists->getCollection()
+            ->map(fn (Note $note) => $this->presentRow($note))
+            ->filter(fn (array $row) => $this->rowMatchesPrazos($row))
+            ->values();
 
         return view('livewire.services.payment.main', [
             'lists'                => $lists,
             'rows'                 => $rows,
+            'dueCounts'            => $this->dueCounts($this->baseQuery(false)),
             'canceledByProduction' => app(\App\Services\Production\CanceledInformeService::class)->forProductions($this->serviceProductionIds($lists instanceof \Illuminate\Contracts\Pagination\Paginator ? $lists->items() : $lists, $this->service->uuid)),
             'update'               => Cache::remember('payment-dispatch:bancoupdate', 60, fn () => Bancoupdate::orderByDesc('created_at')->first()),
         ]);

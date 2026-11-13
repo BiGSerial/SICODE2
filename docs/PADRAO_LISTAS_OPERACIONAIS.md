@@ -183,6 +183,22 @@ Todo modal aberto a partir de uma lista segue o mesmo desenho (SCSS global `reso
 
 Data que antes pintava a **célula inteira** (`text-bg-*`, `table-*`, fundo por prazo) passa a ser sempre o selo `<x-ops.date>`, com o tom vindo de `Deadline` (`remaining` para "dias para vencer", `age` para idade) ou de uma regra da atividade escrita no apresentador/componente, nunca na view. A célula fica neutra; só o selo tem cor. Data informativa (sem prazo) usa o mesmo componente com tom `muted`. O texto do tooltip (`hint`) diz a regra.
 
+### Vencimento da atividade no banco (`DueWindow`): ordenar, filtrar e contar
+
+Lista com prazo parametrizado (Medição, Fiscalização…) **não** apresenta a lista inteira em PHP para filtrar por prazo. O vencimento só cresce com a data base (início da contagem), então `App\Services\Ops\DueWindow` calcula, uma vez por requisição e com a regra da parametrização (dias, úteis ou corridos, feriados do estado), as **datas de corte** de cada faixa e o SQL só compara datas:
+
+- **Atalhos** No prazo · Vencendo · Vencidos (`<x-ops.due-toggles>`) e **cartões** (`<x-ops.due-stats>`, no padrão `x-ops.stat`) ligam e desligam independentes, combináveis (`prazos`, na URL `prazo[]`). Os cartões contam o recorte atual sem o filtro de prazo (uma consulta, cache de 60 s por recorte).
+- **Ordenação** pelo título "Vencimento" (`<x-ops.sort-th>`): crescente → decrescente → ordem padrão (`sortDue`, na URL `venc`); sem prazo por último.
+- **Desempate** sempre pelo id (oculto), para as linhas não trocarem de lugar quando o resto empata.
+- O componente usa o trait `WithDueWindow` e diz a regra (`dueWindow()`) e o desempate (`dueTieColumns()`); o apresentador da linha usa `DueWindow::due()`, a mesma regra do SQL (há teste que compara as duas faixa a faixa).
+
+| Lista | Regra | Base |
+|---|---|---|
+| Lista para medição (Despacho) e Lista de pagamento (Serviços) — `MeasurementDueWindow` | `payment.accompany_deadline` (Parcial/Final) | Parcial: aprovação do engenheiro · Final: entrega da ADS (tácita: entrega da tácita); a nota entra pelo informe mais urgente |
+| Lista para fiscalização (Despacho) — `SupervisionDueWindow` | despacho fiscal + fiscalização de `post_work_process.limits` (padrão 2 + 3 dias úteis) | informe (ou ADS, se `start_basis` = ads_delivery); Parcial: informe da Parcial; D5 de 2º ciclo sem prazo |
+
+Medido (dev): ordenar/filtrar não custa mais que a lista sem vencimento; os cartões, ~0,15 s. Se um filtro de base da lista for lento, o custo é dele, não do vencimento.
+
 ### Linha de baixo da data: sempre legível (`DateLabel`)
 
 Toda data com contagem é o `<x-ops.date>` (data em cima, texto pequeno embaixo); o texto sai de `App\Support\Ops\DateLabel`, nunca é montado na view:

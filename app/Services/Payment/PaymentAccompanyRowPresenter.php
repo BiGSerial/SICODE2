@@ -191,8 +191,9 @@ class PaymentAccompanyRowPresenter
 
     private function remainingText(int $days, bool $business): string
     {
-        $abs  = abs($days);
-        $unit = $business ? ($abs === 1 ? 'dia útil' : 'dias úteis') : ($abs === 1 ? 'dia' : 'dias');
+        $abs = abs($days);
+        // Atraso é em dias corridos; só o que falta segue a regra (úteis ou corridos).
+        $unit = $business && $days > 0 ? ($abs === 1 ? 'dia útil' : 'dias úteis') : ($abs === 1 ? 'dia' : 'dias');
 
         return match (true) {
             $days === 0 => 'Vence hoje',

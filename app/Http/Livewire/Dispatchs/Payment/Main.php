@@ -20,6 +20,7 @@ class Main extends Component
 {
     use \App\Http\Livewire\Concerns\BuildsPaymentRows;
     use Concerns\HasPaymentListFilters;
+    use \App\Http\Livewire\Concerns\WithDueWindow;
     use WithPagination;
     use TextFormatter;
 
@@ -127,6 +128,8 @@ class Main extends Component
         'not_assigned' => ['except' => false, 'as' => 'livres'],
         'filter_d5'    => ['except' => false, 'as' => 'd5'],
         'filters'      => ['except' => [], 'as' => 'f'],
+        'prazos'       => ['except' => [], 'as' => 'prazo'],
+        'sortDue'      => ['except' => '', 'as' => 'venc'],
     ];
 
     protected $noteFilter;
@@ -173,6 +176,7 @@ class Main extends Component
         $this->service     = Service::where('uuid', $service)->with('Status')->first();
         $this->last_update = Cache::remember('payment-dispatch:last-status-at', 60, fn () => optional(Note::orderByDesc('dt_status')->first())->dt_status);
         $this->company_l   = $this->companiesOfService();
+        $this->normalizeDueWindow();
     }
 
     private function companiesOfService()
@@ -963,7 +967,16 @@ class Main extends Component
     /**
      * QUERY BASE (reutilizável)
      */
-    private function baseQuery()
+    private ?\App\Services\Payment\MeasurementDueWindow $dueWindowMemo = null;
+
+    /** Vencimento da medição (regra da parametrização) no banco: atalhos, cartões e ordenação. */
+    protected function dueWindow(): \App\Services\Ops\DueWindow
+    {
+        return $this->dueWindowMemo ??= app(\App\Services\Payment\MeasurementDueWindow::class);
+    }
+
+    /** `$withDue` = false: o recorte sem o filtro de prazo (contagem dos cartões). */
+    private function baseQuery(bool $withDue = true)
     {
         $useAnySituationFromMassSearch = ($this->bulkSearchAnyStatus || $this->multi_search_any_situation)
             && !empty($this->multiSearch);
@@ -1153,6 +1166,11 @@ class Main extends Component
              ->orderByRaw('(fimLancado IS NULL) DESC')
              ->orderBy('fimLancado', 'ASC');
 
+        // Atalhos de prazo e ordenação pelo vencimento no banco; o id da nota desempata sempre (as linhas não trocam de lugar).
+        if ($withDue) {
+            $this->applyDueWindow($base);
+        }
+
         return $base;
     }
 
@@ -1165,7 +1183,15 @@ class Main extends Component
 
         $page->load($this->paymentRowRelations($this->service->uuid));
 
-        $page->setCollection($this->expandPaymentRows($page->getCollection()));
+        $rows = $this->expandPaymentRows($page->getCollection());
+
+        // Com atalho de prazo ligado, só as linhas (informe/Parcial) no tom escolhido: a tela e o "selecionar todos" leem a mesma coleção.
+        if ($this->prazos) {
+            $presenter = app(PaymentListRowPresenter::class);
+            $rows      = $rows->filter(fn (Note $note) => $this->rowMatchesPrazos($presenter->present($note, $this->rowDispatchState($note))))->values();
+        }
+
+        $page->setCollection($rows);
 
         return $page;
     }
@@ -1287,11 +1313,16 @@ class Main extends Component
         $this->recomputeSelectAllFor($lists?->items() ?? []);
 
         $presenter = app(PaymentListRowPresenter::class);
-        $rows      = $lists->getCollection()->map(fn (Note $note) => $presenter->present($note, $this->rowDispatchState($note)));
+        // A nota entrou pelo vencimento mais urgente; com atalho ligado, cada linha aberta (informe/Parcial) aparece só se bater.
+        $rows = $lists->getCollection()
+            ->map(fn (Note $note) => $presenter->present($note, $this->rowDispatchState($note)))
+            ->filter(fn (array $row) => $this->rowMatchesPrazos($row))
+            ->values();
 
         return view('livewire.dispatchs.payment.main', [
-            'lists' => $lists,
-            'rows'  => $rows,
+            'lists'     => $lists,
+            'rows'      => $rows,
+            'dueCounts' => $this->dueCounts($this->baseQuery(false)),
             // Nota com atividade aberta cujo informe foi cancelado: aparece sinalizada (sem atividade aberta nem entra na lista).
             'canceledByProduction' => app(CanceledInformeService::class)->forProductions($rows->pluck('productionId')->all()),
             'update'               => Cache::remember('payment-dispatch:bancoupdate', 60, fn () => Bancoupdate::orderByDesc('created_at')->first()),
