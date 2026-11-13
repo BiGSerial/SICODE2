@@ -4,11 +4,12 @@
     'online'    => [],
     'avatars'   => [],
     'title'     => 'Ocupação',
+    'showAds'   => false,
 ])
 
 {{-- Painel de ocupação do rodapé do menu lateral padrão (docs/PADRAO_MENU_LATERAL.md): quem está com quanto da fila da atividade.
      Use dentro de um Livewire com `company_s` e o evento `filterUser` (clique na pessoa filtra a pilha). Estilo: `.snav-occ` em _sidebar.scss.
-     rows: user_id (ou id), name, registros, notes, ov, deleted_at · online: ids com o watchdog ativo · avatars: id => URL (User::avatar_url);
+     rows: user_id (ou id), name, registros, notes, ov, deleted_at (e ads_total, com `showAds`: Pagamento/Medição) · online: ids com o watchdog ativo · avatars: id => URL (User::avatar_url);
      sem foto ou com falha ao carregar, ficam as iniciais. --}}
 @php
     $total  = (int) $rows->sum('registros');
@@ -17,6 +18,15 @@
     $onlineIds = collect($online)->map(fn ($id) => (string) $id)->all();
     $uid = fn ($r) => (string) ($r->user_id ?? $r->id);
     $onlineCount = $rows->filter(fn ($r) => in_array($uid($r), $onlineIds, true))->count();
+    // Valor das ADS (Medição): a carga é o valor, não a quantidade. Compacto para caber no menu: R$ 245,3K · R$ 1,2mi.
+    $adsTotal = $showAds ? (float) $rows->sum('ads_total') : 0.0;
+    $money    = function (float $v): string {
+        return match (true) {
+            $v >= 1_000_000 => 'R$ ' . number_format($v / 1_000_000, 1, ',', '.') . 'mi',
+            $v >= 1_000     => 'R$ ' . number_format($v / 1_000, 1, ',', '.') . 'K',
+            default         => 'R$ ' . number_format($v, 0, ',', '.'),
+        };
+    };
 @endphp
 
 <details class="snav-occ" data-snav-persist="occupation" wire:ignore.self open>
@@ -32,6 +42,12 @@
             <span><i class="ri-user-line" aria-hidden="true"></i> {{ $rows->count() }} {{ $rows->count() === 1 ? 'pessoa' : 'pessoas' }}</span>
             <span class="snav-occ-online"><i class="snav-occ-dot is-on" aria-hidden="true"></i> {{ $onlineCount }} online</span>
         </div>
+        @if ($showAds)
+            <div class="snav-occ-meta snav-occ-ads-total" title="Valor das ADS em aberto com a equipe: R$ {{ number_format($adsTotal, 2, ',', '.') }}">
+                <span><i class="ri-money-dollar-circle-line" aria-hidden="true"></i> ADS em posse</span>
+                <strong>{{ $money($adsTotal) }}</strong>
+            </div>
+        @endif
 
         @if (count($companies) > 0)
             <select class="snav-occ-select" aria-label="Filtrar ocupação por empresa" wire:model="company_s">
@@ -76,6 +92,13 @@
                                 <strong>{{ $row->registros }}</strong>
                                 <span><b>N</b> {{ $row->notes }} · <b>OV</b> {{ $row->ov }}</span>
                             </span>
+                            @if ($showAds)
+                                @php $ads = (float) ($row->ads_total ?? 0); @endphp
+                                <span class="snav-occ-line snav-occ-ads" title="Valor das ADS em posse: R$ {{ number_format($ads, 2, ',', '.') }}">
+                                    <span><i class="ri-money-dollar-circle-line" aria-hidden="true"></i> {{ $money($ads) }}</span>
+                                    <span title="Participação no valor das ADS da equipe">{{ $adsTotal > 0 ? (int) round($ads / $adsTotal * 100) : 0 }}%</span>
+                                </span>
+                            @endif
                         </span>
                     </button>
                 </li>
