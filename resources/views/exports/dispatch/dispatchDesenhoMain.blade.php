@@ -109,7 +109,8 @@
                 @endif
                 <td class="fw-light text-center">{{ $list->dt_status ? $list->dt_status->diffInDays() : '_____' }}
                 </td>
-                @php($daysLeft = (new \App\Helpers\DaysLeft($list))->remaining(null, \App\Support\SicodeRules::designDeadlineUsesBusinessDays()))
+                @php($prazo = new \App\Helpers\DaysLeft($list))
+                @php($daysLeft = $prazo->remaining())
                 <td scope="col"
                     class="text-center
                 @if ($daysLeft === null) @elseif ($daysLeft < 0) text-bg-secondary
@@ -129,7 +130,7 @@
                 <span class='fs-4 text-danger'>&#9632;</span> 5< DIAS PARA VENCER <br>
                 <span class='fs-4 text-secondary'>&#9632;</span> VENCIDO <br>
                 ">
-                    {{ $daysLeft === null ? '' : 30 - $daysLeft }}
+                    {{ $prazo->remaining(30) ?? '' }}
                 </td>
 
 

@@ -6,7 +6,6 @@ use App\Helpers\DaysLeft;
 use App\Models\{Note, Production};
 use App\Services\Design\BlockEvaluator;
 use App\Support\Ops\{PrazoReal, RowState};
-use App\Support\SicodeRules;
 
 /**
  * Monta, para as listas do Desenho (Despacho, Controle e Serviços), tudo o que uma linha mostra, já com tom semântico
@@ -81,24 +80,21 @@ class DesignListRowPresenter
     public const DEADLINE_HINT = 'Prazo real, já descontados os tempos em status não contabilizáveis. Verde: 10 ou mais dias para vencer. Âmbar: de 6 a 9. Vermelho: até 5. Cinza: vencido.';
 
     /**
-     * Prazo real do Desenho: `30 - dias até o vencimento`. Em dias úteis (sem fim de semana e feriado do estado) onde a região pede
-     * (`SicodeRules::designDeadlineUsesBusinessDays()`, São Paulo), senão corridos. `due` é a data do vencimento, para a view mostrar
-     * a data em cima e os dias embaixo.
+     * Prazo real do Desenho: `DaysLeft::remaining(30)` = 30 - dias corridos até o vencimento (só por data): vence hoje = 30, venceu ontem = 31.
+     * O tom usa os dias que faltam (`remaining()`); `due` é a data do vencimento, para a view mostrar a data em cima e os dias embaixo.
      *
      * @return array<string, mixed>
      */
     public function deadline(?Note $note): array
     {
         $calc     = new DaysLeft($note);
-        $business = SicodeRules::designDeadlineUsesBusinessDays();
-        $daysLeft = $calc->remaining(null, $business);
-        $unit     = $business ? 'dias úteis' : 'dias corridos';
+        $daysLeft = $calc->remaining();
 
         return [
-            'value' => $daysLeft === null ? null : PrazoReal::EXECUTION_DAYS - $daysLeft,
+            'value' => $calc->remaining(PrazoReal::EXECUTION_DAYS),
             'due'   => $calc->dueDate(),
             'tone'  => self::deadlineTone($daysLeft),
-            'hint'  => ($daysLeft !== null && $daysLeft < 0 ? 'Vencido. ' : '') . 'Em ' . $unit . '. ' . self::DEADLINE_HINT,
+            'hint'  => ($daysLeft !== null && $daysLeft < 0 ? 'Vencido. ' : '') . self::DEADLINE_HINT,
             'late'  => $daysLeft !== null && $daysLeft < 0,
         ];
     }
