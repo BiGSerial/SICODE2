@@ -12,6 +12,9 @@ use Throwable;
 
 class SyncNoteInformFlows extends Command
 {
+    /** Servicos das etapas. A Medicao se chama "Pagamento" no ES e "Medição" em SP. */
+    private const STAGE_SERVICE_NAMES = ['Fiscalizacao', 'Fiscalização', 'Pagamento', 'Medicao', 'Medição'];
+
     protected $signature = 'sicode:sync-note-inform-flows
         {--note_id= : Processa apenas uma nota}
         {--flow_type= : Filtra por tipo (partial|final)}
@@ -428,8 +431,8 @@ class SyncNoteInformFlows extends Command
                     $cycleEnd           = $nextCycleEnd[$row->id][$scope] ?? null;
                     $op20               = $this->resolveOperation20(($op20ByWorkReport[$row->id] ?? collect())->whereIn('order_number', $scopeOrders->pluck('number')->all()));
                     $useLegacyInference = $scope === WorkReportFinalScopeResolver::SCOPE_GENERAL;
-                    $linkedFiscalProds  = $this->eligibleLinkedProductions($this->linksForScope($linkedFiscalByWorkReport[$row->id] ?? [], $scope, count($scopePayloads) === 1), $row, $cycleEnd);
-                    $linkedPaymentProds = $this->eligibleLinkedProductions($this->linksForScope($linkedPaymentByWorkReport[$row->id] ?? [], $scope, count($scopePayloads) === 1), $row, $cycleEnd);
+                    $linkedFiscalProds  = $this->eligibleLinkedProductions($this->linksForScope($linkedFiscalByWorkReport[$row->id] ?? [], $scope, count($scopePayloads) === 1), $row, $scope, $cycleEnd);
+                    $linkedPaymentProds = $this->eligibleLinkedProductions($this->linksForScope($linkedPaymentByWorkReport[$row->id] ?? [], $scope, count($scopePayloads) === 1), $row, $scope, $cycleEnd);
                     $hasD5              = $row->five_note_id !== null;
                     $isRejected         = (bool) ($row->rejected ?? false);
                     // Pool de cada etapa e sempre do proprio informe: vinculo explicito, ou
@@ -635,7 +638,12 @@ class SyncNoteInformFlows extends Command
         return $singleScope ? collect($linksByScope)->flatten(1)->values() : collect();
     }
 
-    private function eligibleLinkedProductions(Collection $productions, object $workReport, ?string $cycleEnd): Collection
+    /**
+     * Vinculo do proprio informe vale sempre. Vinculo de outro informe da nota (legado) so vale para o
+     * mesmo escopo (ou geral) e enquanto o ciclo nao terminou: a Medicao do informe de Ligacao nunca
+     * vira a Medicao do informe de Rede.
+     */
+    private function eligibleLinkedProductions(Collection $productions, object $workReport, string $scope, ?string $cycleEnd): Collection
     {
         if ($productions->isEmpty()) {
             return collect();
@@ -649,7 +657,13 @@ class SyncNoteInformFlows extends Command
             return $exact;
         }
 
-        return empty($cycleEnd) ? $productions->values() : collect();
+        if (!empty($cycleEnd)) {
+            return collect();
+        }
+
+        return $productions
+            ->filter(fn (object $production) => in_array($production->final_scope ?? WorkReportFinalScopeResolver::SCOPE_GENERAL, [$scope, WorkReportFinalScopeResolver::SCOPE_GENERAL], true))
+            ->values();
     }
 
     /**
@@ -1088,7 +1102,7 @@ class SyncNoteInformFlows extends Command
         $baseQuery = fn () => DB::table('productions as prod')
             ->join('services as srv', 'srv.uuid', '=', 'prod.service_id')
             ->leftJoin('users as usr', 'usr.id', '=', 'prod.user_id')
-            ->whereIn('srv.service', ['Fiscalizacao', 'Fiscalização', 'Pagamento'])
+            ->whereIn('srv.service', self::STAGE_SERVICE_NAMES)
             ->select([
                 'prod.id',
                 'prod.note_id',
@@ -1249,7 +1263,7 @@ class SyncNoteInformFlows extends Command
             ->where(function ($q) {
                 $q->whereNull('prod.partial')->orWhere('prod.partial', false);
             })
-            ->whereIn('srv.service', ['Fiscalizacao', 'Fiscalização', 'Pagamento'])
+            ->whereIn('srv.service', self::STAGE_SERVICE_NAMES)
             ->select([
                 'wr.id as work_report_id',
                 'prod.id',
@@ -1282,7 +1296,7 @@ class SyncNoteInformFlows extends Command
             }
 
             $fiscal  = $items->filter(fn ($item) => $this->normalizeServiceName((string) $item->service) === 'fiscalizacao')->values();
-            $payment = $items->filter(fn ($item) => $this->normalizeServiceName((string) $item->service) === 'pagamento')->values();
+            $payment = $items->filter(fn ($item) => in_array($this->normalizeServiceName((string) $item->service), ['pagamento', 'medicao'], true))->values();
 
             if ($fiscal->isNotEmpty()) {
                 $fiscalMap[$workReportId] = $fiscal;

@@ -40,7 +40,8 @@ class SyncNoteInformFlowsFidelityTest extends TestCase
         DB::table('partials')->where('id', $partial->id)->update(['created_at' => '2026-10-30 11:49:09']);
         $partial->orders()->attach($order->id);
 
-        [$fiscalService, $paymentService] = $this->services();
+        // Em SP o servico da Medicao se chama "Medição".
+        [$fiscalService, $paymentService] = $this->services('Medição');
         $fiscalProd                       = Production::create([
             'note_id'     => $note->id, 'service_id' => $fiscalService->uuid, 'company_id' => $company->id, 'company_id' => $company->id, 'user_id' => $fiscal->id, 'partial' => true,
             'dispatch_at' => '2026-11-04 11:49:00', 'att_at' => '2026-11-05 12:57:00',
@@ -208,6 +209,41 @@ class SyncNoteInformFlowsFidelityTest extends TestCase
         ]);
     }
 
+    /** Casos reais 1038/1043 e 956/1119: a Medicao vinculada ao informe de Ligacao nao vira a Medicao do informe de Rede. */
+    public function test_network_report_does_not_inherit_the_measurement_linked_to_the_connection_report(): void
+    {
+        $this->splitBtzeroScopes();
+        $company    = Company::create(['name' => 'Empresa Teste', 'email' => 'teste@example.com']);
+        $user       = User::factory()->create(['company_id' => $company->id]);
+        $note       = Note::create(['note' => '4000009936', 'type_note' => 1]);
+        $network    = $this->workReport($note, $company, $user, '2026-10-01 08:00:00', ['1700000003']);
+        $connection = $this->workReport($note, $company, $user, '2026-10-05 08:00:00', ['1800000003']);
+
+        [, $paymentService] = $this->services();
+        $payment            = Production::create([
+            'note_id'     => $note->id, 'service_id' => $paymentService->uuid, 'company_id' => $company->id,
+            'dispatch_at' => '2026-10-06 08:00:00', 'att_at' => '2026-10-06 09:00:00',
+        ]);
+        WorkReportFlowProduction::create([
+            'work_report_id' => $connection->id, 'production_id' => $payment->id,
+            'stage'          => WorkReportFlowProduction::STAGE_PAYMENT,
+            'final_scope'    => WorkReportFlowProduction::SCOPE_CONNECTION,
+            'is_current'     => true, 'linked_at' => now(),
+        ]);
+
+        $this->artisan('sicode:sync-note-inform-flows', ['--note_id' => $note->id])->assertSuccessful();
+
+        $this->assertDatabaseHas('note_inform_flows', [
+            'flow_key'                  => "work_report:{$connection->id}:connection",
+            'measurement_production_id' => $payment->id,
+        ]);
+        $this->assertDatabaseHas('note_inform_flows', [
+            'flow_key'                  => "work_report:{$network->id}:network",
+            'measurement_production_id' => null,
+            'measurement_entered_at'    => null,
+        ]);
+    }
+
     public function test_sap_closure_and_operation_20_use_only_the_orders_of_each_scope(): void
     {
         $this->splitBtzeroScopes();
@@ -248,11 +284,11 @@ class SyncNoteInformFlowsFidelityTest extends TestCase
     }
 
     /** @return array{0: Service, 1: Service} */
-    private function services(): array
+    private function services(string $paymentName = 'Pagamento'): array
     {
         return [
             Service::create(['service' => 'Fiscalizacao', 'folder' => 'fiscalizacao']),
-            Service::create(['service' => 'Pagamento', 'folder' => 'pagamento']),
+            Service::create(['service' => $paymentName, 'folder' => 'pagamento']),
         ];
     }
 
