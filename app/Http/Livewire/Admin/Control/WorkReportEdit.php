@@ -5,23 +5,41 @@ namespace App\Http\Livewire\Admin\Control;
 use App\Enum\AdsRequestStatus;
 use App\Jobs\ResyncNoteInformFlowsJob;
 use App\Models\{AdsRequest, Company, File, Manualconfirm, Order, Production, User, WorkReport, WorkReportFlowProduction};
-use App\Services\WorkReports\WorkReportFinalScopeResolver;
+use App\Services\WorkReports\{WorkReportControlRowPresenter, WorkReportDataQuality, WorkReportFinalScopeResolver};
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
+/**
+ * Editor do Controle de dados → Informe de obra. Modal no padrão ops-modal aberto por estado (`$workReport`), em abas:
+ * Dados, Ordens e escopo, Produções, ADS e Arquivos. A faixa de conferência (`diagnostics`) usa as mesmas regras da lista
+ * (`WorkReportDataQuality`) e leva à aba que resolve cada uma.
+ */
 class WorkReportEdit extends Component
 {
+    public const TABS = [
+        'details'     => ['label' => 'Dados', 'icon' => 'ri-file-edit-line'],
+        'orders'      => ['label' => 'Ordens e escopo', 'icon' => 'ri-node-tree'],
+        'productions' => ['label' => 'Produções', 'icon' => 'ri-stack-line'],
+        'ads'         => ['label' => 'ADS', 'icon' => 'ri-survey-line'],
+        'files'       => ['label' => 'Arquivos', 'icon' => 'ri-attachment-2'],
+    ];
+
+    public const APPROVALS = [
+        'pending'  => 'Pendente',
+        'approved' => 'Aprovado',
+        'rejected' => 'Rejeitado',
+    ];
+
     public ?WorkReport $workReport = null;
+
+    /** Aprovação do informe (exclusiva): pending | approved | rejected; '' quando o registro chegou aprovado e rejeitado. */
+    public string $approval = 'pending';
 
     public ?string $informedAt = null;
 
     public ?string $acceptanceAt = null;
 
     public ?string $acceptanceMetaJson = null;
-
-    public $companies = [];
-
-    public $users = [];
 
     public $availableOrders = [];
 
@@ -105,7 +123,7 @@ class WorkReportEdit extends Component
     protected function rules(): array
     {
         return [
-            'workReport.note_id'             => ['nullable', 'integer'],
+            'workReport.note_id'             => ['required', 'integer', 'exists:notes,id'],
             'workReport.company_id'          => ['nullable', 'uuid'],
             'workReport.user_id'             => ['nullable', 'uuid'],
             'workReport.date'                => ['nullable', 'date'],
@@ -118,14 +136,13 @@ class WorkReportEdit extends Component
             'workReport.acceptance_name'     => ['nullable', 'string', 'max:191'],
             'informedAt'                     => ['nullable', 'date'],
             'acceptanceAt'                   => ['nullable', 'date'],
-            'workReport.equipment'           => ['boolean'],
-            'workReport.connection'          => ['boolean'],
-            'workReport.changes'             => ['boolean'],
-            'workReport.damage'              => ['boolean'],
-            'workReport.approved'            => ['boolean'],
-            'workReport.rejected'            => ['boolean'],
-            'workReport.retry'               => ['boolean'],
-            'workReport.acceptance_accepted' => ['boolean'],
+            'workReport.equipment'           => ['nullable', 'boolean'],
+            'workReport.connection'          => ['nullable', 'boolean'],
+            'workReport.changes'             => ['nullable', 'boolean'],
+            'workReport.damage'              => ['nullable', 'boolean'],
+            'approval'                       => ['required', 'in:pending,approved,rejected'],
+            'workReport.retry'               => ['nullable', 'boolean'],
+            'workReport.acceptance_accepted' => ['nullable', 'boolean'],
             'adsName'                        => ['nullable', 'string', 'max:191'],
             'adsObs'                         => ['nullable', 'string'],
             'adsContract'                    => ['nullable', 'string', 'max:191'],
@@ -139,20 +156,27 @@ class WorkReportEdit extends Component
         ];
     }
 
+    protected $messages = [
+        'approval.required'           => 'Escolha a aprovação: o informe está marcado como aprovado e rejeitado ao mesmo tempo.',
+        'workReport.note_id.exists'   => 'Não existe nota com esse ID.',
+        'workReport.note_id.required' => 'Informe o ID da nota.',
+    ];
+
     public function mount(): void
     {
-        $this->companies            = Company::orderBy('name')->get();
-        $this->users                = User::orderBy('name')->get();
         $this->availableFinalScopes = [
             WorkReportFinalScopeResolver::SCOPE_NETWORK,
             WorkReportFinalScopeResolver::SCOPE_CONNECTION,
         ];
     }
 
-    public function getInfoResponse(WorkReport $workReport): void
+    public function getInfoResponse(WorkReport $workReport, string $tab = 'details'): void
     {
         $this->resetForm(false);
-        $this->workReport         = $workReport->load(['Note', 'Company', 'User', 'Orders', 'Adsform.Files']);
+        $this->workReport = $workReport->load(['Note', 'Company', 'User', 'Orders', 'Adsform.Files']);
+        $this->approval   = WorkReportControlRowPresenter::approval($workReport)['key'] === 'conflict'
+            ? ''
+            : ($workReport->approved ? 'approved' : ($workReport->rejected ? 'rejected' : 'pending'));
         $this->informedAt         = $this->formatDateTimeLocal($this->workReport->informed_at);
         $this->acceptanceAt       = $this->formatDateTimeLocal($this->workReport->acceptance_at);
         $this->acceptanceMetaJson = $this->workReport->acceptance_meta
@@ -170,11 +194,62 @@ class WorkReportEdit extends Component
         $this->selectedFileIds        = [];
         $this->fileTargetByFile       = [];
         $this->fileTargetWorkReportId = $this->workReport->id;
-        $this->activeTab              = 'details';
+        $this->activeTab              = array_key_exists($tab, self::TABS) ? $tab : 'details';
+    }
 
-        $this->dispatchBrowserEvent('showModal', [
-            'id' => 'adminWorkReportModal',
-        ]);
+    public function closeEditor(): void
+    {
+        $this->resetForm(false);
+    }
+
+    /** Empresas do seletor (lidas na hora, não viajam no estado do componente). */
+    public function getCompanyOptionsProperty()
+    {
+        return Company::withTrashed()->orderBy('name')->get(['id', 'name']);
+    }
+
+    /** Usuários da empresa escolhida, mais o usuário atual do informe (mesmo de outra empresa ou desativado). */
+    public function getUserOptionsProperty()
+    {
+        $companyId = $this->workReport?->company_id;
+        $userId    = $this->workReport?->user_id;
+
+        return User::withTrashed()
+            ->where(fn ($q) => $q->where('company_id', $companyId)->orWhere('id', $userId))
+            ->orderBy('name')
+            ->get(['id', 'name']);
+    }
+
+    /**
+     * Conferência do informe aberto: as regras da lista (`WorkReportDataQuality`, sobre o que está gravado) e as que só o editor
+     * enxerga (ordens livres da nota, produções sem informe, conclusões sem confirmação). Cada item diz a aba que resolve.
+     *
+     * @return array<int, array{key: string, label: string, tone: string, icon: string, hint: string, tab: string}>
+     */
+    public function getDiagnosticsProperty(): array
+    {
+        if (!$this->workReport?->exists) {
+            return [];
+        }
+
+        $items = collect(WorkReportDataQuality::issuesFor([$this->workReport->id])[$this->workReport->id] ?? [])
+            ->map(fn (string $key) => ['key' => $key] + WorkReportDataQuality::CHECKS[$key])
+            ->all();
+
+        $productions = collect($this->noteProductions);
+        $extra       = [
+            'free_orders' => [count($this->availableOrders), 'ordem da nota sem informe', 'ordens da nota sem informe', 'amber', 'ri-node-tree', 'Ordens da nota que não estão em nenhum informe: vincule a este se forem desta obra.', 'orders'],
+            'unlinked'    => [$productions->whereNull('current_report_id')->count(), 'produção sem informe', 'produções sem informe', 'amber', 'ri-link-unlink-m', 'Produções finais da nota sem vínculo ativo com nenhum informe.', 'productions'],
+            'unconfirmed' => [$productions->where('completed', true)->where('confirmed', false)->count(), 'produção concluída sem confirmação', 'produções concluídas sem confirmação', 'blue', 'ri-check-double-line', 'Concluídas e ainda não confirmadas pela rotina do SAP: confirme manualmente se o status da nota não mudou.', 'productions'],
+        ];
+
+        foreach ($extra as $key => [$count, $one, $many, $tone, $icon, $hint, $tab]) {
+            if ($count > 0) {
+                $items[] = ['key' => $key, 'label' => $count . ' ' . ($count === 1 ? $one : $many), 'tone' => $tone, 'icon' => $icon, 'hint' => $hint, 'tab' => $tab];
+            }
+        }
+
+        return $items;
     }
 
     public function switchRelatedWorkReport(int $workReportId): void
@@ -499,21 +574,24 @@ class WorkReportEdit extends Component
         }
 
         $reports = WorkReport::query()
-            ->with(['Company', 'User'])
+            ->with(['Company', 'User', 'Note:id,type_note', 'Orders:id,ordem', 'Adsform:id,work_report_id'])
             ->where('note_id', $this->workReport->note_id)
             ->orderByDesc('id')
             ->get();
 
         $this->relatedWorkReports       = $reports->all();
         $this->relatedWorkReportOptions = $reports->map(fn (WorkReport $report): array => [
-            'id'    => (int) $report->id,
-            'label' => collect($report->finalScopeBadges())->pluck('label')->implode(' / ') ?: 'Geral',
+            'id'       => (int) $report->id,
+            'label'    => collect($report->finalScopeBadges())->pluck('label')->implode(' / ') ?: 'Geral',
+            'scopes'   => $report->finalScopeTags(),
+            'canceled' => (bool) $report->canceled,
+            'ads_id'   => $report->Adsform?->id,
         ])->values()->all();
     }
 
     public function setActiveTab(string $tab): void
     {
-        $this->activeTab = in_array($tab, ['details', 'files'], true) ? $tab : 'details';
+        $this->activeTab = array_key_exists($tab, self::TABS) ? $tab : 'details';
 
         if ($this->activeTab === 'files') {
             $this->refreshWorkReportFiles();
@@ -1044,6 +1122,16 @@ class WorkReportEdit extends Component
         ]);
     }
 
+    /** Vínculos ativos da Production na etapa dela, em qualquer informe desta nota (o "Desassociar" da linha desfaz onde estiver). */
+    private function currentProductionLinks(Production $production)
+    {
+        return WorkReportFlowProduction::query()
+            ->where('production_id', $production->id)
+            ->where('stage', $this->stageForProduction($production))
+            ->where('is_current', true)
+            ->whereIn('work_report_id', WorkReport::query()->where('note_id', $this->workReport->note_id)->select('id'));
+    }
+
     public function requestDetachProduction(int $productionId): void
     {
         $production = $this->findEligibleProduction($productionId);
@@ -1052,21 +1140,16 @@ class WorkReportEdit extends Component
             return;
         }
 
-        $linked = WorkReportFlowProduction::query()
-            ->where('work_report_id', $this->workReport->id)
-            ->where('production_id', $production->id)
-            ->where('stage', $this->stageForProduction($production))
-            ->where('is_current', true)
-            ->exists();
+        $reportIds = $this->currentProductionLinks($production)->pluck('work_report_id')->unique();
 
-        if (!$linked) {
+        if ($reportIds->isEmpty()) {
             return;
         }
 
         $this->pendingProductionId = $production->id;
         $this->dispatchBrowserEvent('alertar', [
             'title'         => "Desassociar Production #{$production->id}",
-            'msg'           => 'A Production continuará existindo, mas deixará de ser a Production ativa deste informe.',
+            'msg'           => 'A Production continuará existindo, mas deixará de ser a Production ativa do informe ' . $reportIds->map(fn ($id) => "#{$id}")->implode(', ') . '.',
             'icon'          => 'warning',
             'btnOktxt'      => 'Sim, desassociar',
             'btnCanceltxt'  => 'Cancelar',
@@ -1086,19 +1169,17 @@ class WorkReportEdit extends Component
             return;
         }
 
-        WorkReportFlowProduction::query()
-            ->where('work_report_id', $this->workReport->id)
-            ->where('production_id', $production->id)
-            ->where('stage', $this->stageForProduction($production))
-            ->where('is_current', true)
-            ->update([
-                'is_current'     => false,
-                'reversed_at'    => now(),
-                'reversed_by'    => auth()->id(),
-                'reverse_reason' => 'Desassociado pelo controle administrativo do informe.',
-            ]);
+        $links     = $this->currentProductionLinks($production);
+        $reportIds = (clone $links)->pluck('work_report_id')->unique()->all();
 
-        $this->refreshWorkReportStatuses([$this->workReport->id]);
+        $links->update([
+            'is_current'     => false,
+            'reversed_at'    => now(),
+            'reversed_by'    => auth()->id(),
+            'reverse_reason' => 'Desassociado pelo controle administrativo do informe.',
+        ]);
+
+        $this->refreshWorkReportStatuses($reportIds);
         $this->pendingProductionId = null;
         $this->refreshNoteProductions();
         ResyncNoteInformFlowsJob::dispatchForNotes([$this->workReport->note_id]);
@@ -1320,6 +1401,13 @@ class WorkReportEdit extends Component
             return;
         }
 
+        // Registros antigos trazem flags nulas; as colunas não aceitam nulo.
+        foreach (['equipment', 'connection', 'changes', 'damage', 'retry', 'acceptance_accepted'] as $flag) {
+            $this->workReport->{$flag} = (bool) $this->workReport->{$flag};
+        }
+
+        $this->workReport->approved        = $this->approval === 'approved';
+        $this->workReport->rejected        = $this->approval === 'rejected';
         $this->workReport->informed_at     = $this->normalizeDateTime($this->informedAt);
         $this->workReport->acceptance_at   = $this->normalizeDateTime($this->acceptanceAt);
         $this->workReport->acceptance_meta = $meta;
@@ -1335,12 +1423,12 @@ class WorkReportEdit extends Component
         $this->dispatchBrowserEvent('swal', [
             'position' => 'center',
             'icon'     => 'success',
-            'title'    => 'WorkReport atualizado com sucesso!',
-            'timer'    => 2500,
+            'title'    => "Informe #{$this->workReport->id} salvo",
+            'timer'    => 2000,
         ]);
 
-        $this->dispatchBrowserEvent('hideModal');
-        $this->resetForm(false);
+        // Continua aberto, já com a conferência recalculada sobre o que foi gravado.
+        $this->getInfoResponse($this->workReport->fresh(), $this->activeTab);
         $this->emitUp('refresh_list');
     }
 
@@ -1348,6 +1436,7 @@ class WorkReportEdit extends Component
     {
         $this->resetErrorBag();
         $this->workReport                    = null;
+        $this->approval                      = 'pending';
         $this->finalScopeChoice              = 'auto';
         $this->informedAt                    = null;
         $this->acceptanceAt                  = null;
