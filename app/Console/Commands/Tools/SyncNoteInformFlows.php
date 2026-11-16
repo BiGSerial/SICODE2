@@ -412,6 +412,7 @@ class SyncNoteInformFlows extends Command
             $ordersByWorkReport    = $this->loadOrdersByWorkReport($workReportIds);
             $op20ByWorkReport      = $this->loadOperation20ByWorkReport($workReportIds);
             $sapByOrder            = $this->loadSapOperationsByOrder(collect($ordersByWorkReport)->flatten(1)->pluck('order_id')->all());
+            $d5ByFiveNote          = $this->loadD5ProductionsByFiveNote($rows->pluck('five_note_id')->filter()->unique()->values()->all());
             $scopeResolver         = app(WorkReportFinalScopeResolver::class);
             $statusResolver        = app(WorkReportStatusResolver::class);
             $upserts               = [];
@@ -436,7 +437,7 @@ class SyncNoteInformFlows extends Command
                     $hasD5              = $row->five_note_id !== null;
                     $isRejected         = (bool) ($row->rejected ?? false);
                     // Pool de cada etapa e sempre do proprio informe: vinculo explicito, ou
-                    // (so escopo geral) inferencia legada. A D5 nao entra no log (so serve para achar o 1o ciclo): com D5
+                    // (so escopo geral) inferencia legada. A D5 nao mexe na situacao do fluxo (so serve para achar o 1o ciclo): com D5
                     // associada vale a ultima Fiscalizacao sem D5 marcado e a primeira Medicao com D5 marcado (a solicitacao,
                     // que encerra o 1o ciclo) ou, sem nenhuma marcada, a ultima Medicao normal do informe (ex.: D5 de um
                     // ciclo anterior ligada a este informe); sem D5, a ultima Fiscalizacao e a ultima Medicao.
@@ -453,6 +454,12 @@ class SyncNoteInformFlows extends Command
                     $paymentProd = $hasD5
                         ? ($this->pickProduction($paymentPool->filter($isD5Flagged), false) ?? $this->pickProduction($paymentPool->reject($isD5Flagged), true))
                         : $this->pickProduction($paymentPool, true);
+                    // Colunas d5_*: so a D5 que pertence ao informe (five_notes.work_report_id), com as productions
+                    // vinculadas a ela; as do 1o ciclo ficam de fora. Registram os dados, sem entrar na situacao.
+                    $d5Prods = ($hasD5 ? ($d5ByFiveNote[$row->five_note_id] ?? collect()) : collect())
+                        ->reject(fn (object $production) => in_array((int) $production->id, [(int) ($fiscalProd->id ?? 0), (int) ($paymentProd->id ?? 0)], true));
+                    $d5FiscalProd      = $this->pickProduction($d5Prods->where('stage', 'fiscalization'), true);
+                    $d5PaymentProd     = $this->pickProduction($d5Prods->where('stage', 'payment'), true);
                     $linkedFiscalProd  = $linkedFiscalProds->isNotEmpty() ? $fiscalProd : null;
                     $linkedPaymentProd = $linkedPaymentProds->isNotEmpty() ? $paymentProd : null;
                     $normalFiscalProd  = $fiscalProd;
@@ -530,10 +537,10 @@ class SyncNoteInformFlows extends Command
                         // da operacao, sem misturar datas de Production.
                         'fiscalization_closed_in_sap_at' => $sap['op30_finished_at'],
                         'baixa_fiscal_status'            => $sap['op30_text'],
-                        'has_d5'                         => false,
-                        'five_note_id'                   => null,
-                        'five_note_number'               => null,
-                        'five_note_created_at'           => null,
+                        'has_d5'                         => $hasD5,
+                        'five_note_id'                   => $row->five_note_id,
+                        'five_note_number'               => $row->five_note_number,
+                        'five_note_created_at'           => $row->five_note_created_at,
                         'measurement_entered_at'         => $paymentProd->dispatch_at ?? null,
                         'measurement_assigned_at'        => $paymentProd->att_at ?? null,
                         'measurement_type'               => 'final',
@@ -545,15 +552,15 @@ class SyncNoteInformFlows extends Command
                         'ads_production_id'              => $scopeResolver->publicationRequired($scope) ? ($paymentProd->id ?? null) : null,
                         'fiscalization_production_id'    => $fiscalProd->id ?? null,
                         'measurement_production_id'      => $paymentProd->id ?? null,
-                        'd5_fiscalization_production_id' => null,
-                        'd5_fiscal_user_name'            => null,
-                        'd5_fiscalization_entered_at'    => null,
-                        'd5_fiscalization_completed_at'  => null,
-                        'd5_measurement_production_id'   => null,
-                        'd5_payment_user_name'           => null,
-                        'd5_measurement_entered_at'      => null,
-                        'd5_measurement_completed_at'    => null,
-                        'd5_measurement_exited_at'       => null,
+                        'd5_fiscalization_production_id' => $d5FiscalProd->id ?? null,
+                        'd5_fiscal_user_name'            => $d5FiscalProd->user_name ?? null,
+                        'd5_fiscalization_entered_at'    => $d5FiscalProd->dispatch_at ?? null,
+                        'd5_fiscalization_completed_at'  => $d5FiscalProd->completed_at ?? null,
+                        'd5_measurement_production_id'   => $d5PaymentProd->id ?? null,
+                        'd5_payment_user_name'           => $d5PaymentProd->user_name ?? null,
+                        'd5_measurement_entered_at'      => $d5PaymentProd->dispatch_at ?? null,
+                        'd5_measurement_completed_at'    => $d5PaymentProd->completed_at ?? null,
+                        'd5_measurement_exited_at'       => $d5PaymentProd->confirmed_at ?? null,
                         'regulatory_deadline_applies'    => !$isRejected,
                         'final_cycle_started_at'         => $informedAt,
                         'final_cycle_ended_at'           => $cycleEnd,
@@ -579,7 +586,7 @@ class SyncNoteInformFlows extends Command
                                 'fiscalization_origin_work_report_id' => $fiscalProd->linked_work_report_id ?? null,
                                 'payment_origin_work_report_id'       => $paymentProd->linked_work_report_id ?? null,
                             ],
-                            'd5_resolver'  => 'excluded_from_log',
+                            'd5_resolver'  => $hasD5 ? 'explicit_work_report_link; data_only' : 'none',
                             'cycle_rule'   => 'main_columns_cycle1_only; d5_columns_separate; cycle_per_scope',
                             'operation_20' => [
                                 'order_number' => $op20->order_number ?? null,
@@ -1240,6 +1247,48 @@ class SyncNoteInformFlows extends Command
         }
 
         return null;
+    }
+
+    /**
+     * Productions de Fiscalizacao e Medicao vinculadas a cada D5 (productionables). O vinculo explicito
+     * Production -> D5 basta: a flag `partial` da production nao esconde uma D5 atribuida.
+     *
+     * @return array<int, Collection> [five_note_id => productions com `stage` fiscalization|payment]
+     */
+    private function loadD5ProductionsByFiveNote(array $fiveNoteIds): array
+    {
+        if (empty($fiveNoteIds)) {
+            return [];
+        }
+
+        return DB::table('productionables as pa')
+            ->join('productions as prod', 'prod.id', '=', 'pa.production_id')
+            ->join('services as srv', 'srv.uuid', '=', 'prod.service_id')
+            ->leftJoin('users as usr', 'usr.id', '=', 'prod.user_id')
+            ->whereIn('pa.productionable_id', $fiveNoteIds)
+            ->where('pa.productionable_type', 'App\\Models\\FiveNote')
+            ->whereIn('srv.service', self::STAGE_SERVICE_NAMES)
+            ->select([
+                'pa.productionable_id as five_note_id',
+                'prod.id',
+                'srv.service',
+                'prod.dispatch_at',
+                'prod.att_at',
+                'prod.user_id',
+                'usr.name as user_name',
+                'prod.completed',
+                'prod.completed_at',
+                'prod.confirmed',
+                'prod.confirmed_at',
+            ])
+            ->get()
+            ->map(function (object $production) {
+                $production->stage = $this->normalizeServiceName((string) $production->service) === 'fiscalizacao' ? 'fiscalization' : 'payment';
+
+                return $production;
+            })
+            ->groupBy('five_note_id')
+            ->all();
     }
 
     private function normalizeServiceName(string $service): string
