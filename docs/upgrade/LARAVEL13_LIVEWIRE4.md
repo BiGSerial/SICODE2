@@ -195,6 +195,19 @@ Achados de infraestrutura:
 - A tabela `jobs` não é criada por nenhuma migration: existe nos bancos em uso, mas não num banco novo. É a causa de 5 falhas da baseline e de 1 do smoke. Criar com uma migration nova (`queue:table`), protegida por `Schema::hasTable`.
 - `ChangePass` e `Partner\RejectedList` não têm view: podem ser removidos.
 
+#### Rotina de paridade com a develop (vale para todas as fases)
+
+A develop continua recebendo features em paralelo. A cada commit nesta branch:
+1. `git merge develop` (a develop **local**, `/home/will/code/SICODE2`, que fica à frente do `origin/develop`). Se der conflito, parar e resolver junto com o time.
+2. `scripts/upgrade/check-incoming.sh <commit-antes-do-merge>`: confere só as linhas que entraram. `[AJUSTAR]` = corrigir já na branch (ex.: `diffIn` implícito, `livewire:load`, Alpine via CDN, colisão propriedade/método). `[REVISAR]` = olhar com cuidado. `[ok-plano]` = coberto pela conversão automática ou pelo shim.
+3. Rodar os testes que entraram mais o smoke (`tests/Feature/Upgrade`) no `sicode_teste_upgrade`. Falha que não está em `baseline-falhas-fase0.txt` é regressão.
+
+Registro:
+
+| Data | Commits da develop | Arquivos | `[AJUSTAR]` | Testes |
+|---|---|---|---|---|
+| 2026-11-16 | 5 (até `9a7a56ac`) | 28 PHP/JS | nenhum (`diffIn` novo já veio na forma `(int) …, false`) | ok; 2 falhas já estavam na baseline |
+
 ### Fase 1: Livewire 2 → 3 (Laravel 10)
 
 Branch longa, rebaseada todo dia na develop, com commits pequenos por tipo de mudança:
