@@ -3,11 +3,8 @@
 namespace App\Console\Commands\Tools;
 
 use App\Console\Commands\Concerns\ShowsProgress;
-use App\Models\Production;
-use App\Models\Reclaim;
-use App\Models\Service;
-use App\Models\User;
-use App\Models\ViabilityApproval;
+use App\Models\{Production, Reclaim, Service, User, ViabilityApproval};
+use App\Support\SicodeRules;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
@@ -17,6 +14,7 @@ class TacitInApproval extends Command
     use ShowsProgress;
 
     private $userId;
+
     private $serviceId;
 
     /**
@@ -38,18 +36,24 @@ class TacitInApproval extends Command
      */
     public function handle()
     {
+        // Etapa de Validação de Projetos desligada na região (SP): sem aprovação tácita e sem devolver obra para RI.
+        if (!SicodeRules::projectValidationEnabled()) {
+            $this->info('Validação de Projetos desligada nesta região: nada a fazer.');
 
-        $this->userId = User::first()->id;
+            return self::SUCCESS;
+        }
+
+        $this->userId    = User::first()->id;
         $this->serviceId = Service::where('service', 'Desenho')->first()->uuid;
 
-
-        $now = Carbon::now()->startOfDay();
+        $now       = Carbon::now()->startOfDay();
         $limitDate = $now->copy();
 
         $businessDays = 0;
 
         while ($businessDays < $this->option('days')) {
             $limitDate->subDay();
+
             if ($limitDate->isWeekday()) {
                 $businessDays++;
             }
@@ -67,8 +71,6 @@ class TacitInApproval extends Command
         $bar->setProgressCharacter('<fg=green>█</>'); // Caractere de progresso
         $bar->setMessage('Iniciando...'); // Mensagem inicial
         $bar->start();
-
-
 
         ViabilityApproval::where('approved', false)
                         ->chunk(500, function ($approvals) use ($bar, $finalLimitDate) {
@@ -94,34 +96,31 @@ class TacitInApproval extends Command
                                         ->orderBy('completed_at', 'desc')
                                         ->first();
 
-
                                     if ($hasProduction) {
                                         $production = Production::create([
-                                            'note_id' => $approval->note_id,
-                                            'service_id' => $this->serviceId,
-                                            'completed' => false,
-                                            'd5' => true,
-                                            'att_at' => now(),
-                                            'att_by' => $approval->user_id,
+                                            'note_id'     => $approval->note_id,
+                                            'service_id'  => $this->serviceId,
+                                            'completed'   => false,
+                                            'd5'          => true,
+                                            'att_at'      => now(),
+                                            'att_by'      => $approval->user_id,
                                             'dispatch_at' => now(),
                                             'dispatch_by' => $approval->user_id,
-                                            'user_id' => $hasProduction->user_id,
-                                            'company_id' => $hasProduction->company_id,
-                                            'status' => 2,
-                                            'dt_note' => $approval->note->dt_status,
-                                            'dhstats' => $approval->note->dt_status,
+                                            'user_id'     => $hasProduction->user_id,
+                                            'company_id'  => $hasProduction->company_id,
+                                            'status'      => 2,
+                                            'dt_note'     => $approval->note->dt_status,
+                                            'dhstats'     => $approval->note->dt_status,
                                             'status_note' => $approval->note->nstats,
-                                            'centroTrab' => $approval->note->centerjob,
+                                            'centroTrab'  => $approval->note->centerjob,
                                         ]);
                                     }
 
-
-
                                     $toReclaim = $approval->reclaims()->create([
-                                        'service_id' => $this->serviceId,
-                                        'note_id' => $approval->note_id,
+                                        'service_id'    => $this->serviceId,
+                                        'note_id'       => $approval->note_id,
                                         'production_id' => $production ? $production->id : null,
-                                        'category' => "ANEXAR PDF",
+                                        'category'      => "ANEXAR PDF",
 
                                     ]);
 
@@ -135,15 +134,14 @@ class TacitInApproval extends Command
                                     continue;
 
                                 } elseif ($approval->reclaims->isEmpty() && $approval->note->dt_status <= $finalLimitDate && $approval->note->files()->where('file_name', 'like', 'PROJETO%')->exists()) {
-                                    $approval->approved = true;
-                                    $approval->tacit = true;
+                                    $approval->approved    = true;
+                                    $approval->tacit       = true;
                                     $approval->approved_at = Carbon::now();
-                                    $approval->reason = "Liberado tácitamente por status da nota ter mais que {$this->option('days')} dias úteis >>> System Admin <<<";
+                                    $approval->reason      = "Liberado tácitamente por status da nota ter mais que {$this->option('days')} dias úteis >>> System Admin <<<";
                                     $approval->save();
 
                                     continue;
                                 }
-
 
                                 /**
                                  * Liberação tácita das obbras em posse dos programadores
@@ -160,10 +158,10 @@ class TacitInApproval extends Command
                                      *  e não cria uma nova produção.
                                      */
                                     if ($approval->note->files()->where('file_name', 'like', 'PROJETO%')->exists()) {
-                                        $approval->approved = true;
-                                        $approval->tacit = true;
+                                        $approval->approved    = true;
+                                        $approval->tacit       = true;
                                         $approval->approved_at = Carbon::now();
-                                        $approval->reason = "Liberado tácitamente após {$this->option('days')} dias úteis >>> System Admin <<<";
+                                        $approval->reason      = "Liberado tácitamente após {$this->option('days')} dias úteis >>> System Admin <<<";
                                         $approval->save();
                                     } else {
 
@@ -184,34 +182,31 @@ class TacitInApproval extends Command
                                             ->orderBy('completed_at', 'desc')
                                             ->first();
 
-
                                         if ($hasProduction) {
                                             $production = Production::create([
-                                                'note_id' => $approval->note_id,
-                                                'service_id' => $this->serviceId,
-                                                'completed' => false,
-                                                'd5' => true,
-                                                'att_at' => now(),
-                                                'att_by' => $approval->user_id,
+                                                'note_id'     => $approval->note_id,
+                                                'service_id'  => $this->serviceId,
+                                                'completed'   => false,
+                                                'd5'          => true,
+                                                'att_at'      => now(),
+                                                'att_by'      => $approval->user_id,
                                                 'dispatch_at' => now(),
                                                 'dispatch_by' => $approval->user_id,
-                                                'user_id' => $hasProduction->user_id,
-                                                'company_id' => $hasProduction->company_id,
-                                                'status' => 2,
-                                                'dt_note' => $approval->note->dt_status,
-                                                'dhstats' => $approval->note->dt_status,
+                                                'user_id'     => $hasProduction->user_id,
+                                                'company_id'  => $hasProduction->company_id,
+                                                'status'      => 2,
+                                                'dt_note'     => $approval->note->dt_status,
+                                                'dhstats'     => $approval->note->dt_status,
                                                 'status_note' => $approval->note->nstats,
-                                                'centroTrab' => $approval->note->centerjob,
+                                                'centroTrab'  => $approval->note->centerjob,
                                             ]);
                                         }
 
-
-
                                         $toReclaim = $approval->reclaims()->create([
-                                            'service_id' => $this->serviceId,
-                                            'note_id' => $approval->note_id,
+                                            'service_id'    => $this->serviceId,
+                                            'note_id'       => $approval->note_id,
                                             'production_id' => $production ? $production->id : null,
-                                            'category' => "ANEXAR PDF",
+                                            'category'      => "ANEXAR PDF",
 
                                         ]);
 
@@ -223,7 +218,6 @@ class TacitInApproval extends Command
                                         }
                                     }
 
-
                                 } elseif (
                                     $approval->reclaims->isNotEmpty() &&
                                     $approval->reclaims->last()->completed &&
@@ -232,10 +226,10 @@ class TacitInApproval extends Command
 
                                     if ($approval->reclaims->last()->completed_at <= $finalLimitDate && $approval->note->files()->where('file_name', 'like', 'PROJETO%')->exists()) {
 
-                                        $approval->approved = true;
-                                        $approval->tacit = true;
+                                        $approval->approved    = true;
+                                        $approval->tacit       = true;
                                         $approval->approved_at = Carbon::now();
-                                        $approval->reason = "Liberado tácitamente após {$this->option('days')} dias úteis >>> System Admin <<<";
+                                        $approval->reason      = "Liberado tácitamente após {$this->option('days')} dias úteis >>> System Admin <<<";
                                         $approval->save();
 
                                     } elseif (!$approval->note->files()->where('file_name', 'like', 'PROJETO%')->exists()) {
@@ -253,34 +247,31 @@ class TacitInApproval extends Command
                                             ->orderBy('completed_at', 'desc')
                                             ->first();
 
-
                                         if ($hasProduction) {
                                             $production = Production::create([
-                                                'note_id' => $approval->note_id,
-                                                'service_id' => $this->serviceId,
-                                                'completed' => false,
-                                                'd5' => true,
-                                                'att_at' => now(),
-                                                'att_by' => $approval->user_id,
+                                                'note_id'     => $approval->note_id,
+                                                'service_id'  => $this->serviceId,
+                                                'completed'   => false,
+                                                'd5'          => true,
+                                                'att_at'      => now(),
+                                                'att_by'      => $approval->user_id,
                                                 'dispatch_at' => now(),
                                                 'dispatch_by' => $approval->user_id,
-                                                'user_id' => $hasProduction->user_id,
-                                                'company_id' => $hasProduction->company_id,
-                                                'status' => 2,
-                                                'dt_note' => $approval->note->dt_status,
-                                                'dhstats' => $approval->note->dt_status,
+                                                'user_id'     => $hasProduction->user_id,
+                                                'company_id'  => $hasProduction->company_id,
+                                                'status'      => 2,
+                                                'dt_note'     => $approval->note->dt_status,
+                                                'dhstats'     => $approval->note->dt_status,
                                                 'status_note' => $approval->note->nstats,
-                                                'centroTrab' => $approval->note->centerjob,
+                                                'centroTrab'  => $approval->note->centerjob,
                                             ]);
                                         }
 
-
-
                                         $toReclaim = $approval->reclaims()->create([
-                                            'service_id' => $this->serviceId,
-                                            'note_id' => $approval->note_id,
+                                            'service_id'    => $this->serviceId,
+                                            'note_id'       => $approval->note_id,
                                             'production_id' => $production ? $production->id : null,
-                                            'category' => "ANEXAR PDF",
+                                            'category'      => "ANEXAR PDF",
 
                                         ]);
 
@@ -291,10 +282,10 @@ class TacitInApproval extends Command
                                             ]);
                                         }
                                     } elseif ($approval->note->files()->where('file_name', 'like', 'PROJETO%')->exists() && $approval->tacit) {
-                                        $approval->approved = true;
-                                        $approval->tacit = true;
+                                        $approval->approved    = true;
+                                        $approval->tacit       = true;
                                         $approval->approved_at = Carbon::now();
-                                        $approval->reason = "Liberado tácitamente após {$this->option('days')} dias úteis >>> System Admin <<<";
+                                        $approval->reason      = "Liberado tácitamente após {$this->option('days')} dias úteis >>> System Admin <<<";
                                         $approval->save();
                                     }
                                 }
@@ -303,7 +294,6 @@ class TacitInApproval extends Command
                             }
 
                         });
-
 
         $bar->finish();
         $this->info("\n\n");

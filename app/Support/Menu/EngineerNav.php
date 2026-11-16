@@ -2,6 +2,8 @@
 
 namespace App\Support\Menu;
 
+use App\Support\SicodeRules;
+
 /**
  * Definição única da navegação da Engenharia, no padrão de docs/PADRAO_MENU_LATERAL.md: o menu lateral (`Engineers\Menu`) e o
  * dropdown do topo (`menu/engineer-dropdown`) leem daqui, então nunca divergem. Módulos seguem o ciclo da obra: Projetos (antes da obra), Informes (execução) e Cancelamentos.
@@ -40,7 +42,8 @@ final class EngineerNav extends SidebarNav
                             self::item('viab-resumo', 'Resumo da viabilidade', 'engineers.viabilityreports', 'ri-bar-chart-box-line'),
                         ],
                     ],
-                    [
+                    // Validação de Projetos: só onde a etapa existe (SicodeRules::projectValidationEnabled; SP desliga).
+                    ...(SicodeRules::projectValidationEnabled() ? [[
                         'key'   => 'validacao',
                         'label' => 'Validação de projetos',
                         'icon'  => 'ri-shield-check-line',
@@ -53,7 +56,7 @@ final class EngineerNav extends SidebarNav
                             ]),
                             self::item('val-ok', 'Validados', 'engineers.analises.analised', 'ri-checkbox-circle-line'),
                         ],
-                    ],
+                    ]] : []),
                 ],
             ],
             'informes' => [
@@ -146,7 +149,7 @@ final class EngineerNav extends SidebarNav
     {
         return [
             ['label' => 'VIABILIDADE', 'route' => 'engineers.viab_list', 'icon' => 'ri-radar-line'],
-            ['label' => 'VALIDAÇÃO DE PROJETOS', 'route' => 'engineers.analises.toAnalise', 'icon' => 'ri-shield-check-line'],
+            ...(SicodeRules::projectValidationEnabled() ? [['label' => 'VALIDAÇÃO DE PROJETOS', 'route' => 'engineers.analises.toAnalise', 'icon' => 'ri-shield-check-line']] : []),
             [
                 'label'          => 'INFORMES',
                 'route'          => 'engineers.dashboard.conclusion_inform',

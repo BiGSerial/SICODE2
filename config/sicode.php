@@ -128,6 +128,11 @@ return [
         ],
 
         'sp' => [
+            // Validação de Projetos (Responsável/Engenharia) não existe em SP: sem fila, sem aprovação tácita, sem RI automático, e a
+            // Contratação não exige a aprovação. Pode ser religada em Administração › Encerramento de análise.
+            'project_validation' => [
+                'enabled' => false,
+            ],
             'ads' => [
                 // Prazo de entrega da ADS: dias úteis (true) ou corridos (false).
                 'delivery_deadline' => [
