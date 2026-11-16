@@ -56,7 +56,8 @@ A baixa SAP e a 0020 olham só as Ordens do fluxo (do escopo, no final; da Parci
 | `op20_*` | 0020 da Ordem preferida do escopo (170/180/200 > 190/193 > 150) | idem, Ordens da Parcial |
 | `final_cycle_started_at` / `_ended_at` | informe / próximo informe do mesmo escopo | vazio |
 | `regulatory_deadline_applies` | 1 (0 se rejeitado) | 0 |
-| `d5_*`, `has_d5` | fora do log: o informe termina na Medição do 1º ciclo | idem |
+| `has_d5`, `five_note_*` | só a D5 que pertence ao informe (`five_notes.work_report_id`) | vazio |
+| `d5_*` | dados das productions vinculadas a essa D5 (despacho, responsável, conclusão), fora as do 1º ciclo. **Não mexem em `current_stage`**: o fluxo termina na Medição do ciclo 1 (a Medição marcada D5, que é a solicitação, ou a Medição normal) | vazio |
 
 ## Histórico de regras (`resolver_payload.rule_version`)
 
@@ -65,3 +66,5 @@ A baixa SAP e a 0020 olham só as Ordens do fluxo (do escopo, no final; da Parci
   - Ciclo, 0020 e baixa SAP por escopo (antes um informe de Ligação cortava o ciclo do de Rede da mesma nota).
   - Parcial lê as productions vinculadas: despacho, atribuição, responsável e situação da Medição deixam de ficar vazios até o fim do pagamento; baixa SAP 0030/0050 da Ordem da Parcial; `current_stage` em PT-BR, igual ao final (antes: `waiting_measurement_entry` etc.); `has_ads` só com aprovação; `informed_at` = data do informe da Parcial (aprovação).
   - Colunas novas: `note_type`, `final_scope`, `final_scope_orders`, `measurement_assigned_at`.
+  - Medição aceita o serviço "Pagamento" (ES) ou "Medição" (SP).
+  - D5 do informe volta a preencher `has_d5`/`five_note_*`/`d5_*` só como dado; com D5 sem Medição marcada D5, o ciclo 1 termina na Medição normal do informe.

@@ -339,64 +339,6 @@
     .ops-times-row:not(.tone-muted) { background: var(--tone-soft); }
     .ops-times-row:not(.tone-muted) .ops-times-value { color: var(--tone); }
 
-    // Etiqueta do informe em duas linhas (<x-ops.informe-tag>): tipo + escopo coloridos em cima; número embaixo, em branco.
-    .ops-informe-tag {
-        background: var(--ops-surface);
-        border: 1px solid var(--ops-line);
-        border-radius: 8px;
-        display: inline-flex;
-        flex-direction: column;
-        overflow: hidden;
-        text-align: center;
-        vertical-align: middle;
-    }
-
-    .ops-informe-tag-head {
-        display: flex;
-    }
-
-    .ops-informe-tag-seg {
-        flex: 1 1 auto;
-        font-size: .66rem;
-        font-weight: 800;
-        letter-spacing: .03em;
-        line-height: 1;
-        padding: 5px 9px;
-        white-space: nowrap;
-
-        &.is-final { background: var(--ops-tag-final); color: var(--ops-tag-final-ink); }
-        &.is-canceled { background: var(--ops-tag-canceled); color: var(--ops-tag-final-ink); }
-        &.is-partial,
-        &.is-connection { background: var(--ops-tag-connection); color: var(--ops-tag-connection-ink); }
-        &.is-network { background: var(--ops-tag-network); color: var(--ops-tag-network-ink); }
-        &.is-ri { background: var(--ops-tag-ri); color: var(--ops-tag-final-ink); }
-        &.is-d5 { background: var(--ops-tag-network); color: var(--ops-tag-network-ink); }
-        &.is-general { background: var(--ops-tag-general); color: var(--ops-tag-general-ink); }
-    }
-
-    // Versão compacta das listas: siglas (F, P, R, L, G) e número menor.
-    .ops-informe-tag.is-compact {
-        border-radius: 6px;
-
-        .ops-informe-tag-seg {
-            font-size: .62rem;
-            padding: 3px 6px;
-        }
-
-        .ops-informe-tag-id {
-            font-size: .64rem;
-            padding: 2px 6px;
-        }
-    }
-
-    .ops-informe-tag-id {
-        color: var(--ops-muted);
-        font-size: .72rem;
-        font-weight: 700;
-        line-height: 1;
-        padding: 4px 9px;
-    }
-
     // Nota com D5: o número fica dentro do selo (azul = 1º ciclo, verde = 2º ciclo, cinza = já despachada).
     .ops-note-badge {
         font-size: .9rem;
@@ -870,3 +812,63 @@ html:not(.ops-fit-ready) .ops-list .ops-table {
 }
 
 @keyframes ops-fit-reveal { to { opacity: 1; } }
+
+// Etiqueta do informe em duas linhas (<x-ops.informe-tag>), fora do escopo `.ops-list`: o componente também aparece em painéis e
+// relatórios (ex.: D5 aguardando resolução, Consulta de nota). Os tokens estão no próprio `.ops-informe-tag` (_tokens.scss).
+// tipo + escopo coloridos em cima; número embaixo, em branco.
+.ops-informe-tag {
+    background: var(--ops-surface);
+    border: 1px solid var(--ops-line);
+    border-radius: 8px;
+    display: inline-flex;
+    flex-direction: column;
+    overflow: hidden;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.ops-informe-tag-head {
+    display: flex;
+}
+
+.ops-informe-tag-seg {
+    flex: 1 1 auto;
+    font-size: .66rem;
+    font-weight: 800;
+    letter-spacing: .03em;
+    line-height: 1;
+    padding: 5px 9px;
+    white-space: nowrap;
+
+    &.is-final { background: var(--ops-tag-final); color: var(--ops-tag-final-ink); }
+    &.is-canceled { background: var(--ops-tag-canceled); color: var(--ops-tag-final-ink); }
+    &.is-partial,
+    &.is-connection { background: var(--ops-tag-connection); color: var(--ops-tag-connection-ink); }
+    &.is-network { background: var(--ops-tag-network); color: var(--ops-tag-network-ink); }
+    &.is-ri { background: var(--ops-tag-ri); color: var(--ops-tag-final-ink); }
+    &.is-d5 { background: var(--ops-tag-network); color: var(--ops-tag-network-ink); }
+    &.is-general { background: var(--ops-tag-general); color: var(--ops-tag-general-ink); }
+}
+
+// Versão compacta das listas: siglas (F, P, R, L, G) e número menor.
+.ops-informe-tag.is-compact {
+    border-radius: 6px;
+
+    .ops-informe-tag-seg {
+        font-size: .62rem;
+        padding: 3px 6px;
+    }
+
+    .ops-informe-tag-id {
+        font-size: .64rem;
+        padding: 2px 6px;
+    }
+}
+
+.ops-informe-tag-id {
+    color: var(--ops-muted);
+    font-size: .72rem;
+    font-weight: 700;
+    line-height: 1;
+    padding: 4px 9px;
+}

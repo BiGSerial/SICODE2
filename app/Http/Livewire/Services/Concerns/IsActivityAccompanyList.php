@@ -3,8 +3,9 @@
 namespace App\Http\Livewire\Services\Concerns;
 
 use App\Http\Livewire\Concerns\WithListFilters;
+use App\Jobs\Services\ExportNoteAccompanyListJob;
 use App\Models\{Note, Production, Service};
-use App\Services\Accompany\{ActivityAccompanyProfile, NoteAccompanyRowPresenter};
+use App\Services\Accompany\{ActivityAccompanyProfile, NoteAccompanyQuery, NoteAccompanyRowPresenter};
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\{Cache, DB, Gate};
 
@@ -214,33 +215,39 @@ trait IsActivityAccompanyList
 
     protected function listQuery(): Builder
     {
-        $profile = $this->profile();
+        return app(NoteAccompanyQuery::class)->query($this->service->uuid, $this->targetUserId(), $this->listCriteria(), $this->profile());
+    }
 
-        $query = Production::query()
-            ->join('notes', 'productions.note_id', '=', 'notes.id')
-            ->where('productions.service_id', $this->service->uuid)
-            ->where('productions.user_id', $this->targetUserId())
-            ->where('productions.completed', false)
-            ->select('productions.*')
-            ->with('Note');
+    /** Busca e filtros da tela, no formato da `NoteAccompanyQuery` (a mesma entrada vai para o Excel). */
+    protected function listCriteria(): array
+    {
+        return [
+            'search'  => (string) $this->search,
+            'multi'   => array_values($this->multiSearch),
+            'rubrica' => array_values($this->filterValues('rubrica')),
+            'city'    => array_values($this->filterValues('city')),
+        ];
+    }
 
-        $term = trim((string) $this->search);
+    // ---------- Excel ----------
 
-        // Um só grupo: o OR da busca nunca pode escapar do escopo do usuário.
-        $query->when($term !== '', function ($q) use ($term) {
-            $like = '%' . str_replace(['%', '_'], ['\%', '\_'], $term) . '%';
+    /** Excel da fila na tela (todas as páginas, com busca e filtros), gerado em segundo plano e avisado na Central de Notificação. */
+    public function exportExcel(): void
+    {
+        ExportNoteAccompanyListJob::dispatch([
+            'service_uuid'   => $this->service->uuid,
+            'target_user_id' => $this->targetUserId(),
+        ] + $this->listCriteria(), auth()->id())
+            ->onConnection((string) config('queue.channels.exports.connection', 'database'))
+            ->onQueue((string) config('queue.channels.exports.queue', 'exports'));
 
-            return $q->where(fn ($w) => $w->where('notes.note', 'like', $like)->orWhere('notes.material', 'like', $like)->orWhere('notes.numPedido', 'like', $like));
-        });
-
-        $query->when($this->multiSearch, fn ($q) => $q->where(fn ($w) => $w->whereIn('notes.note', $this->multiSearch)->orWhereIn('notes.numPedido', $this->multiSearch)));
-        $query->when($this->filterValues('rubrica'), fn ($q, $values) => $q->whereIn('notes.rubrica', $values));
-        $query->when($this->filterValues('city'), fn ($q, $values) => $q->whereIn('notes.lexp', $values));
-
-        return $query
-            ->orderByDesc('productions.priority')
-            ->orderBy($profile['order'] === 'days_left' ? 'notes.days_left' : 'notes.dt_created')
-            ->orderBy('productions.id');
+        $this->dispatchBrowserEvent('swal', [
+            'position' => 'center',
+            'icon'     => 'success',
+            'title'    => 'EXPORTAÇÃO EM ANDAMENTO.',
+            'html'     => "<div class='card'><div class='card-body'><p>O acompanhamento está sendo gerado em Excel, com todas as Notas/OVs da busca e dos filtros atuais. Você será notificado quando o arquivo estiver pronto para download.</p><p class='fw-bold'>Verifique sua Central de Notificação.</p></div></div>",
+            'timer'    => 5000,
+        ]);
     }
 
     /** Dados comuns do render: página, linhas prontas e o que a barra de ferramentas precisa. */

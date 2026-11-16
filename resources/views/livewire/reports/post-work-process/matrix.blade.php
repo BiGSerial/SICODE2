@@ -1,9 +1,9 @@
-{{-- Acumulador: Final + Parcial + D5 mesclados. Linha = etapa atual · coluna = dias úteis desde o informe. --}}
+{{-- Acumulador: Final + Parcial + D5 mesclados. Linha = etapa atual · coluna = dias (úteis ou corridos, parâmetro) desde o informe. --}}
 <div class="ppr-card p-3 mb-3">
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
         <div>
             <h5 class="mb-0">Informes por etapa e idade</h5>
-            <small class="text-muted">Colunas = dias úteis desde a data do informe (concluídos: duração total). Clique numa célula para listar os informes.</small>
+            <small class="text-muted">Colunas = {{ $dayUnit }} desde a data do informe (concluídos: duração total). Clique numa célula para listar os informes.</small>
         </div>
         @if ($cell_stage)
             <button type="button" class="btn btn-outline-secondary btn-sm" wire:click="clearCell"><i class="ri-close-line"></i> Limpar seleção</button>

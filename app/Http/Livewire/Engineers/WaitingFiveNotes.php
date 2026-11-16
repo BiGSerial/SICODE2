@@ -8,6 +8,7 @@ use App\Jobs\Engineers\ExportWaitingFiveNotesJob;
 use App\Models\{FiveNote, MeasurementProductionContext, Production, Service, WorkReport};
 use App\Services\D5\D5StageResolver;
 use App\Services\Engineers\{D5ConsultAnalytics, D5ConsultCharts};
+use App\Services\WorkReports\WorkReportFinalScopeResolver;
 use App\Traits\{AppliesQueryFilters, WildcardFormmater};
 use Carbon\Carbon;
 use Illuminate\Contracts\Database\Eloquent\Builder;
@@ -338,14 +339,45 @@ class WaitingFiveNotes extends Component
             ->merge($fiveNote->productions->flatMap(fn ($production) => $production->WorkReportFlowProductions->pluck('work_report_id'))))
             ->filter()->unique()->values();
         $informedAt = $reportIds->isEmpty() ? collect() : WorkReport::query()->whereIn('id', $reportIds)->pluck('informed_at', 'id');
+        $orders     = $this->ordersByReport($reportIds->all());
 
         foreach ($page->items() as $fiveNote) {
             $meta = $this->buildTrackingMeta($fiveNote);
             $fiveNote->setAttribute('tracking_meta', $meta);
             $fiveNote->setAttribute('informed_at_by_report', $informedAt);
+            $fiveNote->setAttribute('orders_by_report', $orders);
         }
 
         return $page;
+    }
+
+    /**
+     * Ordens de cada informe da página, numa consulta só, separadas por escopo como o informe as divide (Rede, Ligação ou Geral):
+     * a etiqueta de cada escopo mostra só as suas ordens; `all` são todas as ordens do informe.
+     *
+     * @return array<int, array<string, array<int, string>>> [work_report_id => [escopo|all => [ordem, ...]]]
+     */
+    private function ordersByReport(array $reportIds): array
+    {
+        if ($reportIds === []) {
+            return [];
+        }
+
+        $resolver = app(WorkReportFinalScopeResolver::class);
+
+        return DB::table('order_work_report as owr')
+            ->join('orders as o', 'o.id', '=', 'owr.order_id')
+            ->join('work_reports as wr', 'wr.id', '=', 'owr.work_report_id')
+            ->join('notes as n', 'n.id', '=', 'wr.note_id')
+            ->whereIn('owr.work_report_id', $reportIds)
+            ->orderBy('o.ordem')
+            ->get(['owr.work_report_id', 'o.id as order_id', 'o.ordem as order_number', 'n.type_note'])
+            ->groupBy('work_report_id')
+            ->map(fn ($orders) => collect($resolver->resolve((int) $orders->first()->type_note, $orders))
+                ->mapWithKeys(fn (array $payload) => [$payload['scope'] => collect($payload['orders'])->pluck('number')->filter()->values()->all()])
+                ->put('all', $orders->pluck('order_number')->filter()->unique()->values()->all())
+                ->all())
+            ->all();
     }
 
     public function exportToExcel(): void

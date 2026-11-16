@@ -319,6 +319,39 @@ class PostWorkProcessReportTest extends TestCase
         $this->assertSame('ads_delivery', SicodeRules::postWorkProcessStartBasis());
     }
 
+    public function test_params_panel_persists_the_day_unit(): void
+    {
+        $this->actor();
+        \Illuminate\Support\Facades\Gate::define('management', fn () => true);
+
+        $this->assertTrue(SicodeRules::postWorkProcessBusinessDays());   // padrão: dias úteis
+
+        Livewire::test(PostWorkProcessReport::class)
+            ->set('showParams', true)
+            ->assertSee('Contagem dos dias')
+            ->assertSee('Despacho Fiscal (dias úteis)')
+            ->set('params.business_days', '0')
+            ->assertSee('Despacho Fiscal (dias corridos)')   // o rótulo acompanha o select antes de salvar
+            ->call('saveParams')
+            ->assertHasNoErrors();
+
+        $this->assertFalse(SicodeRules::postWorkProcessBusinessDays());
+        $this->assertSame('dias corridos', SicodeRules::postWorkProcessDayUnit());
+    }
+
+    public function test_stages_count_business_or_calendar_days_by_parameter(): void
+    {
+        $friday = \Illuminate\Support\Carbon::parse('2026-11-13 10:00:00');
+        $monday = \Illuminate\Support\Carbon::parse('2026-11-16 09:00:00');
+
+        // Úteis: só a segunda conta. Corridos: sábado, domingo e segunda.
+        $this->assertSame(1, app(PostWorkProcessReportService::class)->daysBetween($friday, $monday));
+
+        SystemSetting::setValue(SicodeRules::databaseRuleKey('post_work_process.business_days'), '0');
+
+        $this->assertSame(3, app(PostWorkProcessReportService::class)->daysBetween($friday, $monday));
+    }
+
     public function test_summary_separates_closed_from_open_and_flags_inconsistent_dates(): void
     {
         [$company, $user] = $this->actor();

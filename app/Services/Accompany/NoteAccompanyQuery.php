@@ -1,0 +1,47 @@
+<?php
+
+namespace App\Services\Accompany;
+
+use App\Models\Production;
+use Illuminate\Database\Eloquent\Builder;
+
+/**
+ * Consulta do ACOMPANHAMENTO de Serviços das atividades "por nota" (Análises, Pré-análise, Cadastro, Incorporação, Reverso): a fila
+ * de um usuário numa atividade (produções não concluídas), com busca e filtros. A tela (`IsActivityAccompanyList`) e o Excel
+ * (`ExportNoteAccompanyListJob`) leem daqui, para mostrarem as mesmas Notas/OVs.
+ */
+class NoteAccompanyQuery
+{
+    /**
+     * @param array{search?: string, multi?: array<int, string>, rubrica?: array<int, string>, city?: array<int, string>} $criteria
+     * @param array<string, mixed> $profile ActivityAccompanyProfile::for()
+     */
+    public function query(string $serviceUuid, string $userId, array $criteria, array $profile): Builder
+    {
+        $query = Production::query()
+            ->join('notes', 'productions.note_id', '=', 'notes.id')
+            ->where('productions.service_id', $serviceUuid)
+            ->where('productions.user_id', $userId)
+            ->where('productions.completed', false)
+            ->select('productions.*')
+            ->with('Note');
+
+        $term = trim((string) ($criteria['search'] ?? ''));
+
+        // Um só grupo: o OR da busca nunca pode escapar do escopo do usuário.
+        $query->when($term !== '', function ($q) use ($term) {
+            $like = '%' . str_replace(['%', '_'], ['\%', '\_'], $term) . '%';
+
+            return $q->where(fn ($w) => $w->where('notes.note', 'like', $like)->orWhere('notes.material', 'like', $like)->orWhere('notes.numPedido', 'like', $like));
+        });
+
+        $query->when($criteria['multi'] ?? [], fn ($q, $multi) => $q->where(fn ($w) => $w->whereIn('notes.note', $multi)->orWhereIn('notes.numPedido', $multi)));
+        $query->when($criteria['rubrica'] ?? [], fn ($q, $values) => $q->whereIn('notes.rubrica', $values));
+        $query->when($criteria['city'] ?? [], fn ($q, $values) => $q->whereIn('notes.lexp', $values));
+
+        return $query
+            ->orderByDesc('productions.priority')
+            ->orderBy($profile['order'] === 'days_left' ? 'notes.days_left' : 'notes.dt_created')
+            ->orderBy('productions.id');
+    }
+}

@@ -100,7 +100,7 @@
                                             <dl>
                                                 <dt>Informante</dt><dd>{{ $row['informer'] ?? '—' }}</dd>
                                                 @if ($row['dispatch_gap'])
-                                                    <dt>Despacho da medição</dt><dd>{{ $row['dispatch_gap']['days'] }}d úteis <span class="text-muted">(sem prazo próprio)</span></dd>
+                                                    <dt>Despacho da medição</dt><dd>{{ $row['dispatch_gap']['days'] }} {{ $dayUnit }} <span class="text-muted">(sem prazo próprio)</span></dd>
                                                 @endif
                                                 @if ($row['type'] === 'partial')
                                                     <dt>Aprovação eng.</dt><dd>{{ $fmt($row['decision_at'] ?? null) }} <span class="text-muted">{{ $row['engineer'] ?? '' }}</span></dd>

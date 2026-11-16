@@ -34,12 +34,13 @@ class SyncNoteInformFlowsD5AssociationTest extends TestCase
         $this->artisan('sicode:sync-note-inform-flows', ['--note_id' => $note->id])
             ->assertSuccessful();
 
-        // A D5 nao entra no log: cada informe sai sem D5, so com o 1o ciclo.
-        foreach ([$firstReport, $secondReport] as $report) {
+        // Cada informe registra so a D5 que pertence a ele.
+        foreach ([[$firstReport, $firstD5], [$secondReport, $secondD5]] as [$report, $fiveNote]) {
             $this->assertDatabaseHas('note_inform_flows', [
-                'flow_key'     => "work_report:{$report->id}",
-                'has_d5'       => 0,
-                'five_note_id' => null,
+                'flow_key'         => "work_report:{$report->id}",
+                'has_d5'           => 1,
+                'five_note_id'     => $fiveNote->id,
+                'five_note_number' => $fiveNote->note_d5,
             ]);
         }
     }
@@ -258,7 +259,7 @@ class SyncNoteInformFlowsD5AssociationTest extends TestCase
         }
     }
 
-    public function test_with_d5_keeps_only_cycle_one_and_leaves_d5_columns_out(): void
+    public function test_with_d5_records_d5_data_without_moving_the_flow_past_cycle_one(): void
     {
         $company        = Company::create(['name' => 'Empresa Teste', 'email' => 'teste@example.com']);
         $user           = User::factory()->create(['company_id' => $company->id]);
@@ -309,18 +310,20 @@ class SyncNoteInformFlowsD5AssociationTest extends TestCase
             ->assertSuccessful();
 
         $this->assertDatabaseHas('note_inform_flows', [
-            'flow_key'                       => "work_report:{$report->id}",
-            'has_d5'                         => 0,
-            'five_note_id'                   => null,
-            'regulatory_deadline_applies'    => 1,
-            'fiscalization_production_id'    => $cycleOneFiscal->id,
-            'fiscalization_completed_at'     => '2026-10-03 08:00:00',
-            'measurement_production_id'      => $cycleOnePayment->id,
-            'measurement_completed_at'       => '2026-10-05 08:00:00',
-            'd5_fiscalization_production_id' => null,
-            'd5_fiscalization_completed_at'  => null,
-            'd5_measurement_production_id'   => null,
-            'd5_measurement_completed_at'    => null,
+            'flow_key'                    => "work_report:{$report->id}",
+            'has_d5'                      => 1,
+            'five_note_id'                => $fiveNote->id,
+            'regulatory_deadline_applies' => 1,
+            'fiscalization_production_id' => $cycleOneFiscal->id,
+            'fiscalization_completed_at'  => '2026-10-03 08:00:00',
+            'measurement_production_id'   => $cycleOnePayment->id,
+            'measurement_completed_at'    => '2026-10-05 08:00:00',
+            // A D5 so registra os proprios dados: o fluxo termina na Medicao do ciclo 1.
+            'current_stage'                  => 'Medição Finalizada',
+            'd5_fiscalization_production_id' => $d5Fiscal->id,
+            'd5_fiscalization_completed_at'  => '2026-10-21 08:00:00',
+            'd5_measurement_production_id'   => $d5Payment->id,
+            'd5_measurement_completed_at'    => '2026-10-23 08:00:00',
         ]);
     }
 

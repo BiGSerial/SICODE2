@@ -3,7 +3,7 @@
 namespace Tests\Feature\Engineers;
 
 use App\Jobs\Engineers\ExportWaitingFiveNotesJob;
-use App\Models\{Company, FiveNote, Note, User};
+use App\Models\{Company, FiveNote, Note, Order, User, WorkReport};
 use App\Notifications\SystemNotification;
 use App\Services\Engineers\D5ConsultAnalytics;
 use App\Services\Files\ExportStorage;
@@ -100,5 +100,37 @@ class D5ConsultExportTest extends TestCase
 
         $listRows = array_filter($book->getSheetByName('Lista D5')->toArray(), fn ($r) => array_filter($r, fn ($c) => $c !== null && $c !== ''));
         $this->assertCount(3, $listRows); // cabeçalho + 2 D5 em andamento
+    }
+
+    public function test_list_brings_the_informe_its_scope_orders_and_date_in_separate_columns(): void
+    {
+        config([
+            'sicode.ruleset'                                                 => 'sp',
+            'sicode.rules.sp.work_report.split_btzero_ep_final_flows'        => true,
+            'sicode.rules.sp.work_report.final_scope_order_prefixes.network' => ['150', '170', '190'],
+        ]);
+
+        $five = FiveNote::where('note_d5', '1')->first();
+        $note = $five->note;
+        $note->update(['type_note' => 1]);
+        $report = WorkReport::create([
+            'note_id'  => $note->id, 'company_id' => $five->company_id, 'date' => '2026-11-02', 'informed_at' => '2026-11-02 09:15:00',
+            'rejected' => false, 'canceled' => false, 'selected_final_scopes' => ['network'],
+        ]);
+
+        foreach (['1700000101', '1900000101', '1800000101'] as $number) {
+            $report->Orders()->attach(Order::create(['note_id' => $note->id, 'ordem' => $number])->id);
+        }
+        $five->update(['work_report_id' => $report->id]);
+
+        $rows = array_values(array_filter($this->generate([])->getSheetByName('Lista D5')->toArray(), fn ($r) => array_filter($r, fn ($c) => $c !== null && $c !== '')));
+        $head = $rows[0];
+        $row  = collect($rows)->first(fn ($r) => $r[0] === '1');
+
+        $this->assertSame(['Nota D5', 'Informe', 'Escopo do informe', 'Nota', 'Ordens do informe', 'Data do informe'], array_slice($head, 0, 6));
+        $this->assertSame('#' . $report->id, $row[1]);
+        $this->assertSame('Rede', $row[2]);
+        $this->assertSame('1700000101, 1900000101', $row[4]);   // só as ordens de rede: a 180 é da Ligação
+        $this->assertSame('02/11/2026 09:15', $row[5]);
     }
 }
