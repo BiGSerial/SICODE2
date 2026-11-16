@@ -231,6 +231,7 @@ Registro:
 | Data | Commits da develop | Arquivos | `[AJUSTAR]` | Testes |
 |---|---|---|---|---|
 | 2026-11-16 | 5 (até `9a7a56ac`) | 28 PHP/JS | nenhum (`diffIn` novo já veio na forma `(int) …, false`) | ok; 2 falhas já estavam na baseline |
+| 2026-11-16 | 2 (até `c16efd01`) | 1 (`Update/Integridade`) | nenhum | trava do `diffIn` ok |
 
 **Suíte depois da conversão do `diffIn` (2026-11-16):** 1.996 testes, 1.931 ok, 55 falhas e 10 pulados. Comparando com a baseline: 1 teste foi consertado e 4 falhas são novas, **nenhuma causada pelo upgrade**:
 - `SupervisionPartnerVisibility › partner only sees its own eligible work report on a shared note` falha também **sem** a conversão (conferido revertendo o patch). Veio com o merge da develop, provavelmente `fe582dcc` ("Contagem dos dias" na Lista para Fiscalização). Corrigir na develop.
