@@ -119,7 +119,31 @@ Hoje há 390 chamadas de `diffIn*()` em 212 arquivos: **173 em `app/`** e **217 
 - o resultado **tem sinal** (é negativo se a data já passou);
 - o resultado é **float** (`diffInDays` pode devolver `2.5`).
 
-Prazo, aderência, TMEP, `DueWindow` e `Deadline` dependem disso. Se nada for feito, os números mudam **sem erro nenhum**. Ação: rodar `grep -rn 'diffIn' app` e revisar cada uso: usar `(int) abs(...)` onde o v2 já devolvia valor absoluto, ou `$a->diffInDays($b, absolute: true)`. Criar testes de caracterização **antes** (ver Fase 0). Arquivos com mais usos: `Protests/Analytics/UserSlaDashboard`, `Reports/AdsRequestedReportService`, `Partner/Main` e os `*ListRowPresenter`.
+Prazo, aderência, TMEP, `DueWindow` e `Deadline` dependem disso. Se nada for feito, os números mudam **sem erro nenhum**. Arquivos com mais usos: `Protests/Analytics/UserSlaDashboard`, `Reports/AdsRequestedReportService`, `Partner/Main` e os `*ListRowPresenter`.
+
+#### Resolvido antes do upgrade (2026-11-16)
+
+**O padrão do SICODE passa a ser:**
+
+```php
+(int) $a->diffInDays($b, true)    // absoluto: o que o diffInDays($b) do Carbon 2 fazia
+(int) $a->diffInDays($b, false)   // com sinal
+```
+
+As duas formas dão o mesmo resultado no Carbon 2 e no Carbon 3. No Carbon 2 o 2º argumento já é `true` por padrão e o retorno já é inteiro, então escrever `true` e `(int)` não muda nada hoje.
+
+O que foi feito:
+- **Conversão:** `scripts/upgrade/carbon-diffin-explicit.php --write` converteu **363 chamadas em 200 arquivos**. Foram 287 com `true` acrescentado e 286 com `(int)`. O script não usa regex por linha: ele segue os parênteses, então trata chamadas em várias linhas, `->{$campo}`, `($a ?: now())->…` e argumentos que faltam (`diffInDays()` vira `diffInDays(null, true)`).
+- **Prova de que nada mais mudou:**
+  1. tirando o `(int) ` e o `true` acrescentados, as 371 linhas alteradas são idênticas às originais;
+  2. `php -l` passa em todos os arquivos de `app/` e nas **1.168 views compiladas**. Essa checagem pegou um `(int)` mal posicionado em `exportdd.blade.php`, já corrigido; o `view:cache` sozinho não pega, porque não valida o PHP;
+  3. a suíte inteira roda contra a baseline (resultado abaixo).
+- **Prova de que fica certo no Carbon 3:** o mesmo roteiro de 45 casos rodou no Carbon 2.73.0 e no 3.15.1 com saída idêntica. Ele cobre dias, horas, minutos, segundos, semanas, meses, anos, `diffInDaysFiltered` e `floatDiffInSeconds`, nas duas direções e com virada de mês.
+- **Trava para código novo:** `tests/Unit/Upgrade/CarbonDiffUsageTest.php` falha se aparecer `diffIn` sem o 2º argumento ou sem `(int)` em `app/` ou nas views, e mostra arquivo e linha. O `scripts/upgrade/check-incoming.sh` aplica a mesma regra no que entra da develop.
+
+**Pendente (20 chamadas com nullsafe `?->`):** nessas o script só acrescentou o `true`. Um `(int)` transformaria o `null` de hoje em `0`. No Carbon 3 elas passam a devolver float (ex.: "3.42 dias") e precisam ser tratadas à mão antes da fase 3. O padrão é testar o null antes: `$x ? (int) $x->diffInDays(now(), true) : null`. A lista sai com `php scripts/upgrade/carbon-diffin-explicit.php | grep NULLSAFE`. Ficam em `Exports/Dispatchs/ReturnD5Export`, `Exports/oexterno/ProtocolsList` (2), `Services/Oexterno/Main` e nas views `closure/cycles/overview`, `*/waiting-five-notes` (4), `partner/partial-list` (2), `protests/dispatch/per-users`, `reports/open-return-interns` e `services/oexterno/*` (5).
+
+Os 2 `floatDiffIn*` ficaram sem `(int)` de propósito, porque o valor é fracionado mesmo. Os testes em `tests/` não foram convertidos: o contrato (`CarbonDiffContractTest`) usa a forma antiga de propósito, para quebrar no Carbon 3.
 
 Outras mudanças do Carbon 3 que aparecem no código:
 - `Carbon::createFromTimestamp()` passa a criar a data em **UTC**, não mais no fuso da aplicação. São 6 usos. Dois deles (`Tools/uploadExcelTool`, `Tools/ExpurgoParcialExecel`) já compensam com `->addHours(3)` e mudam de resultado. Passar o fuso explícito: `createFromTimestamp($ts, config('app.timezone'))`.
@@ -189,7 +213,7 @@ A fila é `database`, e os jobs ficam serializados na tabela `jobs` com as class
 
 Achados de quebra silenciosa no Carbon 3, além do sinal: `LegalDemandSubdemandMetricsService` faz `max(0, finished->diffInSeconds(started))`, e com sinal negativo a métrica vira 0. Em `IsActivityNoteList`, `now()->diffInDays(dt_created)` passa a dar a idade negativa.
 
-**Próximo passo recomendado (ainda na Fase 0, sem mudar comportamento):** deixar as 277 chamadas implícitas explícitas, como `(int) $a->diffInX($b, true)`. No Carbon 2 essa forma é idêntica à de hoje (o contrato prova, e a suíte de base confere). No Carbon 3 continua certa. Assim o risco do Carbon sai da fase 3 e vira um PR próprio, revisável e com deploy isolado.
+**Feito (2026-11-16):** as chamadas `diffIn` implícitas viraram `(int) $a->diffInX($b, true)`, sem mudar comportamento: 363 chamadas em 200 arquivos. Detalhes, provas e as 20 pendentes com nullsafe estão no §4.1. Assim o risco do Carbon saiu da fase 3 e virou um PR próprio, com deploy isolado.
 
 Achados de infraestrutura:
 - A tabela `jobs` não é criada por nenhuma migration: existe nos bancos em uso, mas não num banco novo. É a causa de 5 falhas da baseline e de 1 do smoke. Criar com uma migration nova (`queue:table`), protegida por `Schema::hasTable`.
@@ -207,6 +231,10 @@ Registro:
 | Data | Commits da develop | Arquivos | `[AJUSTAR]` | Testes |
 |---|---|---|---|---|
 | 2026-11-16 | 5 (até `9a7a56ac`) | 28 PHP/JS | nenhum (`diffIn` novo já veio na forma `(int) …, false`) | ok; 2 falhas já estavam na baseline |
+
+**Suíte depois da conversão do `diffIn` (2026-11-16):** 1.996 testes, 1.931 ok, 55 falhas e 10 pulados. Comparando com a baseline: 1 teste foi consertado e 4 falhas são novas, **nenhuma causada pelo upgrade**:
+- `SupervisionPartnerVisibility › partner only sees its own eligible work report on a shared note` falha também **sem** a conversão (conferido revertendo o patch). Veio com o merge da develop, provavelmente `fe582dcc` ("Contagem dos dias" na Lista para Fiscalização). Corrigir na develop.
+- `SicodeContractDispatchVisibility › completed activity is not visible…`, `PartnerAccessGate › blocks all items when the configured group is disabled` e `PartnerWorkreportsCompanyResolution › one active btzero ep work report…` passam isolados e só falham na suíte inteira. Dependem da ordem dos testes (estado vazando entre testes); não são regressão.
 
 ### Fase 1: Livewire 2 → 3 (Laravel 10)
 

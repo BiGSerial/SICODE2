@@ -68,6 +68,9 @@ scripts/orca-worktree-teardown.sh   # derruba só este worktree (--purge apaga o
 ### Versão do PHP
 O **servidor roda PHP 8.4.27**; o container local/Orca roda 8.5, então teste verde local não prova compatibilidade. Programe para 8.4 e só use recursos do 8.5 quando a versão do servidor mudar. Em Livewire 2, trait nunca declara a propriedade `$queryString` (colide com `Livewire\Component`): use o método `queryString(): array`.
 
+### Datas: diffIn do Carbon (padrão para o upgrade Laravel 13)
+Toda chamada `diffIn*()` em `app/` e nas views tem o 2º argumento explícito e `(int)`: `(int) $a->diffInDays($b, true)` (absoluto) ou `(int) $a->diffInDays($b, false)` (com sinal). Sem isso o Carbon 3 devolve valor negativo e fracionado sem erro nenhum. Com nullsafe, teste o null antes (`$x ? (int) $x->diffInDays(now(), true) : null`), porque `(int) null` vira 0. O teste `tests/Unit/Upgrade/CarbonDiffUsageTest.php` barra o que estiver fora do padrão, e `php scripts/upgrade/carbon-diffin-explicit.php --write <arquivo>` corrige. Ver `docs/upgrade/LARAVEL13_LIVEWIRE4.md` §4.1.
+
 ### Camadas principais
 
 **Livewire (`app/Http/Livewire/`)** — ~457 componentes reativos que constituem a maior parte da UI. Cada componente é uma classe PHP com state público e uma view Blade correspondente. É o padrão principal para interatividade.

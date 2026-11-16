@@ -25,8 +25,14 @@ check() { # rótulo | regex | situação
 NONE='(?!)' # nunca casa
 
 # Precisa de ajuste agora (quebra silenciosa ou não tem conversão automática)
-check "diffIn sem 2º argumento (muda de sinal no Carbon 3): use (int) \$a->diffInX(\$b, true|false)" \
-      'diffIn(?:Seconds|Minutes|Hours|Days|Weekdays|Weeks|Months|Years)\((?:[^(),]|(\((?:[^()]|(?1))*\)))*\)' 'AJUSTAR' "$NONE"
+
+# diffIn: mesma regra do teste tests/Unit/Upgrade/CarbonDiffUsageTest.php (app/ e views).
+DIFFIN_FILES=$(/usr/bin/grep -E '^(app|resources/views)/.*\.php$' <<<"$FILES" || true)
+if [ -n "$DIFFIN_FILES" ]; then
+    DIFFIN=$(php "$(dirname "$0")/carbon-diffin-explicit.php" $DIFFIN_FILES | /usr/bin/grep -v '^$' | /usr/bin/grep -v '^arquivos ' || true)
+    [ -n "$DIFFIN" ] && printf '\n[AJUSTAR] diffIn fora do padrão (Carbon 3): rode php scripts/upgrade/carbon-diffin-explicit.php --write <arquivos>\n%s\n' "$(sed 's/^/    /' <<<"$DIFFIN" | cut -c1-220)"
+fi
+
 check "createFromTimestamp sem fuso (vira UTC no Carbon 3)" 'createFromTimestamp\([^,]*\)' 'AJUSTAR' "$NONE"
 check "Livewire\\TemporaryUploadedFile (namespace muda no v3; não usar o do v3 enquanto estiver no v2)" 'Features\\SupportFileUploads\\TemporaryUploadedFile' 'AJUSTAR' "$NONE"
 check "Livewire.hook / window.livewire (API v2; portar à mão na fase 1)" 'Livewire\.hook|window\.livewire|livewire:load|message\.(processed|sent|received)' 'AJUSTAR' "$NONE"
