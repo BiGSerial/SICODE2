@@ -1,4 +1,6 @@
-FROM php:8.5-fpm-bookworm
+# PHP_VERSION padrão = imagem local/Orca; a stack de provas do upgrade usa 8.4 (versão do servidor).
+ARG PHP_VERSION=8.5
+FROM php:${PHP_VERSION}-fpm-bookworm
 
 WORKDIR /var/www/html
 

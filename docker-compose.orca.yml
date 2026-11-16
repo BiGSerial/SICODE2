@@ -5,7 +5,9 @@ services:
     build:
       context: .
       dockerfile: docker/php-fpm/Dockerfile
-    image: sicode2-orca-app:local
+      args:
+        PHP_VERSION: "${ORCA_PHP_VERSION:-8.5}"
+    image: sicode2-orca-app:${ORCA_IMAGE_TAG:-local}
     user: "${DOCKER_UID:-1000}:${DOCKER_GID:-1000}"
     group_add:
       - "${DOCKER_WWW_GROUP:-33}"
@@ -29,7 +31,7 @@ services:
       - app
 
   queue:
-    image: sicode2-orca-app:local
+    image: sicode2-orca-app:${ORCA_IMAGE_TAG:-local}
     restart: unless-stopped
     user: "${DOCKER_UID:-1000}:${DOCKER_GID:-1000}"
     group_add:

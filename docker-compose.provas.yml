@@ -1,0 +1,15 @@
+# Stack de PROVAS do upgrade Laravel 13 + Livewire 4 (docs/upgrade/LARAVEL13_LIVEWIRE4.md).
+# Sobreposição do docker-compose.orca.yml: mesmo código do worktree, PHP 8.4 (= servidor),
+# banco sicode_upgrade (cópia da produção) e URL própria. Uso: scripts/upgrade/provas.sh up|down|status
+services:
+  app:
+    environment:
+      APP_URL: "http://localhost:${ORCA_HTTP_PORT}"
+      ASSET_URL: "http://localhost:${ORCA_HTTP_PORT}"
+      DB_DATABASE: "${PROVAS_DB:-sicode_upgrade}"
+
+  queue:
+    environment:
+      APP_URL: "http://localhost:${ORCA_HTTP_PORT}"
+      ASSET_URL: "http://localhost:${ORCA_HTTP_PORT}"
+      DB_DATABASE: "${PROVAS_DB:-sicode_upgrade}"
