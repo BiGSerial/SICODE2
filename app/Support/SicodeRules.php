@@ -100,7 +100,7 @@ class SicodeRules
     }
 
     /**
-     * Prazos (dias úteis) do relatório "Processo de Medição – Pós Obra".
+     * Prazos (em dias úteis ou corridos, ver postWorkProcessBusinessDays) do relatório "Processo de Medição – Pós Obra".
      * Etapas: fiscal_dispatch, fiscalization, measurement, total.
      * Regra por região: sicode.rules.{ruleset}.post_work_process.limits.{etapa}.
      */
@@ -128,6 +128,21 @@ class SicodeRules
             ?? config('sicode.rules.' . self::ruleset() . '.post_work_process.start_basis');
 
         return $value === self::POST_WORK_PROCESS_START_ADS ? self::POST_WORK_PROCESS_START_ADS : self::POST_WORK_PROCESS_START_INFORM;
+    }
+
+    /**
+     * Unidade dos prazos do Processo de Medição Pós Obra: dias úteis (padrão; sem fim de semana e feriado do estado) ou corridos.
+     * Vale para o relatório (etapas, Gantt, matriz, Excel) e para o vencimento da Lista para Fiscalização.
+     */
+    public static function postWorkProcessBusinessDays(): bool
+    {
+        return self::boolRule('post_work_process.business_days', true);
+    }
+
+    /** "dias úteis" ou "dias corridos", conforme a unidade dos prazos do Pós Obra. */
+    public static function postWorkProcessDayUnit(): string
+    {
+        return self::postWorkProcessBusinessDays() ? 'dias úteis' : 'dias corridos';
     }
 
     /** Chave em system_settings que sobrescreve uma regra da região atual (ver databaseRule). */

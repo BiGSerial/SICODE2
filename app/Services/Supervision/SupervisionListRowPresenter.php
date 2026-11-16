@@ -83,7 +83,7 @@ class SupervisionListRowPresenter
 
         $latestProduction = $state['count'] ? $production : null;
 
-        // Vencimento da fiscalização (despacho fiscal + fiscalização, dias úteis): o mesmo de `SupervisionDueWindow` no SQL da lista.
+        // Vencimento da fiscalização (despacho fiscal + fiscalização, dias úteis ou corridos): o mesmo de `SupervisionDueWindow` no SQL da lista.
         $window  = app(SupervisionDueWindow::class);
         $dueBase = match (true) {
             $passiveD5 || $cycleTwo => null,

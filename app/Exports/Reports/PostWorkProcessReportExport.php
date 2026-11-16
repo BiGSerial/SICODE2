@@ -3,6 +3,7 @@
 namespace App\Exports\Reports;
 
 use App\Services\Reports\PostWorkProcessReportService as Service;
+use App\Support\SicodeRules;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\{WithMultipleSheets, WithProperties};
 
@@ -33,7 +34,7 @@ class PostWorkProcessReportExport implements WithMultipleSheets, WithProperties
                 ['Tipo de informe', 'Total', 'Concluídos no prazo', 'Concluídos fora do prazo', 'Em aberto no prazo', 'Em aberto estourados',
                     '% estouro (concluídos)', 'Com inconsistências',
                     'Estouro ' . $l['fiscal_dispatch'], 'Estouro ' . $l['fiscalization'], 'Estouro ' . $l['measurement'], 'Estouro Total',
-                    'Média Total – concluídos (dias úteis)'],
+                    'Média Total – concluídos (' . SicodeRules::postWorkProcessDayUnit() . ')'],
                 $this->summaryRows()
             ),
             new PostWorkProcessDetailSheet($this->rows, $this->service->limits(), $this->service->stageLabels()),
@@ -57,7 +58,7 @@ class PostWorkProcessReportExport implements WithMultipleSheets, WithProperties
             'creator'        => config('app.name', 'SICODE'),
             'lastModifiedBy' => config('app.name', 'SICODE'),
             'title'          => 'Processo de Medição - Pós Obra',
-            'description'    => 'Prazos por etapa (dias úteis) de Informe Final, Parcial e D5',
+            'description'    => 'Prazos por etapa (' . SicodeRules::postWorkProcessDayUnit() . ') de Informe Final, Parcial e D5',
             'subject'        => 'Relatórios',
         ];
     }
@@ -98,22 +99,25 @@ class PostWorkProcessReportExport implements WithMultipleSheets, WithProperties
     /** @return array<int, array<int, string>> */
     private function rulesRows(): array
     {
-        $lim = $this->service->limits();
-        $lab = $this->service->stageLabels();
+        $lim  = $this->service->limits();
+        $lab  = $this->service->stageLabels();
+        $unit = SicodeRules::postWorkProcessDayUnit();
 
         return [
-            [$lab['fiscal_dispatch'], "Data do informe → despacho (dispatch_at) da production de Fiscalização. Prazo: {$lim['fiscal_dispatch']} dias úteis."],
-            [$lab['fiscalization'], "dispatch_at → completed_at da production de Fiscalização. Prazo: {$lim['fiscalization']} dias úteis."],
-            [$lab['measurement'], "dispatch_at → completed_at da production de Pagamento/Medição. Prazo: {$lim['measurement']} dias úteis."],
-            ['Total', "Data do informe → completed_at do Pagamento/Medição. Prazo: {$lim['total']} dias úteis."],
-            ['Prazos por região', 'Configuráveis por ruleset (SICODE_RULESET) em config/sicode.php › post_work_process.'],
-            ['Matriz', 'Acumulador: linhas = etapa atual do informe; colunas = dias úteis desde a data do informe (concluídos: duração total). Final, Parcial e D5 mesclados.'],
+            [$lab['fiscal_dispatch'], "Data do informe → despacho (dispatch_at) da production de Fiscalização. Prazo: {$lim['fiscal_dispatch']} {$unit}."],
+            [$lab['fiscalization'], "dispatch_at → completed_at da production de Fiscalização. Prazo: {$lim['fiscalization']} {$unit}."],
+            [$lab['measurement'], "dispatch_at → completed_at da production de Pagamento/Medição. Prazo: {$lim['measurement']} {$unit}."],
+            ['Total', "Data do informe → completed_at do Pagamento/Medição. Prazo: {$lim['total']} {$unit}."],
+            ['Prazos por região', 'Parâmetros do relatório (prazos, contagem em dias úteis ou corridos, início da contagem), por ambiente.'],
+            ["Matriz", "Acumulador: linhas = etapa atual do informe; colunas = {$unit} desde a data do informe (concluídos: duração total). Final, Parcial e D5 mesclados."],
             ['Fonte dos dados', 'Final: marcos do consolidado note_inform_flows (o mesmo do log SAP; sincronizado de hora em hora e completo às 8h, 12h e 16h) · Parcial: campos do próprio parcial (aprovação do engenheiro = despacho da fiscalização; supervisão = fim da fiscalização e despacho da medição; pagamento = fim da medição) · D5: produções posteriores à conclusão da D5, completadas por is_supervisioned/is_payed.'],
             ['Despacho da medição', 'Intervalo entre o fim da fiscalização e o despacho da medição. Não tem prazo próprio, mas conta dentro do prazo Total.'],
             ['Concluído', 'Informe com Pagamento/Medição finalizado. A taxa de estouro considera só os concluídos; os em aberto estourados aparecem em coluna própria.'],
             ['Inconsistências', 'Datas ausentes ou fora de ordem (ex.: despacho anterior ao informe, conclusão antes do despacho, pagamento sem fiscalização). Os prazos dessas linhas podem não ser confiáveis.'],
             ['Data do informe', 'Final: informed_at · Parcial: created_at · D5: completed_at (somente productions posteriores).'],
-            ['Dias úteis', 'Conta cada dia útil após a data de partida até a data final (inclusive). Exclui sábados, domingos e feriados cadastrados.'],
+            SicodeRules::postWorkProcessBusinessDays()
+                ? ['Dias úteis', 'Conta cada dia útil após a data de partida até a data final (inclusive). Exclui sábados, domingos e feriados cadastrados.']
+                : ['Dias corridos', 'Conta cada dia após a data de partida até a data final (inclusive), incluindo sábados, domingos e feriados.'],
             ['Etapa em aberto', 'Sem data de conclusão: os dias contam até a data/hora da exportação (números em itálico).'],
             ['Cor cinza', 'Sem dados: data ausente ou etapa ainda não iniciada.'],
             ['Cor verde', 'Etapa dentro do prazo.'],
@@ -131,6 +135,7 @@ class PostWorkProcessReportExport implements WithMultipleSheets, WithProperties
         $type = ['all' => 'Todos', 'final' => 'Informe Final', 'partial' => 'Informe Parcial', 'd5' => 'Informe D5'][$this->filters['type'] ?? 'all'] ?? 'Todos';
 
         return [
+            ['Contagem dos dias', SicodeRules::postWorkProcessBusinessDays() ? 'Dias úteis' : 'Dias corridos'],
             ['Filtro - Tipo de informe', $type],
             ['Filtro - Data do informe (de)', $this->filters['from'] ?? '---'],
             ['Filtro - Data do informe (até)', $this->filters['to'] ?? '---'],

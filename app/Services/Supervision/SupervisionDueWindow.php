@@ -7,7 +7,7 @@ use App\Support\SicodeRules;
 
 /**
  * Vencimento da Fiscalização na Lista para Fiscalização (Despacho): despacho fiscal + fiscalização somados, em dias úteis (feriados do
- * estado), pela parametrização do Processo de Medição – Pós Obra (`post_work_process.limits`, padrão 2 + 3). Conta do informe (ou da
+ * estado) ou corridos conforme `post_work_process.business_days`, pela parametrização do Processo de Medição – Pós Obra (`post_work_process.limits`, padrão 2 + 3). Conta do informe (ou da
  * entrega da ADS, se `post_work_process.start_basis` = ads_delivery); na Parcial, do informe da Parcial. D5 de 2º ciclo não tem prazo.
  * A lista é uma linha por informe/Parcial (`dispatch_rows`), então filtro, ordenação e contagem são exatos por linha.
  */
@@ -15,7 +15,7 @@ final class SupervisionDueWindow extends DueWindow
 {
     public function rules(): array
     {
-        return ['fiscal' => ['days' => self::days(), 'business' => true]];
+        return ['fiscal' => ['days' => self::days(), 'business' => SicodeRules::postWorkProcessBusinessDays()]];
     }
 
     public static function days(): int
@@ -47,9 +47,10 @@ final class SupervisionDueWindow extends DueWindow
     /** Texto do tooltip: a regra em português. */
     public function hint(?array $due): string
     {
-        $rule = self::days() . ' dias úteis (despacho fiscal ' . SicodeRules::postWorkProcessLimit('fiscal_dispatch') . ' + fiscalização ' . SicodeRules::postWorkProcessLimit('fiscalization') . ')';
+        $unit = SicodeRules::postWorkProcessDayUnit();
+        $rule = self::days() . ' ' . $unit . ' (despacho fiscal ' . SicodeRules::postWorkProcessLimit('fiscal_dispatch') . ' + fiscalização ' . SicodeRules::postWorkProcessLimit('fiscalization') . ')';
         $from = self::startsAtAds() ? 'da entrega da ADS' : 'do informe';
 
-        return 'Vencimento da fiscalização: ' . $rule . ' ' . $from . ' (Parcial: do informe da Parcial). Verde no prazo, âmbar a partir de ' . $this->warnUntil() . ' dia útil para vencer, vermelho vencido.';
+        return 'Vencimento da fiscalização: ' . $rule . ' ' . $from . ' (Parcial: do informe da Parcial). Verde no prazo, âmbar a partir de ' . $this->warnUntil() . ' ' . (SicodeRules::postWorkProcessBusinessDays() ? 'dia útil' : 'dia') . ' para vencer, vermelho vencido.';
     }
 }

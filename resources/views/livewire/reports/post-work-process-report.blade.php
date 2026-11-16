@@ -92,7 +92,7 @@
             <div>
                 <h2 class="mb-1">PROCESSO DE MEDIÇÃO – PÓS OBRA</h2>
                 <div class="text-light opacity-75">
-                    Prazos por etapa em dias úteis · {{ collect($stageDefs)->map(fn ($d) => $d[0] . ' ' . $d[1])->implode(' · ') }}
+                    Prazos por etapa em {{ $dayUnit }} · {{ collect($stageDefs)->map(fn ($d) => $d[0] . ' ' . $d[1])->implode(' · ') }}
                 </div>
                 <div class="text-light opacity-75 small">
                     Contagem inicia na {{ $startBasis === 'ads_delivery' ? 'data de entrega da ADS (Informe Final)' : 'data do informe' }}.
@@ -122,13 +122,21 @@
             <div class="ppr-card p-3 mb-3">
                 <h6 class="mb-1">Parâmetros do relatório</h6>
                 <p class="small text-muted mb-3">Valem para este ambiente (cada região tem seus prazos) e também para a exportação.</p>
+                @php($paramUnit = (string) ($params['business_days'] ?? '1') === '0' ? 'dias corridos' : 'dias úteis')
                 <div class="row g-2 align-items-end">
                     @foreach (['fiscal_dispatch', 'fiscalization', 'measurement', 'total'] as $stageKey)
-                        <div class="col-6 col-md-2">
-                            <label class="form-label small mb-1">{{ $stageLabels[$stageKey] }} (dias úteis)</label>
+                        <div class="col-6 col-md">
+                            <label class="form-label small mb-1">{{ $stageLabels[$stageKey] }} ({{ $paramUnit }})</label>
                             <input type="number" min="1" class="form-control form-control-sm @error('params.' . $stageKey) is-invalid @enderror" wire:model.defer="params.{{ $stageKey }}">
                         </div>
                     @endforeach
+                    <div class="col-6 col-md">
+                        <label class="form-label small mb-1">Contagem dos dias</label>
+                        <select class="form-select form-select-sm @error('params.business_days') is-invalid @enderror" wire:model="params.business_days">
+                            <option value="1">Dias úteis</option>
+                            <option value="0">Dias corridos</option>
+                        </select>
+                    </div>
                     <div class="col-12 col-md-3">
                         <label class="form-label small mb-1">Início da contagem</label>
                         <select class="form-select form-select-sm" wire:model.defer="params.start_basis">
@@ -136,11 +144,11 @@
                             <option value="ads_delivery">Data de entrega da ADS (tácita ou não)</option>
                         </select>
                     </div>
-                    <div class="col-12 col-md-1">
+                    <div class="col-12 col-md-auto">
                         <button type="button" class="btn btn-success btn-sm w-100" wire:click="saveParams">Salvar</button>
                     </div>
                 </div>
-                <div class="small text-muted mt-2">O início pela ADS vale para o Informe Final; Parcial e D5 seguem a data do próprio informe.</div>
+                <div class="small text-muted mt-2">O início pela ADS vale para o Informe Final; Parcial e D5 seguem a data do próprio informe. Dias úteis não contam sábado, domingo e feriado do estado. A contagem vale também para o vencimento da Lista para Fiscalização.</div>
             </div>
         @endif
 

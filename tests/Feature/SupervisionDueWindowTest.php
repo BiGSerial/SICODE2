@@ -56,11 +56,11 @@ it('filtra, ordena e conta pelo vencimento da fiscalização na lista de verdade
     $this->actingAs(User::factory()->create(['contract' => false]));
     $service = Service::create(['service' => 'Fiscalizacao', 'folder' => 'fiscalizacao']);
 
-    $late    = supervisionDueReport('4000009001', '2026-11-04 08:00:00');   // vence 11/11: vencido
-    $late2   = supervisionDueReport('4000009002', '2026-11-10 08:00:00');   // vence 17/11: vencido
-    $today   = supervisionDueReport('4000009003', '2026-11-11 08:00:00');   // vence 18/11 (hoje): vencendo
-    $ok      = supervisionDueReport('4000009004', '2026-11-17 08:00:00');   // vence 24/11: no prazo
-    $okTwin  = supervisionDueReport('4000009005', '2026-11-17 15:00:00');   // mesmo dia: desempate pela nota
+    $late   = supervisionDueReport('4000009001', '2026-11-04 08:00:00');   // vence 11/11: vencido
+    $late2  = supervisionDueReport('4000009002', '2026-11-10 08:00:00');   // vence 17/11: vencido
+    $today  = supervisionDueReport('4000009003', '2026-11-11 08:00:00');   // vence 18/11 (hoje): vencendo
+    $ok     = supervisionDueReport('4000009004', '2026-11-17 08:00:00');   // vence 24/11: no prazo
+    $okTwin = supervisionDueReport('4000009005', '2026-11-17 15:00:00');   // mesmo dia: desempate pela nota
 
     $ids = fn ($component) => $component->instance()->getListsProperty()->pluck('operational_work_report_id')->map(fn ($id) => (int) $id)->all();
 
@@ -81,4 +81,17 @@ it('filtra, ordena e conta pelo vencimento da fiscalização na lista de verdade
     expect($ids($component))->toBe([$ok->id, $okTwin->id]);
 
     $component->call('clearAllCriteria')->assertSet('prazos', [])->assertSet('sortDue', '');
+});
+
+it('em dias corridos o vencimento conta fim de semana e o texto diz a unidade', function () {
+    config()->set('sicode.ruleset', 'sp');
+    Carbon::setTestNow('2026-11-18 10:00:00');
+    App\Models\SystemSetting::setValue(App\Support\SicodeRules::databaseRuleKey('post_work_process.business_days'), '0');
+
+    $window = app(SupervisionDueWindow::class);
+    $due    = $window->due(Carbon::parse('2026-11-13'));   // sexta + 5 dias corridos = quarta 18/11
+
+    expect($window->rules()['fiscal']['business'])->toBeFalse()
+        ->and($due['at']->toDateString())->toBe('2026-11-18')
+        ->and($window->hint($due))->toContain('5 dias corridos');
 });
