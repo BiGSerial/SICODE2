@@ -22,7 +22,7 @@
             $lines[] = $answer['index'] . '. ' . $answer['text'] . ' → ' . (ClosureIssueWorkflowService::ANSWER_LABELS[$answer['status']] ?? $answer['status']) . ($answer['note'] ? ' — ' . $answer['note'] : '');
         }
 
-        $days = $previous ? (int) $previous->created_at->copy()->startOfDay()->diffInDays($event->created_at->copy()->startOfDay()) : null;
+        $days = $previous ? (int) $previous->created_at->copy()->startOfDay()->diffInDays($event->created_at->copy()->startOfDay(), true) : null;
 
         $timeline[] = [
             'label'    => ClosureEventLabels::issueLabel($event->type),

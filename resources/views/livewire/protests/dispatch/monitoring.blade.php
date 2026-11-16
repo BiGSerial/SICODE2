@@ -763,7 +763,7 @@
 
                             if ($wish) {
                                 $wishStart = $wish->copy()->startOfDay();
-                                $daysToWish = $todayStart->diffInDays($wishStart, false);
+                                $daysToWish = (int) $todayStart->diffInDays($wishStart, false);
 
                                 if ($daysToWish < 0) {
                                     $wishClass = 'text-bg-danger';
@@ -779,7 +779,7 @@
 
                             if ($dueLeft) {
                                 $dueLeftStart = $dueLeft->copy()->startOfDay();
-                                $dueDaysLeft = $todayStart->diffInDays($dueLeftStart, false);
+                                $dueDaysLeft = (int) $todayStart->diffInDays($dueLeftStart, false);
 
                                 if ($dueDaysLeft < 0) {
                                     $dueSlaClass = 'text-bg-danger';
@@ -796,7 +796,7 @@
                             $slaFinishedDiff = null;
                             $slaFinishedClass = 'text-bg-secondary';
                             if ($item->finished_at && $dueLeft) {
-                                $slaFinishedDiff = $dueLeft->copy()->startOfDay()->diffInDays($item->finished_at->copy()->startOfDay(), false);
+                                $slaFinishedDiff = (int) $dueLeft->copy()->startOfDay()->diffInDays($item->finished_at->copy()->startOfDay(), false);
                                 $slaFinishedClass = $slaFinishedDiff >= 0 ? 'text-bg-success' : 'text-bg-danger';
                             }
 
@@ -904,7 +904,7 @@
                                         <span>{{ $medFinishedAt ? $medFinishedAt->format('d/m/Y') : '---' }}</span>
                                         @if ($medFinishedAt && $desiredReference)
                                             @php
-                                                $measureDiff = $desiredReference->copy()->startOfDay()->diffInDays($medFinishedAt->copy()->startOfDay(), false);
+                                                $measureDiff = (int) $desiredReference->copy()->startOfDay()->diffInDays($medFinishedAt->copy()->startOfDay(), false);
                                                 $measureClass = $measureDiff >= 0 ? 'text-bg-success' : 'text-bg-danger';
                                             @endphp
                                             <span class="badge {{ $measureClass }}"

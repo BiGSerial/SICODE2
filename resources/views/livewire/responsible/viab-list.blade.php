@@ -173,7 +173,7 @@
                                 $daysDifference = 0;
 
                                 if ($dueDate) {
-                                    $daysDifference = $today->diffInDays($dueDate);
+                                    $daysDifference = (int) $today->diffInDays($dueDate, true);
 
                                     if ($dueDate->isBefore($today)) {
                                         $daysDifference *= -1;
@@ -275,7 +275,7 @@
                                 </td>
                                 <td class="text-center align-middle text-danger fw-bold">
                                     <span>
-                                        {{ $dueDate->format('d/m/Y') }}@if (!$viability->completed && Carbon::parse($viability->sended_at)->diffInDays(Carbon::now()) <= 21)
+                                        {{ $dueDate->format('d/m/Y') }}@if (!$viability->completed && (int) Carbon::parse($viability->sended_at)->diffInDays(Carbon::now(), true) <= 21)
                                             <i class="ri-map-pin-time-line align-middle text-primary fw-bold"
                                                 data-bs-toggle="tooltip" data-bs-placement="top" title="Adicionar Tempo"
                                                 wire:click.prevent="$emitTo('responsible.actions.add-time-to-viab', 'addTime', '{{ $viability->id }}')"></i>

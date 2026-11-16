@@ -92,7 +92,7 @@
 
                         $difference = 'N/A';
                         if ($start && $end) {
-                            $sec = $start->diffInSeconds($end);
+                            $sec = (int) $start->diffInSeconds($end, true);
                             if ($sec < 60) {
                                 $difference = $sec . ' seg';
                             } elseif ($sec < 3600) {

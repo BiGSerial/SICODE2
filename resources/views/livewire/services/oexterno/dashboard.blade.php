@@ -323,7 +323,7 @@
                         @php
                             $created = \Carbon\Carbon::parse($ex->created_at);
                             $last = $ex->last_comment_at ? \Carbon\Carbon::parse($ex->last_comment_at) : null;
-                            $ageDays = $created->diffInDays(now());
+                            $ageDays = (int) $created->diffInDays(now(), true);
                         @endphp
                         <tr>
                             <td>{{ $created->format('d/m/Y H:i') }}</td>

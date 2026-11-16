@@ -107,7 +107,7 @@
                     <td class="fw-light text-center">{{ $list->centerjob }} <span class="text-danger"
                             style="font-size: 8px;">{{ $list->nstats }}</span></td>
                 @endif
-                <td class="fw-light text-center">{{ $list->dt_status ? $list->dt_status->diffInDays() : '_____' }}
+                <td class="fw-light text-center">{{ $list->dt_status ? (int) $list->dt_status->diffInDays(null, true) : '_____' }}
                 </td>
                 @php($prazo = new \App\Helpers\DaysLeft($list))
                 @php($daysLeft = $prazo->remaining())

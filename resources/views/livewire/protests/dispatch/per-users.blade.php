@@ -106,7 +106,7 @@
                                 ];
                                 if ($item?->started_at) {
                                     // conta dias decorridos desde started_at até agora
-                                    $days = $item->started_at->startOfDay()->diffInDays(now()->startOfDay());
+                                    $days = (int) $item->started_at->startOfDay()->diffInDays(now()->startOfDay(), true);
 
                                     if ($days > 5) {
                                         $status = [
@@ -149,7 +149,7 @@
                                 </td>
                                 <td class="fw-bold text-primary">{{ $item->started_at?->format('d/m/Y H:i') }}</td>
                                 <td class="{{ $status['class'] }}">
-                                    {{ $item?->started_at?->startOfDay()->diffInDays() }}</td>
+                                    {{ $item?->started_at?->startOfDay()->diffInDays(null, true) }}</td>
 
                                 <td>{{ $item->assignable?->Assignments->where('responsible', true)->first()?->User->name }}
                                 </td>

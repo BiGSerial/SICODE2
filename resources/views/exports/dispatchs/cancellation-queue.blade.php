@@ -19,8 +19,8 @@
             @php
                 $start = $row->submitted_at ?? $row->created_at;
                 $end = $row->closed_at ?? now();
-                $minutes = $start ? $start->diffInMinutes($end) : null;
-                $assignedMinutes = $row->assigned_at ? $row->assigned_at->diffInMinutes($row->closed_at ?? now()) : null;
+                $minutes = $start ? (int) $start->diffInMinutes($end, true) : null;
+                $assignedMinutes = $row->assigned_at ? (int) $row->assigned_at->diffInMinutes($row->closed_at ?? now(), true) : null;
             @endphp
             <tr>
                 <td>{{ $row->id }}</td>

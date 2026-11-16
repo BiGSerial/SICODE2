@@ -129,8 +129,8 @@
                                         $now = now();
                                         $slaProgress = null;
                                         if ($t0 && $t1) {
-                                            $span = max($t1->diffInSeconds($t0), 1);
-                                            $elapsed = min(max($now->diffInSeconds($t0), 0), $span);
+                                            $span = max((int) $t1->diffInSeconds($t0, true), 1);
+                                            $elapsed = min(max((int) $now->diffInSeconds($t0, true), 0), $span);
                                             $slaProgress = intval(($elapsed / $span) * 100);
                                         }
                                         $slaDanger = filled($job?->sla_breached_at);

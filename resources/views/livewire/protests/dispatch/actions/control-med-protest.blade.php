@@ -668,7 +668,7 @@
                                         @foreach ($modProtest?->Comments->sortByDesc('created_at') as $c)
                                             @php
                                                 $isLast = $c->id === $modProtest->comments->max('id');
-                                                $fresh = $c->created_at->diffInHours() < 1;
+                                                $fresh = (int) $c->created_at->diffInHours(null, true) < 1;
                                                 $canDelete =
                                                     ($fresh && $isLast) ||
                                                     auth()->user()->admin ||

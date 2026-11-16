@@ -534,7 +534,7 @@
                                             @if($group['nearest_open_deadline'])
                                                 @php
                                                     $groupDueAt = \Carbon\Carbon::parse($group['nearest_open_deadline']);
-                                                    $groupDaysToDue = now()->startOfDay()->diffInDays($groupDueAt->copy()->startOfDay(), false);
+                                                    $groupDaysToDue = (int) now()->startOfDay()->diffInDays($groupDueAt->copy()->startOfDay(), false);
                                                 @endphp
                                                 <span class="{{ $groupDaysToDue < 0 ? 'text-danger fw-bold' : 'text-muted' }}">
                                                     {{ $groupDueAt->format('d/m/Y') }}
@@ -570,7 +570,7 @@
                                             : (string) $demand->internal_status;
                                         $isClosedInSicode = in_array($internalStatusValue, ['closed_internal', 'closed_external', 'cancelled', 'ignored'], true);
                                         $dueAt = $demand->source_due_at;
-                                        $daysToDue = $dueAt ? now()->startOfDay()->diffInDays($dueAt->copy()->startOfDay(), false) : null;
+                                        $daysToDue = $dueAt ? (int) now()->startOfDay()->diffInDays($dueAt->copy()->startOfDay(), false) : null;
                                         $isOverdueByDueAt = $dueAt && $daysToDue < 0;
                                         $isDueSoon = $dueAt && $daysToDue >= 0 && $daysToDue <= 3;
                                         $subRowClass = $isClosedInSicode

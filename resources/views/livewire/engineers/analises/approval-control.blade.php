@@ -331,10 +331,10 @@
                                         : null;
                                     $rclDays = '---';
 
-                                    $days = $list->dt_status->startOfDay()->diffInDays(Carbon::now());
-                                    $bdays = $list->dt_status->diffInDaysFiltered(function (Carbon $date) {
+                                    $days = (int) $list->dt_status->startOfDay()->diffInDays(Carbon::now(), true);
+                                    $bdays = (int) $list->dt_status->diffInDaysFiltered(function (Carbon $date) {
                                         return $date->isWeekday(); // Segunda a sexta
-                                    }, now());
+                                    }, now(), true);
 
                                     if ($bdays > 2) {
                                         $color = 'text-bg-danger';
@@ -344,12 +344,12 @@
                                         $color = 'text-bg-warning';
                                     }
 
-                                    $attDays = $list->approval->created_at->startOfDay()->diffInDays(Carbon::now());
-                                    $attBdays = $list->approval->created_at
+                                    $attDays = (int) $list->approval->created_at->startOfDay()->diffInDays(Carbon::now(), true);
+                                    $attBdays = (int) $list->approval->created_at
                                         ->startOfDay()
                                         ->diffInDaysFiltered(function (Carbon $date) {
                                             return $date->isWeekday(); // Segunda a sexta
-                                        }, now()->startOfDay());
+                                        }, now()->startOfDay(), true);
 
                                     if ($attBdays > 2) {
                                         $attColor = 'text-bg-danger';
@@ -361,13 +361,13 @@
 
                                     if (
                                         $reclaim &&
-                                        ($rclDays = $reclaim->created_at->startOfDay()->diffInDays(Carbon::now()))
+                                        ($rclDays = (int) $reclaim->created_at->startOfDay()->diffInDays(Carbon::now(), true))
                                     ) {
-                                        $rclBdays = $reclaim->created_at
+                                        $rclBdays = (int) $reclaim->created_at
                                             ->startOfDay()
                                             ->diffInDaysFiltered(function (Carbon $date) {
                                                 return $date->isWeekday(); // Segunda a sexta
-                                            }, now()->startOfDay());
+                                            }, now()->startOfDay(), true);
 
                                         if ($reclaim->created_at->isToday()) {
                                             $rclBdays = 0;

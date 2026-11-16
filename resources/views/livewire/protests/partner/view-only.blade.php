@@ -165,7 +165,7 @@
                     $now = now();
                     $dtConclusao = $medProtest->dtFimMedida ?? $now;
                     $dtConclusaoDesej = $medProtest->dtFimMedidaDesej;
-                    $daysDiff = $dtConclusaoDesej ? $dtConclusao->diffInDays($dtConclusaoDesej, false) : 0;
+                    $daysDiff = $dtConclusaoDesej ? (int) $dtConclusao->diffInDays($dtConclusaoDesej, false) : 0;
 
                     if ($dtConclusaoDesej && $dtConclusao->startOfDay()->gt($dtConclusaoDesej->startOfDay())) {
                         $status = ['color' => 'danger', 'text' => 'Vencida', 'icon' => 'ri-close-circle-line'];
@@ -217,7 +217,7 @@
                     $now = now();
                     $dtConclusao = $medProtest->dtFimMedida ?? $now;
                     $dtConclusaoDesej = $medProtest->protest->dtConclusaoDesej;
-                    $daysDiff = $dtConclusaoDesej ? $dtConclusao->diffInDays($dtConclusaoDesej, false) : 0;
+                    $daysDiff = $dtConclusaoDesej ? (int) $dtConclusao->diffInDays($dtConclusaoDesej, false) : 0;
 
                     if ($dtConclusaoDesej && $dtConclusao->startOfDay()->gt($dtConclusaoDesej->startOfDay())) {
                         $status = ['color' => 'danger', 'text' => 'Vencida', 'icon' => 'ri-close-circle-line'];
@@ -266,7 +266,7 @@
                     $now = now();
                     $dtFimMedida = $medProtest->dtFimMedida ?? $now;
                     $dtFimMedidaDesej = $medProtest->dtFimMedidaDesej;
-                    $daysDiffMedida = $dtFimMedidaDesej ? $dtFimMedida->diffInDays($dtFimMedidaDesej, false) : 0;
+                    $daysDiffMedida = $dtFimMedidaDesej ? (int) $dtFimMedida->diffInDays($dtFimMedidaDesej, false) : 0;
                     $assignment = $medProtest->assignments?->where('user', true)->last();
 
                     if ($dtFimMedidaDesej && $dtFimMedida->startOfDay()->gt($dtFimMedidaDesej->startOfDay())) {
@@ -740,7 +740,7 @@
                                                     <i class="ri-time-line me-1"></i>
                                                     {{ $comment->created_at->diffForHumans() }}
                                                 </small>
-                                                {{-- @if (($comment->created_at->diffInHours() < 1 && $comment->id === $medProtest->protest->comments->max('id')) || auth()->user()->admin || auth()->user()->superadm)
+                                                {{-- @if (((int) $comment->created_at->diffInHours(null, true) < 1 && $comment->id === $medProtest->protest->comments->max('id')) || auth()->user()->admin || auth()->user()->superadm)
                                                     <button class="btn btn-sm btn-outline-danger p-1"
                                                         wire:click="deleteComment({{ $comment->id }})"
                                                         title="Excluir comentário"

@@ -112,7 +112,7 @@
                             @php
                                 $start = $request->submitted_at ?? $request->created_at;
                                 $end = $request->closed_at;
-                                $minutes = $start && $end ? $start->diffInMinutes($end) : null;
+                                $minutes = $start && $end ? (int) $start->diffInMinutes($end, true) : null;
                             @endphp
                             <tr>
                                 <td>{{ $request->id }}</td>

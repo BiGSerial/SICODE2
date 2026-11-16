@@ -290,15 +290,15 @@
                                 $slaLabelClass = 'text-muted';
 
                                 if ($slaDue && $startRef) {
-                                    $windowSeconds = max($startRef->diffInSeconds($slaDue, false), 1);
+                                    $windowSeconds = max((int) $startRef->diffInSeconds($slaDue, false), 1);
                                     $lateSeconds = 0;
 
                                     if ($finishedAt) {
                                         $effectiveEnd = $finishedAt;
-                                        $totalSeconds = max($startRef->diffInSeconds($effectiveEnd, false), 1);
+                                        $totalSeconds = max((int) $startRef->diffInSeconds($effectiveEnd, false), 1);
                                         $onTimeEnd = $finishedAt->lessThan($slaDue) ? $finishedAt : $slaDue;
-                                        $onTimeSeconds = max($startRef->diffInSeconds($onTimeEnd, false), 0);
-                                        $lateSeconds = max($slaDue->diffInSeconds($finishedAt, false), 0);
+                                        $onTimeSeconds = max((int) $startRef->diffInSeconds($onTimeEnd, false), 0);
+                                        $lateSeconds = max((int) $slaDue->diffInSeconds($finishedAt, false), 0);
 
                                         if ($finishedAt->lessThanOrEqualTo($slaDue)) {
                                             // Finalizado no prazo: escala até o SLA, mantendo o trecho faltante visível.
@@ -311,8 +311,8 @@
                                         }
                                     } else {
                                         $greenEnd = now()->min($slaDue);
-                                        $greenSeconds = max(min($startRef->diffInSeconds($greenEnd, false), $windowSeconds), 0);
-                                        $lateSeconds = max($slaDue->diffInSeconds(now(), false), 0);
+                                        $greenSeconds = max(min((int) $startRef->diffInSeconds($greenEnd, false), $windowSeconds), 0);
+                                        $lateSeconds = max((int) $slaDue->diffInSeconds(now(), false), 0);
                                         $scaleSeconds = max($windowSeconds + $lateSeconds, 1);
 
                                         $slaProgressGreen = round(($greenSeconds / $scaleSeconds) * 100, 2);
@@ -325,7 +325,7 @@
                                     }
 
                                     if ($finishedAt) {
-                                        $daysAtFinish = $finishedAt->startOfDay()->diffInDays($slaDue->startOfDay(), false);
+                                        $daysAtFinish = (int) $finishedAt->startOfDay()->diffInDays($slaDue->startOfDay(), false);
                                         if ($daysAtFinish < 0) {
                                             $slaLabel = 'Finalizado em ' . $finishedAt->format('d/m/Y H:i');
                                             $slaLabelClass = 'text-danger';
@@ -334,7 +334,7 @@
                                             $slaLabelClass = 'text-success';
                                         }
                                     } else {
-                                        $daysLeft = now()->startOfDay()->diffInDays($slaDue->startOfDay(), false);
+                                        $daysLeft = (int) now()->startOfDay()->diffInDays($slaDue->startOfDay(), false);
                                         if ($daysLeft < 0) {
                                             $slaLabel = 'Vencido há ' . abs($daysLeft) . ' dia(s)';
                                         } elseif ($daysLeft <= 3) {
@@ -350,10 +350,10 @@
                                 $daysWithOwner = null;
 
                                 if ($referenceDate) {
-                                    $daysWithOwner = $referenceDate
+                                    $daysWithOwner = (int) $referenceDate
                                         ->copy()
                                         ->startOfDay()
-                                        ->diffInDays(now()->startOfDay());
+                                        ->diffInDays(now()->startOfDay(), true);
                                 }
 
                                 // Estado de mensagens (usa mesma lógica do monitoring)

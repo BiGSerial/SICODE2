@@ -175,7 +175,7 @@
                                     $waitingReply = in_array($issue->status, ['REQUESTED', 'RETURNED'], true);
                                     $canReply     = $waitingReply && $canRespond;
                                     $since        = $issue->requested_at ?? $issue->opened_at;
-                                    $sinceDays    = $since ? (int) $since->copy()->startOfDay()->diffInDays(now()->startOfDay()) : null;
+                                    $sinceDays    = $since ? (int) $since->copy()->startOfDay()->diffInDays(now()->startOfDay(), true) : null;
                                 @endphp
                                 <tr wire:key="closure-issue-{{ $issue->id }}">
                                     <td><x-ops.note :note="$issue->Order?->ordem ?? '—'" :sub="'Nota ' . ($issue->Order?->Note?->note ?? '—')" /></td>

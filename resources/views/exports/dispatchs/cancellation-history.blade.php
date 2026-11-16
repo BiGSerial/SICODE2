@@ -18,7 +18,7 @@
             @php
                 $start = $row->submitted_at ?? $row->created_at;
                 $end = $row->closed_at;
-                $minutes = $start && $end ? $start->diffInMinutes($end) : null;
+                $minutes = $start && $end ? (int) $start->diffInMinutes($end, true) : null;
             @endphp
             <tr>
                 <td>{{ $row->id }}</td>

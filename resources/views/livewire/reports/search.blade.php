@@ -103,7 +103,7 @@
             $noteCancelInconsistent = false;
             if ($noteCancelStatus === \App\Enum\CancellationRequestStatus::DONE->value
                 && $noteCancelDoneAt
-                && $noteCancelDoneAt->diffInHours(now()) >= 24
+                && (int) $noteCancelDoneAt->diffInHours(now(), true) >= 24
                 && !$hasSapCancel) {
                 $noteCancelInconsistent = true;
             }

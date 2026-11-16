@@ -16,7 +16,7 @@
         $tooltip = 'Sem prazo definido';
     } else {
         $d    = \Carbon\Carbon::parse($date);
-        $diff = now()->diffInDays($d, false);
+        $diff = (int) now()->diffInDays($d, false);
 
         if ($diff < 0) {
             $label   = 'Vencida há ' . abs((int) $diff) . 'd';

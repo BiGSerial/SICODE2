@@ -195,11 +195,11 @@
                                     </td>
                                     <td
                                         class="fw-light text-center @if ($list->priority) text-danger fw-bold @endif">
-                                        {{ $list->dispatch_at->diffInDays() }}
+                                        {{ (int) $list->dispatch_at->diffInDays(null, true) }}
                                     </td>
                                     <td
                                         class="fw-light text-center @if ($list->priority) text-danger fw-bold @endif">
-                                        {{ Carbon::now()->diffInDays(Carbon::parse($list->att_at)->format('Y-m-d')) }}
+                                        {{ (int) Carbon::now()->diffInDays(Carbon::parse($list->att_at)->format('Y-m-d'), true) }}
                                     </td>
                                     <td
                                         class="text-center @if ($list->Note->days_left < 0) text-bg-secondary

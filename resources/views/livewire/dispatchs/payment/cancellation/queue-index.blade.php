@@ -99,8 +99,8 @@
                             @php
                                 $start = $request->submitted_at ?? $request->created_at;
                                 $end = $request->closed_at ?? now();
-                                $minutes = $start ? $start->diffInMinutes($end) : null;
-                                $assignedMinutes = $request->assigned_at ? $request->assigned_at->diffInMinutes($request->closed_at ?? now()) : null;
+                                $minutes = $start ? (int) $start->diffInMinutes($end, true) : null;
+                                $assignedMinutes = $request->assigned_at ? (int) $request->assigned_at->diffInMinutes($request->closed_at ?? now(), true) : null;
                             @endphp
                             <tr>
                                 <td>{{ $request->id }}</td>

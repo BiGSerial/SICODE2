@@ -85,7 +85,7 @@ use Carbon\Carbon;
                                             </td>
 
                                             <td class="fs-5 fw-bold text-center">
-                                                {{ Carbon::now()->diffInDays(date('Y-m-d', strtotime($contract->date_end))) }}
+                                                {{ (int) Carbon::now()->diffInDays(date('Y-m-d', strtotime($contract->date_end)), true) }}
                                                 dias
                                             </td>
                                             <td class="text-center">

@@ -141,7 +141,7 @@
                 {{-- <td class="fw-light text-center">{{ $export->pze }}</td> --}}
                 @php
                     $days_left = $export->WorkForm
-                        ? Carbon::parse($export->WorkForm->informed_at)->diffInDays(Carbon::now(), false)
+                        ? (int) Carbon::parse($export->WorkForm->informed_at)->diffInDays(Carbon::now(), false)
                         : 0;
                 @endphp
                 <td scope="col"

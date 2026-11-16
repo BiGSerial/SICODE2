@@ -84,9 +84,9 @@
                     }
                 }
 
-                $daysLeft = Carbon::parse($list->fimLancado)
+                $daysLeft = (int) Carbon::parse($list->fimLancado)
                     ->startOfDay()
-                    ->diffInDays(Carbon::now()->startOfDay());
+                    ->diffInDays(Carbon::now()->startOfDay(), true);
 
             @endphp
             {{-- @dump($list->Productions) --}}

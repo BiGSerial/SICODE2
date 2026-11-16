@@ -122,7 +122,7 @@
 
                     @forelse ($lists as $list)
                         @php
-                            $daysOverdue = $list->dispatch_at?->diffInDays();
+                            $daysOverdue = $list->dispatch_at?->diffInDays(null, true);
                             $badgeClass = 'bg-success';
                             $badgeText = 'Dentro do prazo';
 
@@ -147,7 +147,7 @@
                             <td>{{ $list->dispatch_at?->format('d/m/Y H:i') }}</td>
                             <td>
                                 <span class="badge {{ $badgeClass }}">
-                                    <i class="ri-time-line me-1"></i> {{ $list->dispatch_at?->diffInDays() }} dias
+                                    <i class="ri-time-line me-1"></i> {{ $list->dispatch_at?->diffInDays(null, true) }} dias
 
                                 </span>
                             </td>

@@ -218,9 +218,9 @@
                                 @php
                                     $external = $list->externals?->first();
                                     $executionDays = $list->production?->att_at
-                                        ? $list->production->att_at->startOfDay()->diffInDays()
-                                        : $list->created_at->startOfDay()->diffInDays();
-                                    $totalDays = $list->created_at->startOfDay()->diffInDays();
+                                        ? (int) $list->production->att_at->startOfDay()->diffInDays(null, true)
+                                        : (int) $list->created_at->startOfDay()->diffInDays(null, true);
+                                    $totalDays = (int) $list->created_at->startOfDay()->diffInDays(null, true);
                                     $productionStatus = $list->production
                                         ? Notestatus::status($list->production->status)
                                         : null;

@@ -267,12 +267,12 @@
     ];
 
     if ($baseStart && $dueAt) {
-        $totalSec = max($dueAt->diffInSeconds($baseStart), 1);
-        $elapsedRaw = $now->diffInSeconds($baseStart, false);
+        $totalSec = max((int) $dueAt->diffInSeconds($baseStart, true), 1);
+        $elapsedRaw = (int) $now->diffInSeconds($baseStart, false);
         $elapsedSec = min(max($elapsedRaw, 0), $totalSec);
         $percent = intval(($elapsedSec / $totalSec) * 100);
 
-        $secondsToDue = $now->diffInSeconds($dueAt, false);
+        $secondsToDue = (int) $now->diffInSeconds($dueAt, false);
 
         if ($secondsToDue < 0) {
             $slaStatus['color'] = 'danger';

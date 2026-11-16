@@ -713,7 +713,7 @@
             if ($controllerDueAt) {
                 if ($isControllerOverdue) {
                     $heroBannerType = 'overdue';
-                    $heroBannerDays = (int) now()->diffInDays($controllerDueAt);
+                    $heroBannerDays = (int) now()->diffInDays($controllerDueAt, true);
                 } elseif ($controllerDueAt->lte(now()->addDay())) {
                     $heroBannerType = 'warn';
                 }

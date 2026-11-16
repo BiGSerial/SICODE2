@@ -156,7 +156,7 @@
                                             @php
                                                 $completedAt = Carbon::parse($date_complete->completed_at);
                                                 $dhStat = Carbon::parse($hist->dhStat);
-                                                $diferencaEmDias = $completedAt->diffInDays($dhStat);
+                                                $diferencaEmDias = (int) $completedAt->diffInDays($dhStat, true);
 
                                                 $ok = false;
                                                 $text1 = (string) $date_complete->status_note . ' para';

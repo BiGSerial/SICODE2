@@ -184,7 +184,7 @@
                                     $color = '';
                                     $days = '';
 
-                                    $days = $list->dt_status->diffInDays(now());
+                                    $days = (int) $list->dt_status->diffInDays(now(), true);
 
                                     if ($days > 5) {
                                         $color = 'text-bg-danger';

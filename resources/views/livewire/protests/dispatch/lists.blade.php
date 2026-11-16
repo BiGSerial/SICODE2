@@ -227,7 +227,7 @@
                                         ? $protest?->dtConclusaoDesej
                                         : $medProtest->dtFimMedidaDesej;
                                 $elapsedMed = $startMedDate
-                                    ? Carbon::parse($startMedDate)->startOfDay()->diffInDays(now()->startOfDay())
+                                    ? (int) Carbon::parse($startMedDate)->startOfDay()->diffInDays(now()->startOfDay(), true)
                                     : '—';
 
                                 $deadlineBadge = ['label' => 'Sem prazo', 'class' => 'badge text-bg-secondary', 'date' => '—'];
@@ -237,7 +237,7 @@
                                     if ($deadlineDate->endOfDay()->isPast()) {
                                         $deadlineBadge['label'] = 'Vencido';
                                         $deadlineBadge['class'] = 'badge text-bg-danger';
-                                    } elseif ($deadlineDate->diffInDays() <= 2) {
+                                    } elseif ((int) $deadlineDate->diffInDays(null, true) <= 2) {
                                         $deadlineBadge['label'] = 'Vencendo';
                                         $deadlineBadge['class'] = 'badge text-bg-warning';
                                     } else {

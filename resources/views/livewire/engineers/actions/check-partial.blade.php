@@ -62,7 +62,7 @@
                         $money     = fn (?float $v) => $v === null ? '—' : 'R$ ' . number_format($v, 2, ',', '.');
                         $planned   = (float) ($form->Orders?->sum('custPlanejado') ?? 0);
                         $value     = (float) $form->value;
-                        $age       = (int) $form->created_at->copy()->startOfDay()->diffInDays(now()->startOfDay());
+                        $age       = (int) $form->created_at->copy()->startOfDay()->diffInDays(now()->startOfDay(), true);
                         $due       = (new DaysLeft($note))->getLastDate();
                         $dueDays   = (new DaysLeft($note))->getDaysLeft();
                         $pepTone   = match ($pep['state']) { 'short' => 'red', 'ok' => 'green', default => 'muted' };

@@ -904,7 +904,7 @@
 
                 @forelse ($latestUsrMetrics as $metric)
                     @php
-                        $days = $metric->last_update_at ? $metric->last_update_at->copy()->startOfDay()->diffInDays(now()->startOfDay()) : null;
+                        $days = $metric->last_update_at ? (int) $metric->last_update_at->copy()->startOfDay()->diffInDays(now()->startOfDay(), true) : null;
                         $isOneDayOld = $days !== null && $days >= 1;
                         $friendlyName = str_replace(['tbld_usr_', 'tbld_'], '', $metric->source_name);
                         $friendlyName = ucfirst($friendlyName);

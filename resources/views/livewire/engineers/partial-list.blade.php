@@ -113,7 +113,7 @@
                         <tbody>
                             @foreach ($lists as $list)
                                 @php
-                                    $age   = (int) $list->created_at->copy()->startOfDay()->diffInDays(now()->startOfDay());
+                                    $age   = (int) $list->created_at->copy()->startOfDay()->diffInDays(now()->startOfDay(), true);
                                     $state = $pep[$list->id] ?? ['state' => 'none', 'available' => null, 'reason' => null];
                                 @endphp
                                 <tr wire:key="partial-{{ $list->id }}">

@@ -61,10 +61,10 @@
                 <td class="fw-light text-center align-middle">{{ $list->Note->lexp }}</td>
                 <td class="fw-light text-center align-middle">{{ $list->Note->material }}</td>
                 <td class="fw-light text-center align-middle">
-                    {{ Carbon::now()->diffInDays(Carbon::parse($list->att_at)->format('Y-m-d')) }}
+                    {{ (int) Carbon::now()->diffInDays(Carbon::parse($list->att_at)->format('Y-m-d'), true) }}
                 </td>
                 <td class="fw-light text-center align-middle">
-                    {{ isset($list->Note->WorkForm) ? Carbon::now()->diffInDays($list->Note->WorkForm->informed_at) : '---' }}
+                    {{ isset($list->Note->WorkForm) ? (int) Carbon::now()->diffInDays($list->Note->WorkForm->informed_at, true) : '---' }}
                 </td>
                 <td scope="col"
                     class="text-center

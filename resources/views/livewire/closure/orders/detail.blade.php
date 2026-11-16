@@ -6,7 +6,7 @@
             if (!$from) {
                 return '—';
             }
-            $min = max(0, (int) $from->diffInMinutes($to ?? now()));
+            $min = max(0, (int) $from->diffInMinutes($to ?? now(), true));
 
             return $min >= 1440 ? intdiv($min, 1440) . 'd ' . intdiv($min % 1440, 60) . 'h' : intdiv($min, 60) . 'h ' . str_pad((string) ($min % 60), 2, '0', STR_PAD_LEFT) . 'm';
         };
@@ -23,12 +23,12 @@
         $ops         = $order->Operations ?? collect();
         $opsConf     = $ops->filter(fn ($op) => str_starts_with(strtoupper((string) $op->status), 'CONF'))->count();
         $cycle       = $target?->Cycle;
-        $daysIn      = $cycle ? (int) $cycle->startDate()->diffInDays(now()) : null;
+        $daysIn      = $cycle ? (int) $cycle->startDate()->diffInDays(now(), true) : null;
         $cycleLen    = $cycle ? (int) $cycle->startDate()->daysInMonth : 30;
         $overdue     = $daysIn !== null && $daysIn > $cycleLen;
         $pctDays     = $daysIn !== null ? min(100, (int) round($daysIn / max(1, $cycleLen) * 100)) : 0;
         $openPeriods = $state ? $state->Periods->sortByDesc('started_at') : collect();
-        $totalMin    = $openPeriods->sum(fn ($p) => $p->started_at ? max(0, (int) $p->started_at->diffInMinutes($p->ended_at ?? now())) : 0);
+        $totalMin    = $openPeriods->sum(fn ($p) => $p->started_at ? max(0, (int) $p->started_at->diffInMinutes($p->ended_at ?? now(), true)) : 0);
         $events      = $state ? $state->Events->sortByDesc('created_at')->values() : collect();
         $pauseEvent  = $state && $state->operational_status === 'PAUSED'
             ? $events->first(fn ($e) => ($e->after_data['operational_status'] ?? null) === 'PAUSED' && ($e->before_data['operational_status'] ?? null) !== 'PAUSED')

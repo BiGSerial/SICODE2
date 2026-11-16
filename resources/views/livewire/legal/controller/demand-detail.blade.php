@@ -538,8 +538,8 @@
         // ── Urgência e prazo ──
         $dueDate     = $demand->source_due_at ? \Carbon\Carbon::parse($demand->source_due_at) : null;
         $isOverdue   = $dueDate && $dueDate->isPast();
-        $overdueDays = $isOverdue ? (int) now()->diffInDays($dueDate) : 0;
-        $daysUntilDue = (!$isOverdue && $dueDate) ? (int) now()->diffInDays($dueDate) : null;
+        $overdueDays = $isOverdue ? (int) now()->diffInDays($dueDate, true) : 0;
+        $daysUntilDue = (!$isOverdue && $dueDate) ? (int) now()->diffInDays($dueDate, true) : null;
 
         // ── Campos enriquecidos do raw_payload ──
         $processManager  = data_get($rawPayload, 'process_manager') ?? data_get($rawPayload, 'process_responsible') ?? null;
@@ -559,7 +559,7 @@
 
         // Inatividade: último evento registrado
         $lastEventAt = $demand->events->max('occurred_at') ?? $demand->events->max('created_at');
-        $inactivityDays = $lastEventAt ? (int) now()->diffInDays(\Carbon\Carbon::parse($lastEventAt)) : null;
+        $inactivityDays = $lastEventAt ? (int) now()->diffInDays(\Carbon\Carbon::parse($lastEventAt), true) : null;
         $isInactive = $inactivityDays !== null && $inactivityDays >= 7;
 
         // Contagens de subdemandas
@@ -622,7 +622,7 @@
                         <span class="ld-badge b-gray">{{ $demand->legalCase->law_firm_name ?? 'Sem escritório' }}</span>
                         @if($demand->source_due_at)
                             @php $due = \Carbon\Carbon::parse($demand->source_due_at); @endphp
-                            <span class="ld-badge {{ $due->isPast() ? 'b-red' : ($due->diffInDays(now()) <= 3 ? 'b-amber' : 'b-gray') }}">
+                            <span class="ld-badge {{ $due->isPast() ? 'b-red' : ((int) $due->diffInDays(now(), true) <= 3 ? 'b-amber' : 'b-gray') }}">
                                 Prazo: {{ $due->format('d/m/Y') }}
                             </span>
                         @endif
@@ -1534,7 +1534,7 @@
                                         $dlLabel = $sub->deadline_at ? $sub->deadline_at->format('d/m/Y') : '—';
                                     } elseif ($sub->deadline_at) {
                                         $dlLabel = $sub->deadline_at->format('d/m/Y');
-                                        $daysLeft = now()->diffInDays($sub->deadline_at, false);
+                                        $daysLeft = (int) now()->diffInDays($sub->deadline_at, false);
                                         $dlClass = $daysLeft < 0 ? 'dl-overdue' : ($daysLeft === 0 ? 'dl-urgent' : ($daysLeft <= 3 ? 'dl-warn' : 'dl-ok'));
                                     }
                                 @endphp
@@ -1542,7 +1542,7 @@
                                     <i class="bi bi-calendar3"></i>
                                     {{ $dlLabel }}
                                     @if($isOpen && $sub->deadline_at)
-                                        @php $dLeft = now()->diffInDays($sub->deadline_at, false); @endphp
+                                        @php $dLeft = (int) now()->diffInDays($sub->deadline_at, false); @endphp
                                         @if($dLeft < 0) <span style="font-size:10px">({{ abs((int)$dLeft) }}d vencido)</span>
                                         @elseif($dLeft === 0) <span style="font-size:10px">hoje</span>
                                         @elseif($dLeft <= 5) <span style="font-size:10px">({{ (int)$dLeft }}d)</span>

@@ -159,11 +159,11 @@
                                 $slaLabel = 'Sem SLA definido';
 
                                 if ($slaDue && $startRef) {
-                                    $totalSeconds = max($slaDue->diffInSeconds($startRef), 1);
-                                    $elapsedSeconds = min(max(now()->diffInSeconds($startRef), 0), $totalSeconds);
+                                    $totalSeconds = max((int) $slaDue->diffInSeconds($startRef, true), 1);
+                                    $elapsedSeconds = min(max((int) now()->diffInSeconds($startRef, true), 0), $totalSeconds);
                                     $slaProgress = intval(($elapsedSeconds / $totalSeconds) * 100);
 
-                                    $daysLeft = now()->startOfDay()->diffInDays($slaDue->startOfDay(), false);
+                                    $daysLeft = (int) now()->startOfDay()->diffInDays($slaDue->startOfDay(), false);
 
                                     if ($daysLeft < 0) {
                                         $slaClassBar = 'bg-danger';

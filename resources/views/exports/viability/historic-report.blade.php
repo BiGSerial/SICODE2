@@ -29,7 +29,7 @@
                     @php
                         $dueDate = Carbon::parse($viability->sended_at)->addDays($viability->getDays() + 7);
                         $today = Carbon::now();
-                        $daysDifference = $dueDate ? $today->diffInDays($dueDate) : 0;
+                        $daysDifference = $dueDate ? (int) $today->diffInDays($dueDate, true) : 0;
                         $daysDifference = $dueDate && $dueDate->isBefore($today) ? -$daysDifference : $daysDifference;
                         $orders = $viability->Note->Orders;
                         $orderRows = $orders->isEmpty() ? [null] : $orders->all();

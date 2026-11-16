@@ -29,11 +29,11 @@
                 @php
                     $dueDate = $list->sended_at ? Carbon::parse($list->sended_at)->addDays(7) : null;
                     $today = Carbon::now();
-                    $daysDifference = $dueDate ? $today->diffInDays($dueDate) : null;
+                    $daysDifference = $dueDate ? (int) $today->diffInDays($dueDate, true) : null;
 
                     if ($dueDate) {
-                        $totalDaysDifference = $dueDate->diffInMinutes($list->sended_at);
-                        $elapsedDaysDifference = Carbon::parse($list->sended_at)->diffInMinutes($today);
+                        $totalDaysDifference = (int) $dueDate->diffInMinutes($list->sended_at, true);
+                        $elapsedDaysDifference = (int) Carbon::parse($list->sended_at)->diffInMinutes($today, true);
 
                         $percentElapsed = ($elapsedDaysDifference / $totalDaysDifference) * 100;
                     } else {

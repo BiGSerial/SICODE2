@@ -97,7 +97,7 @@
                                 $daysDifference = 0;
 
                                 if ($dueDate) {
-                                    $daysDifference = $today->diffInDays($dueDate);
+                                    $daysDifference = (int) $today->diffInDays($dueDate, true);
 
                                     if ($dueDate->isBefore($today)) {
                                         $daysDifference *= -1;
@@ -296,7 +296,7 @@
                                 $daysDifference = 0;
 
                                 if ($dueDate) {
-                                    $daysDifference = $today->diffInDays($dueDate);
+                                    $daysDifference = (int) $today->diffInDays($dueDate, true);
 
                                     if ($dueDate->isBefore($today)) {
                                         $daysDifference *= -1;

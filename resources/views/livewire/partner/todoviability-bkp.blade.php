@@ -106,7 +106,7 @@
                     $daysDifference = 0;
 
                     if ($dueDate) {
-                        $daysDifference = $dueDate ? $today->diffInDays($dueDate) : null;
+                        $daysDifference = $dueDate ? (int) $today->diffInDays($dueDate, true) : null;
 
                         if ($dueDate->isBefore($today)) {
                             $daysDifference *= -1;
@@ -428,7 +428,7 @@
                                             $today = Carbon::now();
 
                                             if ($dueDate) {
-                                                $daysDifference = $dueDate ? $today->diffInDays($dueDate) : null;
+                                                $daysDifference = $dueDate ? (int) $today->diffInDays($dueDate, true) : null;
 
                                                 if ($daysDifference < 1) {
                                                     $status = [

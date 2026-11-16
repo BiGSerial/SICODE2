@@ -109,11 +109,11 @@
                                                     {{ $note->approval?->tacit ? 'SIM' : 'NÃO' }}</span>
                                             </p>
                                             @php
-                                                $businessDays = $note->approval->created_at
+                                                $businessDays = (int) $note->approval->created_at
                                                     ->startOfDay()
                                                     ->diffInDaysFiltered(function (Carbon $date) {
                                                         return $date->isWeekday(); // Segunda a sexta
-                                                    }, now()->startOfDay());
+                                                    }, now()->startOfDay(), true);
 
                                             @endphp
                                             <p class="py-0 my-0"><strong>Data em Validação:</strong>

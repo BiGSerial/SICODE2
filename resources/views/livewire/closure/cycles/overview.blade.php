@@ -113,7 +113,7 @@
                         </thead>
                         <tbody>
                             @forelse ($criticalPassive as $target)
-                                @php $days = (int) ($target->Cycle?->startDate()->diffInDays(now()) ?? 0); @endphp
+                                @php $days = (int) ($target->Cycle?->startDate()->diffInDays(now(), true) ?? 0); @endphp
                                 <tr>
                                     <td class="ps-3">
                                         {{ $target->Order->ordem ?? '—' }}

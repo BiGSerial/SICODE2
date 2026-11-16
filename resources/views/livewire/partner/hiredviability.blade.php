@@ -143,7 +143,7 @@
                     $daysDifference = 0;
 
                     if ($dueDate) {
-                        $daysDifference = $dueDate ? $today->diffInDays($dueDate) : null;
+                        $daysDifference = $dueDate ? (int) $today->diffInDays($dueDate, true) : null;
 
                         if ($dueDate->isBefore($today)) {
                             $daysDifference *= -1;
@@ -186,7 +186,7 @@
 
                                     $dataCarbon = Carbon::createFromFormat('Y-m-d H:i:s', $data);
 
-                                    $days_left = $hoje->diffInDays($dataCarbon, false);
+                                    $days_left = (int) $hoje->diffInDays($dataCarbon, false);
                                 } else {
                                     $data = "{$ano}-12-28 23:59:59";
 
@@ -194,7 +194,7 @@
 
                                     $dataCarbon = Carbon::createFromFormat('Y-m-d H:i:s', $data);
 
-                                    $days_left = $hoje->diffInDays($dataCarbon, false);
+                                    $days_left = (int) $hoje->diffInDays($dataCarbon, false);
                                 }
                             }
                         }
@@ -534,7 +534,7 @@
                                             $today = Carbon::now();
 
                                             if ($dueDate) {
-                                                $daysDifference = $dueDate ? $today->diffInDays($dueDate) : null;
+                                                $daysDifference = $dueDate ? (int) $today->diffInDays($dueDate, true) : null;
 
                                                 if ($daysDifference < 1) {
                                                     $status = [

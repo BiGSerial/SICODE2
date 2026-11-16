@@ -60,7 +60,7 @@
                 </thead>
                 <tbody>
                     @forelse ($groups as $row)
-                        @php $groupDays = (int) $row['cycle']->startDate()->diffInDays(now()); @endphp
+                        @php $groupDays = (int) $row['cycle']->startDate()->diffInDays(now(), true); @endphp
                         <tr class="group-row">
                             <td colspan="4" class="ps-3">
                                 <div class="d-flex flex-wrap align-items-center gap-2">

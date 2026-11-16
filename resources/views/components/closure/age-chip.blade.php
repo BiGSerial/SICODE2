@@ -8,7 +8,7 @@
 
 @php
     $date = $since ? \Carbon\Carbon::parse($since) : null;
-    $days = $date ? (int) $date->copy()->startOfDay()->diffInDays(now()->startOfDay()) : null;
+    $days = $date ? (int) $date->copy()->startOfDay()->diffInDays(now()->startOfDay(), true) : null;
     $tone = match (true) {
         $days === null                                    => 'muted',
         $dangerAfter !== null && $days >= $dangerAfter    => 'red',

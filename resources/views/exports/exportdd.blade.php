@@ -47,7 +47,7 @@
                 <td>{{ 30 - $export->days_left }}</td>
                 @php($production = $export->Productions->sortByDesc('created_at')->first())
                 @foreach (['dispatch_at', 'att_at', 'completed_at'] as $dateField)
-                    <td>@if ($production?->{$dateField}){{ $production->{$dateField}->format('d/m/Y') }} ({{ $production->{$dateField}->copy()->startOfDay()->diffInDays(now()->startOfDay()) }} dia(s))@else---@endif</td>
+                    <td>@if ($production?->{$dateField}){{ $production->{$dateField}->format('d/m/Y') }} ({{ (int) $production->{$dateField}->copy()->startOfDay()->diffInDays(now()->startOfDay(), true) }} dia(s))@else---@endif</td>
                 @endforeach
             </tr>
         @endforeach

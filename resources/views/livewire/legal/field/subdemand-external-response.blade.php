@@ -86,7 +86,7 @@
         $isDeadlineOverdue = $deadlineAt?->isPast() ?? false;
         $slaCardClass = !$deadlineAt ? 'sla-none' : ($isDeadlineOverdue ? 'sla-danger' : ($deadlineAt->lte(now()->addDay()) ? 'sla-warn' : 'sla-ok'));
         $heroBannerType = $deadlineAt ? ($isDeadlineOverdue ? 'overdue' : ($deadlineAt->lte(now()->addDay()) ? 'warn' : null)) : null;
-        $heroBannerDays = $isDeadlineOverdue ? (int) now()->diffInDays($deadlineAt) : null;
+        $heroBannerDays = $isDeadlineOverdue ? (int) now()->diffInDays($deadlineAt, true) : null;
         $controllerName = $subdemand->createdBy?->name ?? data_get($subdemand->metadata ?? [], 'controller_name') ?? 'Controlador';
         $controllerInitial = mb_strtoupper(mb_substr($controllerName, 0, 1));
         $queuedCount = is_array($uploadFiles ?? null) ? count($uploadFiles) : 0;

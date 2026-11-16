@@ -333,7 +333,7 @@
                             @foreach ($reclaims as $reclaim)
                                 @php
                                     $origin = $this->originMeta($reclaim);
-                                    $openDays = $reclaim->created_at?->diffInDays(now()) ?? 0;
+                                    $openDays = $reclaim->created_at?->diffInDays(now(), true) ?? 0;
                                     $production = $reclaim->Production;
                                     $productionReference = $production?->att_at
                                         ?? $production?->dispatch_at

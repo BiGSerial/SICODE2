@@ -28,17 +28,17 @@
         $openedAt = $protest->dtAberturaNota;
 
         // Dias totais entre abertura e prazo
-        $totalDays = $openedAt && $mainDeadline ? max($openedAt->diffInDays($mainDeadline), 1) : null;
+        $totalDays = $openedAt && $mainDeadline ? max((int) $openedAt->diffInDays($mainDeadline, true), 1) : null;
 
         // Dias já percorridos
         $elapsedDays =
-            $openedAt && $mainDeadline ? min($openedAt->diffInDays(min($now, $mainDeadline)), $totalDays) : null;
+            $openedAt && $mainDeadline ? min((int) $openedAt->diffInDays(min($now, $mainDeadline), true), $totalDays) : null;
 
         $timelinePct = $totalDays && $elapsedDays !== null ? round(($elapsedDays / $totalDays) * 100) : null;
 
         // Diferença em dias pro status global
         $daysDiff = $mainDeadline
-            ? $now->diffInDays($mainDeadline, false) // negativo se já passou
+            ? (int) $now->diffInDays($mainDeadline, false) // negativo se já passou
             : null;
 
         if (!$mainDeadline) {
@@ -1134,9 +1134,9 @@
                                     // Barra de SLA (percentual do LAST)
                                     $pct = 0;
                                     if ($startAt && $dueAt) {
-                                        $total = max($dueAt->diffInSeconds($startAt), 1);
+                                        $total = max((int) $dueAt->diffInSeconds($startAt, true), 1);
                                         $until = $finishAt ?: $nowRef;
-                                        $spent = max(min($until->diffInSeconds($startAt), $total), 0);
+                                        $spent = max(min((int) $until->diffInSeconds($startAt, true), $total), 0);
                                         $pct = max(0, min(100, round(($spent / $total) * 100)));
                                     }
 
@@ -1407,9 +1407,9 @@
                                                     // Percentual SLA job
                                                     $jPct = 0;
                                                     if ($jStart && $jDue) {
-                                                        $jTotal = max($jDue->diffInSeconds($jStart), 1);
+                                                        $jTotal = max((int) $jDue->diffInSeconds($jStart, true), 1);
                                                         $jUntil = $jFinish ?: now();
-                                                        $jSpent = max(min($jUntil->diffInSeconds($jStart), $jTotal), 0);
+                                                        $jSpent = max(min((int) $jUntil->diffInSeconds($jStart, true), $jTotal), 0);
                                                         $jPct = max(0, min(100, round(($jSpent / $jTotal) * 100)));
                                                     }
 
@@ -1678,7 +1678,7 @@
 
                                                 @if (
                                                     !$readOnly &&
-                                                        (($comment->created_at->diffInHours() < 1 && $comment->id === $protest->comments->max('id')) ||
+                                                        (((int) $comment->created_at->diffInHours(null, true) < 1 && $comment->id === $protest->comments->max('id')) ||
                                                             auth()->user()->admin ||
                                                             auth()->user()->superadm))
                                                     <button class="btn btn-sm btn-outline-danger p-1"

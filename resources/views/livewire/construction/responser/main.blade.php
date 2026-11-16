@@ -254,7 +254,7 @@
                                                                     $data,
                                                                 );
 
-                                                                $days_left = $hoje->diffInDays($dataCarbon, false);
+                                                                $days_left = (int) $hoje->diffInDays($dataCarbon, false);
                                                             } else {
                                                                 $data = "{$ano}-12-28 23:59:59";
 
@@ -265,7 +265,7 @@
                                                                     $data,
                                                                 );
 
-                                                                $days_left = $hoje->diffInDays($dataCarbon, false);
+                                                                $days_left = (int) $hoje->diffInDays($dataCarbon, false);
                                                             }
                                                         }
                                                     }
@@ -447,7 +447,7 @@
                                                         $responser->Viabilities->first()->updated_at,
                                                     );
 
-                                                    if ($updatedDate->diffInHours(Carbon::now()) > 24) {
+                                                    if ((int) $updatedDate->diffInHours(Carbon::now(), true) > 24) {
                                                         $twentyFourHours = true;
                                                     } else {
                                                         $twentyFourHours = false;
@@ -567,7 +567,7 @@
                                                     if (isset($waiting->Reclaim->updated_at)) {
                                                         $updatedDate = Carbon::parse($waiting->Reclaim->updated_at);
 
-                                                        if ($updatedDate->diffInHours(Carbon::now()) > 24) {
+                                                        if ((int) $updatedDate->diffInHours(Carbon::now(), true) > 24) {
                                                             $twentyFourHours = true;
                                                         } else {
                                                             $twentyFourHours = false;

@@ -30,7 +30,7 @@
             if (!$d) {
                 return '#ffffff';
             }
-            $diff = $d->diffInDays(Carbon::now()->startOfDay());
+            $diff = (int) $d->diffInDays(Carbon::now()->startOfDay(), true);
             $warn = (int) ceil($limit * 0.7);
             return $diff > $limit ? '#f8d7da' : ($diff <= $warn ? '#d1e7dd' : '#fff3cd');
         }
@@ -151,7 +151,7 @@
 
                     {{-- Prazo (dias) desde dt_created --}}
                     <td>
-                        @php $diffPrazo = $dtCreated ? $dtCreated->startOfDay()->diffInDays($agora) : null; @endphp
+                        @php $diffPrazo = $dtCreated ? (int) $dtCreated->startOfDay()->diffInDays($agora, true) : null; @endphp
                         {{ $diffPrazo !== null ? $diffPrazo . ' dias' : '---' }}
                     </td>
 
@@ -160,7 +160,7 @@
                         {{ $dispatchAt ? $dispatchAt->format('d/m/Y') : '---' }}
                     </td>
                     <td>
-                        @php $diffDispatch = $dispatchAt ? $dispatchAt->startOfDay()->diffInDays($agora) : null; @endphp
+                        @php $diffDispatch = $dispatchAt ? (int) $dispatchAt->startOfDay()->diffInDays($agora, true) : null; @endphp
                         {{ $diffDispatch !== null ? $diffDispatch . ' dias' : '---' }}
                     </td>
 
@@ -169,7 +169,7 @@
                         {{ $attAt ? $attAt->format('d/m/Y') : '---' }}
                     </td>
                     <td>
-                        @php $diffAtt = $attAt ? $attAt->startOfDay()->diffInDays($agora) : null; @endphp
+                        @php $diffAtt = $attAt ? (int) $attAt->startOfDay()->diffInDays($agora, true) : null; @endphp
                         {{ $diffAtt !== null ? $diffAtt . ' dias' : '---' }}
                     </td>
 

@@ -113,7 +113,7 @@
                             @foreach ($lists as $list)
                                 <tr
                                     class="align-middle
-                                    @if (Carbon::parse($list->completed_at)->diffInDays(Carbon::now()) > 1 &&
+                                    @if ((int) Carbon::parse($list->completed_at)->diffInDays(Carbon::now(), true) > 1 &&
                                             $list->completed &&
                                             $list->status_note == $list->Note->nstats) table-warning @endif
                                 ">

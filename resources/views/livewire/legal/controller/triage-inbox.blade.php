@@ -178,7 +178,7 @@
 
         {{-- Último Batch --}}
         @if($lastBatch)
-            @php $batchAge = \Carbon\Carbon::parse($lastBatch->created_at)->diffInHours(now()); @endphp
+            @php $batchAge = (int) \Carbon\Carbon::parse($lastBatch->created_at)->diffInHours(now(), true); @endphp
             <div class="alert {{ $batchAge > 24 ? 'alert-warning' : 'alert-light border' }} small mb-3 d-flex align-items-center gap-3">
                 <i class="bi bi-cloud-download fs-5 text-muted"></i>
                 <div class="flex-grow-1">

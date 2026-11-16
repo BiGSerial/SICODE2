@@ -203,7 +203,7 @@
                                     $lastMovement = $ext->last_comment_at
                                         ? \Carbon\Carbon::parse($ext->last_comment_at)
                                         : null;
-                                    $daysAgo = $lastMovement?->diffInDays(now());
+                                    $daysAgo = $lastMovement?->diffInDays(now(), true);
                                     $movementClass = match (true) {
                                         $daysAgo === null => 'undefined-movement--neutral',
                                         $daysAgo > 30 => 'undefined-movement--danger',

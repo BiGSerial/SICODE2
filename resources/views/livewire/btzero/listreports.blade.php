@@ -64,7 +64,7 @@
                             } else {
                                 $createdAt = Carbon::parse($list->RamalForm->created_at)->startOfDay();
                                 $now = Carbon::now()->startOfDay();
-                                $daysDiff = $createdAt->diffInDays($now);
+                                $daysDiff = (int) $createdAt->diffInDays($now, true);
                                 $daysWorkForm = $createdAt->isToday() ? 0 : $daysDiff;
                             }
 
@@ -98,13 +98,13 @@
                                     !$list->RamalForm->rejected &&
                                     !$list->Workform
                                 ) {
-                                    $ProdParcialDays = $lastProduction->att_at->diffInDays(Carbon::now());
+                                    $ProdParcialDays = (int) $lastProduction->att_at->diffInDays(Carbon::now(), true);
                                 } else {
                                     $ProdParcialDays = '---';
                                 }
                             } elseif (!$list->productions) {
                                 if ($list->RamalForm && $list->RamalForm->informed_at && !$list->RamalForm->rejected) {
-                                    $ProdParcialDays = $list->RamalForm->informed_at->diffInDays(Carbon::now());
+                                    $ProdParcialDays = (int) $list->RamalForm->informed_at->diffInDays(Carbon::now(), true);
                                 } else {
                                     $ProdParcialDays = '---';
                                 }
@@ -134,12 +134,12 @@
                                 if ($lastProduction && $lastProduction->completed_at) {
                                     $ProdFinalDays = $lastProduction->completed_at->format('d/m/Y');
                                 } elseif ($list->Workform && !$list->Workform->rejected) {
-                                    $ProdFinalDays = $list->Workform->informed_at->diffInDays(Carbon::now());
+                                    $ProdFinalDays = (int) $list->Workform->informed_at->diffInDays(Carbon::now(), true);
                                 } else {
                                     $ProdFinalDays = '---';
                                 }
                             } elseif ($list->Workform && !$list->Workform->rejected) {
-                                $ProdFinalDays = $list->Workform->informed_at->diffInDays(Carbon::now());
+                                $ProdFinalDays = (int) $list->Workform->informed_at->diffInDays(Carbon::now(), true);
                             } else {
                                 $ProdFinalDays = '---';
                             }

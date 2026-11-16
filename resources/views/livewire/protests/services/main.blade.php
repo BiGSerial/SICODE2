@@ -184,12 +184,12 @@
 
                                 if ($slaDue && $startRef) {
                                     $now = now();
-                                    $totalSeconds = max($slaDue->diffInSeconds($startRef), 1);
-                                    $elapsedSecondsRaw = $now->diffInSeconds($startRef, false);
+                                    $totalSeconds = max((int) $slaDue->diffInSeconds($startRef, true), 1);
+                                    $elapsedSecondsRaw = (int) $now->diffInSeconds($startRef, false);
                                     $elapsedSeconds = min(max($elapsedSecondsRaw, 0), $totalSeconds);
                                     $slaProgress = intval(($elapsedSeconds / $totalSeconds) * 100);
 
-                                    $secondsToDue = $now->diffInSeconds($slaDue, false);
+                                    $secondsToDue = (int) $now->diffInSeconds($slaDue, false);
 
                                     if ($secondsToDue < 0) {
                                         $slaClassBar = 'bg-danger';

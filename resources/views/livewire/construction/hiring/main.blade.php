@@ -478,7 +478,7 @@
                                     {{ $days_left }}</td>
                                 {{-- <td class="align-middle text-center">
                                         @if ($block)
-                                            {{ Carbon::parse($list->Viabilities->first()->sended_at)->diffInDays(Carbon::now()) }}
+                                            {{ (int) Carbon::parse($list->Viabilities->first()->sended_at)->diffInDays(Carbon::now(), true) }}
                                         @endif
 
 
@@ -497,12 +497,12 @@
                                             isset($list->Viabilities->last()->returned_at) &&
                                             $list->Viabilities->last()->returned_at
                                         ) {
-                                            $days = Carbon::parse($list->Viabilities->last()->sended_at)->diffInDays(
-                                                Carbon::parse($list->Viabilities->last()->returned_at),
+                                            $days = (int) Carbon::parse($list->Viabilities->last()->sended_at)->diffInDays(
+                                                Carbon::parse($list->Viabilities->last()->returned_at), true,
                                             );
                                         } else {
-                                            $days = Carbon::parse($list->Viabilities->last()->sended_at)->diffInDays(
-                                                Carbon::now(),
+                                            $days = (int) Carbon::parse($list->Viabilities->last()->sended_at)->diffInDays(
+                                                Carbon::now(), true,
                                             );
                                         }
                                         $percent = round(($days / $totalDays) * 100, 1);
