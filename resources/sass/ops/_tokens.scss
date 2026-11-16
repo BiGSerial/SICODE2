@@ -1,10 +1,11 @@
 // Tokens das listas operacionais (docs/PADRAO_LISTAS_OPERACIONAIS.md §12). ÚNICO lugar com cor, degradê, sombra e raio dos
 // componentes `ops-*`: `_ops.scss` e `_modal.scss` só usam `var(--ops-*)`. Trocar o visual = editar aqui.
-// Escopo `.ops-list` (telas) e `.ops-modal` (modais ficam fora da tela). O significado das cores é fixo:
+// Escopo `.ops-list` (telas), `.ops-modal` (modais ficam fora da tela) e `.ops-informe-tag` (etiqueta usada também fora das listas). O significado das cores é fixo:
 //   tons semânticos (green|blue|amber|red|teal|muted) vêm de `closure/_tones.scss`; situação da linha = `--ops-row-*`.
 
 .ops-list,
-.ops-modal {
+.ops-modal,
+.ops-informe-tag {
     // ---------- Texto e linhas ----------
     --ops-ink: #0f172a;
     --ops-muted: #64748b;
