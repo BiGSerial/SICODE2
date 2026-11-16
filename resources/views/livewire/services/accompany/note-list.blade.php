@@ -17,6 +17,11 @@
         :eyebrow="'Serviços · ' . $activity"
         :title="'Acompanhamento de ' . mb_strtolower($activity)"
         subtitle="As Notas e OVs que estão com você. Inicie, continue ou transfira cada uma; o prazo real é a data de vencimento da nota, com os dias que faltam.">
+        <div class="d-flex flex-wrap gap-2 justify-content-end">
+            <button type="button" class="btn btn-light btn-sm btn-dash" wire:click.prevent="exportExcel" wire:loading.attr="disabled" wire:target="exportExcel">
+                <i class="ri-file-excel-2-line" aria-hidden="true"></i> Exportar Excel
+            </button>
+        </div>
     </x-ops.hero>
 
     <section class="ops-toolbar" aria-label="Filtros do acompanhamento">
