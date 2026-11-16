@@ -166,7 +166,7 @@
                             <td>{{ $list->reason }}</td>
                             <td>{{ $list->codify }}</td>
                             <td>{{ $list->dispatch_at?->format('d/m/Y H:i') }}</td>
-                            <td>{{ $list->dispatch_at?->diffInDays(null, true) }}</td>
+                            <td>{{ $list->dispatch_at ? (int) $list->dispatch_at->diffInDays(null, true) : null }}</td>
                             <td>{!! $list->completed_at?->format('d/m/Y H:i') ?? '<span class="badge text-bg-danger">EM ANDAMENTO</span>' !!}</td>
                             <td>{{ $list->payed_at?->format('d/m/Y H:i') ?? 'NÃO PAGO' }}</td>
                             <td class="fw-bold">{!! $list->supervisioned_at?->format('d/m/Y H:i') ?? '<span class="badge text-bg-danger">NÃO FISCALIZADO</span>' !!}</td>

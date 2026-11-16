@@ -79,10 +79,10 @@ class ProtocolsList implements FromQuery, WithEvents, WithProperties, WithHeadin
             $row->externals?->first()?->comments?->first()?->created_at?->format('H:i'),
             $row->dt_status?->format('d/m/Y'),
             $row->dt_status?->format('H:i'),
-            $row->dt_status?->startOfDay()->diffInDays(Carbon::now()->startOfDay(), true),
+            $row->dt_status ? (int) $row->dt_status->startOfDay()->diffInDays(Carbon::now()->startOfDay(), true) : null,
             $row->dt_created?->format('d/m/Y'),
             $row->dt_created?->format('H:i'),
-            $row->dt_created?->startOfDay()->diffInDays(Carbon::now()->startOfDay(), true),
+            $row->dt_created ? (int) $row->dt_created->startOfDay()->diffInDays(Carbon::now()->startOfDay(), true) : null,
             $row->externals->isEmpty() ? 'SEM REGISTRO' : (!$row->externals?->where('completed', false)->count() ? 'COMPLETO' : 'EM ANDAMENTO'),
         ];
     }

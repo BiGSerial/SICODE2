@@ -525,7 +525,7 @@ class Main extends Component
         $total     = $externals->count();
         $done      = $externals->where('completed', true)->count();
 
-        $statusDays = $note->dt_status?->copy()->startOfDay()->diffInDays(null, true) ?? 0;
+        $statusDays = (int) ($note->dt_status?->copy()->startOfDay()->diffInDays(null, true) ?? 0);
         $totalDays  = $note->dt_created ? (int) $note->dt_created->copy()->startOfDay()->diffInDays(now()->startOfDay(), true) : null;
 
         return [

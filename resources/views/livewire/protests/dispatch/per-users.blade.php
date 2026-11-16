@@ -149,7 +149,7 @@
                                 </td>
                                 <td class="fw-bold text-primary">{{ $item->started_at?->format('d/m/Y H:i') }}</td>
                                 <td class="{{ $status['class'] }}">
-                                    {{ $item?->started_at?->startOfDay()->diffInDays(null, true) }}</td>
+                                    {{ $item?->started_at ? (int) $item->started_at->startOfDay()->diffInDays(null, true) : null }}</td>
 
                                 <td>{{ $item->assignable?->Assignments->where('responsible', true)->first()?->User->name }}
                                 </td>

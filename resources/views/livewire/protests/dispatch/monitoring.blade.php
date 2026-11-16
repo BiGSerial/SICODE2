@@ -893,7 +893,7 @@
                                 <div class="d-flex flex-column align-items-center gap-1">
                                     <span>{{ $aperture ? $aperture->format('d/m/Y') : '---' }}</span>
                                     <span class="badge text-bg-secondary" title="Dias Aberto">
-                                        {{ $aperture?->copy()?->startOfDay()?->diffInDays($todayStart, true) }} d
+                                        {{ ($aperture ? (int) $aperture->copy()->startOfDay()->diffInDays($todayStart, true) : null) }} d
                                     </span>
                                 </div>
                             </td>
@@ -944,7 +944,7 @@
                                 <div class="d-flex flex-column align-items-center gap-1">
                                     <span>{{ $item->sent_at ? $item->sent_at->format('d/m/Y') : '---' }}</span>
                                     <span class="badge text-bg-secondary" title="Dias Aberto">
-                                        {{ $item->sent_at?->copy()?->startOfDay()?->diffInDays($todayStart, true) }} d
+                                        {{ $item->sent_at ? (int) $item->sent_at->copy()->startOfDay()->diffInDays($todayStart, true) : null }} d
                                     </span>
                                 </div>
                             </td>

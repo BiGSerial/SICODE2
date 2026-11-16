@@ -124,14 +124,14 @@
                                     </td>
                                     <td>
                                         @if ($list->allow && !$list->supervision)
-                                            <x-ops.badge tone="blue" icon="ri-hourglass-line" :label="($list->decision_at?->diffInDays(null, true) ?? 0) . ' d'" :hint="'Aguardando fiscalização há ' . ($list->decision_at?->diffInDays(null, true) ?? 0) . ' dias'" />
+                                            <x-ops.badge tone="blue" icon="ri-hourglass-line" :label="(int) ($list->decision_at?->diffInDays(null, true) ?? 0) . ' d'" :hint="'Aguardando fiscalização há ' . (int) ($list->decision_at?->diffInDays(null, true) ?? 0) . ' dias'" />
                                         @else
                                             <x-ops.date :date="$list->supervision_at" :time="true" hint="Quando a parcial foi fiscalizada" />
                                         @endif
                                     </td>
                                     <td>
                                         @if ($list->supervision && !$list->payment)
-                                            <x-ops.badge tone="blue" icon="ri-hourglass-line" :label="($list->supervision_at?->diffInDays(null, true) ?? 0) . ' d'" :hint="'Aguardando pagamento há ' . ($list->supervision_at?->diffInDays(null, true) ?? 0) . ' dias'" />
+                                            <x-ops.badge tone="blue" icon="ri-hourglass-line" :label="(int) ($list->supervision_at?->diffInDays(null, true) ?? 0) . ' d'" :hint="'Aguardando pagamento há ' . (int) ($list->supervision_at?->diffInDays(null, true) ?? 0) . ' dias'" />
                                         @else
                                             <x-ops.date :date="$list->payment_at" :time="true" hint="Quando a parcial foi paga" />
                                         @endif

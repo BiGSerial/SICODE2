@@ -362,7 +362,7 @@
                                                     <h4 class="text-center">OBRA AGUARDANDO RETORNO INTERNO</h4>
                                                     <p class="text-center">Obra Enviada em:
                                                         {{ $note->external?->reclaims?->last()->created_at->format('d/m/Y H:i:s') }}
-                                                        ({{ $note->external?->reclaims?->last()->created_at->diffInDays(null, true) }}
+                                                        ({{ $note->external?->reclaims ? (int) $note->external->reclaims->last()->created_at->diffInDays(null, true) : null }}
                                                         dias)
                                                     </p>
                                                 </div>

@@ -143,14 +143,17 @@ function transform(string $src, string $file): array
         // Início da cadeia ($a->b()->diffInDays) e se já existe cast.
         $arrow     = strrpos(substr($src, 0, $nameOffset), '->');
         $chainFrom = chainStart($src, $arrow);
-        $before    = rtrim(substr($src, max(0, $chainFrom - 12), $chainFrom - max(0, $chainFrom - 12)));
-        $hasCast   = (bool) preg_match('/\((int|integer)\)$|intval\($/i', $before);
-        // Cadeia com nullsafe (?->) pode dar null hoje: (int) viraria 0 e mudaria o comportamento. Só recebe o
-        // `true`; a fração no Carbon 3 fica para revisão à mão (listada como "nullsafe").
-        $nullsafe = str_contains(substr($src, $chainFrom, $nameOffset - $chainFrom), '?->');
-        $addCast  = $wantsCast && !$hasCast && !$nullsafe;
+        $before    = rtrim(substr($src, max(0, $chainFrom - 40), $chainFrom - max(0, $chainFrom - 40)));
+        // Cast direto, ou envolvendo um grupo: (int) $x->..., (int) ($x?->... ?? 0), (int) max(0, $x->...)
+        $hasCast   = (bool) preg_match('/(\((int|integer)\)|intval\()(\s*\(|\s*max\(\s*0\s*,)*\s*$/i', $before);
+        // Cadeia com nullsafe (?->) pode dar null hoje: (int) direto viraria 0 e mudaria o comportamento.
+        // Não é corrigida sozinha: conta como fora do padrão até virar `$x ? (int) $x->...(…, true) : null`
+        // ou `(int) ($x?->...(…, true) ?? 0)`.
+        $nullsafe     = str_contains(substr($src, $chainFrom, $nameOffset - $chainFrom), '?->');
+        $addCast      = $wantsCast && !$hasCast && !$nullsafe;
+        $nullsafeFail = $nullsafe && $wantsCast && !$hasCast;
 
-        if (!$addAbs && !$addCast) {
+        if (!$addAbs && !$addCast && !$nullsafeFail) {
             continue;
         }
 

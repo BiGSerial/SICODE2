@@ -386,7 +386,7 @@
                                     $activityStart = $list->supervisioned_at ?? $list->completed_at ?? $list->dispatch_at;
                                 }
 
-                                $waiting = $activityStart?->diffInDays(null, true);
+                                $waiting = $activityStart ? (int) $activityStart->diffInDays(null, true) : null;
                                 [$ageTone, $ageText] = match (true) {
                                     $waiting > $A::LATE_DAYS => ['danger', 'Atrasada'],
                                     $waiting > $A::WARN_DAYS => ['warning', 'Atenção'],

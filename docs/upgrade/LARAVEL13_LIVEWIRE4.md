@@ -141,7 +141,11 @@ O que foi feito:
 - **Prova de que fica certo no Carbon 3:** o mesmo roteiro de 45 casos rodou no Carbon 2.73.0 e no 3.15.1 com saída idêntica. Ele cobre dias, horas, minutos, segundos, semanas, meses, anos, `diffInDaysFiltered` e `floatDiffInSeconds`, nas duas direções e com virada de mês.
 - **Trava para código novo:** `tests/Unit/Upgrade/CarbonDiffUsageTest.php` falha se aparecer `diffIn` sem o 2º argumento ou sem `(int)` em `app/` ou nas views, e mostra arquivo e linha. O `scripts/upgrade/check-incoming.sh` aplica a mesma regra no que entra da develop.
 
-**Pendente (20 chamadas com nullsafe `?->`):** nessas o script só acrescentou o `true`. Um `(int)` transformaria o `null` de hoje em `0`. No Carbon 3 elas passam a devolver float (ex.: "3.42 dias") e precisam ser tratadas à mão antes da fase 3. O padrão é testar o null antes: `$x ? (int) $x->diffInDays(now(), true) : null`. A lista sai com `php scripts/upgrade/carbon-diffin-explicit.php | grep NULLSAFE`. Ficam em `Exports/Dispatchs/ReturnD5Export`, `Exports/oexterno/ProtocolsList` (2), `Services/Oexterno/Main` e nas views `closure/cycles/overview`, `*/waiting-five-notes` (4), `partner/partial-list` (2), `protests/dispatch/per-users`, `reports/open-return-interns` e `services/oexterno/*` (5).
+**Nullsafe `?->` (resolvido em 2026-11-16):** 22 chamadas. Eram as 20 listadas pelo conversor, mais 2 em `protests/dispatch/monitoring` que a 1ª versão deixava passar porque já tinham o `true`. Em nenhuma dava para pôr `(int)` direto, porque `(int) null` vira `0`. Ficaram em duas formas, as duas idênticas ao comportamento de hoje:
+- onde o código já fazia `?? 0`: `(int) ($x?->diffInDays(now(), true) ?? 0)` (8 chamadas);
+- onde a tela mostrava vazio sem data: `$x ? (int) $x->diffInDays(now(), true) : null` (14 chamadas).
+
+O conversor e a trava passaram a **exigir** isso: um nullsafe sem cast conta como fora do padrão e o teste falha. Hoje `php scripts/upgrade/carbon-diffin-explicit.php` dá **0 chamadas fora do padrão** em `app/` e nas views.
 
 Os 2 `floatDiffIn*` ficaram sem `(int)` de propósito, porque o valor é fracionado mesmo. Os testes em `tests/` não foram convertidos: o contrato (`CarbonDiffContractTest`) usa a forma antiga de propósito, para quebrar no Carbon 3.
 
