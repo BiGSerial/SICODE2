@@ -130,10 +130,7 @@ class Integridade extends Command
             } else {
                 $this->info('<bg=green;fg=white> DONE </> HASN´T INTEGRITY PROBLEMS WITH DATABASE INFORMATION.');
 
-                // Mesmo com as contagens por status íntegras, sincroniza a janela
-                // padrão recente (7 dias) do upd_baseov. Sem varredura de 6 meses.
-                $this->info('<bg=blue;fg=white> INFO </>  RUNNING THE BASE OV UPDATE (DEFAULT WINDOW)...');
-                $this->call('sicode:upd_baseov');
+                // Íntegro: não roda upd_baseov (a atualização da Base OV tem agenda própria); só os comandos pós-integridade.
                 $this->runPostIntegrityCommands();
             }
 
