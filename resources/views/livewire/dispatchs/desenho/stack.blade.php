@@ -93,17 +93,16 @@
             <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                 <table class="table ops-table">
                     <colgroup>
-                        @foreach ([36, 138, 70, 64, 90, 66, 100, 62, 138, 62, 84, 128, 76, 76, 64, 70, 104, 52] as $w)
+                        @foreach ([36, 154, 70, 64, 66, 100, 62, 118, 62, 64, 128, 76, 76, 96, 120, 104, 52] as $w)
                             <col style="width: {{ $w }}px">
                         @endforeach
                     </colgroup>
                     <thead>
                         <tr>
                             <th><input class="form-check-input" type="checkbox" wire:model="selectAll" wire:click="setSelectAll()" aria-label="Selecionar todas as linhas da página"></th>
-                            <th>Nota</th>
+                            <th>Nota · rubrica</th>
                             <th>DOE · MMGD</th>
                             <th>Grp2</th>
-                            <th class="is-left">Rubrica</th>
                             <th>Centro</th>
                             <th class="is-left">Município</th>
                             <th>Zona</th>
@@ -126,12 +125,12 @@
 
                                 <td>
                                     @if ($row['ri'])
-                                        <x-ops.note :note="$row['note']" kind="ri" tone="blue" hint="Retorno Interno – clique para ver"
+                                        <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null" kind="ri" tone="blue" hint="Retorno Interno – clique para ver"
                                             wire:click.prevent="$emitTo('dispatchs.common.reclaim-info', 'getInfoByProduction', {{ $row['id'] }})">
                                             @include('livewire.dispatchs.desenho.partials.note-badges', ['row' => $row])
                                         </x-ops.note>
                                     @else
-                                        <x-ops.note :note="$row['note']">
+                                        <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null">
                                             @include('livewire.dispatchs.desenho.partials.note-badges', ['row' => $row])
                                             <x-legal.note-demand-tags :demands="$legalTagsByNoteId[$row['noteId']] ?? []" :row-key="'dispatchs-desenho-' . $row['id']" />
                                         </x-ops.note>
@@ -147,7 +146,6 @@
                                 </td>
 
                                 <td>{{ $row['group2'] ?: '—' }}</td>
-                                <td class="is-left"><span class="d-block text-truncate" title="{{ $row['rubrica'] }}">{{ $row['rubrica'] ?: '—' }}</span></td>
                                 <td>{{ $row['center'] ?: '—' }}</td>
                                 <td class="is-left"><span class="d-block text-truncate" title="{{ $row['city'] }}">{{ $row['city'] ?: '—' }}</span></td>
                                 <td>{{ $row['group1'] ?: '—' }}</td>
@@ -160,9 +158,11 @@
                                 <td><x-ops.age :date="$row['dispatchAt']" :days="$row['dispatchDays']" rule="dispatch" /></td>
                                 <td><x-ops.age :date="$row['attAt']" :days="$row['attDays']" rule="assigned" /></td>
 
-                                <td><x-ops.badge :tone="$row['daysTone']" :label="$row['days'] ?? '—'" :hint="$row['daysHint']" /></td>
+                                <td><x-ops.date :tone="$row['daysTone']" :date="$row['statusAt']" :since="$row['days']" :hint="$row['daysHint']" /></td>
 
-                                <td><x-ops.badge :tone="$row['deadline']['tone']" :label="$row['deadline']['value'] ?? '—'" :hint="$row['deadline']['hint']" /></td>
+                                <td>
+                                    <x-ops.date flip :tone="$row['deadline']['tone']" :date="$row['deadline']['due']" :sub="$row['deadline']['label']" :hint="$row['deadline']['hint']" />
+                                </td>
 
                                 <td>
                                     <div class="ops-cell-stack is-center">

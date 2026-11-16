@@ -93,16 +93,15 @@
             <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                 <table class="table ops-table">
                     <colgroup>
-                        @foreach ([38, 144, 72, 96, 76, 124, 84, 140, 92, 124, 88, 88, 100, 96, 48] as $w)
+                        @foreach ([38, 160, 72, 76, 124, 84, 140, 92, 124, 88, 88, 100, 96, 48] as $w)
                             <col style="width: {{ $w }}px">
                         @endforeach
                     </colgroup>
                     <thead>
                         <tr>
                             <th><input class="form-check-input" type="checkbox" wire:model="selectAll" wire:click="setSelectAll()" @checked($this->checkAllSelect($lists)) aria-label="Selecionar todas as linhas da página"></th>
-                            <th>Nota</th>
+                            <th>Nota · rubrica</th>
                             <th>Grp2</th>
-                            <th>Rubrica</th>
                             <th>Centro</th>
                             <th class="is-left">Município</th>
                             <th>Zona</th>
@@ -123,7 +122,7 @@
 
                                 <td>
                                     @if ($row['isRi'])
-                                        <x-ops.note :note="$row['note']" kind="ri" tone="blue" hint="Retorno Interno – clique para ver"
+                                        <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null" kind="ri" tone="blue" hint="Retorno Interno – clique para ver"
                                             wire:click.prevent="$emitTo('dispatchs.common.reclaim-info', 'getInfoByProduction', {{ $row['id'] }})">
                                             @if ($row['priority'])
                                                 <x-ops.badge sm tone="red" icon="ri-alert-fill" class="ops-clickable" label="Prioridade" hint="Prioritária – clique para ver o motivo"
@@ -131,7 +130,7 @@
                                             @endif
                                         </x-ops.note>
                                     @else
-                                        <x-ops.note :note="$row['note']">
+                                        <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null">
                                             @if ($row['priority'])
                                                 <x-ops.badge sm tone="red" icon="ri-alert-fill" class="ops-clickable" label="Prioridade" hint="Prioritária – clique para ver o motivo"
                                                     wire:click.prevent="$emitTo('components.modal.priority', 'infoPriority', {{ $row['id'] }})" />
@@ -144,7 +143,6 @@
                                 </td>
 
                                 <td>{{ $row['group2'] ?: '—' }}</td>
-                                <td>{{ $row['rubrica'] ?: '—' }}</td>
                                 <td>{{ $row['centerjob'] ?: '—' }}</td>
                                 <td class="is-left"><span class="d-block text-truncate" title="{{ $row['city'] }}">{{ $row['city'] ?: '—' }}</span></td>
                                 <td>{{ $row['group1'] ?: '—' }}</td>
@@ -154,7 +152,7 @@
 
                                 <td><x-ops.age :date="$row['dispatchAt']" :days="$row['dispatchDays']" rule="dispatch" /></td>
                                 <td><x-ops.age :date="$row['attAt']" :days="$row['attDays']" rule="assigned" /></td>
-                                <td><x-ops.date :date="$row['dueAt']" :tone="$row['dueTone']" :sub="$row['elapsed'] !== null ? $row['elapsed'] . ' d' : null" :hint="\App\Services\Dispatch\PreAnalysisListRowPresenter::DEADLINE_HINT" /></td>
+                                <td><x-ops.date :date="$row['dueAt']" :tone="$row['dueTone']" due :hint="\App\Services\Dispatch\PreAnalysisListRowPresenter::DEADLINE_HINT" /></td>
 
                                 <td>
                                     <x-ops.badge class="ops-clickable" :tone="$row['statusTone']" :label="$row['statusLabel']" hint="Clique para ver o histórico de status"

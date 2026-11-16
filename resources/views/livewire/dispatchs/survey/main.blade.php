@@ -36,7 +36,7 @@
 
             <x-ops.segmented name="surveyNoteType" label="Tipo de nota" wire:model="note_type" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
-            <x-ops.toggle label="Só livres" icon="ri-user-unfollow-line" :on="$not_assigned" wire:click.prevent="filterStatus" title="Mostra só o que ainda não foi atribuído a ninguém" />
+            <x-ops.toggle label="Não atribuídos" icon="ri-user-unfollow-line" :on="$not_assigned" wire:click.prevent="filterStatus" title="Mostra só o que ainda não foi atribuído a ninguém" />
 
             <span class="ops-toolbar-spacer"></span>
 
@@ -84,7 +84,7 @@
             <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                 <table class="table ops-table">
                     <colgroup>
-                        @foreach ([38, 128, 104, 96, 92, 88, 132, 60, 72, 72, 72, 104, 92, 108, 96] as $w)
+                        @foreach ([38, 144, 104, 96, 152, 132, 60, 72, 72, 72, 104, 92, 108, 96] as $w)
                             <col style="width: {{ $w }}px">
                         @endforeach
                         @if ($showDispatchedAt)
@@ -95,11 +95,10 @@
                     <thead>
                         <tr>
                             <th><input class="form-check-input" type="checkbox" wire:model="selectall" wire:click="setSelectAll" aria-label="Selecionar todas as linhas da página"></th>
-                            <th>Nota</th>
+                            <th>Nota · rubrica</th>
                             <th>DD</th>
                             <th>Criada em</th>
-                            <th>Pedido</th>
-                            <th>Rubrica</th>
+                            <th class="is-left">Pedido · material</th>
                             <th class="is-left">Município</th>
                             <th>Grp1</th>
                             <th>Grp2</th>
@@ -123,7 +122,7 @@
                                 </td>
 
                                 <td>
-                                    <x-ops.note :note="$row['note']">
+                                    <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null">
                                         @if ($row['express'])
                                             <x-ops.badge sm tone="red" icon="ri-fire-line" label="Expressa" hint="Nota expressa: prazo de execução de 45 dias" />
                                         @endif
@@ -150,8 +149,7 @@
                                 </td>
 
                                 <td><x-ops.date :date="$row['createdAt']" hint="Data de criação da nota" /></td>
-                                <td>{{ $row['numPedido'] ?: '—' }}</td>
-                                <td>{{ $row['rubrica'] ?: '—' }}</td>
+                                <td class="is-left"><x-ops.pedido :pedido="$row['numPedido']" :material="$row['material'] ?? null" /></td>
 
                                 <td class="is-left">
                                     @if (filled($row['city']))
@@ -189,7 +187,7 @@
 
                                 <td>
                                     <x-ops.date :date="$row['deadline']['date']" :tone="$row['deadline']['tone']"
-                                        :sub="$row['deadline']['overdue'] ? 'Vencido' : $row['deadline']['elapsed'] . ' d'"
+                                        :left="$row['deadline']['days']"
                                         hint="Prazo real, já descontados os status não contabilizáveis. Verde: 10 dias ou mais para vencer. Âmbar: de 6 a 9 dias. Vermelho: menos de 6 dias ou vencido." />
                                 </td>
 

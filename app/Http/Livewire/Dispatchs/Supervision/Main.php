@@ -17,6 +17,8 @@ use Livewire\{Component, WithPagination};
 class Main extends Component
 {
     use HasSupervisionList;
+    use \App\Http\Livewire\Concerns\WithDueWindow;
+    use \App\Http\Livewire\Concerns\WithSapPendingFilter;
     use WithPagination;
     use TextFormatter;
 
@@ -109,6 +111,9 @@ class Main extends Component
         'not_assigned' => ['except' => false, 'as' => 'livres'],
         'filter_d5'    => ['except' => false, 'as' => 'd5'],
         'filters'      => ['except' => [], 'as' => 'f'],
+        'prazos'       => ['except' => [], 'as' => 'prazo'],
+        'sortDue'      => ['except' => '', 'as' => 'venc'],
+        'sapPending'   => ['except' => false, 'as' => 'sap'],
     ];
 
     public function view_edit($key)
@@ -170,6 +175,21 @@ class Main extends Component
 
         $this->service     = Service::where('uuid', $service)->with('Status')->first();
         $this->last_update = $this->lastSapUpdate();
+        $this->normalizeDueWindow();
+    }
+
+    private ?\App\Services\Supervision\SupervisionDueWindow $dueWindowMemo = null;
+
+    /** Vencimento da fiscalização (despacho fiscal + fiscalização, parametrização do Pós Obra) no banco: atalhos, cartões e ordenação. */
+    protected function dueWindow(): \App\Services\Ops\DueWindow
+    {
+        return $this->dueWindowMemo ??= app(\App\Services\Supervision\SupervisionDueWindow::class);
+    }
+
+    /** Uma linha por informe/Parcial/D5: desempata pela nota e pela linha. */
+    protected function dueTieColumns(): array
+    {
+        return ['notes.id', 'dispatch_rows.work_report_id', 'dispatch_rows.partial_id'];
     }
 
     public function export_excel()
@@ -1013,7 +1033,19 @@ class Main extends Component
         $this->gotoPage(1);
     }
 
+    /** Atalho "SAP pendente": a produção da própria linha (informe, Parcial ou D5) concluída há 24 h ou mais e não confirmada. */
+    protected function applySapPending(Builder $query): Builder
+    {
+        return \App\Support\Ops\SapPending::supervisionRows($query, $this->service->uuid);
+    }
+
     public function getListsProperty()
+    {
+        return $this->applyDueWindow($this->listQuery());
+    }
+
+    /** O recorte da lista sem o filtro de prazo (base dos cartões e da lista); `$withSap` = false: sem o atalho "SAP pendente". */
+    private function listQuery(bool $withSap = true): Builder
     {
         $query = app(SupervisionDispatchListQuery::class)->build([
             'serviceUuid'         => $this->service->uuid,
@@ -1031,6 +1063,10 @@ class Main extends Component
         if (count($this->multiSearch)) {
             $this->gotoPage(1);
             $this->search = "";
+        }
+
+        if ($withSap && $this->sapPending) {
+            $this->applySapPending($query);
         }
 
         return $query;
@@ -1100,6 +1136,8 @@ class Main extends Component
         return view('livewire.dispatchs.supervision.main', [
             'lists'      => $lists,
             'rows'       => $rows,
+            'dueCounts'  => $this->dueCounts($this->listQuery()),
+            'sapCount'   => $this->sapPendingCount($this->listQuery(false)),
             'lastUpdate' => $this->last_update,
         ]);
     }

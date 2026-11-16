@@ -1,0 +1,250 @@
+// Controle de dados (Administração → Dados): faixa de conferência da lista e editor em abas (`.ops-editor`).
+// Primeira tela: Informe de obra (`Admin\Control\WorkReportList` / `WorkReportEdit`). Só `var(--ops-*)` e `var(--tone*)`: cor em `_tokens.scss`.
+
+// Faixa de conferência da lista: rótulo + cartões-filtro só das regras com ocorrência.
+.ops-list .ops-stats.is-checks {
+    align-items: stretch;
+    display: flex;
+    flex-wrap: wrap;
+
+    > .ops-toolbar-label { align-self: center; }
+    > .ops-stat { flex: 0 1 200px; }
+}
+
+.ops-modal.ops-editor {
+    overflow-y: auto;
+
+    .modal-dialog { max-width: min(1240px, calc(100vw - 32px)); }
+    .modal-content { max-height: calc(100vh - 32px); }
+
+    .modal-header { align-items: flex-start; }
+
+    .ops-editor-head { display: grid; gap: 6px; min-width: 0; }
+
+    .ops-editor-meta { color: var(--ops-on-dark-muted); font-size: .8rem; }
+
+    // Outros informes da mesma nota: troca o informe aberto sem fechar o editor.
+    .ops-editor-related {
+        align-items: center;
+        background: var(--ops-surface);
+        border-bottom: 1px solid var(--ops-line);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 8px var(--ops-edge);
+    }
+
+    .ops-editor-related-item {
+        background: var(--ops-surface-soft);
+        border: 1px solid var(--ops-line);
+        border-radius: 999px;
+        color: var(--ops-ink);
+        font-size: .78rem;
+        font-weight: 800;
+        padding: 3px 10px;
+
+        span { color: var(--ops-muted); font-weight: 600; margin-left: 4px; }
+
+        &:hover { border-color: var(--ops-accent-border); }
+
+        &.is-active {
+            background: var(--ops-accent-soft);
+            border-color: var(--ops-accent);
+            color: var(--ops-accent-ink);
+        }
+    }
+
+    // Conferência: cada pendência é um botão que leva à aba que a resolve.
+    .ops-editor-checks {
+        align-items: center;
+        background: var(--ops-surface);
+        border-bottom: 1px solid var(--ops-line);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 10px var(--ops-edge);
+    }
+
+    .ops-editor-check {
+        align-items: center;
+        background: var(--tone-soft);
+        border: 1px solid var(--tone-soft);
+        border-left: 3px solid var(--tone);
+        border-radius: 8px;
+        color: var(--tone);
+        display: inline-flex;
+        font-size: .8rem;
+        font-weight: 700;
+        gap: 6px;
+        padding: 4px 10px;
+
+        &:hover { border-color: var(--tone); }
+    }
+
+    .ops-editor-check-go {
+        border-left: 1px solid var(--tone-soft);
+        color: var(--ops-muted);
+        font-size: .72rem;
+        font-weight: 600;
+        margin-left: 4px;
+        padding-left: 8px;
+    }
+
+    // Abas por servidor (`setActiveTab`), nunca Bootstrap.
+    .ops-editor-tabs {
+        background: var(--ops-surface);
+        border-bottom: 1px solid var(--ops-line);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px;
+        padding: 0 var(--ops-edge);
+    }
+
+    .ops-editor-tab {
+        align-items: center;
+        background: transparent;
+        border: 0;
+        border-bottom: 3px solid transparent;
+        color: var(--ops-muted);
+        display: inline-flex;
+        font-size: .84rem;
+        font-weight: 700;
+        gap: 6px;
+        padding: 10px 12px 8px;
+        position: relative;
+
+        &:hover { color: var(--ops-ink); }
+
+        &.is-active {
+            border-bottom-color: var(--ops-accent);
+            color: var(--ops-accent-ink);
+        }
+    }
+
+    .ops-editor-tab-count {
+        @include count-pill(18px, 6px, .7rem);
+        background: var(--ops-surface-soft);
+        border-radius: 999px;
+        color: var(--ops-muted);
+    }
+
+    .ops-editor-tab-dot {
+        background: var(--tone);
+        border-radius: 50%;
+        height: 8px;
+        width: 8px;
+    }
+
+    // Corpo: seções em duas colunas (uma em tela estreita).
+    .ops-editor-grid {
+        display: grid;
+        gap: 14px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+
+        @media (max-width: 991.98px) { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .ops-editor-section {
+        background: var(--ops-surface);
+        border: 1px solid var(--ops-line);
+        border-radius: var(--ops-radius);
+        min-width: 0;
+        padding: 14px var(--ops-edge);
+
+        &.is-wide { grid-column: 1 / -1; }
+    }
+
+    .ops-editor-section-title {
+        align-items: center;
+        color: var(--ops-ink);
+        display: flex;
+        font-size: .74rem;
+        font-weight: 800;
+        gap: 8px;
+        letter-spacing: .08em;
+        margin-bottom: 12px;
+        text-transform: uppercase;
+    }
+
+    .ops-editor-flags {
+        display: grid;
+        gap: 4px 16px;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    }
+
+    .ops-editor-details summary {
+        color: var(--ops-muted);
+        cursor: pointer;
+        font-size: .8rem;
+        font-weight: 700;
+    }
+
+    .ops-editor-code { font-family: var(--bs-font-monospace); font-size: .8rem; }
+
+    .ops-editor-list { display: grid; gap: 6px; max-height: 360px; overflow-y: auto; }
+
+    .ops-editor-list-row {
+        align-items: center;
+        border: 1px solid var(--ops-line-soft);
+        border-radius: 8px;
+        display: flex;
+        gap: 10px;
+        justify-content: space-between;
+        padding: 8px 12px;
+
+        &:hover { background: var(--ops-hover); }
+    }
+
+    .ops-editor-list-row.is-current { background: var(--ops-accent-soft-weak); border-color: var(--ops-accent-border); }
+
+    .ops-editor-owner { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .ops-editor-file-icon { color: var(--ops-accent-ink); font-size: 1.2rem; }
+
+    .ops-editor-file-name { cursor: pointer; flex: 1 1 auto; margin: 0; min-width: 0; }
+
+    .ops-editor-empty {
+        background: var(--ops-surface-soft);
+        border-radius: 8px;
+        color: var(--ops-muted);
+        font-size: .84rem;
+        padding: 10px 12px;
+    }
+
+    .ops-editor-options { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .ops-editor-option {
+        align-items: center;
+        border: 1px solid var(--ops-line);
+        border-radius: 8px;
+        cursor: pointer;
+        display: inline-flex;
+        font-size: .84rem;
+        gap: 6px;
+        margin: 0;
+        padding: 6px 10px;
+
+        .form-check-input { margin: 0; }
+
+        &:has(input:checked) { background: var(--ops-accent-soft-weak); border-color: var(--ops-accent); }
+        &.is-off { cursor: not-allowed; opacity: .5; }
+    }
+
+    .ops-editor-table {
+        background: var(--ops-surface);
+        border: 1px solid var(--ops-line);
+        border-radius: var(--ops-radius);
+        overflow-x: auto;
+    }
+
+    // O editor é renderizado dentro do `.ops-list.my-panel` da lista: anula o cabeçalho fixo sob a barra do topo (top: 60px), que
+    // vale para a página e, dentro do modal, empurrava o `thead` para cima das linhas.
+    .ops-table thead th {
+        top: 0;
+        transform: none;
+    }
+
+    .ops-editor-bulk { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .ops-editor-dirty { color: var(--ops-warn-ink); font-size: .82rem; font-weight: 700; }
+}

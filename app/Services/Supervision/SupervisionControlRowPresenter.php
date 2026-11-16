@@ -64,6 +64,15 @@ class SupervisionControlRowPresenter
             'note'         => $note?->note,
             'workReportId' => $workReport ?: null,
             'isPartial'    => (bool) $item->partial,
+            'partialId'    => $item->partial ? ($item->partialInforms->sortByDesc('id')->first()?->id) : null,
+            'scopes'       => (!$item->partial && $currentFlow?->WorkReport) ? collect($currentFlow->WorkReport->finalScopeBadges())->map(fn ($b) => [
+                'label' => $b['label'],
+                'tone'  => match ($b['class']) {
+                    'text-bg-primary' => 'blue',
+                    'text-bg-warning' => 'amber',
+                    default           => 'muted',
+                },
+            ])->all() : [],
             'isConnection' => !$item->partial && $currentFlow?->final_scope === WorkReportFlowProduction::SCOPE_CONNECTION,
             'ri'           => (bool) $item->d5,
             'd5'           => !$item->d5 && (bool) $item->dfive,

@@ -144,11 +144,11 @@
                                     @php
                                         $pay   = $row['payment'];
                                         $days  = $row['since'] ? (int) $row['since']->copy()->startOfDay()->diffInDays(\Carbon\Carbon::today(), true) : null;
-                                        $daysT = $days === null ? null : ($days === 0 ? 'hoje' : 'há ' . $days . ($days === 1 ? ' dia' : ' dias'));
+                                        $daysT = \App\Support\Ops\DateLabel::since($days);
                                     @endphp
                                     <tr wire:key="inbox-order-{{ $row['id'] }}" @class(['signal-row', 'signal-' . $row['signalKey'] => $row['signalKey']]) @if ($row['signalKey']) data-signal="{{ $row['signalKey'] }}" title="{{ $row['signalHint'] }}" @endif data-ordem="{{ $row['ordem'] }}">
                                         <td><x-ops.badge :tone="$row['typeTone']" :label="$row['typeLetter'] ?? '—'" :hint="$row['typeLabel']" sm mono /></td>
-                                        <td><x-ops.note :note="$row['note']" :sub="$row['partialId'] ? 'Parcial #' . $row['partialId'] : null" /></td>
+                                        <td><x-ops.note :note="$row['note']" :parcial="$row['partialId']" /></td>
                                         <td>
                                             <div class="ops-cell-stack is-center">
                                                 <span class="ops-note">{{ $row['ordem'] }}</span>
@@ -317,7 +317,7 @@
                                         </div>
                                     </td>
                                     <td><x-ops.badge :tone="$row['statusTone']" :label="$row['statusText']" :hint="$row['statusHint']" /></td>
-                                    <td><x-ops.date :date="$row['sentAt']" :sub="$row['sentDays'] === null ? null : 'há ' . $row['sentDays'] . ($row['sentDays'] === 1 ? ' dia' : ' dias')" hint="Data em que o Encerramento enviou o despacho" /></td>
+                                    <td><x-ops.date :date="$row['sentAt']" :since="$row['sentDays']" hint="Data em que o Encerramento enviou o despacho" /></td>
                                     <td>
                                         @if ($canRespond && in_array($row['status'], ['REQUESTED', 'RETURNED'], true))
                                             <button type="button" class="btn btn-primary btn-sm ops-action" wire:click="openIssue({{ $row['id'] }})" title="Ler a solicitação e finalizar com o seu retorno"><i class="ri-check-double-line" aria-hidden="true"></i> Finalizar</button>

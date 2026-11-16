@@ -8,12 +8,15 @@ use App\Models\{Company, Note, Partial, Production, Service, User, Wpa};
 use App\Services\Dispatch\{DispatchException, DispatchWorkflowService};
 use App\Services\Supervision\{BlockEvaluator, SupervisionDispatchListQuery, SupervisionListRowPresenter};
 use App\Support\SicodeRules;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Livewire\{Component, WithPagination};
 
 class PartnerMain extends Component
 {
     use HasSupervisionList;
+    use \App\Http\Livewire\Concerns\WithDueWindow;
+    use \App\Http\Livewire\Concerns\WithSapPendingFilter;
     use \App\Traits\QueuesPartnerExports;
     use WithPagination;
     use TextFormatter;
@@ -107,6 +110,9 @@ class PartnerMain extends Component
         'not_assigned' => ['except' => false, 'as' => 'livres'],
         'filter_d5'    => ['except' => false, 'as' => 'd5'],
         'filters'      => ['except' => [], 'as' => 'f'],
+        'prazos'       => ['except' => [], 'as' => 'prazo'],
+        'sortDue'      => ['except' => '', 'as' => 'venc'],
+        'sapPending'   => ['except' => false, 'as' => 'sap'],
     ];
 
     public function view_edit($key)
@@ -167,6 +173,21 @@ class PartnerMain extends Component
     {
         $this->service     = Service::where('uuid', $service)->with('Status')->first();
         $this->last_update = $this->lastSapUpdate();
+        $this->normalizeDueWindow();
+    }
+
+    private ?\App\Services\Supervision\SupervisionDueWindow $dueWindowMemo = null;
+
+    /** Mesmo vencimento da lista operacional (despacho fiscal + fiscalização): a parceira cobra o mesmo prazo. */
+    protected function dueWindow(): \App\Services\Ops\DueWindow
+    {
+        return $this->dueWindowMemo ??= app(\App\Services\Supervision\SupervisionDueWindow::class);
+    }
+
+    /** Uma linha por informe/Parcial/D5: desempata pela nota e pela linha. */
+    protected function dueTieColumns(): array
+    {
+        return ['notes.id', 'dispatch_rows.work_report_id', 'dispatch_rows.partial_id'];
     }
 
     public function export_excel()
@@ -973,7 +994,19 @@ class PartnerMain extends Component
         $this->gotoPage(1);
     }
 
+    /** Atalho "SAP pendente": a produção da própria linha (informe, Parcial ou D5) concluída há 24 h ou mais e não confirmada. */
+    protected function applySapPending(Builder $query): Builder
+    {
+        return \App\Support\Ops\SapPending::supervisionRows($query, $this->service->uuid);
+    }
+
     public function getListsProperty()
+    {
+        return $this->applyDueWindow($this->listQuery());
+    }
+
+    /** O recorte da lista sem o filtro de prazo (base dos cartões e da lista); `$withSap` = false: sem o atalho "SAP pendente". */
+    private function listQuery(bool $withSap = true): Builder
     {
         $query = app(SupervisionDispatchListQuery::class)->build([
             'serviceUuid'         => $this->service->uuid,
@@ -991,6 +1024,10 @@ class PartnerMain extends Component
         if (count($this->multiSearch)) {
             $this->gotoPage(1);
             $this->search = '';
+        }
+
+        if ($withSap && $this->sapPending) {
+            $this->applySapPending($query);
         }
 
         return $query;
@@ -1045,6 +1082,8 @@ class PartnerMain extends Component
             'rows'             => $rows,
             'lastUpdate'       => $this->last_update,
             'showPartnerDates' => request()->routeIs('dispatch.partner'),
+            'dueCounts'        => $this->dueCounts($this->listQuery()),
+            'sapCount'         => $this->sapPendingCount($this->listQuery(false)),
         ]);
     }
 

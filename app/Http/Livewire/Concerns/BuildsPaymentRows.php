@@ -13,6 +13,100 @@ use App\Services\D5\D5WorkReportAssociationResolver;
  */
 trait BuildsPaymentRows
 {
+    /**
+     * Relações que a Lista para Pagamento carrega por linha (a tela e o Excel leem as mesmas, para avaliarem o bloqueio do mesmo jeito).
+     *
+     * @return array<string, mixed>
+     */
+    private function paymentRowRelations(string $serviceUuid): array
+    {
+        return [
+            'WorkForm' => fn ($q) => $q->select([
+                'id',
+                'note_id',
+                'company_id',
+                'informed_at',
+                'created_at',
+                'rejected',
+                'selected_final_scopes',
+                'equipment',
+                'changes',
+                'damage',
+                'connection',
+            ]),
+            'WorkForm.Note:id,type_note',
+            'WorkForm.Company:id,name,deleted_at',
+            'WorkForm.FiveNote:id,note_id,work_report_id,note_d5,is_supervisioned,is_completed,is_archived,is_payed,isPassive,returned,completed_at,visible_partner,dispatch_at',
+            'WorkForm.Orders' => fn ($q) => $q->select(['orders.id', 'orders.note_id', 'orders.ordem', 'orders.pep', 'orders.moaberto', 'orders.statusSist']),
+            'WorkForm.Orders.Pep:objeto,disponivel',
+            'WorkForm.Orders.Operations' => fn ($q) => $q->select(['id', 'order_id', 'operacao', 'status', 'cenTrab', 'fimReal']),
+            'WorkForm.Adsform:id,work_report_id,amount,created_at,tacit,tacit_delivered_at',
+            'WorkForms' => fn ($q) => $q->select([
+                'id',
+                'note_id',
+                'company_id',
+                'informed_at',
+                'created_at',
+                'rejected',
+                'selected_final_scopes',
+                'equipment',
+                'changes',
+                'damage',
+                'connection',
+            ])->where('canceled', false),
+            'WorkForms.Note:id,type_note',
+            'WorkForms.Company:id,name,deleted_at',
+            'WorkForms.FiveNote:id,note_id,work_report_id,note_d5,is_supervisioned,is_completed,is_archived,is_payed,isPassive,returned,completed_at,visible_partner,dispatch_at',
+            'WorkForms.Orders' => fn ($q) => $q->select(['orders.id', 'orders.note_id', 'orders.ordem', 'orders.pep', 'orders.moaberto', 'orders.statusSist']),
+            'WorkForms.Orders.Pep:objeto,disponivel',
+            'WorkForms.Orders.Operations' => fn ($q) => $q->select(['id', 'order_id', 'operacao', 'status', 'cenTrab', 'fimReal']),
+            'WorkForms.Adsform:id,work_report_id,amount,created_at,tacit,tacit_delivered_at',
+            'Partials' => fn ($q) => $q->select([
+                'id',
+                'note_id',
+                'company_id',
+                'allow',
+                'deny',
+                'payment',
+                'supervision',
+                'supervision_at',
+                'decision_at',
+                'created_at',
+                'value',
+            ])
+                ->where('allow', true)
+                ->where('deny', false)
+                ->where('supervision', true)
+                ->where('payment', false)
+                ->orderByDesc('created_at'),
+            'Partials.Company:id,name,deleted_at',
+            'Partials.Orders' => fn ($q) => $q->select(['orders.id', 'orders.note_id', 'orders.ordem', 'orders.pep', 'orders.moaberto', 'orders.statusSist']),
+            'Partials.Orders.Pep:objeto,disponivel',
+            'Partials.Orders.Operations' => fn ($q) => $q->select(['id', 'order_id', 'operacao', 'status', 'cenTrab', 'fimReal']),
+            'FiveNote:id,note_id,work_report_id,is_supervisioned,is_completed,is_archived,is_payed,isPassive,returned,completed_at,visible_partner,dispatch_at',
+            'FiveNotes:id,note_id,work_report_id,note_d5,is_supervisioned,is_completed,is_archived,is_payed,isPassive,returned,completed_at,visible_partner,dispatch_at,created_at',
+            'Productions' => fn ($q) => $q->where('service_id', $serviceUuid)
+                                          ->select([
+                                              'id',
+                                              'note_id',
+                                              'service_id',
+                                              'user_id',
+                                              'company_id',
+                                              'completed',
+                                              'confirmed',
+                                              'status',
+                                              'partial',
+                                              'dfive',
+                                              'created_at',
+                                              'completed_at',
+                                              'dt_note',
+                                              'status_note',
+                                          ])
+                                          ->with(['User', 'WorkReportFlowProductions', 'measurementContext'])
+                                          ->orderByDesc('created_at'),
+        ];
+    }
+
     private function expandPaymentRows($notes)
     {
         return $notes->flatMap(function (Note $note) {

@@ -9,18 +9,52 @@
         white-space: nowrap;
     }
 
+    // Informe rejeitado (em revisão): barra e degradê vermelho na linha; o selo "em revisão" pulsa.
+    // Informe cancelado sistemicamente: a mesma marca vermelha da linha (degradê + barra).
+    // As células do `.table` (Bootstrap) são opacas e cobririam o degradê da linha: ficam transparentes, e a barra vai na 1ª célula.
+    .rs-inf-table tbody tr.rs-inf-row-rejected,
+    .rs-inf-table tbody tr.rs-inf-row-rejected:hover,
+    .rs-inf-table tbody tr.rs-workform-canceled-row,
+    .rs-inf-table tbody tr.rs-workform-canceled-row:hover {
+        background: linear-gradient(90deg, var(--ops-reject-from), var(--ops-reject-to) 70%);
+    }
+
+    .rs-inf-table tbody tr.rs-inf-row-rejected > td,
+    .rs-inf-table tbody tr.rs-workform-canceled-row > td {
+        background-color: transparent;
+        box-shadow: none;
+    }
+
+    .rs-inf-table tbody tr.rs-inf-row-rejected > td:first-child,
+    .rs-inf-table tbody tr.rs-workform-canceled-row > td:first-child {
+        box-shadow: inset 5px 0 0 var(--ops-reject-bar);
+    }
+
+    .rs-inf-badge-pulse {
+        animation: rs-inf-badge-pulse 1.3s ease-out infinite;
+        // Anel fixo âmbar + onda que se expande: o selo se destaca mesmo parado.
+        box-shadow: 0 0 0 2px var(--ops-reject-pulse);
+        font-weight: 800;
+    }
+
+    @keyframes rs-inf-badge-pulse {
+        0% { box-shadow: 0 0 0 2px var(--ops-reject-pulse), 0 0 0 2px var(--ops-reject-pulse); transform: scale(1); }
+        50% { transform: scale(1.06); }
+        100% { box-shadow: 0 0 0 2px var(--ops-reject-pulse), 0 0 0 16px var(--ops-reject-pulse-off); transform: scale(1); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .rs-inf-badge-pulse {
+            animation: none;
+        }
+    }
+
     // Tipo do informe: selo(s) + número, em coluna.
     .rs-inf-kind {
         align-items: flex-start;
         display: flex;
         flex-direction: column;
         gap: .25rem;
-    }
-
-    .rs-inf-id {
-        color: var(--mp-muted);
-        font-size: .72rem;
-        font-weight: 700;
     }
 
     // Uma ordem por linha, em fonte tabular.
@@ -46,8 +80,7 @@
         font-size: .72rem;
     }
 
-    .rs-workform-canceled-row .rs-inf-orders,
-    .rs-workform-canceled-row .rs-inf-id {
+    .rs-workform-canceled-row .rs-inf-orders {
         color: var(--mp-muted);
     }
 }

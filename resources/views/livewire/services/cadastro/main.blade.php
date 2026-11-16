@@ -70,16 +70,17 @@
                 <table class="table ops-table">
                     <colgroup>
                         @can('management')
-                            <col style="width: 120px">
+                            <col style="width: 136px">
                         @endcan
                         <col style="width: 104px">
-                        <col style="width: 112px">
-                        <col style="width: 110px">
+                        @can('management')
+                            <col style="width: 200px">
+                        @else
+                            <col style="width: 112px">
+                            <col style="width: 110px">
+                        @endcan
                         <col style="width: 170px">
                         <col style="width: 110px">
-                        @can('management')
-                            <col style="width: 240px">
-                        @endcan
                         <col style="width: 70px">
                         <col style="width: 118px">
                         <col style="width: 90px">
@@ -89,16 +90,17 @@
                     <thead>
                         <tr>
                             @can('management')
-                                <th>Nota</th>
+                                <th>Nota · rubrica</th>
                             @endcan
                             <th>Criado em</th>
-                            <th>Pedido</th>
-                            <th>Rubrica</th>
+                            @can('management')
+                                <th class="is-left">Pedido · material</th>
+                            @else
+                                <th>Pedido</th>
+                                <th>Rubrica</th>
+                            @endcan
                             <th class="is-left">Município</th>
                             <th>Grupo</th>
-                            @can('management')
-                                <th class="is-left">Descrição</th>
-                            @endcan
                             <th>Pze</th>
                             <th>Data do status</th>
                             <th>Prazo real</th>
@@ -110,16 +112,17 @@
                         @foreach ($rows as $row)
                             <tr wire:key="note-{{ $row['id'] }}" @class(['ops-row-' . $row['state'] => $row['state'] !== 'free'])>
                                 @can('management')
-                                    <td><x-ops.note :note="$row['note']" /></td>
+                                    <td><x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null" /></td>
                                 @endcan
                                 <td><x-ops.date :date="$row['createdAt']" hint="Data de criação da nota" /></td>
-                                <td>{{ $row['order'] ?: '—' }}</td>
-                                <td>{{ $row['rubrica'] ?: '—' }}</td>
+                                @can('management')
+                                    <td class="is-left"><x-ops.pedido :pedido="$row['order']" :material="$row['material']" /></td>
+                                @else
+                                    <td>{{ $row['order'] ?: '—' }}</td>
+                                    <td>{{ $row['rubrica'] ?: '—' }}</td>
+                                @endcan
                                 <td class="is-left">{{ $row['city'] ?: '—' }}</td>
                                 <td>{{ $row['group1'] ?: '—' }}</td>
-                                @can('management')
-                                    <td class="is-left"><span class="d-block text-truncate" title="{{ $row['material'] }}">{{ $row['material'] ?: '—' }}</span></td>
-                                @endcan
                                 <td>{{ $row['pze'] ?? '—' }}</td>
                                 <td><x-ops.date :date="$row['statusAt']" time hint="Data e hora do status atual da nota" /></td>
                                 <td>

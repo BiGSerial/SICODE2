@@ -1,4 +1,4 @@
-// Clique no número da nota/ordem (`.copy-text[data-value]`) copia o valor e avisa o componente (`getCopy` → toast).
+// Clique no número da nota/ordem (`.copy-text[data-value]`) copia o valor e mostra o toast (`torrada`) sem chamar o servidor.
 // Delegado no documento: continua funcionando depois de cada atualização do Livewire. Só dentro de `.ops-list`.
 document.addEventListener('click', (event) => {
     const cell = event.target.closest('.ops-list .copy-text');
@@ -7,7 +7,11 @@ document.addEventListener('click', (event) => {
     const value = cell.getAttribute('data-value');
     if (!value) { return; }
 
-    const done = () => window.Livewire && window.Livewire.emit('getCopy', `Valor "${value}" copiado para a área de transferência.`);
+    // Aviso só no navegador (mesmo evento `torrada` do layout): emitir `getCopy` ao Livewire fazia uma ida ao servidor e um novo
+    // render da lista inteira a cada clique, sem que nenhum dado mudasse.
+    const done = () => window.dispatchEvent(new CustomEvent('torrada', {
+        detail: { status: 'success', menssage: `Valor "${value}" copiado para a área de transferência.` },
+    }));
 
     if (navigator.clipboard && window.isSecureContext) {
         navigator.clipboard.writeText(value).then(done);

@@ -112,7 +112,7 @@ trait HasComissionList
         ] + $this->locationFilterOptions();
     }
 
-    /** "Limpar tudo": filtros, busca (simples e em massa), tipo e atalho "Só livres". */
+    /** "Limpar tudo": filtros, busca (simples e em massa), tipo e atalho "Não atribuídos". */
     public function clearAllCriteria(): void
     {
         $this->filters       = [];

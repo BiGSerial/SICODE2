@@ -563,9 +563,10 @@ class Jobform extends Component
 
     private function prepareCloseFormSnapshot(): void
     {
-        $note          = $this->production->Note;
-        $workForm      = $this->workFormForCurrentProduction();
-        $latestPartial = $note->Partials?->sortByDesc('created_at')->first();
+        $note     = $this->production->Note;
+        $workForm = $this->workFormForCurrentProduction();
+        // A Parcial desta produção (vínculo do despacho), não a mais recente da nota.
+        $latestPartial = $this->production->partial ? $this->production->partialForThis() : null;
         $orders        = $workForm?->Orders?->pluck('ordem')->all()
             ?: ($latestPartial?->Orders?->pluck('ordem')->all() ?? []);
         $scopeBadges = $this->isD5Production()
@@ -992,7 +993,7 @@ class Jobform extends Component
 
                 if ($this->analise->conclusion == 'reject') {
 
-                    $partial = $this->production->Note->Partials()->orderByDesc('id')->first();
+                    $partial = $this->production->partialForThis();
                     $text    = $partial?->engineer_info ?? '';
                     $text .= "\n ------------------------ \n" . "Nota/OV encerrada com rejeição em Fiscalização. \n" . "Motivo: " . $this->analise->info . "\n" . "Fiscal: " . auth()->user()->name;
 

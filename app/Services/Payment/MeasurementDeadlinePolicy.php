@@ -42,9 +42,19 @@ class MeasurementDeadlinePolicy
         return $businessDays ? $this->businessDueAt($from, $days) : $from->copy()->startOfDay()->addDays($days);
     }
 
-    /** Dias (úteis ou corridos) até o vencimento: positivo faltam, negativo venceu. */
+    /**
+     * Dias até o vencimento: positivo faltam (úteis ou corridos, pela regra), negativo venceu. Depois de vencido, o atraso é sempre
+     * em dias corridos desde o vencimento (o dia útil só conta para o prazo, não para o atraso).
+     */
     public function remainingIn(Carbon $dueAt, bool $businessDays, ?Carbon $referenceAt = null): int
     {
+        $reference = ($referenceAt ?: now())->copy()->startOfDay();
+        $due       = $dueAt->copy()->startOfDay();
+
+        if ($due->lt($reference)) {
+            return -1 * (int) $due->diffInDays($reference);
+        }
+
         return $this->countRemaining($dueAt, $referenceAt, $businessDays);
     }
 

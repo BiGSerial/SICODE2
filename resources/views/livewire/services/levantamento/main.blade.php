@@ -76,15 +76,14 @@
                     <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                         <table class="table ops-table">
                             <colgroup>
-                                @foreach ([138, 100, 96, 150, 80, 200, 100, 112, 150, 240] as $w)
+                                @foreach ([154, 100, 150, 80, 200, 100, 112, 150, 240] as $w)
                                     <col style="width: {{ $w }}px">
                                 @endforeach
                             </colgroup>
                             <thead>
                                 <tr>
-                                    <th>Nota</th>
+                                    <th>Nota · rubrica</th>
                                     <th>DD</th>
-                                    <th>Rubrica</th>
                                     <th class="is-left">Município</th>
                                     <th>Grupo 2</th>
                                     <th class="is-left">Descrição</th>
@@ -98,7 +97,7 @@
                                 @foreach ($rows as $row)
                                     <tr wire:key="svc-{{ $row['id'] }}">
                                         <td>
-                                            <x-ops.note :note="$row['note']">
+                                            <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null">
                                                 @if ($row['priority'])
                                                     <x-ops.badge sm tone="red" icon="ri-alert-fill" class="ops-clickable" label="Prioridade" hint="Nota com prioridade – clique para ver o motivo"
                                                         wire:click="$emit('infoPriority', '{{ $row['id'] }}')" />
@@ -114,7 +113,6 @@
                                             @endif
                                         </td>
 
-                                        <td>{{ $row['rubrica'] ?: '—' }}</td>
                                         <td class="is-left"><span class="d-block text-truncate" title="{{ $row['city'] }}">{{ $row['city'] ?: '—' }}</span></td>
                                         <td>{{ $row['group2'] ?: '—' }}</td>
                                         <td class="is-left"><span class="d-block text-truncate" title="{{ $row['material'] }}">{{ $row['material'] ?: '—' }}</span></td>
@@ -128,8 +126,8 @@
                                         </td>
 
                                         <td>
-                                            <x-ops.date :date="$row['dueAt']" :tone="$row['dueTone']" :sub="$row['dueAge'] !== null ? $row['dueAge'] . ' d' : null"
-                                                hint="Criação da nota + 30 dias, e dias corridos desde a criação. Verde até 20 dias, âmbar até 30, vermelho acima." />
+                                            <x-ops.date :date="$row['dueAt']" :tone="$row['dueTone']" due
+                                                hint="Vencimento: criação da nota + 30 dias; embaixo, quanto falta. Verde com mais de 10 dias para vencer, âmbar até o vencimento, vermelho vencido." />
                                         </td>
 
                                         <td>

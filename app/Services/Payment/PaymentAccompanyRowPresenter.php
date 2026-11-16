@@ -34,7 +34,7 @@ class PaymentAccompanyRowPresenter
     public function present(Production $list, array $legalTags = [], bool $blockedByWaiting = false, ?array $canceled = null): array
     {
         $note    = $list->Note;
-        $partial = $list->partial ? $note?->Partials?->last() : null;
+        $partial = $list->partial ? $list->partialForThis() : null;   // a Parcial desta produção, não a última da nota
 
         $flowReport = $list->WorkReportFlowProductions
             ->firstWhere('stage', WorkReportFlowProduction::STAGE_PAYMENT)
@@ -72,6 +72,13 @@ class PaymentAccompanyRowPresenter
             'detail'    => $partial
                 ? ['kind' => 'partial', 'id' => $partial->id]
                 : ($workForm ? ['kind' => 'workform', 'id' => $workForm->id] : null),
+            // Etiqueta do informe na coluna Tipo (<x-ops.informe-tag compact>): tipo + escopo do final + número.
+            'informe' => $partial || $workForm ? [
+                'id'       => (int) ($partial ? $partial->id : $workForm->id),
+                'partial'  => (bool) $partial,
+                'scopes'   => $partial ? [] : $workForm->finalScopeTags(),
+                'canceled' => $canceled !== null,
+            ] : null,
             'd5'          => $this->d5($five),
             'five'        => $five?->id,
             'files'       => $note?->Files,
@@ -86,7 +93,7 @@ class PaymentAccompanyRowPresenter
             'executedAt'  => $workForm?->date ? Carbon::parse($workForm->date) : null,
             'informedAt'  => $workForm ? $workForm->informed_at : $partial?->supervision_at,
             'adsAt'       => $adsDate,
-            'adsLabel'    => $adsDays === null ? null : $adsDays . ($adsDays === 1 ? ' dia' : ' dias'),
+            'adsLabel'    => \App\Support\Ops\DateLabel::since($adsDays),
             'dueAt'       => $deadline['dueAt'],
             'dueDays'     => $deadline['days'],
             'dueTone'     => $deadline['tone'],
@@ -179,19 +186,14 @@ class PaymentAccompanyRowPresenter
 
     public function dueLabel(?int $days, string $unit): ?string
     {
-        $business = $unit === 'úteis';
-
-        return match (true) {
-            $days === null => null,
-            $days < 0      => abs($days) . (abs($days) === 1 ? ' dia vencido' : ' dias vencido'),
-            default        => $days . ($business ? ' d úteis' : ' d'),
-        };
+        return \App\Support\Ops\DateLabel::left($days, $unit === 'úteis');
     }
 
     private function remainingText(int $days, bool $business): string
     {
-        $abs  = abs($days);
-        $unit = $business ? ($abs === 1 ? 'dia útil' : 'dias úteis') : ($abs === 1 ? 'dia' : 'dias');
+        $abs = abs($days);
+        // Atraso é em dias corridos; só o que falta segue a regra (úteis ou corridos).
+        $unit = $business && $days > 0 ? ($abs === 1 ? 'dia útil' : 'dias úteis') : ($abs === 1 ? 'dia' : 'dias');
 
         return match (true) {
             $days === 0 => 'Vence hoje',

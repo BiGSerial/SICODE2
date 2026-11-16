@@ -27,7 +27,7 @@
                 </button>
             </x-ops.search>
 
-            <x-ops.toggle label="Só livres" icon="ri-user-unfollow-line" :on="$not_assigned" wire:click.prevent="filterStatus" title="Mostra só o que ainda não foi atribuído a ninguém" />
+            <x-ops.toggle label="Não atribuídos" icon="ri-user-unfollow-line" :on="$not_assigned" wire:click.prevent="filterStatus" title="Mostra só o que ainda não foi atribuído a ninguém" />
 
             <span class="ops-toolbar-spacer"></span>
 
@@ -76,18 +76,14 @@
                 <table class="table ops-table">
                     <colgroup>
                         <col style="width: 38px">
-                        <col style="width: 124px">
+                        <col style="width: 140px">
                         <col style="width: 104px">
-                        <col style="width: 108px">
-                        <col style="width: 108px">
+                        <col style="width: {{ $canManage ? 200 : 130 }}px">
                         <col style="width: 100px">
                         @if ($canManage)
                             <col style="width: 80px">
                         @endif
                         <col style="width: 80px">
-                        @if ($canManage)
-                            <col style="width: 180px">
-                        @endif
                         <col style="width: 110px">
                         <col style="width: 112px">
                         <col style="width: 112px">
@@ -97,18 +93,14 @@
                     <thead>
                         <tr>
                             <th><input class="form-check-input" type="checkbox" wire:model="selectAll" wire:click="setSelectAllFiltered" @checked($this->checkAllSelect()) aria-label="Selecionar todas as notas do filtro"></th>
-                            <th>Nota</th>
+                            <th>Nota · rubrica</th>
                             <th>Criado em</th>
-                            <th>Pedido</th>
-                            <th>Rubrica</th>
+                            <th class="is-left">{{ $canManage ? 'Pedido · material' : 'Pedido' }}</th>
                             <th>Município</th>
                             @if ($canManage)
                                 <th>Grp1</th>
                             @endif
                             <th>Grp2</th>
-                            @if ($canManage)
-                                <th class="is-left">Descrição</th>
-                            @endif
                             <th>Status</th>
                             <th>Data</th>
                             <th>Prazo real</th>
@@ -125,23 +117,19 @@
 
                                 <td>
                                     @if ($row['showNote'])
-                                        <x-ops.note :note="$row['note']" />
+                                        <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null" />
                                     @else
                                         <span class="ops-empty">—</span>
                                     @endif
                                 </td>
 
                                 <td><x-ops.date :date="$row['createdAt']" hint="Data de criação da Nota/OV" /></td>
-                                <td>{{ $row['numPedido'] ?? '—' }}</td>
-                                <td>{{ $row['rubrica'] ?: '—' }}</td>
+                                <td class="is-left"><x-ops.pedido :pedido="$row['numPedido']" :material="$canManage ? $row['material'] : null" /></td>
                                 <td>{{ $row['city'] ?: '—' }}</td>
                                 @if ($canManage)
                                     <td>{{ $row['group1'] ?: '—' }}</td>
                                 @endif
                                 <td>{{ $row['group2'] ?: '—' }}</td>
-                                @if ($canManage)
-                                    <td class="is-left"><span class="d-block text-truncate" title="{{ $row['material'] }}">{{ $row['material'] ?: '—' }}</span></td>
-                                @endif
                                 <td>{{ $row['nstats'] ?: '—' }}</td>
                                 <td><x-ops.date :date="$row['dtStatus']" time hint="Data e hora do status atual da Nota/OV no SAP" /></td>
                                 <td><x-ops.date :date="$row['deadline']['date']" :tone="$row['deadline']['tone']" :sub="$row['deadline']['sub']" :hint="$row['deadline']['hint']" /></td>

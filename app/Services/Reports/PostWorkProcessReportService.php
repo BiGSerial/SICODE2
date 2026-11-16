@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Relatório "Processo de medição – Pós Obra".
  *
- * Para cada informe (Final, Parcial, D5) mede, em dias úteis, cada etapa:
+ * Para cada informe (Final, Parcial, D5) mede, em dias úteis ou corridos (parâmetro do relatório), cada etapa:
  *   1. Despacho Fiscal   : data do informe        -> dispatch_at da production de Fiscalização  (prazo 2)
  *   2. Fiscalização      : dispatch_at -> completed_at da production de Fiscalização              (prazo 3)
  *   3. Medição/Pagamento : dispatch_at -> completed_at da production de Pagamento/Medição         (prazo 3)
@@ -47,6 +47,8 @@ class PostWorkProcessReportService
 
     /** @var array<string, true>|null */
     private ?array $holidays = null;
+
+    private ?bool $businessDays = null;
 
     /**
      * @param array{type?: string, from?: ?string, to?: ?string, company_id?: ?string, only_late?: bool|string, only_open?: bool|string, search?: ?string} $filters
@@ -452,7 +454,7 @@ class PostWorkProcessReportService
         ];
     }
 
-    /** Limite acumulado (dias úteis desde o informe) até o qual cada etapa "parada" ainda é aceitável. */
+    /** Limite acumulado (dias desde o informe, na unidade do relatório) até o qual cada etapa "parada" ainda é aceitável. */
     public function cumulativeLimit(string $currentStage): int
     {
         $l = $this->limits();
@@ -465,7 +467,7 @@ class PostWorkProcessReportService
     }
 
     /**
-     * Acumulador: quantos informes (Final + Parcial + D5 mesclados) há em cada etapa e idade em dias úteis.
+     * Acumulador: quantos informes (Final + Parcial + D5 mesclados) há em cada etapa e idade em dias (na unidade do relatório).
      *
      * @return array{days: array<int, int>, rows: array<string, array<string, mixed>>, col_totals: array<int, int>, total: int}
      */
@@ -649,7 +651,7 @@ class PostWorkProcessReportService
             $issues[] = 'Medição/Pagamento concluído com fiscalização em aberto';
         }
 
-        if ($deadlineApplies && !$fiscal && $type !== self::TYPE_PARTIAL && $start && $this->businessDaysBetween($start, now()) > $limits['total']) {
+        if ($deadlineApplies && !$fiscal && $type !== self::TYPE_PARTIAL && $start && $this->daysBetween($start, now()) > $limits['total']) {
             $issues[] = 'Sem fiscalização vinculada além do prazo total';
         }
 
@@ -657,7 +659,7 @@ class PostWorkProcessReportService
     }
 
     /**
-     * Segmentos do Gantt em dias úteis desde o informe. Etapa em aberto vai até "agora".
+     * Segmentos do Gantt em dias (na unidade do relatório) desde o informe. Etapa em aberto vai até "agora".
      * `limit_end` marca onde o prazo da etapa acaba (o que passar disso é atraso).
      *
      * @param array<string, mixed>|null $fiscal
@@ -666,8 +668,8 @@ class PostWorkProcessReportService
      */
     private function gantt(Carbon $start, ?array $fiscal, ?array $payment, array $limits, bool $deadlineApplies = true): array
     {
-        $at  = fn (?Carbon $d) => $d ? $this->businessDaysBetween($start, $d) : null;
-        $now = $this->businessDaysBetween($start, now());
+        $at  = fn (?Carbon $d) => $d ? $this->daysBetween($start, $d) : null;
+        $now = $this->daysBetween($start, now());
 
         $tfd = $at($fiscal['dispatch_at'] ?? null);
         $tfc = $at($fiscal['completed_at'] ?? null);
@@ -696,7 +698,7 @@ class PostWorkProcessReportService
     }
 
     /**
-     * Uma etapa: dias úteis entre $from e $to (ou até agora se ainda aberta) contra o prazo.
+     * Uma etapa: dias (na unidade do relatório) entre $from e $to (ou até agora se ainda aberta) contra o prazo.
      *
      * @return array{from: ?Carbon, to: ?Carbon, limit: int, days: ?int, late_days: int, late: bool, status: string}
      */
@@ -707,7 +709,7 @@ class PostWorkProcessReportService
         }
 
         $closed   = $to !== null;
-        $days     = $this->businessDaysBetween($from, $to ?? now());
+        $days     = $this->daysBetween($from, $to ?? now());
         $lateDays = max(0, $days - $limit);
 
         return [
@@ -726,11 +728,22 @@ class PostWorkProcessReportService
         ];
     }
 
-    /**
-     * Dias úteis decorridos: conta cada dia útil após o dia de $from até o dia de $to (inclusive).
-     */
-    public function businessDaysBetween(Carbon $from, Carbon $to): int
+    /** Unidade dos prazos (parâmetro do relatório): dias úteis ou corridos. */
+    public function businessDays(): bool
     {
+        return $this->businessDays ??= SicodeRules::postWorkProcessBusinessDays();
+    }
+
+    /**
+     * Dias decorridos na unidade do relatório: conta cada dia (útil, ou qualquer dia se corridos) após o dia de $from até o dia de
+     * $to (inclusive).
+     */
+    public function daysBetween(Carbon $from, Carbon $to): int
+    {
+        if (!$this->businessDays()) {
+            return max(0, (int) $from->copy()->startOfDay()->diffInDays($to->copy()->startOfDay(), false));
+        }
+
         $cursor = $from->copy()->startOfDay()->addDay();
         $end    = $to->copy()->startOfDay();
         $days   = 0;

@@ -51,7 +51,7 @@ it('a Parcial vence 8 dias úteis depois da aprovação do engenheiro, e não da
     expect($row['dueAt']->toDateString())->toBe('2026-11-04')       // 26, 27, 28, 29, 30, 2, 3, 4
         ->and($row['dueDays'])->toBe(0)
         ->and($row['dueTone'])->toBe('amber')
-        ->and($row['dueLabel'])->toBe('0 d úteis');
+        ->and($row['dueLabel'])->toBe('vence hoje');
 });
 
 it('o Final vence 8 dias úteis depois da entrega da ADS', function () {
@@ -78,13 +78,15 @@ it('na ADS tácita vale a data de entrega, e sem entrega o prazo ainda não come
         ->and($entregue['dueAt']->toDateString())->toBe('2026-11-11');
 });
 
-it('vencido fica vermelho e conta os dias úteis em atraso', function () {
+it('vencido fica vermelho e o atraso conta em dias corridos (o dia útil só vale para o prazo)', function () {
     $row = accompanyRow(accompanyPartial('2026-10-01 10:00:00'));   // vence 13/10
 
+    $late = (int) \Carbon\Carbon::parse('2026-10-13')->diffInDays(\Carbon\Carbon::today());
+
     expect($row['dueAt']->toDateString())->toBe('2026-10-13')
-        ->and($row['dueDays'])->toBeLessThan(0)
+        ->and($row['dueDays'])->toBe(-$late)
         ->and($row['dueTone'])->toBe('red')
-        ->and($row['dueLabel'])->toContain('dias vencido');
+        ->and($row['dueLabel'])->toBe($late . ($late === 1 ? ' dia vencido' : ' dias vencidos'));
 });
 
 it('feriado do estado não conta como dia útil', function () {
@@ -141,7 +143,7 @@ it('a região define a quantidade e o tipo de dia: ES pode ter regra própria se
     $sp = accompanyRow(null, $ads);
 
     expect($es['dueAt']->toDateString())->toBe('2026-11-04')   // 5 dias corridos
-        ->and($es['dueLabel'])->toBe('0 d')
+        ->and($es['dueLabel'])->toBe('vence hoje')
         ->and($es['dueHint'])->toContain('5 dias corridos')
         ->and($sp['dueAt']->toDateString())->toBe('2026-11-11'); // SP segue com 8 úteis
 });

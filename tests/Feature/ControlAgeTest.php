@@ -18,7 +18,7 @@ function ageBadge(string $attributes, ?string $date): string
 it('colore o tempo desde o despacho: verde até 21 dias, âmbar até 30, vermelho acima', function (int $days, string $tone) {
     $html = ageBadge('rule="dispatch"', now()->subDays($days)->toDateString());
 
-    expect($html)->toContain('tone-' . $tone)->and($html)->toContain($days . ' d');
+    expect($html)->toContain('tone-' . $tone)->and($html)->toContain(\App\Support\Ops\DateLabel::since($days));
 })->with([[0, 'green'], [21, 'green'], [22, 'amber'], [30, 'amber'], [31, 'red'], [90, 'red']]);
 
 it('colore o tempo desde a atribuição: verde até 7 dias, âmbar até 9, vermelho acima', function (int $days, string $tone) {
@@ -85,8 +85,8 @@ it('todo selo de data de uma tela de controle tem a cor do prazo e os dias embai
         foreach ($tags[0] as $tag) {
             $where = basename(dirname($view)) . '/' . basename($view) . ': ' . substr(preg_replace('/\s+/', ' ', $tag), 0, 80);
 
-            expect(str_contains($tag, ':tone='))->toBeTrue("selo de data sem cor do prazo em {$where}")
-                ->and(str_contains($tag, ':sub='))->toBeTrue("selo de data sem dias embaixo em {$where}")
+            expect((bool) preg_match('/\s:?tone=/', $tag))->toBeTrue("selo de data sem cor do prazo em {$where}")
+                ->and((bool) preg_match('/\s:?sub=|:since=|\ssince\b|:left=|\sdue\b/', $tag))->toBeTrue("selo de data sem dias embaixo em {$where}")
                 ->and(preg_match('/\stime\b/', $tag))->toBe(0, "selo de data mostrando hora em vez de dias em {$where}");
         }
     }
@@ -106,9 +106,39 @@ it('as telas de controle sem cor própria de despacho e atribuição usam o comp
 });
 
 it('escreve o prazo que vence em português, sem dias negativos', function () {
-    expect(ControlAge::remainingLabel(12))->toBe('12 d')
-        ->and(ControlAge::remainingLabel(0))->toBe('0 d')
+    expect(ControlAge::remainingLabel(12))->toBe('faltam 12 dias')
+        ->and(ControlAge::remainingLabel(1))->toBe('falta 1 dia')
+        ->and(ControlAge::remainingLabel(0))->toBe('vence hoje')
         ->and(ControlAge::remainingLabel(-1))->toBe('1 dia vencido')
         ->and(ControlAge::remainingLabel(-1038))->toBe('1038 dias vencidos')
         ->and(ControlAge::remainingLabel(null))->toBeNull();
+});
+
+it('escreve a linha de baixo de toda data pelo DateLabel: há quanto tempo ou quanto falta, por extenso', function () {
+    expect(\App\Support\Ops\DateLabel::since(0))->toBe('hoje')
+        ->and(\App\Support\Ops\DateLabel::since(1))->toBe('1 dia')
+        ->and(\App\Support\Ops\DateLabel::since(175))->toBe('175 dias')
+        ->and(\App\Support\Ops\DateLabel::left(3, true))->toBe('faltam 3 dias úteis')
+        ->and(\App\Support\Ops\DateLabel::left(-3, true))->toBe('3 dias vencidos')
+        ->and(\App\Support\Ops\DateLabel::left(1, true))->toBe('falta 1 dia útil')
+        ->and(\App\Support\Ops\DateLabel::left(-117))->toBe('117 dias vencidos');
+
+    // `due`: a própria data é o vencimento (nunca dias consumidos embaixo dela, como era em Desenho).
+    $due = Blade::render('<x-ops.date :date="$d" due />', ['d' => now()->addDays(5)]);
+    $old = Blade::render('<x-ops.date :date="$d" since />', ['d' => now()->subDays(12)]);
+
+    expect($due)->toContain('faltam 5 dias')->and($old)->toContain('12 dias');
+});
+
+it('o carimbo de tempos mostra cada tempo por extenso, na cor da faixa da regra, com a data no tooltip', function () {
+    $html = Blade::render('<x-ops.times :items="$items" />', ['items' => [
+        ['label' => 'Despachado', 'days' => 47, 'date' => now()->subDays(47), 'rule' => 'dispatch'],
+        ['label' => 'Atribuído', 'days' => 3, 'date' => now()->subDays(3), 'rule' => 'assigned'],
+        ['label' => 'Concluído', 'days' => null],
+    ]]);
+
+    expect($html)->toContain('47 dias')->and($html)->toContain('tone-red')
+        ->and($html)->toContain('3 dias')->and($html)->toContain('tone-green')
+        ->and($html)->toContain(now()->subDays(47)->format('d/m/Y'))
+        ->and($html)->toContain('—')->and($html)->not->toContain(' d<');
 });

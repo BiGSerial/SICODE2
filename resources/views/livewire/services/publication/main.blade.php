@@ -22,7 +22,7 @@
         <div class="ops-toolbar-row">
             <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota, material ou pedido" label="Buscar nota, material ou pedido" />
 
-            <x-ops.toggle label="Só livres" icon="ri-user-unfollow-line" :on="$not_assigned" wire:click.prevent="filterStatus" title="Mostra só o que ainda não foi atribuído a ninguém" />
+            <x-ops.toggle label="Não atribuídos" icon="ri-user-unfollow-line" :on="$not_assigned" wire:click.prevent="filterStatus" title="Mostra só o que ainda não foi atribuído a ninguém" />
 
             <span class="ops-toolbar-spacer"></span>
 
@@ -111,9 +111,7 @@
 
                                 <td>
                                     <div class="ops-cell-stack is-center">
-                                        @foreach ($row['scopes'] as $scope)
-                                            <x-ops.badge :tone="$scope['tone']" :label="$scope['label'] . ($scope['publishable'] ? ' · publicável' : '')" hint="Escopo do informe final" />
-                                        @endforeach
+                                        <x-ops.informe-tag :id="$row['workReportId']" :scopes="collect($row['scopes'])->map(fn ($sc) => $sc + ['hint' => $sc['publishable'] ? 'Escopo publicável' : 'Escopo do informe final'])->all()" compact />
                                     </div>
                                 </td>
 

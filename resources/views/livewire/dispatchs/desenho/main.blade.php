@@ -81,22 +81,20 @@
             <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                 <table class="table ops-table">
                     <colgroup>
-                        @foreach ([36, 124, 44, 54, 54, 92, 96, 88, 104, 130, 70, 60, 108, 78, 64, 70, 92, 104] as $w)
+                        @foreach ([36, 140, 44, 54, 54, 92, 160, 112, 70, 60, 96, 78, 96, 120, 92, 104] as $w)
                             <col style="width: {{ $w }}px">
                         @endforeach
                     </colgroup>
                     <thead>
                         <tr>
                             <th><input class="form-check-input" type="checkbox" wire:model="selectall" wire:click="setSelectAll" aria-label="Selecionar todas as linhas da página"></th>
-                            <th>Nota</th>
+                            <th>Nota · rubrica</th>
                             <th>DOE</th>
                             <th>MMGD</th>
                             <th>Art90</th>
                             <th>Criado em</th>
-                            <th>Pedido</th>
-                            <th class="is-left">Rubrica</th>
+                            <th class="is-left">Pedido · material</th>
                             <th class="is-left">Município</th>
-                            <th class="is-left">Material</th>
                             <th>Grp2 · Grp5</th>
                             <th>Postes L</th>
                             <th>Retorno</th>
@@ -115,7 +113,7 @@
                                 </td>
 
                                 <td>
-                                    <x-ops.note :note="$row['note']">
+                                    <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null">
                                         @if ($row['is45'])
                                             <x-ops.badge sm tone="red" icon="ri-fire-line" label="Expressa" hint="Nota expressa: prazo de execução de 45 dias" />
                                         @endif
@@ -135,10 +133,8 @@
                                 <td><input class="form-check-input" type="checkbox" wire:click.prevent="check_is45({{ $row['id'] }})" @checked($row['is45']) title="Marca ou desmarca Art90 (nota expressa de 45 dias)" aria-label="Art90 da nota {{ $row['note'] }}"></td>
 
                                 <td><x-ops.date :date="$row['createdAt']" /></td>
-                                <td>{{ $row['numPedido'] ?: '—' }}</td>
-                                <td class="is-left"><span class="d-block text-truncate" title="{{ $row['rubrica'] }}">{{ $row['rubrica'] ?: '—' }}</span></td>
+                                <td class="is-left"><x-ops.pedido :pedido="$row['numPedido']" :material="$row['material']" /></td>
                                 <td class="is-left"><span class="d-block text-truncate" title="{{ $row['city'] }}">{{ $row['city'] ?: '—' }}</span></td>
-                                <td class="is-left"><span class="d-block text-truncate" title="{{ $row['material'] }}">{{ $row['material'] ?: '—' }}</span></td>
 
                                 <td>
                                     <div class="ops-cell-stack is-center">
@@ -153,7 +149,7 @@
                                     @if ($row['returnUser'])
                                         <div class="ops-cell-stack is-center">
                                             <x-ops.badge sm tone="muted" :label="$row['returnCount']" hint="Quantas vezes esta Nota/OV já passou por este serviço" />
-                                            <span class="ops-sub text-truncate" title="Última pessoa a encerrar esta Nota/OV neste serviço">{{ $row['returnUser'] }}</span>
+                                            <span class="ops-sub text-truncate" title="Última pessoa a encerrar esta Nota/OV neste serviço: {{ $row['returnUserFull'] }}">{{ $row['returnUser'] }}</span>
                                         </div>
                                     @else
                                         <span class="ops-empty">—</span>
@@ -169,14 +165,10 @@
                                     </div>
                                 </td>
 
-                                <td><x-ops.badge :tone="$row['daysTone']" :label="$row['days'] ?? '—'" :hint="$row['daysHint']" /></td>
+                                <td><x-ops.date :tone="$row['daysTone']" :date="$row['statusAt']" :since="$row['days']" :hint="$row['daysHint']" /></td>
 
                                 <td>
-                                    @if ($row['deadline']['value'] !== null)
-                                        <x-ops.badge :tone="$row['deadline']['tone']" :label="$row['deadline']['value']" :hint="$row['deadline']['hint']" />
-                                    @else
-                                        <span class="ops-empty">—</span>
-                                    @endif
+                                    <x-ops.date flip :tone="$row['deadline']['tone']" :date="$row['deadline']['due']" :sub="$row['deadline']['label']" :hint="$row['deadline']['hint']" />
                                 </td>
 
                                 <td><x-ops.badge :tone="$row['parecer']['tone']" :label="$row['parecer']['label']" :hint="$row['parecer']['hint']" /></td>

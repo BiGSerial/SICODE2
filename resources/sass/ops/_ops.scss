@@ -164,14 +164,10 @@
     }
 
     .ops-filter-count {
+        @include count-pill(18px, 6px, .68rem);
         background: var(--ops-accent);
         border-radius: 999px;
         color: var(--ops-surface);
-        font-size: .68rem;
-        font-weight: 800;
-        min-width: 18px;
-        padding: 1px 6px;
-        text-align: center;
     }
 
     .ops-filter .dropdown-menu { min-width: 270px; }
@@ -248,6 +244,18 @@
         letter-spacing: 0;
     }
 
+    // Selo em duas linhas (ex.: prazo real do Desenho): a data em cima e os dias embaixo, na cor do tom.
+    .ops-badge--stack {
+        border-radius: 12px;
+        flex-direction: column;
+        gap: 2px;
+        line-height: 1.15;
+        padding: 5px 12px;
+    }
+
+    .ops-badge-day { font-size: .78rem; font-variant-numeric: tabular-nums; }
+    .ops-badge-sub { font-size: .66rem; font-weight: 700; opacity: .85; }
+
     .ops-date {
         align-items: center;
         border-radius: 8px;
@@ -302,6 +310,35 @@
     .ops-cell-stack.is-center { align-items: center; }
     .ops-cell-stack.is-end { align-items: flex-end; }
 
+    // Carimbo de tempos do acompanhamento (<x-ops.times>): linhas "rótulo · N dias", o valor na cor da faixa.
+    .ops-times {
+        background: var(--ops-surface);
+        border: 1px solid var(--ops-line);
+        border-radius: 8px;
+        display: inline-grid;
+        gap: 2px;
+        min-width: 128px;
+        padding: 3px;
+    }
+
+    .ops-times-row {
+        align-items: center;
+        border-radius: 5px;
+        display: flex;
+        gap: 8px;
+        justify-content: space-between;
+        line-height: 1.2;
+        padding: 2px 6px;
+        white-space: nowrap;
+    }
+
+    .ops-times-label { color: var(--ops-muted); font-size: .66rem; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
+
+    .ops-times-value { color: var(--ops-ink); font-size: .78rem; font-variant-numeric: tabular-nums; font-weight: 800; }
+
+    .ops-times-row:not(.tone-muted) { background: var(--tone-soft); }
+    .ops-times-row:not(.tone-muted) .ops-times-value { color: var(--tone); }
+
     // Nota com D5: o número fica dentro do selo (azul = 1º ciclo, verde = 2º ciclo, cinza = já despachada).
     .ops-note-badge {
         font-size: .9rem;
@@ -319,13 +356,39 @@
         font-size: .95rem;
         font-weight: 800;
         gap: 6px;
+        line-height: 1.15;
     }
+
+    // Linha pequena colada ao número da nota (ex.: rubrica): sem o respiro da altura de linha herdada.
+    .ops-note-sub { line-height: 1.1; margin-top: -2px; }
 
     // ---------- Tabela ----------
     .ops-table-wrap {
         overflow-x: auto;
         scrollbar-color: var(--ops-scroll-thumb) var(--ops-scroll-track);
         scrollbar-width: thin;
+    }
+
+    // Cabeçalho fixo em toda lista de página (`.ops-list.my-panel`; os modais `.ops-list` sem `my-panel` ficam de fora): o `thead` gruda
+    // logo abaixo da barra do topo (`--ops-sticky-top`) enquanto a página rola. Para isso nenhum ancestral pode ser contêiner de rolagem: o painel corta com
+    // `overflow: clip` e o wrapper só rola na horizontal (`.is-scrolling`, ligado por resources/js/ops/table-fit.js) quando as colunas
+    // não cabem na largura.
+    &.my-panel {
+        --ops-sticky-top: 60px;
+
+        .mp-panel { overflow: clip; }
+
+        .ops-table-wrap { overflow-x: visible; }
+        .ops-table-wrap.is-scrolling { overflow-x: auto; }
+
+        .ops-table thead th { top: var(--ops-sticky-top); }
+
+        // Com rolagem lateral o wrapper vira o contêiner de rolagem e o sticky não gruda mais na página: o cabeçalho fica no topo da
+        // tabela e é deslocado por resources/js/ops/sticky-head.js (`--ops-head-shift`) para ficar sob a barra do topo durante a rolagem.
+        .ops-table-wrap.is-scrolling .ops-table thead th {
+            top: 0;
+            transform: translateY(var(--ops-head-shift, 0));
+        }
     }
 
     .ops-table {
@@ -749,3 +812,63 @@ html:not(.ops-fit-ready) .ops-list .ops-table {
 }
 
 @keyframes ops-fit-reveal { to { opacity: 1; } }
+
+// Etiqueta do informe em duas linhas (<x-ops.informe-tag>), fora do escopo `.ops-list`: o componente também aparece em painéis e
+// relatórios (ex.: D5 aguardando resolução, Consulta de nota). Os tokens estão no próprio `.ops-informe-tag` (_tokens.scss).
+// tipo + escopo coloridos em cima; número embaixo, em branco.
+.ops-informe-tag {
+    background: var(--ops-surface);
+    border: 1px solid var(--ops-line);
+    border-radius: 8px;
+    display: inline-flex;
+    flex-direction: column;
+    overflow: hidden;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.ops-informe-tag-head {
+    display: flex;
+}
+
+.ops-informe-tag-seg {
+    flex: 1 1 auto;
+    font-size: .66rem;
+    font-weight: 800;
+    letter-spacing: .03em;
+    line-height: 1;
+    padding: 5px 9px;
+    white-space: nowrap;
+
+    &.is-final { background: var(--ops-tag-final); color: var(--ops-tag-final-ink); }
+    &.is-canceled { background: var(--ops-tag-canceled); color: var(--ops-tag-final-ink); }
+    &.is-partial,
+    &.is-connection { background: var(--ops-tag-connection); color: var(--ops-tag-connection-ink); }
+    &.is-network { background: var(--ops-tag-network); color: var(--ops-tag-network-ink); }
+    &.is-ri { background: var(--ops-tag-ri); color: var(--ops-tag-final-ink); }
+    &.is-d5 { background: var(--ops-tag-network); color: var(--ops-tag-network-ink); }
+    &.is-general { background: var(--ops-tag-general); color: var(--ops-tag-general-ink); }
+}
+
+// Versão compacta das listas: siglas (F, P, R, L, G) e número menor.
+.ops-informe-tag.is-compact {
+    border-radius: 6px;
+
+    .ops-informe-tag-seg {
+        font-size: .62rem;
+        padding: 3px 6px;
+    }
+
+    .ops-informe-tag-id {
+        font-size: .64rem;
+        padding: 2px 6px;
+    }
+}
+
+.ops-informe-tag-id {
+    color: var(--ops-muted);
+    font-size: .72rem;
+    font-weight: 700;
+    line-height: 1;
+    padding: 4px 9px;
+}

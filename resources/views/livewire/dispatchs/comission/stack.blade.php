@@ -96,16 +96,15 @@
             <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                 <table class="table ops-table">
                     <colgroup>
-                        @foreach ([112, 128, 140, 110, 120, 70, 140, 108, 84, 104, 104, 104, 112, 52] as $w)
+                        @foreach ([112, 144, 140, 120, 70, 140, 108, 84, 104, 104, 104, 112, 52] as $w)
                             <col style="width: {{ $w }}px">
                         @endforeach
                     </colgroup>
                     <thead>
                         <tr>
                             <th class="is-left">Despachante</th>
-                            <th>Nota</th>
+                            <th>Nota · rubrica</th>
                             <th>DD</th>
-                            <th class="is-left">Rubrica</th>
                             <th class="is-left">Município</th>
                             <th>Grupo 2</th>
                             <th class="is-left">Empresa</th>
@@ -128,7 +127,7 @@
 
                                 <td>
                                     @if ($item->d5)
-                                        <x-ops.note :note="$item->note?->note" kind="ri" tone="blue" hint="Retorno Interno – clique para ver"
+                                        <x-ops.note :note="$item->note?->note" :sub="$item->note?->rubrica ?: null" kind="ri" tone="blue" hint="Retorno Interno – clique para ver"
                                             wire:click.prevent="$emitTo('dispatchs.common.reclaim-info', 'getInfoByProduction', {{ $item->id }})">
                                             @if ($row['priority'])
                                                 <x-ops.badge sm tone="red" icon="ri-alert-fill" class="ops-clickable" label="Prioridade" hint="Prioritária – clique para ver o motivo"
@@ -139,7 +138,7 @@
                                             @endif
                                         </x-ops.note>
                                     @else
-                                        <x-ops.note :note="$item->note?->note">
+                                        <x-ops.note :note="$item->note?->note" :sub="$item->note?->rubrica ?: null">
                                             @if ($row['priority'])
                                                 <x-ops.badge sm tone="red" icon="ri-alert-fill" class="ops-clickable" label="Prioridade" hint="Prioritária – clique para ver o motivo"
                                                     wire:click.prevent="$emitTo('components.modal.priority', 'infoPriority', {{ $item->id }})" />
@@ -159,7 +158,6 @@
                                     @endif
                                 </td>
 
-                                <td class="is-left"><span class="d-block text-truncate" title="{{ $item->note?->rubrica }}">{{ $item->note?->rubrica ?: '—' }}</span></td>
                                 <td class="is-left"><span class="d-block text-truncate" title="{{ $item->note?->lexp }}">{{ $item->note?->lexp ?: '—' }}</span></td>
                                 <td>{{ $item->note?->group2 ?: '—' }}</td>
 
@@ -168,11 +166,11 @@
 
                                 <td>{{ $row['attDays'] !== null ? $row['attDays'] . ' dias' : '—' }}</td>
 
-                                <td><x-ops.date :date="$row['created']" :tone="$row['createdTone']" :sub="$row['createdAge'] . ' d'" :hint="'Criada há ' . $row['createdAge'] . ' dias; o prazo é de 30 dias. Verde até 20 dias, âmbar até 30, vermelho acima.'" /></td>
+                                <td><x-ops.date :date="$row['created']" :tone="$row['createdTone']" :since="$row['createdAge']" :hint="'Criada há ' . $row['createdAge'] . ' dias; o prazo é de 30 dias. Verde até 20 dias, âmbar até 30, vermelho acima.'" /></td>
 
-                                <td><x-ops.date :date="$item->dispatch_at" :tone="$row['dispatchTone']" :sub="$row['dispatchAge'] !== null ? $row['dispatchAge'] . ' d' : null" hint="Data do despacho e dias corridos desde então. Verde até 21 dias, âmbar até 30, vermelho acima." /></td>
+                                <td><x-ops.date :date="$item->dispatch_at" :tone="$row['dispatchTone']" :since="$row['dispatchAge']" hint="Data do despacho e dias corridos desde então. Verde até 21 dias, âmbar até 30, vermelho acima." /></td>
 
-                                <td><x-ops.date :date="$item->att_at" :tone="$row['attTone']" :sub="$row['attAge'] !== null ? $row['attAge'] . ' d' : null" hint="Data da atribuição ao responsável e dias corridos desde então. Verde até 7 dias, âmbar até 9, vermelho acima." /></td>
+                                <td><x-ops.date :date="$item->att_at" :tone="$row['attTone']" :since="$row['attAge']" hint="Data da atribuição ao responsável e dias corridos desde então. Verde até 7 dias, âmbar até 9, vermelho acima." /></td>
 
                                 <td>
                                     <x-ops.badge class="ops-clickable" :tone="Tone::forProductionStatus($item->status)" :label="Notestatus::status($item->status)->status" hint="Clique para ver o histórico de status"

@@ -4,7 +4,7 @@ use App\Http\Livewire\Dispatchs\Dashboard;
 use App\Models\{Company, Note, Production, Service, User};
 use App\Services\Dispatch\Dashboard\{ActivityDashboardAnalytics, ActivityDashboardCharts};
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\{Cache, Queue};
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -208,4 +208,24 @@ it('conta os dias que faltam pelo calendário e marca vencido com negativo', fun
     expect($policy->remainingDays(Carbon\Carbon::parse('2026-10-31 23:59'), $ref))->toBe(0)
         ->and($policy->remainingDays(Carbon\Carbon::parse('2026-11-02 23:59'), $ref))->toBe(2)
         ->and($policy->remainingDays(Carbon\Carbon::parse('2026-10-29 23:59'), $ref))->toBe(-2);
+});
+
+it('exportar Excel com filtro gera um único job; clique repetido só reavisa', function () {
+    Queue::fake();
+    Cache::flush();
+    dashNote('4001', ['rubrica' => 'Mercado']);
+    dashNote('4002', ['rubrica' => 'Residencial']);
+
+    $c = Livewire::test(Dashboard::class, ['service' => $this->service->uuid])
+        ->call('applyListFilters', ['rubrica' => ['Mercado']])
+        ->call('exportToExcel')
+        ->assertDispatchedBrowserEvent('swal')
+        ->call('exportToExcel')
+        ->call('exportToExcel');
+
+    Queue::assertPushed(\App\Jobs\Dispatchs\ActivityDashboardExportJob::class, 1);
+
+    // Outro recorte é outro pedido.
+    $c->call('applyListFilters', ['rubrica' => ['Residencial']])->call('exportToExcel');
+    Queue::assertPushed(\App\Jobs\Dispatchs\ActivityDashboardExportJob::class, 2);
 });

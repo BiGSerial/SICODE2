@@ -19,8 +19,14 @@ class ServicesController extends Controller
     public function accompany(Request $request)
     {
         $service = Service::where('uuid', $request->route('service'))->first();
+        $view    = 'services.' . $service->folder . '.accompany';
 
-        return view('services.' . $service->folder . '.accompany', [
+        // Atividade sem tela de acompanhamento própria (a fila dela é a lista da atividade): vai para a lista, não para uma rota morta.
+        if (!view()->exists($view)) {
+            return redirect()->route('services.main', ['service' => $service->uuid]);
+        }
+
+        return view($view, [
             'service' => $service,
         ]);
     }

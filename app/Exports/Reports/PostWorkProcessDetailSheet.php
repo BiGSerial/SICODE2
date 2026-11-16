@@ -53,7 +53,7 @@ class PostWorkProcessDetailSheet implements FromArray, WithTitle, WithColumnWidt
         $inf = ['Informe', '1E293B'];
         $fis = ['Fiscalização', '0F766E'];
         $pag = [$labels['measurement'], '1D4ED8'];
-        $prz = ['Prazos (dias úteis)', 'B45309'];
+        $prz = ['Prazos (' . \App\Support\SicodeRules::postWorkProcessDayUnit() . ')', 'B45309'];
         $mar = ['Marcos do informe', '475569'];
 
         $this->columns = [

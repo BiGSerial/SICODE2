@@ -344,14 +344,16 @@
             <div class="table-responsive">
                 <table class="table table-sm align-middle mb-0 mp-table">
                     <colgroup>
-                        <col class="col-pct-7"><col class="col-pct-8"><col class="col-pct-9"><col class="col-pct-11"><col class="col-pct-11"><col class="col-pct-7">
-                        <col class="col-pct-7"><col class="col-pct-7"><col class="col-pct-9"><col class="col-pct-7"><col class="col-pct-9"><col>
+                        <col class="col-pct-7"><col class="col-pct-7"><col class="col-pct-8"><col class="col-pct-8"><col class="col-pct-7"><col class="col-pct-9"><col class="col-pct-9">
+                        <col class="col-pct-6"><col class="col-pct-6"><col class="col-pct-7"><col class="col-pct-8"><col class="col-pct-7"><col class="col-pct-8"><col>
                     </colgroup>
                     <thead>
                         <tr>
                             <th scope="col">Nota D5</th>
                             <th scope="col">Informe</th>
                             <th scope="col">Nota</th>
+                            <th scope="col">Ordens</th>
+                            <th scope="col">DT Informe</th>
                             <th scope="col">Empreiteira</th>
                             <th scope="col">Motivo</th>
                             <th scope="col">Despacho</th>
@@ -399,19 +401,8 @@
                                     default                                         => '—',
                                 };
 
-                                $d5Associations = collect();
-                                if ($list->work_report_id) {
-                                    foreach (collect($list->WorkReport?->selected_final_scopes ?? ['general'])->filter() as $scope) {
-                                        $d5Associations->push(['report' => $list->work_report_id, 'scope' => $scope]);
-                                    }
-                                } else {
-                                    foreach (($list->productions ?? collect()) as $production) {
-                                        foreach (($production->WorkReportFlowProductions ?? collect())->where('is_current', true)->whereNotNull('work_report_id') as $link) {
-                                            $d5Associations->push(['report' => $link->work_report_id, 'scope' => $link->final_scope ?: 'general']);
-                                        }
-                                    }
-                                }
-                                $d5Associations = $d5Associations->unique(fn ($item) => $item['report'] . '|' . $item['scope'])->values();
+                                // Informes da D5 (o mesmo do Excel): um item por informe + escopo.
+                                $d5Associations = app(\App\Services\Engineers\D5InformeLinks::class)->associations($list);
                             @endphp
                             <tr wire:key="d5-{{ $list->id }}">
                                 <td class="fw-bold">
@@ -423,16 +414,13 @@
                                 <td>
                                     @forelse ($d5Associations as $association)
                                         @php
-                                            $scopeLabel = match ($association['scope']) {
-                                                'connection' => 'Ligação',
-                                                'network'    => 'Rede',
-                                                default      => 'Geral',
+                                            $scopeTag = match ($association['scope']) {
+                                                'connection' => ['label' => 'Ligação', 'tone' => 'amber'],
+                                                'network'    => ['label' => 'Rede', 'tone' => 'blue'],
+                                                default      => ['label' => 'Geral', 'tone' => 'muted'],
                                             };
                                         @endphp
-                                        <div>
-                                            <span class="badge bg-light text-dark border">#{{ $association['report'] }}</span>
-                                            <span class="badge text-bg-{{ $association['scope'] === 'connection' ? 'warning' : 'success' }}">{{ $scopeLabel }}</span>
-                                        </div>
+                                        <div class="mb-1"><x-ops.informe-tag :id="$association['report']" :scopes="[$scopeTag]" compact /></div>
                                     @empty
                                         <span class="text-muted">—</span>
                                     @endforelse
@@ -440,6 +428,33 @@
                                 <td>
                                     {{ $list->note?->note }}
                                     <div class="small text-muted text-truncate" title="{{ $list->note?->rubrica }}">{{ $list->note?->rubrica }}</div>
+                                </td>
+                                <td>
+                                    {{-- Ordens do informe, uma linha por etiqueta: cada escopo (Rede/Ligação) só com as suas. --}}
+                                    @forelse ($d5Associations as $association)
+                                        @php
+                                            $reportOrders = $list->orders_by_report[$association['report']] ?? [];
+                                            $scopeOrders  = $reportOrders[$association['scope']] ?? $reportOrders['all'] ?? [];
+                                        @endphp
+                                        <div class="mb-1 small text-break">{{ $scopeOrders ? implode(', ', $scopeOrders) : '—' }}</div>
+                                    @empty
+                                        <span class="text-muted">—</span>
+                                    @endforelse
+                                </td>
+                                <td>
+                                    @forelse ($d5Associations->pluck('report')->unique() as $reportId)
+                                        @php $informedAt = $list->informed_at_by_report[$reportId] ?? null; @endphp
+                                        <div>
+                                            @if ($informedAt)
+                                                {{ $informedAt->format('d/m/Y') }}
+                                                <div class="small text-muted">{{ $informedAt->format('H:i') }}</div>
+                                            @else
+                                                <span class="text-muted">—</span>
+                                            @endif
+                                        </div>
+                                    @empty
+                                        <span class="text-muted">—</span>
+                                    @endforelse
                                 </td>
                                 <td class="fw-semibold text-truncate" title="{{ $list->company?->name }}">{{ $list->company?->name ?? '—' }}</td>
                                 <td>

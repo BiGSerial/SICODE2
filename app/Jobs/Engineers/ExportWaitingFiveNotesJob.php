@@ -78,7 +78,13 @@ class ExportWaitingFiveNotesJob implements ShouldQueue
                 'note.Productions.User',
                 'note.Productions.Company',
                 'company',
-                'WorkReport:id,current_status_key,current_status_label,current_status_class',
+                'WorkReport:id,current_status_key,current_status_label,current_status_class,selected_final_scopes,informed_at',
+                // Informes da D5 (D5InformeLinks), como na tela: o da própria D5 e os ligados às productions dela, com as ordens.
+                'WorkReport.Orders',
+                'productions',
+                'productions.WorkReportFlowProductions:id,work_report_id,production_id,final_scope,is_current',
+                'productions.WorkReportFlowProductions.WorkReport:id,informed_at',
+                'productions.WorkReportFlowProductions.WorkReport.Orders',
             ]);
 
             $fileName = now()->format('YmdHis') . "_{$this->userId}_consulta_geral_d5.xlsx";
@@ -356,30 +362,30 @@ class ExportWaitingFiveNotesJob implements ShouldQueue
         $range = $state['desired_between'] ?? null;
 
         return [
-            'D5 finalizadas'    => $this->hideFinalized() ? 'Fora desta consulta' : 'Incluídas',
-            'Etapa da lista'    => $stage !== '' ? (D5ConsultAnalytics::STAGE_LABELS[$stage] ?? $stage) : 'Todas (os números do resumo sempre incluem todas)',
-            'Busca'             => !empty($this->params['search']) ? (string) $this->params['search'] : '—',
-            'Busca múltipla'    => $multi ? count(array_unique($multi)) . ' termo(s)' : '—',
-            'Empreiteiras'      => $names(Company::class, (array) ($state['company'] ?? [])),
-            'Tipo'              => match ((string) $this->filterScalar($state, 'type')) {
+            'D5 finalizadas' => $this->hideFinalized() ? 'Fora desta consulta' : 'Incluídas',
+            'Etapa da lista' => $stage !== '' ? (D5ConsultAnalytics::STAGE_LABELS[$stage] ?? $stage) : 'Todas (os números do resumo sempre incluem todas)',
+            'Busca'          => !empty($this->params['search']) ? (string) $this->params['search'] : '—',
+            'Busca múltipla' => $multi ? count(array_unique($multi)) . ' termo(s)' : '—',
+            'Empreiteiras'   => $names(Company::class, (array) ($state['company'] ?? [])),
+            'Tipo'           => match ((string) $this->filterScalar($state, 'type')) {
                 '2'     => 'OV',
                 '1'     => 'NOTA',
                 default => $none,
             },
-            'Meta / Passivo'    => match ($this->filterScalar($state, 'passive_mode', 'both')) {
+            'Meta / Passivo' => match ($this->filterScalar($state, 'passive_mode', 'both')) {
                 'passive' => 'Passivo',
                 'meta'    => 'Meta',
                 default   => 'Meta + Passivo',
             },
-            'Municípios'        => !empty($state['city']) ? count((array) $state['city']) . ' selecionado(s)' : $none,
-            'Rubricas'          => !empty($state['rubrica']) ? implode(', ', (array) $state['rubrica']) : $none,
-            'Período por'       => match ($this->filterScalar($state, 'period_column', 'dispatch')) {
+            'Municípios'  => !empty($state['city']) ? count((array) $state['city']) . ' selecionado(s)' : $none,
+            'Rubricas'    => !empty($state['rubrica']) ? implode(', ', (array) $state['rubrica']) : $none,
+            'Período por' => match ($this->filterScalar($state, 'period_column', 'dispatch')) {
                 'completed' => 'Conclusão',
                 'both'      => 'Despacho ou conclusão',
                 default     => 'Despacho',
             },
-            'Período'           => is_array($range) && isset($range['start'], $range['end']) ? $range['start'] . ' a ' . $range['end'] : 'Sem período',
-            'Dias parada'       => 'Dias desde a entrada da D5 na etapa atual; atrasada = mais de ' . D5ConsultAnalytics::LATE_DAYS . ' dias',
+            'Período'     => is_array($range) && isset($range['start'], $range['end']) ? $range['start'] . ' a ' . $range['end'] : 'Sem período',
+            'Dias parada' => 'Dias desde a entrada da D5 na etapa atual; atrasada = mais de ' . D5ConsultAnalytics::LATE_DAYS . ' dias',
         ];
     }
 

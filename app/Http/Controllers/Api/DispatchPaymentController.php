@@ -12,18 +12,18 @@ class DispatchPaymentController extends Controller
     public function index(Request $request, string $service)
     {
         $validated = $request->validate([
-            'search'       => ['nullable','string','max:255'],
-            'multi'        => ['nullable','array'],
-            'multi.*'      => ['string','max:50'],
-            'typeNote'     => ['nullable','string','max:50'],
-            'not_assigned' => ['nullable','boolean'],
-            'filter_d5'    => ['nullable','boolean'],
-            'per_page'     => ['nullable','integer','min:1','max:500'],
-            'page'         => ['nullable','integer','min:1'],
+            'search'       => ['nullable', 'string', 'max:255'],
+            'multi'        => ['nullable', 'array'],
+            'multi.*'      => ['string', 'max:50'],
+            'typeNote'     => ['nullable', 'string', 'max:50'],
+            'not_assigned' => ['nullable', 'boolean'],
+            'filter_d5'    => ['nullable', 'boolean'],
+            'per_page'     => ['nullable', 'integer', 'min:1', 'max:500'],
+            'page'         => ['nullable', 'integer', 'min:1'],
             // novos “toggles”
-            'light'        => ['nullable','boolean'],   // usa simplePaginate
-            'eval'         => ['nullable','boolean'],   // roda BlockEvaluator
-            'include'      => ['nullable','string'],    // ex: wf,orders,ops,prod,five
+            'light'   => ['nullable', 'boolean'],   // usa simplePaginate
+            'eval'    => ['nullable', 'boolean'],   // roda BlockEvaluator
+            'include' => ['nullable', 'string'],    // ex: wf,orders,ops,prod,five
         ]);
 
         $serviceModel = Service::where('uuid', $service)->firstOrFail();
@@ -35,11 +35,11 @@ class DispatchPaymentController extends Controller
         $filterD5    = (bool)($validated['filter_d5'] ?? false);
         $perPage     = (int)($validated['per_page'] ?? 50); // default menor já ajuda
         $useSimple   = (bool)($validated['light'] ?? false);
-        $withEval    = (bool)($validated['eval']  ?? false);
+        $withEval    = (bool)($validated['eval'] ?? false);
         $includes    = collect(explode(',', $validated['include'] ?? ''))
                         ->map(fn ($s) => trim($s))->filter()->values()->all();
 
-        $safeSearch = $search ? str_replace(['%','_'], ['\\%','\\_'], $search) : null;
+        $safeSearch = $search ? str_replace(['%', '_'], ['\\%', '\\_'], $search) : null;
 
         // Query base SEM eager loading (mais barata)
         $base = Note::query()
@@ -134,7 +134,7 @@ class DispatchPaymentController extends Controller
             $base->where(function ($q) {
                 $q->whereNull('lp.latest_prod_id')
                   ->orWhereNull('lp.latest_user_id')
-                  ->orWhere('lp.latest_user_id', 0);
+                  ->orWhere('lp.latest_user_id', '');   // user_id é UUID (char): comparar com 0 numérico faz todo UUID que começa com letra virar "livre"
             });
         }
 
@@ -185,27 +185,34 @@ class DispatchPaymentController extends Controller
 
         // inclui relações somente sob demanda
         $collection = $page->getCollection();
+
         if (!empty($includes)) {
             $relations = [];
+
             if (in_array('wf', $includes, true)) {
                 $relations[] = 'WorkForm.Company';
             }
+
             if (in_array('orders', $includes, true)) {
                 $relations[] = 'WorkForm.Orders';
                 $relations[] = 'Partials.Orders';
             }
+
             if (in_array('ops', $includes, true)) {
                 $relations[] = 'WorkForm.Orders.Operations';
                 $relations[] = 'Partials.Orders.Operations';
             }
+
             if (in_array('five', $includes, true)) {
                 $relations[] = 'FiveNote';
             }
+
             if (in_array('prod', $includes, true)) {
                 // produção limitada ao serviço
                 $collection->load(['Productions' => fn ($q) => $q->where('service_id', $serviceModel->uuid)
                                                                ->with('User')->latest()]);
             }
+
             if (!empty($relations)) {
                 $collection->load($relations);
             }
@@ -213,7 +220,7 @@ class DispatchPaymentController extends Controller
 
         // avaliação opcional (expensive) – só quando ?eval=1
         if ($withEval) {
-            $evaluator = app(\App\Services\Payment\BlockEvaluator::class);
+            $evaluator  = app(\App\Services\Payment\BlockEvaluator::class);
             $collection = $collection->map(function ($note) use ($evaluator, $serviceModel) {
                 $ev = $evaluator->evaluate($note, $serviceModel);
                 $note->setAttribute('eval', [
@@ -226,14 +233,15 @@ class DispatchPaymentController extends Controller
                     'prod_id'    => $ev['production']->id ?? null,
                     'dt_note'    => optional($ev['production'])->dt_note?->toISOString(),
                 ]);
+
                 return $note;
             });
             $page->setCollection($collection);
         }
 
         return response()->json([
-            'data'  => $page->items(),
-            'meta'  => [
+            'data' => $page->items(),
+            'meta' => [
                 'current_page' => $page->currentPage(),
                 'per_page'     => $page->perPage(),
                 'total'        => $useSimple ? null : $page->total(),

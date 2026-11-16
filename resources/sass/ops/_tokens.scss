@@ -1,10 +1,11 @@
 // Tokens das listas operacionais (docs/PADRAO_LISTAS_OPERACIONAIS.md §12). ÚNICO lugar com cor, degradê, sombra e raio dos
 // componentes `ops-*`: `_ops.scss` e `_modal.scss` só usam `var(--ops-*)`. Trocar o visual = editar aqui.
-// Escopo `.ops-list` (telas) e `.ops-modal` (modais ficam fora da tela). O significado das cores é fixo:
+// Escopo `.ops-list` (telas), `.ops-modal` (modais ficam fora da tela) e `.ops-informe-tag` (etiqueta usada também fora das listas). O significado das cores é fixo:
 //   tons semânticos (green|blue|amber|red|teal|muted) vêm de `closure/_tones.scss`; situação da linha = `--ops-row-*`.
 
 .ops-list,
-.ops-modal {
+.ops-modal,
+.ops-informe-tag {
     // ---------- Texto e linhas ----------
     --ops-ink: #0f172a;
     --ops-muted: #64748b;
@@ -62,6 +63,23 @@
     --ops-row-priority: var(--ops-row-late);
     --ops-row-priority-bg: rgba(227, 44, 44, .05);
     --ops-row-free-swatch: #cbd5e1;
+    // Informe rejeitado (em revisão): degradê vermelho na linha + pulso âmbar no selo.
+    // Etiqueta do informe (search): FINAL verde; escopo Rede azul, Ligação amarelo, Geral azul claro.
+    --ops-tag-final: #0f8a77;
+    --ops-tag-final-ink: #fff;
+    --ops-tag-ri: #155f67;
+    --ops-tag-network: #263cc8;
+    --ops-tag-network-ink: #fff;
+    --ops-tag-connection: #f7d200;
+    --ops-tag-connection-ink: #5c4800;
+    --ops-tag-general: #bfdbfe;
+    --ops-tag-general-ink: #1e3a8a;
+    --ops-tag-canceled: #e32c2c;
+    --ops-reject-bar: #e32c2c;
+    --ops-reject-from: rgba(227, 44, 44, .20);
+    --ops-reject-to: rgba(227, 44, 44, .03);
+    --ops-reject-pulse: rgba(217, 180, 0, .9);
+    --ops-reject-pulse-off: rgba(217, 180, 0, 0);
 
     // ---------- Avisos ----------
     --ops-warn-bg: rgba(247, 210, 0, .18);

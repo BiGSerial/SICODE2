@@ -53,11 +53,12 @@ class PostWorkProcessReport extends Component
     {
         $this->params = [
             ...app(PostWorkProcessReportService::class)->limits(),
-            'start_basis' => SicodeRules::postWorkProcessStartBasis(),
+            'start_basis'   => SicodeRules::postWorkProcessStartBasis(),
+            'business_days' => SicodeRules::postWorkProcessBusinessDays() ? '1' : '0',
         ];
     }
 
-    /** Prazos (dias úteis) e início da contagem; cada deployment (SP/ES) guarda os seus. */
+    /** Prazos, unidade (dias úteis ou corridos) e início da contagem; cada deployment (SP/ES) guarda os seus. */
     public function saveParams(): void
     {
         abort_unless(auth()->user()?->can('management'), 403);
@@ -68,6 +69,7 @@ class PostWorkProcessReport extends Component
             'params.measurement'     => 'required|integer|min:1|max:60',
             'params.total'           => 'required|integer|min:1|max:120',
             'params.start_basis'     => 'required|in:' . SicodeRules::POST_WORK_PROCESS_START_INFORM . ',' . SicodeRules::POST_WORK_PROCESS_START_ADS,
+            'params.business_days'   => 'required|in:0,1',
         ]);
 
         foreach (['fiscal_dispatch', 'fiscalization', 'measurement', 'total'] as $stage) {
@@ -75,6 +77,7 @@ class PostWorkProcessReport extends Component
         }
 
         SystemSetting::setValue(SicodeRules::databaseRuleKey('post_work_process.start_basis'), (string) $this->params['start_basis']);
+        SystemSetting::setValue(SicodeRules::databaseRuleKey('post_work_process.business_days'), (string) $this->params['business_days'] === '1' ? '1' : '0');
 
         $this->resetPage();
         $this->showParams = false;
@@ -165,6 +168,7 @@ class PostWorkProcessReport extends Component
 
         return view('livewire.reports.post-work-process-report', [
             'startBasis'  => $service->startBasis(),
+            'dayUnit'     => SicodeRules::postWorkProcessDayUnit(),
             'rows'        => $rows,
             'summary'     => $service->summarize($all),
             'syncedAt'    => $service->lastSyncedAt(),

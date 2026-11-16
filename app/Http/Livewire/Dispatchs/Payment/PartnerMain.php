@@ -18,6 +18,8 @@ class PartnerMain extends Component
 {
     use \App\Traits\QueuesPartnerExports;
     use Concerns\HasPaymentListFilters;
+    use \App\Http\Livewire\Concerns\WithDueWindow;
+    use \App\Http\Livewire\Concerns\WithSapPendingFilter;
     use WithPagination;
     use TextFormatter;
 
@@ -126,6 +128,9 @@ class PartnerMain extends Component
         'not_assigned' => ['except' => false, 'as' => 'livres'],
         'filter_d5'    => ['except' => false, 'as' => 'd5'],
         'filters'      => ['except' => [], 'as' => 'f'],
+        'prazos'       => ['except' => [], 'as' => 'prazo'],
+        'sortDue'      => ['except' => '', 'as' => 'venc'],
+        'sapPending'   => ['except' => false, 'as' => 'sap'],
     ];
 
     protected $noteFilter;
@@ -176,6 +181,15 @@ class PartnerMain extends Component
         })
         ->orderBy('name', 'ASC')
         ->get();
+        $this->normalizeDueWindow();
+    }
+
+    private ?\App\Services\Payment\PartnerMeasurementDueWindow $dueWindowMemo = null;
+
+    /** Vencimento que a parceira vê (o da nota, `DaysLeft`) no banco: atalhos, cartões e ordenação. */
+    protected function dueWindow(): \App\Services\Ops\DueWindow
+    {
+        return $this->dueWindowMemo ??= app(\App\Services\Payment\PartnerMeasurementDueWindow::class);
     }
 
     public function updatedSearch()
@@ -879,7 +893,14 @@ class PartnerMain extends Component
     /**
      * QUERY BASE (reutilizável)
      */
-    private function baseQuery()
+    /** Atalho "SAP pendente": nota com medição concluída há mais que a espera do SAP; a linha é conferida pelo avaliador (por informe). */
+    protected function applySapPending(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
+    {
+        return \App\Support\Ops\SapPending::paymentNotes($query, $this->service->uuid);
+    }
+
+    /** `$withDue` = false: o recorte sem o filtro de prazo (contagem dos cartões); `$withSap` = false: sem o atalho "SAP pendente". */
+    private function baseQuery(bool $withDue = true, bool $withSap = true)
     {
         $useAnySituationFromMassSearch = ($this->bulkSearchAnyStatus || $this->multi_search_any_situation)
             && !empty($this->multiSearch);
@@ -1016,7 +1037,7 @@ class PartnerMain extends Component
             $base->where(function ($q) {
                 $q->whereNull('lp.latest_prod_id')
                   ->orWhereNull('lp.latest_user_id')
-                  ->orWhere('lp.latest_user_id', 0);
+                  ->orWhere('lp.latest_user_id', '');   // user_id é UUID (char): comparar com 0 numérico faz todo UUID que começa com letra virar "livre"
             });
         }
 
@@ -1059,6 +1080,15 @@ class PartnerMain extends Component
         $base->orderBy('sort_bucket', 'ASC')
              ->orderByRaw('(fimLancado IS NULL) DESC')
              ->orderBy('fimLancado', 'ASC');
+
+        if ($withSap && $this->sapPending) {
+            $this->applySapPending($base);
+        }
+
+        // Atalhos de prazo e ordenação pelo vencimento no banco; o id da nota desempata sempre.
+        if ($withDue) {
+            $this->applyDueWindow($base);
+        }
 
         return $base;
     }
@@ -1155,7 +1185,20 @@ class PartnerMain extends Component
                                           ->orderByDesc('created_at'),
         ]);
 
-        $page->setCollection($this->expandPaymentRows($page->getCollection()));
+        $rows = $this->expandPaymentRows($page->getCollection());
+
+        // Com atalho de prazo ligado, só as linhas no tom escolhido: a tela e o "selecionar todos" leem a mesma coleção.
+        // "SAP pendente": por informe, como o avaliador pinta a linha (concluída e o informe ainda qualificado no SAP).
+        if ($this->sapPending) {
+            $rows = $rows->filter(fn (Note $note) => ($this->rowDispatchState($note)['eval']['reason'] ?? null) === \App\Support\Ops\SapPending::PAYMENT_REASON)->values();
+        }
+
+        if ($this->prazos) {
+            $presenter = app(PaymentListRowPresenter::class);
+            $rows      = $rows->filter(fn (Note $note) => $this->rowMatchesPrazos($presenter->present($note, $this->rowDispatchState($note), 'partner')))->values();
+        }
+
+        $page->setCollection($rows);
 
         return $page;
     }
@@ -1396,9 +1439,11 @@ class PartnerMain extends Component
         $rows      = $lists->getCollection()->map(fn (Note $note) => $presenter->present($note, $this->rowDispatchState($note), 'partner'));
 
         return view('livewire.dispatchs.pagamento.partner_main', [
-            'lists'  => $lists,
-            'rows'   => $rows,
-            'update' => Cache::remember('payment-dispatch:bancoupdate', 60, fn () => Bancoupdate::orderByDesc('created_at')->first()),
+            'lists'     => $lists,
+            'rows'      => $rows,
+            'dueCounts' => $this->dueCounts($this->baseQuery(false)),
+            'sapCount'  => $this->sapPendingCount($this->baseQuery(false, false)),
+            'update'    => Cache::remember('payment-dispatch:bancoupdate', 60, fn () => Bancoupdate::orderByDesc('created_at')->first()),
         ]);
     }
 }

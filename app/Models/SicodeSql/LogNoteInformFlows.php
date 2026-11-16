@@ -25,54 +25,61 @@ class LogNoteInformFlows extends Model
         'id_local',
         'flow_key',
         'flow_type',
-
+        'inform_type',
         'note_number',
         'ovi',
+        'note_type',
+        'final_scope',
         'order_number',
-        'op20_order_number',
-        'op20_finished_at',
-
+        'final_scope_orders',
         'company_informe_name',
 
+        'current_stage',
+        'blocking_reason',
+        'regulatory_deadline_applies',
+
         'informed_at',
-        'inform_type',
+        'final_cycle_started_at',
+        'final_cycle_ended_at',
+
         'is_validated_by_publication',
         'publication_validated_at',
 
         'has_ads',
-        'ads_sent_at',
         'ads_type',
         'ads_is_tacit',
+        'ads_sent_at',
         'ads_amount',
 
-        'fiscalization_entered_at',
+        'op20_order_number',
+        'op20_finished_at',
+
         'fiscalization_type',
+        'fiscalization_entered_at',
         'fiscal_assigned_at',
         'fiscal_user_name',
         'fiscal_user_company_name',
         'fiscalization_completed_at',
-
         'fiscalization_closed_in_sicode',
         'fiscalization_closed_in_sicode_at',
         'fiscalization_closed_in_sap',
         'fiscalization_closed_in_sap_at',
         'baixa_fiscal_status',
 
-        'has_d5',
-        'five_note_number',
-        'five_note_created_at',
-
-        'measurement_entered_at',
         'measurement_type',
+        'measurement_entered_at',
+        'measurement_assigned_at',
+        'payment_user_name',
+        'payment_user_company_name',
         'measurement_completed_at',
         'measurement_exited_at',
         'measurement_closed_in_sap',
         'measurement_closed_in_sap_at',
         'baixa_measurement_status',
 
-        'payment_user_name',
-        'payment_user_company_name',
-
+        'has_d5',
+        'five_note_number',
+        'five_note_created_at',
         'd5_fiscal_user_name',
         'd5_fiscalization_entered_at',
         'd5_fiscalization_completed_at',
@@ -80,21 +87,13 @@ class LogNoteInformFlows extends Model
         'd5_measurement_entered_at',
         'd5_measurement_completed_at',
         'd5_measurement_exited_at',
-        'regulatory_deadline_applies',
-
-        'final_cycle_started_at',
-        'final_cycle_ended_at',
-
-        'current_stage',
-        'blocking_reason',
 
         'active',
         'source_created_at',
         'source_updated_at',
         'calculated_at',
-
-        'resolver_payload',
         'synced_at',
+        'resolver_payload',
     ];
 
     protected $casts = [
@@ -114,9 +113,10 @@ class LogNoteInformFlows extends Model
 
         'five_note_created_at' => 'datetime',
 
-        'measurement_entered_at'   => 'datetime',
-        'measurement_completed_at' => 'datetime',
-        'measurement_exited_at'    => 'datetime',
+        'measurement_entered_at'       => 'datetime',
+        'measurement_assigned_at'      => 'datetime',
+        'measurement_completed_at'     => 'datetime',
+        'measurement_exited_at'        => 'datetime',
         'measurement_closed_in_sap_at' => 'datetime',
 
         'd5_fiscalization_entered_at'   => 'datetime',

@@ -56,6 +56,7 @@ Tom semântico único: `green` (ok/concluído), `blue` (informativo/em andamento
 
 - **Selo** `<x-ops.badge tone label icon hint sm mono>`: 22 px de altura (`sm` = 18 px), pílula, 800. `mono` para códigos curtos (status de operação do SAP). Sempre `hint` explicando o que é.
 - **Nota/OV** `<x-ops.note :note :kind :tone :hint :sub>`: número simples, ou dentro do selo com `kind="d5"` / `kind="ri"` (RI usa o mesmo selo do 1º ciclo da D5: azul; 2º ciclo verde; despachada cinza).
+- **Etiqueta do informe** `<x-ops.informe-tag :id :partial :scopes compact :codes>`: duas linhas. Em cima, segmentos coloridos que se esticam na largura: tipo (FINAL verde / PARCIAL amarelo) + escopo (Rede azul, Ligação amarelo, Geral azul claro); embaixo, em branco, o número do informe. Nas listas use `compact` (siglas F, P, R, L, G) na coluna **Tipo**, e não repita o número sob a nota. Na linha do tempo de Produção do search a etiqueta usa `codes` (RI teal, D5 azul, P, F) e, sem informe, a linha de baixo fica em branco. Só use `<x-ops.note :informe :parcial>` onde a lista não tem coluna de tipo. Nunca `Informe #…` em texto solto (`ops-sub`).
 - **Data** `<x-ops.date :date :tone time hint>`: sempre `dd/mm/aaaa` (hora opcional em segunda linha). Tom `muted` = só informação, sem fundo; qualquer outro tom ganha fundo e cor. Sem data mostra "—".
 - **Valor** `<x-ops.money :value signed>`: `R$ 1.234,56`, algarismos tabulares; `signed` pinta negativo de vermelho e positivo de verde (saldo).
 - **Ausência** é sempre "—" (`.ops-empty`), nunca vazio, `---` ou `----`.
@@ -182,6 +183,33 @@ Todo modal aberto a partir de uma lista segue o mesmo desenho (SCSS global `reso
 
 Data que antes pintava a **célula inteira** (`text-bg-*`, `table-*`, fundo por prazo) passa a ser sempre o selo `<x-ops.date>`, com o tom vindo de `Deadline` (`remaining` para "dias para vencer", `age` para idade) ou de uma regra da atividade escrita no apresentador/componente, nunca na view. A célula fica neutra; só o selo tem cor. Data informativa (sem prazo) usa o mesmo componente com tom `muted`. O texto do tooltip (`hint`) diz a regra.
 
+### Vencimento da atividade no banco (`DueWindow`): ordenar, filtrar e contar
+
+Lista com prazo parametrizado (Medição, Fiscalização…) **não** apresenta a lista inteira em PHP para filtrar por prazo. O vencimento só cresce com a data base (início da contagem), então `App\Services\Ops\DueWindow` calcula, uma vez por requisição e com a regra da parametrização (dias, úteis ou corridos, feriados do estado), as **datas de corte** de cada faixa e o SQL só compara datas:
+
+- **Atalhos** No prazo · Vencendo · Vencidos (`<x-ops.due-toggles>`) e **cartões** (`<x-ops.due-stats>`, no padrão `x-ops.stat`) ligam e desligam independentes, combináveis (`prazos`, na URL `prazo[]`). Os cartões contam o recorte atual sem o filtro de prazo (uma consulta, cache de 60 s por recorte).
+- **Ordenação** pelo título "Vencimento" (`<x-ops.sort-th>`): crescente → decrescente → ordem padrão (`sortDue`, na URL `venc`); sem prazo por último.
+- **Desempate** sempre pelo id (oculto), para as linhas não trocarem de lugar quando o resto empata.
+- O componente usa o trait `WithDueWindow` e diz a regra (`dueWindow()`) e o desempate (`dueTieColumns()`); o apresentador da linha usa `DueWindow::due()`, a mesma regra do SQL (há teste que compara as duas faixa a faixa).
+
+| Lista | Regra | Base |
+|---|---|---|
+| Lista para medição (Despacho) e Lista de pagamento (Serviços) — `MeasurementDueWindow` | `payment.accompany_deadline` (Parcial/Final) | Parcial: aprovação do engenheiro · Final: entrega da ADS (tácita: entrega da tácita); a nota entra pelo informe mais urgente |
+| Lista para fiscalização (Despacho) — `SupervisionDueWindow` | despacho fiscal + fiscalização de `post_work_process.limits` (padrão 2 + 3 dias úteis) | informe (ou ADS, se `start_basis` = ads_delivery); Parcial: informe da Parcial; D5 de 2º ciclo sem prazo |
+
+Medido (dev): ordenar/filtrar não custa mais que a lista sem vencimento; os cartões, ~0,15 s. Se um filtro de base da lista for lento, o custo é dele, não do vencimento.
+
+### Linha de baixo da data: sempre legível (`DateLabel`)
+
+Toda data com contagem é o `<x-ops.date>` (data em cima, texto pequeno embaixo); o texto sai de `App\Support\Ops\DateLabel`, nunca é montado na view:
+
+| Sentido | Como chamar | Texto |
+|---|---|---|
+| Há quanto tempo (despacho, atribuição, informe, ADS, status) | `:since="$dias"` ou `since` (calcula da data) | "hoje", "1 dia", "12 dias" |
+| Quanto falta (a data é o vencimento) | `due` (calcula da data) ou `:left="$diasQueFaltam"` (+ `business` para dias úteis) | "faltam 12 dias", "falta 1 dia útil", "vence hoje", "3 dias vencidos" |
+
+Proibido: "12 d", "dia(s)", número negativo, ou **dias consumidos do prazo embaixo da data de vencimento** (era o caso de Desenho, Pré-análise, Levantamento: "31" sob o vencimento não diz se falta ou passou). `sub` fica só para texto que não é contagem ("D5"). O `<x-ops.badge-stack>` foi removido.
+
 ### Data + dias nas telas de controle: `<x-ops.age>`
 
 Em toda tela de **controle** (stack), a coluna que diz "há quanto tempo" (despachado, atribuído, informado) é o selo `<x-ops.age>`: a data em cima, os **dias corridos** embaixo ("N d") e o tom do prazo. Não se escreve `<x-ops.date ... :sub="$dias . ' d'">` à mão nem se calcula o tom na view.
@@ -244,7 +272,7 @@ Legenda: ✔ no padrão · — não existe · ✖ fora do padrão (a definir). D
 | Atividade | Despacho (Main / Parceira) | Controle (Stack / Parceira) | Serviços | Accompany |
 |---|---|---|---|---|
 | Pagamento | ✔ / ✔ | ✔ / ✔ | ✔ | ✔ (`Services\Payment\Accompany\Main`; prazo de medição abaixo) |
-| Publicação | ✔ / ✔ | ✔ / ✔ | ✔ (hoje sem uso na tela: o menu monta o accompany) | ✖ (abas já por `$tab`; filtros legados, CSS inline e regra no Blade; ver pendências) |
+| Publicação | ✔ / ✔ | ✔ / ✔ | ✔ (hoje sem uso na tela: o menu monta o accompany) | ✔ (`Services\Publication\Accompany\Main`; abas Produção, Publicados em espera e Transferências por `$tab`; linha em `PublicationAccompanyRowPresenter`) |
 | Fiscalização | ✔ / ✔ | ✔ / ✔ | ✔ | ✔ (`Services\Supervision\Main`; abas por `$tab`/`?aba=`, Transferências pelo `Translist` no padrão) |
 | Levantamento | ✔ / ✔ | ✔ / ✔ (`Stack2` ✖: tela legada à parte) | ✔ | a definir |
 | Desenho | ✔ / ✔ | ✔ / ✔ (menu "⋮" ainda monta `production.actions.*` uma vez por tela) | ✔ | ✔ (usa o de Análises) |
@@ -260,14 +288,18 @@ Legenda: ✔ no padrão · — não existe · ✖ fora do padrão (a definir). D
 
 - **Usuários da empresa terceira** (`/partner/admin/users`): `Partner\Admin\Users` (Livewire) no padrão de controle (`ops-control`): cartões-filtro (ativos, online, nunca acessaram, administradores, desativados), `WithListFilters` (empresa/filial, perfil, conexão), menu "⋮" por linha e barra de seleção para ações em massa. Escopo (matriz + filiais, só `onlyparner`), regras de proteção (ninguém desativa a si mesmo nem remove o próprio admin; reset só em ativo) e auditoria ficam em `App\Services\PartnerAccess\PartnerUserManager`, também usado pelo `PartnerAdminController`. Toda alteração de acesso passa por modal de confirmação que explica o efeito; desativar é reversível (rota `users.restore`). Ação em massa grava um único evento de auditoria (`bulk_updated_users`); ação em um usuário grava o evento dela. Testes: `tests/Feature/PartnerAdminUsersTest.php`.
 
+- **Histórico de despachos** (`dispatch/{service}/historic`, `Dispatchs\Historic`): variante de controle (`ops-control`, sem cor de linha); busca com debounce e em massa (`#buscar_multi`), tipo Nota/OV/Ambos, período do despacho por atalho (`mp-presets`: Todos, Últimos 7 dias, Últimos 30 dias, Mês atual, Entre datas) e os filtros do `WithNoteListFilters` (Empreiteira, Rubrica, Região, Regional, Município) mais Atribuído e Despachante (este só para o superadm), tudo na URL. Colunas Despachante, Atribuidor e Usuário com nome e empresa; linha pronta em `Services\Dispatchs\DispatchHistoryRowPresenter`. Testes: `tests/Feature/DispatchHistoricListTest.php`.
+
+- **Controle de dados → Informe de obra** (`admin/control/workreports`, `Admin\Control\WorkReportList`): variante de controle. Cartões de aprovação (Pendentes, Aprovados, Rejeitados, Cancelados) e de **conferência** (`App\Services\WorkReports\WorkReportDataQuality`: Sem ordens, Ordem em outro informe, Aprovado e rejeitado, Sem data de informe; só informes ativos, só aparecem as regras com ocorrência), todos filtros na URL (`situacao`, `conferir`). Empresa e Situação no fluxo pelo `WithListFilters`; busca simples e em massa, que avisa o que não encontrou. Linha pronta em `WorkReportControlRowPresenter`; a conferência da página é uma consulta por regra (nunca por linha). Remover pede confirmação em `x-ops.modal` mostrando o que sai junto. O editor (`WorkReportEdit`) é um `ops-modal` aberto por estado, em abas por servidor (Dados, Ordens e escopo, Produções, ADS, Arquivos), com a faixa de conferência no topo levando à aba que resolve; aprovação é escolha única (pendente/aprovado/rejeitado) e salvar mantém o editor aberto. Estilo em `resources/sass/ops/_data-control.scss`; esta é a base para as demais telas de Controle de dados (Notas D5, Viabilidade, Notas, Informe parcial). Testes: `tests/Feature/AdminWorkReportControlListTest.php`.
+
 Pendências conhecidas (dívida que as migrações revelaram):
-- **Acompanhamento de Publicação** ainda no desenho antigo (filtros legados em `$_SESSION`, CSS inline, regra de negócio dentro do Blade). Tem três abas (Produção, Em espera, Transferências), escopo e equipamentos, devoluções (`return-work`, `return-ramal-work`) e o formulário do BT Zero.
-- `services/*/accompany` de Comissionamento, Levantamento e Fiscalização apontam para componentes que não existem (`services.comission.accompany.main`, `services.survey.accompany.main`) e o menu não os expõe: rota morta; `Services\Analisesinc\Accompany\Main` e o acompanhamento de Entidade Externa também não têm acesso pelo menu.
+- **Acompanhamento de Publicação** migrado: `WithListFilters` (Rubrica e Município, na URL), busca com `debounce.500ms` e em lote, tipo por `<x-ops.segmented>`, uma tabela (`publication/accompany/table.blade.php`) para as duas abas, selos/datas por `<x-ops.*>`, ações com verbo (Iniciar/Continuar/Retomar, Transferir, Devolver). Cor de linha: bloqueada = azul, informe em revisão = vermelho. Vencimento = `DaysLeft` (data da nota) com `Deadline::remaining(…, 15)`; "Informado" = `<x-ops.age rule="informed">`. "Copiar para Excel" copia nota + ordens da página (`resources/js/ops/copy-excel.js`).
+- `services/{comissionamento,fiscalizacao,levantamento,desenho}/accompany` eram rota morta (componentes inexistentes ou `@livewire` comentado): as views foram removidas e `ServicesController::accompany` redireciona para a lista da atividade quando não há tela própria. O componente órfão `Analisesinc\Accompany\Main` foi apagado (o acompanhamento de Análise (inc) é o de Incorporação). Entidade Externa e Contratação (`Construction\Hiring\Accompany`) seguem fora do padrão e sem entrada no menu de Serviços; `$_SESSION['waitingForm']` (gravado pelo Jobform da Fiscalização) ainda é lido por Pagamento, Fiscalização e Publicação.
 - **Prazo "vencido":** a regra do padrão é vermelho (`Deadline::remaining`). Análises, Análises Pré, Comissionamento, Desenho, Fluxo Reverso e Default preservaram a regra antiga (vencido = cinza); Levantamento já usa vermelho. Decidir uma só.
 - **Consultas lentas sem índice** (limite do banco, não da tela): `notes(nstats)` e `notes(type_note, nstats)` (Main de Desenho, Default, Análises Pré, Levantamento) e `count(*)` das regras de status (`RuleBuilder`).
 - `Components\Transprod\Translist` (já no padrão visual) ainda faz um `UPDATE prodtransfers` por linha a cada render (`fixTransfer()`).
-- **Abas por servidor:** Fiscalização, Desenho, Levantamento, Comissionamento, Análise (inc) e Publicação (3 abas: `producao`, `espera`, `transferencias`) já usam `$tab`/`setTab`/`?aba=` (teste `ServiceTabsAreServerDrivenTest`, que também barra `data-bs-toggle="tab"` e `tab-pane` nessas views). Falta Entidade Externa (`oexterno/protocols`, abas próprias).
-- **Filtro legado `components.filter.filter`** ainda em Publicação (accompany) e Entidade Externa (accompany, histórico, aguardando retorno); essas telas também estão sem o wrapper `ops-list`. Migrar junto com o resto da tela (Publicação: ver pendência acima).
+- **Abas por servidor:** Fiscalização, Desenho, Levantamento, Comissionamento e Publicação (3 abas: `producao`, `espera`, `transferencias`) já usam `$tab`/`setTab`/`?aba=` (teste `ServiceTabsAreServerDrivenTest`, que também barra `data-bs-toggle="tab"` e `tab-pane` nessas views). Falta Entidade Externa (`oexterno/protocols`, abas próprias).
+- **Filtro legado** (`components.filter.filter2`) ainda na Entidade Externa (accompany, histórico, aguardando retorno); a tela também está sem o wrapper `ops-list`.
 - `services/desenho/main` ainda carrega ~120 linhas de `<script>` (retomada e limpeza dos modais de análise) em `@push('script')`; mover para `resources/js/ops/`.
 - `ExportDispatchSupervisionJob` (Controle de Fiscalização) ignora status e localidade; `exportToExcel` do Controle de Comissionamento chama o job de Pagamento.
 - `x-user.status-name` ainda emite `text-bg-secondary` para usuário inativo.

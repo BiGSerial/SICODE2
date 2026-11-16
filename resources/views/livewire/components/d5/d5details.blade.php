@@ -15,6 +15,16 @@
                             <span><i class="ri-file-list-3-line me-1"></i>Nota {{ $five?->note?->note ?: '---' }}</span>
                             <span><i class="ri-time-line me-1"></i>{{ $five?->created_at?->format('d/m/Y H:i') ?: '---' }}</span>
                         </div>
+                        @if ($five)
+                            <div class="five-hero-delivered {{ $five->completed_at ? 'is-delivered' : 'is-waiting' }}">
+                                <i class="ri-reply-line me-1"></i>
+                                @if ($five->completed_at)
+                                    Entregue pela empreiteira em <strong>{{ $five->completed_at->format('d/m/Y') }}</strong> às {{ $five->completed_at->format('H:i') }}
+                                @else
+                                    Aguardando a entrega da empreiteira
+                                @endif
+                            </div>
+                        @endif
                     </div>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
                         aria-label="Close"></button>
@@ -446,6 +456,23 @@
             flex-wrap: wrap;
             font-size: .85rem;
             opacity: .92;
+        }
+
+        .five-modal .five-hero-delivered {
+            display: inline-flex;
+            align-items: center;
+            margin-top: .6rem;
+            padding: .3rem .8rem;
+            border-radius: 999px;
+            font-size: .9rem;
+            background: rgba(255, 255, 255, .16);
+            border: 1px solid rgba(255, 255, 255, .35);
+        }
+
+        .five-modal .five-hero-delivered.is-delivered {
+            background: #fde68a;
+            border-color: #fbbf24;
+            color: #451a03;
         }
 
         .five-modal .five-body {

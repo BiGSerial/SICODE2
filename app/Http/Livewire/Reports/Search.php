@@ -111,6 +111,8 @@ class Search extends Component
     {
         return match ($section) {
             'base' => [
+                // Região e Regional da nota (cards da ficha), pelo município
+                'City:id,rdMunicipio,regiao,regional',
                 // D5
                 'FiveNote' => function ($q) {
                     $q->with([

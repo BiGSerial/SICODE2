@@ -5,7 +5,9 @@
     $statusCodes = $service->Status->count()
         ? $service->Status->where('exclusion', false)->unique('value')->pluck('value')->implode(' · ')
         : null;
-    $hasCriteria = $this->hasListFilters() || filled($search) || filled($typeNote) || $not_assigned || $filter_d5 || !empty($multiSearch);
+    $hasCriteria = $this->hasListFilters() || filled($search) || filled($typeNote) || $not_assigned || $filter_d5 || !empty($multiSearch) || !empty($prazos ?? []) || ($sortDue ?? '') !== '' || ($sapPending ?? false);
+    // Vencimento (cartões, atalhos e ordenação): lista operacional e da parceira (o mesmo prazo de fiscalização).
+    $hasDue = isset($dueCounts);
 @endphp
 
 {{-- Lista operacional da Fiscalização (Despacho e Parceira): padrão em docs/PADRAO_LISTAS_OPERACIONAIS.md. Hero → ferramentas (busca, tipo, atalhos, filtros) → painel com a tabela. --}}
@@ -27,6 +29,10 @@
         </div>
     </x-ops.hero>
 
+    @if ($hasDue)
+        <x-ops.due-stats :counts="$dueCounts" :prazos="$prazos" what="do prazo de fiscalização" />
+    @endif
+
     <section class="ops-toolbar" aria-label="Filtros da lista">
         <div class="ops-toolbar-row">
             <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota, ordem, pedido…" label="Buscar nota, ordem ou pedido">
@@ -37,8 +43,12 @@
 
             <x-ops.segmented name="supervisionTypeNote" label="Tipo de nota" wire:model="typeNote" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
-            <x-ops.toggle label="Só livres" icon="ri-user-unfollow-line" :on="$not_assigned" wire:click.prevent="filterStatus" title="Mostra só o que ainda não foi atribuído a ninguém" />
+            <x-ops.toggle label="Não atribuídos" icon="ri-user-unfollow-line" :on="$not_assigned" wire:click.prevent="filterStatus" title="Mostra só o que ainda não foi atribuído a ninguém" />
             <x-ops.toggle label="Somente D5" icon="ri-file-list-3-line" :on="$filter_d5" wire:click.prevent="filterD5" title="Mostra só notas que têm D5" />
+            @if ($hasDue)
+                <x-ops.due-toggles :prazos="$prazos" />
+                <x-ops.toggle label="SAP pendente" icon="ri-time-line" :on="$sapPending" :count="$sapCount" wire:click.prevent="toggleSapPending" :title="\App\Support\Ops\SapPending::hint(\App\Services\Supervision\BlockEvaluator::SAP_WAIT_HOURS)" />
+            @endif
 
             <span class="ops-toolbar-spacer"></span>
 
@@ -86,7 +96,7 @@
             <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                 <table class="table ops-table">
                     <colgroup>
-                        @foreach ($showPartnerDates ? [34, 64, 112, 88, 76, 60, 50, 88, 96, 80, 70, 96, 86, 88, 80, 52, 76, 88, 76] : [34, 66, 118, 92, 80, 64, 52, 92, 100, 84, 76, 100, 90, 92, 84, 56, 80, 96] as $w)
+                        @foreach ($showPartnerDates ? [34, 64, 128, 88, 76, 60, 50, 88, 96, 100, 150, 96, 86, 88, 80, 52, 76, 88, 76] : [34, 66, 134, 92, 80, 64, 52, 92, 100, 104, 160, 100, 90, 92, 84, 56, 80, 96] as $w)
                             <col style="width: {{ $w }}px">
                         @endforeach
                     </colgroup>
@@ -94,15 +104,19 @@
                         <tr>
                             <th><input class="form-check-input" type="checkbox" wire:model.defer="selectAll" wire:click="setSelectAll" @checked($this->checkAllSelect($lists)) aria-label="Selecionar todas as linhas da página"></th>
                             <th>Tipo</th>
-                            <th>Nota</th>
+                            <th>Nota · rubrica</th>
                             <th>Ordem</th>
                             <th>DD</th>
                             <th>MMGD</th>
                             <th>Postes</th>
                             <th>Informado em</th>
                             <th>Dt ADS</th>
-                            <th>Pedido</th>
-                            <th>Rubrica</th>
+                            @if ($hasDue)
+                                <x-ops.sort-th label="Vencimento" :dir="$sortDue" action="sortByDue" hint="Ordenar pelo vencimento da fiscalização (crescente, decrescente, padrão)" />
+                            @else
+                                <th>Vencimento</th>
+                            @endif
+                            <th class="is-left">Pedido · material</th>
                             <th>Município</th>
                             <th>{{ $partner ? 'Valor ADS' : 'Custo' }}</th>
                             <th>Fiscalizações</th>
@@ -122,23 +136,20 @@
 
                                 <td>
                                     <div class="ops-cell-stack is-center">
-                                        <x-ops.badge :tone="$row['isPartial'] ? 'amber' : 'green'" :label="$row['isPartial'] ? 'Parcial' : 'Final'" :hint="$row['isPartial'] ? 'Informe parcial' : 'Informe final'" />
-                                        @foreach ($row['scopes'] as $scope)
-                                            <x-ops.badge sm :tone="$scope['tone']" :label="$scope['label']" hint="Escopo do informe final" />
-                                        @endforeach
+                                        <x-ops.informe-tag :id="$row['isPartial'] ? $row['partialId'] : $row['workReportId']" :partial="$row['isPartial']" :scopes="$row['scopes']" compact />
                                     </div>
                                 </td>
 
                                 <td>
                                     @if ($row['d5'])
-                                        <x-ops.note :note="$row['note']" kind="d5" :tone="$row['d5']['tone']" :hint="$row['d5']['hint']" :sub="$row['workReportId'] ? 'Informe #' . $row['workReportId'] : null">
+                                        <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null" kind="d5" :tone="$row['d5']['tone']" :hint="$row['d5']['hint']">
                                             @if ($row['express'])
                                                 <x-ops.badge sm tone="red" icon="ri-fire-line" label="Expressa" :hint="$row['express']" />
                                             @endif
                                             <x-legal.note-demand-tags :demands="$row['legal']" :row-key="'dispatchs-supervision-main-' . $row['key']" />
                                         </x-ops.note>
                                     @else
-                                        <x-ops.note :note="$row['note']" :sub="$row['workReportId'] ? 'Informe #' . $row['workReportId'] : null">
+                                        <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null">
                                             @if ($row['express'])
                                                 <x-ops.badge sm tone="red" icon="ri-fire-line" label="Expressa" :hint="$row['express']" />
                                             @endif
@@ -157,14 +168,14 @@
 
                                 <td>
                                     <x-ops.date :date="$row['informedAt']" :tone="$row['informedTone']"
-                                        :sub="$row['informedText'] ?? ($row['informedDays'] !== null ? $row['informedDays'] . ' dia(s)' : null)"
+                                        :sub="$row['informedText'] ?? null" :since="$row['informedDays']"
                                         :hint="$row['cycleTwo'] ? 'D5 de 2º ciclo: o prazo do informe não é cobrado aqui' : 'Dias desde o informe (verde até 20 dias, âmbar de 21 a 27, vermelho a partir de 28)'" />
                                 </td>
 
                                 <td>
                                     <div class="ops-cell-stack is-center">
                                         <x-ops.date :date="$row['adsAt']" :tone="$row['adsTone']"
-                                            :sub="$row['adsText'] ?? ($row['adsAfter'] !== null ? $row['adsAfter'] . ' dia(s)' : null)"
+                                            :sub="$row['adsText'] ?? ($row['adsAfter'] !== null ? \App\Support\Ops\DateLabel::since($row['adsAfter']) . ' após o informe' : null)"
                                             :hint="$row['adsAt'] ? 'Entrega da ADS em ' . $row['adsAt']->format('d/m/Y H:i:s') . ($row['adsAfter'] !== null ? ' · ' . $row['adsAfter'] . ' dia(s) após o informe' : '') : null" />
                                         @if ($row['adsTacit'])
                                             <x-ops.badge sm tone="amber" label="Tácito" hint="ADS entregue de forma tácita" />
@@ -172,9 +183,16 @@
                                     </div>
                                 </td>
 
-                                <td>@if ($row['numPedido'])<span>{{ $row['numPedido'] }}</span>@else<span class="ops-empty">—</span>@endif</td>
+                                <td>
+                                    @if ($row['due'])
+                                        <x-ops.date :date="$row['due']['at']" :tone="$row['due']['tone']" :left="$row['due']['left']" business :hint="$row['due']['hint']" />
+                                    @else
+                                        <span class="ops-empty" title="{{ $row['cycleTwo'] ? 'D5 de 2º ciclo: sem prazo de fiscalização' : 'Sem data de início da contagem' }}">—</span>
+                                    @endif
+                                </td>
 
-                                <td class="is-left"><span class="d-block text-truncate" title="{{ $row['rubrica'] }}">{{ $row['rubrica'] ?: '—' }}</span></td>
+                                <td class="is-left"><x-ops.pedido :pedido="$row['numPedido']" :material="$row['material'] ?? null" /></td>
+
 
                                 <td class="is-left">
                                     @if (!empty($row['city']))
@@ -219,7 +237,7 @@
                                 @if ($showPartnerDates)
                                     <td>
                                         <x-ops.date :date="$row['dispatchedAt']"
-                                            :sub="$row['dispatchedAt'] ? $row['dispatchedAt']->copy()->startOfDay()->diffInDays(now()->startOfDay()) . ' dia(s)' : null"
+                                            since
                                             hint="Data em que a atividade foi despachada para a empreiteira e dias desde então" />
                                     </td>
                                 @endif

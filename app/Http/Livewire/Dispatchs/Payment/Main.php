@@ -20,6 +20,8 @@ class Main extends Component
 {
     use \App\Http\Livewire\Concerns\BuildsPaymentRows;
     use Concerns\HasPaymentListFilters;
+    use \App\Http\Livewire\Concerns\WithDueWindow;
+    use \App\Http\Livewire\Concerns\WithSapPendingFilter;
     use WithPagination;
     use TextFormatter;
 
@@ -127,6 +129,9 @@ class Main extends Component
         'not_assigned' => ['except' => false, 'as' => 'livres'],
         'filter_d5'    => ['except' => false, 'as' => 'd5'],
         'filters'      => ['except' => [], 'as' => 'f'],
+        'prazos'       => ['except' => [], 'as' => 'prazo'],
+        'sortDue'      => ['except' => '', 'as' => 'venc'],
+        'sapPending'   => ['except' => false, 'as' => 'sap'],
     ];
 
     protected $noteFilter;
@@ -173,6 +178,7 @@ class Main extends Component
         $this->service     = Service::where('uuid', $service)->with('Status')->first();
         $this->last_update = Cache::remember('payment-dispatch:last-status-at', 60, fn () => optional(Note::orderByDesc('dt_status')->first())->dt_status);
         $this->company_l   = $this->companiesOfService();
+        $this->normalizeDueWindow();
     }
 
     private function companiesOfService()
@@ -963,7 +969,22 @@ class Main extends Component
     /**
      * QUERY BASE (reutilizável)
      */
-    private function baseQuery()
+    private ?\App\Services\Payment\MeasurementDueWindow $dueWindowMemo = null;
+
+    /** Vencimento da medição (regra da parametrização) no banco: atalhos, cartões e ordenação. */
+    protected function dueWindow(): \App\Services\Ops\DueWindow
+    {
+        return $this->dueWindowMemo ??= app(\App\Services\Payment\MeasurementDueWindow::class);
+    }
+
+    /** Atalho "SAP pendente": nota com medição concluída há mais que a espera do SAP; a linha é conferida pelo avaliador (por informe). */
+    protected function applySapPending(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
+    {
+        return \App\Support\Ops\SapPending::paymentNotes($query, $this->service->uuid);
+    }
+
+    /** `$withDue` = false: o recorte sem o filtro de prazo (contagem dos cartões); `$withSap` = false: sem o atalho "SAP pendente". */
+    private function baseQuery(bool $withDue = true, bool $withSap = true)
     {
         $useAnySituationFromMassSearch = ($this->bulkSearchAnyStatus || $this->multi_search_any_situation)
             && !empty($this->multiSearch);
@@ -1109,7 +1130,7 @@ class Main extends Component
             $base->where(function ($q) {
                 $q->whereNull('lp.latest_prod_id')
                   ->orWhereNull('lp.latest_user_id')
-                  ->orWhere('lp.latest_user_id', 0);
+                  ->orWhere('lp.latest_user_id', '');   // user_id é UUID (char): comparar com 0 numérico faz todo UUID que começa com letra virar "livre"
             });
         }
 
@@ -1153,6 +1174,15 @@ class Main extends Component
              ->orderByRaw('(fimLancado IS NULL) DESC')
              ->orderBy('fimLancado', 'ASC');
 
+        if ($withSap && $this->sapPending) {
+            $this->applySapPending($base);
+        }
+
+        // Atalhos de prazo e ordenação pelo vencimento no banco; o id da nota desempata sempre (as linhas não trocam de lugar).
+        if ($withDue) {
+            $this->applyDueWindow($base);
+        }
+
         return $base;
     }
 
@@ -1163,93 +1193,22 @@ class Main extends Component
     {
         $page = $this->baseQuery()->paginate($this->perPage);
 
-        $page->load([
-            'WorkForm' => fn ($q) => $q->select([
-                'id',
-                'note_id',
-                'company_id',
-                'informed_at',
-                'created_at',
-                'rejected',
-                'selected_final_scopes',
-                'equipment',
-                'changes',
-                'damage',
-                'connection',
-            ]),
-            'WorkForm.Note:id,type_note',
-            'WorkForm.Company:id,name,deleted_at',
-            'WorkForm.FiveNote:id,note_id,work_report_id,note_d5,is_supervisioned,is_completed,is_archived,is_payed,isPassive,returned,completed_at,visible_partner,dispatch_at',
-            'WorkForm.Orders' => fn ($q) => $q->select(['orders.id', 'orders.note_id', 'orders.ordem', 'orders.pep', 'orders.moaberto', 'orders.statusSist']),
-            'WorkForm.Orders.Pep:objeto,disponivel',
-            'WorkForm.Orders.Operations' => fn ($q) => $q->select(['id', 'order_id', 'operacao', 'status', 'cenTrab', 'fimReal']),
-            'WorkForm.Adsform:id,work_report_id,amount,created_at,tacit,tacit_delivered_at',
-            'WorkForms' => fn ($q) => $q->select([
-                'id',
-                'note_id',
-                'company_id',
-                'informed_at',
-                'created_at',
-                'rejected',
-                'selected_final_scopes',
-                'equipment',
-                'changes',
-                'damage',
-                'connection',
-            ])->where('canceled', false),
-            'WorkForms.Note:id,type_note',
-            'WorkForms.Company:id,name,deleted_at',
-            'WorkForms.FiveNote:id,note_id,work_report_id,note_d5,is_supervisioned,is_completed,is_archived,is_payed,isPassive,returned,completed_at,visible_partner,dispatch_at',
-            'WorkForms.Orders' => fn ($q) => $q->select(['orders.id', 'orders.note_id', 'orders.ordem', 'orders.pep', 'orders.moaberto', 'orders.statusSist']),
-            'WorkForms.Orders.Pep:objeto,disponivel',
-            'WorkForms.Orders.Operations' => fn ($q) => $q->select(['id', 'order_id', 'operacao', 'status', 'cenTrab', 'fimReal']),
-            'WorkForms.Adsform:id,work_report_id,amount,created_at,tacit,tacit_delivered_at',
-            'Partials' => fn ($q) => $q->select([
-                'id',
-                'note_id',
-                'company_id',
-                'allow',
-                'deny',
-                'payment',
-                'supervision',
-                'supervision_at',
-                'decision_at',
-                'created_at',
-                'value',
-            ])
-                ->where('allow', true)
-                ->where('deny', false)
-                ->where('supervision', true)
-                ->where('payment', false)
-                ->orderByDesc('created_at'),
-            'Partials.Company:id,name,deleted_at',
-            'Partials.Orders' => fn ($q) => $q->select(['orders.id', 'orders.note_id', 'orders.ordem', 'orders.pep', 'orders.moaberto', 'orders.statusSist']),
-            'Partials.Orders.Pep:objeto,disponivel',
-            'Partials.Orders.Operations' => fn ($q) => $q->select(['id', 'order_id', 'operacao', 'status', 'cenTrab', 'fimReal']),
-            'FiveNote:id,note_id,work_report_id,is_supervisioned,is_completed,is_archived,is_payed,isPassive,returned,completed_at,visible_partner,dispatch_at',
-            'FiveNotes:id,note_id,work_report_id,note_d5,is_supervisioned,is_completed,is_archived,is_payed,isPassive,returned,completed_at,visible_partner,dispatch_at,created_at',
-            'Productions' => fn ($q) => $q->where('service_id', $this->service->uuid)
-                                          ->select([
-                                              'id',
-                                              'note_id',
-                                              'service_id',
-                                              'user_id',
-                                              'company_id',
-                                              'completed',
-                                              'confirmed',
-                                              'status',
-                                              'partial',
-                                              'dfive',
-                                              'created_at',
-                                              'completed_at',
-                                              'dt_note',
-                                              'status_note',
-                                          ])
-                                          ->with(['User', 'WorkReportFlowProductions', 'measurementContext'])
-                                          ->orderByDesc('created_at'),
-        ]);
+        $page->load($this->paymentRowRelations($this->service->uuid));
 
-        $page->setCollection($this->expandPaymentRows($page->getCollection()));
+        $rows = $this->expandPaymentRows($page->getCollection());
+
+        // Com atalho de prazo ligado, só as linhas (informe/Parcial) no tom escolhido: a tela e o "selecionar todos" leem a mesma coleção.
+        // "SAP pendente": por informe, como o avaliador pinta a linha (concluída e o informe ainda qualificado no SAP).
+        if ($this->sapPending) {
+            $rows = $rows->filter(fn (Note $note) => ($this->rowDispatchState($note)['eval']['reason'] ?? null) === \App\Support\Ops\SapPending::PAYMENT_REASON)->values();
+        }
+
+        if ($this->prazos) {
+            $presenter = app(PaymentListRowPresenter::class);
+            $rows      = $rows->filter(fn (Note $note) => $this->rowMatchesPrazos($presenter->present($note, $this->rowDispatchState($note))))->values();
+        }
+
+        $page->setCollection($rows);
 
         return $page;
     }
@@ -1371,11 +1330,17 @@ class Main extends Component
         $this->recomputeSelectAllFor($lists?->items() ?? []);
 
         $presenter = app(PaymentListRowPresenter::class);
-        $rows      = $lists->getCollection()->map(fn (Note $note) => $presenter->present($note, $this->rowDispatchState($note)));
+        // A nota entrou pelo vencimento mais urgente; com atalho ligado, cada linha aberta (informe/Parcial) aparece só se bater.
+        $rows = $lists->getCollection()
+            ->map(fn (Note $note) => $presenter->present($note, $this->rowDispatchState($note)))
+            ->filter(fn (array $row) => $this->rowMatchesPrazos($row))
+            ->values();
 
         return view('livewire.dispatchs.payment.main', [
-            'lists' => $lists,
-            'rows'  => $rows,
+            'lists'     => $lists,
+            'rows'      => $rows,
+            'dueCounts' => $this->dueCounts($this->baseQuery(false)),
+            'sapCount'  => $this->sapPendingCount($this->baseQuery(false, false)),
             // Nota com atividade aberta cujo informe foi cancelado: aparece sinalizada (sem atividade aberta nem entra na lista).
             'canceledByProduction' => app(CanceledInformeService::class)->forProductions($rows->pluck('productionId')->all()),
             'update'               => Cache::remember('payment-dispatch:bancoupdate', 60, fn () => Bancoupdate::orderByDesc('created_at')->first()),

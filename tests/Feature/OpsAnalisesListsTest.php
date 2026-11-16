@@ -168,9 +168,9 @@ class OpsAnalisesListsTest extends TestCase
         $this->assertSame('amber', $tone(24));
         $this->assertSame('red', $tone(25));
         $this->assertSame('red', $tone(30));
-        $this->assertSame('muted', $tone(31));
+        $this->assertSame('secondary', $tone(31));
         $this->assertSame('muted', AnalysisListRowPresenter::deadline(null)['tone']);
-        $this->assertSame('Vence hoje', AnalysisListRowPresenter::deadline(Carbon::now()->subDays(30))['sub']);
+        $this->assertSame('vence hoje', AnalysisListRowPresenter::deadline(Carbon::now()->subDays(30))['sub']);
     }
 
     public function test_control_list_renders_filters_by_user_and_has_no_per_row_component(): void

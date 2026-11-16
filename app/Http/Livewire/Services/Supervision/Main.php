@@ -316,6 +316,8 @@ class Main extends Component
                             ]),
                         'Note.Files:id,service_id,note_id,file_name,path,ext',
                         'Note.Partials:id,note_id',
+                        // A Parcial desta produção (vínculo do despacho): a etiqueta e o duplo clique mostram ela, não a última da nota.
+                        'partialInforms',
                         'Note.Files.note:id,note',
                         'Note.Files.service:uuid,service',
                         'measurementContext.fiveNote',
@@ -416,7 +418,8 @@ class Main extends Component
         $lastWpa  = $list->Wpas->last();
 
         $showActions = !$list->block && !$list->block_wpa && !$this->blockWaiting($list->status);
-        $partialId   = $list->partial && $note->Partials && $note->Partials->isNotEmpty() ? $note->Partials->last()->id : null;
+        // A Parcial desta produção (vínculo do despacho), não a última da nota.
+        $partialId = $list->partial ? $list->partialForThis()?->id : null;
 
         $status = match (true) {
             $list->transferred && $list->block_wpa => ['tone' => 'amber', 'label' => 'Aguardando despacho', 'hint' => 'Transferida; aguardando o despacho', 'history' => false],
@@ -434,6 +437,8 @@ class Main extends Component
             'rejected'     => $rejected,
             'd5'           => $cycleTwo,
             'workReportId' => $workForm?->id,
+            'partialId'    => $partialId,
+            'scopes'       => $workForm && !$list->partial ? $workForm->finalScopeTags() : [],
             'orders'       => $workForm?->Orders ? $workForm->Orders->pluck('ordem')->filter()->values()->all() : [],
             'dd'           => $lastWpa?->dd,
             'files'        => $note->Files,

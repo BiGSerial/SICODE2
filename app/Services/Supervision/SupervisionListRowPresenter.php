@@ -83,6 +83,19 @@ class SupervisionListRowPresenter
 
         $latestProduction = $state['count'] ? $production : null;
 
+        // Vencimento da fiscalização (despacho fiscal + fiscalização, dias úteis ou corridos): o mesmo de `SupervisionDueWindow` no SQL da lista.
+        $window  = app(SupervisionDueWindow::class);
+        $dueBase = match (true) {
+            $passiveD5 || $cycleTwo => null,
+            $partial                => $latestPartial?->informedAt(),
+            default                 => SupervisionDueWindow::startsAtAds() ? $workForm?->Adsform?->created_at : $workForm?->informed_at,
+        };
+        $due = $window->due($dueBase ? Carbon::parse($dueBase)->startOfDay() : null);
+
+        if ($due) {
+            $due['hint'] = $window->hint($due);
+        }
+
         return [
             'key'       => (string) $state['key'],
             'noteId'    => (int) $list->id,
@@ -101,6 +114,7 @@ class SupervisionListRowPresenter
                 : null,
             'express'      => (string) $list->pze === '25' ? 'Nota expressa: prazo de execução de ' . $list->pze . ' dias' : null,
             'workReportId' => $workReportId ?: null,
+            'partialId'    => $partialId ?: null,
             'legal'        => $legalTags[$list->note_id ?? $list->id] ?? [],
             'orders'       => $orders->pluck('ordem')->filter()->values()->all(),
             'dd'           => SicodeRules::dispatchDdFor($list, $serviceUuid, $production),
@@ -115,9 +129,11 @@ class SupervisionListRowPresenter
             'adsTone'      => $cycleTwo && $adsAt ? 'secondary' : 'muted',
             'adsText'      => $cycleTwo && $adsAt ? 'D5' : null,
             'cycleTwo'     => $cycleTwo,
+            'due'          => $due,
             'adsTacit'     => (bool) (($workForm?->Adsform?->tacit ?? null) ?? ($list->Adsform?->tacit ?? false)),
             'numPedido'    => $list->numPedido ? mb_strtoupper($list->numPedido) : null,
             'rubrica'      => $list->rubrica,
+            'material'     => $list->material,
             'city'         => $list->lexp,
             'amount'       => $partner
                 ? ($workForm?->Adsform?->amount ?? $list->Adsform?->amount)

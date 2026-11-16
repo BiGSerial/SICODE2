@@ -325,12 +325,9 @@
     }
 
     .badge {
+        @include count-pill(20px, 7px, .68rem);
         border-radius: 99px;
-        font-size: .68rem;
-        font-weight: 800;
         margin: 0 !important;
-        min-width: 22px;
-        padding: 3px 7px;
     }
 
     .badge.text-bg-danger,
@@ -686,6 +683,18 @@
         width: #{$i * 1%};
     }
 }
+
+// Valor das ADS em posse (só Pagamento/Medição): a carga da medição é o valor.
+.snav .snav-occ-ads {
+    color: var(--snav-muted);
+    font-size: .68rem;
+    margin-top: 1px;
+    white-space: nowrap;
+
+    span:first-child { color: var(--snav-ink); font-variant-numeric: tabular-nums; font-weight: 800; }
+}
+
+.snav .snav-occ-ads-total strong { color: var(--snav-ink); font-variant-numeric: tabular-nums; }
 
 .snav .snav-occ-sub {
     color: var(--snav-muted);

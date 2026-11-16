@@ -295,7 +295,7 @@ class Main extends Component
                 ->orWhere('group2', $search->type, $search->search));
         }
 
-        // Só livres: sem atividade com usuário (ou com atividade ainda sem usuário). Agrupado, para não "vazar" os demais filtros.
+        // Não atribuídos: sem atividade com usuário (ou com atividade ainda sem usuário). Agrupado, para não "vazar" os demais filtros.
         $query->when($this->not_assigned, fn ($q) => $q->where(function ($w) use ($uuid) {
             $w->whereDoesntHave('Productions', fn ($p) => $p->where('service_id', $uuid)->whereNotNull('user_id'))
                 ->orWhereHas('Productions', fn ($p) => $p->where('service_id', $uuid)
@@ -400,7 +400,7 @@ class Main extends Component
             $lists->setCollection($this->expandPublicationRows($lists->getCollection()));
 
             $presenter = app(PublicationListRowPresenter::class);
-            $rows      = $lists->getCollection()->map(fn (Note $list) => $presenter->present($list, $this->service->uuid))->values()->all();
+            $rows      = $lists->getCollection()->map(fn (Note $list) => $presenter->present($list, $this->service->uuid, true))->values()->all();
 
             return ['lists' => $lists, 'rows' => $rows];
         })();

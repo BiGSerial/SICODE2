@@ -916,6 +916,10 @@ class Stack extends Component
             'Note.WorkForm.Orders.Pep:objeto,disponivel',
             'Note.WorkForm.Adsform:id,work_report_id,note_id,amount,tacit,tacit_due_at,tacit_delivered_at,created_at',
             'Note.Partials.Company:id,name,deleted_at',
+            // A Parcial desta produção (vínculo do despacho): o prazo de medição conta dela, não da última da nota.
+            'partialInforms.Company:id,name,deleted_at',
+            'partialInforms.Orders' => fn ($q) => $q->select(['orders.id', 'orders.note_id', 'orders.ordem', 'orders.pep', 'orders.moaberto']),
+            'partialInforms.Orders.Pep:objeto,disponivel',
             'Note.Partials.Orders' => fn ($q) => $q->select(['orders.id', 'orders.note_id', 'orders.ordem', 'orders.pep', 'orders.moaberto']),
             'Note.Partials.Orders.Pep:objeto,disponivel',
             'WorkReportFlowProductions' => fn ($q) => $q
@@ -1077,7 +1081,7 @@ class Stack extends Component
     /** Mesmo prazo do Acompanhamento e das listas: 8 dias úteis da aprovação do engenheiro (Parcial) ou da entrega da ADS (Final). */
     private function computeMeasurementDeadline(Production $production): ?array
     {
-        $partial    = $production->partial ? $production->Note?->Partials?->last() : null;
+        $partial    = $production->partial ? $production->partialForThis() : null;
         $workReport = $production->WorkReportFlowProductions
             ->firstWhere('stage', WorkReportFlowProduction::STAGE_PAYMENT)
             ?->WorkReport ?? $production->Note?->WorkForm;

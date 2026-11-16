@@ -45,16 +45,12 @@ final class ControlAge
     }
 
     /**
-     * Linha de baixo do selo de um prazo que VENCE (dias que faltam): "N d" enquanto não venceu, "N dias vencidos" depois (nunca "-N d").
+     * Linha de baixo do selo de um prazo que VENCE (dias que faltam), pelo `DateLabel::left`: "faltam N dias", "vence hoje", "N dias vencidos" (nunca "-N d").
      * Mesmo texto do prazo da medição no Pagamento.
      */
     public static function remainingLabel(?int $daysLeft): ?string
     {
-        return match (true) {
-            $daysLeft === null => null,
-            $daysLeft < 0      => abs($daysLeft) . (abs($daysLeft) === 1 ? ' dia vencido' : ' dias vencidos'),
-            default            => $daysLeft . ' d',
-        };
+        return DateLabel::left($daysLeft);
     }
 
     /** @param array{ok: int, warn: int, what: string} $rule */

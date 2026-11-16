@@ -44,7 +44,7 @@
                         @endif
                     </div>
                 @endforeach
-                <span class="ppr-gantt-limit" style="left:{{ $pos($limits['total']) }}%" title="Prazo total: {{ $limits['total'] }} dias úteis"></span>
+                <span class="ppr-gantt-limit" style="left:{{ $pos($limits['total']) }}%" title="Prazo total: {{ $limits['total'] }} {{ $dayUnit }}"></span>
             </div>
         </div>
     @empty

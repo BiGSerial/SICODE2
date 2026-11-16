@@ -32,7 +32,7 @@
                 </button>
             </x-ops.search>
 
-            <x-ops.toggle label="Só livres" icon="ri-user-unfollow-line" :on="$not_assigned" wire:click.prevent="filterStatus" title="Mostra só o que ainda não foi atribuído a ninguém" />
+            <x-ops.toggle label="Não atribuídos" icon="ri-user-unfollow-line" :on="$not_assigned" wire:click.prevent="filterStatus" title="Mostra só o que ainda não foi atribuído a ninguém" />
 
             <span class="ops-toolbar-spacer"></span>
 
@@ -80,19 +80,17 @@
             <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                 <table class="table ops-table">
                     <colgroup>
-                        @foreach ([38, 132, 104, 112, 96, 128, 140, 76, 76, 96, 120, 110, 100, 116] as $w)
+                        @foreach ([38, 148, 104, 172, 128, 76, 76, 96, 120, 110, 100, 116] as $w)
                             <col style="width: {{ $w }}px">
                         @endforeach
                     </colgroup>
                     <thead>
                         <tr>
                             <th><input class="form-check-input" type="checkbox" wire:model="selectall" wire:click="setSelectAll" @checked($this->checkAllSelect($lists)) aria-label="Selecionar todas as linhas da página"></th>
-                            <th>Nota</th>
+                            <th>Nota · rubrica</th>
                             <th>Data do status</th>
-                            <th>Pedido</th>
-                            <th>Rubrica</th>
+                            <th class="is-left">Pedido · material</th>
                             <th class="is-left">Município</th>
-                            <th class="is-left">Material</th>
                             <th>Grp1</th>
                             <th>Grp2</th>
                             <th>Retorno</th>
@@ -110,7 +108,7 @@
                                 </td>
 
                                 <td>
-                                    <x-ops.note :note="$row['note']">
+                                    <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null">
                                         @if ($row['legal'])
                                             <x-legal.note-demand-tags :note-id="$row['noteId']" :row-key="'dispatchs-analises-pre-main-' . $row['key']" />
                                         @endif
@@ -118,10 +116,8 @@
                                 </td>
 
                                 <td><x-ops.date :date="$row['dtStatus']" time /></td>
-                                <td>{{ $row['numPedido'] ?: '—' }}</td>
-                                <td>{{ $row['rubrica'] ?: '—' }}</td>
+                                <td class="is-left"><x-ops.pedido :pedido="$row['numPedido']" :material="$row['material']" /></td>
                                 <td class="is-left"><span class="d-block text-truncate" title="{{ $row['city'] }}">{{ $row['city'] ?: '—' }}</span></td>
-                                <td class="is-left"><span class="d-block text-truncate" title="{{ $row['material'] }}">{{ $row['material'] ?: '—' }}</span></td>
                                 <td>{{ $row['group1'] ?: '—' }}</td>
                                 <td>{{ $row['group2'] ?: '—' }}</td>
 
@@ -147,7 +143,7 @@
                                     </div>
                                 </td>
 
-                                <td><x-ops.date :date="$row['dueAt']" :tone="$row['dueTone']" :sub="$row['elapsed'] !== null ? $row['elapsed'] . ' d' : null" :hint="\App\Services\Dispatch\PreAnalysisListRowPresenter::DEADLINE_HINT" /></td>
+                                <td><x-ops.date :date="$row['dueAt']" :tone="$row['dueTone']" due :hint="\App\Services\Dispatch\PreAnalysisListRowPresenter::DEADLINE_HINT" /></td>
 
                                 <td><x-ops.badge :tone="$row['parecer']['tone']" :label="$row['parecer']['label']" :hint="$row['parecer']['hint']" /></td>
 

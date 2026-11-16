@@ -6,7 +6,7 @@ use App\Custom\Notestatus;
 use App\Models\{Note, Production};
 use App\Services\Design\BlockEvaluator;
 use App\Services\Production\ProductionActions;
-use App\Support\Ops\{Deadline, RowState, Tone};
+use App\Support\Ops\{RowState, Tone};
 use Carbon\Carbon;
 
 /**
@@ -68,14 +68,14 @@ class AnalysisListRowPresenter
         return [
             'date' => $createdAt->copy()->startOfDay()->addDays(self::DEADLINE_DAYS),
             'tone' => match (true) {
-                $remaining < 0  => 'muted',
+                $remaining < 0  => 'secondary', // vencido: cinza, com fundo para continuar legível
                 $remaining < 6  => 'red',
                 $remaining < 10 => 'amber',
                 default         => 'green',
             },
             'elapsed'   => $elapsed,
             'remaining' => $remaining,
-            'sub'       => Deadline::remainingText($remaining),
+            'sub'       => \App\Support\Ops\DateLabel::left($remaining),
             'hint'      => $elapsed . ($elapsed === 1 ? ' dia corrido' : ' dias corridos') . ' desde a criação. ' . self::DEADLINE_HINT,
         ];
     }

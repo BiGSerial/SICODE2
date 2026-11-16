@@ -37,7 +37,7 @@ class Main extends Component
 
     public $notes_limits_max = 21;
 
-    // Atalho "Só livres".
+    // Atalho "Não atribuídos".
     public $not_assigned = false;
 
     // Filtros
@@ -313,7 +313,7 @@ class Main extends Component
         return $productions->last() ?: false;
     }
 
-    /** Consulta da lista: Notas elegíveis para Publicação (mesma do Wall) mais busca, "só livres" e ordenação por prazo. */
+    /** Consulta da lista: Notas elegíveis para Publicação (mesma do Wall) mais busca, "não atribuídos" e ordenação por prazo. */
     public function listQuery()
     {
         $uuid   = $this->service->uuid;

@@ -74,15 +74,14 @@
             <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                 <table class="table ops-table">
                     <colgroup>
-                        <col style="width: 116px">
+                        <col style="width: 136px">
                         <col style="width: 70px">
                         <col style="width: 80px">
                         <col style="width: 130px">
                         <col style="width: 130px">
-                        <col style="width: 92px">
                         <col style="width: 70px">
                         <col style="width: 120px">
-                        <col style="width: 96px">
+                        <col style="width: 170px">
                         <col style="width: 80px">
                         <col style="width: 140px">
                         <col style="width: 108px">
@@ -91,15 +90,14 @@
                     </colgroup>
                     <thead>
                         <tr>
-                            <th>Nota</th>
+                            <th>Nota · rubrica</th>
                             <th>Arquivos</th>
                             <th>Protocolo</th>
                             <th>Último protocolo</th>
                             <th class="is-left">Entidade</th>
-                            <th>Rubrica</th>
                             <th>Grupo 2</th>
                             <th class="is-left">Município</th>
-                            <th>Pedido</th>
+                            <th class="is-left">Pedido · material</th>
                             <th>Status</th>
                             <th>Pasta atual</th>
                             <th class="ops-clickable" wire:click="setColumn('dt_status')" title="Ordenar por dias no status">
@@ -120,7 +118,7 @@
                     <tbody>
                         @foreach ($rows as $row)
                             <tr wire:key="note-{{ $row['id'] }}" wire:dblclick="navigateTo('{{ $row['note'] }}')">
-                                <td><x-ops.note :note="$row['note']" /></td>
+                                <td><x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null" /></td>
 
                                 <td>
                                     {{-- Lista de arquivos da nota (componente compartilhado) --}}
@@ -143,10 +141,9 @@
                                 </td>
 
                                 <td class="is-left"><span class="d-block text-truncate" title="{{ $row['entity'] }}">{{ $row['entity'] ?: '—' }}</span></td>
-                                <td>{{ $row['rubrica'] ?: '—' }}</td>
                                 <td>{{ $row['group2'] ?: '—' }}</td>
                                 <td class="is-left">{{ $row['city'] ?: '—' }}</td>
-                                <td>{{ $row['order'] ?: '—' }}</td>
+                                <td class="is-left"><x-ops.pedido :pedido="$row['order']" :material="$row['material'] ?? null" /></td>
 
                                 <td>
                                     <div class="ops-cell-stack is-center">
@@ -159,8 +156,8 @@
 
                                 <td><x-ops.badge :tone="$row['folder']['tone']" :label="$row['folder']['label']" hint="Pasta em que a nota está hoje na Entidade Externa" /></td>
 
-                                <td><x-ops.date :date="$row['statusAt']" :tone="$row['statusTone']" :sub="$row['statusDays'] . ' dias'" hint="Dias no status atual (verde até 60 dias, âmbar de 61 a 120, vermelho acima de 120)" /></td>
-                                <td><x-ops.date :date="$row['createdAt']" :tone="$row['totalTone']" :sub="($row['totalDays'] ?? 0) . ' dias'" hint="Dias desde a criação da nota (verde abaixo de 27 dias, âmbar de 27 a 30, vermelho acima de 30)" /></td>
+                                <td><x-ops.date :date="$row['statusAt']" :tone="$row['statusTone']" :since="$row['statusDays']" hint="Dias no status atual (verde até 60 dias, âmbar de 61 a 120, vermelho acima de 120)" /></td>
+                                <td><x-ops.date :date="$row['createdAt']" :tone="$row['totalTone']" :since="$row['totalDays'] ?? 0" hint="Dias desde a criação da nota (verde abaixo de 27 dias, âmbar de 27 a 30, vermelho acima de 30)" /></td>
 
                                 <td>
                                     <button type="button" class="btn btn-primary btn-sm ops-action"

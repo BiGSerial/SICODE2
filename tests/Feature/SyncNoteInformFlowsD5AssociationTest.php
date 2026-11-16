@@ -34,16 +34,15 @@ class SyncNoteInformFlowsD5AssociationTest extends TestCase
         $this->artisan('sicode:sync-note-inform-flows', ['--note_id' => $note->id])
             ->assertSuccessful();
 
-        $this->assertDatabaseHas('note_inform_flows', [
-            'flow_key'         => "work_report:{$firstReport->id}",
-            'five_note_id'     => $firstD5->id,
-            'five_note_number' => '17500001',
-        ]);
-        $this->assertDatabaseHas('note_inform_flows', [
-            'flow_key'         => "work_report:{$secondReport->id}",
-            'five_note_id'     => $secondD5->id,
-            'five_note_number' => '17500002',
-        ]);
+        // Cada informe registra so a D5 que pertence a ele.
+        foreach ([[$firstReport, $firstD5], [$secondReport, $secondD5]] as [$report, $fiveNote]) {
+            $this->assertDatabaseHas('note_inform_flows', [
+                'flow_key'         => "work_report:{$report->id}",
+                'has_d5'           => 1,
+                'five_note_id'     => $fiveNote->id,
+                'five_note_number' => $fiveNote->note_d5,
+            ]);
+        }
     }
 
     public function test_it_exports_the_preferred_operation_20_and_ads_amount(): void
@@ -185,10 +184,10 @@ class SyncNoteInformFlowsD5AssociationTest extends TestCase
         $this->assertDatabaseHas('note_inform_flows', [
             'flow_key'                    => "work_report:{$report->id}",
             'fiscalization_production_id' => $fiscalNewer->id,
-            'fiscalization_entered_at'    => '2026-10-04 08:00:00',
+            'fiscal_assigned_at'          => '2026-10-04 08:00:00',
             'fiscalization_completed_at'  => null,
             'measurement_production_id'   => $paymentNewer->id,
-            'measurement_entered_at'      => '2026-10-07 08:00:00',
+            'measurement_assigned_at'     => '2026-10-07 08:00:00',
             'measurement_completed_at'    => null,
             'measurement_exited_at'       => '2026-10-08 08:00:00',
         ]);
@@ -252,15 +251,15 @@ class SyncNoteInformFlowsD5AssociationTest extends TestCase
                 'flow_key'                    => "work_report:{$report->id}:network",
                 'fiscalization_production_id' => $fiscal->id,
                 'measurement_production_id'   => $payment->id,
-                'fiscalization_entered_at'    => '2026-10-01 09:00:00',
-                'measurement_entered_at'      => '2026-10-01 10:00:00',
+                'fiscal_assigned_at'          => '2026-10-01 09:00:00',
+                'measurement_assigned_at'     => '2026-10-01 10:00:00',
             ]);
         } finally {
             Carbon::setTestNow();
         }
     }
 
-    public function test_with_d5_uses_last_fiscalization_without_d5_and_first_measurement_with_d5(): void
+    public function test_with_d5_records_d5_data_without_moving_the_flow_past_cycle_one(): void
     {
         $company        = Company::create(['name' => 'Empresa Teste', 'email' => 'teste@example.com']);
         $user           = User::factory()->create(['company_id' => $company->id]);
@@ -311,13 +310,16 @@ class SyncNoteInformFlowsD5AssociationTest extends TestCase
             ->assertSuccessful();
 
         $this->assertDatabaseHas('note_inform_flows', [
-            'flow_key'                       => "work_report:{$report->id}",
-            'has_d5'                         => 1,
-            'regulatory_deadline_applies'    => 1,
-            'fiscalization_production_id'    => $cycleOneFiscal->id,
-            'fiscalization_completed_at'     => '2026-10-03 08:00:00',
-            'measurement_production_id'      => $cycleOnePayment->id,
-            'measurement_completed_at'       => '2026-10-05 08:00:00',
+            'flow_key'                    => "work_report:{$report->id}",
+            'has_d5'                      => 1,
+            'five_note_id'                => $fiveNote->id,
+            'regulatory_deadline_applies' => 1,
+            'fiscalization_production_id' => $cycleOneFiscal->id,
+            'fiscalization_completed_at'  => '2026-10-03 08:00:00',
+            'measurement_production_id'   => $cycleOnePayment->id,
+            'measurement_completed_at'    => '2026-10-05 08:00:00',
+            // A D5 so registra os proprios dados: o fluxo termina na Medicao do ciclo 1.
+            'current_stage'                  => 'Medição Finalizada',
             'd5_fiscalization_production_id' => $d5Fiscal->id,
             'd5_fiscalization_completed_at'  => '2026-10-21 08:00:00',
             'd5_measurement_production_id'   => $d5Payment->id,
@@ -327,11 +329,11 @@ class SyncNoteInformFlowsD5AssociationTest extends TestCase
 
     public function test_single_scope_report_uses_fiscalization_linked_in_another_scope(): void
     {
-        $company = Company::create(['name' => 'Empresa Teste', 'email' => 'teste@example.com']);
-        $user    = User::factory()->create(['company_id' => $company->id]);
-        $note    = Note::create(['note' => '4000009926', 'type_note' => 1]);
-        $order   = Order::create(['note_id' => $note->id, 'ordem' => '1700000005']);
-        $report  = $this->workReport($note, $company, $user, '2026-10-01 08:00:00');
+        $company                       = Company::create(['name' => 'Empresa Teste', 'email' => 'teste@example.com']);
+        $user                          = User::factory()->create(['company_id' => $company->id]);
+        $note                          = Note::create(['note' => '4000009926', 'type_note' => 1]);
+        $order                         = Order::create(['note_id' => $note->id, 'ordem' => '1700000005']);
+        $report                        = $this->workReport($note, $company, $user, '2026-10-01 08:00:00');
         $report->selected_final_scopes = ['network'];
         $report->save();
         $report->Orders()->attach($order->id);

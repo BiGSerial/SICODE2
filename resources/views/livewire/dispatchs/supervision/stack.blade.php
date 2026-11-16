@@ -97,7 +97,7 @@
             <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                 <table class="table ops-table">
                     <colgroup>
-                        @foreach ([92, 62, 150, 96, 88, 92, 64, 52, 112, 98, 90, 90, 90, 90, 96, 52] as $w)
+                        @foreach ([92, 62, 166, 96, 92, 64, 52, 112, 98, 90, 90, 90, 90, 96, 52] as $w)
                             <col style="width: {{ $w }}px">
                         @endforeach
                     </colgroup>
@@ -105,9 +105,8 @@
                         <tr>
                             <th class="is-left">Despachante</th>
                             <th>Tipo</th>
-                            <th>Nota</th>
+                            <th>Nota · rubrica</th>
                             <th>DD</th>
-                            <th>Rubrica</th>
                             <th>Município</th>
                             <th>Grupo 2</th>
                             <th>Postes</th>
@@ -130,22 +129,21 @@
                                 </td>
 
                                 <td>
-                                    <x-ops.badge :tone="$row['isPartial'] || $row['isConnection'] ? 'amber' : 'green'" :label="$row['isPartial'] ? 'Parcial' : 'Final'"
-                                        :hint="$row['isPartial'] ? 'Informe parcial' : ($row['isConnection'] ? 'Informe final de ligação' : 'Informe final')" />
+                                    <x-ops.informe-tag :id="$row['isPartial'] ? $row['partialId'] : $row['workReportId']" :partial="$row['isPartial']" :scopes="$row['scopes']" compact />
                                 </td>
 
                                 <td>
                                     @if ($row['ri'])
-                                        <x-ops.note :note="$row['note']" kind="ri" tone="blue" hint="Retorno Interno – clique para ver" :sub="$row['workReportId'] ? 'Informe #' . $row['workReportId'] : null"
+                                        <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null" kind="ri" tone="blue" hint="Retorno Interno – clique para ver"
                                             wire:click.prevent="$emitTo('dispatchs.common.reclaim-info', 'getInfoByProduction', {{ $row['id'] }})">
                                             @include('livewire.dispatchs.supervision.partials.control-note-extras')
                                         </x-ops.note>
                                     @elseif ($row['d5'])
-                                        <x-ops.note :note="$row['note']" kind="d5" tone="muted" hint="D5 já despachada – aguardando fiscalização" :sub="$row['workReportId'] ? 'Informe #' . $row['workReportId'] : null">
+                                        <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null" kind="d5" tone="muted" hint="D5 já despachada – aguardando fiscalização">
                                             @include('livewire.dispatchs.supervision.partials.control-note-extras')
                                         </x-ops.note>
                                     @else
-                                        <x-ops.note :note="$row['note']" :sub="$row['workReportId'] ? 'Informe #' . $row['workReportId'] : null">
+                                        <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null">
                                             @include('livewire.dispatchs.supervision.partials.control-note-extras')
                                         </x-ops.note>
                                     @endif
@@ -162,7 +160,6 @@
                                     @endif
                                 </td>
 
-                                <td class="is-left"><span class="d-block text-truncate" title="{{ $row['rubrica'] }}">{{ $row['rubrica'] ?: '—' }}</span></td>
                                 <td class="is-left"><span class="d-block text-truncate" title="{{ $row['city'] }}">{{ $row['city'] ?: '—' }}</span></td>
                                 <td>@if ($row['group2'])<span>{{ $row['group2'] }}</span>@else<span class="ops-empty">—</span>@endif</td>
                                 <td>@if ($row['postes'] !== null)<span class="fw-semibold">{{ $row['postes'] }}</span>@else<span class="ops-empty">—</span>@endif</td>
@@ -190,11 +187,11 @@
 
                                 <td><x-ops.money :value="$row['adsAmount']" /></td>
 
-                                <td><x-ops.date :date="$row['informedAt']" :tone="$row['informedTone']" :sub="$row['cycleTwo'] ? 'D5' : ($row['informedDays'] !== null ? $row['informedDays'] . ' d' : null)"
+                                <td><x-ops.date :date="$row['informedAt']" :tone="$row['informedTone']" :sub="$row['cycleTwo'] ? 'D5' : null" :since="$row['informedDays']"
                                     :hint="$row['cycleTwo'] ? 'D5 de 2º ciclo: o prazo do informe não é cobrado aqui' : 'Dias desde o informe (verde até 5 dias, âmbar de 6 a 8, vermelho acima de 8)'" /></td>
-                                <td><x-ops.date :date="$row['dispatchAt']" :tone="$row['dispatchTone']" :sub="$row['dispatchDays'] !== null ? $row['dispatchDays'] . ' d' : null"
+                                <td><x-ops.date :date="$row['dispatchAt']" :tone="$row['dispatchTone']" :since="$row['dispatchDays']"
                                     hint="Despachada há quantos dias (verde até 21 dias, âmbar até 30, vermelho acima de 30)" /></td>
-                                <td><x-ops.date :date="$row['attAt']" :tone="$row['attTone']" :sub="$row['attDays'] !== null ? $row['attDays'] . ' d' : null"
+                                <td><x-ops.date :date="$row['attAt']" :tone="$row['attTone']" :since="$row['attDays']"
                                     hint="Atribuída ao responsável atual há quantos dias (verde até 7 dias, âmbar até 9, vermelho acima de 9)" /></td>
 
                                 <td>

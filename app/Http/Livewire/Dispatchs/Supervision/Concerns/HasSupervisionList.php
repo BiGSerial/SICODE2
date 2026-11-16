@@ -94,6 +94,17 @@ trait HasSupervisionList
         $this->filter_d5           = false;
         $this->typeNote            = '';
         $this->bulkSearchAnyStatus = false;
+
+        // Lista com vencimento (`WithDueWindow`): atalhos de prazo e ordenação também.
+        if (property_exists($this, 'prazos')) {
+            $this->prazos  = [];
+            $this->sortDue = '';
+        }
+
+        if (property_exists($this, 'sapPending')) {
+            $this->sapPending = false;
+        }
+
         $this->afterListFiltersChanged();
     }
 

@@ -33,7 +33,7 @@
 
             <x-ops.segmented name="publicationTypeNote" label="Tipo de nota" wire:model="typeNote" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
-            <x-ops.toggle label="Só livres" icon="ri-user-unfollow-line" :on="$not_assigned" wire:click.prevent="filterStatus" title="Mostra só o que ainda não foi atribuído a ninguém" />
+            <x-ops.toggle label="Não atribuídos" icon="ri-user-unfollow-line" :on="$not_assigned" wire:click.prevent="filterStatus" title="Mostra só o que ainda não foi atribuído a ninguém" />
 
             <span class="ops-toolbar-spacer"></span>
 
@@ -66,7 +66,7 @@
             <span class="mp-pill" wire:loading.delay>Atualizando…</span>
         </div>
 
-        <x-ops.skeleton wire:loading.delay.class.remove="d-none" class="d-none" :rows="min(10, max(4, $rows->count()))" :cols="8" />
+        <x-ops.skeleton wire:loading.delay.class.remove="d-none" class="d-none" :rows="min(10, max(4, $rows->count()))" :cols="9" />
 
         @if ($rows->isEmpty())
             <div class="mp-panel-body">
@@ -82,18 +82,17 @@
             <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                 <table class="table ops-table">
                     <colgroup>
-                        @foreach ([38, 150, 64, 104, 150, 104, 160, 120, 96, 112, 130, 100, 112] as $w)
+                        @foreach ([38, 64, 166, 64, 200, 160, 120, 96, 112, 130, 100, 112] as $w)
                             <col style="width: {{ $w }}px">
                         @endforeach
                     </colgroup>
                     <thead>
                         <tr>
                             <th><input class="form-check-input" type="checkbox" wire:model="selectall" aria-label="Selecionar todas as linhas da página"></th>
-                            <th>Nota</th>
+                            <th>Tipo</th>
+                            <th>Nota · rubrica</th>
                             <th>Inf. digitação</th>
-                            <th>Rubrica</th>
-                            <th>Material</th>
-                            <th>Pedido</th>
+                            <th class="is-left">Pedido · material</th>
                             <th class="is-left">Empresa</th>
                             <th>Município</th>
                             <th>Execução</th>
@@ -111,7 +110,11 @@
                                 </td>
 
                                 <td>
-                                    <x-ops.note :note="$row['note']" :sub="$row['workReportId'] ? 'Informe #' . $row['workReportId'] : null">
+                                    <x-ops.informe-tag :id="$row['workReportId']" :scopes="collect($row['scopes'])->map(fn ($sc) => $sc + ['hint' => $sc['publishable'] ? 'Escopo publicável' : 'Escopo do informe final'])->all()" compact />
+                                </td>
+
+                                <td>
+                                    <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null">
                                         @if ($row['is45'])
                                             <x-ops.badge sm tone="red" icon="ri-fire-line" label="Expressa" hint="Nota expressa: prazo de execução de 45 dias" />
                                         @endif
@@ -129,9 +132,7 @@
                                     @endif
                                 </td>
 
-                                <td>{{ $row['rubrica'] ?: '—' }}</td>
-                                <td class="is-left"><span class="d-block text-truncate" title="{{ $row['material'] }}">{{ $row['material'] ?: '—' }}</span></td>
-                                <td>{{ $row['pedido'] ?: '—' }}</td>
+                                <td class="is-left"><x-ops.pedido :pedido="$row['pedido']" :material="$row['material']" /></td>
 
                                 <td class="is-left"><span class="fw-semibold d-block text-truncate" title="{{ $row['company'] }}">{{ $row['company'] ?: '—' }}</span></td>
 

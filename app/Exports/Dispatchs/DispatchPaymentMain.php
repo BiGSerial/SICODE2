@@ -4,6 +4,7 @@ namespace App\Exports\Dispatchs;
 
 use App\Custom\Notestatus;
 use App\Helpers\DaysLeft;
+use App\Http\Livewire\Concerns\BuildsPaymentRows;
 use App\Models\Note;
 use App\Services\D5\D5WorkReportAssociationResolver;
 use App\Services\Payment\WorkReportPaymentCandidateQuery;
@@ -23,6 +24,7 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
 
 class DispatchPaymentMain implements FromCollection, WithMapping, WithHeadings, WithProperties, WithEvents, ShouldAutoSize
 {
+    use BuildsPaymentRows;
     use Exportable;
 
     /** @var \Illuminate\Database\Eloquent\Builder */
@@ -70,6 +72,17 @@ class DispatchPaymentMain implements FromCollection, WithMapping, WithHeadings, 
     }
 
     public function collection()
+    {
+        return $this->rows();
+    }
+
+    /**
+     * Uma linha por Informe elegível, Parcial em medição ou D5 sem informe (as mesmas da lista), cada uma com o contexto
+     * (`payment_context_key`, `payment_work_report_id`, `dispatch_partial_id`, `dispatch_five_note_id`). Compartilhada com o Excel analítico.
+     *
+     * @return \Illuminate\Support\Collection<int, Note>
+     */
+    public function rows()
     {
         $notes = $this->queryBuilder->with([
             'WorkReports' => fn ($q) => $q->where('canceled', false),
@@ -142,6 +155,25 @@ class DispatchPaymentMain implements FromCollection, WithMapping, WithHeadings, 
             });
         })->values();
 
+        return $this->applySelection($rows);
+    }
+
+    /**
+     * As linhas da Lista para Medição, pela mesma regra e com as mesmas relações da tela (`BuildsPaymentRows`): cada Informe, Parcial e D5
+     * em linha própria, com o contexto que o avaliador de bloqueio lê (`dispatch_work_report_id`, `dispatch_partial_id`, `dispatch_five_note_id`).
+     *
+     * @return \Illuminate\Support\Collection<int, Note>
+     */
+    public function screenRows()
+    {
+        $notes = $this->queryBuilder->get();
+        $notes->load($this->paymentRowRelations($this->serviceUuid));
+
+        return $this->applySelection($this->expandPaymentRows($notes));
+    }
+
+    private function applySelection($rows)
+    {
         if ($this->onlyD5) {
             // "Somente D5" não exporta os demais Informes da mesma Nota: só
             // as linhas que efetivamente exibem D5 na fila.

@@ -30,7 +30,7 @@
                 </button>
             </x-ops.search>
 
-            <x-ops.toggle label="Só livres" icon="ri-user-unfollow-line" :on="$not_assigned" wire:click.prevent="filterStatus" title="Mostra só o que ainda não foi atribuído a ninguém" />
+            <x-ops.toggle label="Não atribuídos" icon="ri-user-unfollow-line" :on="$not_assigned" wire:click.prevent="filterStatus" title="Mostra só o que ainda não foi atribuído a ninguém" />
             <x-ops.toggle label="Sem MMGD" icon="ri-flashlight-line" :on="$mmgd" wire:click.prevent="filterMMGD" title="Oculta as notas cujo material é MMGD" />
 
             <span class="ops-toolbar-spacer"></span>
@@ -79,19 +79,17 @@
             <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                 <table class="table ops-table">
                     <colgroup>
-                        @foreach ([38, 120, 100, 110, 110, 130, 160, 80, 100, 100, 110, 90, 100, 110] as $w)
+                        @foreach ([38, 136, 100, 170, 130, 80, 100, 100, 110, 90, 100, 110] as $w)
                             <col style="width: {{ $w }}px">
                         @endforeach
                     </colgroup>
                     <thead>
                         <tr>
                             <th><input class="form-check-input" type="checkbox" wire:model="selectall" aria-label="Selecionar todas as linhas da página"></th>
-                            <th>Nota</th>
+                            <th>Nota · rubrica</th>
                             <th>Criado em</th>
-                            <th>Pedido</th>
-                            <th>Rubrica</th>
+                            <th class="is-left">Pedido · material</th>
                             <th class="is-left">Município</th>
-                            <th class="is-left">Material</th>
                             <th>Grp1</th>
                             <th>Grp2</th>
                             <th>Retorno</th>
@@ -109,7 +107,7 @@
                                 </td>
 
                                 <td>
-                                    <x-ops.note :note="$row['note']">
+                                    <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null">
                                         @if (isset($legalNoteIds[$row['noteId']]))
                                             <x-legal.note-demand-tags :note-id="$row['noteId']" :row-key="'dispatchs-reverse-main-' . $row['key']" />
                                         @endif
@@ -117,10 +115,8 @@
                                 </td>
 
                                 <td><x-ops.date :date="$row['createdAt']" /></td>
-                                <td>{{ $row['numPedido'] ?: '—' }}</td>
-                                <td>{{ $row['rubrica'] ?: '—' }}</td>
+                                <td class="is-left"><x-ops.pedido :pedido="$row['numPedido']" :material="$row['material']" /></td>
                                 <td class="is-left"><span class="d-block text-truncate" title="{{ $row['city'] }}">{{ $row['city'] ?: '—' }}</span></td>
-                                <td class="is-left"><span class="d-block text-truncate" title="{{ $row['material'] }}">{{ $row['material'] ?: '—' }}</span></td>
                                 <td>{{ $row['group1'] ?: '—' }}</td>
                                 <td>{{ $row['group2'] ?: '—' }}</td>
 

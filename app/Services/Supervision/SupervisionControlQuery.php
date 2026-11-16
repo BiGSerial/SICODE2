@@ -153,6 +153,8 @@ class SupervisionControlQuery
                     ->where('stage', WorkReportFlowProduction::STAGE_FISCALIZATION)
                     ->where('is_current', true)
                     ->orderByDesc('id'),
+                'WorkReportFlowProductions.WorkReport',
+                'partialInforms:id',
             ])
             ->orderBy('priority', 'desc')
             ->orderBy('d5', 'desc')

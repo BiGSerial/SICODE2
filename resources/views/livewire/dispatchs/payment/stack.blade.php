@@ -105,11 +105,11 @@
                         <tr>
                             <th><input class="form-check-input" type="checkbox" wire:model="selectAll" wire:click="setSelectAll()" @checked($this->checkAllSelect($lists)) aria-label="Selecionar todas as linhas da página"></th>
                             <th>Tipo</th>
-                            <th>Nota</th>
+                            <th>Nota · rubrica</th>
                             <th>Ordem</th>
                             <th>Valor ADS</th>
                             <th>Empresa do informe</th>
-                            <th>Rubrica / Município</th>
+                            <th>Município</th>
                             <th>Responsável</th>
                             <th>Saldo PEP</th>
                             <th>ADS</th>
@@ -146,7 +146,7 @@
                                 <td><input class="form-check-input" type="checkbox" data-ops-row value="{{ $list->id }}" wire:model.defer="selected" aria-label="Selecionar {{ $list->Note->note }}" @change="recount()"></td>
 
                                 <td>
-                                    <x-ops.badge :tone="$list->partial ? 'amber' : ($isConnection ? 'amber' : 'green')" :label="$list->partial ? 'Parcial' : 'Final'" :hint="$list->partial ? 'Informe parcial' : ($isConnection ? 'Informe final de ligação' : 'Informe final')" />
+                                    <x-ops.informe-tag :id="$list->partial ? $partial?->id : $workForm?->id" :partial="(bool) $list->partial" :scopes="$workForm && ! $list->partial ? $workForm->finalScopeTags() : []" compact />
                                 </td>
 
                                 <td class="copy-text" data-value="{{ $list->Note->note }}">
@@ -160,7 +160,9 @@
                                         @else
                                             <span class="ops-note">{{ $list->Note->note }}</span>
                                         @endif
-                                        <span class="ops-sub">{{ $workForm ? 'Informe #' . $workForm->id : ($partial ? 'Parcial #' . $partial->id : 'Sem informe') }}</span>
+                                        @if ($list->Note->rubrica)
+                                            <span class="ops-sub ops-note-sub">{{ $list->Note->rubrica }}</span>
+                                        @endif
                                         @if ($list->priority)
                                             <x-ops.badge sm tone="red" icon="ri-alert-fill" class="ops-clickable" label="Prioridade" hint="Prioritária – clique para ver o motivo"
                                                 wire:click.prevent="$emitTo('components.modal.priority', 'infoPriority', {{ $list->id }})" />
@@ -183,10 +185,7 @@
 
                                 <td class="is-left"><span class="fw-semibold d-block text-truncate" title="{{ $workForm?->Company?->name ?? $partial?->Company?->name }}">{{ $workForm?->Company?->name ?? $partial?->Company?->name ?? '—' }}</span></td>
 
-                                <td class="is-left">
-                                    <span class="fw-semibold d-block text-truncate" title="{{ $list->Note->rubrica }}">{{ $list->Note->rubrica ?: '—' }}</span>
-                                    <span class="ops-sub text-truncate">{{ $list->Note->lexp }}</span>
-                                </td>
+                                <td class="is-left"><span class="d-block text-truncate" title="{{ $list->Note->lexp }}">{{ $list->Note->lexp ?: '—' }}</span></td>
 
                                 <td class="is-left">
                                     <span class="fw-semibold d-block text-truncate"><x-user.status-name :user="$list->User" /></span>
@@ -205,14 +204,14 @@
                                     </div>
                                 </td>
 
-                                <td><x-ops.date :date="$adsDate" :tone="($deadline['status'] ?? null) === 'd5' ? 'secondary' : 'muted'" :sub="($deadline['status'] ?? null) === 'd5' ? 'D5' : ($adsDays === null ? null : $adsDays . ($adsDays === 1 ? ' dia' : ' dias'))" :hint="($deadline['status'] ?? null) === 'd5' ? 'D5 de 2º ciclo (retorno): não conta prazo de medição' : ($partial ? 'Data da ADS da parcial' : 'Entrega da ADS do informe')" /></td>
+                                <td><x-ops.date :date="$adsDate" :tone="($deadline['status'] ?? null) === 'd5' ? 'secondary' : 'muted'" :sub="($deadline['status'] ?? null) === 'd5' ? 'D5' : null" :since="$adsDays" :hint="($deadline['status'] ?? null) === 'd5' ? 'D5 de 2º ciclo (retorno): não conta prazo de medição' : ($partial ? 'Data da ADS da parcial' : 'Entrega da ADS do informe')" /></td>
                                 <td><x-ops.age :date="$list->dispatch_at" rule="dispatch" /></td>
                                 <td><x-ops.age :date="$list->att_at" rule="assigned" /></td>
 
                                 <td>
                                     @if ($deadline)
                                         <x-ops.date :date="$deadline['due_at']" :tone="$deadlineTone"
-                                            :sub="$deadline['status'] === 'd5' ? 'D5' : ($deadline['remaining_days'] < 0 ? abs($deadline['remaining_days']) . ($deadline['remaining_days'] === -1 ? ' dia vencido' : ' dias vencido') : $deadline['remaining_days'] . ($deadline['remaining_days'] === 1 ? ' dia útil' : ' dias úteis'))"
+                                            :sub="$deadline['status'] === 'd5' ? 'D5' : null" :left="$deadline['remaining_days']" :business="$deadline['business'] ?? false"
                                             :hint="$deadline['status'] === 'd5' ? 'D5 de 2º ciclo (retorno para liberar a carta): não tem prazo de medição e não entra nos filtros de prazo' : $deadline['hint']" />
                                     @else
                                         <span class="ops-empty">—</span>

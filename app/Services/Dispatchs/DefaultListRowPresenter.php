@@ -3,8 +3,9 @@
 namespace App\Services\Dispatchs;
 
 use App\Custom\Notestatus;
+use App\Helpers\DaysLeft;
 use App\Models\{Note, Production};
-use App\Support\Ops\{RowState, Tone};
+use App\Support\Ops\{PrazoReal, RowState, Tone};
 use Carbon\Carbon;
 
 /**
@@ -68,8 +69,9 @@ class DefaultListRowPresenter
                 : 'Desconhecido';
         }
 
-        // "Prazo real": dias de prazo já consumidos (30; 45 para MMGD aéreo primário MT) menos os dias restantes da nota.
-        $limit = ($note->mmgd && $note->group2 == 'Aéreo - Primário MT') ? 45 : 30;
+        // "Prazo real": prazo de resolução em projeto, sempre 30 dias (os 45 do MMGD aéreo primário MT valem para a nota inteira, não aqui),
+        // menos os dias até o vencimento (`dt_vencimento`, só por data): vence hoje = 30, venceu ontem = 31, vence amanhã = 29.
+        $limit = PrazoReal::EXECUTION_DAYS;
 
         $parecer = match ($note->pze_parecer) {
             'Vencido'     => ['tone' => 'red', 'label' => 'Vencido', 'hint' => 'Parecer do prazo: vencido'],
@@ -84,6 +86,7 @@ class DefaultListRowPresenter
             'mmgd'        => (bool) $note->mmgd,
             'createdAt'   => $note->dt_created,
             'numPedido'   => mb_strtoupper((string) $note->numPedido),
+            'material'    => $note->material,
             'rubrica'     => $note->rubrica,
             'city'        => $note->lexp,
             'group1'      => $note->group1,
@@ -93,7 +96,7 @@ class DefaultListRowPresenter
             'returns'     => $done->count(),
             'lastUser'    => $lastUser,
             'status'      => $note->nstats,
-            'realDays'    => $limit - (int) $note->days_left,
+            'realDays'    => $limit - (new DaysLeft($note))->getDaysLeft(),
             'parecer'     => $parecer,
             'state'       => $eval['state'],
             'canDispatch' => $eval['canDispatch'],

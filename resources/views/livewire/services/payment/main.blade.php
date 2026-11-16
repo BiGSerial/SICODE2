@@ -3,7 +3,7 @@
     $statusCodes = $service->Status->count()
         ? $service->Status->where('exclusion', false)->unique('value')->pluck('value')->implode(' · ')
         : null;
-    $hasCriteria = $this->hasListFilters() || filled($search) || filled($typeNote) || filled($prazo) || $not_assigned || $filter_d5 || !empty($multiSearch);
+    $hasCriteria = $this->hasListFilters() || filled($search) || filled($typeNote) || !empty($prazos) || $sortDue !== '' || $not_assigned || $filter_d5 || !empty($multiSearch);
 @endphp
 
 {{-- Lista operacional: padrão em docs/PADRAO_LISTAS_OPERACIONAIS.md. Hero → ferramentas (busca, tipo, atalhos, filtros) → painel com a tabela. --}}
@@ -22,6 +22,8 @@
         </div>
     </x-ops.hero>
 
+    <x-ops.due-stats :counts="$dueCounts" :prazos="$prazos" what="do prazo de medição" />
+
     <section class="ops-toolbar" aria-label="Filtros da lista">
         <div class="ops-toolbar-row">
             <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota ou ordem" label="Buscar nota ou ordem">
@@ -32,9 +34,9 @@
 
             <x-ops.segmented name="servicePaymentTypeNote" label="Tipo de nota" wire:model="typeNote" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
-            <x-ops.segmented name="servicePaymentDeadline" label="Prazo de medição" wire:model="prazo" :options="['' => 'Todos', 'no_prazo' => 'No prazo', 'vencendo' => 'Vencendo', 'vencido' => 'Vencidos']" />
+            <x-ops.due-toggles :prazos="$prazos" />
 
-            <x-ops.toggle label="Só livres" icon="ri-user-unfollow-line" :on="$not_assigned" wire:click.prevent="filterStatus" title="Mostra só o que ainda não foi atribuído a ninguém" />
+            <x-ops.toggle label="Não atribuídos" icon="ri-user-unfollow-line" :on="$not_assigned" wire:click.prevent="filterStatus" title="Mostra só o que ainda não foi atribuído a ninguém" />
             <x-ops.toggle label="Somente D5" icon="ri-file-list-3-line" :on="$filter_d5" wire:click.prevent="filterD5" title="Mostra só notas que têm D5" />
 
             <span class="ops-toolbar-spacer"></span>
@@ -112,7 +114,7 @@
                             <th>Saldo PEP</th>
                             <th>ADS</th>
                             <th>Fiscalizado</th>
-                            <th>Vencimento</th>
+                            <x-ops.sort-th label="Vencimento" :dir="$sortDue" action="sortByDue" hint="Ordenar pelo vencimento da medição (crescente, decrescente, padrão)" />
                             <th><span class="visually-hidden">Ação</span></th>
                         </tr>
                     </thead>
@@ -125,10 +127,7 @@
 
                                 <td>
                                     <div class="ops-cell-stack is-center">
-                                        <x-ops.badge :tone="$row['isPartial'] ? 'amber' : 'green'" :label="$row['isPartial'] ? 'Parcial' : 'Final'" :hint="$row['isPartial'] ? 'Informe parcial' : 'Informe final'" />
-                                        @foreach ($row['scopes'] as $scope)
-                                            <x-ops.badge sm :tone="$scope['tone']" :label="$scope['label']" hint="Escopo do informe final" />
-                                        @endforeach
+                                        <x-ops.informe-tag :id="$row['isPartial'] ? $row['partialId'] : $row['workReportId']" :partial="$row['isPartial']" :scopes="$row['scopes']" compact />
                                     </div>
                                 </td>
 
@@ -138,12 +137,6 @@
                                             <x-ops.badge class="ops-note-badge ops-clickable" :tone="$row['d5']['tone']" :hint="$row['d5']['hint']"><strong>D5</strong> {{ $row['note'] }}</x-ops.badge>
                                         @else
                                             <span class="ops-note">{{ $row['note'] }}</span>
-                                        @endif
-                                        @if ($row['workReportId'])
-                                            <span class="ops-sub">Informe #{{ $row['workReportId'] }}</span>
-                                        @endif
-                                        @if ($row['partialId'])
-                                            <span class="ops-sub">Parcial #{{ $row['partialId'] }}</span>
                                         @endif
                                         <x-work-report.canceled-badge :report="$row['productionId'] ? ($canceledByProduction[$row['productionId']] ?? null) : null" />
                                         <x-legal.note-demand-tags :note-id="$row['noteId']" :row-key="'services-payment-main-' . $row['key']" />
