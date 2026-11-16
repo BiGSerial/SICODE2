@@ -123,7 +123,7 @@ class SurveyExportList implements FromQuery, WithEvents, WithProperties, WithHea
         }
         $value = Carbon::parse($date);
 
-        return $value->format("d/m/Y H:i:s") . " (" . $value->copy()->startOfDay()->diffInDays(now()->startOfDay()) . " dia(s))";
+        return $value->format("d/m/Y H:i:s") . " (" . (int) $value->copy()->startOfDay()->diffInDays(now()->startOfDay(), true) . " dia(s))";
     }
 
     public function properties(): array

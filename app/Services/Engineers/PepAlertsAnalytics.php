@@ -45,14 +45,14 @@ class PepAlertsAnalytics
             [$from, $to] = [$to->copy()->startOfDay(), $from->copy()->endOfDay()];
         }
 
-        if ($from->diffInDays($to) >= self::MAX_DAYS) {
+        if ((int) $from->diffInDays($to, true) >= self::MAX_DAYS) {
             $from = $to->copy()->subDays(self::MAX_DAYS - 1)->startOfDay();
         }
 
         return [
             'from'    => $from,
             'to'      => $to,
-            'days'    => $from->diffInDays($to->copy()->startOfDay()) + 1,
+            'days'    => (int) $from->diffInDays($to->copy()->startOfDay(), true) + 1,
             'company' => !empty($filters['company']) ? (string) $filters['company'] : null,
             'region'  => !empty($filters['region']) ? (string) $filters['region'] : null,
         ];
@@ -201,7 +201,7 @@ class PepAlertsAnalytics
                 'reason'        => $a->reason,
                 'reason_label'  => $a->reasonLabel(),
                 'created_at'    => $a->created_at,
-                'age_days'      => (int) $a->created_at->copy()->startOfDay()->diffInDays($end->copy()->startOfDay()),
+                'age_days'      => (int) $a->created_at->copy()->startOfDay()->diffInDays($end->copy()->startOfDay(), true),
                 'covered_since' => $a->covered_since,
                 'auto_at'       => $autoAt,
                 'handled_at'    => $a->handled_at,

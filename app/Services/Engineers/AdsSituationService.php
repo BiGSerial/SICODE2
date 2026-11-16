@@ -390,7 +390,7 @@ class AdsSituationService
             return $deliveredAt->greaterThan($dueAt) ? 'entregue_atraso' : 'com_entrega';
         }
 
-        $daysToDue = now()->startOfDay()->diffInDays($dueAt->copy()->startOfDay(), false);
+        $daysToDue = (int) now()->startOfDay()->diffInDays($dueAt->copy()->startOfDay(), false);
 
         if ($daysToDue < 0) {
             return 'vencida_sem_entrega';
@@ -409,7 +409,7 @@ class AdsSituationService
             return null;
         }
 
-        $days = now()->startOfDay()->diffInDays($dueAt->copy()->startOfDay(), false);
+        $days = (int) now()->startOfDay()->diffInDays($dueAt->copy()->startOfDay(), false);
 
         return $days >= 0 ? $days : null;
     }
@@ -486,7 +486,7 @@ class AdsSituationService
             return $status === 'entregue_atraso' ? 'red' : 'muted';
         }
 
-        return Deadline::remaining(now()->startOfDay()->diffInDays($dueAt->copy()->startOfDay(), false), 3);
+        return Deadline::remaining((int) now()->startOfDay()->diffInDays($dueAt->copy()->startOfDay(), false), 3);
     }
 
     private function timeTone(string $status, ?int $daysToDue, int $delayDays): string

@@ -149,7 +149,7 @@ class SurveyListRowPresenter
     {
         $wpa    = $item->wpas?->last();
         $status = WpaStatus::status($wpa?->dd, $wpa?->execstats, $wpa?->completed_at);
-        $age    = fn ($date) => $date ? (int) Carbon::parse($date)->startOfDay()->diffInDays(Carbon::now()->startOfDay()) : null;
+        $age    = fn ($date) => $date ? (int) Carbon::parse($date)->startOfDay()->diffInDays(Carbon::now()->startOfDay(), true) : null;
 
         $createdAt   = $item->dt_created ? Carbon::parse($item->dt_created) : null;
         $createdAge  = $age($createdAt);
@@ -176,7 +176,7 @@ class SurveyListRowPresenter
             'dispatcherCo' => $item->dispatcher?->Company?->name,
             'user'         => $this->shortName($item->user?->name),
             'userCo'       => $item->company?->name ?? $item->user?->Company?->name,
-            'attDays'      => $item->att_at ? (int) $item->att_at->diffInDays(Carbon::now()) : null,
+            'attDays'      => $item->att_at ? (int) $item->att_at->diffInDays(Carbon::now(), true) : null,
             'dueAt'        => $createdAt?->copy()->addDays(self::EXECUTION_DAYS),
             'dueAge'       => $createdAge,
             'dueTone'      => $createdAge === null ? 'muted' : ($createdAge > 30 ? 'red' : ($createdAge <= 20 ? 'green' : 'amber')),

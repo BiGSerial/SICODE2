@@ -210,7 +210,7 @@ class FiveNotesExport implements FromQuery, WithHeadings, WithMapping, WithPrope
             $row[] = $this->resolveStatus($five);
         } else {
             $row[] = $five->dispatch_at instanceof Carbon
-                ? $five->dispatch_at->diffInDays(now())
+                ? (int) $five->dispatch_at->diffInDays(now(), true)
                 : '';
             $row[] = $this->resolveStatus($five);
         }

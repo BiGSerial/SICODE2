@@ -115,7 +115,7 @@ final class ClosureDashboardReport
                 'responsible' => $order->responsible_name ?: 'Sem responsável (pilha)',
                 'company'     => $order->company_name ?: '—',
                 'since'       => $entered?->format('d/m/Y H:i'),
-                'days'        => $entered ? (int) $entered->copy()->startOfDay()->diffInDays($now->copy()->startOfDay()) : null,
+                'days'        => $entered ? (int) $entered->copy()->startOfDay()->diffInDays($now->copy()->startOfDay(), true) : null,
             ];
         })->values()->all();
 
@@ -279,7 +279,7 @@ final class ClosureDashboardReport
             $p->RequestedBy?->name ?? '—',
             $p->reason,
             $p->created_at?->format('d/m/Y H:i'),
-            $p->created_at ? (int) $p->created_at->copy()->startOfDay()->diffInDays($now->copy()->startOfDay()) : null,
+            $p->created_at ? (int) $p->created_at->copy()->startOfDay()->diffInDays($now->copy()->startOfDay(), true) : null,
         ])->values()->all();
     }
 

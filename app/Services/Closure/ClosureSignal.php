@@ -133,7 +133,7 @@ final class ClosureSignal
             return 0;
         }
 
-        return (int) Carbon::parse($enteredStatusAt)->diffInHours($now ?? now());
+        return (int) Carbon::parse($enteredStatusAt)->diffInHours($now ?? now(), true);
     }
 
     private static function sapClosed(string $statusSist): bool

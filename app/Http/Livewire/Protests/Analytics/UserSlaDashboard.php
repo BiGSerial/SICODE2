@@ -742,7 +742,7 @@ class UserSlaDashboard extends Component
 
     protected function buildProductivityPanel(Carbon $start, Carbon $end): array
     {
-        $daysRange = max($start->diffInDays($end) + 1, 1);
+        $daysRange = max((int) $start->diffInDays($end, true) + 1, 1);
 
         $rangeStart = $start->copy()->startOfDay();
         $rangeEnd   = $end->copy()->endOfDay();
@@ -1455,7 +1455,7 @@ class UserSlaDashboard extends Component
 
         $baselineStart = $start->copy()->startOfDay();
         $baselineEnd = $end->copy()->endOfDay();
-        $daysInRange = max($baselineStart->diffInDays($baselineEnd) + 1, 1);
+        $daysInRange = max((int) $baselineStart->diffInDays($baselineEnd, true) + 1, 1);
 
         $baselineJobs = $this->jobsBaseQuery($baselineStart, $baselineEnd, 'finished_at')
             ->whereNotNull('finished_at')
@@ -1930,7 +1930,7 @@ class UserSlaDashboard extends Component
             }
 
             $totals[$key] = ($totals[$key] ?? 0) + 1;
-            $diff = now()->startOfDay()->diffInDays($normalized, false);
+            $diff = (int) now()->startOfDay()->diffInDays($normalized, false);
             if ($diff < 0) {
                 $overdueByMonth[$key] = ($overdueByMonth[$key] ?? 0) + 1;
             } elseif ($diff <= 3) {
@@ -2230,7 +2230,7 @@ class UserSlaDashboard extends Component
                         'detail' => 'Encerrado em ' . $measure->dtFimMedida->format('d/m/Y'),
                     ];
                 } else {
-                    $deltaDesired = $now->diffInDays($desiredAt->copy()->startOfDay(), false);
+                    $deltaDesired = (int) $now->diffInDays($desiredAt->copy()->startOfDay(), false);
                     if ($deltaDesired < 0) {
                         $desiredInfo['class'] = 'bg-danger';
                         $desiredInfo['detail'] = 'Vencido ha ' . abs($deltaDesired) . ' d';
@@ -2266,13 +2266,13 @@ class UserSlaDashboard extends Component
                         $slaInfo['class'] = 'bg-success';
                         $slaInfo['detail'] = 'Entregue no prazo';
                     } else {
-                        $deltaFinish = $slaDueAt->diffInDays($slaFinishedAt, false);
+                        $deltaFinish = (int) $slaDueAt->diffInDays($slaFinishedAt, false);
                         $slaInfo['class'] = 'bg-danger';
                         $slaInfo['detail'] = 'Entregue com atraso de ' . max(1, $deltaFinish) . ' d';
                     }
                 } else {
                     $nowDateTime = now();
-                    $deltaSla = $nowDateTime->diffInDays($slaDueAt, false);
+                    $deltaSla = (int) $nowDateTime->diffInDays($slaDueAt, false);
                     if ($deltaSla < 0) {
                         $slaInfo['class'] = 'bg-danger';
                         $slaInfo['detail'] = 'Vencido ha ' . max(1, abs($deltaSla)) . ' d';
@@ -2548,7 +2548,7 @@ class UserSlaDashboard extends Component
                         'detail' => 'Encerrado em ' . $measure->dtFimMedida->format('d/m/Y'),
                     ];
                 } else {
-                    $deltaDesired = now()->startOfDay()->diffInDays($desiredAt->copy()->startOfDay(), false);
+                    $deltaDesired = (int) now()->startOfDay()->diffInDays($desiredAt->copy()->startOfDay(), false);
                     if ($deltaDesired < 0) {
                         $desiredInfo['class'] = 'bg-danger';
                         $desiredInfo['detail'] = 'Vencido ha ' . abs($deltaDesired) . ' d';
@@ -3632,7 +3632,7 @@ class UserSlaDashboard extends Component
             $medSlaDue = $row->med_sla_due ? Carbon::parse($row->med_sla_due) : null;
             $finished  = $row->finished_at ? Carbon::parse($row->finished_at) : null;
             $reference = $finished ?? now();
-            $diffSeconds = $medSlaDue ? $reference->diffInSeconds($medSlaDue, false) : null;
+            $diffSeconds = $medSlaDue ? (int) $reference->diffInSeconds($medSlaDue, false) : null;
 
             $isBreached = $diffSeconds !== null && $diffSeconds > 0;
 

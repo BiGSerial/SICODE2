@@ -373,7 +373,7 @@ class ClosureManagementAnalytics
      */
     public function activities(Carbon $from, Carbon $to): array
     {
-        $days     = max(1, (int) $from->copy()->startOfDay()->diffInDays($to->copy()->startOfDay()) + 1);
+        $days     = max(1, (int) $from->copy()->startOfDay()->diffInDays($to->copy()->startOfDay(), true) + 1);
         $prevTo   = $from->copy()->subSecond();
         $prevFrom = $from->copy()->subDays($days)->startOfDay();
 

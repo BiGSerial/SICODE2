@@ -237,6 +237,6 @@ trait ListsFiveNotes
     /** Prazo de execução da D5 (dias desde o despacho): verde até 4, âmbar até 9, vermelho a partir de 10 (as faixas que a tela já usava). */
     protected function dispatchDays(FiveNote $five): ?int
     {
-        return $five->dispatch_at ? (int) $five->dispatch_at->copy()->startOfDay()->diffInDays(now()->startOfDay()) : null;
+        return $five->dispatch_at ? (int) $five->dispatch_at->copy()->startOfDay()->diffInDays(now()->startOfDay(), true) : null;
     }
 }

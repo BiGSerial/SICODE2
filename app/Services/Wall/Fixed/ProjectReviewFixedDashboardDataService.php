@@ -309,7 +309,7 @@ class ProjectReviewFixedDashboardDataService
     {
         $periodStart = now()->startOfMonth();
         $periodEnd   = now()->endOfDay();
-        $daysSpan    = max(1, $periodStart->copy()->startOfDay()->diffInDays($periodEnd->copy()->startOfDay()) + 1);
+        $daysSpan    = max(1, (int) $periodStart->copy()->startOfDay()->diffInDays($periodEnd->copy()->startOfDay(), true) + 1);
         $prevStart   = $periodStart->copy()->subMonthNoOverflow()->startOfMonth();
         $prevEndCand = $prevStart->copy()->addDays($daysSpan - 1)->endOfDay();
         $prevMonthEnd = $prevStart->copy()->endOfMonth();

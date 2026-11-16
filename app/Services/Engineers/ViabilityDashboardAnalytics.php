@@ -51,14 +51,14 @@ class ViabilityDashboardAnalytics
             [$from, $to] = [$to->copy()->startOfDay(), $from->copy()->endOfDay()];
         }
 
-        if ($from->diffInDays($to) >= self::MAX_DAYS) {
+        if ((int) $from->diffInDays($to, true) >= self::MAX_DAYS) {
             $from = $to->copy()->subDays(self::MAX_DAYS - 1)->startOfDay();
         }
 
         return [
             'from'    => $from,
             'to'      => $to,
-            'days'    => $from->diffInDays($to->copy()->startOfDay()) + 1,
+            'days'    => (int) $from->diffInDays($to->copy()->startOfDay(), true) + 1,
             'company' => !empty($filters['company']) ? (string) $filters['company'] : null,
         ];
     }
@@ -164,7 +164,7 @@ class ViabilityDashboardAnalytics
             ->orderBy('viabilities.sended_at')
             ->get(['viabilities.id', 'viabilities.note_id', 'viabilities.company_id', 'viabilities.engineer_id', 'viabilities.sended_at', 'viabilities.value'])
             ->map(function (Viability $v) use ($now) {
-                $age = $v->sended_at ? (int) $v->sended_at->copy()->startOfDay()->diffInDays($now->copy()->startOfDay()) : 0;
+                $age = $v->sended_at ? (int) $v->sended_at->copy()->startOfDay()->diffInDays($now->copy()->startOfDay(), true) : 0;
 
                 return [
                     'id'         => $v->id,

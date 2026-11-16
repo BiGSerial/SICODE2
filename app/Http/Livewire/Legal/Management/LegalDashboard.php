@@ -130,19 +130,19 @@ class LegalDashboard extends Component
 
             $controllerDispatchAvgHours = $assignments
                 ->filter(fn ($a) => !empty($a->first_seen_at) && !empty($a->sent_at))
-                ->map(fn ($a) => \Carbon\Carbon::parse($a->first_seen_at)->diffInMinutes(\Carbon\Carbon::parse($a->sent_at), false))
+                ->map(fn ($a) => (int) \Carbon\Carbon::parse($a->first_seen_at)->diffInMinutes(\Carbon\Carbon::parse($a->sent_at), false))
                 ->filter(fn ($m) => is_numeric($m) && $m >= 0)
                 ->avg();
 
             $executorReceiveAvgHours = $assignments
                 ->filter(fn ($a) => !empty($a->received_at) && !empty($a->sent_at))
-                ->map(fn ($a) => \Carbon\Carbon::parse($a->sent_at)->diffInMinutes(\Carbon\Carbon::parse($a->received_at), false))
+                ->map(fn ($a) => (int) \Carbon\Carbon::parse($a->sent_at)->diffInMinutes(\Carbon\Carbon::parse($a->received_at), false))
                 ->filter(fn ($m) => is_numeric($m) && $m >= 0)
                 ->avg();
 
             $executorAnswerAvgHours = $assignments
                 ->filter(fn ($a) => !empty($a->answered_at) && !empty($a->received_at))
-                ->map(fn ($a) => \Carbon\Carbon::parse($a->received_at)->diffInMinutes(\Carbon\Carbon::parse($a->answered_at), false))
+                ->map(fn ($a) => (int) \Carbon\Carbon::parse($a->received_at)->diffInMinutes(\Carbon\Carbon::parse($a->answered_at), false))
                 ->filter(fn ($m) => is_numeric($m) && $m >= 0)
                 ->avg();
 
@@ -250,7 +250,7 @@ class LegalDashboard extends Component
             }
             $lastBatch = LegalImportBatch::latest()->first();
 
-            if ($lastBatch && \Carbon\Carbon::parse($lastBatch->created_at)->diffInHours(now()) > 24) {
+            if ($lastBatch && (int) \Carbon\Carbon::parse($lastBatch->created_at)->diffInHours(now(), true) > 24) {
                 $alerts[] = ['level' => 'warning', 'message' => 'Batch de importação não executado há mais de 24h'];
             }
             $needsReview = $active()->where('needs_identity_review', true)->count();

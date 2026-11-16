@@ -780,7 +780,7 @@ class Lists extends Component
             $monthKey = $normalized->format('Y-m');
             $totals[$monthKey] = ($totals[$monthKey] ?? 0) + 1;
 
-            $diff = $now->diffInDays($normalized, false);
+            $diff = (int) $now->diffInDays($normalized, false);
             if ($diff < 0) {
                 $overdueByMonth[$monthKey] = ($overdueByMonth[$monthKey] ?? 0) + 1;
             } elseif ($diff <= 3) {

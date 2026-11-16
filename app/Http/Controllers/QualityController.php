@@ -232,7 +232,7 @@ class QualityController extends Controller
 
         $completed = (clone $visible)->whereNotNull('completed_at')->get(['company_id', 'dispatched_at', 'completed_at']);
         $metrics   = [
-            'average_hours'     => $completed->isEmpty() ? null : round($completed->avg(fn ($item) => $item->dispatched_at->diffInMinutes($item->completed_at)) / 60, 1),
+            'average_hours'     => $completed->isEmpty() ? null : round($completed->avg(fn ($item) => (int) $item->dispatched_at->diffInMinutes($item->completed_at, true)) / 60, 1),
             'volume_by_company' => $completed->groupBy('company_id')->map->count(),
         ];
         $with   = ['Note', 'Company', 'CurrentDesigner', 'N1User', 'Rejections'];

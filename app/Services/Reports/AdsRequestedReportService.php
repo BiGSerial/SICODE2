@@ -60,7 +60,7 @@ class AdsRequestedReportService
     public function summarize(array $filters): array
     {
         [$start, $end] = $this->resolveDateRange($filters);
-        $periodDays    = max(1, $start->copy()->startOfDay()->diffInDays($end->copy()->startOfDay()) + 1);
+        $periodDays    = max(1, (int) $start->copy()->startOfDay()->diffInDays($end->copy()->startOfDay(), true) + 1);
 
         $baseFilters                 = $filters;
         $baseFilters['statusFilter'] = 'all';
@@ -95,7 +95,7 @@ class AdsRequestedReportService
             $deliveredAt = $this->resolveDeliveredAt($row);
 
             if ($requestedAt && $deliveredAt && $deliveredAt->greaterThan($requestedAt)) {
-                $deliveredTotalHours += $requestedAt->diffInSeconds($deliveredAt) / 3600;
+                $deliveredTotalHours += (int) $requestedAt->diffInSeconds($deliveredAt, true) / 3600;
                 $deliveredCount++;
             }
         }
@@ -840,15 +840,15 @@ class AdsRequestedReportService
         $deadlineAt  = $requestedAt?->copy()->addHours(self::ADS_DEADLINE_HOURS);
         $referenceAt = $deliveredAt ?: now();
         $seconds     = ($requestedAt && $referenceAt && $referenceAt->greaterThan($requestedAt))
-            ? $requestedAt->diffInSeconds($referenceAt)
+            ? (int) $requestedAt->diffInSeconds($referenceAt, true)
             : 0;
-        $deadlineDiffSeconds = $deadlineAt ? now()->diffInSeconds($deadlineAt, false) : null;
+        $deadlineDiffSeconds = $deadlineAt ? (int) now()->diffInSeconds($deadlineAt, false) : null;
         $deadlineDiffDays    = is_null($deadlineDiffSeconds) ? null : (int) floor($deadlineDiffSeconds / 86400);
         $deadlineLabel       = '—';
 
         if ($deadlineAt) {
             if ($deliveredAt) {
-                $lateSeconds   = $deadlineAt->diffInSeconds($deliveredAt, false);
+                $lateSeconds   = (int) $deadlineAt->diffInSeconds($deliveredAt, false);
                 $deadlineLabel = $lateSeconds > 0
                     ? 'Entregue com atraso de ' . $this->formatDuration($lateSeconds)
                     : 'Entregue no prazo';
@@ -984,7 +984,7 @@ class AdsRequestedReportService
     {
         [$start, $end] = $this->resolveDateRange($filters);
 
-        return max(1, $start->copy()->startOfDay()->diffInDays($end->copy()->startOfDay()) + 1);
+        return max(1, (int) $start->copy()->startOfDay()->diffInDays($end->copy()->startOfDay(), true) + 1);
     }
 
     /**
@@ -1045,7 +1045,7 @@ class AdsRequestedReportService
             return $requested;
         }
 
-        return ($start->diffInDays($end) + 1) > 120 ? 'month' : 'day';
+        return ((int) $start->diffInDays($end, true) + 1) > 120 ? 'month' : 'day';
     }
 
     private function asCarbon(mixed $value): ?Carbon

@@ -398,7 +398,7 @@ class ViewD5 extends Component
         $start = $from instanceof Carbon ? $from : Carbon::parse($from);
         $end = $to ? ($to instanceof Carbon ? $to : Carbon::parse($to)) : now();
 
-        return $start->diffInDays($end);
+        return (int) $start->diffInDays($end, true);
     }
 
     protected function resolveServiceIds(): void

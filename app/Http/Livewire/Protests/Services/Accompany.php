@@ -343,7 +343,7 @@ class Accompany extends Component
             $yearsMap[$year] = true;
             $totals[$year][$month] = ($totals[$year][$month] ?? 0) + 1;
 
-            $diff = $now->diffInDays($bucketDate, false);
+            $diff = (int) $now->diffInDays($bucketDate, false);
             if ($diff < 0) {
                 $overdueByMonth[$year][$month] = ($overdueByMonth[$year][$month] ?? 0) + 1;
             } elseif ($diff <= 3) {

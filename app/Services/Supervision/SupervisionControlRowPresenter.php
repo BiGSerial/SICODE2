@@ -113,7 +113,7 @@ class SupervisionControlRowPresenter
     /** Dias corridos desde uma data (zero hoje); null sem data. */
     private function days($date): ?int
     {
-        return $date ? (int) Carbon::parse($date)->startOfDay()->diffInDays(Carbon::now()->startOfDay()) : null;
+        return $date ? (int) Carbon::parse($date)->startOfDay()->diffInDays(Carbon::now()->startOfDay(), true) : null;
     }
 
     /** @return array{name: string, company: ?string} */

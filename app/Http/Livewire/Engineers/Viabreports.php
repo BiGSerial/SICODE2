@@ -292,7 +292,7 @@ class Viabreports extends Component
         foreach ($slaSet as $row) {
             $s = Carbon::parse($row->sended_at);
             $r = Carbon::parse($row->returned_at);
-            $totalHours += $s->diffInHours($r);
+            $totalHours += (int) $s->diffInHours($r, true);
             $countSla++;
         }
 

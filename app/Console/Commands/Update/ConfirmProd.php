@@ -64,7 +64,7 @@ class ConfirmProd extends Command
             // 1) Expiração (24 h, `--days`): só depende do nosso banco. Vem antes de consultar o SQL Server para que uma queda do SAP
             //    não impeça a confirmação (antes, qualquer erro ali derrubava o comando e nada era confirmado).
             $expiredIds = $productions
-                ->filter(fn ($p) => $p->completed_at && Carbon::parse($p->completed_at)->diffInDays($now) >= $expirationDays)
+                ->filter(fn ($p) => $p->completed_at && (int) Carbon::parse($p->completed_at)->diffInDays($now, true) >= $expirationDays)
                 ->pluck('id')
                 ->all();
 
@@ -115,7 +115,7 @@ class ConfirmProd extends Command
                 $completedAt = $production->completed_at ? Carbon::parse($production->completed_at) : null;
 
                 if ($completedAt) {
-                    $daysFromCompletion = $completedAt->diffInDays($now);
+                    $daysFromCompletion = (int) $completedAt->diffInDays($now, true);
 
                     if ($daysFromCompletion >= $expirationDays) {
                         $confirmByExpiration[] = $production->id;
@@ -157,7 +157,7 @@ class ConfirmProd extends Command
 
                         $dhStat = Carbon::parse($row->dhStat);
 
-                        return $completedAtCarbon->diffInDays($dhStat) <= 2;
+                        return (int) $completedAtCarbon->diffInDays($dhStat, true) <= 2;
                     });
 
                     if ($matchFound) {

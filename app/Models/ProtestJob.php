@@ -170,7 +170,7 @@ class ProtestJob extends Model
 
         $since = $since ?? $this->updated_at ?? $this->created_at;
 
-        return $since ? $since->diffInDays(now()) : 0;
+        return $since ? (int) $since->diffInDays(now(), true) : 0;
     }
 
 

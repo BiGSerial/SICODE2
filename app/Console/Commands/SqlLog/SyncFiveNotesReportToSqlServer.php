@@ -323,7 +323,7 @@ class SyncFiveNotesReportToSqlServer extends Command
         );
         $waitingSince = $this->waitingSince($five, $activity['key']);
         $waitingDays = $waitingSince
-            ? (int) Carbon::parse($waitingSince)->startOfDay()->diffInDays(now()->startOfDay())
+            ? (int) Carbon::parse($waitingSince)->startOfDay()->diffInDays(now()->startOfDay(), true)
             : null;
         $eligible = (bool) $five->visible_partner
             || ($this->isBlank($five->note_d5) && (bool) ($timeline->created_from_supervision ?? false));

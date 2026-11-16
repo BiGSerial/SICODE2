@@ -53,11 +53,11 @@ final class MyPanelAnalytics
             [$from, $to] = [$to->copy()->startOfDay(), $from->copy()->endOfDay()];
         }
 
-        if ($from->diffInDays($to) >= self::MAX_DAYS) {
+        if ((int) $from->diffInDays($to, true) >= self::MAX_DAYS) {
             $from = $to->copy()->subDays(self::MAX_DAYS - 1)->startOfDay();
         }
 
-        $days     = $from->diffInDays($to->copy()->startOfDay()) + 1;
+        $days     = (int) $from->diffInDays($to->copy()->startOfDay(), true) + 1;
         $prevTo   = $from->copy()->subDay()->endOfDay();
         $prevFrom = $prevTo->copy()->subDays($days - 1)->startOfDay();
 
@@ -194,7 +194,7 @@ final class MyPanelAnalytics
                     'informed_at'   => $informed,
                     'since'         => $since,
                     'basis'         => $basis,
-                    'age_days'      => $since ? max(0, (int) $since->copy()->startOfDay()->diffInDays($today)) : null,
+                    'age_days'      => $since ? max(0, (int) $since->copy()->startOfDay()->diffInDays($today, true)) : null,
                 ];
             })
             ->sort(fn (array $a, array $b) => [$b['age_days'] ?? -1, $a['note']] <=> [$a['age_days'] ?? -1, $b['note']])

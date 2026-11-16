@@ -32,7 +32,7 @@ final class PrazoReal
 
         $now ??= now();
 
-        return self::EXECUTION_DAYS - (int) $createdAt->copy()->startOfDay()->diffInDays($now->copy()->startOfDay());
+        return self::EXECUTION_DAYS - (int) $createdAt->copy()->startOfDay()->diffInDays($now->copy()->startOfDay(), true);
     }
 
     /** Data de vencimento: hoje + os dias que faltam (para o prazo contado da criação, é a criação + 30 dias). */

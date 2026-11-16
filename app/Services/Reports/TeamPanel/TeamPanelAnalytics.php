@@ -306,7 +306,7 @@ final class TeamPanelAnalytics
                     'informed_at'   => $informed,
                     'since'         => $since,
                     'basis'         => $informed ? 'informe' : ($att ? 'ATT' : ($dispatch ? 'despacho' : null)),
-                    'age_days'      => $since ? max(0, (int) $since->copy()->startOfDay()->diffInDays($today)) : null,
+                    'age_days'      => $since ? max(0, (int) $since->copy()->startOfDay()->diffInDays($today, true)) : null,
                 ];
             })
             ->sort(fn (array $a, array $b) => [$b['age_days'] ?? -1, $a['note']] <=> [$a['age_days'] ?? -1, $b['note']])

@@ -72,12 +72,12 @@ class HiringListExport implements FromQuery, WithEvents, WithProperties, WithHea
             if ($row->note->Viabilities->last()->returned_at) {
 
                 $predictedDate = Carbon::parse($row->note->Viabilities->last()->sended_at)->addDays(7 + $days);
-                $days = Carbon::parse($row->note->Viabilities->last()->returned_at, false)->diffInDays($predictedDate, false);
+                $days = (int) Carbon::parse($row->note->Viabilities->last()->returned_at, false)->diffInDays($predictedDate, false);
 
             } elseif (!$row->note->Viabilities->last()->returned_at) {
 
                 $predictedDate = Carbon::parse($row->note->Viabilities->last()->sended_at)->addDays(7 + $days);
-                $days = $predictedDate->diffInDays(now(), false);
+                $days = (int) $predictedDate->diffInDays(now(), false);
 
             }
 

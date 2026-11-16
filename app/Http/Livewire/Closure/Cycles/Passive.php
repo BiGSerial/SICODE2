@@ -42,7 +42,7 @@ class Passive extends Component
 
         $totalCount = $groups->sum(fn ($row) => $row['targets']->count());
         $oldestDays = $groups->isNotEmpty()
-            ? (int) $groups->first()['cycle']->startDate()->diffInDays(now())
+            ? (int) $groups->first()['cycle']->startDate()->diffInDays(now(), true)
             : 0;
 
         return view('livewire.closure.cycles.passive', compact('groups', 'currentCycle', 'totalCount', 'oldestDays'));

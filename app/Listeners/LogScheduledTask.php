@@ -70,7 +70,7 @@ class LogScheduledTask
             return;
         }
 
-        $duration = $runtime ?? ($log->started_at ? $log->started_at->diffInSeconds($finishedAt) : null);
+        $duration = $runtime ?? ($log->started_at ? (int) $log->started_at->diffInSeconds($finishedAt, true) : null);
 
         if ($log->stopped_at) {
             $log->update([
@@ -112,7 +112,7 @@ class LogScheduledTask
             $log->update([
                 'status' => ScheduleExecutionLog::STATUS_FAIL,
                 'finished_at' => $finishedAt,
-                'duration_seconds' => $log->started_at ? $log->started_at->diffInSeconds($finishedAt) : null,
+                'duration_seconds' => $log->started_at ? (int) $log->started_at->diffInSeconds($finishedAt, true) : null,
                 'exit_code' => $task->exitCode,
                 'exception_message' => $log->exception_message ?: 'Execucao interrompida manualmente pelo monitor do schedule.',
             ]);
@@ -122,7 +122,7 @@ class LogScheduledTask
         $log->update([
             'status' => ScheduleExecutionLog::STATUS_FAIL,
             'finished_at' => $finishedAt,
-            'duration_seconds' => $log->started_at ? $log->started_at->diffInSeconds($finishedAt) : null,
+            'duration_seconds' => $log->started_at ? (int) $log->started_at->diffInSeconds($finishedAt, true) : null,
             'exit_code' => $task->exitCode,
             'exception_message' => $this->limitText($exception->getMessage()),
         ]);

@@ -95,7 +95,7 @@ class LegalObservabilityService
                     'source_type' => $batch->source_type?->value ?? (string) $batch->source_type,
                     'started_at' => $started?->toDateTimeString(),
                     'finished_at' => $finished?->toDateTimeString(),
-                    'duration_seconds' => ($started && $finished) ? $finished->diffInSeconds($started) : null,
+                    'duration_seconds' => ($started && $finished) ? (int) $finished->diffInSeconds($started, true) : null,
                     'total_rows' => $batch->total_rows,
                     'new_rows' => $batch->new_rows,
                     'updated_rows' => $batch->updated_rows,

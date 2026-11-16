@@ -116,7 +116,7 @@ class DefaultListRowPresenter
     {
         $note   = $production->Note;
         $status = (int) $production->status;
-        $since  = fn ($date) => $date ? (int) Carbon::parse($date)->startOfDay()->diffInDays(now()->startOfDay()) : null;
+        $since  = fn ($date) => $date ? (int) Carbon::parse($date)->startOfDay()->diffInDays(now()->startOfDay(), true) : null;
 
         return [
             'id'           => $production->id,

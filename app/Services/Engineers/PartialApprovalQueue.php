@@ -77,7 +77,7 @@ class PartialApprovalQueue
         $now ??= now();
 
         $rows = (clone $query)->get(['id', 'company_id', 'value', 'created_at']);
-        $ages = $rows->map(fn (Partial $p) => (int) $p->created_at->copy()->startOfDay()->diffInDays($now->copy()->startOfDay()));
+        $ages = $rows->map(fn (Partial $p) => (int) $p->created_at->copy()->startOfDay()->diffInDays($now->copy()->startOfDay(), true));
 
         $series = [];
 

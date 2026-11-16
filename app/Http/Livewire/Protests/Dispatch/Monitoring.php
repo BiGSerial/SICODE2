@@ -892,7 +892,7 @@ class Monitoring extends Component
             $desiredDate = $this->resolveDesiredDate($job);
 
             if ($desiredDate) {
-                $diffInDays = $referenceDate->diffInDays($desiredDate, false);
+                $diffInDays = (int) $referenceDate->diffInDays($desiredDate, false);
 
                 if ($diffInDays < 0) {
                     $overdue++;
@@ -1074,7 +1074,7 @@ class Monitoring extends Component
             $monthKey = $bucketDate->format('Y-m');
             $totals[$monthKey] = ($totals[$monthKey] ?? 0) + 1;
 
-            $diff = $now->diffInDays($bucketDate, false);
+            $diff = (int) $now->diffInDays($bucketDate, false);
             if ($diff < 0) {
                 $overdueByMonth[$monthKey] = ($overdueByMonth[$monthKey] ?? 0) + 1;
             } elseif ($diff <= 3) {

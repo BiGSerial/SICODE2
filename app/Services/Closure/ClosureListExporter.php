@@ -97,7 +97,7 @@ class ClosureListExporter
                 $state->CurrentHolderUser?->name,
                 $state->CurrentHolderCompany?->name,
                 $state->priority ? 'Sim' : 'Não',
-                $state->entered_current_status_at ? round($state->entered_current_status_at->diffInMinutes(now()) / 60, 1) : null,
+                $state->entered_current_status_at ? round((int) $state->entered_current_status_at->diffInMinutes(now(), true) / 60, 1) : null,
                 $this->date($state->entered_current_status_at),
                 $this->date($fim),
             ];

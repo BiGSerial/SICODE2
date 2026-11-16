@@ -43,7 +43,7 @@ class ClosurePartnerExporter
                 $issue->blocking ? 'Sim' : 'Não',
                 $since?->format('d/m/Y H:i'),
                 $issue->Events->last()?->created_at?->format('d/m/Y H:i'),
-                $waiting && $since ? (int) $since->copy()->startOfDay()->diffInDays(now()->startOfDay()) : null,
+                $waiting && $since ? (int) $since->copy()->startOfDay()->diffInDays(now()->startOfDay(), true) : null,
                 $issue->description,
                 collect($issue->requirements ?? [])->map(fn ($text, $i) => ($i + 1) . '. ' . $text)->implode("\n"),
             ];
@@ -111,7 +111,7 @@ class ClosurePartnerExporter
 
         $previous = null;
         $history  = $issue->Events->map(function (ClosureIssueEvent $event) use (&$previous) {
-            $days     = $previous ? (int) $previous->created_at->copy()->startOfDay()->diffInDays($event->created_at->copy()->startOfDay()) : null;
+            $days     = $previous ? (int) $previous->created_at->copy()->startOfDay()->diffInDays($event->created_at->copy()->startOfDay(), true) : null;
             $previous = $event;
 
             return [

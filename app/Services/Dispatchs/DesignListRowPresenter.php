@@ -116,12 +116,12 @@ class DesignListRowPresenter
 
     private function daysSince($date): ?int
     {
-        return $date ? (int) \Carbon\Carbon::parse($date)->startOfDay()->diffInDays(now()->startOfDay()) : null;
+        return $date ? (int) \Carbon\Carbon::parse($date)->startOfDay()->diffInDays(now()->startOfDay(), true) : null;
     }
 
     private function daysSinceStatus(?Note $note): ?int
     {
-        return $note?->dt_status ? (int) $note->dt_status->diffInDays() : null;
+        return $note?->dt_status ? (int) $note->dt_status->diffInDays(null, true) : null;
     }
 
     /**

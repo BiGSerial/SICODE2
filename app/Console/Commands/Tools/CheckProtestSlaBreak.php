@@ -54,7 +54,7 @@ class CheckProtestSlaBreak extends Command
                         continue;
                     }
 
-                    $minsToDue = $now->diffInMinutes($due, false); // sempre >= 0 aqui
+                    $minsToDue = (int) $now->diffInMinutes($due, false); // sempre >= 0 aqui
 
                     $this->tryWarn($job, $minsToDue, 24 * 60, self::MARK_1D, 'SLA vence em 1 dia', 'Faltam ~24h para o prazo do job #'.$job->id);
                     $this->tryWarn($job, $minsToDue, 60, self::MARK_1H, 'SLA vence em 1 hora', 'Falta ~1h para o prazo do job #'.$job->id);

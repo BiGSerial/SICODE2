@@ -77,7 +77,7 @@ class InformDashboardAnalytics
             [$from, $to] = [$to->copy()->startOfDay(), $from->copy()->endOfDay()];
         }
 
-        $truncated = $from->diffInDays($to) >= self::MAX_DAYS;
+        $truncated = (int) $from->diffInDays($to, true) >= self::MAX_DAYS;
 
         if ($truncated) {
             $from = $to->copy()->subDays(self::MAX_DAYS - 1)->startOfDay();
@@ -88,7 +88,7 @@ class InformDashboardAnalytics
         return [
             'from'      => $from,
             'to'        => $to,
-            'days'      => $from->diffInDays($to->copy()->startOfDay()) + 1,
+            'days'      => (int) $from->diffInDays($to->copy()->startOfDay(), true) + 1,
             'truncated' => $truncated,
             'company'   => ($f['company'] ?? null) ?: null,
             'search'    => trim((string) ($f['search'] ?? '')),

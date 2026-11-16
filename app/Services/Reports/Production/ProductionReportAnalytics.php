@@ -63,7 +63,7 @@ class ProductionReportAnalytics
             'search'       => trim((string) ($f['search'] ?? '')),
             'multisearch'  => array_values(array_filter((array) ($f['multisearch'] ?? []))),
             'scope'        => array_key_exists('scope', $f) ? $f['scope'] : null,
-            'days'         => $from && $to ? (int) $from->diffInDays($to) + 1 : null,
+            'days'         => $from && $to ? (int) $from->diffInDays($to, true) + 1 : null,
             'now'          => $now,
         ];
     }

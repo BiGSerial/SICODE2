@@ -280,7 +280,7 @@ class RetrofillLegacyWorkReportD5 extends Command
                 && !isset($consumed[$partial->id])
                 && isset($markers[$partial->id])
                 && $markers[$partial->id]->lte($item['at'])
-                && abs(Carbon::parse($partial->{$column})->diffInSeconds(Carbon::parse($production->completed_at), false)) <= self::TOLERANCE_SECONDS);
+                && abs((int) Carbon::parse($partial->{$column})->diffInSeconds(Carbon::parse($production->completed_at), false)) <= self::TOLERANCE_SECONDS);
 
             if ($matches->count() !== 1) {
                 continue;
@@ -318,7 +318,7 @@ class RetrofillLegacyWorkReportD5 extends Command
             $partial = DB::table('partials')->find($partialId);
             $target  = Carbon::parse($latest->completed_at);
 
-            if ($partial->{$column} && abs(Carbon::parse($partial->{$column})->diffInSeconds($target, false)) <= self::TOLERANCE_SECONDS) {
+            if ($partial->{$column} && abs((int) Carbon::parse($partial->{$column})->diffInSeconds($target, false)) <= self::TOLERANCE_SECONDS) {
                 continue;
             }
 

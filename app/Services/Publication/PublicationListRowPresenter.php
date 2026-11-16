@@ -81,7 +81,7 @@ class PublicationListRowPresenter
         $source     = $wf ?: $ramal;
         $informedAt = $source ? ($source->informed_at ?: $source->created_at) : null;
         $informedAt = $informedAt ? Carbon::parse($informedAt) : null;
-        $informedD  = $informedAt ? (int) $informedAt->copy()->startOfDay()->diffInDays(now()->startOfDay()) : null;
+        $informedD  = $informedAt ? (int) $informedAt->copy()->startOfDay()->diffInDays(now()->startOfDay(), true) : null;
 
         $due       = new DaysLeft($list);
         $dueLabel  = $due->getLastDate();
@@ -157,7 +157,7 @@ class PublicationListRowPresenter
         $workForm = $note->WorkForm;
         $ramal    = $note->RamalForm;
         $orders   = $workForm?->Orders?->count() ? $workForm->Orders : ($ramal?->Orders ?? collect());
-        $days     = fn ($date) => $date ? (int) Carbon::parse($date)->startOfDay()->diffInDays(now()->startOfDay()) : null;
+        $days     = fn ($date) => $date ? (int) Carbon::parse($date)->startOfDay()->diffInDays(now()->startOfDay(), true) : null;
 
         $due       = new DaysLeft($note);
         $dueLabel  = $due->getLastDate();

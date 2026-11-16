@@ -58,7 +58,7 @@ class SqlsrvHealthCollector
 
         $snapshot->update([
             'finished_at' => $finishedAt,
-            'duration_ms' => (int) $startedAt->diffInMilliseconds($finishedAt),
+            'duration_ms' => (int) $startedAt->diffInMilliseconds($finishedAt, true),
             'status' => empty($errors) ? 'success' : ($jobLogCount || $metricCount ? 'partial' : 'failed'),
             'job_logs_count' => $jobLogCount,
             'metrics_count' => $metricCount,

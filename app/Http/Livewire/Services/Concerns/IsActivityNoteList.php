@@ -323,6 +323,6 @@ trait IsActivityNoteList
 
     protected function createdAge(Note $note): ?int
     {
-        return $note->dt_created ? (int) Carbon::now()->diffInDays(Carbon::parse($note->dt_created)->startOfDay()) : null;
+        return $note->dt_created ? (int) Carbon::now()->diffInDays(Carbon::parse($note->dt_created)->startOfDay(), true) : null;
     }
 }

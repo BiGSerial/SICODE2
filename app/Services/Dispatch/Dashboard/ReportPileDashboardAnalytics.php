@@ -125,7 +125,7 @@ class ReportPileDashboardAnalytics extends ActivityDashboardAnalytics
         foreach ($rows as $row) {
             $production = $open->get($row['note_id'])?->first();
             $isAssigned = $production !== null;
-            $days       = $row['informed_at'] ? max(0, (int) $row['informed_at']->copy()->startOfDay()->diffInDays($today)) : null;
+            $days       = $row['informed_at'] ? max(0, (int) $row['informed_at']->copy()->startOfDay()->diffInDays($today, true)) : null;
 
             $total++;
             $assigned += $isAssigned ? 1 : 0;

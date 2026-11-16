@@ -63,7 +63,7 @@ class OvPhaseDurationService
                     'started_at'    => $start,
                     'ended_at'      => $next->dt_stats,
                     'next_stat'     => (int) $next->num_stat,
-                    'days'          => round(max(0, $start->diffInSeconds($next->dt_stats, false)) / 86400, 2),
+                    'days'          => round(max(0, (int) $start->diffInSeconds($next->dt_stats, false)) / 86400, 2),
                     'company_id'    => $production->company_id ?? null,
                     'production_id' => $production->id ?? null,
                     'created_at'    => $now,

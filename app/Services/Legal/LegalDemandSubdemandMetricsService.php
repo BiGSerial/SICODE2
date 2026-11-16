@@ -26,7 +26,7 @@ class LegalDemandSubdemandMetricsService
         $avgResolutionSeconds = null;
         $durations = $completed
             ->filter(fn ($sub) => $sub->started_at !== null && $sub->finished_at !== null)
-            ->map(fn ($sub) => max(0, $sub->finished_at->diffInSeconds($sub->started_at)));
+            ->map(fn ($sub) => max(0, (int) $sub->finished_at->diffInSeconds($sub->started_at, true)));
         if ($durations->isNotEmpty()) {
             $avgResolutionSeconds = (int) round($durations->avg());
         }

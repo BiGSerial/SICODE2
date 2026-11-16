@@ -126,7 +126,7 @@ class LegalImportService
             ]);
         }
 
-        $stats['elapsed_seconds'] = round($finishedAt->floatDiffInSeconds($startedAt), 2);
+        $stats['elapsed_seconds'] = round($finishedAt->floatDiffInSeconds($startedAt, true), 2);
         $stats['avg_row_seconds'] = $stats['total_rows'] > 0
             ? round($stats['elapsed_seconds'] / $stats['total_rows'], 4)
             : 0.0;

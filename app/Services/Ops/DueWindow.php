@@ -201,7 +201,7 @@ abstract class DueWindow
         return [
             'red'    => $red ?? $today->copy()->subYears(5)->toDateString(),
             'amber'  => $amber ?? $today->toDateString(),
-            'offset' => (int) $today->diffInDays($this->policy->dueAtIn($today, $rule['days'], $rule['business'])),
+            'offset' => (int) $today->diffInDays($this->policy->dueAtIn($today, $rule['days'], $rule['business']), true),
         ];
     }
 }

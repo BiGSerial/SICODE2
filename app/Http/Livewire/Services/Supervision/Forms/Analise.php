@@ -154,7 +154,7 @@ class Analise extends Component
                 $hist = Notetimeline::where('note_id', $this->production->note_id)->Where('service_id', $this->production->service_id)->where('status', 4)->orderBy('created_at', 'DESC')->first();
 
                 if ($hist) {
-                    $time = (Carbon::parse($hist->created_at))->diffInSeconds(Carbon::now());
+                    $time = (int) (Carbon::parse($hist->created_at))->diffInSeconds(Carbon::now(), true);
                     $hist->update(['return_stop' => date('Y-m-d H:i:s')]);
                 }
             }

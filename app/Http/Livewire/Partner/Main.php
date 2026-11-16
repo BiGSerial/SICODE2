@@ -167,7 +167,7 @@ class Main extends Component
 
         $dueAds  = $this->getWorkReportsWithoutAdsDueSoon()->groupBy('ads_days_left')->map->count();
         $dueViab = $this->getViabilityDueDate()->groupBy(
-            fn ($viability) => Carbon::today()->diffInDays(Carbon::parse($viability->sended_at)->addDays(7 + $viability->getDays())->startOfDay(), false)
+            fn ($viability) => (int) Carbon::today()->diffInDays(Carbon::parse($viability->sended_at)->addDays(7 + $viability->getDays())->startOfDay(), false)
         )->map->count();
 
         return [
@@ -321,7 +321,7 @@ class Main extends Component
 
         return $query->get()
             ->each(function (WorkReport $workReport) use ($today) {
-                $workReport->ads_days_left = $today->diffInDays($workReport->ads_due_at->copy()->startOfDay(), false);
+                $workReport->ads_days_left = (int) $today->diffInDays($workReport->ads_due_at->copy()->startOfDay(), false);
             })
             ->values();
     }
@@ -566,7 +566,7 @@ class Main extends Component
         $ages    = [];
 
         $query->get(['sended_at'])->each(function ($viability) use (&$buckets, &$ages) {
-            $age    = max(0, Carbon::parse($viability->sended_at)->startOfDay()->diffInDays(now()->startOfDay(), false));
+            $age    = max(0, (int) Carbon::parse($viability->sended_at)->startOfDay()->diffInDays(now()->startOfDay(), false));
             $bucket = min($age, 21);
 
             $buckets[$bucket]++;
@@ -607,7 +607,7 @@ class Main extends Component
         $passiveTotal    = 0;
 
         $query->get(['dispatch_at', 'returned', 'isPassive'])->each(function ($fiveNote) use (&$waitingBuckets, &$rejectedBuckets, &$ages, &$passiveTotal) {
-            $age    = max(0, Carbon::parse($fiveNote->dispatch_at)->startOfDay()->diffInDays(now()->startOfDay(), false));
+            $age    = max(0, (int) Carbon::parse($fiveNote->dispatch_at)->startOfDay()->diffInDays(now()->startOfDay(), false));
             $bucket = min($age, 30);
 
             if ($fiveNote->isPassive) {
@@ -814,7 +814,7 @@ class Main extends Component
             foreach ($viabilityDueSoon as $item) {
                 $dueDate  = $item->sended_at?->copy()->addDays(7 + $item->getDays());
                 $daysLeft = $dueDate
-                    ? now()->startOfDay()->diffInDays($dueDate->copy()->startOfDay(), false)
+                    ? (int) now()->startOfDay()->diffInDays($dueDate->copy()->startOfDay(), false)
                     : null;
 
                 fputcsv($out, [
@@ -830,7 +830,7 @@ class Main extends Component
             foreach ($workWithoutAdsDueSoon as $item) {
                 $dueDate  = $item->ads_due_at;
                 $daysLeft = $dueDate
-                    ? now()->startOfDay()->diffInDays($dueDate->copy()->startOfDay(), false)
+                    ? (int) now()->startOfDay()->diffInDays($dueDate->copy()->startOfDay(), false)
                     : null;
 
                 fputcsv($out, [

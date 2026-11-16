@@ -106,9 +106,9 @@ class ApprovalHistExport implements FromQuery, WithEvents, WithChunkReading, Wit
             $row->lexp,
             $row->orders->isNotEmpty() &&  $row->orders->first()->operations->isNotEmpty() ? $row->orders->last()->operations->first()->cenTrab : '',
             $row->type_note == 2 ? $row->nstats : $row->centerjob,
-            $row->type_note == 2 ? $row->dt_status->diffInDays(now()) : '',
-            $row->approval ? $row->approval->created_at->diffInDays(now()) : '',
-            $reclaim ? $reclaim->created_at->diffInDays(now()) : '',
+            $row->type_note == 2 ? (int) $row->dt_status->diffInDays(now(), true) : '',
+            $row->approval ? (int) $row->approval->created_at->diffInDays(now(), true) : '',
+            $reclaim ? (int) $reclaim->created_at->diffInDays(now(), true) : '',
             $reclaim && $reclaim->production ? Notestatus::status($reclaim->production->status)->status : '',
 
         ];

@@ -254,7 +254,7 @@ class Main extends Component
             'city'        => $note->lexp,
             'zone'        => $note->group1,
             'material'    => $note->material,
-            'attDays'     => $production->att_at ? (int) Carbon::now()->diffInDays(Carbon::parse($production->att_at)->startOfDay()) : null,
+            'attDays'     => $production->att_at ? (int) Carbon::now()->diffInDays(Carbon::parse($production->att_at)->startOfDay(), true) : null,
             'dueAt'       => Carbon::today()->addDays($daysLeft),
             'dueTone'     => $presenter->dueTone($daysLeft),
             'dueSub'      => \App\Support\Ops\DateLabel::left($daysLeft),

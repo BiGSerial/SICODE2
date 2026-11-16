@@ -542,7 +542,7 @@ class SqlsrvHealth extends Component
             'sourceAge' => [
                 'labels' => $latestMetrics->pluck('source_name')->values(),
                 'hours' => $latestMetrics
-                    ->map(fn ($metric) => $metric->last_update_at ? round($metric->last_update_at->diffInMinutes(now()) / 60, 1) : null)
+                    ->map(fn ($metric) => $metric->last_update_at ? round((int) $metric->last_update_at->diffInMinutes(now(), true) / 60, 1) : null)
                     ->values(),
             ],
         ];

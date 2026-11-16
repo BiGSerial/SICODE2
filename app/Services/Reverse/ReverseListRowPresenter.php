@@ -151,7 +151,7 @@ class ReverseListRowPresenter
 
     private function daysSince($date): ?int
     {
-        return $date ? (int) Carbon::parse($date)->startOfDay()->diffInDays(now()->startOfDay()) : null;
+        return $date ? (int) Carbon::parse($date)->startOfDay()->diffInDays(now()->startOfDay(), true) : null;
     }
 
     /**

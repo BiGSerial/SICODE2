@@ -64,7 +64,7 @@ class Meta extends Component
 
         $summaryTotal   = $flatTargets->count();
         $summaryPercent = $summaryTotal > 0 ? round(($summaryClosed / $summaryTotal) * 100, 1) : 0;
-        $cycleAgeDays   = $selectedCycle ? $selectedCycle->startDate()->diffInDays(now()) : 0;
+        $cycleAgeDays   = $selectedCycle ? (int) $selectedCycle->startDate()->diffInDays(now(), true) : 0;
 
         return view('livewire.closure.cycles.meta', compact(
             'cycles',

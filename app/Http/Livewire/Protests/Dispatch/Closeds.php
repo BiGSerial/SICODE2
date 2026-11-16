@@ -225,7 +225,7 @@ class Closeds extends Component
             $slaDueAt   = $job->sla_due_at;
 
             if ($openedAt && $finishedAt) {
-                $diffDays[] = $openedAt->startOfDay()->diffInDays($finishedAt->startOfDay());
+                $diffDays[] = (int) $openedAt->startOfDay()->diffInDays($finishedAt->startOfDay(), true);
             }
 
             if ($dueAt && $finishedAt) {

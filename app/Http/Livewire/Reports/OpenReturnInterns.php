@@ -237,7 +237,7 @@ class OpenReturnInterns extends Component
         }
 
         $start   = $date instanceof Carbon ? $date : Carbon::parse($date);
-        $minutes = max(0, $start->diffInMinutes(now()));
+        $minutes = max(0, (int) $start->diffInMinutes(now(), true));
         $days    = intdiv($minutes, 1440);
         $hours   = intdiv($minutes % 1440, 60);
 

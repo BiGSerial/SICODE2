@@ -16,7 +16,7 @@ class Rules
         if ($partial) {
             if (!$partial->allow && !$partial->deny) {
                 return 1;
-            } elseif ($partial->allow && $partial->created_at->diffInDays(now()) < self::$days) {
+            } elseif ($partial->allow && (int) $partial->created_at->diffInDays(now(), true) < self::$days) {
                 return 0; // NOTE: Retornoar para 2
             } elseif ((!$partial->payment || !$partial->supervision) && !$partial->deny) {
                 return 3;
