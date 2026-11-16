@@ -205,6 +205,8 @@ class Stack extends Component
 
     public function exportToExcel()
     {
+        // Só dispara o Job e avisa: a lista não muda, não precisa redesenhar (nem refazer as consultas).
+        $this->skipRender();
         ExportDispatchSurveyJob::dispatch([
             'service_uuid' => $this->service->uuid,
             'search'       => $this->search,

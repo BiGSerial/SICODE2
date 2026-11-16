@@ -148,15 +148,31 @@ class NoteFilter
             });
         });
 
-        $query->when($cityCodes, function (Builder $q) use ($cityCodes) {
-            $q->where(function (Builder $qq) use ($cityCodes) {
-                $qq->whereIn('nexp', $cityCodes)
-                   ->orWhereIn('lexp', $cityCodes)
-                   ->orWhereNull('lexp');
-            });
-        });
+        $this->whereCities($query, $cityCodes);
 
         return $query;
+    }
+
+    /**
+     * Só o filtro geográfico (Região / Regional / Município) sobre uma consulta de notas. A Lista para pagamento aplica à parte,
+     * depois de achar as notas candidatas sem ele: dentro dos whereHas do filtro, o OR sem índice deixava a consulta lenta.
+     */
+    public function applyLocation(Builder $query, array $filters): Builder
+    {
+        $this->filters = $filters;
+
+        return $this->whereCities($query, $this->municipioFilterValues());
+    }
+
+    private function whereCities(Builder $query, array $cityCodes): Builder
+    {
+        return $query->when($cityCodes, function (Builder $q) use ($cityCodes) {
+            $q->where(function (Builder $qq) use ($cityCodes) {
+                $qq->whereIn('notes.nexp', $cityCodes)
+                   ->orWhereIn('notes.lexp', $cityCodes)
+                   ->orWhereNull('notes.lexp');
+            });
+        });
     }
 
     private function wherePaymentReadyOrder(Builder $ord): Builder

@@ -458,6 +458,8 @@ class Index extends Component
     /** Exporta a lista (com os filtros atuais) em segundo plano; avisa por notificação quando estiver pronta. */
     public function exportList(): void
     {
+        // Só dispara o Job e avisa: a lista não muda, não precisa redesenhar (nem refazer as consultas).
+        $this->skipRender();
         \App\Jobs\Closure\ExportClosureListJob::dispatch(static::class, $this->exportFilters(), (string) auth()->id());
 
         $this->dispatchBrowserEvent('swal', [

@@ -1,4 +1,5 @@
 // import './bootstrap';
+import './livewire/loading-guard';
 import './closure';
 import './home';
 import './nav';

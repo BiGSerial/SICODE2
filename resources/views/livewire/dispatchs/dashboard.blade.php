@@ -73,26 +73,26 @@
             <x-ops.filters :payload="$this->listFilterPayload()" />
         </div>
         @if ($this->hasListFilters())
-            <div class="ops-toolbar-row">
+            <div class="ops-toolbar-row" wire:key="dash-chips">
                 <x-ops.chips :chips="$this->listFilterChips()" />
             </div>
         @endif
-        <div class="mp-period-note" wire:loading.class="is-loading-soft">
+        <div class="mp-period-note" wire:loading.class="is-loading-soft" wire:key="dash-period-note">
             A pilha mostra sempre a situação de agora: {{ $profile['pile'] }} ({{ $typeText }}{{ $f['tracking'] ? '' : ', sem a rubrica Acompanhamento' }}). A aderência usa as conclusões de <strong>{{ $period }}</strong>.@if ($this->hasListFilters()) Grupos, rubrica e localização recortam a pilha e a aderência.@endif
         </div>
     </section>
 
     @if ($snapshot['too_large'])
-        <section class="mp-panel mb-3">
+        <section class="mp-panel mb-3" wire:key="dash-too-large">
             <x-closure.empty-state icon="ri-database-2-line" title="Esta atividade não tem uma pilha própria para o dashboard" text="A pilha passa de {{ number_format(Data::PILE_MAX, 0, ',', '.') }} {{ $unit }}, então os blocos da pilha não se aplicam. A aderência abaixo continua valendo." />
         </section>
     @elseif (!$hasStack)
-        <section class="mp-panel mb-3">
+        <section class="mp-panel mb-3" wire:key="dash-empty">
             <x-closure.empty-state icon="ri-inbox-line" title="Não há notas na pilha com estes filtros" text="Troque o tipo (Nota/OV) ou inclua a rubrica Acompanhamento para ver mais." />
         </section>
     @endif
 
-    <div wire:loading.class="is-loading-soft" wire:target="noteType,includeTrackingRubric,rangeFrom,rangeTo,adherenceDays,setPreset,clearFilters,applyListFilters,removeListFilter,clearListFilters">
+    <div wire:key="dash-panels" wire:loading.class="is-loading-soft" wire:target="noteType,includeTrackingRubric,rangeFrom,rangeTo,adherenceDays,setPreset,clearFilters,applyListFilters,removeListFilter,clearListFilters">
         <h2 class="mp-section-title">Painel executivo</h2>
         <div class="row g-3 mb-4">
             <div class="col-12 col-md-6 col-xl-3">

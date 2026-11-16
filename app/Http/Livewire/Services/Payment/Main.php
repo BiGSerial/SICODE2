@@ -276,6 +276,8 @@ class Main extends Component
 
     public function export_excel()
     {
+        // Só dispara o Job e avisa: a lista não muda, não precisa redesenhar (nem refazer as consultas).
+        $this->skipRender();
         $filters = $this->filters;
 
         ExportDispatchPaymentJob::dispatch([

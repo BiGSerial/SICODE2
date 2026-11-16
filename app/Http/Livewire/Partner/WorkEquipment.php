@@ -137,6 +137,8 @@ class WorkEquipment extends Component
 
     public function exportFile(string $format): void
     {
+        // Só dispara o Job e avisa: a lista não muda, não precisa redesenhar (nem refazer as consultas).
+        $this->skipRender();
         $this->authorizePartnerAccess('conclusion_reports.export');
 
         $format = $format === ExportDeclaredEquipmentJob::FORMAT_XLSX

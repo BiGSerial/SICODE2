@@ -141,6 +141,8 @@ class Main extends Component
 
     public function exportToExcel()
     {
+        // Só dispara o Job e avisa: a lista não muda, não precisa redesenhar (nem refazer as consultas).
+        $this->skipRender();
         ExportSupervisionProductionListJob::dispatch([
             'service_uuid'    => $this->service->uuid,
             'request_user_id' => auth()->id(),

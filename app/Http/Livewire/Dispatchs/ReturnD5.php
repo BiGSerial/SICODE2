@@ -172,6 +172,9 @@ class ReturnD5 extends Component
     /** Excel por Job, nos mesmos filtros da tela; `$onlySelected` leva só as linhas marcadas. */
     public function exportToExcel(bool $onlySelected = false): void
     {
+        // Só dispara o Job e avisa: a lista não muda, não precisa redesenhar (nem refazer as consultas).
+        $this->skipRender();
+
         if ($onlySelected && !$this->selected) {
             return;
         }

@@ -222,6 +222,8 @@ class Main extends Component
      */
     public function export_excel()
     {
+        // Só dispara o Job e avisa: a lista não muda, não precisa redesenhar (nem refazer as consultas).
+        $this->skipRender();
         $filters = $this->filters;
 
         $params = [
@@ -971,6 +973,9 @@ class Main extends Component
      */
     private ?\App\Services\Payment\MeasurementDueWindow $dueWindowMemo = null;
 
+    /** @var array{key: string, ids: array<int, int>}|null ids das notas da lista nesta requisição (`candidateNoteIds`). */
+    private ?array $candidateIdsMemo = null;
+
     /** Vencimento da medição (regra da parametrização) no banco: atalhos, cartões e ordenação. */
     protected function dueWindow(): \App\Services\Ops\DueWindow
     {
@@ -983,22 +988,56 @@ class Main extends Component
         return \App\Support\Ops\SapPending::paymentNotes($query, $this->service->uuid);
     }
 
+    /** Ids das notas da lista (filtro + visibilidade do contrato) nesta requisição; a página, a contagem e os cartões reaproveitam. */
+    private function candidateNoteIds(): array
+    {
+        // Sem Região/Regional/Município: a localização é aplicada depois, sobre estas notas (baseQuery), e trocá-la não refaz o filtro.
+        $filters = array_diff_key($this->filters, array_flip(['region', 'regional', 'city']));
+        $key     = json_encode([$this->filter_group, $filters]);
+
+        if ($this->candidateIdsMemo !== null && $this->candidateIdsMemo['key'] === $key) {
+            return $this->candidateIdsMemo['ids'];
+        }
+
+        $filtered = $this->noteFilter->filter(null, $this->filter_group, $filters);
+
+        SicodeRules::applyContractDispatchMainVisibility(
+            $filtered,
+            Auth()->User(),
+            $this->service->uuid,
+            fn ($statusQuery) => null
+        );
+
+        $ids = $filtered->distinct()->pluck('notes.id')->map(fn ($id) => (int) $id)->all();
+
+        $this->candidateIdsMemo = ['key' => $key, 'ids' => $ids];
+
+        return $ids;
+    }
+
     /** `$withDue` = false: o recorte sem o filtro de prazo (contagem dos cartões); `$withSap` = false: sem o atalho "SAP pendente". */
     private function baseQuery(bool $withDue = true, bool $withSap = true)
     {
         $useAnySituationFromMassSearch = ($this->bulkSearchAnyStatus || $this->multi_search_any_situation)
             && !empty($this->multiSearch);
 
-        $base = ($useAnySituationFromMassSearch
-            ? Note::query()
-            : $this->noteFilter->filter(null, $this->filter_group, $this->filters));
+        // As notas da lista saem do filtro (whereHas encadeados) uma vez por requisição; a consulta da tela parte só desses ids.
+        // Juntar o filtro com as tabelas derivadas abaixo fazia o banco reavaliar o filtro para dezenas de milhares de linhas
+        // (≈20 s por render, e o Livewire enfileirava cada clique enquanto isso).
+        $candidateIds = $useAnySituationFromMassSearch ? null : $this->candidateNoteIds();
 
-        SicodeRules::applyContractDispatchMainVisibility(
-            $base,
-            Auth()->User(),
-            $this->service->uuid,
-            fn ($statusQuery) => null
-        );
+        if ($candidateIds === null) {
+            $base = Note::query();
+
+            SicodeRules::applyContractDispatchMainVisibility(
+                $base,
+                Auth()->User(),
+                $this->service->uuid,
+                fn ($statusQuery) => null
+            );
+        } else {
+            $base = $this->noteFilter->applyLocation(Note::query()->whereIn('notes.id', $candidateIds ?: [0]), $this->filters);
+        }
 
         $base = $base->select([
             'notes.id',
@@ -1015,6 +1054,7 @@ class Main extends Component
         // latest_ops (MAX fimLancado)
         $latestOps = DB::table('operation_resps')
             ->select('note_id', DB::raw('MAX(fimLancado) AS latest_fimLancado'))
+            ->when($candidateIds !== null, fn ($q) => $q->whereIn('note_id', $candidateIds ?: [0]))
             ->groupBy('note_id');
 
         // latest_partials
@@ -1027,7 +1067,8 @@ class Main extends Component
             ->where('p.allow', 1)
             ->where('p.deny', 0)
             ->where('p.supervision', 1)
-            ->where('p.payment', 0);
+            ->where('p.payment', 0)
+            ->when($candidateIds !== null, fn ($q) => $q->whereIn('p.note_id', $candidateIds ?: [0]));
 
         $latestPartials = DB::query()
             ->fromSub($latestPartialBase, 't')
@@ -1052,7 +1093,8 @@ class Main extends Component
                 p.status_note   AS latest_status_note,
                 ROW_NUMBER() OVER (PARTITION BY p.note_id ORDER BY p.created_at DESC, p.id DESC) AS rn
             ")
-            ->where('p.service_id', $this->service->uuid);
+            ->where('p.service_id', $this->service->uuid)
+            ->when($candidateIds !== null, fn ($q) => $q->whereIn('p.note_id', $candidateIds ?: [0]));
 
         $latestProd = DB::query()
             ->fromSub($latestProdBase, 'u')
