@@ -1,0 +1,256 @@
+# Upgrade: Laravel 10 → 13 e Livewire 2 → 4
+
+Levantamento de 2026-11-16, feito na branch `UPDADE-LARAVEL-13-e-Livewire-4` (commit `bfd3ce9b`).
+
+**Ambiente de validação:** a stack Orca deste worktree (`scripts/orca-worktree-setup.sh`, porta 8103) aponta para o banco `sicode_upgrade`, uma cópia da produção de 2026-11-10 (`sicode_prod-20261110-0000.sql.gz`, 210 tabelas, ~7 GB) já com as migrations da branch aplicadas. Toda fase é conferida nessa stack, com dados reais, antes de ir para QA. Os testes automatizados continuam no `sicode_teste` (`-e DB_DATABASE=sicode_teste`), porque o `RefreshDatabase` apagaria a cópia.
+
+## 1. Conclusão
+
+**Dá para fazer.** Não há dependência que bloqueie, e o servidor (PHP 8.4.27) já atende o Laravel 13, que pede PHP 8.3 ou mais novo. O custo está quase todo no **Livewire 2 → 3**, que mexe em cerca de 590 componentes, 580 views e no JS. O Laravel 10 → 13 sai bem mais barato, e o Livewire 3 → 4 é pequeno.
+
+**Ordem obrigatória:** primeiro o Livewire, depois o Laravel. O Livewire 2.12 não roda no Laravel 11 ou mais novo. Já o Livewire 4 aceita `illuminate ^10|^11|^12|^13` com PHP `^8.1`. Assim, a migração de UI acontece toda ainda no Laravel 10, e o framework sobe depois, com a UI já estável.
+
+```
+Fase 0  preparação (rede de testes, inventário)          Laravel 10 + Livewire 2
+Fase 1  Livewire 2 → 3  (o grosso)                        Laravel 10 + Livewire 3
+Fase 2  Livewire 3 → 4                                    Laravel 10 + Livewire 4
+Fase 3  Laravel 10 → 11 → 12 → 13 (um deploy por versão)  Laravel 13 + Livewire 4
+Fase 4  limpeza (remover modos legados, docs, CLAUDE.md)
+```
+
+Cada fase vai para produção sozinha e fica estável antes da próxima começar. Nunca subir duas fases no mesmo deploy.
+
+## 2. Versões atuais e alvo (resolução real com `composer update --no-install`)
+
+| Pacote | Hoje | Alvo resolvido | Observação |
+|---|---|---|---|
+| laravel/framework | 10.48.29 | 13.42 | |
+| livewire/livewire | 2.12.8 | 4.4.8 | |
+| laravel/sanctum | 3.3 | ^4.0 | |
+| laravel/tinker | 2.x | ^3.0 | |
+| laravel/prompts | 0.1 | 0.3 | Não é usado direto em `app/`. |
+| laravel/ui | 4.6.1 | 4.6.3 | |
+| backpack/basset | 1.3.9 | **2.0.x** | Major nova; conferir os assets que passam por `@basset`. |
+| maatwebsite/excel | 3.1.64 | **3.1.70** (manter `^3.1`) | O composer escolheria a 4.0 + PhpSpreadsheet 5 sozinho. **Travar em `^3.1`** para não somar mais uma migração. |
+| phpoffice/phpspreadsheet | 1.29 | 1.30 | Vem com a excel 3.1. |
+| nesbot/carbon | **2.73** | **3.x** | Risco alto (ver §4.1). |
+| pestphp/pest / phpunit | 2.36 / 10 | ^4.0 / ^12.0 | |
+| nunomaduro/collision | 7 | 8 | |
+| barryvdh/laravel-debugbar | 3.16 | 4.x | Só em dev. |
+| spatie/laravel-ignition | 2.9 | 2.13 | |
+| doctrine/dbal | não instalado | — | Ver §4.3. |
+| Vite / laravel-vite-plugin | 4 / 0.7 | opcional | Não é obrigatório para o upgrade; fica para depois. |
+| laravel/octane | fora do `composer.json` | decidir | Existe `config/octane.php` e `docker/octane/`, mas o pacote só entra no vendor à mão. Se produção não roda Octane, remover os arquivos na fase 4. Se roda, ele precisa entrar no `composer.json` antes da fase 3. |
+| MariaDB (produção) | **10.5.16** (cabeçalho do dump) | sem mudança | O Laravel 13 suporta MariaDB 10.3 ou mais novo. Mas o local/Orca roda **11.8**: teste verde local não prova o SQL de produção. Manter `DB_CONNECTION=mysql`: o driver `mariadb` do Laravel 11 gera tipo `uuid` nativo, que só existe a partir do 10.7. |
+
+## 3. Livewire 2 → 3 → 4: inventário do impacto
+
+Números contados em `app/` e `resources/` nesta branch:
+
+| Item | Ocorrências | Muda para | Automação |
+|---|---|---|---|
+| Componentes (`app/Http/Livewire`) | 589 | Manter o namespace (`class_namespace` no config) | — |
+| `$this->emit/emitTo/emitSelf/emitUp` (PHP) | 686 em 227 arquivos | `dispatch()`, `dispatch()->to()`, `dispatch()->self()` | `livewire:upgrade` faz a maior parte |
+| `emitUp(...)` | 218 | `dispatch()` (no v3 o evento sobe por padrão) | **Revisar**: ver §3.1 |
+| `dispatchBrowserEvent(...)` | **2.379 em 380 arquivos**, 103 nomes de evento | `dispatch()` com parâmetros nomeados | **Shim** (ver §3.1, item 8) + revisão dos 61 casos com dado escalar |
+| `$emit/$emitTo` em Blade (`wire:click`) | 330, sendo **304 com argumentos posicionais** | `$dispatch('x', { nome: valor })` | `livewire:upgrade` troca o nome; os argumentos têm que ser nomeados à mão, batendo com a assinatura do listener |
+| `Livewire.emit/emitTo` (JS) | 256 (49 com argumentos) | `Livewire.dispatch('x', { nome: valor })` | Manual (está em 9 arquivos de `resources/js` + ~240 views) |
+| `window.livewire.hook` (API v1/v2) | 1 (`resources/js/hierarchy/org.js`) | `Livewire.hook('commit', …)` | Manual |
+| `livewire:update` / `livewire:navigated` | 1 + 1 (`schedule-monitor`, `sysspecs`) | hook `commit`/`morph.updated` | Manual |
+| `@this.call/.uploadMultiple` | 15 | Continua (`@this` = `$wire`) | Conferir |
+| `TemporaryUploadedFile` | 10 arquivos | `Livewire\Features\SupportFileUploads\TemporaryUploadedFile` | sed. **Bug de hoje:** `Protests/Partner/ViewOnly` e `Protests/Services/ViewOnly` já importam a classe do v3, que não existe no v2, por isso o `instanceof` sempre dá falso (ver §3.3) |
+| `skipRender()` | 5 | Continua | — |
+| `hydrate()` / `hydrateXxx()` | 18 | Continua | — |
+| Propriedade e método com o mesmo nome | **41 componentes** (`hasFile`, `search`, `hasEvidence`…) | Renomear um dos dois | `php scripts/upgrade/livewire-collisions.php app/Http/Livewire` |
+| `Livewire.hook('message.processed')` etc. | 35 | `commit` hook (no v4, `Livewire.interceptMessage`) | **Manual**, um por um |
+| `livewire:load` | 45 | `livewire:init` | sed |
+| `wire:model` sem modificador | 934 | `wire:model.live` | `livewire:upgrade` |
+| `wire:model.defer` | 1.030 | `wire:model` | `livewire:upgrade` |
+| `wire:model.lazy` | 80 | `wire:model.blur` | `livewire:upgrade` |
+| `wire:model.debounce.*` | 202 | `wire:model.live.debounce.*` | `livewire:upgrade` |
+| `@entangle` | 34 | `@entangle(...).live` quando era imediato | `livewire:upgrade` |
+| `wire:model` em atributo de model (`x.y`) | 327 (inclui arrays) | Ligar `legacy_model_binding => true` na fase 1 | Config |
+| Props públicas tipadas como Model | 12 componentes | Funciona; conferir serialização | — |
+| `protected $listeners` | 309 arquivos | Continua suportado (v3 e v4) | — |
+| `$queryString` (propriedade) | 160 arquivos | Continua suportado; no v3 só aparece na URL depois de mudar (`'keep' => true` para manter o v2) | Revisar filtros na URL |
+| `getXxxProperty()` (computed legado) | 442 | Continua suportado no v4 (`SupportLegacyComputedPropertySyntax`) | — |
+| `WithPagination` + `$paginationTheme = 'bootstrap'` | 197 | Continua; `$page`/`$this->page` some → `getPage()`/`setPage()` | 15 usos de `$page` |
+| `WithFileUploads` | 51 | Compatível; testar upload com o limite de 30 MB | — |
+| `$this->id` | 8 | `$this->getId()` | sed |
+| `Livewire::test` nos testes | 252 | `assertEmitted*` (79) → `assertDispatched*`; `->emit(` (4) → `->dispatch(` | sed + revisão |
+| `@livewireScripts/Styles` | 10 layouts | O v3 injeta sozinho; manter as diretivas é inofensivo | — |
+| **Alpine via CDN** (`alpinejs@3.x.x`, `@alpinejs/focus`) | 3 layouts | **Remover**: o Livewire 3 já traz Alpine + Focus. Carregar dois Alpines quebra a tela | Manual |
+| Rotas full-page | 1 (`Partner\Forms\Viability`) | Funciona; no v4 o recomendado é `Route::livewire()` | — |
+| Config `config/livewire.php` | — | Tirar `app_url`, `asset_url`, `middleware_group`, `manifest_path`, `back_button_cache`; manter `temporary_file_upload` | Manual |
+
+### 3.1 Pontos de risco do Livewire 3
+
+1. **Defer passa a ser o padrão.** Hoje 934 `wire:model` mandam requisição a cada tecla. Se não virarem `.live`, filtros, cascatas e totais param de atualizar sozinhos. O `livewire:upgrade` converte, mas é preciso conferir as telas de filtro (`WithListFilters`, `<x-ops.filters>`) e a busca com `debounce.500ms` (`.live.debounce.500ms`).
+2. **Eventos.** No v2, `emitUp` só chegava ao pai. No v3 o `dispatch` sobe pela árvore **e também** chega a qualquer listener da página. Os 59 `emitUp('refresh_list')` podem passar a recarregar várias listas de uma vez, o que muda o comportamento e pesa no desempenho. Para cada nome genérico (`refresh_list`, `refresh`, `update_list`, `refreshComponent`), decidir entre `->to(Componente::class)` e manter o global.
+3. **Parâmetros nomeados.** No v3, `dispatch('evento', $id)` vira `dispatch('evento', id: $id)`, e o listener recebe pelo nome. Nos 2.379 `dispatchBrowserEvent` o JS recebe `event.detail` com outro formato: no v2 era um objeto; no v3 os parâmetros nomeados chegam como objeto em `event.detail`. Os listeners do SweetAlert (`sweetalertcustom.js`), dos modais e de `closure/*.js` precisam ser conferidos.
+4. **Hooks JS.** `message.processed` (32 usos) é como gráficos, tooltips e o ajuste de tabelas (`ops/table-fit.js`, `ops/sticky-head.js`, `home/my-panel.js`) se reaplicam depois de cada render. Se o hook não for portado, a tela até carrega, mas o gráfico ou a tabela some na primeira interação. Isso afeta o contrato `data-my-panel-chart` e o Wall V2.
+5. **Morph mais estrito.** O v3 compara o DOM de outro jeito. Componente com mais de uma raiz, `wire:key` faltando em loop ou `wire:ignore` mal posicionado (são 436) dão erro visível. O padrão já exige uma raiz por componente; é preciso varrer o resto.
+6. **Nome igual para propriedade e método** (ex.: `$search` + `search()`) passa a ser erro. São 41 componentes. Os mais comuns são `hasFile`/`hasEvidence` (propriedade booleana + método) e `search`. Os que mais aparecem: `Partner/Forms/Workreports` (4), `Partner/Forms/ReceiveAdsfomrm` (3), `Services/Supervision/Forms/Jobform`, `Partner/Count/Sumviability` e `Partner/Forms/ReturnViability` (2 cada). Renomear a propriedade (`$hasFile` → `$fileAttached`) e conferir o Blade que a lê.
+7. **Rota `/livewire/`.** No v4 ela vira `/livewire-{hash}/`. Conferir nginx, proxy reverso e o WAF/firewall do cliente (EDP), se existirem.
+8. **`dispatchBrowserEvent` por shim, não por reescrita.** Cinco eventos são 93% do total: `swal` (1.430), `alertar` (271), `hideModal` (207), `showModal` (160) e `torrada` (138). No v2, `dispatchBrowserEvent('x', ['a' => 1])` chega no JS como `event.detail = {a: 1}`. No v3, `dispatch('x', a: 1)` chega **no mesmo formato**. Então um método `dispatchBrowserEvent($nome, $dados = [])` num componente base (ou trait), que chama `$this->dispatch($nome, ...$dados)`, mantém os 2.318 usos com array sem mexer no JS. A troca de `extends Component` para `extends BaseComponent` é um sed só. Revisar à mão só os **61** que passam escalar (`dispatchBrowserEvent('swal', $msg)`, `copyToBoard`): no v3 o dado precisa de nome, e o listener JS passa a ler `event.detail.<nome>`. O shim sai na fase 4, quando cada tela for mexida.
+9. **Argumentos posicionais.** No v2, `$emit('abrir', {{ $id }})` chamava `abrir($id)` pela posição. No v3, o `$dispatch` do Blade e o `Livewire.dispatch` do JS só passam **objeto com nome**, e o Livewire casa as chaves com os nomes dos parâmetros do listener. São 304 chamadas em Blade e 49 em JS: cada uma precisa do nome certo (`$dispatch('abrir', { id: {{ $id }} })`). Se o nome não bater, o parâmetro chega nulo e não aparece erro nenhum. É o ponto que mais precisa de teste de evento (Fase 0, item 2).
+10. **Nomes de evento.** `refresh_list` (113 emits), `refreshComponent` (79), `refresh_dispatch` (27), `refresh` (23) e `update_list` (18) são os genéricos do item 2. Os `emitTo('files.manager.create-gen-files', …)` usam o nome do componente: mantendo `class_namespace = App\Http\Livewire`, os nomes não mudam.
+
+### 3.3 Achados que valem já, independente do upgrade
+
+- `Protests/Partner/ViewOnly.php` e `Protests/Services/ViewOnly.php` fazem `use Livewire\Features\SupportFileUploads\TemporaryUploadedFile`, que é a classe do v3. No v2 ela não existe, por isso o `instanceof` nunca é verdadeiro e o código protegido por ele nunca roda. A correção na develop é usar `Livewire\TemporaryUploadedFile`. Na fase 1 volta a ser o nome do v3.
+
+### 3.2 Livewire 3 → 4 (pequeno)
+
+- `wire:model` não escuta mais eventos de filhos: em contêiner, usar `.deep`. Nenhum caso encontrado por grep, mas confirmar.
+- `wire:model.blur/.change` passa a controlar também o sync no cliente: usar `wire:model.live.blur` se quiser o comportamento do v3.
+- Tag `<livewire:x>` sem fechar não renderiza mais: conferir que todas terminam em `/>`.
+- Config: `layout` → `component_layout`; `smart_wire_keys` passa a ser `true`.
+- O hook `commit` fica deprecado (ainda funciona) em favor de `Livewire.interceptMessage`: migrar quando der.
+- Não existe `livewire:upgrade` no v4. Ele só existe no v3, por isso passar pelo v3 é obrigatório.
+
+## 4. Laravel 10 → 13: pontos de impacto
+
+O esqueleto antigo (`app/Http/Kernel.php`, `RouteServiceProvider`, providers) **continua funcionando** no 11, no 12 e no 13. **Não migrar** para o `bootstrap/app.php` enxuto agora; isso fica para a limpeza, se for o caso.
+
+### 4.1 Carbon 3 (Laravel 11) — risco alto
+
+Hoje há 390 chamadas de `diffIn*()` em 212 arquivos: **173 em `app/`** e **217 em views Blade**. As das views são as mais perigosas, porque nenhum teste passa por elas. As que mais aparecem em view: `protests/services/accompany` (9), `protest/common/note-overview` (8), `protests/dispatch/view` (8), `responsible/approval-control`, `protests/dispatch/monitoring`, `legal/controller/demand-detail` e `engineers/analises/approval-control` (6 cada). Só 55 das 173 de `app/` já passam `abs()` ou o argumento `absolute` explícito. No Carbon 3:
+- o resultado **tem sinal** (é negativo se a data já passou);
+- o resultado é **float** (`diffInDays` pode devolver `2.5`).
+
+Prazo, aderência, TMEP, `DueWindow` e `Deadline` dependem disso. Se nada for feito, os números mudam **sem erro nenhum**. Ação: rodar `grep -rn 'diffIn' app` e revisar cada uso: usar `(int) abs(...)` onde o v2 já devolvia valor absoluto, ou `$a->diffInDays($b, absolute: true)`. Criar testes de caracterização **antes** (ver Fase 0). Arquivos com mais usos: `Protests/Analytics/UserSlaDashboard`, `Reports/AdsRequestedReportService`, `Partner/Main` e os `*ListRowPresenter`.
+
+Outras mudanças do Carbon 3 que aparecem no código:
+- `Carbon::createFromTimestamp()` passa a criar a data em **UTC**, não mais no fuso da aplicação. São 6 usos. Dois deles (`Tools/uploadExcelTool`, `Tools/ExpurgoParcialExecel`) já compensam com `->addHours(3)` e mudam de resultado. Passar o fuso explícito: `createFromTimestamp($ts, config('app.timezone'))`.
+- **Carbon dentro do cache:** `Cache::remember(... fn () => Note::...->first()->dt_status)` guarda um objeto Carbon 2 serializado no cache em arquivo. Depois do deploy, o Carbon 3 lê esse objeto. Rodar `php artisan cache:clear` no deploy da fase 3 (Laravel 11) e não confiar no TTL.
+- `Carbon::setTestNow` (107 usos nos testes) continua igual.
+
+### 4.2 Outras mudanças do Laravel 11
+
+- PHP 8.2 ou mais novo: ok.
+- Sanctum 4: publicar as migrations novas se houver alguma.
+- Rate limit passa a ser por segundo (só afeta limiter customizado).
+- Tipos `float`/`double` em migration nova mudam de semântica (não afeta as migrations antigas).
+
+### 4.3 Migrations com `->change()` sem doctrine/dbal
+
+No Laravel 11, `->change()` precisa repetir **todos** os modificadores da coluna, senão eles se perdem. Isso só importa quando as migrations rodam do zero, como no **banco de teste** e em ambiente novo. São 3 arquivos: `2024_10_09_143344_modify_order_id_on_viabilities_table`, `2026_06_01_182030_add_uuid_to_legal_demand_assignments` e `2026_06_10_170000_change_external_poolpayments_pool_id_to_string`. Pela regra do projeto, migration já mergeada não se edita. Conferir se o schema final sai igual (`schema:dump` antes e depois). Se não sair, a correção vai numa migration nova.
+
+### 4.4 Laravel 12
+
+- Carbon 2 deixa de ser suportado.
+- A regra `image` deixa de aceitar SVG (usar `image:allow_svg` se precisar).
+- `HasUuids` passa a gerar UUIDv7 (conferir se algum código depende da ordem/formato v4).
+- O disco `local` padrão muda para `storage/app/private` **só se o config não definir**. O `config/filesystems.php` já existe; conferir o root do `local`, porque os Jobs de export usam `Storage::disk('local')`.
+
+### 4.5 Laravel 13
+
+- **CSRF:** `VerifyCsrfToken` vira `PreventRequestForgery` e passa a checar `Sec-Fetch-Site`. O alias continua; 3 testes usam `withoutMiddleware(VerifyCsrfToken::class)`. Testar o fluxo da API externa e do `/partner` atrás do proxy.
+- **Cache `serializable_classes = false`** no config novo: só se o `config/cache.php` for sincronizado. Há 58 arquivos com `Cache::remember/put`, incluindo o Wall V2 com `CacheLockTrait`. **Confirmado que há objetos no cache:** `Payment/Main` (tanto `Services` quanto `Dispatchs`) guarda um model `Bancoupdate`, e `Reverse/Main`, `Desenho/Stack` e os dois `Payment/Main` guardam um Carbon (`dt_status`). Com `serializable_classes = false`, essas telas recebem `__PHP_Incomplete_Class`. Manter o config atual ou trocar esses valores por array/string.
+- **Session `serialization`:** manter `php`. Trocar para `json` derruba todas as sessões.
+- **Prefixos de cache/sessão:** o `config/cache.php` já define o prefixo, então nada muda. Ainda assim, fixar `CACHE_PREFIX` e `SESSION_COOKIE` no `.env` de QA e de produção.
+- **`upsert` com `uniqueBy` vazio** passa a lançar exceção. São 34 chamadas de `upsert(`, contando o `upsert()` privado do `ManualRecordImportService`, que não é o do Eloquent. Nenhuma passa array vazio literal. Conferir as que montam o `uniqueBy` em variável (`OvPhaseDurationService`, `OvStatusHistoryService`).
+- **`DELETE ... JOIN` com `ORDER BY/LIMIT`** passa a falhar no MySQL/MariaDB < 11.8.1, e produção é 10.5. A busca por statements com `join(` … `->delete()` não achou nenhum: **sem impacto hoje**. Fica como regra para código novo.
+- `array_first()`/`array_last()` globais vêm de um polyfill: nenhum helper próprio conflita.
+- Pagination: `pagination::default` muda de nome; o projeto usa `bootstrap`, então não há impacto.
+
+### 4.6 SQL Server (sync externo)
+
+São 2 conexões `sqlsrv`. Cada major do Laravel mexe na grammar do SQL Server. Rodar os jobs de sync em QA contra o SQL Server real antes de cada deploy de fase 3.
+
+### 4.7 Fila e deploy
+
+A fila é `database`, e os jobs ficam serializados na tabela `jobs` com as classes da versão anterior (Carbon 2, models, closures). Em todo deploy de fase 3: `php artisan queue:restart` **depois de esvaziar a fila** (no retrato de 10/11 havia 0 jobs pendentes e 0 em `failed_jobs`), `cache:clear` e `view:clear`. As sessões ficam em arquivo e o formato não muda enquanto `serialization` continuar `php`.
+
+## 5. Plano de execução
+
+### Fase 0: rede de segurança (antes de mexer em versão)
+
+1. **Suíte verde e medida:** rodar a suíte inteira (1.981 testes) e guardar o resultado como base.
+2. **Testes de caracterização** onde a quebra é silenciosa:
+   - cálculo de prazo, SLA e aderência (Carbon), com datas fixas e o valor esperado de hoje;
+   - render de cada tela de referência: Home, Painel da equipe, Lista para Pagamento (Main/Stack), Fiscalização, Medição, Encerramento, Jurídico e Wall;
+   - um teste por evento crítico (`refresh_list`, seleção em lote, modal de confirmação).
+3. **Smoke test genérico:** um teste que monta (`Livewire::test`) cada componente sem parâmetros obrigatórios e só espera "não lançou exceção". Ele pega as quebras em massa das fases 1 e 2.
+4. **Checklist manual de navegador** (planilha), com as ~30 telas mais usadas e uma ação de cada (filtrar, paginar, abrir modal, salvar, exportar Excel, upload).
+5. **Congelar features grandes** no período da fase 1, ou combinar o rebase diário com a develop. É a fase que dá mais conflito.
+
+#### Andamento da Fase 0 (2026-11-16)
+
+| Item | Entregue | Resultado |
+|---|---|---|
+| 1. Baseline | `docs/upgrade/baseline-falhas-fase0.txt` | 1.981 testes: **1.919 ok, 52 falhas, 10 pulados**. As 52 já falhavam antes do upgrade. Depois de cada fase, falha fora dessa lista é regressão. |
+| 2. Carbon | `tests/Unit/Upgrade/CarbonDiffContractTest.php`, `scripts/upgrade/carbon-diffin-audit.php` | O contrato passa no Carbon 2 e **tem que quebrar no Carbon 3**, para lembrar da regra. A auditoria classifica as 388 chamadas: **277 implícitas** (mudam de sinal no v3; 159 em view), 75 com sinal, 2 absolutas, 25 já seguras e 9 para revisar à mão. |
+| 2. Eventos | `scripts/upgrade/livewire-event-map.php` | Das 317 chamadas `$emit`/`Livewire.emit` com argumento, **271 têm conversão mecânica** (todos os listeners do evento têm a mesma assinatura), 45 são ambíguas (mesmo evento, nomes de parâmetro diferentes: usar `->to()`) e 1 não tem listener. |
+| 3. Smoke | `tests/Feature/Upgrade/LivewireSmokeTest.php` + `livewire-smoke-known-failures.php` | **351 componentes montam sem erro.** 10 já falham hoje: 2 são código morto (sem view), 4 dependem de contexto, 3 dão 403/404 e 1 depende da tabela `jobs`. Ficam de fora os ~228 componentes que exigem parâmetro no `mount()`: esses só são cobertos pelos testes de tela e pelo checklist. |
+| 4. Checklist | `docs/upgrade/CHECKLIST_NAVEGADOR.md` | 34 telas, na ordem de uso real (`audits` de produção, 90 dias). |
+| Ambiente | banco `sicode_teste_upgrade` | O `sicode_teste` é compartilhado entre worktrees: uma rodada simultânea deu 1.111 falhas falsas. Suíte do upgrade sempre com `-e DB_DATABASE=sicode_teste_upgrade`. |
+
+Achados de quebra silenciosa no Carbon 3, além do sinal: `LegalDemandSubdemandMetricsService` faz `max(0, finished->diffInSeconds(started))`, e com sinal negativo a métrica vira 0. Em `IsActivityNoteList`, `now()->diffInDays(dt_created)` passa a dar a idade negativa.
+
+**Próximo passo recomendado (ainda na Fase 0, sem mudar comportamento):** deixar as 277 chamadas implícitas explícitas, como `(int) $a->diffInX($b, true)`. No Carbon 2 essa forma é idêntica à de hoje (o contrato prova, e a suíte de base confere). No Carbon 3 continua certa. Assim o risco do Carbon sai da fase 3 e vira um PR próprio, revisável e com deploy isolado.
+
+Achados de infraestrutura:
+- A tabela `jobs` não é criada por nenhuma migration: existe nos bancos em uso, mas não num banco novo. É a causa de 5 falhas da baseline e de 1 do smoke. Criar com uma migration nova (`queue:table`), protegida por `Schema::hasTable`.
+- `ChangePass` e `Partner\RejectedList` não têm view: podem ser removidos.
+
+### Fase 1: Livewire 2 → 3 (Laravel 10)
+
+Branch longa, rebaseada todo dia na develop, com commits pequenos por tipo de mudança:
+
+1. `composer require livewire/livewire:^3.0` e ajustar o `config/livewire.php`: manter `class_namespace`/`layout`; `legacy_model_binding => true`; remover as chaves extintas.
+2. Rodar `php artisan livewire:upgrade` e commitar **só** o que ele fez, separado do resto, para facilitar a revisão.
+3. Converter `dispatchBrowserEvent` → `dispatch` com parâmetros nomeados (script + revisão) e ajustar os listeners JS de `event.detail`.
+4. Revisar os `emitUp` e os eventos genéricos (§3.1, item 2).
+5. Portar `Livewire.emit*`, `livewire:load` e os 35 `Livewire.hook` em `resources/js` e nas views.
+6. Remover o Alpine/Focus via CDN dos 3 layouts.
+7. Trocar `$this->id` e `$page`; resolver as colisões de nome propriedade/método.
+8. Ajustar os testes (`assertEmitted*` → `assertDispatched*`).
+9. Rodar a suíte e o smoke test, depois o checklist manual em **stack Orca** e em QA (`deploy-sicode2 qa fast`), com uso real por alguns dias.
+10. Produção. Deixar uma semana de observação (log de erros JS e PHP) antes da fase 2.
+
+**Rollback:** a fase 1 não mexe em banco. Voltar é redeploy do commit anterior + `php artisan view:clear` + rebuild dos assets.
+
+### Fase 2: Livewire 3 → 4 (Laravel 10)
+
+1. `composer require livewire/livewire:^4.0` e `php artisan optimize:clear`.
+2. Config: `layout` → `component_layout`; decidir sobre `smart_wire_keys`.
+3. Varrer `wire:model` em contêiner (`.deep`), `.blur/.change` e tags `<livewire:` sem fechar.
+4. Liberar `/livewire-*` em proxy e firewall.
+5. Suíte + checklist manual + QA, e depois produção.
+
+### Fase 3: Laravel 10 → 11 → 12 → 13
+
+Um passo por major, cada um com deploy próprio em QA → produção. Dá para usar o Rector (`driftingly/rector-laravel`, `LaravelSetList` do 11, 12 e 13) só como **dry-run** para listar as mudanças, aplicando à mão o que fizer sentido.
+
+- **11:** subir o framework e os pacotes (sanctum 4, collision 8, basset 2, pest 3 / phpunit 11). Revisar o Carbon 3 (§4.1) e as migrations com `->change()` (§4.3). Rodar o sync SQL Server.
+- **12:** SVG em `image`, UUIDv7, disco `local` (§4.4).
+- **13:** tinker 3, pest 4 / phpunit 12. CSRF, cache, sessão, `upsert`, `DELETE JOIN` (§4.5). Fixar `CACHE_PREFIX` e `SESSION_COOKIE`.
+
+Em cada passo: `composer update` no container com **PHP 8.4** (o mesmo do servidor; o local 8.5 não prova compatibilidade), suíte, smoke, checklist curto, QA e produção.
+
+### Fase 4: limpeza
+
+- Desligar o `legacy_model_binding` aos poucos, migrando as telas para propriedades soltas ou Form Objects.
+- Trocar `getXxxProperty` por `#[Computed]` e `$listeners` por `#[On]` quando cada tela for mexida (sem big-bang).
+- Atualizar o `CLAUDE.md`: a stack passa a ser Laravel 13 + Livewire 4; a regra "trait sem `$queryString`" é do v2 e deve ser revista; o `wire:model.debounce.500ms` do padrão de listas passa a ser `wire:model.live.debounce.500ms`. Atualizar também `docs/PADRAO_LISTAS_OPERACIONAIS.md` e `docs/PADRAO_DASHBOARDS.md`.
+
+## 6. Estimativa grosseira
+
+| Fase | Esforço (1 dev com IA) | Risco |
+|---|---|---|
+| 0 Rede de testes | 3–5 dias | — |
+| 1 Livewire 2 → 3 | 2–3 semanas + 1 semana em QA | **Alto** (UI inteira) |
+| 2 Livewire 3 → 4 | 2–3 dias | Baixo |
+| 3 Laravel 10 → 13 | 1–1,5 semana (3 deploys) | Médio (Carbon) |
+| 4 Limpeza | contínuo | Baixo |
+
+## 7. O que não fazer
+
+- Não subir Laravel e Livewire no mesmo deploy.
+- Não deixar o composer escolher a `maatwebsite/excel` 4: travar em `^3.1`.
+- Não sincronizar `config/cache.php` e `config/session.php` com o esqueleto novo sem ler a §4.5.
+- Não editar migrations antigas para "consertar" o `->change()`.
+- Não migrar o esqueleto (`Kernel` → `bootstrap/app.php`) junto com o upgrade.
+- Não considerar uma fase pronta só com teste verde: conferir no navegador, porque o grosso das quebras do Livewire é JS e DOM.

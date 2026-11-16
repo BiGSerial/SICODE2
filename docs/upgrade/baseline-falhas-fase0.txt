@@ -1,0 +1,55 @@
+# Testes que já falhavam antes do upgrade (baseline da Fase 0, 2026-11-16, commit bfd3ce9b).
+# Banco isolado sicode_teste_upgrade, PHP 8.5 do container Orca. 1.981 testes: 1.919 ok, 52 falhas, 10 pulados.
+# Depois de cada fase: falha que NÃO está aqui é regressão do upgrade.
+Cancellation Requests (Tests\Feature\CancellationRequests)::Claim is atomic :: Claim is atomic
+Cancellation Requests (Tests\Feature\CancellationRequests)::Finalize done after engineer approval :: Finalize done after engineer approval
+Cancellation Requests (Tests\Feature\CancellationRequests)::Finalize done cancels entities :: Finalize done cancels entities
+Cancellation Requests (Tests\Feature\CancellationRequests)::Finalize done requires engineer approval when requested :: Finalize done requires engineer approval when requested
+Cancellation Requests (Tests\Feature\CancellationRequests)::Finalize rejected does not cancel :: Finalize rejected does not cancel
+Closure Exception Service (Tests\Feature\Closure\ClosureExceptionService)::Rejects order without valid note :: Rejects order without valid note
+Closure Menu (Tests\Feature\Closure\ClosureMenu)::Dispatch only link hides service route :: Dispatch only link hides service route
+Closure Menu (Tests\Feature\Closure\ClosureMenu)::Service link shows closure under post construction with standard routes :: Service link shows closure under post construction with standard routes
+Closure Menu (Tests\Feature\Closure\ClosureMenu)::User without link does not see closure :: User without link does not see closure
+Closure Target Freezer (Tests\Feature\Closure\ClosureTargetFreezer)::Order without valid note not eligible :: Order without valid note not eligible
+Dispatch Workflow Service (Tests\Feature\DispatchWorkflowService)::Payment contract user can self assign without company stack :: Payment contract user can self assign without company stack
+Dispatch Workflow Service (Tests\Feature\DispatchWorkflowService)::Supervision dispatch blocks duplicate for the same work report scope :: Supervision dispatch blocks duplicate for the same work report scope
+Dispatch Workflow Service (Tests\Feature\DispatchWorkflowService)::Supervision dispatch can target two work reports from the same note :: Supervision dispatch can target two work reports from the same note
+Dispatch Workflow Service (Tests\Feature\DispatchWorkflowService)::Survey dispatch reuses dd already linked to same note production :: Survey dispatch reuses dd already linked to same note production
+Legal Demand Workflow (Tests\Feature\LegalDemandWorkflow)::Block internal close without permission :: Block internal close without permission
+Legal Import Service (Tests\Feature\LegalImportService)::Due date change updates hash creates snapshot and event :: Due date change updates hash creates snapshot and event
+Legal Import Service (Tests\Feature\LegalImportService)::Import is idempotent for same source rows :: Import is idempotent for same source rows
+Ops Analises Lists (Tests\Feature\OpsAnalisesLists)::Dispatch list select all marks only dispatchable rows and clears :: Dispatch list select all marks only dispatchable rows and clears
+Ops Analises Pre Lists (Tests\Feature\OpsAnalisesPreLists)::Dispatch list select all marks only dispatchable rows and clears :: Dispatch list select all marks only dispatchable rows and clears
+Ops Desenho Lists (Tests\Feature\OpsDesenhoLists)::Dispatch list select all marks only dispatchable rows and clears :: Dispatch list select all marks only dispatchable rows and clears
+Ops Reverse Lists (Tests\Feature\OpsReverseLists)::Select all marks only dispatchable rows of the page :: Select all marks only dispatchable rows of the page
+Payment D5Dispatch (Tests\Feature\PaymentD5Dispatch)::Payment dispatch for informe without d5 stays a normal production :: Payment dispatch for informe without d5 stays a normal production
+Pending D5Bulk Assign (Tests\Feature\PendingD5BulkAssign)::Informe number selects which d5 of the note receives the number :: Informe number selects which d5 of the note receives the number
+Pending D5Bulk Assign (Tests\Feature\PendingD5BulkAssign)::Note with more than one pending d5 is not guessed without informe :: Note with more than one pending d5 is not guessed without informe
+Production Five Note Resolver (Tests\Feature\ProductionFiveNoteResolver)::Dfive production resolves the d5 of its informe without pivot :: Dfive production resolves the d5 of its informe without pivot
+Production Five Note Resolver (Tests\Feature\ProductionFiveNoteResolver)::Payment context keeps legacy and informe d5 independent :: Payment context keeps legacy and informe d5 independent
+Production Five Note Resolver (Tests\Feature\ProductionFiveNoteResolver)::Resolves the explicitly linked d5 not the legacy one :: Resolves the explicitly linked d5 not the legacy one
+Publication Work Report Dispatch List (Tests\Feature\PublicationWorkReportDispatchList)::Publication dispatch list opens shared dispatch modal :: Publication dispatch list opens shared dispatch modal
+Quality Screens Feature (Tests\Feature\QualityScreensFeature)::Each level has its own home and menu and sees nothing of the other levels :: Each level has its own home and menu and sees nothing of the other levels
+Quality Screens Feature (Tests\Feature\QualityScreensFeature)::Impersonated management user who is n1 sees only the n1 area :: Impersonated management user who is n1 sees only the n1 area
+Quality Screens Feature (Tests\Feature\QualityScreensFeature)::Sidebar badges and stage strip poll and update with livewire :: Sidebar badges and stage strip poll and update with livewire
+Quality Workflow Feature (Tests\Feature\QualityWorkflowFeature)::N2 return requires category and subcategory :: N2 return requires category and subcategory
+Show Work Form Files (Tests\Feature\ShowWorkFormFiles)::Report without linked productions shows no files :: Report without linked productions shows no files
+Sync Note Inform Flows D5Association (Tests\Feature\SyncNoteInformFlowsD5Association)::Incremental sync recalculates final flow when production link changes :: Incremental sync recalculates final flow when production link changes
+Sync Note Inform Flows D5Association (Tests\Feature\SyncNoteInformFlowsD5Association)::Single scope report uses fiscalization linked in another scope :: Single scope report uses fiscalization linked in another scope
+Work Report Flow Production Linker (Tests\Feature\WorkReportFlowProductionLinker)::Does not link publication for connection work report :: Does not link publication for connection work report
+tests/Feature/Closure/ClosureInboxResolutionTest.php::it renders the accompanying list with undispatched and dispatched orders, status and since when :: it renders the accompanying list with undispatched and dispatched orders, status and since when
+tests/Feature/Closure/ClosureIssueWorkflowServiceTest.php::it ships the seeded closure taxonomy honoring requires_description :: it ships the seeded closure taxonomy honoring requires_description
+tests/Feature/Closure/ClosurePartnerIssueDetailTest.php::it rejects attachments with a forbidden format or size :: it rejects attachments with a forbidden format or size
+tests/Feature/Closure/ClosurePartnerMenuBadgeTest.php::it renders both indicators in the partner menu: dot on the parent and count on the link :: it renders both indicators in the partner menu: dot on the parent and count on the link
+tests/Feature/OpsComissionListsTest.php::it lista de despacho: nota com atividade aberta vira linha de situação e não pode ser selecionada :: it lista de despacho: nota com atividade aberta vira linha de situação e não pode ser selecionada
+tests/Feature/PartnerAccessGateTest.php::it allows a branch admin to assign sibling branch data visibility to a user :: it allows a branch admin to assign sibling branch data visibility to a user
+tests/Feature/PartnerAccessGateTest.php::it lists soft deleted partner users only in the disabled tab :: it lists soft deleted partner users only in the disabled tab
+tests/Feature/PartnerAccessGateTest.php::it rejects assigning a user to a branch from another company :: it rejects assigning a user to a branch from another company
+tests/Feature/PartnerAccessGateTest.php::it shows partner user branches and last access in the admin user list :: it shows partner user branches and last access in the admin user list
+tests/Feature/PartnerAccessGateTest.php::it stores branch user individual permission changes on the parent company :: it stores branch user individual permission changes on the parent company
+tests/Feature/PartnerAccessGateTest.php::it updates individual user permissions from the partner user edit form :: it updates individual user permissions from the partner user edit form
+tests/Feature/PartnerWorkreportsCompanyResolutionTest.php::it uses the partner user company when the user has no employee contract :: it uses the partner user company when the user has no employee contract
+tests/Feature/PepBudgetWatchTest.php::it os menus de atividade (despacho e serviço) levam a atividade nos parâmetros e filtram pelos gates do Encerramento :: it os menus de atividade (despacho e serviço) levam a atividade nos parâmetros e filtram pelos gates do Encerramento
+tests/Feature/PepBudgetWatchTest.php::it todo menu lateral do padrão (*Nav) tem estrutura válida: chaves únicas, rotas existentes e ícones Remix :: it todo menu lateral do padrão (*Nav) tem estrutura válida: chaves únicas, rotas existentes e ícones Remix
+tests/Feature/Reports/ProductionReportTest.php::it exporta a lista no layout anterior (59 colunas) com o mesmo filtro da tela :: it exporta a lista no layout anterior (59 colunas) com o mesmo filtro da tela
+tests/Feature/Reports/ProductionReportTest.php::it gera o Excel pelo job, com as abas do relatório e o controle da exportação :: it gera o Excel pelo job, com as abas do relatório e o controle da exportação
