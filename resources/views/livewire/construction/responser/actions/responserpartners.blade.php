@@ -158,7 +158,7 @@
                                                             <td class="text-center align-middle"><input
                                                                     class="form-check-input border border-1 border-secondary"
                                                                     type="checkbox" value="{{ $file->id }}"
-                                                                    wire:model.defer="selectedFiles"></td>
+                                                                    wire:model="selectedFiles"></td>
                                                             <td class="text-center align-middle">
                                                                 {{ isset($file->Service->service) ? $file->Service->service : '' }}
                                                             </td>
@@ -270,7 +270,7 @@
                                                 <div class="col-4 mb-3">
                                                     <label for="" class="form-label">Decisão</label>
                                                     <select class="form-select form-select-sm border border-secondary"
-                                                        wire:model="decision">
+                                                        wire:model.live="decision">
                                                         @foreach (SelectOptions::getResponserOptions() as $options)
                                                             <option @once selected @endonce
                                                                 value="{{ $options->value }}">
@@ -282,7 +282,7 @@
                                                     <label for="" class="form-label">Texto
                                                         Descritivo</label>
                                                     <textarea class="form-control border border-secondary" id="exampleFormControlTextarea1" rows="3"
-                                                        wire:model.defer="responser"></textarea>
+                                                        wire:model="responser"></textarea>
                                                 </div>
 
 
@@ -292,7 +292,7 @@
                                                             PARA:</label>
                                                         <select
                                                             class="form-select form-select-sm border border-secondary"
-                                                            wire:model="service">
+                                                            wire:model.live="service">
                                                             <option value="">
                                                                 Selecione </option>
                                                             @foreach ($services as $serv)
@@ -306,7 +306,7 @@
                                                         <label for="" class="form-label">Categoria:</label>
                                                         <select
                                                             class="form-select form-select-sm border border-secondary"
-                                                            wire:model.defer="category">
+                                                            wire:model="category">
                                                             <option value="">
                                                                 Selecione </option>
                                                             @foreach (SelectOptions::getReclaimsOptions() as $option)
@@ -383,13 +383,13 @@
                                                     <label for="" class="form-label">Texto
                                                         Descritivo</label>
                                                     <textarea class="form-control border border-secondary" id="exampleFormControlTextarea1" rows="3"
-                                                        wire:model.defer="responser"></textarea>
+                                                        wire:model="responser"></textarea>
                                                 </div>
                                                 <div class="col-3 mb-3">
                                                     <label for="" class="form-label">RETORNAR
                                                         PARA:</label>
                                                     <select class="form-select form-select-sm border border-secondary"
-                                                        wire:model="service">
+                                                        wire:model.live="service">
                                                         <option value="">
                                                             Selecione </option>
                                                         @foreach ($services as $serv)
@@ -401,7 +401,7 @@
                                                 <div class="col-4 mb-3">
                                                     <label for="" class="form-label">Categoria:</label>
                                                     <select class="form-select form-select-sm border border-secondary"
-                                                        wire:model.defer="category">
+                                                        wire:model="category">
                                                         <option value="">
                                                             Selecione </option>
                                                         @foreach (SelectOptions::getReclaimsOptions() as $option)

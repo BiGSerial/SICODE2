@@ -29,11 +29,11 @@
                 <div class="col-12 col-lg-4">
                     <label class="form-label">Buscar nota</label>
                     <input type="text" class="form-control border border-secondary"
-                        wire:model.debounce.500ms="queueSearch" placeholder="Numero da nota">
+                        wire:model.live.debounce.500ms="queueSearch" placeholder="Numero da nota">
                 </div>
                 <div class="col-6 col-lg-2">
                     <label class="form-label">Por pagina</label>
-                    <select class="form-select border border-secondary" wire:model="queuePerPage">
+                    <select class="form-select border border-secondary" wire:model.live="queuePerPage">
                         <option value="10">10</option>
                         <option value="25">25</option>
                         <option value="50">50</option>
@@ -109,11 +109,11 @@
                 <div class="col-12 col-lg-4">
                     <label class="form-label">Buscar nota</label>
                     <input type="text" class="form-control border border-secondary"
-                        wire:model.debounce.500ms="doneSearch" placeholder="Numero da nota">
+                        wire:model.live.debounce.500ms="doneSearch" placeholder="Numero da nota">
                 </div>
                 <div class="col-6 col-lg-2">
                     <label class="form-label">Por pagina</label>
-                    <select class="form-select border border-secondary" wire:model="donePerPage">
+                    <select class="form-select border border-secondary" wire:model.live="donePerPage">
                         <option value="10">10</option>
                         <option value="25">25</option>
                         <option value="50">50</option>

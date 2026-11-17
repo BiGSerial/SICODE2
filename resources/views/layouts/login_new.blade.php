@@ -82,11 +82,7 @@ $version = (object) json_decode(file_get_contents(base_path('appver.json')));
     <script src="{{ asset('assets/js/main.js') }}"></script>
     <script src="{{ asset('assets/js/sweetalert2.min.js') }}"></script>
 
-    <!-- Alpine v3 -->
-    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
-
-    <!-- Focus plugin -->
-    <script defer src="https://unpkg.com/@alpinejs/focus@3.x.x/dist/cdn.min.js"></script>
+    {{-- Alpine e Focus vêm no livewire.js do Livewire 3 (@livewireScripts). Não carregar Alpine via CDN: dois Alpines quebram a tela. --}}
 
 
 

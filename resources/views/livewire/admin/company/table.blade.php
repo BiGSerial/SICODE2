@@ -78,7 +78,7 @@
                         <label for="search" class="form-label">Buscar</label>
                         <div class="input-group">
                             <span class="input-group-text bg-white"><i class="ri-search-line"></i></span>
-                            <input wire:model.debounce.400ms="search" type="search" class="form-control" id="search" placeholder="Empresa, email, município, contrato ou atividade">
+                            <input wire:model.live.debounce.400ms="search" type="search" class="form-control" id="search" placeholder="Empresa, email, município, contrato ou atividade">
                         </div>
                     </div>
                     <div class="col-lg-6 text-lg-end d-flex gap-2 flex-wrap justify-content-lg-end">
@@ -168,19 +168,19 @@
                                     @endif
                                 </td>
                                 <td class="text-end">
-                                    <button type="button" class="btn btn-sm btn-light border" wire:click.prevent="$emitTo('admin.company.action.update', 'openModal', '{{ $company->id }}')">
+                                    <button type="button" class="btn btn-sm btn-light border" wire:click.prevent="$dispatchTo('admin.company.action.update', 'openModal', ['{{ $company->id }}'])">
                                         <i class="ri-eye-line"></i>
                                     </button>
-                                    <button type="button" class="btn btn-sm btn-primary" wire:click.prevent="$emitTo('admin.company.action.update', 'openModal', '{{ $company->id }}')">
+                                    <button type="button" class="btn btn-sm btn-primary" wire:click.prevent="$dispatchTo('admin.company.action.update', 'openModal', ['{{ $company->id }}'])">
                                         <i class="ri-pencil-fill"></i>
                                     </button>
                                     @if ($company->id !== Auth()->user()->id)
                                         @if (!$company->trashed())
-                                            <button type="button" class="btn btn-sm btn-danger" wire:click.prevent="$emit('delete_company', '{{ $company->id }}')">
+                                            <button type="button" class="btn btn-sm btn-danger" wire:click.prevent="$dispatch('delete_company', ['{{ $company->id }}'])">
                                                 <i class="ri-delete-bin-2-fill"></i>
                                             </button>
                                         @else
-                                            <button type="button" class="btn btn-sm btn-danger" wire:click.prevent="$emit('undelete_company', '{{ $company->id }}')">
+                                            <button type="button" class="btn btn-sm btn-danger" wire:click.prevent="$dispatch('undelete_company', ['{{ $company->id }}'])">
                                                 <i class="ri-arrow-go-back-line"></i>
                                             </button>
                                         @endif
@@ -235,10 +235,10 @@
                                         @endif
                                     </td>
                                     <td class="text-end">
-                                        <button type="button" class="btn btn-sm btn-light border" wire:click.prevent="$emitTo('admin.company.action.update', 'openModal', '{{ $branch->id }}')">
+                                        <button type="button" class="btn btn-sm btn-light border" wire:click.prevent="$dispatchTo('admin.company.action.update', 'openModal', ['{{ $branch->id }}'])">
                                             <i class="ri-eye-line"></i>
                                         </button>
-                                        <button type="button" class="btn btn-sm btn-primary" wire:click.prevent="$emitTo('admin.company.action.update', 'openModal', '{{ $branch->id }}')">
+                                        <button type="button" class="btn btn-sm btn-primary" wire:click.prevent="$dispatchTo('admin.company.action.update', 'openModal', ['{{ $branch->id }}'])">
                                             <i class="ri-pencil-fill"></i>
                                         </button>
                                     </td>

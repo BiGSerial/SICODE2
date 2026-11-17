@@ -115,11 +115,11 @@
                         <div class="row g-3 mb-3">
                             <div class="col-6">
                                 <label class="form-label fw-semibold small">Período de *</label>
-                                <input type="date" class="form-control" wire:model="reportPeriodFrom" />
+                                <input type="date" class="form-control" wire:model.live="reportPeriodFrom" />
                             </div>
                             <div class="col-6">
                                 <label class="form-label fw-semibold small">Período até *</label>
-                                <input type="date" class="form-control" wire:model="reportPeriodTo" />
+                                <input type="date" class="form-control" wire:model.live="reportPeriodTo" />
                             </div>
                         </div>
                     @endif
@@ -129,7 +129,7 @@
                         <div class="row g-3 mb-3">
                             <div class="col-6">
                                 <label class="form-label small fw-semibold">Tipo de Fonte</label>
-                                <select class="form-select" wire:model="reportSourceType">
+                                <select class="form-select" wire:model.live="reportSourceType">
                                     <option value="">Todos</option>
                                     <option value="injunction">Liminar</option>
                                     <option value="sentence">Sentença</option>
@@ -138,7 +138,7 @@
                             </div>
                             <div class="col-6">
                                 <label class="form-label small fw-semibold">Área</label>
-                                <input type="text" class="form-control" wire:model="reportArea" placeholder="Filtrar por área..." />
+                                <input type="text" class="form-control" wire:model.live="reportArea" placeholder="Filtrar por área..." />
                             </div>
                         </div>
                     @endif
@@ -147,7 +147,7 @@
                     @if($activeReport === 'criticality')
                         <div class="mb-3">
                             <label class="form-label small fw-semibold">Janela de criticidade</label>
-                            <select class="form-select" wire:model="criticalityWindow">
+                            <select class="form-select" wire:model.live="criticalityWindow">
                                 <option value="overdue">Vencidas</option>
                                 <option value="3d">≤ 3 dias</option>
                                 <option value="7d">≤ 7 dias</option>
@@ -160,7 +160,7 @@
                     @if($activeReport === 'case_full')
                         <div class="mb-3 position-relative">
                             <label class="form-label small fw-semibold">Buscar Caso *</label>
-                            <input type="text" class="form-control" wire:model.debounce.400ms="caseSearch"
+                            <input type="text" class="form-control" wire:model.live.debounce.400ms="caseSearch"
                                    placeholder="Número do processo ou empresa..." />
                             @if(!empty($caseOptions))
                                 <div class="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style="z-index:1000">
@@ -179,7 +179,7 @@
                     @if($activeReport === 'monthly')
                         <div class="mb-3">
                             <label class="form-label small fw-semibold">Intervalo</label>
-                            <select class="form-select" wire:model="monthlyRange">
+                            <select class="form-select" wire:model.live="monthlyRange">
                                 <option value="3">Últimos 3 meses</option>
                                 <option value="6">Últimos 6 meses</option>
                                 <option value="12">Últimos 12 meses</option>

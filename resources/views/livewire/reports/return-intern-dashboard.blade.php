@@ -140,12 +140,12 @@
             <div class="d-flex flex-wrap gap-2">
                 <div>
                     <div class="meta">Início</div>
-                    <input type="date" class="form-control form-control-sm" wire:model="dt_in"
+                    <input type="date" class="form-control form-control-sm" wire:model.live="dt_in"
                         max="{{ date('Y-m-d') }}">
                 </div>
                 <div>
                     <div class="meta">Fim</div>
-                    <input type="date" class="form-control form-control-sm" wire:model="dt_out"
+                    <input type="date" class="form-control form-control-sm" wire:model.live="dt_out"
                         max="{{ date('Y-m-d') }}">
                 </div>
             </div>

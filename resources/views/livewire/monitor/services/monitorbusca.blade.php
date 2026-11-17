@@ -9,7 +9,7 @@
                     <div class="mb-3 col-2">
                         <label for="exampleFormControlInput1" class="form-label">Empresa:</label>
                         <select class="form-select form-select-sm" aria-label="Small select example"
-                            wire:model="company_s">
+                            wire:model.live="company_s">
                             <option value="" selected>Todos</option>
                             @if ($company_l->count())
                                 @foreach ($company_l as $list)
@@ -22,7 +22,7 @@
                 <div class="mb-3 col-2">
                     <label for="exampleFormControlInput1" class="form-label">Usuario:</label>
                     <select class="form-select form-select-sm" aria-label="Small select example"
-                        wire:model.defer="user_s">
+                        wire:model="user_s">
                         <option value="" selected>Todos</option>
                         @if ($user_l->count())
                             @foreach ($user_l as $list)
@@ -36,7 +36,7 @@
                 <div class="mb-3 col-2">
                     <label for="exampleFormControlInput1" class="form-label">Serviço:</label>
                     <select class="form-select form-select-sm" aria-label="Small select example"
-                        wire:model.defer="service_s">
+                        wire:model="service_s">
                         <option value="" selected>Todos</option>
                         @if ($service_l->count())
                             @foreach ($service_l as $list)

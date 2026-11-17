@@ -97,7 +97,7 @@
                 </div>
                 <div class="col-md-2">
                     <label class="form-label small mb-1">Empresa</label>
-                    <select class="form-select form-select-sm" wire:model="company_id">
+                    <select class="form-select form-select-sm" wire:model.live="company_id">
                         <option value="">Todas</option>
                         @foreach ($companies as $company)
                             <option value="{{ $company->id }}">{{ $company->name }}</option>
@@ -106,7 +106,7 @@
                 </div>
                 <div class="col-md-2">
                     <label class="form-label small mb-1">Usuário</label>
-                    <select class="form-select form-select-sm" wire:model="user_id">
+                    <select class="form-select form-select-sm" wire:model.live="user_id">
                         <option value="">Todos</option>
                         @foreach ($users as $user)
                             <option value="{{ $user->id }}">{{ $user->name }}</option>
@@ -115,7 +115,7 @@
                 </div>
                 <div class="col-md-2">
                     <label class="form-label small mb-1">Status final</label>
-                    <select class="form-select form-select-sm" wire:model="final_status">
+                    <select class="form-select form-select-sm" wire:model.live="final_status">
                         <option value="">Todos</option>
                         @foreach ($statusOptions as $id => $name)
                             <option value="{{ $id }}">{{ $name }}</option>
@@ -124,7 +124,7 @@
                 </div>
                 <div class="col-md-2">
                     <label class="form-label small mb-1">Com reprovação</label>
-                    <select class="form-select form-select-sm" wire:model="rejection_filter">
+                    <select class="form-select form-select-sm" wire:model.live="rejection_filter">
                         <option value="all">Todos</option>
                         <option value="with">Com reprovação</option>
                         <option value="without">Sem reprovação</option>
@@ -573,7 +573,7 @@
                 upsertBar('prChartRejections', 'rejections', payload.rejections_per_production?.labels, payload.rejections_per_production?.data, true);
             }
 
-            document.addEventListener('livewire:load', function() {
+            document.addEventListener('livewire:initialized', function() {
                 renderProjectReviewDashboardCharts();
                 Livewire.hook('message.processed', function() {
                     renderProjectReviewDashboardCharts();

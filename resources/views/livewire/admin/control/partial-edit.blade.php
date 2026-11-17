@@ -2,7 +2,7 @@
     <div class="modal fade" id="adminPartialModal" tabindex="-1" aria-hidden="true" wire:ignore.self>
         <div class="modal-dialog modal-dialog-centered modal-xl modal-fullscreen-xxl-down">
             @if ($partial)
-                <form class="modal-content" wire:submit.prevent="save">
+                <form class="modal-content" wire:submit="save">
                     <div class="modal-header bg-dark text-white py-2">
                         <h6 class="modal-title d-flex align-items-center gap-2 mb-0">
                             <i class="ri-edit-2-line"></i>
@@ -26,7 +26,7 @@
                                             <div class="col-md-4">
                                                 <label class="form-label">Empresa</label>
                                                 <select class="form-select @error('partial.company_id') is-invalid @enderror"
-                                                    wire:model.defer="partial.company_id">
+                                                    wire:model="partial.company_id">
                                                     <option value="">Selecione...</option>
                                                     @foreach ($companies as $company)
                                                         <option value="{{ $company->id }}">{{ $company->name }}</option>
@@ -37,7 +37,7 @@
                                             <div class="col-md-4">
                                                 <label class="form-label">Usuario</label>
                                                 <select class="form-select @error('partial.user_id') is-invalid @enderror"
-                                                    wire:model.defer="partial.user_id">
+                                                    wire:model="partial.user_id">
                                                     <option value="">Selecione...</option>
                                                     @foreach ($users as $user)
                                                         <option value="{{ $user->id }}">{{ $user->name }}</option>
@@ -48,25 +48,25 @@
                                             <div class="col-md-6">
                                                 <label class="form-label">Responsavel</label>
                                                 <input type="text" class="form-control @error('partial.responsible') is-invalid @enderror"
-                                                    wire:model.defer="partial.responsible">
+                                                    wire:model="partial.responsible">
                                                 @error('partial.responsible') <div class="invalid-feedback">{{ $message }}</div> @enderror
                                             </div>
                                             <div class="col-md-6">
                                                 <label class="form-label">Valor</label>
                                                 <input type="number" step="0.01" class="form-control @error('partial.value') is-invalid @enderror"
-                                                    wire:model.defer="partial.value">
+                                                    wire:model="partial.value">
                                                 @error('partial.value') <div class="invalid-feedback">{{ $message }}</div> @enderror
                                             </div>
                                             <div class="col-12">
                                                 <label class="form-label">Observacao</label>
                                                 <textarea class="form-control @error('partial.observation') is-invalid @enderror"
-                                                    rows="3" wire:model.defer="partial.observation"></textarea>
+                                                    rows="3" wire:model="partial.observation"></textarea>
                                                 @error('partial.observation') <div class="invalid-feedback">{{ $message }}</div> @enderror
                                             </div>
                                             <div class="col-12">
                                                 <label class="form-label">Informacao da engenharia</label>
                                                 <textarea class="form-control @error('partial.engineer_info') is-invalid @enderror"
-                                                    rows="3" wire:model.defer="partial.engineer_info"></textarea>
+                                                    rows="3" wire:model="partial.engineer_info"></textarea>
                                                 @error('partial.engineer_info') <div class="invalid-feedback">{{ $message }}</div> @enderror
                                             </div>
                                         </div>
@@ -82,35 +82,35 @@
                                             <div class="col-6">
                                                 <div class="form-check">
                                                     <input class="form-check-input" type="checkbox" id="partialAllow"
-                                                        wire:model.defer="partial.allow">
+                                                        wire:model="partial.allow">
                                                     <label class="form-check-label" for="partialAllow">Aprovado</label>
                                                 </div>
                                             </div>
                                             <div class="col-6">
                                                 <div class="form-check">
                                                     <input class="form-check-input" type="checkbox" id="partialDeny"
-                                                        wire:model.defer="partial.deny">
+                                                        wire:model="partial.deny">
                                                     <label class="form-check-label" for="partialDeny">Rejeitado</label>
                                                 </div>
                                             </div>
                                             <div class="col-6">
                                                 <div class="form-check">
                                                     <input class="form-check-input" type="checkbox" id="partialPayment"
-                                                        wire:model.defer="partial.payment">
+                                                        wire:model="partial.payment">
                                                     <label class="form-check-label" for="partialPayment">Pagamento</label>
                                                 </div>
                                             </div>
                                             <div class="col-6">
                                                 <div class="form-check">
                                                     <input class="form-check-input" type="checkbox" id="partialSupervision"
-                                                        wire:model.defer="partial.supervision">
+                                                        wire:model="partial.supervision">
                                                     <label class="form-check-label" for="partialSupervision">Supervisao</label>
                                                 </div>
                                             </div>
                                             <div class="col-6">
                                                 <div class="form-check">
                                                     <input class="form-check-input" type="checkbox" id="partialComplete"
-                                                        wire:model.defer="partial.complete">
+                                                        wire:model="partial.complete">
                                                     <label class="form-check-label" for="partialComplete">Completo</label>
                                                 </div>
                                             </div>
@@ -124,22 +124,22 @@
                                         <div class="row g-3 mt-1">
                                             <div class="col-md-4">
                                                 <label class="form-label">Decisao</label>
-                                                <input type="datetime-local" class="form-control" wire:model.defer="decisionAt">
+                                                <input type="datetime-local" class="form-control" wire:model="decisionAt">
                                             </div>
                                             <div class="col-md-4">
                                                 <label class="form-label">Pagamento</label>
-                                                <input type="datetime-local" class="form-control" wire:model.defer="paymentAt">
+                                                <input type="datetime-local" class="form-control" wire:model="paymentAt">
                                             </div>
                                             <div class="col-md-4">
                                                 <label class="form-label">Supervisao</label>
-                                                <input type="datetime-local" class="form-control" wire:model.defer="supervisionAt">
+                                                <input type="datetime-local" class="form-control" wire:model="supervisionAt">
                                             </div>
                                         </div>
 
                                         <div class="row g-3 mt-1">
                                             <div class="col-md-4">
                                                 <label class="form-label">Engenharia</label>
-                                                <select class="form-select" wire:model.defer="partial.engineer_id">
+                                                <select class="form-select" wire:model="partial.engineer_id">
                                                     <option value="">---</option>
                                                     @foreach ($users as $user)
                                                         <option value="{{ $user->id }}">{{ $user->name }}</option>
@@ -148,7 +148,7 @@
                                             </div>
                                             <div class="col-md-4">
                                                 <label class="form-label">Supervisao</label>
-                                                <select class="form-select" wire:model.defer="partial.supervision_id">
+                                                <select class="form-select" wire:model="partial.supervision_id">
                                                     <option value="">---</option>
                                                     @foreach ($users as $user)
                                                         <option value="{{ $user->id }}">{{ $user->name }}</option>
@@ -157,7 +157,7 @@
                                             </div>
                                             <div class="col-md-4">
                                                 <label class="form-label">Pagamento</label>
-                                                <select class="form-select" wire:model.defer="partial.payment_id">
+                                                <select class="form-select" wire:model="partial.payment_id">
                                                     <option value="">---</option>
                                                     @foreach ($users as $user)
                                                         <option value="{{ $user->id }}">{{ $user->name }}</option>
@@ -250,7 +250,7 @@
                                         <div class="row g-3 align-items-end mb-3">
                                             <div class="col-12 col-lg-9">
                                                 <label class="form-label">Producoes candidatas da nota</label>
-                                                <select class="form-select" wire:model.defer="productionId">
+                                                <select class="form-select" wire:model="productionId">
                                                     <option value="">Selecione uma producao...</option>
                                                     @foreach ($availableProductions as $production)
                                                         @php

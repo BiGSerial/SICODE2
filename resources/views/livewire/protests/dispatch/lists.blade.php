@@ -25,7 +25,7 @@
                     <div class="row g-3 align-items-end">
                         <div class="col-12 col-sm-6 col-md-3 col-lg-2">
                             <div class="form-floating">
-                                <select class="form-select border border-secondary" wire:model="perPage" id="perPageSelect">
+                                <select class="form-select border border-secondary" wire:model.live="perPage" id="perPageSelect">
                                     <option value="25">25</option>
                                     <option value="50">50</option>
                                     <option value="100">100</option>
@@ -36,7 +36,7 @@
 
                         <div class="col-12 col-md-7 col-lg-6">
                             <div class="form-floating position-relative">
-                                <input wire:model.debounce.500ms="search" class="form-control border border-secondary"
+                                <input wire:model.live.debounce.500ms="search" class="form-control border border-secondary"
                                     id="searchInput" placeholder="Buscar por nota, cidade ou classificação..." />
                                 <label for="searchInput">Buscar por nota, cidade ou classificação</label>
 
@@ -51,7 +51,7 @@
 
                         <div class="col-12 col-sm-6 col-md-2 col-lg-2">
                             <div class="form-floating">
-                                <select class="form-select border border-secondary" id="filterTypeNote" wire:model="selectedTipoNota" multiple size="4">
+                                <select class="form-select border border-secondary" id="filterTypeNote" wire:model.live="selectedTipoNota" multiple size="4">
                                     @foreach ($tipoNotas as $tipo)
                                         <option value="{{ $tipo->tipoNota }}">{{ $tipo->tipoNota }}</option>
                                     @endforeach
@@ -65,7 +65,7 @@
                     <div class="row g-3 align-items-end mt-0 mt-md-3">
                         <div class="col-12 col-sm-6 col-md-3 col-lg-3">
                             <div class="form-floating">
-                                <select class="form-select border border-secondary" id="filterCity" wire:model="cityFilter" multiple size="4">
+                                <select class="form-select border border-secondary" id="filterCity" wire:model.live="cityFilter" multiple size="4">
                                     @foreach ($cityOptions as $city)
                                         <option value="{{ $city }}">{{ $city }}</option>
                                     @endforeach
@@ -76,7 +76,7 @@
 
                         <div class="col-12 col-sm-6 col-md-3 col-lg-3">
                             <div class="form-floating">
-                                <select class="form-select border border-secondary" id="filterCodf" wire:model="selectedCodf" multiple size="4">
+                                <select class="form-select border border-secondary" id="filterCodf" wire:model.live="selectedCodf" multiple size="4">
                                     @foreach ($codfOptions as $codf)
                                         <option value="{{ $codf }}">{{ $codf }}</option>
                                     @endforeach
@@ -106,7 +106,7 @@
                         <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-2">
                             <div class="fw-semibold">Histograma de Previsões Mensais (Em aberto)</div>
                             <div class="d-flex gap-2">
-                                <select class="form-select form-select-sm" wire:model="histogramSource" style="min-width: 170px;">
+                                <select class="form-select form-select-sm" wire:model.live="histogramSource" style="min-width: 170px;">
                                     <option value="desired">Data desejada</option>
                                     <option value="sla">Data SLA (se existir)</option>
                                 </select>
@@ -295,7 +295,7 @@
                                             @if ($medProtest)
                                                 <li>
                                                     <button class="dropdown-item" type="button"
-                                                        wire:click.prevent="$emitTo('protests.dispatch.actions.control-med-protest', 'openModProtestControl', {{ $medProtest->id }})">
+                                                        wire:click.prevent="$dispatchTo('protests.dispatch.actions.control-med-protest', 'openModProtestControl', [{{ $medProtest->id }}])">
                                                         <i class="ri-send-plane-line me-1"></i> Gerenciar / Criar atividade
                                                     </button>
                                                 </li>
@@ -356,7 +356,7 @@
                     <div class="modal-body">
                         <div class="form-floating">
                             <textarea class="form-control" id="advanceSearch" style="height: 200px;"
-                                placeholder="Cole aqui vários valores (vírgula ou quebra de linha)" wire:model.defer="advanceSearch"></textarea>
+                                placeholder="Cole aqui vários valores (vírgula ou quebra de linha)" wire:model="advanceSearch"></textarea>
                             <label for="advanceSearch">Números / valores</label>
                         </div>
                         <div class="form-text">
@@ -377,7 +377,7 @@
 
         @push('scripts')
             <script>
-                document.addEventListener('livewire:load', () => {
+                document.addEventListener('livewire:initialized', () => {
                     let listsHistogramChart = null;
                     let lastSignature = null;
 

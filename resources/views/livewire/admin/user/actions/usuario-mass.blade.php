@@ -30,7 +30,7 @@
                                 <div class="row g-3">
                                     <div class="col-md-6">
                                         <label class="form-label">Empresa</label>
-                                        <select class="form-select" wire:model="company">
+                                        <select class="form-select" wire:model.live="company">
                                             <option value="">Selecione a empresa</option>
                                             @if ($companyList)
                                                 @foreach ($companyList as $cList)
@@ -41,7 +41,7 @@
                                     </div>
                                     <div class="col-md-4">
                                         <label class="form-label">Contrato</label>
-                                        <select class="form-select" wire:model="contract">
+                                        <select class="form-select" wire:model.live="contract">
                                             <option value="">Nenhum contrato (opcional)</option>
                                             @if ($contractList)
                                                 @foreach ($contractList as $cList)
@@ -58,24 +58,24 @@
                             <div class="card-header bg-white d-flex justify-content-between align-items-center">
                                 <strong>Permissoes</strong>
                                 <div class="form-check form-switch mb-0">
-                                    <input class="form-check-input" type="checkbox" id="changePermission" wire:model.defer="changePermission">
+                                    <input class="form-check-input" type="checkbox" id="changePermission" wire:model="changePermission">
                                     <label class="form-check-label" for="changePermission">Aplicar alteracoes de permissao</label>
                                 </div>
                             </div>
                             <div class="card-body">
                                 <div class="row g-2">
-                                    <div class="col-md-3"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="massSuperadm" wire:model.defer="permissions.superadm"><label class="form-check-label" for="massSuperadm">Super Admin</label></div></div>
-                                    <div class="col-md-3"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="massAdmin" wire:model.defer="permissions.admin"><label class="form-check-label" for="massAdmin">Admin</label></div></div>
-                                    <div class="col-md-3"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="massManagement" wire:model.defer="permissions.management"><label class="form-check-label" for="massManagement">Gerente</label></div></div>
-                                    <div class="col-md-3"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="massEngineer" wire:model.defer="permissions.engineer"><label class="form-check-label" for="massEngineer">Engenheiro</label></div></div>
-                                    <div class="col-md-3"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="massResponsible" wire:model.defer="permissions.responsible"><label class="form-check-label" for="massResponsible">Responsável</label></div></div>
-                                    <div class="col-md-3"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="massOperator" wire:model.defer="permissions.operator"><label class="form-check-label" for="massOperator">Operador</label></div></div>
-                                    <div class="col-md-3"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="massUser" wire:model.defer="permissions.user"><label class="form-check-label" for="massUser">Usuario</label></div></div>
-                                    <div class="col-md-3"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="massBtzero" wire:model.defer="permissions.btzero"><label class="form-check-label" for="massBtzero">BTzero</label></div></div>
-                                    <div class="col-md-4"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="massOnlypartner" wire:model.defer="permissions.onlyparner"><label class="form-check-label" for="massOnlypartner">Empreiteira</label></div></div>
+                                    <div class="col-md-3"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="massSuperadm" wire:model="permissions.superadm"><label class="form-check-label" for="massSuperadm">Super Admin</label></div></div>
+                                    <div class="col-md-3"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="massAdmin" wire:model="permissions.admin"><label class="form-check-label" for="massAdmin">Admin</label></div></div>
+                                    <div class="col-md-3"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="massManagement" wire:model="permissions.management"><label class="form-check-label" for="massManagement">Gerente</label></div></div>
+                                    <div class="col-md-3"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="massEngineer" wire:model="permissions.engineer"><label class="form-check-label" for="massEngineer">Engenheiro</label></div></div>
+                                    <div class="col-md-3"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="massResponsible" wire:model="permissions.responsible"><label class="form-check-label" for="massResponsible">Responsável</label></div></div>
+                                    <div class="col-md-3"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="massOperator" wire:model="permissions.operator"><label class="form-check-label" for="massOperator">Operador</label></div></div>
+                                    <div class="col-md-3"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="massUser" wire:model="permissions.user"><label class="form-check-label" for="massUser">Usuario</label></div></div>
+                                    <div class="col-md-3"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="massBtzero" wire:model="permissions.btzero"><label class="form-check-label" for="massBtzero">BTzero</label></div></div>
+                                    <div class="col-md-4"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="massOnlypartner" wire:model="permissions.onlyparner"><label class="form-check-label" for="massOnlypartner">Empreiteira</label></div></div>
                                     @if (Auth()->user()->superadm)
-                                        <div class="col-md-3"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="massAnalyst" wire:model.defer="permissions.analyst"><label class="form-check-label" for="massAnalyst">Analista</label></div></div>
-                                        <div class="col-md-3"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="contractMass" wire:model.defer="permissions.contract"><label class="form-check-label" for="contractMass">Contratado</label></div></div>
+                                        <div class="col-md-3"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="massAnalyst" wire:model="permissions.analyst"><label class="form-check-label" for="massAnalyst">Analista</label></div></div>
+                                        <div class="col-md-3"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="contractMass" wire:model="permissions.contract"><label class="form-check-label" for="contractMass">Contratado</label></div></div>
                                     @endif
                                 </div>
                             </div>
@@ -89,7 +89,7 @@
                                 @endphp
                                 <div class="row g-2 mb-3">
                                     <div class="col-md-9">
-                                        <select class="form-select" wire:model.defer="serviceSelect" @disabled(!$hasAvailableServices)>
+                                        <select class="form-select" wire:model="serviceSelect" @disabled(!$hasAvailableServices)>
                                             <option value="">{{ $hasAvailableServices ? 'Selecione atividade' : 'Contrato sem atividade cadastrada' }}</option>
                                             @if ($this->serviceList)
                                                 @foreach ($this->serviceList as $sList)

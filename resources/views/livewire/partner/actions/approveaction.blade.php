@@ -5,7 +5,7 @@
             <div class="mb-3">
                 <label for="exampleFormControlTextarea1" class="form-label fw-bold">Inserir
                     Comentário: <span class="text-danger fw-bold">*</span></label>
-                <textarea class="form-control border border-secondary" id="exampleFormControlTextarea1" rows="6" wire:model="comment"></textarea>
+                <textarea class="form-control border border-secondary" id="exampleFormControlTextarea1" rows="6" wire:model.live="comment"></textarea>
             </div>
             <button class="btn btn-primary" wire:click.prevent="agree">Concordar</button>
             <button class="btn btn-danger" wire:click.prevent="desagree">Discordar</button>

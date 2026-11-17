@@ -10,7 +10,7 @@
     <div class="row">
         <div class="col-1">
             <label class="form-label">Por Página</label>
-            <select wire:model.defer="perPage" class="form-select form-control-sm border border-2 border-secondary">
+            <select wire:model="perPage" class="form-select form-control-sm border border-2 border-secondary">
                 <option value="25">25</option>
                 <option value="50">50</option>
                 <option value="100">100</option>
@@ -20,7 +20,7 @@
         <div class="mb-3 col-md-2">
             <label class="form-label">Buscar</label>
             <div class="input-group">
-                <input wire:model.debounce.2s="search" type="search"
+                <input wire:model.live.debounce.2s="search" type="search"
                     class="form-control border border-2 border-secondary" placeholder="Buscar">
                 <button class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#buscar_multi">
                     <i class="ri-checkbox-multiple-blank-line"></i>
@@ -65,7 +65,7 @@
                                     </a>
                                     <div class="form-check ms-3">
                                         <input class="form-check-input border border-1 border-secondary" type="checkbox"
-                                            wire:model.defer="forcar">
+                                            wire:model="forcar">
                                         <label class="form-check-label small">Forçar desatribuição</label>
                                     </div>
                                 </li>
@@ -86,7 +86,7 @@
                     <table class="table table-sm table-striped table-condensed">
                         <thead class="table-dark">
                             <tr>
-                                <th><input class="form-check-input" type="checkbox" wire:model="selectall"></th>
+                                <th><input class="form-check-input" type="checkbox" wire:model.live="selectall"></th>
                                 <th class="fw-bold text-center">Note</th>
                                 <th class="fw-bold text-center">DD</th>
                                 <th class="fw-bold text-center">stsDD</th>
@@ -111,11 +111,11 @@
                             @foreach ($lists as $list)
                                 <tr class="align-middle @if ($list->block) table-primary @endif">
                                     <td><input class="form-check-input border border-1 border-primary" type="checkbox"
-                                            value="{{ $list->id }}" wire:model.defer="selected"></td>
+                                            value="{{ $list->id }}" wire:model="selected"></td>
                                     <td class="fw-bold @if ($list->priority) text-danger fw-bold @endif">
                                         @if ($list->d5)
                                             <span class="badge text-bg-primary fs-6"
-                                                wire:click.prevent="$emitTo('dispatchs.common.reclaim-info', 'getInfoByProduction', {{ $list->id }})"
+                                                wire:click.prevent="$dispatchTo('dispatchs.common.reclaim-info', 'getInfoByProduction', [{{ $list->id }}])"
                                                 style="cursor: pointer;">{{ $list->Note->note }} (RI)</span>
                                         @else
                                             {{ $list->Note->note }}
@@ -214,7 +214,7 @@
                                             <span class="badge bg-warning">Aguardando Despacho</span>
                                         @else
                                             <span class="badge {{ Notestatus::status($list->status)->colorbg }}"
-                                                wire:click="$emitTo('components.status.show-status', 'showStatus',  {{ $list }}, {{ $list->status }})"
+                                                wire:click="$dispatchTo('components.status.show-status', 'showStatus', [{{ $list }}, {{ $list->status }}])"
                                                 style="cursor: pointer;">{{ Notestatus::status($list->status)->status }}</span>
                                         @endif
                                     </td>
@@ -248,7 +248,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <textarea class="form-control" rows="10" wire:model.defer="advanceSearch"></textarea>
+                    <textarea class="form-control" rows="10" wire:model="advanceSearch"></textarea>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-primary" wire:click="buscarMulti"
@@ -271,7 +271,7 @@
                     @if ($notes && $notes->count())
                         <div class="mb-3">
                             <label class="form-label">Empresa:</label>
-                            <select class="form-select form-select-sm" wire:model="company_s">
+                            <select class="form-select form-select-sm" wire:model.live="company_s">
                                 <option value="" selected>Selecione</option>
                                 @if ($company_l && $company_l->count())
                                     @foreach ($company_l as $company)
@@ -282,7 +282,7 @@
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Usuário:</label>
-                            <select class="form-select form-select-sm" wire:model="user_s">
+                            <select class="form-select form-select-sm" wire:model.live="user_s">
                                 @if ($user_l && $user_l->count())
                                     <option value="" selected>Selecione um Usuário</option>
                                     @foreach ($user_l as $user)
@@ -297,7 +297,7 @@
                         <div class="mb-2">
                             <label class="form-label">Relacionar DD em MASSA:</label>
                             <textarea class="form-control" rows="3" placeholder="<número OV/NOTA> <número DD> Ex: 4001123232 14034330"
-                                wire:model.defer="enter_dd"></textarea>
+                                wire:model="enter_dd"></textarea>
                         </div>
                         <div class="mb-3">
                             <button class="btn-sm btn btn-primary" wire:click.prevent="add_dd">DD em MASSA</button>
@@ -327,7 +327,7 @@
                                                         ? $note->load('Wpas')->Wpas->last()->dd
                                                         : '';
                                                 @endphp
-                                                <input wire:model.defer="additionalData.{{ $index }}"
+                                                <input wire:model="additionalData.{{ $index }}"
                                                     class="form-control form-control-sm" type="text"
                                                     placeholder="Informe a DD">
                                             </td>
@@ -363,7 +363,7 @@
                     <div class="mb-3">
                         <label class="form-label">Relacionar DD em MASSA 1:</label>
                         <textarea class="form-control" rows="10" style="resize: none;"
-                            placeholder="<número OV/NOTA> <número DD> Ex: 4001123232 14034330" wire:model.defer="enter_dd"></textarea>
+                            placeholder="<número OV/NOTA> <número DD> Ex: 4001123232 14034330" wire:model="enter_dd"></textarea>
                     </div>
                 </div>
                 <div class="modal-footer edp-bg-sprucegreen-70">

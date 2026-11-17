@@ -1,10 +1,10 @@
 <div x-data="{
-    myLabels: @entangle('labels'),
-    datasets: @entangle('datasets'),
-    title: @entangle('title'),
-    myId: @entangle('Chartid'),
-    label: @entangle('label'),
-    stack: @entangle('stack')
+    myLabels: @entangle('labels').live,
+    datasets: @entangle('datasets').live,
+    title: @entangle('title').live,
+    myId: @entangle('Chartid').live,
+    label: @entangle('label').live,
+    stack: @entangle('stack').live
 }" x-init="data = {
     labels: myLabels,
     datasets: datasets.map((dataset, i) => {
@@ -125,7 +125,7 @@ function generateContrastingColors(labels) {
     }
 
     return colors;
-}" x-on:livewire:load>
+}" x-on:livewire:initialized>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-annotation/2.2.1/chartjs-plugin-annotation.min.js"
         integrity="sha512-qF3T5CaMgSRNrxzu69V3ZrYGnrbRMIqrkE+OrE01DDsYDNo8R1VrtYL8pk+fqhKxUBXQ2z+yV/irk+AbbHtBAg=="

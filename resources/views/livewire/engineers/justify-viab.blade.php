@@ -1,3 +1,5 @@
+{{-- Livewire 3: um elemento raiz por componente (envolve as raízes que o v2 aceitava). --}}
+<div>
 @php
     use App\Custom\Viabilitiesstatus;
     use App\Custom\Notestatus;
@@ -76,7 +78,7 @@
         <div class="card-body">
             <div class="row">
                 <div class="col-1">
-                    <select name="" id="" class="form-select border border-secondary" wire:model="perPage">
+                    <select name="" id="" class="form-select border border-secondary" wire:model.live="perPage">
                         <option value="25">25</option>
                         <option value="50">50</option>
                         <option value="100">100</option>
@@ -87,7 +89,7 @@
 
                 <div class="col-2">
                     <input type="text" class="form-control border border-secondary" placeholder="Buscar"
-                        wire:model.debounce.2s="search">
+                        wire:model.live.debounce.2s="search">
                 </div>
 
                 <div class="col-3">
@@ -244,7 +246,7 @@
                                 }
                             @endphp
                             <tr wire:key="viability-{{ $viability->id }}"
-                                wire:dblclick="$emitTo('responsible.actions.tacit-justify','getResponse', {{ $viability->id }})"
+                                wire:dblclick="$dispatchTo('responsible.actions.tacit-justify', 'getResponse', [{{ $viability->id }}])"
                                 style="cursor: pointer; border-left: 8px solid {{ $color }};"
                                 data-bs-toggle="tooltip" data-bs-placement="left"
                                 data-bs-title="Duplo Clique para mais Opções">
@@ -324,4 +326,5 @@
 
     {{-- Livewire Components --}}
     @livewire('responsible.actions.tacit-justify', key('justiFyResponsibleTavit'))
+</div>
 </div>

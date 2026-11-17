@@ -271,7 +271,7 @@
                             <label class="form-label" for="priority_reason">
                                 Motivo da prioridade <span class="text-danger">*</span>
                             </label>
-                            <textarea id="priority_reason" class="form-control" wire:model.defer="priority_reason" rows="5"
+                            <textarea id="priority_reason" class="form-control" wire:model="priority_reason" rows="5"
                                 placeholder="Informe o motivo da prioridade"></textarea>
                             @error('priority_reason')
                                 <span class="production-priority-modal__error">{{ $message }}</span>

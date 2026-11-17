@@ -97,13 +97,13 @@
                                 <label class="form-label">Pesquisar caso</label>
                                 <input type="text" class="form-control"
                                        placeholder="Processo, CNPJ, empresa, parte adversa..."
-                                       wire:model.debounce.400ms="search" autofocus />
+                                       wire:model.live.debounce.400ms="search" autofocus />
                             </div>
                         </div>
                         <div class="col-6 col-md-2">
                             <div class="filter-card">
                                 <label class="form-label">Tipo</label>
-                                <select class="form-select" wire:model="sourceTypeFilter">
+                                <select class="form-select" wire:model.live="sourceTypeFilter">
                                     <option value="">Todos</option>
                                     <option value="injunction">Liminar</option>
                                     <option value="sentence">Sentença</option>
@@ -115,14 +115,14 @@
                             <div class="filter-card">
                                 <label class="form-label">Área</label>
                                 <input type="text" class="form-control" placeholder="Filtrar..."
-                                       wire:model.debounce.400ms="areaFilter" />
+                                       wire:model.live.debounce.400ms="areaFilter" />
                             </div>
                         </div>
                         <div class="col-6 col-md-3">
                             <div class="filter-card">
                                 <label class="form-label">Regional</label>
                                 <input type="text" class="form-control" placeholder="Filtrar..."
-                                       wire:model.debounce.400ms="regionalFilter" />
+                                       wire:model.live.debounce.400ms="regionalFilter" />
                             </div>
                         </div>
                     </div>

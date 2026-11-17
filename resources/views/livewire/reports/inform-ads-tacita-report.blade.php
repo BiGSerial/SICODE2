@@ -117,7 +117,7 @@
             <div class="col-12 col-md-6 col-xl-2">
                 <div class="iat-filter-card">
                     <label class="form-label small text-muted">Modo de listagem</label>
-                    <select class="form-select border border-secondary" wire:model="mode">
+                    <select class="form-select border border-secondary" wire:model.live="mode">
                         <option value="note">Por NOTA</option>
                         <option value="order">Por ORDEM</option>
                     </select>
@@ -126,7 +126,7 @@
             <div class="col-12 col-md-6 col-xl-2">
                 <div class="iat-filter-card">
                     <label class="form-label small text-muted">Filtro de status</label>
-                    <select class="form-select border border-secondary" wire:model="openFilter">
+                    <select class="form-select border border-secondary" wire:model.live="openFilter">
                         <option value="all">Todos</option>
                         <option value="open">Somente EM ABERTO</option>
                         <option value="delivered">Somente FINALIZADOS (entregues)</option>
@@ -136,7 +136,7 @@
             <div class="col-12 col-md-6 col-xl-2">
                 <div class="iat-filter-card">
                     <label class="form-label small text-muted">Filtrar data por</label>
-                    <select class="form-select border border-secondary" wire:model="dateField">
+                    <select class="form-select border border-secondary" wire:model.live="dateField">
                         <option value="ads_created_at">ADS Criada</option>
                         <option value="tacit_due_at">Data limite ADS</option>
                         <option value="tacit_delivered_at">ADS da parceira entregue</option>
@@ -161,7 +161,7 @@
             <div class="col-12 col-xl-6">
                 <div class="iat-filter-card">
                     <label class="form-label small text-muted">Empreiteira(s)</label>
-                    <select class="form-select border border-secondary iat-company-select" wire:model="companyIds" multiple
+                    <select class="form-select border border-secondary iat-company-select" wire:model.live="companyIds" multiple
                         size="6">
                         @foreach ($companies as $company)
                             <option value="{{ data_get($company, 'id') }}">{{ data_get($company, 'name') }}</option>
@@ -173,9 +173,9 @@
                 <div class="iat-filter-card">
                     <label class="form-label small text-muted">Busca</label>
                     <div class="input-group">
-                        <input type="text" class="form-control border border-secondary" wire:model.debounce.500ms="search"
+                        <input type="text" class="form-control border border-secondary" wire:model.live.debounce.500ms="search"
                             placeholder="Nota/OV ou Ordem">
-                        <select class="form-select border border-secondary" wire:model="perPage" style="max-width: 120px;">
+                        <select class="form-select border border-secondary" wire:model.live="perPage" style="max-width: 120px;">
                             <option value="25">25</option>
                             <option value="50">50</option>
                             <option value="100">100</option>

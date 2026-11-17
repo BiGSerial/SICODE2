@@ -43,11 +43,11 @@
                 <div class="col-12 col-lg-4">
                     <label class="form-label small text-muted mb-1">Busca</label>
                     <input type="text" class="form-control" placeholder="Nota, solicitante ou executante"
-                        wire:model.debounce.500ms="search" />
+                        wire:model.live.debounce.500ms="search" />
                 </div>
                 <div class="col-12 col-md-4 col-lg-3">
                     <label class="form-label small text-muted mb-1">Base de construção</label>
-                    <select class="form-select" wire:model="baseConstructionFilter">
+                    <select class="form-select" wire:model.live="baseConstructionFilter">
                         <option value="">Todas as minhas bases</option>
                         @foreach ($baseConstructions as $baseConstruction)
                             <option value="{{ $baseConstruction }}">{{ $baseConstruction }}</option>
@@ -56,7 +56,7 @@
                 </div>
                 <div class="col-12 col-md-4 col-lg-3">
                     <label class="form-label small text-muted mb-1">Tipo</label>
-                    <select class="form-select" wire:model="scopeFilter">
+                    <select class="form-select" wire:model.live="scopeFilter">
                         <option value="">Todos os tipos</option>
                         @foreach ($scopes as $scope)
                             <option value="{{ $scope->value }}">{{ $scope->label() }}</option>
@@ -65,7 +65,7 @@
                 </div>
                 <div class="col-12 col-md-4 col-lg-2">
                     <label class="form-label small text-muted mb-1">Status</label>
-                    <select class="form-select" wire:model="statusFilter">
+                    <select class="form-select" wire:model.live="statusFilter">
                         <option value="">Todos os status</option>
                         @foreach ($statuses as $status)
                             <option value="{{ $status->value }}">{{ $status->label() }}</option>

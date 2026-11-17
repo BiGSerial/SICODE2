@@ -51,7 +51,7 @@
             }
         };
 
-        document.addEventListener('livewire:load', tryOpenProjectReviewFromUrl);
+        document.addEventListener('livewire:initialized', tryOpenProjectReviewFromUrl);
         document.addEventListener('livewire:init', function() {
             setTimeout(tryOpenProjectReviewFromUrl, 120);
         });

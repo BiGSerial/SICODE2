@@ -14,7 +14,7 @@
             </div>
             <div class="d-flex align-items-center gap-2">
                 <label class="text-white small mb-0">Competência</label>
-                <select wire:model="cycleId" class="form-select form-select-sm w-auto">
+                <select wire:model.live="cycleId" class="form-select form-select-sm w-auto">
                     @forelse ($cycles as $cycle)
                         <option value="{{ $cycle->id }}">{{ $cycle->label }}</option>
                     @empty

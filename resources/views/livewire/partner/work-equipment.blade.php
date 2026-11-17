@@ -29,10 +29,10 @@
 
     <section class="ops-toolbar" aria-label="Filtros dos equipamentos">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Patrimônio, nota/OV, município ou ordem…" label="Buscar equipamento" />
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Patrimônio, nota/OV, município ou ordem…" label="Buscar equipamento" />
 
             <label class="ops-toolbar-label" for="equipMonth">Mês</label>
-            <input type="month" id="equipMonth" class="form-control form-control-sm w-auto" wire:model="month" max="{{ now()->format('Y-m') }}" min="2023-01">
+            <input type="month" id="equipMonth" class="form-control form-control-sm w-auto" wire:model.live="month" max="{{ now()->format('Y-m') }}" min="2023-01">
             <label class="ops-toolbar-label" for="equipDateIn">De</label>
             <input type="date" id="equipDateIn" class="form-control form-control-sm w-auto" wire:model.lazy="date_in">
             <label class="ops-toolbar-label" for="equipDateOut">Até</label>
@@ -122,7 +122,7 @@
                                     <td><x-ops.date :date="$item->created_at" :time="true" hint="Quando o equipamento foi informado" /></td>
                                     <td class="text-end">
                                         @if ($report)
-                                            <button type="button" class="btn btn-outline-primary btn-sm ops-action" wire:click="$emitTo('partner.show.show-work-form', 'show_form', {{ $report->id }})"><i class="ri-eye-line" aria-hidden="true"></i> Informe</button>
+                                            <button type="button" class="btn btn-outline-primary btn-sm ops-action" wire:click="$dispatchTo('partner.show.show-work-form', 'show_form', [{{ $report->id }}])"><i class="ri-eye-line" aria-hidden="true"></i> Informe</button>
                                         @endif
                                     </td>
                                 </tr>

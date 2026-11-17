@@ -252,12 +252,12 @@
                                         <div class="col-12 col-md-2">
                                             <label for="ativos" class="form-label">Qtd Ativos</label>
                                             <input type="number" id="ativos" class="form-control border-secondary"
-                                                wire:model.defer="analise.postes" placeholder="Qtd Ativos">
+                                                wire:model="analise.postes" placeholder="Qtd Ativos">
                                         </div>
                                         <div class="col-12 col-md-4">
                                             <label for="resultado" class="form-label">Resultado</label>
                                             <select id="resultado" class="form-select border-secondary"
-                                                wire:model.defer="analise.conclusion">
+                                                wire:model="analise.conclusion">
                                                 <option value="">Selecione...</option>
                                                 @foreach (SelectOptions::getPublicationOptions() as $item)
                                                     <option value="{{ $item->value }}">{{ $item->info }}</option>
@@ -266,7 +266,7 @@
                                         </div>
                                         <div class="col-12 col-md-6">
                                             <label for="info" class="form-label">Observação</label>
-                                            <textarea id="info" class="form-control border-secondary" rows="4" wire:model.defer="analise.info"
+                                            <textarea id="info" class="form-control border-secondary" rows="4" wire:model="analise.info"
                                                 placeholder="Observação"></textarea>
                                         </div>
                                     </div>
@@ -286,7 +286,7 @@
                         <button type="button" class="btn btn-secondary" wire:click.prevent="saveForm()">Salvar</button>
                         <button type="button" class="btn btn-info" wire:click.prevent="waitingForm()">Esperar</button>
                         <button type="button" class="btn btn-warning"
-                            wire:click="$emitTo('components.pausenote.pausenote2', 'stop_note', {{ $production }})">Pausar</button>
+                            wire:click="$dispatchTo('components.pausenote.pausenote2', 'stop_note', [{{ $production }}])">Pausar</button>
                         @if ($production->Note->WorkForm)
                             <button type="button" class="btn btn-success"
                                 wire:click.prevent="to_finish()">Encerrar</button>

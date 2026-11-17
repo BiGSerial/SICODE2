@@ -70,7 +70,7 @@ class Index extends Component
         $query  = app(ClosureInboxQuery::class);
         $counts = $query->accompanyingCounts($this->area);
 
-        $accompanying = $this->tab === 'accompanying' ? $query->accompanying($this->area, $this->filters(), $this->perPage, $this->page) : null;
+        $accompanying = $this->tab === 'accompanying' ? $query->accompanying($this->area, $this->filters(), $this->perPage, $this->getPage()) : null;
         $issues       = $this->tab === 'dispatched' ? $query->dispatched($this->area, $this->issueStatus)->paginate($this->perPage) : null;
         $stateIds     = $accompanying ? $accompanying->getCollection()->pluck('state_id')->filter()->all() : [];
 

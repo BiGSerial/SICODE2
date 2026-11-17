@@ -190,7 +190,7 @@
                                                             <td class="text-center align-middle"><input
                                                                     class="form-check-input border border-1 border-secondary"
                                                                     type="checkbox" value="{{ $file->id }}"
-                                                                    wire:model.defer="selectedFiles"></td>
+                                                                    wire:model="selectedFiles"></td>
                                                             <td class="text-center align-middle">
                                                                 {{ isset($file->Service->service) ? $file->Service->service : '' }}
                                                             </td>
@@ -273,7 +273,7 @@
                                                     </label>
                                                     <input class="form-control border border-secondary" type="number"
                                                         id="inputDays" max="15" min="-15"
-                                                        wire:model.defer="setDays" style="max-width: 100px;">
+                                                        wire:model="setDays" style="max-width: 100px;">
                                                 </div>
                                                 <div class="col-2 align-middle p-1">
                                                     <button class="btn btn-primary"

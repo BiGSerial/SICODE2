@@ -18,8 +18,8 @@
                     </div>
 
                     <label for="transfer-user-search" class="cpop-label">Quem vai receber *</label>
-                    <input id="transfer-user-search" type="search" class="form-control form-control-sm mb-2" wire:model.debounce.300ms="userSearch" placeholder="Buscar usuário do Encerramento…">
-                    <select class="form-select mb-1" wire:model="toUserId" aria-label="Destinatário" size="{{ min(max($users->count(), 2), 6) }}">
+                    <input id="transfer-user-search" type="search" class="form-control form-control-sm mb-2" wire:model.live.debounce.300ms="userSearch" placeholder="Buscar usuário do Encerramento…">
+                    <select class="form-select mb-1" wire:model.live="toUserId" aria-label="Destinatário" size="{{ min(max($users->count(), 2), 6) }}">
                         @foreach ($users as $user)
                             <option value="{{ $user->id }}" wire:key="send-user-{{ $user->id }}">{{ $user->name }}</option>
                         @endforeach
@@ -27,7 +27,7 @@
                     @error('toUserId') <div class="text-danger small mb-2">{{ $message }}</div> @enderror
 
                     <label for="transfer-reason" class="cpop-label mt-3">Motivo *</label>
-                    <textarea id="transfer-reason" class="form-control" rows="3" wire:model.defer="reason" placeholder="Por que está passando estas Ordens?"></textarea>
+                    <textarea id="transfer-reason" class="form-control" rows="3" wire:model="reason" placeholder="Por que está passando estas Ordens?"></textarea>
                     @error('reason') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
                     @error('send') <div class="alert alert-warning mt-3 mb-0 py-2 small">{{ $message }}</div> @enderror
                 </div>

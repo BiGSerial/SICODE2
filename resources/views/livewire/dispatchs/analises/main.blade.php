@@ -26,7 +26,7 @@
 
     <section class="ops-toolbar" aria-label="Filtros da lista">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota, pedido ou material" label="Buscar nota, pedido ou material">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota, pedido ou material" label="Buscar nota, pedido ou material">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#buscar_multi" title="Buscar várias notas de uma vez" aria-label="Buscar várias notas de uma vez">
                     <i class="ri-list-check-2" aria-hidden="true"></i>
                 </button>
@@ -92,7 +92,7 @@
                     </colgroup>
                     <thead>
                         <tr>
-                            <th><input class="form-check-input" type="checkbox" wire:model="selectall" wire:click="setSelectAll" @checked($selectall) aria-label="Selecionar todas as linhas da página"></th>
+                            <th><input class="form-check-input" type="checkbox" wire:model.live="selectall" wire:click="setSelectAll" @checked($selectall) aria-label="Selecionar todas as linhas da página"></th>
                             <th>Nota · rubrica</th>
                             <th>{{ $isPartner ? 'Dt Status' : 'Criado em' }}</th>
                             <th class="is-left">Pedido · material</th>
@@ -110,7 +110,7 @@
                         @foreach ($rows as $row)
                             <tr wire:key="note-{{ $row['key'] }}" @class(['ops-row-' . $row['state'] => $row['state'] !== 'free'])>
                                 <td>
-                                    <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['key'] }}" wire:model.defer="selected" @disabled(!$row['canDispatch']) aria-label="Selecionar {{ $row['note'] }}" @change="recount()">
+                                    <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['key'] }}" wire:model="selected" @disabled(!$row['canDispatch']) aria-label="Selecionar {{ $row['note'] }}" @change="recount()">
                                 </td>
 
                                 <td>
@@ -163,7 +163,7 @@
                                 <td>
                                     @if ($row['canDispatch'])
                                         <button type="button" class="btn btn-primary btn-sm ops-action"
-                                            wire:click.prevent="$emitTo('dispatchs.shared.dispatch-modal', 'openForNotes', @js($row['payload']))"
+                                            wire:click.prevent="$dispatchTo('dispatchs.shared.dispatch-modal', 'openForNotes', [@js($row['payload'])])"
                                             title="{{ $row['stackOpen'] ? 'Assumir ou atribuir a Nota/OV da pilha da empresa' : 'Despachar a Nota/OV' }}">
                                             <i class="ri-user-add-line" aria-hidden="true"></i> Atribuir
                                         </button>
@@ -205,7 +205,7 @@
                 <div class="modal-body">
                     <p class="ops-modal-note">Cole uma nota por linha ou separe por espaço, vírgula ou ponto e vírgula.</p>
                     <label class="form-label text-uppercase" for="advanceSearch">Notas</label>
-                    <textarea class="form-control" name="advanceSearch" id="advanceSearch" rows="8" wire:model.defer="advanceSearch"></textarea>
+                    <textarea class="form-control" name="advanceSearch" id="advanceSearch" rows="8" wire:model="advanceSearch"></textarea>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary btn-dash" data-bs-dismiss="modal">Fechar</button>

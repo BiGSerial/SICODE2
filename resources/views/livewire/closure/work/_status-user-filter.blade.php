@@ -7,7 +7,7 @@
     <div class="dropdown-menu p-2" style="min-width: 280px; max-height: 340px; overflow-y: auto;">
         @forelse ($statusUserOptions as $option)
             <label class="dropdown-item d-flex align-items-center gap-2 rounded" style="cursor:pointer;" wire:key="su-{{ $option['v'] }}">
-                <input type="checkbox" class="form-check-input mt-0" value="{{ $option['v'] }}" wire:model.defer="statusUsers">
+                <input type="checkbox" class="form-check-input mt-0" value="{{ $option['v'] }}" wire:model="statusUsers">
                 <span class="small fw-semibold">{{ $option['v'] }}</span>
                 <span class="ms-auto badge bg-light text-dark border">{{ $option['n'] }}</span>
             </label>

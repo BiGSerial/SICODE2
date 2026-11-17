@@ -26,12 +26,12 @@ $version = (object) json_decode(file_get_contents(base_path('appver.json')));
                         @if ($this->show == 0)
                             <div wire:loading.remove wire:target="login">
                                 <h3 class="card-title text-center mb-3 fw-bold">LOGIN</h3>
-                                <form wire:submit.prevent="login" autocomplete="on">
+                                <form wire:submit="login" autocomplete="on">
 
                                     <div class="form-group mb-3">
                                         <label for="email">Email</label>
                                         <input type="email" class="form-control  @error('email') is-invalid @enderror"
-                                            id="email" name="email" wire:model.defer="email"
+                                            id="email" name="email" wire:model="email"
                                             value="{{ old('email') }}" required autocomplete="email" autofocus>
                                         @error('email')
                                             <span class="text-danger">{{ $message }}</span>
@@ -42,12 +42,12 @@ $version = (object) json_decode(file_get_contents(base_path('appver.json')));
                                         <label for="password">Senha</label>
                                         <input id="password" type="password" id="password" name="password"
                                             class="form-control  @error('email') is-invalid @enderror"
-                                            wire:model.defer="password" required autocomplete="current-password">
+                                            wire:model="password" required autocomplete="current-password">
                                     </div>
 
                                     <div class="form-check form-switch mb-3">
                                         <input class="form-check-input" type="checkbox" role="switch" id="remember"
-                                            wire:model.defer="remember">
+                                            wire:model="remember">
                                         <label class="form-check-label" for="flexSwitchCheckChecked">Lembrar-me</label>
                                     </div>
 

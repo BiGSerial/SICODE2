@@ -64,7 +64,7 @@
                                     <div class="col-12 col-lg-5">
                                         <label class="form-label">Primeiro nome</label>
                                         <input type="text" class="form-control @error('user.name') is-invalid @enderror"
-                                            wire:model.defer="user.name" autocomplete="name" required>
+                                            wire:model="user.name" autocomplete="name" required>
                                         @error('user.name')
                                             <div class="invalid-feedback">{{ $message }}</div>
                                         @enderror
@@ -72,7 +72,7 @@
                                     <div class="col-12 col-md-4 col-lg-2">
                                         <label class="form-label">Matrícula</label>
                                         <input type="text" class="form-control @error('user.Registration') is-invalid @enderror"
-                                            wire:model.defer="user.Registration" autocomplete="off">
+                                            wire:model="user.Registration" autocomplete="off">
                                         @error('user.Registration')
                                             <div class="invalid-feedback">{{ $message }}</div>
                                         @enderror
@@ -80,7 +80,7 @@
                                     <div class="col-12 col-md-8 col-lg-5">
                                         <label class="form-label">Email</label>
                                         <input type="email" class="form-control @error('user.email') is-invalid @enderror"
-                                            wire:model.defer="user.email" autocomplete="email" required>
+                                            wire:model="user.email" autocomplete="email" required>
                                         @error('user.email')
                                             <div class="invalid-feedback">{{ $message }}</div>
                                         @enderror
@@ -88,7 +88,7 @@
                                     <div class="col-12 col-lg-6">
                                         <label class="form-label">Empresa</label>
                                         <select class="form-select @error('user.company_id') is-invalid @enderror"
-                                            wire:model="user.company_id" required>
+                                            wire:model.live="user.company_id" required>
                                             <option value="">Selecione a empresa</option>
                                             @if ($companyList)
                                                 @foreach ($companyList as $cList)
@@ -103,7 +103,7 @@
                                     <div class="col-12 col-md-8 col-lg-4">
                                         <label class="form-label">Contrato</label>
                                         <select class="form-select @error('contract') is-invalid @enderror"
-                                            wire:model="contract">
+                                            wire:model.live="contract">
                                                     <option value="">Nenhum contrato (opcional)</option>
                                                     @if ($contractList)
                                                         @foreach ($contractList as $cList)
@@ -193,7 +193,7 @@
                                             <div class="d-flex align-items-center justify-content-between border rounded px-2 py-1 {{ $toggleDisabled ? 'opacity-75' : '' }}">
                                                 <div class="form-check form-switch mb-0">
                                                     <input class="form-check-input" type="checkbox" id="{{ $toggleId }}"
-                                                        wire:model.defer="user.{{ $key }}"
+                                                        wire:model="user.{{ $key }}"
                                                         @disabled($toggleDisabled)
                                                         {{ $toggleDisabled ? 'disabled' : '' }}>
                                                     <label class="form-check-label" for="{{ $toggleId }}">{{ $permission['label'] }}</label>
@@ -201,7 +201,7 @@
                                                 @if ($isSuperAdm)
                                                     <div class="form-check mb-0 ms-2" title="Bloquear para Admin padrão">
                                                         <input class="form-check-input" type="checkbox" id="{{ $lockId }}"
-                                                            wire:model.defer="user.permission_locks.{{ $key }}">
+                                                            wire:model="user.permission_locks.{{ $key }}">
                                                     </div>
                                                 @endif
                                             </div>
@@ -229,7 +229,7 @@
                                                      style="border-color: #c7d2e0 !important; background: #f8fafc;">
                                                     <div class="form-check form-switch mb-0">
                                                         <input class="form-check-input" type="checkbox" id="{{ $toggleId }}"
-                                                            wire:model.defer="user.{{ $key }}"
+                                                            wire:model="user.{{ $key }}"
                                                             @disabled($toggleDisabled)
                                                             {{ $toggleDisabled ? 'disabled' : '' }}>
                                                         <label class="form-check-label small" for="{{ $toggleId }}">{{ $permission['label'] }}</label>
@@ -237,7 +237,7 @@
                                                     @if ($isSuperAdm)
                                                         <div class="form-check mb-0 ms-2" title="Bloquear para Admin padrão">
                                                             <input class="form-check-input" type="checkbox" id="{{ $lockId }}"
-                                                                wire:model.defer="user.permission_locks.{{ $key }}">
+                                                                wire:model="user.permission_locks.{{ $key }}">
                                                         </div>
                                                     @endif
                                                 </div>
@@ -266,7 +266,7 @@
                                                      style="border-color: #c7d2e0 !important; background: #f8fafc;">
                                                     <div class="form-check form-switch mb-0">
                                                         <input class="form-check-input" type="checkbox" id="{{ $toggleId }}"
-                                                            wire:model.defer="user.{{ $key }}"
+                                                            wire:model="user.{{ $key }}"
                                                             @disabled($toggleDisabled)
                                                             {{ $toggleDisabled ? 'disabled' : '' }}>
                                                         <label class="form-check-label small" for="{{ $toggleId }}">{{ $permission['label'] }}</label>
@@ -274,7 +274,7 @@
                                                     @if ($isSuperAdm)
                                                         <div class="form-check mb-0 ms-2" title="Bloquear para Admin padrão">
                                                             <input class="form-check-input" type="checkbox" id="{{ $lockId }}"
-                                                                wire:model.defer="user.permission_locks.{{ $key }}">
+                                                                wire:model="user.permission_locks.{{ $key }}">
                                                         </div>
                                                     @endif
                                                 </div>
@@ -297,7 +297,7 @@
                                         @endphp
                                         <div class="row g-2 mb-3">
                                             <div class="col-9">
-                                                <select class="form-select" wire:model.defer="serviceSelect" @disabled(!$hasAvailableServices)>
+                                                <select class="form-select" wire:model="serviceSelect" @disabled(!$hasAvailableServices)>
                                                     <option value="">{{ $hasAvailableServices ? 'Selecione atividade' : 'Contrato sem atividade cadastrada' }}</option>
                                                     @if ($this->serviceList)
                                                         @foreach ($this->serviceList as $sList)
@@ -331,8 +331,8 @@
                                                             @if ($service)
                                                                 <tr wire:key="service_single_{{ $index }}">
                                                                     <td>{{ $service->service }}</td>
-                                                                    <td><div class="form-check"><input class="form-check-input" type="checkbox" wire:model.defer="temporaryServices.{{ $index }}.service"> <label class="form-check-label">Executar</label></div></td>
-                                                                    <td><div class="form-check"><input class="form-check-input" type="checkbox" wire:model.defer="temporaryServices.{{ $index }}.dispatch"> <label class="form-check-label">Despachar</label></div></td>
+                                                                    <td><div class="form-check"><input class="form-check-input" type="checkbox" wire:model="temporaryServices.{{ $index }}.service"> <label class="form-check-label">Executar</label></div></td>
+                                                                    <td><div class="form-check"><input class="form-check-input" type="checkbox" wire:model="temporaryServices.{{ $index }}.dispatch"> <label class="form-check-label">Despachar</label></div></td>
                                                                     <td class="text-end"><i class="ri-delete-bin-line text-danger" style="cursor: pointer;" wire:click="removeService({{ $index }})"></i></td>
                                                                 </tr>
                                                             @endif
@@ -360,7 +360,7 @@
                                     <div class="card-body">
                                         <div class="row g-2 mb-3">
                                             <div class="col-9">
-                                                <select class="form-select" wire:model.defer="companySelect">
+                                                <select class="form-select" wire:model="companySelect">
                                                     <option value="">Selecione empresa</option>
                                                     @if ($companyList && $companyList->count())
                                                         @foreach ($companyList as $cList)
@@ -411,7 +411,7 @@
                                         <div class="row g-2 mb-3">
                                             <div class="col-12 col-md-4">
                                                 <label class="form-label">Região</label>
-                                                <select class="form-select" wire:model="regionGroupSelect">
+                                                <select class="form-select" wire:model.live="regionGroupSelect">
                                                     <option value="">Selecione a região</option>
                                                     @foreach ($regionGroupList as $regionOption)
                                                         <option value="{{ $regionOption }}">{{ $regionOption }}</option>
@@ -420,7 +420,7 @@
                                             </div>
                                             <div class="col-12 col-md-4">
                                                 <label class="form-label">Base de construção</label>
-                                                <select class="form-select" wire:model="baseConstructionSelect" @disabled(!$regionGroupSelect)>
+                                                <select class="form-select" wire:model.live="baseConstructionSelect" @disabled(!$regionGroupSelect)>
                                                     <option value="">Selecione a base</option>
                                                     @foreach ($baseConstructionList as $baseOption)
                                                         <option value="{{ $baseOption }}">{{ $baseOption }}</option>

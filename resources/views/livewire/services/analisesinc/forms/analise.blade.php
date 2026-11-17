@@ -84,7 +84,7 @@
                         <div class="mb-3 col-3">
                             <label for="inputPassword" class="col-sm-12 col-form-label">Finalidade:</label>
                             <select class="form-select border border-secondary" aria-label="Default select example"
-                                wire:model="preresult">
+                                wire:model.live="preresult">
                                 <option value="" selected>Selecione</option>
                                 <option value="NORMAL">NORMAL</option>
                                 <option value="REVALIDACAO">REVALIDAÇÃO</option>
@@ -104,7 +104,7 @@
 
                         <div class="mb-3 col-2">
                             <label for="inputPassword" class="col-sm-12 col-form-label">ODI/DR:</label>
-                            <input type="text" class="form-control border border-secondary" wire:model.defer="odi"
+                            <input type="text" class="form-control border border-secondary" wire:model="odi"
                                 @disabled(
                                     ($preresult !== 'NORMAL' && $preresult !== 'REVALIDACAO') ||
                                         $this->conclusion === 'ARQUIVADO' ||
@@ -112,7 +112,7 @@
                         </div>
                         <div class="mb-3 col-2">
                             <label for="inputPassword" class="col-sm-12 col-form-label">ODD/PEP:</label>
-                            <input type="text" class="form-control border border-secondary" wire:model.defer="odd"
+                            <input type="text" class="form-control border border-secondary" wire:model="odd"
                                 @disabled(
                                     ($preresult !== 'NORMAL' && $preresult !== 'REVALIDACAO') ||
                                         $this->conclusion === 'ARQUIVADO' ||
@@ -120,7 +120,7 @@
                         </div>
                         <div class="mb-3 col-2">
                             <label for="inputPassword" class="col-sm-12 col-form-label">ODS:</label>
-                            <input type="text" class="form-control border border-secondary" wire:model.defer="ods"
+                            <input type="text" class="form-control border border-secondary" wire:model="ods"
                                 @disabled(
                                     ($preresult !== 'NORMAL' && $preresult !== 'REVALIDACAO') ||
                                         $this->conclusion === 'ARQUIVADO' ||
@@ -129,7 +129,7 @@
                         <div class="mb-3 col-2">
                             <label for="inputPassword" class="col-sm-12 col-form-label">Postes:</label>
                             <input type="number" min="0" max="300"
-                                class="form-control border border-secondary" wire:model.defer="postes"
+                                class="form-control border border-secondary" wire:model="postes"
                                 @disabled(
                                     ($preresult !== 'NORMAL' && $preresult !== 'REVALIDACAO') ||
                                         $this->conclusion === 'ARQUIVADO' ||
@@ -141,17 +141,17 @@
                             <div class="col-12">
                                 <div class="form-check form-check-inline col-2">
                                     <input class="form-check-input border border-1 border-secondary" type="checkbox"
-                                        wire:model.defer="eo" value="EO">
+                                        wire:model="eo" value="EO">
                                     <label class="form-check-label" for="inlineCheckbox1">EO</label>
                                 </div>
                                 <div class="form-check form-check-inline col-2">
                                     <input class="form-check-input border border-1 border-secondary" type="checkbox"
-                                        wire:model.defer="iproject" value="option1">
+                                        wire:model="iproject" value="option1">
                                     <label class="form-check-label" for="inlineCheckbox1">iProject</label>
                                 </div>
                                 <div class="form-check form-check-inline col-2">
                                     <input class="form-check-input border border-1 border-secondary" type="checkbox"
-                                        wire:model="cadastro" value="cadastro">
+                                        wire:model.live="cadastro" value="cadastro">
                                     <label class="form-check-label" for="inlineCheckbox1">Cadastro</label>
                                 </div>
                             </div>
@@ -161,7 +161,7 @@
                             <div class="mb-3 col-2">
                                 <label for="inputPassword" class="col-sm-12 col-form-label">Postes Cadastro:</label>
                                 <input type="number" min="0" max="300"
-                                    class="form-control border border-secondary" wire:model.defer="postes_c">
+                                    class="form-control border border-secondary" wire:model="postes_c">
                             </div>
                         @endif
 
@@ -169,7 +169,7 @@
                         <div class="mb-3 col-4">
                             <label for="inputPassword" class="col-sm-12 col-form-label">Conclusão:</label>
                             <select class="form-select border border-secondary" aria-label="Default select example"
-                                wire:model="conclusion">
+                                wire:model.live="conclusion">
                                 <option value="" selected>Selecione</option>
                                 {{-- <option value="ENVIADO PARA ATENDIMENTO">01 - ENVIADO PARA ATENDIMENTO</option> --}}
                                 <option value="EM CONTATO COM CLIENTE">10 - EM CONTATO COM CLIENTE</option>
@@ -187,7 +187,7 @@
                             <label for="inputPassword" class="col-sm-12 col-form-label">Informações: <span
                                     class="fw-bold"><i class="ri-file-copy-line copyButton" data-id="infoTextArea2"
                                         style="cursor: pointer;"></i></span></label>
-                            <textarea id="infoTextArea2" class="form-control border border-secondary" rows="8" wire:model.defer="info"
+                            <textarea id="infoTextArea2" class="form-control border border-secondary" rows="8" wire:model="info"
                                 style="text-align: left;"></textarea>
                         </div>
 

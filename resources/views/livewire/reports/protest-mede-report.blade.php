@@ -112,7 +112,7 @@
             <div class="col-12 col-md-6 col-xl-3">
                 <div class="pmr-filter-card">
                     <label class="form-label small text-muted">Despachante</label>
-                    <select wire:model="userId" class="form-select border border-secondary">
+                    <select wire:model.live="userId" class="form-select border border-secondary">
                         <option value="">Todos</option>
                         @foreach ($usersOptions as $user)
                             <option value="{{ $user->id }}">{{ $user->name }}</option>
@@ -123,7 +123,7 @@
             <div class="col-12 col-md-6 col-xl-3">
                 <div class="pmr-filter-card">
                     <label class="form-label small text-muted">Tipos de reclamação</label>
-                    <select class="form-select border border-secondary pmr-type-select" wire:model="protestTypes" multiple size="6">
+                    <select class="form-select border border-secondary pmr-type-select" wire:model.live="protestTypes" multiple size="6">
                         @foreach ($protestTypeOptions as $type)
                             <option value="{{ $type['value'] }}">{{ $type['label'] }}</option>
                         @endforeach
@@ -133,7 +133,7 @@
             <div class="col-12 col-md-6 col-xl-3">
                 <div class="pmr-filter-card">
                     <label class="form-label small text-muted">Registros por página</label>
-                    <select wire:model="perPage" class="form-select border border-secondary">
+                    <select wire:model.live="perPage" class="form-select border border-secondary">
                         <option value="25">25</option>
                         <option value="50">50</option>
                         <option value="100">100</option>

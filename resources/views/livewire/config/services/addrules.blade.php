@@ -9,7 +9,7 @@
                 <h4 class="fw-bold">{{ $service->service }}</h4>
                 <div class="mb-3">
                     <label for="email" class="form-label">Empresa</label>
-                    <select class="form-select form-select-sm" aria-label="" wire:model='company_s'>
+                    <select class="form-select form-select-sm" aria-label="" wire:model.live='company_s'>
                         @if ($companies->count())
                             <option selected>Selecione uma Empresa</option>
                             @foreach ($companies as $company)
@@ -25,7 +25,7 @@
                 @if ($company_s)
                     <div class="mb-3">
                         <label for="email" class="form-label">Contrato</label>
-                        <select class="form-select form-select-sm" wire:model="contract_s">
+                        <select class="form-select form-select-sm" wire:model.live="contract_s">
                             @if ($contracts->count())
                                 <option selected>Selecione um Contrato</option>
                                 @foreach ($contracts as $contract)
@@ -48,14 +48,14 @@
                     </div>
                     <div class="row">
                         <div class="form-check col-3">
-                            <input class="form-check-input" type="checkbox" wire:model.defer="posts"
+                            <input class="form-check-input" type="checkbox" wire:model="posts"
                                 id="flexCheckChecked">
                             <label class="form-check-label" for="flexCheckChecked">
                                 Por Poste?
                             </label>
                         </div>
                         <div class="form-check col-3">
-                            <input class="form-check-input" type="checkbox" wire:model.defer="dispatch"
+                            <input class="form-check-input" type="checkbox" wire:model="dispatch"
                                 id="flexCheckChecked">
                             <label class="form-check-label" for="flexCheckChecked">
                                 Despacho?
@@ -63,11 +63,11 @@
                         </div>
                         <div class="mb-3 col-3">
                             <label for="exampleFormControlInput1" class="form-label">Quantidade</label>
-                            <input type="number" class="form-control" wire:model.defer="qtd">
+                            <input type="number" class="form-control" wire:model="qtd">
                         </div>
                         <div class="mb-3 col-3">
                             <label for="exampleFormControlInput1" class="form-label">Dias</label>
-                            <input type="number" class="form-control" wire:model.defer="days">
+                            <input type="number" class="form-control" wire:model="days">
                         </div>
                     </div>
                 @endif

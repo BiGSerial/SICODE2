@@ -92,7 +92,7 @@
                 {{-- 1) Registros por página --}}
                 <div class="col-12 col-sm-4 col-md-2">
                     <div class="form-floating w-100">
-                        <select class="form-select border border-secondary" wire:model="perPage" id="perPageSelect">
+                        <select class="form-select border border-secondary" wire:model.live="perPage" id="perPageSelect">
                             <option value="25">25</option>
                             <option value="50">50</option>
                             <option value="100">100</option>
@@ -106,7 +106,7 @@
                 {{-- 2) Busca principal (nota) --}}
                 <div class="col-12 col-sm-8 col-md-4">
                     <div class="form-floating w-100 position-relative">
-                        <input wire:model.debounce.800ms="search" type="text"
+                        <input wire:model.live.debounce.800ms="search" type="text"
                             class="form-control border border-secondary" id="search" placeholder="Buscar nota">
                         <label for="search">Buscar nota da reclamação</label>
 
@@ -121,15 +121,15 @@
                 <div class="col-12 col-md-3">
                     <label class="form-label small mb-1">Tipo de nota</label>
                     <div class="btn-group w-100" role="group" aria-label="Tipo de Nota">
-                        <input type="radio" class="btn-check" name="typeNote" id="typeNote1" wire:model="typeNote"
+                        <input type="radio" class="btn-check" name="typeNote" id="typeNote1" wire:model.live="typeNote"
                             value="NA">
                         <label class="btn btn-outline-primary" for="typeNote1">NA</label>
 
-                        <input type="radio" class="btn-check" name="typeNote" id="typeNote2" wire:model="typeNote"
+                        <input type="radio" class="btn-check" name="typeNote" id="typeNote2" wire:model.live="typeNote"
                             value="OU">
                         <label class="btn btn-outline-primary" for="typeNote2">OU</label>
 
-                        <input type="radio" class="btn-check" name="typeNote" id="typeNote3" wire:model="typeNote"
+                        <input type="radio" class="btn-check" name="typeNote" id="typeNote3" wire:model.live="typeNote"
                             value="">
                         <label class="btn btn-outline-primary" for="typeNote3">Ambos</label>
                     </div>
@@ -139,15 +139,15 @@
                 <div class="col-12 col-md-3">
                     <label class="form-label small mb-1">SLA do Job</label>
                     <div class="btn-group w-100" role="group" aria-label="Prazo SLA">
-                        <input type="radio" class="btn-check" name="inPrazo" id="inPrazo1" wire:model="inPrazo"
+                        <input type="radio" class="btn-check" name="inPrazo" id="inPrazo1" wire:model.live="inPrazo"
                             value="1">
                         <label class="btn btn-outline-primary" for="inPrazo1">Fora SLA</label>
 
-                        <input type="radio" class="btn-check" name="inPrazo" id="inPrazo2" wire:model="inPrazo"
+                        <input type="radio" class="btn-check" name="inPrazo" id="inPrazo2" wire:model.live="inPrazo"
                             value="2">
                         <label class="btn btn-outline-primary" for="inPrazo2">Dentro SLA</label>
 
-                        <input type="radio" class="btn-check" name="inPrazo" id="inPrazo3" wire:model="inPrazo"
+                        <input type="radio" class="btn-check" name="inPrazo" id="inPrazo3" wire:model.live="inPrazo"
                             value="">
                         <label class="btn btn-outline-primary" for="inPrazo3">Todos</label>
                     </div>
@@ -158,15 +158,15 @@
                     <label class="form-label small mb-1">Tipo de Protesto</label>
                     <div class="btn-group w-100" role="group" aria-label="Tipo de Protesto">
                         <input type="radio" class="btn-check" name="protestTypeFilter" id="ptype-bt"
-                            wire:model="protestTypeFilter" value="only_btzero">
+                            wire:model.live="protestTypeFilter" value="only_btzero">
                         <label class="btn btn-outline-primary" for="ptype-bt">Construção</label>
 
                         <input type="radio" class="btn-check" name="protestTypeFilter" id="ptype-no-bt"
-                            wire:model="protestTypeFilter" value="without_btzero">
+                            wire:model.live="protestTypeFilter" value="without_btzero">
                         <label class="btn btn-outline-primary" for="ptype-no-bt">CIP</label>
 
                         <input type="radio" class="btn-check" name="protestTypeFilter" id="ptype-all"
-                            wire:model="protestTypeFilter" value="all">
+                            wire:model.live="protestTypeFilter" value="all">
                         <label class="btn btn-outline-primary" for="ptype-all">Todos</label>
                     </div>
                 </div>
@@ -180,7 +180,7 @@
                 <div class="col-12 col-md-3">
                     <div class="form-floating">
                         <input type="text" class="form-control border border-secondary" id="searchName"
-                            placeholder="Buscar usuário" wire:model.debounce.500ms="searchName">
+                            placeholder="Buscar usuário" wire:model.live.debounce.500ms="searchName">
                         <label for="searchName">Buscar responsável</label>
                     </div>
                 </div>
@@ -188,7 +188,7 @@
                 {{-- 6) Combo de usuários (hierarquia) --}}
                 <div class="col-12 col-md-3">
                     <label for="userViewer" class="form-label small mb-1">Responsável / Hierarquia</label>
-                    <select class="form-select border border-secondary" id="userViewer" wire:model="userViewer">
+                    <select class="form-select border border-secondary" id="userViewer" wire:model.live="userViewer">
                         <option value="">Todos os responsáveis</option>
                         @foreach ($userViewerList as $u)
                             <option value="{{ $u->id }}">
@@ -561,7 +561,7 @@
                                     <div class="d-flex gap-1 justify-content-center">
                                         <button type="button" class="btn btn-sm btn-outline-primary"
                                             title="Visualizar Job"
-                                            wire:click="$emitTo('protests.dispatch.actions.view-protest-job', 'open', {{ $item->id }})">
+                                            wire:click="$dispatchTo('protests.dispatch.actions.view-protest-job', 'open', [{{ $item->id }}])">
                                             <i class="ri-eye-line"></i>
                                         </button>
 

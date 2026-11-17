@@ -12,20 +12,20 @@
                 <label for="exampleFormControlInput1" class="form-label">Número:</label>
                 <input type="text"
                     class="form-control border-secondary @error('model_meeter.number') is-invalid @enderror"
-                    id="number" wire:model.defer="model_meeter.number">
+                    id="number" wire:model="model_meeter.number">
             </div>
 
             <div class="col-md-4">
                 <label for="exampleFormControlInput1" class="form-label">Bornes:</label>
                 <input type="text"
                     class="form-control border-secondary @error('model_meeter.borne') is-invalid @enderror"
-                    id="borne" wire:model.defer="model_meeter.borne">
+                    id="borne" wire:model="model_meeter.borne">
             </div>
             <div class="col-md-4">
                 <label for="exampleFormControlInput1" class="form-label">Fases
                     Ligadas:</label>
                 <select class="form-select border-secondary @error('model_meeter.fases') is-invalid @enderror"
-                    aria-label="Default select example" id="m_fases" wire:model.defer="model_meeter.fases">
+                    aria-label="Default select example" id="m_fases" wire:model="model_meeter.fases">
                     <option selected>Selecione</option>
                     @foreach (SelectOptions::getFasesOptions() as $item)
                         <option value="{{ $item->nick }}">

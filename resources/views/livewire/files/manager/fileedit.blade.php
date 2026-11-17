@@ -12,7 +12,7 @@
                         </div>
                     </div>
                     <div class="modal-body">
-                        <form wire:submit.prevent="updateFile">
+                        <form wire:submit="updateFile">
                             <div class="row g-3">
                                 <div class="col-12 col-lg-7">
                                     <div class="p-3 border rounded-3 bg-white h-100">
@@ -25,7 +25,7 @@
                                             <label for="file_name" class="form-label">Nome do arquivo</label>
                                             <input type="text"
                                                 class="form-control @error('file.file_name') is-invalid @enderror"
-                                                id="file_name" wire:model.defer="file.file_name">
+                                                id="file_name" wire:model="file.file_name">
                                             @error('file.file_name')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -35,7 +35,7 @@
                                             <label for="noteNumber" class="form-label">Nota relacionada</label>
                                             <input type="text"
                                                 class="form-control @error('noteNumber') is-invalid @enderror"
-                                                id="noteNumber" wire:model.defer="noteNumber"
+                                                id="noteNumber" wire:model="noteNumber"
                                                 placeholder="Ex: 4500123456">
                                             @error('noteNumber')
                                                 <div class="invalid-feedback">{{ $message }}</div>
@@ -47,7 +47,7 @@
                                             <label for="service_id" class="form-label">Servico</label>
                                             <select id="service_id"
                                                 class="form-select @error('file.service_id') is-invalid @enderror"
-                                                wire:model.defer="file.service_id">
+                                                wire:model="file.service_id">
                                                 <option value="">Sem servico / Outros</option>
                                                 @foreach ($services as $service)
                                                     <option value="{{ $service->uuid }}">{{ $service->service }}</option>
@@ -75,7 +75,7 @@
                                             <label for="newFile" class="form-label">Novo arquivo</label>
                                             <input type="file"
                                                 class="form-control @error('newFile') is-invalid @enderror"
-                                                id="newFile" wire:model="newFile">
+                                                id="newFile" wire:model.live="newFile">
                                             @error('newFile')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror

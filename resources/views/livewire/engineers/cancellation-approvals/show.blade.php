@@ -419,19 +419,19 @@
                             <div class="row g-3">
                                 <div class="col-12">
                                     <label class="form-label">Decisão</label>
-                                    <select class="form-select" wire:model="decision">
+                                    <select class="form-select" wire:model.live="decision">
                                         <option value="APPROVED">Autorizar cancelamento</option>
                                         <option value="REJECTED">Rejeitar cancelamento</option>
                                     </select>
                                 </div>
                                 <div class="col-12">
                                     <label class="form-label">Justificativa da decisão</label>
-                                    <textarea class="form-control" rows="5" wire:model.defer="reason"></textarea>
+                                    <textarea class="form-control" rows="5" wire:model="reason"></textarea>
                                     @error('reason')<span class="text-danger small">{{ $message }}</span>@enderror
                                 </div>
                                 <div class="col-12">
                                     <label class="form-label">Upload de evidências da decisão</label>
-                                    <input type="file" class="form-control" multiple wire:model="files">
+                                    <input type="file" class="form-control" multiple wire:model.live="files">
                                     <ul class="list-group mt-2">
                                         @foreach($tempFiles as $index => $file)
                                             <li class="list-group-item d-flex justify-content-between align-items-center"><span>{{ $file['original_name'] }}</span><button class="btn btn-sm btn-outline-danger" wire:click="removeTempFile({{ $index }})">Remover</button></li>

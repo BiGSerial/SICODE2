@@ -61,7 +61,7 @@
             <div class="row g-3 align-items-end">
                 <div class="col-md-2">
                     <div class="form-floating">
-                        <select wire:model="perPage" id="perPage" class="form-select">
+                        <select wire:model.live="perPage" id="perPage" class="form-select">
                             <option value="10">10</option>
                             <option value="25">25</option>
                             <option value="50">50</option>
@@ -73,7 +73,7 @@
 
                 <div class="col-md-4">
                     <div class="form-floating">
-                        <input wire:model.debounce.400ms="search" type="text" id="search" class="form-control"
+                        <input wire:model.live.debounce.400ms="search" type="text" id="search" class="form-control"
                             placeholder="Digite para buscar...">
                         <label for="search">Buscar por nota ou observação</label>
                     </div>
@@ -81,7 +81,7 @@
 
                 <div class="col-md-2">
                     <div class="form-floating">
-                        <input wire:model="month" type="month" id="month" class="form-control"
+                        <input wire:model.live="month" type="month" id="month" class="form-control"
                             max="{{ date('Y-m') }}">
                         <label for="month">Mês de encerramento</label>
                     </div>
@@ -89,7 +89,7 @@
 
                 <div class="col-md-2">
                     <div class="form-floating">
-                        <input wire:model="dt_start" type="date" id="dt_start" class="form-control"
+                        <input wire:model.live="dt_start" type="date" id="dt_start" class="form-control"
                             max="{{ $dt_end ?? date('Y-m-d') }}">
                         <label for="dt_start">Data início</label>
                     </div>
@@ -97,7 +97,7 @@
 
                 <div class="col-md-2">
                     <div class="form-floating">
-                        <input wire:model="dt_end" type="date" id="dt_end" class="form-control"
+                        <input wire:model.live="dt_end" type="date" id="dt_end" class="form-control"
                             min="{{ $dt_start }}" max="{{ date('Y-m-d') }}">
                         <label for="dt_end">Data fim</label>
                     </div>
@@ -117,11 +117,11 @@
                 <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-2">
                     <div class="fw-semibold">Histograma de Encerramentos no Prazo</div>
                     <div class="d-flex gap-2">
-                        <select class="form-select form-select-sm" wire:model="histogramSource" style="min-width: 210px;">
+                        <select class="form-select form-select-sm" wire:model.live="histogramSource" style="min-width: 210px;">
                             <option value="measure">Prazo Medida (MEDE)</option>
                             <option value="sla">SLA do Job</option>
                         </select>
-                        <select class="form-select form-select-sm" wire:model="histogramYear" style="min-width: 110px;">
+                        <select class="form-select form-select-sm" wire:model.live="histogramYear" style="min-width: 110px;">
                             @forelse (($histogramData['years'] ?? []) as $year)
                                 <option value="{{ $year }}">{{ $year }}</option>
                             @empty
@@ -279,7 +279,7 @@
 
 @push('scripts')
     <script>
-        document.addEventListener('livewire:load', () => {
+        document.addEventListener('livewire:initialized', () => {
             let historyHistogramChart = null;
             let lastSignature = null;
 

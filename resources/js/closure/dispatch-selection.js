@@ -12,7 +12,9 @@ window.closureDispatchSelection = window.closureDispatchSelection || function (c
             const bump = () => { this.tick++; this.remember(); };
             this.remember();
             // Após cada re-render da lista, reavalia "selecionar página" (as caixas novas já nascem marcadas pelo :checked).
-            if (window.Livewire && window.Livewire.hook) { window.Livewire.hook('message.processed', bump); }
+            // Livewire 3: o morph destrói e recria este componente Alpine; o hook é desfeito no destroy() para a instância
+            // antiga não rodar sem $root (era o erro "reading 'querySelectorAll'" no Despacho de Encerramento).
+            if (window.Livewire && window.Livewire.hook) { this._offHook = window.Livewire.hook('message.processed', bump); }
             // Depois do despacho, ficam selecionadas só as Ordens recusadas.
             if (window.Livewire) {
                 window.Livewire.on('closureOrdersDispatched', (refused) => {
@@ -21,7 +23,9 @@ window.closureDispatchSelection = window.closureDispatchSelection || function (c
             }
         },
         // Dados das linhas da página (data-attributes) guardados por id: resumo do modal sem ida ao servidor.
+        destroy() { if (typeof this._offHook === 'function') { this._offHook(); } },
         remember() {
+            if (!this.$root) { return; }
             this.$root.querySelectorAll('[data-order-row]').forEach((tr) => {
                 const id = Number(tr.dataset.orderRow);
                 this.meta[id] = { id, ordem: tr.dataset.ordem || null, note: tr.dataset.note || null, type: tr.dataset.type || null, comp: tr.dataset.comp || '—', company: tr.dataset.company || null };
@@ -33,6 +37,7 @@ window.closureDispatchSelection = window.closureDispatchSelection || function (c
         },
         pageIdsOnScreen() {
             this.tick;
+            if (!this.$root) { return []; }
             return Array.from(this.$root.querySelectorAll('[data-order-check]')).map((el) => Number(el.dataset.orderCheck));
         },
         pageCount() { return this.pageIdsOnScreen().length; },

@@ -4,7 +4,7 @@
     <div class="modal fade" id="adminAdsRequestModal" tabindex="-1" aria-hidden="true" wire:ignore.self>
         <div class="modal-dialog modal-dialog-centered modal-xl modal-fullscreen-xxl-down">
             @if ($requestModel)
-                <form class="modal-content fivefx-card" wire:submit.prevent="save">
+                <form class="modal-content fivefx-card" wire:submit="save">
                     <div class="modal-header fivefx-header py-2">
                         <h6 class="modal-title d-flex align-items-center gap-2">
                             <i class="ri-edit-2-line me-1"></i>
@@ -41,7 +41,7 @@
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <label class="form-label fivefx-k">Usuário destinatário</label>
-                                <select class="form-select fivefx-select" wire:model.defer="requestedBy">
+                                <select class="form-select fivefx-select" wire:model="requestedBy">
                                     <option value="">Selecione...</option>
                                     @foreach ($users as $user)
                                         <option value="{{ $user->id }}">{{ $user->name }} ({{ $user->email }})</option>
@@ -51,7 +51,7 @@
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label fivefx-k">Status</label>
-                                <select class="form-select fivefx-select" wire:model.defer="statusValue">
+                                <select class="form-select fivefx-select" wire:model="statusValue">
                                     @foreach ($statusOptions as $statusOption)
                                         <option value="{{ $statusOption->value }}">{{ $statusOption->value }}</option>
                                     @endforeach
@@ -60,7 +60,7 @@
                             <div class="col-md-3">
                                 <label class="form-label fivefx-k">Versão</label>
                                 <input type="number" min="1" class="form-control fivefx-control"
-                                    wire:model.defer="version">
+                                    wire:model="version">
                             </div>
                         </div>
 
@@ -68,13 +68,13 @@
                             <div class="col-md-4">
                                 <label class="form-label fivefx-k">Tentativas</label>
                                 <input type="number" min="0" class="form-control fivefx-control"
-                                    wire:model.defer="attempts">
+                                    wire:model="attempts">
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label fivefx-k">Partner</label>
                                 <div class="form-check mt-2">
                                     <input class="form-check-input" type="checkbox" id="adsPartner"
-                                        wire:model.defer="partner">
+                                        wire:model="partner">
                                     <label class="form-check-label" for="adsPartner">Sim</label>
                                 </div>
                             </div>
@@ -82,7 +82,7 @@
                                 <label class="form-label fivefx-k">Concluído</label>
                                 <div class="form-check mt-2">
                                     <input class="form-check-input" type="checkbox" id="adsCompleted"
-                                        wire:model.defer="completed">
+                                        wire:model="completed">
                                     <label class="form-check-label" for="adsCompleted">Sim</label>
                                 </div>
                             </div>
@@ -92,12 +92,12 @@
                             <div class="col-md-6">
                                 <label class="form-label fivefx-k">Descrição / Observação</label>
                                 <textarea class="form-control fivefx-control fivefx-textarea" rows="3"
-                                    wire:model.defer="description"></textarea>
+                                    wire:model="description"></textarea>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fivefx-k">URL ADS</label>
                                 <input type="text" class="form-control fivefx-control"
-                                    wire:model.defer="url">
+                                    wire:model="url">
                             </div>
                         </div>
 
@@ -105,19 +105,19 @@
                             <div class="col-md-6">
                                 <label class="form-label fivefx-k">Último erro</label>
                                 <textarea class="form-control fivefx-control fivefx-textarea" rows="3"
-                                    wire:model.defer="lastError"></textarea>
+                                    wire:model="lastError"></textarea>
                             </div>
                             <div class="col-md-6">
                                 <div class="row g-3">
                                     <div class="col-12">
                                         <label class="form-label fivefx-k">Início processamento</label>
                                         <input type="datetime-local" class="form-control fivefx-control"
-                                            wire:model.defer="startedAt">
+                                            wire:model="startedAt">
                                     </div>
                                     <div class="col-12">
                                         <label class="form-label fivefx-k">Próxima tentativa</label>
                                         <input type="datetime-local" class="form-control fivefx-control"
-                                            wire:model.defer="nextRetryAt">
+                                            wire:model="nextRetryAt">
                                     </div>
                                 </div>
                             </div>
@@ -127,17 +127,17 @@
                             <div class="col-md-4">
                                 <label class="form-label fivefx-k">Concluído em</label>
                                 <input type="datetime-local" class="form-control fivefx-control"
-                                    wire:model.defer="completedAt">
+                                    wire:model="completedAt">
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label fivefx-k">Entregue em</label>
                                 <input type="datetime-local" class="form-control fivefx-control"
-                                    wire:model.defer="deliveredAt">
+                                    wire:model="deliveredAt">
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label fivefx-k">Cancelado em</label>
                                 <input type="datetime-local" class="form-control fivefx-control"
-                                    wire:model.defer="canceledAt">
+                                    wire:model="canceledAt">
                             </div>
                         </div>
                     </div>

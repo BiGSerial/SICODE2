@@ -21,7 +21,7 @@
             <div class="row g-3 align-items-end">
                 <div class="col-12 col-md-3 col-xl-2">
                     <label class="form-label">Itens por página</label>
-                    <select class="form-select" wire:model="perPage">
+                    <select class="form-select" wire:model.live="perPage">
                         <option value="10">10</option>
                         <option value="25">25</option>
                         <option value="50">50</option>
@@ -33,14 +33,14 @@
                     <label class="form-label">Pesquisar nota</label>
                     <div class="input-group">
                         <span class="input-group-text bg-white"><i class="ri-search-line"></i></span>
-                        <input type="search" class="form-control" wire:model.debounce.300ms="search"
+                        <input type="search" class="form-control" wire:model.live.debounce.300ms="search"
                             placeholder="Informe a nota ou use * como curinga">
                     </div>
                 </div>
 
                 <div class="col-12 col-md-3">
                     <label class="form-label">Tipo de busca</label>
-                    <select class="form-select" wire:model="typeNote">
+                    <select class="form-select" wire:model.live="typeNote">
                         <option value="note">Nota</option>
                         <option value="ov">OV</option>
                         <option value="both">Ambos</option>
@@ -275,7 +275,7 @@
                                             </button>
                                             @if ($list->completed)
                                                 <button type="button" class="btn btn-sm btn-success"
-                                                    wire:click.prevent="$emitTo('services.oexterno.actions.confirm-work-return', 'openConfirmWorkReturn', {{ $list->id }})"
+                                                    wire:click.prevent="$dispatchTo('services.oexterno.actions.confirm-work-return', 'openConfirmWorkReturn', [{{ $list->id }}])"
                                                     wire:target="confirmReturn" data-bs-toggle="tooltip"
                                                     data-bs-title="Aprovar retorno do trabalho">
                                                     <i class="ri-check-line"></i>

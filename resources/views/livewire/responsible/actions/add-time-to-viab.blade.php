@@ -54,7 +54,7 @@
                         </table>
                         <div class="form-group mt-3">
                             <label for="reason" class="fw-bold">Motivo</label>
-                            <textarea id="reason" class="form-control @error('reason') is-invalid @enderror" wire:model.defer="reason"
+                            <textarea id="reason" class="form-control @error('reason') is-invalid @enderror" wire:model="reason"
                                 rows="4" required></textarea>
                             @error('reason')
                                 <span class="text-danger">{{ $message }}</span>
@@ -63,7 +63,7 @@
 
                         <div class="input-group mt-3">
                             <input type="number" class="form-control @error('days') is-invalid @enderror"
-                                wire:model.defer="days">
+                                wire:model="days">
                             <button class="btn btn-primary" type="button" wire:click="addTimeToViab">Adicionar</button>
                             @error('days')
                                 <span class="text-danger">{{ $message }}</span>

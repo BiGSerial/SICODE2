@@ -155,7 +155,7 @@
             <div class="col-12 col-md-8 col-xl-5">
                 <label class="form-label small mb-1" for="d5-search">Buscar D5, nota, motivo ou empreiteira</label>
                 <div class="input-group input-group-sm">
-                    <input id="d5-search" type="text" class="form-control" wire:model.debounce.600ms="search" placeholder="Digite parte do número ou do nome">
+                    <input id="d5-search" type="text" class="form-control" wire:model.live.debounce.600ms="search" placeholder="Digite parte do número ou do nome">
                     <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#buscarMultiModal" title="Busca múltipla: cole vários números de D5 ou de nota">
                         <i class="ri-checkbox-multiple-blank-line"></i> Busca múltipla
                     </button>
@@ -163,7 +163,7 @@
             </div>
             <div class="col-6 col-md-2 col-xl-2">
                 <label class="form-label small mb-1" for="d5-per-page">Linhas por página</label>
-                <select id="d5-per-page" class="form-select form-select-sm" wire:model="perPage">
+                <select id="d5-per-page" class="form-select form-select-sm" wire:model.live="perPage">
                     @foreach ([25, 50, 100, 200, 500] as $n)
                         <option value="{{ $n }}">{{ $n }}</option>
                     @endforeach
@@ -506,7 +506,7 @@
                                     <span class="badge {{ $assignee['assignment_badge'] ?? 'text-bg-secondary' }} mt-1">{{ $assignee['assignment_status'] ?? 'Não atribuído' }}</span>
                                 </td>
                                 <td class="text-end">
-                                    <button type="button" class="row-action border-0" wire:click.prevent="$emitTo('components.d5.d5details', 'openD5Details', {{ $list->note_id }})">
+                                    <button type="button" class="row-action border-0" wire:click.prevent="$dispatchTo('components.d5.d5details', 'openD5Details', [{{ $list->note_id }}])">
                                         <i class="ri-eye-line"></i> Visualizar
                                     </button>
                                 </td>
@@ -532,7 +532,7 @@
                 </div>
                 <div class="modal-body">
                     <label class="form-label" for="advanceSearch">Números de D5 ou de nota</label>
-                    <textarea class="form-control" id="advanceSearch" rows="8" placeholder="Cole aqui vários números (vírgula ou quebra de linha)" wire:model.defer="advanceSearch"></textarea>
+                    <textarea class="form-control" id="advanceSearch" rows="8" placeholder="Cole aqui vários números (vírgula ou quebra de linha)" wire:model="advanceSearch"></textarea>
                     <div class="form-text">Separe por vírgula <strong>,</strong> ou por quebra de linha.</div>
                 </div>
                 <div class="modal-footer">

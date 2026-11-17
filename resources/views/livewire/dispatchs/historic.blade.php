@@ -20,13 +20,13 @@
 
     <section class="ops-toolbar" aria-label="Filtros do histórico">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota, material ou rubrica…" label="Buscar no histórico">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota, material ou rubrica…" label="Buscar no histórico">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#buscar_multi" title="Buscar várias notas de uma vez" aria-label="Buscar várias notas de uma vez">
                     <i class="ri-list-check-2" aria-hidden="true"></i>
                 </button>
             </x-ops.search>
 
-            <x-ops.segmented name="historicNoteType" label="Tipo de nota" wire:model="typeNote" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
+            <x-ops.segmented name="historicNoteType" label="Tipo de nota" wire:model.live="typeNote" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
             <span class="ops-toolbar-spacer"></span>
 
@@ -177,7 +177,7 @@
                 </div>
                 <div class="modal-body">
                     <label class="form-label" for="historicAdvancedSearch">Notas, OVs ou ordens</label>
-                    <textarea class="form-control" id="historicAdvancedSearch" rows="8" wire:model.defer="advancedSearch" wire:keydown.ctrl.enter="buscarMulti"
+                    <textarea class="form-control" id="historicAdvancedSearch" rows="8" wire:model="advancedSearch" wire:keydown.ctrl.enter="buscarMulti"
                         placeholder="Cole uma nota por linha ou separe por espaço, vírgula ou ponto e vírgula."></textarea>
                 </div>
                 <div class="modal-footer">

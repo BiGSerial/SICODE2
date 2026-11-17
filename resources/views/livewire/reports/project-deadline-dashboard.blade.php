@@ -60,7 +60,7 @@
         <div class="row g-3 align-items-end">
             <div class="col-12 col-md-4 col-xl-3">
                 <label class="form-label small mb-1" for="pd-company">Empresa executora</label>
-                <select id="pd-company" class="form-select form-select-sm" wire:model="selectedCompany">
+                <select id="pd-company" class="form-select form-select-sm" wire:model.live="selectedCompany">
                     <option value="">Todas as empresas</option>
                     @foreach ($companyList as $company)
                         <option value="{{ $company->id }}">{{ $company->name }}</option>

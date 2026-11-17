@@ -31,7 +31,7 @@
                                 <label for="exampleFormControlInput1" class="form-label">Selecione Motivo <strong
                                         class="text-danger">*</strong></label>
                                 <select class="form-select" aria-label="Default select example"
-                                    wire:model.defer="returnWork.category" required>
+                                    wire:model="returnWork.category" required>
                                     <option value="" selected>Selecione</option>
                                     @foreach (SelectOptions::getReasonSmcPublication() as $category)
                                         <option value="{{ $category->value }}">{{ $category->reason }}</option>
@@ -42,7 +42,7 @@
                                 <label for="exampleFormControlInput1" class="form-label">Detalhe a instrução ao
                                     Digitador: <strong class="text-danger">*</strong></label>
                                 <textarea class="form-control" placeholder="Detalhe o motivo de retorno" rows="3"
-                                    wire:model.defer="returnWork.text_obs" required></textarea>
+                                    wire:model="returnWork.text_obs" required></textarea>
                             </div>
 
                     </div>

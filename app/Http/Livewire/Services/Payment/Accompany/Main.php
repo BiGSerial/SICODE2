@@ -363,10 +363,10 @@ class Main extends Component
                 ->values();
 
             $lists = new LengthAwarePaginator(
-                $rows->forPage($this->page, (int) $this->perPage)->values(),
+                $rows->forPage($this->getPage(), (int) $this->perPage)->values(),
                 $rows->count(),
                 (int) $this->perPage,
-                $this->page,
+                $this->getPage(),
                 ['path' => request()->url(), 'pageName' => 'page']
             );
             $rows = collect($lists->items());

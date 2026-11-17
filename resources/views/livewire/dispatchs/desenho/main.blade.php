@@ -24,13 +24,13 @@
 
     <section class="ops-toolbar" aria-label="Filtros da lista">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota, pedido ou material" label="Buscar nota, pedido ou material">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota, pedido ou material" label="Buscar nota, pedido ou material">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#buscar_multi" title="Buscar várias notas de uma vez" aria-label="Buscar várias notas de uma vez">
                     <i class="ri-list-check-2" aria-hidden="true"></i>
                 </button>
             </x-ops.search>
 
-            <x-ops.segmented name="desenhoNoteType" label="Tipo de nota" wire:model="note_type" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
+            <x-ops.segmented name="desenhoNoteType" label="Tipo de nota" wire:model.live="note_type" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
             <x-ops.toggle label="Não atribuídos" icon="ri-user-unfollow-line" :on="$not_assigned" wire:click.prevent="filterStatus" title="Mostra só o que ainda não foi atribuído a ninguém" />
             <x-ops.toggle label="27 dias" icon="ri-timer-line" :on="$only_27" wire:click.prevent="toggle27" title="Provisório: notas com até 3 dias para vencer que já passaram por este serviço" />
@@ -87,7 +87,7 @@
                     </colgroup>
                     <thead>
                         <tr>
-                            <th><input class="form-check-input" type="checkbox" wire:model="selectall" wire:click="setSelectAll" aria-label="Selecionar todas as linhas da página"></th>
+                            <th><input class="form-check-input" type="checkbox" wire:model.live="selectall" wire:click="setSelectAll" aria-label="Selecionar todas as linhas da página"></th>
                             <th>Nota · rubrica</th>
                             <th>DOE</th>
                             <th>MMGD</th>
@@ -109,7 +109,7 @@
                         @foreach ($rows as $row)
                             <tr wire:key="note-{{ $row['id'] }}" @class(['ops-row-' . $row['state'] => $row['state'] !== 'free'])>
                                 <td>
-                                    <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model.defer="selected" @disabled(!$row['canDispatch']) aria-label="Selecionar {{ $row['note'] }}" @change="recount()">
+                                    <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model="selected" @disabled(!$row['canDispatch']) aria-label="Selecionar {{ $row['note'] }}" @change="recount()">
                                 </td>
 
                                 <td>
@@ -176,7 +176,7 @@
                                 <td>
                                     @if ($row['canDispatch'])
                                         <button type="button" class="btn btn-primary btn-sm ops-action"
-                                            wire:click.prevent="$emitTo('dispatchs.shared.dispatch-modal', 'openForNotes', [{{ $row['id'] }}])"
+                                            wire:click.prevent="$dispatchTo('dispatchs.shared.dispatch-modal', 'openForNotes', [[{{ $row['id'] }}]])"
                                             title="{{ $row['stackOpen'] ? 'Assumir ou atribuir a Nota/OV da pilha da empresa' : 'Atribuir a um responsável' }}">
                                             <i class="ri-user-add-line" aria-hidden="true"></i> Atribuir
                                         </button>
@@ -215,10 +215,10 @@
                 <div class="modal-body">
                     <p class="ops-modal-note">Informe as notas separadas por linha, espaço, vírgula ou ponto e vírgula.</p>
                     <label class="form-label fw-semibold" for="advanceSearch">Notas</label>
-                    <textarea class="form-control" name="advanceSearch" id="advanceSearch" rows="8" wire:model.defer="advanceSearch" placeholder="Ex.: 400123456, 400123457, 400123458"></textarea>
+                    <textarea class="form-control" name="advanceSearch" id="advanceSearch" rows="8" wire:model="advanceSearch" placeholder="Ex.: 400123456, 400123457, 400123458"></textarea>
 
                     <div class="form-check form-switch mt-3">
-                        <input class="form-check-input" type="checkbox" role="switch" id="bulkSearchAnyStatusDesenho" wire:model="bulkSearchAnyStatus">
+                        <input class="form-check-input" type="checkbox" role="switch" id="bulkSearchAnyStatusDesenho" wire:model.live="bulkSearchAnyStatus">
                         <label class="form-check-label fw-semibold" for="bulkSearchAnyStatusDesenho">Buscar em qualquer status</label>
                     </div>
 

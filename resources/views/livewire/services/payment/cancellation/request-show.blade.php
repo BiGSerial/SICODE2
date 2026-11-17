@@ -1,3 +1,5 @@
+{{-- Livewire 3: um elemento raiz por componente (envolve as raízes que o v2 aceitava). --}}
+<div>
 <div class="oexterno-page">
     <div class="container-fluid">
         <x-show-loading />
@@ -536,3 +538,4 @@
         });
     });
 </script>
+</div>

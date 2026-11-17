@@ -124,4 +124,4 @@ function init() {
 }
 
 document.addEventListener('DOMContentLoaded', init);
-document.addEventListener('livewire:load', init);
+document.addEventListener('livewire:initialized', init);

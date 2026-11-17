@@ -15,9 +15,9 @@
 
     <section class="ops-toolbar" aria-label="Filtros da lista">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota, rubrica, município ou material" label="Buscar retornos" />
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota, rubrica, município ou material" label="Buscar retornos" />
 
-            <x-ops.segmented name="returnOrigin" label="Origem do retorno" wire:model="origin" :options="['' => 'Todas'] + $origins" />
+            <x-ops.segmented name="returnOrigin" label="Origem do retorno" wire:model.live="origin" :options="['' => 'Todas'] + $origins" />
 
             <x-ops.toggle label="Sem atribuição" icon="ri-user-unfollow-line" :on="$notAtt" wire:click.prevent="setNotAtt" title="Mostra só os retornos que ainda não têm atividade atribuída" />
 
@@ -120,7 +120,7 @@
                         @foreach ($rows as $row)
                             <tr wire:key="ri-{{ $row['id'] }}" @class(['ops-row-' . $row['state'] => $row['state'] !== 'free'])>
                                 <td>
-                                    <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model.defer="selected" @change="recount()" aria-label="Selecionar a nota {{ $row['note'] }}">
+                                    <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model="selected" @change="recount()" aria-label="Selecionar a nota {{ $row['note'] }}">
                                 </td>
 
                                 <td>
@@ -159,7 +159,7 @@
                                 </td>
 
                                 <td class="is-left">
-                                    <span class="ops-clickable d-block text-truncate" wire:click.prevent="$emitTo('dispatchs.common.reclaim-info', 'getInfoResponse', '{{ $row['id'] }}')"
+                                    <span class="ops-clickable d-block text-truncate" wire:click.prevent="$dispatchTo('dispatchs.common.reclaim-info', 'getInfoResponse', ['{{ $row['id'] }}'])"
                                         title="Ver os detalhes e os comentários deste retorno">{{ $row['category'] ?: '—' }}</span>
                                 </td>
 
@@ -183,11 +183,11 @@
 
                                 <td>
                                     @if ($row['hasActivity'])
-                                        <button type="button" class="btn btn-primary btn-sm ops-action" wire:click.prevent="$emitTo('dispatchs.users.richange-user', 'goChangeUser', {{ $row['id'] }})" title="Trocar o responsável desta atividade">
+                                        <button type="button" class="btn btn-primary btn-sm ops-action" wire:click.prevent="$dispatchTo('dispatchs.users.richange-user', 'goChangeUser', [{{ $row['id'] }}])" title="Trocar o responsável desta atividade">
                                             <i class="ri-arrow-left-right-line" aria-hidden="true"></i> Trocar
                                         </button>
                                     @else
-                                        <button type="button" class="btn btn-primary btn-sm ops-action" wire:click.prevent="$emitTo('dispatchs.users.riatt-user', 'goAttUser', {{ $row['id'] }})" title="Atribuir a um responsável">
+                                        <button type="button" class="btn btn-primary btn-sm ops-action" wire:click.prevent="$dispatchTo('dispatchs.users.riatt-user', 'goAttUser', [{{ $row['id'] }}])" title="Atribuir a um responsável">
                                             <i class="ri-user-add-line" aria-hidden="true"></i> Atribuir
                                         </button>
                                     @endif

@@ -96,7 +96,7 @@
                 <div class="col-md-2">
                     <label class="form-label small mb-1">Busca (ID/Nota)</label>
                     <input type="text" class="form-control form-control-sm" placeholder="Ex: 12345, 8899001"
-                        wire:model.debounce.500ms="search">
+                        wire:model.live.debounce.500ms="search">
                 </div>
                 <div class="col-md-3">
                     <label class="form-label small mb-1">Visão</label>
@@ -108,7 +108,7 @@
                 </div>
                 <div class="col-md-9">
                     <label class="form-label small mb-1">Solicitante (um ou mais)</label>
-                    <select class="form-select form-select-sm" wire:model="requesterIds" multiple size="4">
+                    <select class="form-select form-select-sm" wire:model.live="requesterIds" multiple size="4">
                         @foreach($requesterOptions as $requester)
                             <option value="{{ $requester->id }}">{{ $requester->name }}</option>
                         @endforeach

@@ -43,13 +43,13 @@
                 <div class="row g-2">
                     <div class="col-md-6">
                         <label class="mode-pill w-100">
-                            <input class="form-check-input me-2" type="radio" wire:model="createMode" value="single" wire:click="setCreateMode('single')">
+                            <input class="form-check-input me-2" type="radio" wire:model.live="createMode" value="single" wire:click="setCreateMode('single')">
                             Individual
                         </label>
                     </div>
                     <div class="col-md-6">
                         <label class="mode-pill w-100">
-                            <input class="form-check-input me-2" type="radio" wire:model="createMode" value="bulk" wire:click="setCreateMode('bulk')">
+                            <input class="form-check-input me-2" type="radio" wire:model.live="createMode" value="bulk" wire:click="setCreateMode('bulk')">
                             Em massa por Nota/OV
                         </label>
                     </div>
@@ -60,7 +60,7 @@
                 <div class="row g-3 align-items-end">
                     <div class="col-md-6">
                         <label class="form-label">Número da Nota/OV</label>
-                        <input type="text" class="form-control" wire:model.defer="noteSearch" placeholder="Ex: 4001954077">
+                        <input type="text" class="form-control" wire:model="noteSearch" placeholder="Ex: 4001954077">
                         @error('noteSearch')<span class="text-danger small">{{ $message }}</span>@enderror
                     </div>
                     <div class="col-md-3">
@@ -107,7 +107,7 @@
                             <label class="form-label">Escopo</label>
                             @foreach ($scopeOptions as $option)
                                 <div class="form-check">
-                                    <input class="form-check-input" type="radio" wire:model="scope" value="{{ $option->value }}" id="uncxlScope{{ $option->value }}">
+                                    <input class="form-check-input" type="radio" wire:model.live="scope" value="{{ $option->value }}" id="uncxlScope{{ $option->value }}">
                                     <label class="form-check-label" for="uncxlScope{{ $option->value }}">{{ $option->label() }}</label>
                                 </div>
                             @endforeach
@@ -129,7 +129,7 @@
                                             <tr>
                                                 <td>
                                                     @if ($order['canceled'])
-                                                        <input class="form-check-input" type="checkbox" wire:model="selectedOrders" value="{{ $order['id'] }}" @if($scope !== \App\Enum\CancellationRequestScope::ORDERS_PARTIAL->value) disabled @endif>
+                                                        <input class="form-check-input" type="checkbox" wire:model.live="selectedOrders" value="{{ $order['id'] }}" @if($scope !== \App\Enum\CancellationRequestScope::ORDERS_PARTIAL->value) disabled @endif>
                                                     @endif
                                                 </td>
                                                 <td>{{ $order['ordem'] }}</td>
@@ -167,7 +167,7 @@
                                                 <tr wire:key="uncancel-report-{{ $report['id'] }}">
                                                     <td>
                                                         @if ($report['selectable'])
-                                                            <input class="form-check-input" type="checkbox" wire:model="selectedWorkReports" value="{{ $report['id'] }}" @if($scope !== \App\Enum\CancellationRequestScope::WORK_FORM_ONLY->value) disabled @endif>
+                                                            <input class="form-check-input" type="checkbox" wire:model.live="selectedWorkReports" value="{{ $report['id'] }}" @if($scope !== \App\Enum\CancellationRequestScope::WORK_FORM_ONLY->value) disabled @endif>
                                                         @endif
                                                     </td>
                                                     <td>{{ $report['label'] }}</td>
@@ -192,7 +192,7 @@
                 <div class="row g-3 align-items-end">
                     <div class="col-md-9">
                         <label class="form-label">Notas/OVs canceladas</label>
-                        <textarea class="form-control" rows="4" wire:model.defer="bulkNotesInput" placeholder="Cole Notas/OVs separadas por vírgula, espaço ou linha."></textarea>
+                        <textarea class="form-control" rows="4" wire:model="bulkNotesInput" placeholder="Cole Notas/OVs separadas por vírgula, espaço ou linha."></textarea>
                         @error('bulkNotesInput')<span class="text-danger small">{{ $message }}</span>@enderror
                     </div>
                     <div class="col-md-3">
@@ -218,7 +218,7 @@
                                     <tr>
                                         <td>
                                             @if ($item['eligible'])
-                                                <input class="form-check-input" type="checkbox" wire:model="selectedBulkNoteIds" value="{{ $item['id'] }}">
+                                                <input class="form-check-input" type="checkbox" wire:model.live="selectedBulkNoteIds" value="{{ $item['id'] }}">
                                             @endif
                                         </td>
                                         <td>{{ $item['note'] }}</td>
@@ -235,7 +235,7 @@
 
             <div class="mt-3">
                 <label class="form-label">Justificativa</label>
-                <textarea class="form-control" rows="3" wire:model.defer="description"></textarea>
+                <textarea class="form-control" rows="3" wire:model="description"></textarea>
                 @error('description')<span class="text-danger small">{{ $message }}</span>@enderror
             </div>
 

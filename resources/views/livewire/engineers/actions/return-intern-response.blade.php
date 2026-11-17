@@ -433,7 +433,7 @@
                                     <div class="col-3">
                                         <label for="" class="form-label">Decisão</label>
                                         <select class="form-select form-select-sm border border-secondary"
-                                            wire:model="decision">
+                                            wire:model.live="decision">
                                             @foreach (SelectOptions::getResponserOptions() as $optRes)
                                                 <option @once selected @endonce value="{{ $optRes->value }}">
                                                     {{ $optRes->info }}</option>
@@ -447,7 +447,7 @@
                                         <label for="" class="form-label">Texto
                                             Descritivo</label>
                                         <textarea class="form-control border border-secondary" id="exampleFormControlTextarea1" rows="3"
-                                            wire:model.defer="responser"></textarea>
+                                            wire:model="responser"></textarea>
                                         @error('responser')
                                             <span class="text-danger">{{ $message }}</span>
                                         @enderror
@@ -467,7 +467,7 @@
                                                             <label for="" class="form-label">Decisão</label>
                                                             <select
                                                                 class="form-select form-select-sm border border-secondary"
-                                                                wire:model="options">
+                                                                wire:model.live="options">
                                                                 @foreach (SelectOptions::getResponserDestiniesOptions() as $optSel)
                                                                     <option value="{{ $optSel->value }}">
                                                                         {{ $optSel->info }}</option>
@@ -483,7 +483,7 @@
                                                                     Devolver</label>
                                                                 <select
                                                                     class="form-select form-select-sm border border-secondary"
-                                                                    wire:model="service">
+                                                                    wire:model.live="service">
                                                                     @foreach ($serviceList as $serv)
                                                                         @once <option value="">Selecione
                                                                             Serviço</option> @endonce

@@ -11,7 +11,7 @@
         <!-- Campo de busca com botão e tooltip -->
         <div class="input-group me-3">
             <input type="text" class="form-control" placeholder="Buscar..." aria-label="Buscar"
-                wire:model.debounce.1s="search">
+                wire:model.live.debounce.1s="search">
             <span data-bs-toggle="tooltip" data-bs-trigger="hover" data-bs-placement="top" data-bs-content="Multinotas">
                 <button class="btn btn-outline-secondary" type="button" data-bs-toggle="modal"
                     data-bs-target="#modal_multi_notas" title="Multinotas">
@@ -23,15 +23,15 @@
         <!-- Botões do tipo radio para seleção individual -->
         <div class="btn-group me-3" role="group" aria-label="Seleção de Opções">
             <input type="radio" class="btn-check" name="selecao" id="nota" autocomplete="off"
-                wire:model="typeNote" value="1">
+                wire:model.live="typeNote" value="1">
             <label class="btn btn-outline-primary" for="nota">Nota</label>
 
             <input type="radio" class="btn-check" name="selecao" id="ov" autocomplete="off"
-                wire:model="typeNote" value="2">
+                wire:model.live="typeNote" value="2">
             <label class="btn btn-outline-primary" for="ov">Ov</label>
 
             <input type="radio" class="btn-check" name="selecao" id="ambas" autocomplete="off"
-                wire:model="typeNote" value="">
+                wire:model.live="typeNote" value="">
             <label class="btn btn-outline-primary" for="ambas">Ambas</label>
         </div>
 
@@ -97,7 +97,7 @@
                                 <td class="text-center align-middle">
                                     <div class="form-check">
                                         <input type="checkbox" class="form-check-input border-1 border-secondary"
-                                            wire:model.defer="selected" value='{{ $list->id }}'>
+                                            wire:model="selected" value='{{ $list->id }}'>
 
                                     </div>
                                 </td>
@@ -204,7 +204,7 @@
                 </div>
                 <div>
                     <textarea class="form-control" name="advanceSearch" id="advanceSearch" cols="50" rows="10"
-                        wire:model.defer="advanceSearch"></textarea>
+                        wire:model="advanceSearch"></textarea>
                 </div>
                 <div class="modal-footer">
 

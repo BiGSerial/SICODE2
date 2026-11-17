@@ -22,7 +22,7 @@
 
     <section class="ops-toolbar" aria-label="Filtros da lista">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota ou grupo" label="Buscar nota ou grupo" />
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota ou grupo" label="Buscar nota ou grupo" />
 
             <x-ops.toggle label="Não atribuídos" icon="ri-user-unfollow-line" :on="$not_assigned" wire:click.prevent="filterStatus" title="Mostra só o que ainda não foi atribuído a ninguém" />
 

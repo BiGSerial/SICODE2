@@ -12,7 +12,7 @@
                 <div class="row g-3">
                     <div class="col-12 col-md-4">
                         <label class="form-label small mb-1">Usuário de destino</label>
-                        <select class="form-select form-select-sm" wire:model="transferUserId">
+                        <select class="form-select form-select-sm" wire:model.live="transferUserId">
                             <option value="">Selecione...</option>
                             @foreach ($transferUsers as $candidate)
                                 <option value="{{ $candidate->id }}">{{ $candidate->name }}</option>
@@ -21,7 +21,7 @@
                     </div>
                     <div class="col-12 col-md-5">
                         <label class="form-label small mb-1">Motivo (obrigatório)</label>
-                        <input type="text" class="form-control form-control-sm" wire:model.defer="transferReason" maxlength="500">
+                        <input type="text" class="form-control form-control-sm" wire:model="transferReason" maxlength="500">
                     </div>
                     <div class="col-12 col-md-3 d-flex align-items-end">
                         <button type="button" class="btn btn-primary btn-sm btn-dash w-100" wire:click="transfer" wire:loading.attr="disabled">Confirmar transferência</button>

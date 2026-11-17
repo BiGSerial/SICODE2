@@ -19,7 +19,7 @@
                         </span>
                         <input class="form-control border-0 bg-transparent" type="text"
                             placeholder="Ex.: 123456 / OV / Ordem / Diagrama" aria-label="Search Note"
-                            wire:model.defer="search">
+                            wire:model="search">
                         <button type="button" class="btn btn-primary" wire:click.prevent="search()">
                             Buscar
                         </button>
@@ -93,7 +93,7 @@
 
     <!-- Work Report Form -->
     @if ($this->note)
-        <form wire:submit.prevent="submit">
+        <form wire:submit="submit">
             <div class="container">
                 <div class="card shadow-sm modern-hero">
                     <div class="card-body p-4 p-md-5">
@@ -184,7 +184,7 @@
 
                                         <div class="input-group mb-3">
                                             <select class="form-select" aria-label="Selecionar ordem"
-                                                wire:model.defer="s_order">
+                                                wire:model="s_order">
                                                 <option value="">Selecionar ordem</option>
                                                 @if ($note->Orders->count())
                                                     @foreach ($note->Orders->filter(function ($order) {
@@ -232,21 +232,21 @@
                                                     <div class="row g-2 mt-3">
                                                         <div class="col-12 col-md-4">
                                                             <input type="radio" class="btn-check" id="finalScopeNetwork"
-                                                                value="network" wire:model="selectedFinalScopeMode">
+                                                                value="network" wire:model.live="selectedFinalScopeMode">
                                                             <label class="btn btn-outline-primary w-100 fw-bold py-3" for="finalScopeNetwork">
                                                                 Rede
                                                             </label>
                                                         </div>
                                                         <div class="col-12 col-md-4">
                                                             <input type="radio" class="btn-check" id="finalScopeConnection"
-                                                                value="connection" wire:model="selectedFinalScopeMode">
+                                                                value="connection" wire:model.live="selectedFinalScopeMode">
                                                             <label class="btn btn-outline-warning w-100 fw-bold py-3" for="finalScopeConnection">
                                                                 Ligacao
                                                             </label>
                                                         </div>
                                                         <div class="col-12 col-md-4">
                                                             <input type="radio" class="btn-check" id="finalScopeBoth"
-                                                                value="both" wire:model="selectedFinalScopeMode">
+                                                                value="both" wire:model.live="selectedFinalScopeMode">
                                                             <label class="btn btn-outline-dark w-100 fw-bold py-3" for="finalScopeBoth">
                                                                 Ambos
                                                             </label>
@@ -379,7 +379,7 @@
 
                                     <div class="form-check mb-2">
                                         <input class="form-check-input" type="radio" id="keep_ads_yes"
-                                            value="1" wire:model="keepExistingAds">
+                                            value="1" wire:model.live="keepExistingAds">
                                         <label class="form-check-label" for="keep_ads_yes">
                                             Manter ADS existente. A data de entrega da ADS será atualizada para a data
                                             do reenvio do informe e o prazo de fiscalização será contado a partir da nova data.
@@ -388,7 +388,7 @@
 
                                     <div class="form-check">
                                         <input class="form-check-input" type="radio" id="keep_ads_no"
-                                            value="0" wire:model="keepExistingAds">
+                                            value="0" wire:model.live="keepExistingAds">
                                         <label class="form-check-label" for="keep_ads_no">
                                             Remover ADS existente. Se houver arquivo vinculado, ele será apagado do
                                             servidor junto com a associação da ADS. Será necessário enviar uma nova ADS
@@ -416,7 +416,7 @@
                                                     </div>
                                                     <div class="form-floating">
                                                         <select class="form-select @error('form.company_id') is-invalid @enderror"
-                                                            wire:model.defer="form.company_id">
+                                                            wire:model="form.company_id">
                                                             <option value="">Selecione a empreiteira</option>
                                                             @foreach ($companies as $company)
                                                                 <option value="{{ $company->id }}">{{ $company->name }}</option>
@@ -438,7 +438,7 @@
                                     <div class="form-floating mb-3">
                                         <input type="date"
                                             class="form-control @error('form.date') is-invalid @enderror"
-                                            id="dateWork" max="{{ date('Y-m-d') }}" wire:model.defer="form.date">
+                                            id="dateWork" max="{{ date('Y-m-d') }}" wire:model="form.date">
                                         <label for="dateWork">Data Conclusão da Obra <span
                                                 class="text-danger">*</span></label>
                                         @error('form.date')
@@ -452,7 +452,7 @@
                                     <div class="col-md-4">
                                         <div class="form-floating mb-3">
                                             <select class="form-select @error('form.equipment') is-invalid @enderror"
-                                                wire:model="form.equipment">
+                                                wire:model.live="form.equipment">
                                                 <option value="">Selecione</option>
                                                 <option value="1">Sim</option>
                                                 <option value="0">Não</option>
@@ -471,7 +471,7 @@
                                     <div class="col-md-4">
                                         <div class="form-floating mb-3">
                                             <select class="form-select @error('form.changes') is-invalid @enderror"
-                                                wire:model="form.changes">
+                                                wire:model.live="form.changes">
                                                 <option value="">Selecione</option>
                                                 <option value="1">Sim</option>
                                                 <option value="0">Não</option>
@@ -496,7 +496,7 @@
                                             <div class="col-md-3">
                                                 <div class="form-floating">
                                                     <select class="form-select" id="type"
-                                                        wire:model.defer="model_equipment.type">
+                                                        wire:model="model_equipment.type">
                                                         <option value="" selected>Selecione</option>
                                                         @foreach (SelectOptions::getEquipmentOptions() as $item)
                                                             <option value="{{ $item->nick }}">{{ $item->info }}
@@ -509,14 +509,14 @@
                                             <div class="col-md-3">
                                                 <div class="form-floating">
                                                     <input type="text" class="form-control" id="patrimony"
-                                                        wire:model.defer="model_equipment.patrimony">
+                                                        wire:model="model_equipment.patrimony">
                                                     <label for="patrimony">Patrimônio</label>
                                                 </div>
                                             </div>
                                             <div class="col-md-2">
                                                 <div class="form-floating">
                                                     <select class="form-select"
-                                                        wire:model.defer="model_equipment.installed">
+                                                        wire:model="model_equipment.installed">
                                                         <option value="">Selecione</option>
                                                         <option value="1">Instalação</option>
                                                         <option value="0">Desinstalação</option>
@@ -527,7 +527,7 @@
                                             <div class="col-md-2">
                                                 <div class="form-floating">
                                                     <select class="form-select" id="fases"
-                                                        wire:model.defer="model_equipment.fases">
+                                                        wire:model="model_equipment.fases">
                                                         <option value="">Selecione</option>
                                                         @foreach (SelectOptions::getFasesOptions() as $item)
                                                             <option value="{{ $item->nick }}">{{ $item->info }}
@@ -540,7 +540,7 @@
                                             <div class="col-md-2">
                                                 <div class="form-floating">
                                                     <input type="text" class="form-control" id="pole"
-                                                        wire:model.defer="model_equipment.pole">
+                                                        wire:model="model_equipment.pole">
                                                     <label for="pole">Poste Referencial</label>
                                                 </div>
                                             </div>
@@ -686,7 +686,7 @@
                                                     <input type="checkbox"
                                                         class="form-check-input mt-1 @error('form.asbuilt_confirmation') is-invalid @enderror"
                                                         id="asbuilt_confirmation"
-                                                        wire:model.defer="form.asbuilt_confirmation">
+                                                        wire:model="form.asbuilt_confirmation">
                                                     <span>
                                                         Confirmo que o ASBUILT anexado corresponde à informação
                                                         declarada sobre alteração ou não alteração do projeto.
@@ -712,7 +712,7 @@
                                     <div class="row g-3">
                                         <div class="col-md-12">
                                             <div class="form-floating">
-                                                <textarea class="form-control" id="observacao" style="height: 100px" wire:model.defer="form.observation"></textarea>
+                                                <textarea class="form-control" id="observacao" style="height: 100px" wire:model="form.observation"></textarea>
                                                 <label for="observacao">Observações (Desligamento
                                                     programado/Alterações/Informações Gerais)</label>
                                             </div>
@@ -722,7 +722,7 @@
                                             <div class="col-md-6">
                                                 <div class="form-floating">
                                                     <select class="form-select @error('form.damage') is-invalid @enderror"
-                                                        wire:model="form.damage" id="damage">
+                                                        wire:model.live="form.damage" id="damage">
                                                         <option value="">Selecione</option>
                                                         <option value="1">Sim</option>
                                                         <option value="0">Não</option>
@@ -741,7 +741,7 @@
                                                 <div class="form-floating">
                                                     <select
                                                         class="form-select @error('form.connection') is-invalid @enderror"
-                                                        wire:model="form.connection" id="connection">
+                                                        wire:model.live="form.connection" id="connection">
                                                         <option value="">Selecione</option>
                                                         <option value="1">Sim</option>
                                                         <option value="0">Não</option>
@@ -759,7 +759,7 @@
                                             <div class="col-md-12">
                                                 <div class="form-floating">
                                                     <textarea class="form-control @error('form.description') is-invalid @enderror" id="description" style="height: 100px"
-                                                        wire:model.defer="form.description"></textarea>
+                                                        wire:model="form.description"></textarea>
                                                     <label for="description">Detalhar os Danos Causados e Previsão de
                                                         reparo <span class="text-danger">*</span></label>
                                                     @error('form.description')
@@ -783,7 +783,7 @@
                                             <div class="col-md-6">
                                                 <div class="form-floating">
                                                     <select class="form-select @error('meeters') is-invalid @enderror"
-                                                        wire:model="meeters">
+                                                        wire:model.live="meeters">
                                                         <option value="">Selecione</option>
                                                         <option value="1">Sim</option>
                                                         <option value="0">Não</option>
@@ -802,21 +802,21 @@
                                             <div class="col-md-3">
                                                 <div class="form-floating">
                                                     <input type="text" class="form-control" id="number"
-                                                        wire:model.defer="model_meeter.number">
+                                                        wire:model="model_meeter.number">
                                                     <label for="number">Número</label>
                                                 </div>
                                             </div>
                                             <div class="col-md-3">
                                                 <div class="form-floating">
                                                     <input type="text" class="form-control" id="borne"
-                                                        wire:model.defer="model_meeter.borne">
+                                                        wire:model="model_meeter.borne">
                                                     <label for="borne">Bornes</label>
                                                 </div>
                                             </div>
                                             <div class="col-md-3">
                                                 <div class="form-floating">
                                                     <select class="form-select" id="m_fases"
-                                                        wire:model.defer="model_meeter.fases">
+                                                        wire:model="model_meeter.fases">
                                                         <option value="">Selecione</option>
                                                         @foreach (SelectOptions::getFasesOptions() as $item)
                                                             <option value="{{ $item->nick }}">{{ $item->info }}
@@ -886,7 +886,7 @@
                                                 <div class="form-floating">
                                                     <input type="text"
                                                         class="form-control @error('form.dd') is-invalid @enderror"
-                                                        id="dd" wire:model.defer="form.dd">
+                                                        id="dd" wire:model="form.dd">
                                                     <label for="dd">Número da DD (Último relacionado a esta obra)
                                                         @if (SicodeRules::workReportDdMode() === 'required')
                                                             <span class="text-danger">*</span>
@@ -903,7 +903,7 @@
                                                 <div class="form-floating">
                                                     <input type="text"
                                                         class="form-control @error('form.team') is-invalid @enderror"
-                                                        id="team" wire:model.defer="form.team">
+                                                        id="team" wire:model="form.team">
                                                     <label for="team">Nome da Equipe (WPA) <span
                                                             class="text-danger">*</span></label>
                                                     @error('form.team')
@@ -916,7 +916,7 @@
                                             <div class="form-floating">
                                                 <input type="text"
                                                     class="form-control @error('form.responsible') is-invalid @enderror"
-                                                    id="responsible" wire:model.defer="form.responsible">
+                                                    id="responsible" wire:model="form.responsible">
                                                 <label for="responsible">Encarregado responsável pela execução <span
                                                         class="text-danger">*</span></label>
                                                 @error('form.responsible')
@@ -928,7 +928,7 @@
                                             <div class="form-floating">
                                                 <input type="text"
                                                     class="form-control @error('form.informer') is-invalid @enderror"
-                                                    id="informer" wire:model.defer="form.informer">
+                                                    id="informer" wire:model="form.informer">
                                                 <label for="informer">Responsável por este informe <span
                                                         class="text-danger">*</span></label>
                                                 @error('form.informer')
@@ -975,7 +975,7 @@
                                             <div class="form-floating">
                                                 <input type="text"
                                                     class="form-control @error('form.acceptance_name') is-invalid @enderror"
-                                                    id="acceptance_name" wire:model.defer="form.acceptance_name"
+                                                    id="acceptance_name" wire:model="form.acceptance_name"
                                                     placeholder="Nome completo">
                                                 <label for="acceptance_name">Nome completo do aceite <span
                                                         class="text-danger">*</span></label>
@@ -987,7 +987,7 @@
                                         <div class="col-md-5 d-flex align-items-center">
                                             <label class="check-pill @error('form.acceptance_accepted') is-invalid @enderror">
                                                 <input type="checkbox" id="acceptance_accepted"
-                                                    wire:model.defer="form.acceptance_accepted">
+                                                    wire:model="form.acceptance_accepted">
                                                 <span>Confirmo o aceite do termo</span>
                                             </label>
                                             @error('form.acceptance_accepted')
@@ -996,7 +996,7 @@
                                         </div>
                                     </div>
 
-                                    <input type="hidden" wire:model.defer="acceptance_meta_json" id="acceptance_meta_json">
+                                    <input type="hidden" wire:model="acceptance_meta_json" id="acceptance_meta_json">
                                 </div>
                             </div>
 
@@ -1054,7 +1054,7 @@
 @push('script')
     <script>
         // Initialize tooltips instead of popovers for better mobile experience
-        document.addEventListener('livewire:load', function() {
+        document.addEventListener('livewire:initialized', function() {
             window.addEventListener('swal-redirect', function(e) {
                 const detail = e.detail || {};
                 const url = detail.url;

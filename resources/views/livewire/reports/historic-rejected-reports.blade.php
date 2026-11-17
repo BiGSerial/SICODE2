@@ -68,7 +68,7 @@
                     <div class="card border-0 bg-light rounded-3 h-100">
                         <div class="card-body py-3">
                             <h6 class="mb-2 text-muted"><i class="ri-building-2-line me-1"></i>Empreiteira(s)</h6>
-                            <select class="form-select form-select-sm" wire:model="companyIds" multiple size="5">
+                            <select class="form-select form-select-sm" wire:model.live="companyIds" multiple size="5">
                                 @foreach ($companies as $c)
                                     <option value="{{ $c->id }}">{{ $c->name }}</option>
                                 @endforeach
@@ -87,9 +87,9 @@
                     <div class="card border-0 bg-light rounded-3 h-100">
                         <div class="card-body py-3">
                             <h6 class="mb-2 text-muted"><i class="ri-search-line me-1"></i>Pesquisa</h6>
-                            <input type="text" wire:model.debounce.500ms="searchNote"
+                            <input type="text" wire:model.live.debounce.500ms="searchNote"
                                 class="form-control form-control-sm mb-3" placeholder="Número da nota">
-                            <input type="text" wire:model.debounce.500ms="reason"
+                            <input type="text" wire:model.live.debounce.500ms="reason"
                                 class="form-control form-control-sm mb-3" placeholder="Motivo ou observação">
 
                             <div class="d-grid gap-2">

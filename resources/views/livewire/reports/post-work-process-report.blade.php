@@ -127,19 +127,19 @@
                     @foreach (['fiscal_dispatch', 'fiscalization', 'measurement', 'total'] as $stageKey)
                         <div class="col-6 col-md">
                             <label class="form-label small mb-1">{{ $stageLabels[$stageKey] }} ({{ $paramUnit }})</label>
-                            <input type="number" min="1" class="form-control form-control-sm @error('params.' . $stageKey) is-invalid @enderror" wire:model.defer="params.{{ $stageKey }}">
+                            <input type="number" min="1" class="form-control form-control-sm @error('params.' . $stageKey) is-invalid @enderror" wire:model="params.{{ $stageKey }}">
                         </div>
                     @endforeach
                     <div class="col-6 col-md">
                         <label class="form-label small mb-1">Contagem dos dias</label>
-                        <select class="form-select form-select-sm @error('params.business_days') is-invalid @enderror" wire:model="params.business_days">
+                        <select class="form-select form-select-sm @error('params.business_days') is-invalid @enderror" wire:model.live="params.business_days">
                             <option value="1">Dias úteis</option>
                             <option value="0">Dias corridos</option>
                         </select>
                     </div>
                     <div class="col-12 col-md-3">
                         <label class="form-label small mb-1">Início da contagem</label>
-                        <select class="form-select form-select-sm" wire:model.defer="params.start_basis">
+                        <select class="form-select form-select-sm" wire:model="params.start_basis">
                             <option value="inform">Data do informe</option>
                             <option value="ads_delivery">Data de entrega da ADS (tácita ou não)</option>
                         </select>
@@ -172,7 +172,7 @@
                 </div>
                 <div class="col-12 col-md-3">
                     <label class="form-label small mb-1">Empresa do informe</label>
-                    <select class="form-select form-select-sm" wire:model="company_id">
+                    <select class="form-select form-select-sm" wire:model.live="company_id">
                         <option value="">Todas</option>
                         @foreach ($companies as $company)
                             <option value="{{ $company->id }}">{{ $company->name }}</option>
@@ -181,15 +181,15 @@
                 </div>
                 <div class="col-12 col-md-3">
                     <label class="form-label small mb-1">Nota</label>
-                    <input type="text" class="form-control form-control-sm" placeholder="Número da nota" wire:model.debounce.500ms="search">
+                    <input type="text" class="form-control form-control-sm" placeholder="Número da nota" wire:model.live.debounce.500ms="search">
                 </div>
                 <div class="col-12 col-md-2">
                     <div class="form-check form-switch">
-                        <input class="form-check-input" type="checkbox" id="ppr_only_late" wire:model="only_late">
+                        <input class="form-check-input" type="checkbox" id="ppr_only_late" wire:model.live="only_late">
                         <label class="form-check-label small" for="ppr_only_late">Somente estourados</label>
                     </div>
                     <div class="form-check form-switch">
-                        <input class="form-check-input" type="checkbox" id="ppr_only_open" wire:model="only_open">
+                        <input class="form-check-input" type="checkbox" id="ppr_only_open" wire:model.live="only_open">
                         <label class="form-check-label small" for="ppr_only_open">Somente em aberto</label>
                     </div>
                 </div>

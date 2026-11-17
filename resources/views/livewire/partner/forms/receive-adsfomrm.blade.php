@@ -15,7 +15,7 @@
                             <span class="input-group-text bg-transparent search-addon">
                                 <i class="ri-search-line"></i>
                             </span>
-                            <input class="form-control bg-transparent search-input" type="search" wire:model.defer="search"
+                            <input class="form-control bg-transparent search-input" type="search" wire:model="search"
                                 placeholder="Digite número da nota, OV, ordem ou diagrama">
                             <button class="btn btn-primary" wire:click.prevent="search">Buscar</button>
                         </div>
@@ -161,7 +161,7 @@
                 </div>
                 <div class="card-body pt-2">
                     <div class="input-group mb-2">
-                        <input type="file" class="form-control" wire:model="file" accept=".xlsx,.xls" @disabled(!$selectedWorkReportId)>
+                        <input type="file" class="form-control" wire:model.live="file" accept=".xlsx,.xls" @disabled(!$selectedWorkReportId)>
                         <button class="btn btn-primary" wire:click.prevent="processFile" @disabled(!$file || !$selectedWorkReportId)>
                             <span wire:loading.remove wire:target="processFile">Processar</span>
                             <span wire:loading wire:target="processFile" class="spinner-border spinner-border-sm" role="status"
@@ -229,14 +229,14 @@
                             <div class="col-md-12">
                                 <div class="form-floating">
                                     <textarea class="form-control" style="height: 100px" placeholder="Observação"
-                                        wire:model.defer="observation"></textarea>
+                                        wire:model="observation"></textarea>
                                     <label>Observação para engenharia</label>
                                 </div>
                             </div>
 
                             <div class="col-md-6">
                                 <div class="form-floating">
-                                    <input type="text" class="form-control" wire:model.defer="responsible"
+                                    <input type="text" class="form-control" wire:model="responsible"
                                         placeholder="Nome completo do responsável">
                                     <label>Responsável <span class="text-danger">*</span></label>
                                 </div>
@@ -244,7 +244,7 @@
 
                             <div class="col-md-6">
                                 <div class="form-floating">
-                                    <input type="decimal" class="form-control money" wire:model.defer="amount"
+                                    <input type="decimal" class="form-control money" wire:model="amount"
                                         placeholder="0,00">
                                     <label>Valor da ADS (R$) <span class="text-danger">*</span></label>
                                 </div>

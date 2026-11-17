@@ -66,7 +66,7 @@
                 <div class="col-md-3">
                     <label for="search" class="form-label small mb-1">Buscar</label>
                     <div class="input-group input-group-sm">
-                        <input id="search" type="text" class="form-control" wire:model.bounce.800ms="search"
+                        <input id="search" type="text" class="form-control" wire:model.live.bounce.800ms="search"
                             placeholder="Nota, material ou ordem">
                         <button class="btn btn-outline-primary" type="button" data-bs-toggle="modal"
                             data-bs-target="#multiSearchViabModal" title="Busca em massa">
@@ -80,7 +80,7 @@
 
                 <div class="col-md-2">
                     <label class="form-label small mb-1">Coluna Referência</label>
-                    <select class="form-select form-select-sm" wire:model="column">
+                    <select class="form-select form-select-sm" wire:model.live="column">
                         <option value="">Por intervalo</option>
                         <option value="completed_at">Completado em</option>
                         <option value="hired_at">Contratado em</option>
@@ -90,12 +90,12 @@
 
                 <div class="col-md-2">
                     <label class="form-label small mb-1">A partir de</label>
-                    <input type="date" class="form-control form-control-sm" wire:model="dt_init">
+                    <input type="date" class="form-control form-control-sm" wire:model.live="dt_init">
                 </div>
 
                 <div class="col-md-2">
                     <label class="form-label small mb-1">Até</label>
-                    <input type="date" class="form-control form-control-sm" wire:model="dt_end" min="{{ $dt_init }}">
+                    <input type="date" class="form-control form-control-sm" wire:model.live="dt_end" min="{{ $dt_init }}">
                 </div>
 
                 <div class="col-md-3 d-flex align-items-end">
@@ -191,7 +191,7 @@
                 </div>
                 <div class="modal-body">
                     <label for="multi_search_input" class="form-label">Cole múltiplas notas/ordens (separadas por espaço, vírgula, ; ou quebra de linha)</label>
-                    <textarea id="multi_search_input" rows="6" class="form-control" wire:model.defer="multi_search_input"
+                    <textarea id="multi_search_input" rows="6" class="form-control" wire:model="multi_search_input"
                         placeholder="Ex: 30001234&#10;30001235&#10;450009999"></textarea>
                 </div>
                 <div class="modal-footer">

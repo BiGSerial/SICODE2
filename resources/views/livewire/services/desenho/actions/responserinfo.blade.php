@@ -170,7 +170,7 @@
                                                             <td class="text-center align-middle"><input
                                                                     class="form-check-input border border-1 border-secondary"
                                                                     type="checkbox" value="{{ $file->id }}"
-                                                                    wire:model.defer="selectedFiles"></td>
+                                                                    wire:model="selectedFiles"></td>
                                                             <td class="text-center align-middle">
                                                                 {{ isset($file->Service->service) ? $file->Service->service : '' }}
                                                             </td>
@@ -355,7 +355,7 @@
                                             </div>
                                             <div class="mt-3 p-2 card-footer">
                                                 <div class="form-group">
-                                                    <textarea class="form-control" wire:model.defer="newComment" rows="2" placeholder="Digite seu comentário..."></textarea>
+                                                    <textarea class="form-control" wire:model="newComment" rows="2" placeholder="Digite seu comentário..."></textarea>
                                                 </div>
                                                 <div class="mt-2">
                                                     <button class="btn btn-primary btn-sm" wire:click="addComment">

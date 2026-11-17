@@ -39,7 +39,7 @@
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Empresa:</label>
-                            <select class="form-select form-select-sm" wire:model="companySelected">
+                            <select class="form-select form-select-sm" wire:model.live="companySelected">
                                 <option value="" selected>Selecione</option>
                                 @if ($companies && $companies->count())
                                     @foreach ($companies as $company)
@@ -53,7 +53,7 @@
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Usuário:</label>
-                            <select class="form-select form-select-sm" wire:model.defer="userSelected">
+                            <select class="form-select form-select-sm" wire:model="userSelected">
                                 @if ($users && $users->count())
                                     <option value="" selected>Selecione um Usuário</option>
                                     @foreach ($users as $user)
@@ -68,7 +68,7 @@
                             @enderror
                         </div>
                         <div class="form-check">
-                            <input class="form-check-input" type="checkbox" wire:model.defer="ri" id="ri_checkbox">
+                            <input class="form-check-input" type="checkbox" wire:model="ri" id="ri_checkbox">
                             <label class="form-check-label" for="ri_checkbox">Retorno Interno</label>
                         </div>
 

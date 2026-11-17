@@ -37,9 +37,9 @@
 
             <section class="ops-toolbar" aria-label="Filtros da lista">
                 <div class="ops-toolbar-row">
-                    <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota ou material" label="Buscar nota ou material" />
+                    <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota ou material" label="Buscar nota ou material" />
 
-                    <x-ops.segmented name="servicesComissionNoteType" label="Tipo de nota" wire:model="note_type" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
+                    <x-ops.segmented name="servicesComissionNoteType" label="Tipo de nota" wire:model.live="note_type" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
                     <span class="ops-toolbar-spacer"></span>
 
@@ -113,7 +113,7 @@
                                             <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null">
                                                 @if ($row['priority'])
                                                     <x-ops.badge sm tone="red" icon="ri-alert-fill" class="ops-clickable" label="Prioridade" hint="Prioritária – clique para ver o motivo"
-                                                        wire:click.prevent="$emit('infoPriority', '{{ $row['id'] }}')" />
+                                                        wire:click.prevent="$dispatch('infoPriority', ['{{ $row['id'] }}'])" />
                                                 @endif
                                             </x-ops.note>
                                         </td>
@@ -147,7 +147,7 @@
                                                 <x-ops.badge tone="amber" label="Aguardando despacho" hint="Transferida: aguarda o despacho para seguir" />
                                             @else
                                                 <x-ops.badge class="ops-clickable" :tone="Tone::forProductionStatus($row['status'])" :label="Notestatus::status($row['status'])->status" hint="Clique para ver o histórico de status"
-                                                    wire:click="$emitTo('components.status.show-status', 'showStatus', {{ $row['id'] }}, {{ $row['status'] }})" />
+                                                    wire:click="$dispatchTo('components.status.show-status', 'showStatus', [{{ $row['id'] }}, {{ $row['status'] }}])" />
                                             @endif
                                         </td>
 

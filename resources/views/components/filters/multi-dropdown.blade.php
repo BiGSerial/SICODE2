@@ -23,7 +23,7 @@
         @forelse ($options as $option)
             <label class="dropdown-item d-flex align-items-center gap-2 mb-0">
                 <input class="form-check-input mt-0" type="checkbox"
-                    wire:model.defer="{{ $model }}"
+                    wire:model="{{ $model }}"
                     wire:key="{{ $keyPrefix }}-{{ md5($option['value']) }}"
                     value="{{ $option['value'] }}">
                 <span class="flex-grow-1">{{ $option['label'] ?? $option['value'] }}</span>

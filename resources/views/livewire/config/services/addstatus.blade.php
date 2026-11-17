@@ -15,7 +15,7 @@
             <div class="row g-2">
                 <div class="col-md-4">
                     <label class="form-label">Coluna de busca</label>
-                    <select class="form-select" wire:model.defer="column_search">
+                    <select class="form-select" wire:model="column_search">
                         <option value="">Selecione o campo</option>
                         @forelse ($columns_l ?? [] as $column)
                             <option value="{{ $column }}">{{ $this->prettyColumn($column) }}</option>
@@ -26,7 +26,7 @@
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">Condição</label>
-                    <select class="form-select" wire:model.defer="condition">
+                    <select class="form-select" wire:model="condition">
                         <option value="">Selecione</option>
                         @foreach (\App\Http\Livewire\Config\Services\Addstatus::CONDITIONS as $value => $label)
                             <option value="{{ $value }}">{{ $label }}</option>
@@ -35,7 +35,7 @@
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">Valor</label>
-                    <input type="text" class="form-control" wire:model.defer="value" placeholder="Ex.: MMGD ou 2, 4, 7">
+                    <input type="text" class="form-control" wire:model="value" placeholder="Ex.: MMGD ou 2, 4, 7">
                 </div>
             </div>
             <div class="form-text">
@@ -44,7 +44,7 @@
 
             <div class="filters-modal__exclusion form-check form-switch mt-3">
                 <input class="form-check-input" type="checkbox" role="switch" id="exclusion" value="true"
-                    wire:model.defer="exclusion">
+                    wire:model="exclusion">
                 <label class="form-check-label" for="exclusion">Excluir quando este filtro corresponder</label>
                 <div class="form-text">
                     Desligado: notas que combinam com este filtro <strong>entram</strong> no serviço.
@@ -58,7 +58,7 @@
                     <div class="row g-2">
                         <div class="col-md-4">
                             <label class="form-label">Coluna de busca</label>
-                            <select class="form-select" wire:model.defer="column_search2">
+                            <select class="form-select" wire:model="column_search2">
                                 <option value="">Selecione o campo</option>
                                 @forelse ($columns_l ?? [] as $column)
                                     <option value="{{ $column }}">{{ $this->prettyColumn($column) }}</option>
@@ -69,7 +69,7 @@
                         </div>
                         <div class="col-md-4">
                             <label class="form-label">Condição</label>
-                            <select class="form-select" wire:model.defer="condition2">
+                            <select class="form-select" wire:model="condition2">
                                 <option value="">Selecione</option>
                                 @foreach (\App\Http\Livewire\Config\Services\Addstatus::CONDITIONS as $value => $label)
                                     <option value="{{ $value }}">{{ $label }}</option>
@@ -78,12 +78,12 @@
                         </div>
                         <div class="col-md-4">
                             <label class="form-label">Valor</label>
-                            <input type="text" class="form-control" wire:model.defer="value2" placeholder="Ex.: MMGD ou 2, 4, 7">
+                            <input type="text" class="form-control" wire:model="value2" placeholder="Ex.: MMGD ou 2, 4, 7">
                         </div>
                     </div>
                     <div class="form-check form-switch mt-2">
                         <input class="form-check-input" type="checkbox" role="switch" id="exclusion2" value="true"
-                            wire:model.defer="exclusion2">
+                            wire:model="exclusion2">
                         <label class="form-check-label" for="exclusion2">Excluir quando esta condição também corresponder</label>
                     </div>
                 </div>

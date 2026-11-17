@@ -73,7 +73,7 @@
                 <div class="col-md-4">
                     <label class="form-label small fw-semibold mb-1">CPF/CNPJ</label>
                     <input type="text" class="form-control form-control-sm @error('adversePartyDocument') is-invalid @enderror"
-                           wire:model.defer="adversePartyDocument"
+                           wire:model="adversePartyDocument"
                            x-on:input="$event.target.value = formatDocument($event.target.value)"
                            wire:blur="lookupAdverseParty"
                            placeholder="CPF ou CNPJ">
@@ -82,7 +82,7 @@
                 <div class="col-md-5">
                     <label class="form-label small fw-semibold mb-1">Nome</label>
                     <input type="text" class="form-control form-control-sm @error('adversePartyName') is-invalid @enderror"
-                           wire:model.defer="adversePartyName"
+                           wire:model="adversePartyName"
                            placeholder="Nome da parte adversa">
                     @error('adversePartyName') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>

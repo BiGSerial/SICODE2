@@ -81,13 +81,13 @@
                     {{-- <div class="mb-3 col-3">
                             <label for="inputPassword" class="col-sm-12 col-form-label">Postes:</label>
                             <input type="number" min="0" max="500"
-                                class="form-control border border-secondary" wire:model.defer="postes">
+                                class="form-control border border-secondary" wire:model="postes">
                         </div> --}}
 
                     <div class="mb-3 col-2">
                         <label for="inputPassword" class="col-sm-12 col-form-label">Nessessidade de D5?</label>
                         <select class="form-select border border-secondary" aria-label="Default select example"
-                            wire:model="d5">
+                            wire:model.live="d5">
                             <option value="" selected>Selecione</option>
                             {{-- <option value="DEPENDE DE ORGAO EXTERNO">DEPENDE DE ORGÃO EXTERNO</option> --}}
                             <option value="1">SIM</option>
@@ -104,7 +104,7 @@
                             <label for="inputPassword" class="col-sm-12 col-form-label">Nota D5: <span
                                     class="text-danger fw-bold">*</span></label>
                             <input type="text" class="form-control border border-secondary"
-                                aria-label="Default select example" wire:model.defer="d5note" />
+                                aria-label="Default select example" wire:model="d5note" />
 
                         </div>
 
@@ -112,7 +112,7 @@
                             <label for="inputPassword" class="col-sm-12 col-form-label">Motivo: <span
                                     class="text-danger fw-bold">*</span></label>
                             <select class="form-select border border-secondary" aria-label="Default select example"
-                                wire:model.defer="d5reason">
+                                wire:model="d5reason">
                                 <option value="" selected>Selecione</option>
                                 @foreach (SelectOptions::getD5Reasons() as $reasonD5)
                                     <option value="{{ $reasonD5->value }}" selected>{{ $reasonD5->reason }}</option>
@@ -123,7 +123,7 @@
 
                         <div class="mb-3">
                             <label for="inputPassword" class="col-sm-12 col-form-label">Observações da D5: </label>
-                            <textarea id="infoTextArea2" class="form-control border border-secondary" rows="8" wire:model.defer="d5detail"></textarea>
+                            <textarea id="infoTextArea2" class="form-control border border-secondary" rows="8" wire:model="d5detail"></textarea>
                         </div>
 
                     @endif
@@ -134,7 +134,7 @@
                         <div class="mb-3 col-3">
                             <label for="inputPassword" class="col-sm-12 col-form-label">Conclusão:</label>
                             <select class="form-select border border-secondary" aria-label="Default select example"
-                                wire:model="conclusion">
+                                wire:model.live="conclusion">
                                 <option value="" selected>Selecione</option>
                                 @foreach (SelectOptions::getSupervisionEnd() as $supEnd)
                                     <option value="{{ $supEnd->value }}" selected>{{ $supEnd->reason }}</option>
@@ -151,7 +151,7 @@
                             <label for="inputPassword" class="col-sm-12 col-form-label">Observações: <span
                                     class="fw-bold"><i class="ri-file-copy-line copyButton" data-id="infoTextArea2"
                                         style="cursor: pointer;"></i></span></label>
-                            <textarea id="infoTextArea2" class="form-control border border-secondary" rows="8" wire:model.defer="info"></textarea>
+                            <textarea id="infoTextArea2" class="form-control border border-secondary" rows="8" wire:model="info"></textarea>
                         </div>
                     @endif
 

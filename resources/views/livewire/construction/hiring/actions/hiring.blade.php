@@ -3,7 +3,7 @@
 
     <div class="card edp-bg-sprucegreen-100">
         <div class="card-body">
-            <select name="select-action" id="action" class="form-select" wire:model="action">
+            <select name="select-action" id="action" class="form-select" wire:model.live="action">
                 <option value="">Selecione Ação</option>
                 <option value="1">Viabilizar</option>
                 <option value="2">Contratar</option>
@@ -14,7 +14,7 @@
     @if ($action)
         <p class="fw-bold fs-6 my-0 py-0">Comentário: <span class="text-danger fw-bold">*</span></p>
         <p class="mb-2 mb-0 py-0">
-            <textarea class="form-control border border-secondary" cols="30" rows="6" wire:model.defer="comment"></textarea>
+            <textarea class="form-control border border-secondary" cols="30" rows="6" wire:model="comment"></textarea>
         </p>
         <button class="btn btn-sm btn-primary"
             wire:click="go_action">{{ $action == 1 ? 'VIABILIZAR' : 'CONTRATAR' }}</button>

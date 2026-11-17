@@ -160,7 +160,7 @@
                     <div class="message-input bg-white p-3 rounded-3 shadow-sm">
                         <div class="form-floating">
                             <textarea class="form-control @error('message') is-invalid @enderror" placeholder="Digite sua mensagem" id="newMessageInput"
-                                wire:model.defer="message"></textarea>
+                                wire:model="message"></textarea>
                             <label for="newMessageInput">Nova mensagem</label>
                             @error('message')
                                 <div class="invalid-feedback d-block">{{ $message }}</div>
@@ -194,7 +194,7 @@
 
 @push('scripts')
     <script>
-        document.addEventListener('livewire:load', () => {
+        document.addEventListener('livewire:initialized', () => {
             const scrollThreadToBottom = () => {
                 const thread = document.getElementById('medMessagesThread');
                 if (thread) {

@@ -4,7 +4,7 @@
     <div class="modal fade" id="adminViabilityModal" tabindex="-1" aria-hidden="true" wire:ignore.self>
         <div class="modal-dialog modal-dialog-centered modal-xl modal-fullscreen-xxl-down">
             @if ($viability)
-                <form class="modal-content fivefx-card" wire:submit.prevent="save">
+                <form class="modal-content fivefx-card" wire:submit="save">
                     <div class="modal-header fivefx-header py-2">
                         <h6 class="modal-title d-flex align-items-center gap-2">
                             <i class="ri-edit-2-line me-1"></i>
@@ -38,7 +38,7 @@
                                         </div>
                                         <div class="col-md-4">
                                             <label class="form-label fivefx-k">Empresa</label>
-                                            <select class="form-select fivefx-select" wire:model.defer="viability.company_id">
+                                            <select class="form-select fivefx-select" wire:model="viability.company_id">
                                                 <option value="">Selecione...</option>
                                                 @foreach ($companies as $company)
                                                     <option value="{{ $company->id }}">{{ $company->name }}</option>
@@ -47,7 +47,7 @@
                                         </div>
                                         <div class="col-md-4">
                                             <label class="form-label fivefx-k">Usuario</label>
-                                            <select class="form-select fivefx-select" wire:model.defer="viability.user_id">
+                                            <select class="form-select fivefx-select" wire:model="viability.user_id">
                                                 <option value="">Selecione...</option>
                                                 @foreach ($companyUsers as $user)
                                                     <option value="{{ $user->id }}">{{ $user->name }}</option>
@@ -59,7 +59,7 @@
                                     <div class="row g-3 mt-1">
                                         <div class="col-md-4">
                                             <label class="form-label fivefx-k">Engenheiro</label>
-                                            <select class="form-select fivefx-select" wire:model.defer="viability.engineer_id">
+                                            <select class="form-select fivefx-select" wire:model="viability.engineer_id">
                                                 <option value="">Selecione...</option>
                                                 @foreach ($engineers as $user)
                                                     <option value="{{ $user->id }}">{{ $user->name }}</option>
@@ -69,12 +69,12 @@
                                         <div class="col-md-4">
                                             <label class="form-label fivefx-k">Order principal</label>
                                             <input type="number" class="form-control fivefx-control"
-                                                wire:model.defer="viability.order_id">
+                                                wire:model="viability.order_id">
                                         </div>
                                         <div class="col-md-4">
                                             <label class="form-label fivefx-k">Status</label>
                                             <input type="number" class="form-control fivefx-control"
-                                                wire:model.defer="viability.status">
+                                                wire:model="viability.status">
                                         </div>
                                     </div>
 
@@ -82,13 +82,13 @@
                                         <div class="col-md-4">
                                             <label class="form-label fivefx-k">Valor</label>
                                             <input type="number" step="0.01" class="form-control fivefx-control"
-                                                wire:model.defer="viability.value">
+                                                wire:model="viability.value">
                                         </div>
                                         <div class="col-md-4">
                                             <label class="form-label fivefx-k">Visivel parceira</label>
                                             <div class="form-check mt-2">
                                                 <input class="form-check-input" type="checkbox" id="visiblePartner"
-                                                    wire:model.defer="viability.visible_partner">
+                                                    wire:model="viability.visible_partner">
                                                 <label class="form-check-label" for="visiblePartner">Visivel</label>
                                             </div>
                                         </div>
@@ -101,37 +101,37 @@
                                         <div class="col-md-4">
                                             <label class="form-label fivefx-k">Inicio</label>
                                             <input type="datetime-local" class="form-control fivefx-control"
-                                                wire:model.defer="initAt">
+                                                wire:model="initAt">
                                         </div>
                                         <div class="col-md-4">
                                             <label class="form-label fivefx-k">Enviado</label>
                                             <input type="datetime-local" class="form-control fivefx-control"
-                                                wire:model.defer="sendedAt">
+                                                wire:model="sendedAt">
                                         </div>
                                         <div class="col-md-4">
                                             <label class="form-label fivefx-k">Retornado</label>
                                             <input type="datetime-local" class="form-control fivefx-control"
-                                                wire:model.defer="returnedAt">
+                                                wire:model="returnedAt">
                                         </div>
                                         <div class="col-md-4">
                                             <label class="form-label fivefx-k">Tacito</label>
                                             <input type="datetime-local" class="form-control fivefx-control"
-                                                wire:model.defer="tacitAt">
+                                                wire:model="tacitAt">
                                         </div>
                                         <div class="col-md-4">
                                             <label class="form-label fivefx-k">Concluido</label>
                                             <input type="datetime-local" class="form-control fivefx-control"
-                                                wire:model.defer="completedAt">
+                                                wire:model="completedAt">
                                         </div>
                                         <div class="col-md-4">
                                             <label class="form-label fivefx-k">Engenheiro em</label>
                                             <input type="datetime-local" class="form-control fivefx-control"
-                                                wire:model.defer="engineerAt">
+                                                wire:model="engineerAt">
                                         </div>
                                         <div class="col-md-4">
                                             <label class="form-label fivefx-k">Contratado em</label>
                                             <input type="datetime-local" class="form-control fivefx-control"
-                                                wire:model.defer="hiredAt">
+                                                wire:model="hiredAt">
                                         </div>
                                     </div>
                                 </div>
@@ -158,7 +158,7 @@
                                             <div class="col-md-3">
                                                 <div class="form-check">
                                                     <input class="form-check-input" type="checkbox" id="flag-{{ $field }}"
-                                                        wire:model.defer="viability.{{ $field }}">
+                                                        wire:model="viability.{{ $field }}">
                                                     <label class="form-check-label" for="flag-{{ $field }}">{{ $label }}</label>
                                                 </div>
                                             </div>

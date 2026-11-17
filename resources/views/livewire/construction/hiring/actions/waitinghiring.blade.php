@@ -20,7 +20,7 @@
                         <div class="card-body d-flex justify-content-between">
                             <div class="mb-3 col-5">
                                 <label for="form-label" class="text-secondary">Selecione a Empreiteira</label>
-                                <select class="form-select border-secondary" wire:model="company_id">
+                                <select class="form-select border-secondary" wire:model.live="company_id">
                                     <option>----</option>
                                     @if ($companies)
                                         @foreach ($companies as $company)
@@ -34,7 +34,7 @@
                             </div>
                             <div class="mb-3 col-5">
                                 <label for="form-label" class="text-secondary">Selecione o Responsável</label>
-                                <select class="form-select border-secondary" wire:model.defer="responsible_id">
+                                <select class="form-select border-secondary" wire:model="responsible_id">
                                     @if ($responsibles)
                                         <option>----</option>
                                         @foreach ($responsibles as $responsible)
@@ -71,9 +71,9 @@
                                     @foreach ($toViabilities as $key => $viability)
                                         <tr class="align-middle text-center">
                                             <td><input type="checkbox" name="contratar" id="contratar"
-                                                    wire:model="toViabilities.{{ $key }}.contratar" /></td>
+                                                    wire:model.live="toViabilities.{{ $key }}.contratar" /></td>
                                             <td><input type="checkbox" name="reter" id="reter"
-                                                    wire:model="toViabilities.{{ $key }}.reter"></td>
+                                                    wire:model.live="toViabilities.{{ $key }}.reter"></td>
 
                                             <td>{{ $viability['note']['note'] }}</td>
                                             <td>
@@ -104,14 +104,14 @@
                                             <td>
                                                 @if (!count($viability['note']['files']))
                                                     <select
-                                                        wire:model="toViabilities.{{ $key }}.temp_files.typeFile"
+                                                        wire:model.live="toViabilities.{{ $key }}.temp_files.typeFile"
                                                         class="form-select border-secondary">
                                                         <option value="">Selecione o tipo</option>
                                                         <option value="PROJETO">PROJETO</option>
                                                     </select>
                                                     <input type="file" class="form-control border-secondary"
                                                         @disabled(!isset($toViabilities[$key]['temp_files']['typeFile'])) name="file"
-                                                        wire:model="toViabilities.{{ $key }}.temp_files.files"
+                                                        wire:model.live="toViabilities.{{ $key }}.temp_files.files"
                                                         multiple />
                                                     @error('toViabilities.{{ $key }}.temp_files.files')
                                                         <span class="error text-danger">{{ $message }}</span>

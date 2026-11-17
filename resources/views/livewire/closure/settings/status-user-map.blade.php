@@ -28,7 +28,7 @@
                                    @if ($taken) title="Já pertence a {{ $takenBy }}. Libere o status lá para usá-lo aqui." @endif
                                    x-show="q === '' || @js(mb_strtolower($row['prefix'])).includes(q.toLowerCase())">
                                 <span class="ops-status-card-head">
-                                    <input type="checkbox" class="form-check-input mt-0" value="{{ $row['prefix'] }}" wire:model.defer="selected.{{ $area }}" @disabled($taken)>
+                                    <input type="checkbox" class="form-check-input mt-0" value="{{ $row['prefix'] }}" wire:model="selected.{{ $area }}" @disabled($taken)>
                                     <span class="ops-status-card-name" title="{{ $row['prefix'] }}">{{ $row['prefix'] }}</span>
                                     @if ($taken)
                                         <x-ops.badge sm tone="amber" :label="'Já em ' . $takenBy" />

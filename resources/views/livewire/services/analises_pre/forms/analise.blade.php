@@ -268,7 +268,7 @@
             <div class="mb-3 col-3">
                 <label for="inputPassword" class="col-sm-12 col-form-label">Tipo de Serviço:</label>
                 <select class="form-select border border-secondary" aria-label="Default select example"
-                    wire:model="service_type">
+                    wire:model.live="service_type">
                     <option value="" selected>Selecione</option>
                     <option value="RR">Alteração de Carga</option>
                     <option value="RR">Ligação Existente</option>
@@ -289,14 +289,14 @@
                                 <label for="inputPassword" class="col-sm-12 col-form-label">Comprador:</label>
                                 <div class="col-sm-12">
                                     <input type="text" class="form-control border border-secondary"
-                                        wire:model.defer="comprador">
+                                        wire:model="comprador">
                                 </div>
                             </div>
                             <div class="mb-3 col-6">
                                 <label for="inputPassword" class="col-sm-12 col-form-label">Endereço:</label>
                                 <div class="col-sm-12">
                                     <input type="text" class="form-control border border-secondary"
-                                        wire:model.defer="endereco">
+                                        wire:model="endereco">
                                 </div>
                             </div>
                             <div class="mb-3 col-2">
@@ -304,7 +304,7 @@
                                     :</label>
                                 <div class="col-sm-12">
                                     <input type="text" class="form-control border border-secondary"
-                                        wire:model.defer="matricula">
+                                        wire:model="matricula">
                                 </div>
                             </div>
                             <div class="mb-3 col-2">
@@ -312,7 +312,7 @@
                                 </label>
                                 <div class="col-sm-12">
                                     <input type="text" class="form-control border border-secondary"
-                                        wire:model.defer="area">
+                                        wire:model="area">
                                 </div>
                             </div>
                             <div class="mb-3 col-3">
@@ -320,7 +320,7 @@
                                 </label>
                                 <div class="col-sm-12">
                                     <input type="text" class="form-control border border-secondary"
-                                        wire:model.defer="documento">
+                                        wire:model="documento">
                                 </div>
                             </div>
 
@@ -341,7 +341,7 @@
                                     Instalação:</label>
                                 <div class="col-sm-12">
                                     <input type="text" class="form-control border border-secondary"
-                                        wire:model.defer="ninst">
+                                        wire:model="ninst">
                                 </div>
                             </div>
                             <div class="mb-3 col-3">
@@ -349,7 +349,7 @@
                                     Vizinha:</label>
                                 <div class="col-sm-12">
                                     <input type="text" class="form-control border border-secondary"
-                                        wire:model.defer="nmedidor">
+                                        wire:model="nmedidor">
                                 </div>
                             </div>
                             <div class="mb-3 col-2">
@@ -357,7 +357,7 @@
                                     :</label>
                                 <div class="col-sm-12">
                                     <input type="text" class="form-control border border-secondary"
-                                        wire:model.defer="alimentador">
+                                        wire:model="alimentador">
                                 </div>
                             </div>
                             <div class="mb-3 col-2">
@@ -365,7 +365,7 @@
                                 </label>
                                 <div class="col-sm-12">
                                     <input type="text" class="form-control border border-secondary"
-                                        wire:model.defer="lat">
+                                        wire:model="lat">
                                 </div>
                             </div>
                             <div class="mb-3 col-2">
@@ -373,7 +373,7 @@
                                 </label>
                                 <div class="col-sm-12">
                                     <input type="text" class="form-control border border-secondary"
-                                        wire:model.defer="lon">
+                                        wire:model="lon">
                                 </div>
                             </div>
                         </div>
@@ -394,7 +394,7 @@
                                 (%)</label>
                             <div class="col-sm-12">
                                 <input type="text" class="form-control border border-secondary"
-                                    wire:model.defer="carga_ini">
+                                    wire:model="carga_ini">
                             </div>
                         </div>
                         <div class="mb-3 col-6">
@@ -402,7 +402,7 @@
                                 (%):</label>
                             <div class="col-sm-12">
                                 <input type="text" class="form-control border border-secondary"
-                                    wire:model.defer="carga_fim">
+                                    wire:model="carga_fim">
                             </div>
                         </div>
                         <div class="mb-3 col-3">
@@ -410,7 +410,7 @@
                                 (%):</label>
                             <div class="col-sm-12">
                                 <input type="text" class="form-control border border-secondary"
-                                    wire:model.defer="queda">
+                                    wire:model="queda">
                             </div>
                         </div>
                         <div class="mb-3 col-3">
@@ -418,7 +418,7 @@
                                 (%):</label>
                             <div class="col-sm-12">
                                 <input type="text" class="form-control border border-secondary"
-                                    wire:model.defer="queda_max">
+                                    wire:model="queda_max">
                             </div>
                         </div>
                         <div class="mb-3 col-3">
@@ -426,7 +426,7 @@
                                 (%):</label>
                             <div class="col-sm-12">
                                 <input type="text" class="form-control border border-secondary"
-                                    wire:model.defer="queda_cliente">
+                                    wire:model="queda_cliente">
                             </div>
                         </div>
                         <div class="mb-3 col-3">
@@ -434,7 +434,7 @@
                                 (qtd):</label>
                             <div class="col-sm-12">
                                 <input type="text" class="form-control border border-secondary"
-                                    wire:model.defer="vao">
+                                    wire:model="vao">
                             </div>
                         </div>
                     </div>
@@ -466,7 +466,7 @@
                             <div class="mb-3 col-3">
                                 <label for="inputPassword" class="col-sm-12 col-form-label">Restrições:</label>
                                 <select class="form-select border border-secondary"
-                                    aria-label="Default select example" wire:model="restriction">
+                                    aria-label="Default select example" wire:model.live="restriction">
                                     <option value="" selected>SEM RESTRIÇÃO</option>
                                     <option value="DOCUMENTACAO">DOCUMENTAÇÃO</option>
                                     <option value="AUT_PASSAGEM">AUTORIZAÇÃO DE PASSAGEM</option>
@@ -490,7 +490,7 @@
                                 <div class="mb-3 col-3">
                                     <label for="inputPassword" class="col-sm-12 col-form-label">MOTIVO:</label>
                                     <select class="form-select border border-secondary"
-                                        aria-label="Default select example" wire:model="motivo">
+                                        aria-label="Default select example" wire:model.live="motivo">
                                         <option value="" selected>SELECIONE</option>
 
                                         {{-- SERVIDAO --}}
@@ -597,7 +597,7 @@
                                 <div class="mb-3 col-2">
                                     <label for="inputPassword" class="col-sm-12 col-form-label">Município:</label>
                                     <input type="text" class="form-control border border-secondary"
-                                        wire:model.defer="municipio">
+                                        wire:model="municipio">
                                 </div>
                             @endif
 
@@ -605,7 +605,7 @@
                                 <div class="mb-3 col-2">
                                     <label for="inputPassword" class="col-sm-12 col-form-label">Reserva:</label>
                                     <input type="text" class="form-control border border-secondary"
-                                        wire:model.defer="reserva">
+                                        wire:model="reserva">
                                 </div>
                             @endif
 
@@ -621,7 +621,7 @@
                             <div class="mb-3 col-3">
                                 <label for="inputPassword" class="col-sm-12 col-form-label">Conclusão:</label>
                                 <select class="form-select border border-secondary"
-                                    aria-label="Default select example" wire:model="conclusion">
+                                    aria-label="Default select example" wire:model.live="conclusion">
                                     <option value="0" selected>Selecione</option>
                                     @foreach (SicodeRules::preAnalysisConclusionOptions() as $value => $label)
                                         <option value="{{ $value }}">{{ $label }}</option>
@@ -635,7 +635,7 @@
                                 <label for="inputPassword" class="col-sm-12 col-form-label">Informações: <span
                                         class="fw-bold"><i class="ri-file-copy-line copyButton"
                                             data-id="infoTextArea2" style="cursor: pointer;"></i></span></label>
-                                <textarea id="infoTextArea2" class="form-control border border-secondary" rows="8" wire:model.defer="info"></textarea>
+                                <textarea id="infoTextArea2" class="form-control border border-secondary" rows="8" wire:model="info"></textarea>
                             </div>
 
                             @if ($card)
@@ -643,7 +643,7 @@
                                     <label for="inputPassword" class="col-sm-12 col-form-label">Carta: <span
                                             class="fw-bold"><i class="ri-file-copy-line copyButton"
                                                 data-id="infoTextArea" style="cursor: pointer;"></i></span></label>
-                                    <textarea id="infoTextArea" class="form-control border border-secondary" rows="15" wire:model.defer="card"></textarea>
+                                    <textarea id="infoTextArea" class="form-control border border-secondary" rows="15" wire:model="card"></textarea>
                                 </div>
                             @endif
                         </div>

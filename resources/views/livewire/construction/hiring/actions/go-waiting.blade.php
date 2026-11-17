@@ -18,7 +18,7 @@
                             <label for="category" class="form-label">Selecione o Motivo <span
                                     class="text-danger fw-bold">*</span></label>
                             <select class="form-select @error('category') is-invalid @enderror" id="category"
-                                wire:model.defer='category'>
+                                wire:model='category'>
                                 <option value="" selected>Selecione...</option>
                                 @foreach (SelectOptions::getReclaimsOptions() as $option)
                                     <option value="{{ $option->value }}">{{ $option->info }}</option>
@@ -32,7 +32,7 @@
                             <label for="service_s" class="form-label">Selecione o Serviço <span
                                     class="text-danger fw-bold">*</span></label>
                             <select class="form-select @error('service_s') is-invalid @enderror" id="service_s"
-                                wire:model.debounce.500ms="service_s">
+                                wire:model.live.debounce.500ms="service_s">
                                 <option value="" selected>Selecione...</option>
                                 @if ($services)
                                     @foreach ($services as $serv)
@@ -52,7 +52,7 @@
                                 <label for="comment" class="form-label">Mensagem <span
                                         class="text-danger fw-bold">*</span></label>
                                 <textarea name="message" class="form-control shadow @error('comment') is-invalid @enderror" id="comment"
-                                    cols="30" rows="5" wire:model.defer="comment" placeholder="Informe os Detalhes do retorno..."></textarea>
+                                    cols="30" rows="5" wire:model="comment" placeholder="Informe os Detalhes do retorno..."></textarea>
                                 @error('comment')
                                     <span class="text-danger">{{ $message }}</span>
                                 @enderror

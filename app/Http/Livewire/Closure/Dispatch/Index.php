@@ -142,7 +142,7 @@ class Index extends Component
 
     public function toggleVisibleOrders(): void
     {
-        $visible  = collect($this->listQuery()->pageIds($this->filters(), $this->perPage, $this->page));
+        $visible  = collect($this->listQuery()->pageIds($this->filters(), $this->perPage, $this->getPage()));
         $selected = collect($this->selectedOrderIds)->map(fn ($id) => (int) $id);
 
         $this->selectedOrderIds = $visible->every(fn (int $id) => $selected->contains($id))
@@ -204,7 +204,7 @@ class Index extends Component
         $query    = $this->listQuery();
         $signals  = app(ClosurePartnerSignalService::class);
         $filters  = $this->filters();
-        $overview = $query->overview($filters, $this->perPage, $this->page);
+        $overview = $query->overview($filters, $this->perPage, $this->getPage());
         $orders   = collect($overview['orders']->items());
         $active   = $signals->activeSignals();
 

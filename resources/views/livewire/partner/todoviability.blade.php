@@ -93,7 +93,7 @@
                                     $blocked  = $viability->approved || $viability->rejected;
                                 @endphp
                                 <tr class="ops-clickable" wire:key="viability-{{ $viability->id }}"
-                                    wire:dblclick="$emitTo('partner.actions.responserviab', 'getInfoResponse', {{ $viability->id }})">
+                                    wire:dblclick="$dispatchTo('partner.actions.responserviab', 'getInfoResponse', [{{ $viability->id }}])">
                                     <td>
                                         <x-ops.note :note="$note->note">
                                             @if ($note->is45)
@@ -136,11 +136,11 @@
                                         <div class="dropdown ops-row-actions">
                                             <button class="btn btn-outline-secondary btn-sm ops-row-menu dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Mais ações para a nota {{ $note->note }}"><i class="ri-more-2-fill" aria-hidden="true"></i></button>
                                             <ul class="dropdown-menu dropdown-menu-end">
-                                                <li><button type="button" class="dropdown-item" wire:click="$emitTo('partner.actions.responserviab', 'getInfoResponse', {{ $viability->id }})"><i class="ri-eye-line text-primary align-middle"></i> Ver detalhes</button></li>
+                                                <li><button type="button" class="dropdown-item" wire:click="$dispatchTo('partner.actions.responserviab', 'getInfoResponse', [{{ $viability->id }}])"><i class="ri-eye-line text-primary align-middle"></i> Ver detalhes</button></li>
                                                 <li><a class="dropdown-item" href="{{ route('pdf.checklist', ['id' => $viability->id]) }}" target="_blank" rel="noopener" title="Abre a Ficha Técnica de Viabilidade e Execução de Obras para impressão"><i class="ri-printer-line text-primary align-middle"></i> Imprimir checklist FTVEO</a></li>
                                                 @if (!$blocked && $canReturn)
                                                     <li><hr class="dropdown-divider"></li>
-                                                    <li><button type="button" class="dropdown-item" wire:click="$emitTo('partner.forms.return-viability', 'openViability', '{{ $viability->id }}')" title="Entrega os informes da obra"><i class="ri-checkbox-circle-line text-success align-middle"></i> Encerrar atividade</button></li>
+                                                    <li><button type="button" class="dropdown-item" wire:click="$dispatchTo('partner.forms.return-viability', 'openViability', ['{{ $viability->id }}'])" title="Entrega os informes da obra"><i class="ri-checkbox-circle-line text-success align-middle"></i> Encerrar atividade</button></li>
                                                 @endif
                                             </ul>
                                         </div>

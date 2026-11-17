@@ -62,7 +62,7 @@
     {{-- Top Controls --}}
     <div class="d-flex flex-wrap gap-3 mb-3 align-items-center">
         <div class="flex-grow-1 position-relative">
-            <input wire:model.debounce.500ms="search" class="form-control" id="searchInput" placeholder="Buscar..." />
+            <input wire:model.live.debounce.500ms="search" class="form-control" id="searchInput" placeholder="Buscar..." />
             <button type="button"
                 class="btn btn-outline-secondary position-absolute end-0 top-50 translate-middle-y me-2 border-0"
                 data-bs-toggle="modal" data-bs-target="#buscarMultiModal" title="Busca múltipla">
@@ -70,7 +70,7 @@
             </button>
         </div>
 
-        <select class="form-select w-auto" wire:model="perPage">
+        <select class="form-select w-auto" wire:model.live="perPage">
             <option value="25">25</option>
             <option value="50">50</option>
             <option value="100">100</option>
@@ -78,7 +78,7 @@
 
         <div class="ms-auto" style="min-width:220px;">
             <label for="passiveFilterPayment" class="form-label small text-muted mb-1">Mostrar</label>
-            <select id="passiveFilterPayment" class="form-select" wire:model="passiveFilter">
+            <select id="passiveFilterPayment" class="form-select" wire:model.live="passiveFilter">
                 <option value="current">Metas atuais</option>
                 <option value="passive">Passivos</option>
                 <option value="all">Tudo</option>
@@ -105,7 +105,7 @@
             NOTAS D5 AGUARDANDO
         </h5>
 
-        <button wire:click.prevent="$emitTo('components.five-note.manual-create', 'openModal')"
+        <button wire:click.prevent="$dispatchTo('components.five-note.manual-create', 'openModal')"
             class="btn btn-primary btn-sm">
             <i class="ri-add-line me-1"></i>
             CRIAR D5 MANUALMENTE
@@ -126,7 +126,7 @@
             <table class="table table-sm table-hover table-striped modern-table align-middle mb-0">
                 <thead class="table-dark">
                     <tr class="align-middle text-center">
-                        <th style="width:15px;"> <input class="form-check-input" type="checkbox" wire:model="selectall"
+                        <th style="width:15px;"> <input class="form-check-input" type="checkbox" wire:model.live="selectall"
                                 wire:click="setSelectAll" @checked($this->checkAllSelect($lists))></th>
                         <th class="text-start">Nota D5 / Nota</th>
 
@@ -150,10 +150,10 @@
                             'text-center',
                             'table-success' => $list->is_supervisioned,
                             'passive-row' => $list->isPassive,
-                        ]) wire:dblclick="$emitTo('components.d5.d5details', 'openD5Details', {{ $list->note_id }})"
+                        ]) wire:dblclick="$dispatchTo('components.d5.d5details', 'openD5Details', [{{ $list->note_id }}])"
                             style="cursor: pointer;">
                             <td><input class="form-check-input border border-1 border-primary " type="checkbox"
-                                    value="{{ $list->id }}" wire:model.defer="selected">
+                                    value="{{ $list->id }}" wire:model="selected">
                             </td>
                             <td class="text-start">
                                 <div class="fw-semibold">{{ $list->note_d5 }}</div>
@@ -172,7 +172,7 @@
                             <td class="fw-bold">{!! $list->supervisioned_at?->format('d/m/Y H:i') ?? '<span class="badge text-bg-danger">NÃO FISCALIZADO</span>' !!}</td>
                             <td>
                                 <button class="btn btn-sm btn-primary p-1"
-                                    wire:click="$emitTo('components.five-note.edit-d5', 'getInfoResponse', {{ $list->id }})">
+                                    wire:click="$dispatchTo('components.five-note.edit-d5', 'getInfoResponse', [{{ $list->id }}])">
                                     Editar
                                 </button>
                             </td>
@@ -338,7 +338,7 @@
                 <div class="modal-body">
                     <div class="form-floating">
                         <textarea class="form-control" id="advanceSearch" style="height: 200px;"
-                            placeholder="Cole aqui vários valores (vírgula ou quebra de linha)" wire:model.defer="advanceSearch"></textarea>
+                            placeholder="Cole aqui vários valores (vírgula ou quebra de linha)" wire:model="advanceSearch"></textarea>
                         <label for="advanceSearch">Números / valores</label>
                     </div>
                     <div class="form-text">

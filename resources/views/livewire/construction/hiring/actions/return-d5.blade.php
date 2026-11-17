@@ -2,10 +2,10 @@
     <x-show-loading />
     <p class="fw-bold fs-6 my-0 py-0">Comentário:<span class="text-danger">*</span></p>
     <p class="mb-2 mb-0 py-0">
-        <textarea class="form-control border border-secondary" cols="30" rows="6" wire:model.defer="comment"></textarea>
+        <textarea class="form-control border border-secondary" cols="30" rows="6" wire:model="comment"></textarea>
     </p>
     {{-- <div class="form-check">
-        <input class="form-check-input border-1 border-secondary" type="checkbox" wire:model.defer="restrict">
+        <input class="form-check-input border-1 border-secondary" type="checkbox" wire:model="restrict">
         <label class="form-check-label" for="flexCheckDefault">
             Restrito
         </label>
@@ -14,7 +14,7 @@
     <p class="fw-bold fs-6 my-0 py-0">Selecione o Serviço para Devolução (RI):</p>
     <p class="mb-2 mb-3 py-0">
         <select class="form-select border border-primary" aria-label="Default select example"
-            wire:model.defer="service_s">
+            wire:model="service_s">
             <option value="" selected>Selecione o Serviço</option>
             @if ($services)
                 @foreach ($services as $service)

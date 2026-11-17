@@ -3,7 +3,11 @@
 @endphp
 
 @once
-    <style>
+    @endonce
+
+<div>
+{{-- Livewire 3: um elemento raiz por componente; o que estava fora da raiz veio para dentro dela. --}}
+<style>
         .reclaim-info-modal .modal-dialog {
             max-width: min(1120px, calc(100vw - 1.5rem));
         }
@@ -181,9 +185,7 @@
             }
         }
     </style>
-@endonce
 
-<div>
     <x-show-loading />
 
     <div wire:ignore.self class="modal fade reclaim-info-modal" id="responserInfo" tabindex="-1"
@@ -293,7 +295,7 @@
                                                             <td class="text-center">
                                                                 <input class="form-check-input border border-1 border-secondary"
                                                                     type="checkbox" value="{{ $file->id }}"
-                                                                    wire:model.defer="selectedFiles">
+                                                                    wire:model="selectedFiles">
                                                             </td>
                                                             <td>{{ $file->Service->service ?? '' }}</td>
                                                             <td class="text-center">
@@ -411,7 +413,7 @@
                                         </div>
 
                                         <div class="mt-3">
-                                            <textarea class="form-control" wire:model.defer="newComment" rows="2"
+                                            <textarea class="form-control" wire:model="newComment" rows="2"
                                                 placeholder="Digite seu comentario..."></textarea>
                                             <button class="btn btn-primary btn-sm mt-2" wire:click="addComment"
                                                 wire:loading.attr="disabled" wire:target="addComment">
@@ -477,7 +479,7 @@
             }
 
             registerLivewireHook();
-            document.addEventListener('livewire:load', registerLivewireHook);
+            document.addEventListener('livewire:initialized', registerLivewireHook);
         })();
     </script>
 @endonce

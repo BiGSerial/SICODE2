@@ -16,9 +16,12 @@
     $asideBg = $theme ? '' : 'edp-bg-sprucegreen-100';
 @endphp
 
+{{-- Livewire 3: a raiz (.snav) fica FORA do @if. Com a raiz dentro do @if, o marcador de morph do v3 (<!--[if BLOCK]>) vem antes
+     dela na mesma linha e o Livewire não acha a tag raiz (RootTagMissingFromViewException em todo menu lateral). Mesmo DOM. --}}
+<div @class(['snav', 'snav--' . $theme => $theme])>
 {{-- Sem nenhum item permitido, mantém só a coluna (o layout reserva o espaço do menu). --}}
 @if ($modules === [])
-    <div @class(['snav', 'snav--' . $theme => $theme])><aside id="sidebar" class="sidebar {{ $asideBg }} snav-aside" aria-label="{{ $label }}"></aside></div>
+    <aside id="sidebar" class="sidebar {{ $asideBg }} snav-aside" aria-label="{{ $label }}"></aside>
 @else
 @php
     $where        = $nav::locate($route, $context);
@@ -28,7 +31,6 @@
     $module       = $modules[$activeModule];
 @endphp
 
-<div @class(['snav', 'snav--' . $theme => $theme])>
     <aside id="sidebar" class="sidebar {{ $asideBg }} snav-aside" aria-label="{{ $label }}">
 
         {{-- Seletor de módulos --}}
@@ -93,5 +95,5 @@
             <a href="{{ route('home') }}" class="snav-foot-link"><i class="ri-home-4-line" aria-hidden="true"></i> Início</a>
         </footer>
     </aside>
-</div>
 @endif
+</div>

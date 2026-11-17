@@ -1,3 +1,5 @@
+{{-- Livewire 3: um elemento raiz por componente (envolve as raízes que o v2 aceitava). --}}
+<div>
 <div>
 
     <x-show-loading />
@@ -5,7 +7,7 @@
         <!-- Registros por página -->
         <div class="col-md-2">
             <div class="form-floating">
-                <select wire:model="perPage" id="perPage" class="form-select">
+                <select wire:model.live="perPage" id="perPage" class="form-select">
                     <option value="10">10</option>
                     <option value="25">25</option>
                     <option value="50">50</option>
@@ -20,7 +22,7 @@
         {{-- <!-- Buscar -->
         <div class="col-md-3">
             <div class="form-floating">
-                <input wire:model.debounce.300ms="search" type="text" id="search" class="form-control"
+                <input wire:model.live.debounce.300ms="search" type="text" id="search" class="form-control"
                     placeholder="Digite para buscar...">
                 <label for="search">Buscar</label>
             </div>
@@ -29,7 +31,7 @@
         <!-- Mês -->
         <div class="col-md-2">
             <div class="form-floating">
-                <input wire:model="month" type="month" id="month" class="form-control" max="{{ date('Y-m') }}">
+                <input wire:model.live="month" type="month" id="month" class="form-control" max="{{ date('Y-m') }}">
                 <label for="month">Mês</label>
             </div>
         </div>
@@ -37,7 +39,7 @@
         <!-- Data início -->
         <div class="col-md-2">
             <div class="form-floating">
-                <input wire:model="dt_start" type="date" id="dt_start" class="form-control"
+                <input wire:model.live="dt_start" type="date" id="dt_start" class="form-control"
                     max="{{ $dt_end ?? date('Y-m-d') }}">
                 <label for="dt_start">Data início</label>
             </div>
@@ -46,7 +48,7 @@
         <!-- Data fim -->
         <div class="col-md-2">
             <div class="form-floating">
-                <input wire:model="dt_end" type="date" id="dt_end" class="form-control" min="{{ $dt_start }}"
+                <input wire:model.live="dt_end" type="date" id="dt_end" class="form-control" min="{{ $dt_start }}"
                     max="{{ date('Y-m-d') }}">
                 <label for="dt_end">Data fim</label>
             </div>
@@ -180,4 +182,5 @@
             </div>
         </div>
     @endif
+</div>
 </div>

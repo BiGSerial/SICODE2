@@ -64,15 +64,15 @@
         <div class="row g-3 align-items-end">
             <div class="col-12 col-md-4 col-xl-2">
                 <label for="pd-month" class="form-label small mb-1">Mês referência</label>
-                <input type="month" id="pd-month" class="form-control form-control-sm" wire:model="month" max="{{ now()->format('Y-m') }}">
+                <input type="month" id="pd-month" class="form-control form-control-sm" wire:model.live="month" max="{{ now()->format('Y-m') }}">
             </div>
             <div class="col-6 col-md-4 col-xl-2">
                 <label for="pd-dt-ini" class="form-label small mb-1">Data inicial</label>
-                <input type="date" id="pd-dt-ini" class="form-control form-control-sm" wire:model="dt_ini">
+                <input type="date" id="pd-dt-ini" class="form-control form-control-sm" wire:model.live="dt_ini">
             </div>
             <div class="col-6 col-md-4 col-xl-2">
                 <label for="pd-dt-fim" class="form-label small mb-1">Data final</label>
-                <input type="date" id="pd-dt-fim" class="form-control form-control-sm" wire:model="dt_fim">
+                <input type="date" id="pd-dt-fim" class="form-control form-control-sm" wire:model.live="dt_fim">
             </div>
             @if ($selectedCompany)
                 <div class="col-12 col-xl-6">

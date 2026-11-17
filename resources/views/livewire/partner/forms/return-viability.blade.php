@@ -255,7 +255,7 @@
                                             <label class="form-label fw-semibold">
                                                 Necessita alteração? <span class="text-danger">*</span>
                                             </label>
-                                            <select class="form-select" wire:model="changes">
+                                            <select class="form-select" wire:model.live="changes">
                                                 <option value="">Selecione</option>
                                                 <option value="SIM">SIM</option>
                                                 <option value="NAO">NÃO</option>
@@ -283,7 +283,7 @@
                                                     <label class="form-label fw-semibold">
                                                         Motivo da alteração <span class="text-danger">*</span>
                                                     </label>
-                                                    <select class="form-select @error('reason.reason') is-invalid @enderror" wire:model="reason.reason">
+                                                    <select class="form-select @error('reason.reason') is-invalid @enderror" wire:model.live="reason.reason">
                                                         <option value="">Selecione</option>
                                                         <option value="AJUSTE MATERIAL">AJUSTE DE MATERIAL</option>
                                                         <option value="AJUSTE DE PROJETO">AJUSTE DE PROJETO</option>
@@ -298,7 +298,7 @@
                                                         Detalhamento técnico <span class="text-danger">*</span>
                                                     </label>
                                                     <textarea class="form-control @error('reason.description') is-invalid @enderror" cols="30" rows="5"
-                                                        wire:model.defer="reason.description"
+                                                        wire:model="reason.description"
                                                         placeholder="Descreva o motivo da alteração de forma objetiva."></textarea>
                                                     @error('reason.description')
                                                         <span class="invalid-feedback d-block">{{ $message }}</span>
@@ -309,7 +309,7 @@
                                                         Nível de alteração <span class="text-danger">*</span>
                                                     </label>
                                                     <input type="range" class="form-range @error('reason.changes') is-invalid @enderror"
-                                                        min="0" max="10" wire:model="reason.changes" value="0">
+                                                        min="0" max="10" wire:model.live="reason.changes" value="0">
                                                     <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100"
                                                         style="height: 16px;">
                                                         <div class="progress-bar progress-bar-striped progress-bar-animated bg-danger"
@@ -339,7 +339,7 @@
                                                 </label>
                                                 <input type="text"
                                                     class="form-control @error('reason.responsible') is-invalid @enderror"
-                                                    wire:model.defer="reason.responsible" />
+                                                    wire:model="reason.responsible" />
                                                 @error('reason.responsible')
                                                     <span class="invalid-feedback d-block">{{ $message }}</span>
                                                 @enderror

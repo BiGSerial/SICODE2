@@ -68,7 +68,7 @@ const start = () => { fitAll(); ready(); };
 if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', start); } else { start(); }
 
 window.addEventListener('resize', fitAll);
-document.addEventListener('livewire:load', () => {
+document.addEventListener('livewire:initialized', () => {
     start();
 
     if (!window.Livewire || !window.Livewire.hook) { return; }

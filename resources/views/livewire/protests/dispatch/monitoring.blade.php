@@ -279,7 +279,7 @@
             <div class="row g-3 align-items-end">
                 <div class="col-12 col-sm-6 col-md-3 col-lg-2">
                     <div class="form-floating">
-                        <select class="form-select border border-secondary" wire:model="perPage" id="perPageSelect">
+                        <select class="form-select border border-secondary" wire:model.live="perPage" id="perPageSelect">
                             <option value="25">25</option>
                             <option value="50">50</option>
                             <option value="100">100</option>
@@ -290,7 +290,7 @@
 
                 <div class="col-12 col-md-7 col-lg-6">
                     <div class="form-floating position-relative">
-                        <input wire:model.debounce.500ms="search" class="form-control border border-secondary"
+                        <input wire:model.live.debounce.500ms="search" class="form-control border border-secondary"
                             id="searchInput" placeholder="Buscar por nota, cidade, responsável..." />
                         <label for="searchInput">Buscar por nota, cidade ou responsável</label>
 
@@ -305,7 +305,7 @@
 
                 <div class="col-12 col-sm-6 col-md-2 col-lg-2">
                     <div class="form-floating">
-                        <select class="form-select border border-secondary" id="filterTypeNote" wire:model="typeNote" multiple size="4">
+                        <select class="form-select border border-secondary" id="filterTypeNote" wire:model.live="typeNote" multiple size="4">
                             @forelse ($noteTypeOptions as $option)
                                 <option value="{{ $option }}">{{ $option }}</option>
                             @empty
@@ -319,7 +319,7 @@
                 <div class="col-12 col-sm-6 col-md-3 col-lg-2">
                     <div class="form-floating">
                         <select class="form-select border border-secondary" id="filterProtestType"
-                            wire:model="protestType" multiple size="4">
+                            wire:model.live="protestType" multiple size="4">
                             @forelse ($protestTypeOptions as $option)
                                 <option value="{{ $option }}">{{ $option }}</option>
                             @empty
@@ -336,7 +336,7 @@
                 <div class="col-12 col-lg-5">
                     <div class="form-floating">
                         <select class="form-select border border-secondary" id="filterUser"
-                            wire:model="userViewer" multiple size="4">
+                            wire:model.live="userViewer" multiple size="4">
                             @forelse ($userViewerList as $user)
                                 <option value="{{ $user->id }}">
                                     {{ reduceName($user->name) }}
@@ -352,7 +352,7 @@
                 <div class="col-12 col-sm-6 col-lg-4">
                     <div class="form-floating">
                         <input type="text" class="form-control border border-secondary" id="searchName"
-                            wire:model.debounce.300ms="searchName" placeholder="Filtrar lista de usuários">
+                            wire:model.live.debounce.300ms="searchName" placeholder="Filtrar lista de usuários">
                         <label for="searchName">Filtrar responsáveis</label>
                     </div>
                 </div>
@@ -361,7 +361,7 @@
                     <div class="border rounded py-3 px-3 h-100">
                         <div class="form-check mb-1">
                             <input type="checkbox" class="form-check-input" id="onlySelectedUser"
-                                wire:model.defer="onlySelectedUser" {{ empty($userViewer) ? 'disabled' : '' }}>
+                                wire:model="onlySelectedUser" {{ empty($userViewer) ? 'disabled' : '' }}>
                             <label class="form-check-label" for="onlySelectedUser">
                                 Apenas usuário selecionado
                             </label>
@@ -374,7 +374,7 @@
             <div class="row g-3 align-items-end mt-0 mt-md-3">
                 <div class="col-12 col-sm-6 col-lg-2">
                     <div class="form-floating">
-                        <select class="form-select border border-secondary" id="filterJobStatus" wire:model="jobStatusFilter" multiple size="4">
+                        <select class="form-select border border-secondary" id="filterJobStatus" wire:model.live="jobStatusFilter" multiple size="4">
                             @foreach ($jobStatusOptions as $statusOption)
                                 <option value="{{ $statusOption['value'] }}">{{ $statusOption['label'] }}</option>
                             @endforeach
@@ -385,7 +385,7 @@
 
                 <div class="col-12 col-sm-6 col-lg-2">
                     <div class="form-floating">
-                        <select class="form-select border border-secondary" id="filterPriority" wire:model="priorityFilter" multiple size="4">
+                        <select class="form-select border border-secondary" id="filterPriority" wire:model.live="priorityFilter" multiple size="4">
                             @foreach ($priorityOptions as $priorityOption)
                                 <option value="{{ $priorityOption['value'] }}">{{ $priorityOption['label'] }}</option>
                             @endforeach
@@ -396,7 +396,7 @@
 
                 <div class="col-12 col-sm-6 col-lg-2">
                     <div class="form-floating">
-                        <select class="form-select border border-secondary" id="filterSapStatus" wire:model="sapStatusFilter" multiple size="4">
+                        <select class="form-select border border-secondary" id="filterSapStatus" wire:model.live="sapStatusFilter" multiple size="4">
                             <option value="MEDA">ABER (MEDA)</option>
                             <option value="MEDE">ENC (MEDE)</option>
                         </select>
@@ -406,7 +406,7 @@
 
                 <div class="col-12 col-sm-6 col-lg-3">
                     <div class="form-floating">
-                        <select class="form-select border border-secondary" id="filterOwnerScope" wire:model="ownerScope" multiple size="4">
+                        <select class="form-select border border-secondary" id="filterOwnerScope" wire:model.live="ownerScope" multiple size="4">
                             <option value="assigned">Com responsável</option>
                             <option value="unassigned">Sem responsável</option>
                         </select>
@@ -416,7 +416,7 @@
 
                 <div class="col-12 col-sm-6 col-lg-3">
                     <div class="form-floating">
-                        <select class="form-select border border-secondary" id="filterSla" wire:model="slaFilter" multiple size="4">
+                        <select class="form-select border border-secondary" id="filterSla" wire:model.live="slaFilter" multiple size="4">
                             <option value="overdue">SLA vencido</option>
                             <option value="dueSoon">SLA vencendo (até 3 dias)</option>
                             <option value="within">SLA a vencer</option>
@@ -449,11 +449,11 @@
                     <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-2">
                         <div class="fw-semibold">Histograma de Medidas em Aberto</div>
                         <div class="d-flex gap-2">
-                            <select class="form-select form-select-sm" wire:model="histogramSource" style="min-width: 170px;">
+                            <select class="form-select form-select-sm" wire:model.live="histogramSource" style="min-width: 170px;">
                                 <option value="desired">Data desejada (MEDA)</option>
                                 <option value="sla">Data SLA (não concluídos)</option>
                             </select>
-                            <select class="form-select form-select-sm" wire:model="histogramStatusScope" style="min-width: 190px;">
+                            <select class="form-select form-select-sm" wire:model.live="histogramStatusScope" style="min-width: 190px;">
                                 <option value="meda">Status Medida: MEDA</option>
                                 <option value="mede">Status Medida: MEDE</option>
                                 <option value="both">Status Medida: MEDA + MEDE</option>
@@ -996,7 +996,7 @@
                                     <button type="button"
                                         class="btn btn-link p-0 border-0 text-decoration-none align-middle"
                                         title="{{ $messageTitle }}"
-                                        wire:click="$emitTo('protests.common.messages', 'openMessagesModal', {{ $item->medProtest->id }})">
+                                        wire:click="$dispatchTo('protests.common.messages', 'openMessagesModal', [{{ $item->medProtest->id }}])">
                                         @if ($pendingForYou)
                                             <i class="ri-message-3-fill text-info"></i>
                                         @elseif ($hasMessage)
@@ -1013,7 +1013,7 @@
                             <td style="width:48px;">
                                 <div class="d-flex gap-1 justify-content-center">
                                     <button type="button" class="btn btn-sm btn-outline-primary" title="Visualizar"
-                                        wire:click="$emitTo('protests.dispatch.actions.view-protest-job', 'open', {{ $item->id }})">
+                                        wire:click="$dispatchTo('protests.dispatch.actions.view-protest-job', 'open', [{{ $item->id }}])">
                                         <i class="ri-eye-line"></i>
                                     </button>
 
@@ -1056,7 +1056,7 @@
     {{-- Modal de busca mÃºltipla (jÃ¡ existente em outro lugar) --}}
     @push('scripts')
         <script>
-            document.addEventListener('livewire:load', () => {
+            document.addEventListener('livewire:initialized', () => {
                 let currentHighlightedId = null;
                 let monitoringHistogramChart = null;
                 let lastHistogramPayloadSignature = null;

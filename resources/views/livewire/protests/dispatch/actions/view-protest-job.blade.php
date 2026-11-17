@@ -646,13 +646,13 @@
                                                     <label class="form-label small fw-bold">Nova mensagem para
                                                         MedProtest
                                                         #{{ $medProtest->med_id }}</label>
-                                                    <textarea class="form-control form-control-sm" rows="3" wire:model.defer="newMessage"
+                                                    <textarea class="form-control form-control-sm" rows="3" wire:model="newMessage"
                                                         placeholder="Escreva sua mensagem para a medida…"></textarea>
                                                 </div>
                                                 <div class="col-12 d-flex align-items-center justify-content-between">
                                                     <div class="form-check">
                                                         <input class="form-check-input" type="checkbox"
-                                                            id="pjv-chkRestrict" wire:model="restrict">
+                                                            id="pjv-chkRestrict" wire:model.live="restrict">
                                                         <label class="form-check-label small" for="pjv-chkRestrict">
                                                             Restrita (contratados não veem)
                                                         </label>
@@ -809,7 +809,7 @@
 
     {{-- Bridge: controlar o modal Bootstrap deste componente --}}
     <script>
-        document.addEventListener('livewire:load', () => {
+        document.addEventListener('livewire:initialized', () => {
             const el = document.getElementById('protestJobViewModal');
             if (!el) return;
 

@@ -1,4 +1,4 @@
-<div x-data="{ myLabels: @entangle('labels'), myData: @entangle('datas'), title: @entangle('title'), myId: @entangle('Chartid'), label: @entangle('label') }" x-init="data = {
+<div x-data="{ myLabels: @entangle('labels').live, myData: @entangle('datas').live, title: @entangle('title').live, myId: @entangle('Chartid').live, label: @entangle('label').live }" x-init="data = {
     labels: myLabels,
     datasets: [{
         label: label,
@@ -46,7 +46,7 @@ function generateContrastingColors(labels) {
     ]; --}}
 
     const vibrantColors = ["#263CC8", "#225E66", "#E32C2C", "#F7D200", "#A8B1E9", "#91AFB3", "#212E3E"]; return
-    vibrantColors; }" x-on:livewire:load>
+    vibrantColors; }" x-on:livewire:initialized>
 
 
     <div class="card">

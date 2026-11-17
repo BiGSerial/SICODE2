@@ -45,7 +45,7 @@
                 <button class="btn btn-outline-primary btn-sm" wire:click="exportToExcel" wire:loading.attr="disabled">
                     <i class="ri-file-excel-2-line align-middle"></i> Exportar
                 </button>
-                <select class="form-select w-auto" wire:model="status">
+                <select class="form-select w-auto" wire:model.live="status">
                     <option value="">Todos status</option>
                     <option value="SUBMITTED">SUBMITTED</option>
                     <option value="ASSIGNED">ASSIGNED</option>
@@ -54,25 +54,25 @@
                     <option value="REJECTED">REJECTED</option>
                     <option value="ABORTED">ABORTED</option>
                 </select>
-                <select class="form-select w-auto" wire:model="categoryId">
+                <select class="form-select w-auto" wire:model.live="categoryId">
                     <option value="">Todas categorias</option>
                     @foreach($categories as $cat)
                         <option value="{{ $cat->id }}">{{ $cat->name }}</option>
                     @endforeach
                 </select>
-                <input type="date" class="form-control w-auto" wire:model="dateFrom" />
-                <input type="date" class="form-control w-auto" wire:model="dateTo" />
+                <input type="date" class="form-control w-auto" wire:model.live="dateFrom" />
+                <input type="date" class="form-control w-auto" wire:model.live="dateTo" />
             </div>
 
             <div class="row g-2 mb-3">
                 <div class="col-md-3">
-                    <input type="text" class="form-control" placeholder="Nota" wire:model.debounce.500ms="noteSearch" />
+                    <input type="text" class="form-control" placeholder="Nota" wire:model.live.debounce.500ms="noteSearch" />
                 </div>
                 <div class="col-md-3">
-                    <input type="text" class="form-control" placeholder="Ordem" wire:model.debounce.500ms="orderSearch" />
+                    <input type="text" class="form-control" placeholder="Ordem" wire:model.live.debounce.500ms="orderSearch" />
                 </div>
                 <div class="col-md-3">
-                    <input type="text" class="form-control" placeholder="Solicitante" wire:model.debounce.500ms="requesterSearch" />
+                    <input type="text" class="form-control" placeholder="Solicitante" wire:model.live.debounce.500ms="requesterSearch" />
                 </div>
             </div>
 

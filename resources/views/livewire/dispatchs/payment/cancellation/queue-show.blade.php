@@ -1,3 +1,5 @@
+{{-- Livewire 3: um elemento raiz por componente (envolve as raízes que o v2 aceitava). --}}
+<div>
 <div class="oexterno-page">
     <div class="container-fluid">
         <x-show-loading />
@@ -156,7 +158,7 @@
                             <div class="action-card">
                                 <div class="fw-semibold mb-2">Alterar executante</div>
                                 <div class="small text-muted mb-2">Selecione o novo executante responsável pela execução.</div>
-                                <select class="form-select mb-2" wire:model="transferUserId">
+                                <select class="form-select mb-2" wire:model.live="transferUserId">
                                     <option value="">Selecione o executante...</option>
                                     @foreach($paymentUsers as $user)
                                         <option value="{{ $user->id }}">{{ $user->name }}</option>
@@ -175,7 +177,7 @@
                                 <div class="fw-semibold mb-2">Cancelar solicitação</div>
                                 <div class="small text-muted mb-2">Informe o motivo do cancelamento para histórico e auditoria.</div>
                                 <textarea class="form-control mb-2" rows="5" placeholder="Descreva o motivo do cancelamento..."
-                                    wire:model.defer="abortReason"></textarea>
+                                    wire:model="abortReason"></textarea>
                                 @error('abortReason')<span class="text-danger small">{{ $message }}</span>@enderror
                                 <button class="btn btn-outline-danger w-100" wire:click="abort">
                                     Cancelar solicitação
@@ -404,14 +406,14 @@
                 <div class="row mt-4">
                     <div class="col-md-6">
                         <label class="form-label">Ação</label>
-                        <select class="form-select" wire:model="action">
+                        <select class="form-select" wire:model.live="action">
                             <option value="DONE">Concluir (Cancelar)</option>
                             <option value="REJECTED">Rejeitar</option>
                         </select>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label">Observação final</label>
-                        <input type="text" class="form-control" wire:model.defer="closureNote" />
+                        <input type="text" class="form-control" wire:model="closureNote" />
                         @error('closureNote')<span class="text-danger small">{{ $message }}</span>@enderror
                     </div>
                     <div class="col-12 mt-3">
@@ -429,7 +431,7 @@
                 <div class="row g-3">
                     <div class="col-md-4">
                         <label class="form-label">Categoria</label>
-                        <select class="form-select" wire:model="editCategoryId">
+                        <select class="form-select" wire:model.live="editCategoryId">
                             <option value="">Selecione</option>
                             @foreach(\App\Models\CancellationCategory::orderBy('display_order')->orderBy('name')->get() as $cat)
                                 <option value="{{ $cat->id }}">{{ $cat->name }}{{ $cat->active ? '' : ' (inativa)' }}</option>
@@ -439,7 +441,7 @@
                     </div>
                     <div class="col-md-4">
                         <label class="form-label">Escopo</label>
-                        <select class="form-select" wire:model="editScope">
+                        <select class="form-select" wire:model.live="editScope">
                             <option value="NOTE_FULL">CANCELAR NOTA INTEIRA</option>
                             <option value="ORDERS_PARTIAL">CANCELAR ORDENS ESPECÍFICAS</option>
                             <option value="WORK_FORM_ONLY">CANCELAR SOMENTE INFORME(S)</option>
@@ -447,7 +449,7 @@
                     </div>
                     <div class="col-md-4">
                         <label class="form-label">Descrição</label>
-                        <input type="text" class="form-control" wire:model.defer="editDescription" />
+                        <input type="text" class="form-control" wire:model="editDescription" />
                     </div>
                 </div>
 
@@ -469,7 +471,7 @@
                                         <td>
                                             <input class="form-check-input"
                                                 type="checkbox"
-                                                wire:model="editSelectedOrders"
+                                                wire:model.live="editSelectedOrders"
                                                 value="{{ $order['id'] }}"
                                                 {{ $editScope === 'NOTE_FULL' ? 'disabled' : '' }}
                                                 {{ $order['canceled'] ? 'disabled' : '' }}>
@@ -504,7 +506,7 @@
                                             <td>
                                                 <input class="form-check-input"
                                                     type="checkbox"
-                                                    wire:model="editSelectedWorkReports"
+                                                    wire:model.live="editSelectedWorkReports"
                                                     value="{{ $report['id'] }}"
                                                     {{ $editScope !== 'WORK_FORM_ONLY' || $report['canceled'] ? 'disabled' : '' }}>
                                             </td>
@@ -551,7 +553,7 @@
                     </div>
                     <div class="col-md-6">
                         <h6>Adicionar evidências</h6>
-                        <input type="file" class="form-control mb-2" wire:model="files" multiple />
+                        <input type="file" class="form-control mb-2" wire:model.live="files" multiple />
                         <ul class="list-group">
                             @foreach($tempFiles as $index => $file)
                                 <li class="list-group-item d-flex justify-content-between align-items-center">
@@ -602,3 +604,4 @@
         });
     });
 </script>
+</div>

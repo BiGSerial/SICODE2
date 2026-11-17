@@ -56,7 +56,7 @@ class All extends Component
 
     public function render()
     {
-        $overview = app(ClosureDispatchListQuery::class)->overview($this->filters(), $this->perPage, $this->page);
+        $overview = app(ClosureDispatchListQuery::class)->overview($this->filters(), $this->perPage, $this->getPage());
         $orders   = $overview['orders'];
         $stateIds = $orders->getCollection()->pluck('state_id')->filter();
         $signals  = app(ClosurePartnerSignalService::class);
@@ -241,7 +241,7 @@ class All extends Component
     /** Marca (ou desmarca) as Ordens da página que o usuário pode assumir. */
     public function toggleAssumablePage(): void
     {
-        $page = app(ClosureDispatchListQuery::class)->overview($this->filters(), $this->perPage, $this->page)['orders']->getCollection();
+        $page = app(ClosureDispatchListQuery::class)->overview($this->filters(), $this->perPage, $this->getPage())['orders']->getCollection();
         $ids  = $page->filter(fn ($row) => $this->assumability($row)[0])->pluck('id')->map(fn ($id) => (int) $id);
 
         $this->selectedOrderIds = $ids->isNotEmpty() && $ids->every(fn (int $id) => in_array($id, $this->selectedOrderIds, true))

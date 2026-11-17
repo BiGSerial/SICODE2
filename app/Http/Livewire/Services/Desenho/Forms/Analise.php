@@ -1048,7 +1048,7 @@ class Analise extends Component
                 ];
 
                 $this->dispatchBrowserEvent('confirmProjectReviewNewOrderPrefix', [
-                    'componentId' => $this->id,
+                    'componentId' => $this->getId(),
                     'orderNumber' => $newNumber,
                     'prefix'      => $prefix,
                 ]);

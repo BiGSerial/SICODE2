@@ -10,10 +10,10 @@
         <div class="card-body">
             <div class="d-flex justify-content-start my-1">
                 <input type="text" class="form-control w-25 border border-secondary" placeholder="Buscar..."
-                    wire:model="search">
+                    wire:model.live="search">
 
 
-                <select class="form-select form-select-sm ms-2 w-25 border border-secondary" wire:model="company">
+                <select class="form-select form-select-sm ms-2 w-25 border border-secondary" wire:model.live="company">
                     <option value="">Selecione uma opção</option>
                     @if ($companies)
                         @foreach ($companies as $company)
@@ -171,7 +171,7 @@
 
                         @endphp
                         <tr class="text-center align-middle"
-                            wire:dblClick="$emitTo('btzero.view.compare-form', 'showCompareForm', {{ $list }})"
+                            wire:dblClick="$dispatchTo('btzero.view.compare-form', 'showCompareForm', [{{ $list }}])"
                             style="cursor: pointer;" data-bs-toggle="tooltip" data-bs-placement="left"
                             data-bs-title="Duplo Clique para abrir a comparação">
 

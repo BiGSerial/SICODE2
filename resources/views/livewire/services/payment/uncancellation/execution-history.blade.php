@@ -16,15 +16,15 @@
             <div class="row g-2 align-items-end mb-3">
                 <div class="col-md-6">
                     <label class="form-label">Buscar</label>
-                    <input class="form-control" type="text" wire:model.debounce.500ms="search" placeholder="Nota/OV ou ordem">
+                    <input class="form-control" type="text" wire:model.live.debounce.500ms="search" placeholder="Nota/OV ou ordem">
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Data inicial</label>
-                    <input class="form-control" type="date" wire:model="dateFrom">
+                    <input class="form-control" type="date" wire:model.live="dateFrom">
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Data final</label>
-                    <input class="form-control" type="date" wire:model="dateTo">
+                    <input class="form-control" type="date" wire:model.live="dateTo">
                 </div>
             </div>
 

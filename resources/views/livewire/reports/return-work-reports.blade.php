@@ -131,7 +131,7 @@
                 <div class="rw-filter-card">
                     <h6>Pesquisa</h6>
                     <div class="form-floating">
-                        <input type="text" class="form-control border border-secondary" wire:model.debounce.500ms="search"
+                        <input type="text" class="form-control border border-secondary" wire:model.live.debounce.500ms="search"
                             id="rw-search" placeholder="Buscar">
                         <label for="rw-search">Nota/OV ou Ordem</label>
                     </div>
@@ -142,13 +142,13 @@
                 <div class="rw-filter-card">
                     <h6>Classificações</h6>
                     <label class="form-label mb-1 small text-muted">Categoria(s)</label>
-                    <select class="form-select form-select-sm mb-2" wire:model="categoryValues" multiple size="4">
+                    <select class="form-select form-select-sm mb-2" wire:model.live="categoryValues" multiple size="4">
                         @foreach ($categories as $category)
                             <option value="{{ $category }}">{{ $category }}</option>
                         @endforeach
                     </select>
                     <div class="form-floating">
-                        <select class="form-select border border-secondary" wire:model="perPage" id="rw-per-page">
+                        <select class="form-select border border-secondary" wire:model.live="perPage" id="rw-per-page">
                             <option value="25">25</option>
                             <option value="50">50</option>
                             <option value="100">100</option>
@@ -163,13 +163,13 @@
                 <div class="rw-filter-card">
                     <h6>Empreiteira e serviço</h6>
                     <label class="form-label mb-1 small text-muted">Empreiteira(s)</label>
-                    <select class="form-select form-select-sm mb-2" wire:model="companyIds" multiple size="4">
+                    <select class="form-select form-select-sm mb-2" wire:model.live="companyIds" multiple size="4">
                         @foreach ($companies as $company)
                             <option value="{{ data_get($company, 'id') }}">{{ data_get($company, 'name') }}</option>
                         @endforeach
                     </select>
                     <label class="form-label mb-1 small text-muted">Serviço(s)</label>
-                    <select class="form-select form-select-sm" wire:model="serviceIds" multiple size="4">
+                    <select class="form-select form-select-sm" wire:model.live="serviceIds" multiple size="4">
                         @foreach ($services as $service)
                             <option value="{{ data_get($service, 'uuid') }}">{{ data_get($service, 'service') }}</option>
                         @endforeach

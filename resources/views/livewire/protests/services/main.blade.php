@@ -99,7 +99,7 @@
         {{-- Registros por página --}}
         <div class="col-md-2">
             <div class="form-floating">
-                <select wire:model="perPage" id="perPage" class="form-select">
+                <select wire:model.live="perPage" id="perPage" class="form-select">
                     <option value="10">10</option>
                     <option value="25">25</option>
                     <option value="50">50</option>
@@ -112,7 +112,7 @@
         {{-- Busca geral: nota, cidade, texto do job --}}
         <div class="col-md-6">
             <div class="form-floating position-relative">
-                <input wire:model.debounce.500ms="search" type="text" id="search" class="form-control"
+                <input wire:model.live.debounce.500ms="search" type="text" id="search" class="form-control"
                     placeholder="Buscar por nota, cidade ou texto do job...">
                 <label for="search">Buscar</label>
             </div>
@@ -339,7 +339,7 @@
                                         <button type="button"
                                             class="btn btn-link p-0 border-0 text-decoration-none align-middle"
                                             title="{{ $messageTitle }}"
-                                            wire:click="$emitTo('protests.common.messages', 'openMessagesModal', {{ $med->id }})">
+                                            wire:click="$dispatchTo('protests.common.messages', 'openMessagesModal', [{{ $med->id }}])">
                                             @if ($pendingForYou)
                                                 <i class="ri-message-3-fill text-info"></i>
                                             @elseif ($hasMessage)
@@ -401,6 +401,8 @@
     {{-- Modal de visualização do job (mesmo usado no Monitoring) --}}
 
     </div>
+
+{{-- Livewire 3: um elemento raiz por componente; o que estava fora da raiz veio para dentro dela. --}}
+@livewire('protests.common.messages', key('services-main-messages-modal'))
 </div>
 
-@livewire('protests.common.messages', key('services-main-messages-modal'))

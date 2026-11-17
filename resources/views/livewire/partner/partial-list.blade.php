@@ -24,7 +24,7 @@
 
     <section class="ops-toolbar" aria-label="Filtros das parciais">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Nota, OV ou ordem…" label="Buscar parcial" />
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Nota, OV ou ordem…" label="Buscar parcial" />
 
             <label class="ops-toolbar-label" for="partialDtIn">De</label>
             <input type="date" id="partialDtIn" class="form-control form-control-sm w-auto" wire:model.lazy="dt_in">
@@ -146,7 +146,7 @@
                                         @endif
                                     </td>
                                     <td class="text-end">
-                                        <button type="button" class="btn btn-outline-primary btn-sm ops-action" wire:click.prevent="$emitTo('partner.show.show-partial-info', 'show_form', {{ $list->id }})"><i class="ri-eye-line" aria-hidden="true"></i> Detalhes</button>
+                                        <button type="button" class="btn btn-outline-primary btn-sm ops-action" wire:click.prevent="$dispatchTo('partner.show.show-partial-info', 'show_form', [{{ $list->id }}])"><i class="ri-eye-line" aria-hidden="true"></i> Detalhes</button>
                                     </td>
                                 </tr>
                             @endforeach

@@ -676,7 +676,7 @@
                                             <div class="col-md-4 close-field">
                                                 <label class="form-label">Motivo @if ($requiresD5Fields)<span class="close-required">*</span>@endif</label>
                                                 <select class="form-select border border-secondary"
-                                                    wire:model="return.reason">
+                                                    wire:model.live="return.reason">
                                                     <option value="" selected>Selecione</option>
                                                     @foreach (SelectOptions::getD5Reasons() as $reasonD5)
                                                         <option value="{{ $reasonD5->value }}">{{ $reasonD5->reason }}
@@ -691,7 +691,7 @@
                                             <div class="col-md-4 close-field">
                                                 <label class="form-label">Codigo @if ($requiresD5Fields)<span class="close-required">*</span>@endif</label>
                                                 <select class="form-select border border-secondary"
-                                                    wire:model="return.codify">
+                                                    wire:model.live="return.codify">
                                                     <option value="" selected>Selecione</option>
                                                     @foreach (SelectOptions::getD5codify() as $codifyD5)
                                                         <option value="{{ $codifyD5->value }}">{{ $codifyD5->reason }}
@@ -705,14 +705,14 @@
                                             <div class="col-md-4 close-field">
                                                 <label class="form-label">Local Instalação @if ($requiresD5Fields)<span class="close-required">*</span>@endif</label>
                                                 <input type="text" class="form-control border border-secondary"
-                                                    wire:model.debounce.500ms="return.loc_install"
+                                                    wire:model.live.debounce.500ms="return.loc_install"
                                                     placeholder="Ex.: 708-EP-00459941" @disabled($return['loc_install'] ?? false)>
 
                                             </div>
 
                                             <div class="col-md-12 close-field">
                                                 <label class="form-label">Observações da D5</label>
-                                                <textarea class="form-control border border-secondary" rows="4" wire:model.debounce.500ms="return.description"
+                                                <textarea class="form-control border border-secondary" rows="4" wire:model.live.debounce.500ms="return.description"
                                                     placeholder="Descreva os apontamentos da D5"></textarea>
                                             </div>
 
@@ -1183,13 +1183,13 @@
                                         <label class="form-label">Postes</label>
                                         <input type="number" min="0"
                                             class="form-control border border-secondary"
-                                            wire:model.debounce.500ms="analise.postes" placeholder="0">
+                                            wire:model.live.debounce.500ms="analise.postes" placeholder="0">
                                     </div>
 
                                     <div class="col-md-4 close-field">
                                         <label class="form-label">Conclusão <span class="close-required">*</span></label>
                                         <select class="form-select border border-secondary"
-                                            wire:model="analise.conclusion" @disabled($isRequestingD5OnFirstClose)>
+                                            wire:model.live="analise.conclusion" @disabled($isRequestingD5OnFirstClose)>
                                             <option value="" selected>Selecione</option>
                                             @if ($production->partial)
                                                 <option value="FISCALIZADO SEM PENDENCIAS">Fiscalizado de Acordo</option>
@@ -1227,7 +1227,7 @@
                                     <div class="col-md-5 close-field">
                                         <label class="form-label">Fiscalização por fotos da parceira? <span class="close-required">*</span></label>
                                         <select class="form-select border border-secondary"
-                                            wire:model="supervisionByPartnerPhotos">
+                                            wire:model.live="supervisionByPartnerPhotos">
                                             <option value="" selected>Selecione</option>
                                             <option value="1">SIM</option>
                                             <option value="0">NÃO</option>
@@ -1353,7 +1353,7 @@
                                             </span>
                                         </label>
                                         <textarea id="infoTextArea2" class="form-control border border-secondary @error('analise.info') is-invalid @enderror" rows="6"
-                                            wire:model.defer="analise.info" placeholder="Contextualize a fiscalização, apontamentos e demais observações."></textarea>
+                                            wire:model="analise.info" placeholder="Contextualize a fiscalização, apontamentos e demais observações."></textarea>
                                         @error('analise.info')
                                             <div class="invalid-feedback">{{ $message }}</div>
                                         @enderror
@@ -1410,7 +1410,7 @@
                                             @foreach ($this->closeFinalScopeOptions() as $scopeOption)
                                                 <label class="form-check d-flex align-items-center gap-2 m-0">
                                                     <input class="form-check-input" type="checkbox"
-                                                        wire:model="closeFinalScopeSelections.{{ $scopeOption['scope'] }}">
+                                                        wire:model.live="closeFinalScopeSelections.{{ $scopeOption['scope'] }}">
                                                     <span class="badge {{ $scopeOption['class'] }}">{{ $scopeOption['label'] }}</span>
                                                 </label>
                                             @endforeach
@@ -1430,7 +1430,7 @@
                                     </button>
 
                                     <button type="button" class="btn btn-warning"
-                                        wire:click="$emitTo('components.pausenote.pausenote2', 'stop_note', {{ $production }})"
+                                        wire:click="$dispatchTo('components.pausenote.pausenote2', 'stop_note', [{{ $production }}])"
                                         wire:loading.attr="disabled">
                                         <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"
                                             wire:loading></span>
@@ -1492,7 +1492,7 @@
             });
 
             registerLivewireHook();
-            document.addEventListener('livewire:load', registerLivewireHook);
+            document.addEventListener('livewire:initialized', registerLivewireHook);
         })();
     </script>
 @endonce

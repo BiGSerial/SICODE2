@@ -20,7 +20,7 @@
                                 <div class="form-floating">
                                     <select name="entity_type_id" id="entity_type_id"
                                         class="form-select @error('selectedType') is-invalid @enderror"
-                                        wire:model="selectedType">
+                                        wire:model.live="selectedType">
                                         <option value="">Selecione...</option>
                                         @foreach ($entityTypes as $type)
                                             <option value="{{ $type->id }}">{{ $type->name }}</option>
@@ -38,7 +38,7 @@
                                 <div class="form-floating">
                                     <input type="text" class="form-control @error('search') is-invalid @enderror"
                                         id="search" search="search" placeholder="Nome da entidade"
-                                        value="{{ old('search') }}" wire:model="search">
+                                        value="{{ old('search') }}" wire:model.live="search">
                                     <label for="search">Buscar Entidade</label>
                                     @error('search')
                                         <div class="invalid-feedback">{{ $message }}</div>
@@ -50,7 +50,7 @@
                                 <div class="form-floating">
                                     <select name="entity" id="entity"
                                         class="form-select @error('external.entity_id') is-invalid @enderror"
-                                        wire:model.defer="external.entity_id">
+                                        wire:model="external.entity_id">
                                         <option value="">Selecione...</option>
                                         @foreach ($entities as $entity)
                                             <option value="{{ $entity->id }}">
@@ -70,7 +70,7 @@
                                 <div class="form-floating">
                                     <input type="text" class="form-control @error('protocol') is-invalid @enderror"
                                         id="protocol" name="protocol" placeholder="Apelido"
-                                        value="{{ old('protocol') }}" wire:model.defer="protocol">
+                                        value="{{ old('protocol') }}" wire:model="protocol">
                                     <label for="protocol">Protocolo</label>
                                     @error('protocol')
                                         <div class="invalid-feedback">{{ $message }}</div>
@@ -81,7 +81,7 @@
                             <div class="col-md-6">
                                 <div class="form-floating">
                                     <select name="title" id="title"
-                                        class="form-select @error('title') is-invalid @enderror" wire:model="title">
+                                        class="form-select @error('title') is-invalid @enderror" wire:model.live="title">
                                         <option value="">Selecione...</option>
                                         @foreach (SelectOptions::getProtocolReasons() as $reason)
                                             <option value="{{ $reason->value }}">{{ $reason->reason }}</option>
@@ -98,7 +98,7 @@
                             <div class="col-12 mb-2">
                                 <div class="form-floating">
                                     <textarea class="form-control @error('observations') is-invalid @enderror" placeholder="Observações..."
-                                        id="observations" name="observations" style="height: 100px;" wire:model.defer="observations">{{ old('observations') }}</textarea>
+                                        id="observations" name="observations" style="height: 100px;" wire:model="observations">{{ old('observations') }}</textarea>
                                     <label for="observations">Descrição</label>
                                     @error('observations')
                                         <div class="invalid-feedback">{{ $message }}</div>

@@ -7,7 +7,7 @@
         <div class="card-header">Buscar</div>
         <div class="card-body">
             <div class="d-flex justify-content-center">
-                <input type="text" class="form-control w-50" placeholder="Pesquisar..." wire:model.defer="search">
+                <input type="text" class="form-control w-50" placeholder="Pesquisar..." wire:model="search">
                 <button class="btn btn-primary ms-2" wire:click.prevent="toSearch">Pesquisar</button>
             </div>
         </div>
@@ -153,15 +153,15 @@
                     icon: icon
                 }).addTo(map);
                 marcadorLeaflet.bindPopup(`
-                <strong>Nota:</strong> ${marcador.nota}<br>
-                <strong>DD:</strong> ${marcador.dd}<br>
-                <strong>Serviço:</strong> ${marcador.service}<br>
-                <strong>Grupo2:</strong> ${marcador.group2}<br>
-                <strong>Material:</strong> ${marcador.material}<br>
-                <strong>Municipio:</strong> ${marcador.municipio}<br>
-                <strong>Usuario:</strong> ${marcador.equipe}<br>
-                <strong>Status:</strong> ${marcador.status}<br>
-                <strong>Coordenada:</strong> [${marcador.coordenadas[0]}, ${marcador.coordenadas[1]}]<br>
+                <strong>Nota:<\/strong> ${marcador.nota}<br>
+                <strong>DD:<\/strong> ${marcador.dd}<br>
+                <strong>Serviço:<\/strong> ${marcador.service}<br>
+                <strong>Grupo2:<\/strong> ${marcador.group2}<br>
+                <strong>Material:<\/strong> ${marcador.material}<br>
+                <strong>Municipio:<\/strong> ${marcador.municipio}<br>
+                <strong>Usuario:<\/strong> ${marcador.equipe}<br>
+                <strong>Status:<\/strong> ${marcador.status}<br>
+                <strong>Coordenada:<\/strong> [${marcador.coordenadas[0]}, ${marcador.coordenadas[1]}]<br>
                 (${marcador.nstat},  ${marcador.estat})<br>
 
                 `);

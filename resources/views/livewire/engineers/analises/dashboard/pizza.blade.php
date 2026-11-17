@@ -14,15 +14,15 @@
             <div class="row mb-3">
                 <div class="col-md-4">
                     <label for="startDate">Data Inicio:</label>
-                    <input type="date" id="startDate" class="form-control" wire:model="startDate">
+                    <input type="date" id="startDate" class="form-control" wire:model.live="startDate">
                 </div>
                 <div class="col-md-4">
                     <label for="endDate">Data Fim:</label>
-                    <input type="date" id="endDate" class="form-control" wire:model="endDate">
+                    <input type="date" id="endDate" class="form-control" wire:model.live="endDate">
                 </div>
                 <div class="col-md-4">
                     <label for="contractor">Empreitera:</label>
-                    <select id="contractor" class="form-control" wire:model="company_id">
+                    <select id="contractor" class="form-control" wire:model.live="company_id">
                         <option value="">Todas</option>
                         @if ($companies)
                             @foreach ($companies as $company)

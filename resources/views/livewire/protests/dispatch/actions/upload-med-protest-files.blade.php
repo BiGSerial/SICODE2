@@ -217,7 +217,7 @@
                                         <input type="file"
                                             class="form-control d-none @error('files.*') is-invalid @enderror"
                                             id="fileInputMedProtest" x-ref="fileInput" multiple
-                                            accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.txt" wire:model="files">
+                                            accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.txt" wire:model.live="files">
                                         <button type="button" class="btn btn-primary btn-lg px-4"
                                             onclick="event.stopPropagation(); document.getElementById('fileInputMedProtest').click()">
                                             <i class="ri-folder-open-line me-2"></i>

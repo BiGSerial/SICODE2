@@ -502,12 +502,12 @@
                             <div class="row g-3">
                                 <div class="col-12">
                                     <label class="form-label">Comentário da decisão</label>
-                                    <textarea class="form-control" rows="5" wire:model.defer="comment"></textarea>
+                                    <textarea class="form-control" rows="5" wire:model="comment"></textarea>
                                     @error('comment')<span class="text-danger small">{{ $message }}</span>@enderror
                                 </div>
                                 <div class="col-12">
                                     <label class="form-label">Upload de evidências da decisão</label>
-                                    <input type="file" class="form-control" multiple wire:model="files" />
+                                    <input type="file" class="form-control" multiple wire:model.live="files" />
                                     <ul class="list-group mt-2">
                                         @foreach($tempFiles as $index => $file)
                                             <li class="list-group-item d-flex justify-content-between align-items-center"><span class="evidence-name">{{ $file['original_name'] }}</span><button class="btn btn-sm btn-outline-danger" wire:click="removeTempFile({{ $index }})">Remover</button></li>
@@ -558,7 +558,7 @@
                             <div class="row g-3">
                                 <div class="col-12">
                                     <label class="form-label">Engenheiro</label>
-                                    <select class="form-select" wire:model="engineerId">
+                                    <select class="form-select" wire:model.live="engineerId">
                                         <option value="">Selecione</option>
                                         @foreach($engineers as $engineer)
                                             <option value="{{ $engineer->id }}">{{ \Illuminate\Support\Str::title(\Illuminate\Support\Str::lower($engineer->name)) }}</option>
@@ -568,7 +568,7 @@
                                 </div>
                                 <div class="col-12">
                                     <label class="form-label">Texto para o engenheiro</label>
-                                    <textarea class="form-control" rows="4" wire:model.defer="engineerReason"></textarea>
+                                    <textarea class="form-control" rows="4" wire:model="engineerReason"></textarea>
                                     @if($cancellationRequest->engineer_approval_reason)
                                         <div class="small text-muted mt-1">Último texto registrado: {{ $cancellationRequest->engineer_approval_reason }}</div>
                                     @endif

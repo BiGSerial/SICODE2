@@ -45,9 +45,9 @@
 
     <section class="ops-toolbar" aria-label="Filtros da lista">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Nota ou Ordem" label="Buscar Nota ou Ordem" />
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Nota ou Ordem" label="Buscar Nota ou Ordem" />
             <x-closure.bulk-search :terms="$bulkTerms" :open="$bulkOpen" />
-            <x-ops.segmented name="closureAllType" label="Tipo de Ordem" wire:model="type" :options="['all' => 'Todos', 'P' => 'Passivo', 'M' => 'Meta atual', 'F' => 'Meta futura']" />
+            <x-ops.segmented name="closureAllType" label="Tipo de Ordem" wire:model.live="type" :options="['all' => 'Todos', 'P' => 'Passivo', 'M' => 'Meta atual', 'F' => 'Meta futura']" />
 
             <span class="ops-toolbar-spacer"></span>
 

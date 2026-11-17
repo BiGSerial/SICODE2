@@ -448,7 +448,7 @@
                                 @unless ($this->userOnly())
                                     <input class="btn-check" type="radio" name="dispatch_type_{{ $service->uuid }}"
                                         id="dispatch_type_stack_{{ $service->uuid }}" value="1"
-                                        wire:model="type" wire:change="dispatchTypeChanged($event.target.value)">
+                                        wire:model.live="type" wire:change="dispatchTypeChanged($event.target.value)">
                                     <label class="dispatch-modal__type-option"
                                         for="dispatch_type_stack_{{ $service->uuid }}"
                                         wire:click="dispatchTypeChanged('1')">
@@ -459,7 +459,7 @@
 
                                 <input class="btn-check" type="radio" name="dispatch_type_{{ $service->uuid }}"
                                     id="dispatch_type_user_{{ $service->uuid }}" value="2"
-                                    wire:model="type" wire:change="dispatchTypeChanged($event.target.value)">
+                                    wire:model.live="type" wire:change="dispatchTypeChanged($event.target.value)">
                                 <label class="dispatch-modal__type-option"
                                     for="dispatch_type_user_{{ $service->uuid }}"
                                     wire:click="dispatchTypeChanged('2')">
@@ -477,7 +477,7 @@
 
                         <div class="dispatch-modal__control-card">
                             <label class="form-label">Empresa</label>
-                            <select class="form-select" wire:model.defer="company_s"
+                            <select class="form-select" wire:model="company_s"
                                 wire:change="dispatchCompanyChanged($event.target.value)">
                                 <option value="">Selecione uma empresa</option>
                                 @if ($company_l && $company_l->count())
@@ -493,7 +493,7 @@
                                 <div class="dispatch-modal__control-card">
                                     <label class="form-label">Buscar Usuario</label>
                                     <div class="input-group">
-                                        <input wire:model.defer="search_user" wire:keydown.enter.prevent="loadDispatchUsers"
+                                        <input wire:model="search_user" wire:keydown.enter.prevent="loadDispatchUsers"
                                             class="form-control" type="text" placeholder="Digite um nome">
                                         <button class="btn btn-outline-secondary" type="button"
                                             wire:click.prevent="loadDispatchUsers" title="Buscar usuario"
@@ -514,7 +514,7 @@
                                     </div>
                                     <div wire:loading.class="dispatch-modal__loading-field"
                                         wire:target="dispatchTypeChanged,dispatchCompanyChanged,loadDispatchUsers">
-                                        <select class="form-select" wire:model.defer="user_s"
+                                        <select class="form-select" wire:model="user_s"
                                             wire:loading.attr="disabled"
                                             wire:target="dispatchTypeChanged,dispatchCompanyChanged,loadDispatchUsers">
                                             @if ($user_l && $user_l->count())
@@ -599,7 +599,7 @@
                                                         @foreach ($scopeOptions as $scopeOption)
                                                             <label class="form-check">
                                                                 <input class="form-check-input" type="checkbox"
-                                                                    wire:model.defer="finalScopeSelections.{{ $note->dispatch_context_key ?? $note->id }}.{{ $scopeOption['scope'] }}">
+                                                                    wire:model="finalScopeSelections.{{ $note->dispatch_context_key ?? $note->id }}.{{ $scopeOption['scope'] }}">
                                                                 <span class="form-check-label">{{ $scopeOption['label'] }}</span>
                                                             </label>
                                                         @endforeach
@@ -614,7 +614,7 @@
                                         @endif
                                         @if ($requiresDd)
                                             <td class="dispatch-modal__dd">
-                                                <input wire:model.defer="additionalData.{{ $index }}"
+                                                <input wire:model="additionalData.{{ $index }}"
                                                     class="form-control form-control-sm" type="text"
                                                     placeholder="Informe a DD">
                                             </td>

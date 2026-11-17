@@ -36,7 +36,7 @@
                     @endphp
                     @foreach ($orderRows as $order)
                         <tr wire:key="viability-{{ $viability->id }}-order-{{ $order?->id ?? 'none' }}"
-                            wire:dblclick="$emitTo('partner.actions.responserviab','getInfoResponse', {{ $viability }})"
+                            wire:dblclick="$dispatchTo('partner.actions.responserviab', 'getInfoResponse', [{{ $viability }}])"
                             style="cursor: pointer;" data-bs-toggle="tooltip" data-bs-placement="left"
                             data-bs-title="Duplo Clique para mais OpÇõÇæes">
 

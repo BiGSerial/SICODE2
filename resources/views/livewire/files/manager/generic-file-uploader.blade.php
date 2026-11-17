@@ -7,7 +7,7 @@
 
     <div class="mb-3">
         <div class="form-floating">
-            <select wire:model="selectedType" class="form-select @error('selectedType') is-invalid @enderror">
+            <select wire:model.live="selectedType" class="form-select @error('selectedType') is-invalid @enderror">
                 <option value="">— selecione —</option>
                 @foreach (SelectOptions::getProtocolReasons() as $type)
                     <option value="{{ $type->{$uploadColValue} }}">
@@ -26,7 +26,7 @@
 
     <div class="mb-3">
         <x-files.upload-rules :zip="$this->attachmentAllowsZip()" class="mb-2" />
-        <input type="file" wire:model="files" multiple accept="{{ \App\Services\Files\AttachmentPolicy::accept($this->attachmentAllowsZip()) }}" class="form-control @error('files.*') is-invalid @enderror"
+        <input type="file" wire:model.live="files" multiple accept="{{ \App\Services\Files\AttachmentPolicy::accept($this->attachmentAllowsZip()) }}" class="form-control @error('files.*') is-invalid @enderror"
             @disabled(!$selectedType) />
         @error('files.*')
             <div class="invalid-feedback">

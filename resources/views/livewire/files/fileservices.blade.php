@@ -9,8 +9,8 @@
         x-on:livewire-upload-finish="isUploading = false" x-on:livewire-upload-error="isUploading = false"
         x-on:livewire-upload-progress="progress = $event.detail.progress">
 
-        <form wire:submit.prevent="saveFile">
-            <input type="file" id="file-input" multiple wire:model="uploadsfiles" value=""
+        <form wire:submit="saveFile">
+            <input type="file" id="file-input" multiple wire:model.live="uploadsfiles" value=""
                 accept=".pdf,.gif,.jpg,.png" hidden>
 
         </form>

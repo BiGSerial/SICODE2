@@ -354,7 +354,7 @@
                                     {{-- Responsável --}}
                                     <div class="col-md-6">
                                         <div class="form-floating position-relative">
-                                            <select class="form-select" id="jobOwner" wire:model.defer="selectedUser">
+                                            <select class="form-select" id="jobOwner" wire:model="selectedUser">
                                                 <option value="">Selecione o responsável</option>
                                                 @foreach ($userList as $u)
                                                     <option value="{{ $u->id }}">
@@ -376,7 +376,7 @@
                                                 </span>
                                                 <input type="text" class="form-control"
                                                     placeholder="Buscar usuário..."
-                                                    wire:model.debounce.300ms="userSearch">
+                                                    wire:model.live.debounce.300ms="userSearch">
                                             </div>
                                         </div>
                                     </div>
@@ -384,7 +384,7 @@
                                     {{-- Prioridade --}}
                                     <div class="col-md-6">
                                         <div class="form-floating">
-                                            <select class="form-select" id="jobPriority" wire:model.defer="priority">
+                                            <select class="form-select" id="jobPriority" wire:model="priority">
                                                 @foreach ($priorityOptions as $opt)
                                                     <option value="{{ $opt->value }}">
                                                         {{ $opt->label() }}
@@ -402,7 +402,7 @@
                                     <div class="col-md-4">
                                         <div class="form-check form-switch mt-4">
                                             <input class="form-check-input" type="checkbox" id="isAdvanceToggle"
-                                                wire:model.defer="is_advance">
+                                                wire:model="is_advance">
                                             <label class="form-check-label fw-medium text-info" for="isAdvanceToggle">
                                                 <i class="ri-road-map-line me-1"></i>Avanço Parceiro
                                             </label>
@@ -412,7 +412,7 @@
                                     <div class="col-md-4">
                                         <div class="form-check form-switch mt-4">
                                             <input class="form-check-input" type="checkbox" id="needEvidenceToggle"
-                                                wire:model.defer="need_evidence">
+                                                wire:model="need_evidence">
                                             <label class="form-check-label fw-medium text-warning"
                                                 for="needEvidenceToggle">
                                                 <i class="ri-mail-open-line me-1"></i>Recebido obrigatório
@@ -424,7 +424,7 @@
                                     <div class="col-md-4">
                                         <div class="form-floating">
                                             <input type="datetime-local" class="form-control" id="slaDue"
-                                                wire:model.defer="sla_due_at" step="3600"
+                                                wire:model="sla_due_at" step="3600"
                                                 list="allowedHoursControl">
                                             <datalist id="allowedHoursControl">
                                                 <option value="00:00"></option>
@@ -442,7 +442,7 @@
                                     {{-- Orientações iniciais --}}
                                     <div class="col-12">
                                         <div class="form-floating">
-                                            <textarea class="form-control" style="height: 150px" id="jobNotes" wire:model.defer="notes"
+                                            <textarea class="form-control" style="height: 150px" id="jobNotes" wire:model="notes"
                                                 placeholder="Orientações para o responsável"></textarea>
                                             <label for="jobNotes">Orientações / Detalhe a atividade do
                                                 responsável</label>
@@ -478,14 +478,14 @@
                                             <div class="alert alert-danger mb-0">
                                                 <div class="form-floating mb-3">
                                                     <textarea class="form-control" style="height: 120px" id="closeReason"
-                                                        wire:model.defer="reason_close" placeholder="Informe o motivo da conclusão"></textarea>
+                                                        wire:model="reason_close" placeholder="Informe o motivo da conclusão"></textarea>
                                                     <label for="closeReason">Detalhe o motivo do encerramento imediato</label>
                                                 </div>
                                                 @error('reason_close')
                                                     <small class="text-danger d-block mb-2">{{ $message }}</small>
                                                 @enderror
                                                 <div class="form-floating mb-3">
-                                                    <select class="form-select" id="closeResult" wire:model="result">
+                                                    <select class="form-select" id="closeResult" wire:model.live="result">
                                                         <option value="">Selecione</option>
                                                         @foreach ($resultOptions as $opt)
                                                             <option value="{{ $opt }}">{{ ucfirst($opt) }}</option>
@@ -533,7 +533,7 @@
                                             <label class="form-label small text-muted">Selecionar arquivos</label>
                                             <input type="file"
                                                 class="form-control @error('files.*') is-invalid @enderror"
-                                                wire:model="files" multiple
+                                                wire:model.live="files" multiple
                                                 accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.txt">
                                             <small class="text-muted">
                                                 Tipos permitidos:
@@ -650,7 +650,7 @@
                                 {{-- Input de novo comentário --}}
                                 <div class="comment-input-section mb-4">
                                     <div class="form-floating mb-3">
-                                        <textarea class="form-control" id="commentInput" rows="3" style="height:80px;" wire:model.defer="comment"
+                                        <textarea class="form-control" id="commentInput" rows="3" style="height:80px;" wire:model="comment"
                                             placeholder="Digite seu comentário..."></textarea>
                                         <label for="commentInput">Digite seu comentário...</label>
                                     </div>

@@ -89,7 +89,7 @@
                 </div>
                 <div class="col-12 col-md-4">
                     <label class="form-label small text-muted">Empresa parceira</label>
-                    <select class="form-select border border-secondary" wire:model="company_id">
+                    <select class="form-select border border-secondary" wire:model.live="company_id">
                         <option value="">Todas</option>
                         @foreach ($companies as $company)
                             <option value="{{ $company->id }}">{{ $company->name }}</option>

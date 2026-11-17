@@ -161,7 +161,7 @@
                     <div class="row g-2">
                         <div class="col-12 col-sm-3">
                             <div class="form-floating">
-                                <select class="form-select border border-secondary" wire:model="perPage"
+                                <select class="form-select border border-secondary" wire:model.live="perPage"
                                     id="historicPerPage">
                                     <option value="25">25</option>
                                     <option value="50">50</option>
@@ -175,7 +175,7 @@
                         <div class="col-12 col-sm-9">
                             <div class="input-group">
                                 <div class="form-floating">
-                                    <input wire:model.bounce.2s="search" type="text"
+                                    <input wire:model.live.bounce.2s="search" type="text"
                                         class="form-control border border-secondary" id="historicSearch"
                                         placeholder="Buscar nota ou descrição">
                                     <label for="historicSearch">Buscar nota ou descrição</label>
@@ -188,7 +188,7 @@
                         </div>
                         <div class="col-12">
                             <div class="form-floating">
-                                <input wire:model.bounce.2s="file_search" type="text"
+                                <input wire:model.live.bounce.2s="file_search" type="text"
                                     class="form-control border border-secondary" id="file_search"
                                     placeholder="Nome do arquivo">
                                 <label for="file_search">Nome do arquivo</label>
@@ -204,7 +204,7 @@
                     <div class="row g-2">
                         <div class="col-12 col-md-6">
                             <div class="form-floating">
-                                <select class="form-select border border-secondary" wire:model="date_prod_s"
+                                <select class="form-select border border-secondary" wire:model.live="date_prod_s"
                                     id="historicPeriod">
                                     <option value="">Selecione um período</option>
                                     @foreach ($date_prod_l ?? [] as $date_prod)
@@ -220,7 +220,7 @@
                         <div class="col-12 col-md-6">
                             <div class="form-floating">
                                 <select id="date_field" class="form-select border border-secondary"
-                                    wire:model="date_field">
+                                    wire:model.live="date_field">
                                     <option value="completed_at">Conclusão</option>
                                     <option value="att_at">Início</option>
                                     <option value="dispatch_at">Despacho</option>
@@ -231,14 +231,14 @@
                         <div class="col-12 col-md-6">
                             <div class="form-floating">
                                 <input id="date_from" type="date" class="form-control border border-secondary"
-                                    wire:model="date_from">
+                                    wire:model.live="date_from">
                                 <label for="date_from">Data inicial</label>
                             </div>
                         </div>
                         <div class="col-12 col-md-6">
                             <div class="form-floating">
                                 <input id="date_to" type="date" class="form-control border border-secondary"
-                                    wire:model="date_to">
+                                    wire:model.live="date_to">
                                 <label for="date_to">Data final</label>
                             </div>
                         </div>
@@ -275,13 +275,13 @@
                         <h6>Visão administrativa</h6>
                         <div class="row g-2">
                             <div class="col-12 col-lg-5">
-                                <input wire:model.bounce.2s="user_search" type="text"
+                                <input wire:model.live.bounce.2s="user_search" type="text"
                                     class="form-control border border-secondary" id="historicUserSearch"
                                     placeholder="Buscar usuário">
                             </div>
                             <div class="col-12 col-lg-7">
                                 <div class="input-group">
-                                    <select class="form-select border border-secondary" wire:model.defer="user_s">
+                                    <select class="form-select border border-secondary" wire:model="user_s">
                                         <option value="">Selecione o usuário</option>
                                         @foreach ($user_l as $user)
                                             <option value="{{ $user->id }}">{{ $user->name }}</option>
@@ -473,7 +473,7 @@
                 </div>
                 {{-- <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"
-                        wire:click.prevent="$emit('analise_clean')">Close</button>
+                        wire:click.prevent="$dispatch('analise_clean')">Close</button>
                     <button type="button" class="btn btn-primary">Understood</button>
                 </div> --}}
             </div>
@@ -496,7 +496,7 @@
                 </div>
                 {{-- <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"
-                        wire:click.prevent="$emit('analise_clean')">Close</button>
+                        wire:click.prevent="$dispatch('analise_clean')">Close</button>
                     <button type="button" class="btn btn-primary">Understood</button>
                 </div> --}}
             </div>
@@ -515,7 +515,7 @@
                         Informe notas separadas por espaço, vírgula, ponto e vírgula ou quebra de linha
                     </label>
                     <textarea id="multi_search_input" rows="6" class="form-control"
-                        wire:model.defer="multi_search_input"
+                        wire:model="multi_search_input"
                         placeholder="Ex: 30001234&#10;30001235&#10;30001236"></textarea>
                 </div>
                 <div class="modal-footer">

@@ -22,7 +22,7 @@
                 <!-- Per Page Select -->
                 <div class="col-12 col-sm-6 col-md-2 d-flex align-items-center">
                     <div class="form-floating w-100">
-                        <select class="form-select border border-secondary" wire:model="perPage" id="perPageSelect">
+                        <select class="form-select border border-secondary" wire:model.live="perPage" id="perPageSelect">
                             <option value="25">25</option>
                             <option value="50">50</option>
                             <option value="100">100</option>
@@ -36,7 +36,7 @@
                 <!-- Search Input -->
                 <div class="col-12 col-sm-6 col-md-3 d-flex align-items-center">
                     <div class="form-floating w-100">
-                        <input wire:model.bounce.2s="search" type="text" class="form-control border border-secondary"
+                        <input wire:model.live.bounce.2s="search" type="text" class="form-control border border-secondary"
                             id="search" placeholder="Buscar">
                         <label for="search">Buscar</label>
                         <button class="btn btn-outline-secondary position-absolute end-0 top-50 translate-middle-y me-2"
@@ -49,15 +49,15 @@
                 <!-- Type Note Buttons -->
                 <div class="col-12 col-md-3 d-flex align-items-center">
                     <div class="btn-group w-100" role="group" aria-label="Tipo de Nota">
-                        <input type="radio" class="btn-check" name="typeNote" wire:model="typeNote" value="1"
+                        <input type="radio" class="btn-check" name="typeNote" wire:model.live="typeNote" value="1"
                             id="typeNote1">
                         <label class="btn btn-outline-primary" for="typeNote1">Nota</label>
 
-                        <input type="radio" class="btn-check" name="typeNote" wire:model="typeNote" value="2"
+                        <input type="radio" class="btn-check" name="typeNote" wire:model.live="typeNote" value="2"
                             id="typeNote2">
                         <label class="btn btn-outline-primary" for="typeNote2">OV</label>
 
-                        <input type="radio" class="btn-check" name="typeNote" wire:model="typeNote" value=""
+                        <input type="radio" class="btn-check" name="typeNote" wire:model.live="typeNote" value=""
                             id="typeNote3">
                         <label class="btn btn-outline-primary" for="typeNote3">Ambos</label>
                     </div>
@@ -380,7 +380,7 @@
                 </div>
                 <div>
                     <textarea class="form-control" name="advanceSearch" id="advanceSearch" cols="50" rows="10"
-                        wire:model.defer="advanceSearch"></textarea>
+                        wire:model="advanceSearch"></textarea>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-primary" wire:click="buscarMulti">OK</button>

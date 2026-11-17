@@ -79,7 +79,7 @@
                         </div>
                         <div class="form-floating w-100 position-relative">
                             <input type="text" class="form-control border border-secondary"
-                                wire:model.debounce.500ms="search" id="releasedWorksSearch"
+                                wire:model.live.debounce.500ms="search" id="releasedWorksSearch"
                                 placeholder="Nota, pedido, cliente ou município">
                             <label for="releasedWorksSearch">Buscar nota / pedido / cliente</label>
                             <button type="button"
@@ -96,23 +96,23 @@
                         <div class="activity-filter-title mb-2">Visão</div>
                         <div class="small text-muted mb-2">Separe novas, exportadas, liberadas e recusadas.</div>
                         <div class="btn-group w-100 released-works-tabs" role="group" aria-label="Visão das obras liberadas">
-                            <input type="radio" class="btn-check" name="releasedWorksTab" wire:model="tab"
+                            <input type="radio" class="btn-check" name="releasedWorksTab" wire:model.live="tab"
                                 value="new" id="releasedWorksTabNew">
                             <label class="btn btn-outline-primary" for="releasedWorksTabNew">Novas</label>
 
-                            <input type="radio" class="btn-check" name="releasedWorksTab" wire:model="tab"
+                            <input type="radio" class="btn-check" name="releasedWorksTab" wire:model.live="tab"
                                 value="exported" id="releasedWorksTabExported">
                             <label class="btn btn-outline-primary" for="releasedWorksTabExported">Exportadas</label>
 
-                            <input type="radio" class="btn-check" name="releasedWorksTab" wire:model="tab"
+                            <input type="radio" class="btn-check" name="releasedWorksTab" wire:model.live="tab"
                                 value="released" id="releasedWorksTabReleased">
                             <label class="btn btn-outline-primary" for="releasedWorksTabReleased">Liberadas/Recusadas</label>
 
-                            <input type="radio" class="btn-check" name="releasedWorksTab" wire:model="tab"
+                            <input type="radio" class="btn-check" name="releasedWorksTab" wire:model.live="tab"
                                 value="pending" id="releasedWorksTabPending">
                             <label class="btn btn-outline-primary" for="releasedWorksTabPending">Pendentes</label>
 
-                            <input type="radio" class="btn-check" name="releasedWorksTab" wire:model="tab"
+                            <input type="radio" class="btn-check" name="releasedWorksTab" wire:model.live="tab"
                                 value="cancel_90" id="releasedWorksTabCancel90">
                             <label class="btn btn-outline-danger" for="releasedWorksTabCancel90">Cancelamento 90+</label>
                         </div>
@@ -126,17 +126,17 @@
                             <div class="col-6">
                                 <label class="form-label small text-muted mb-1" for="releaseStatusDateFrom">Status de</label>
                                 <input type="date" class="form-control border border-secondary"
-                                    id="releaseStatusDateFrom" wire:model="releaseStatusDateFrom">
+                                    id="releaseStatusDateFrom" wire:model.live="releaseStatusDateFrom">
                             </div>
                             <div class="col-6">
                                 <label class="form-label small text-muted mb-1" for="releaseStatusDateTo">Status até</label>
                                 <input type="date" class="form-control border border-secondary"
-                                    id="releaseStatusDateTo" wire:model="releaseStatusDateTo">
+                                    id="releaseStatusDateTo" wire:model.live="releaseStatusDateTo">
                             </div>
                             <div class="col-6">
                                 <label class="form-label small text-muted mb-1" for="releasedWorksCostType">Custo</label>
                                 <select class="form-select border border-secondary" id="releasedWorksCostType"
-                                    wire:model="costType">
+                                    wire:model.live="costType">
                                     <option value="">Todos</option>
                                     <option value="client">Custo cliente</option>
                                     <option value="company">Custo empresa</option>
@@ -145,7 +145,7 @@
                             <div class="col-6">
                                 <label class="form-label small text-muted mb-1" for="releasedWorksNoteStatus">Status da nota</label>
                                 <select class="form-select border border-secondary" id="releasedWorksNoteStatus"
-                                    wire:model="noteStatus">
+                                    wire:model.live="noteStatus">
                                     <option value="">Todos</option>
                                     @foreach ($this->noteStatusOptions as $status)
                                         <option value="{{ $status }}">{{ $status }}</option>
@@ -243,7 +243,7 @@
                                     <th class="text-center">Sel.</th>
                                 @elseif ($tab === 'pending')
                                     <th class="text-center">
-                                        <input type="checkbox" class="form-check-input" wire:model="selectAllPage"
+                                        <input type="checkbox" class="form-check-input" wire:model.live="selectAllPage"
                                             title="Selecionar todas desta página">
                                     </th>
                                 @endif
@@ -267,7 +267,7 @@
                                     @if (in_array($tab, ['cancel_90', 'pending'], true))
                                         <td class="text-center">
                                             <input type="checkbox" class="form-check-input"
-                                                wire:model="selectedReleaseIds"
+                                                wire:model.live="selectedReleaseIds"
                                                 value="{{ $release->id }}">
                                         </td>
                                     @endif
@@ -369,7 +369,7 @@
                 </div>
                 <div class="modal-body">
                     <label class="form-label">Notas ou pedidos</label>
-                    <textarea class="form-control" rows="8" wire:model.defer="advanceSearch"
+                    <textarea class="form-control" rows="8" wire:model="advanceSearch"
                         placeholder="Cole uma nota ou pedido por linha"></textarea>
                     <div class="form-text">Aceita valores separados por quebra de linha, espaço, vírgula ou ponto e vírgula.</div>
                 </div>

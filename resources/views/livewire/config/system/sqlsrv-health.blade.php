@@ -680,7 +680,7 @@
                     @if ($activeTab === 'technical')
                         <div class="col-md-auto">
                             <label class="form-label small text-muted fw-semibold">Período</label>
-                            <select class="form-select" wire:model="periodDays">
+                            <select class="form-select" wire:model.live="periodDays">
                                 <option value="1">Últimas 24h</option>
                                 <option value="3">Últimos 3 dias</option>
                                 <option value="7">Últimos 7 dias</option>
@@ -690,7 +690,7 @@
                         </div>
                         <div class="col-md-auto">
                             <label class="form-label small text-muted fw-semibold">Logs</label>
-                            <select class="form-select" wire:model="statusFilter">
+                            <select class="form-select" wire:model.live="statusFilter">
                                 <option value="">Todos</option>
                                 <option value="error">Somente falhas</option>
                                 <option value="ok">Somente sucesso</option>
@@ -1123,7 +1123,7 @@
     </div>
 
     <script>
-        document.addEventListener('livewire:load', () => {
+        document.addEventListener('livewire:initialized', () => {
             if (window.sqlsrvHealthChartsBound) {
                 return;
             }

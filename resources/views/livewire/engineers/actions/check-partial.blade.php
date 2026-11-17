@@ -332,7 +332,7 @@
                             </div>
                         </div>
                         <div class="cpop-decision-body">
-                            <textarea id="engineerFeedback" class="form-control cpop-decision-text" wire:model.defer="engineer_feedback" rows="3"
+                            <textarea id="engineerFeedback" class="form-control cpop-decision-text" wire:model="engineer_feedback" rows="3"
                                 aria-label="Parecer da Engenharia" placeholder="Escreva o parecer aqui…"></textarea>
                             <div class="cpop-decision-actions">
                                 <button type="button" class="btn btn-danger btn-dash cpop-btn-reject" wire:click="toReject"><i class="ri-close-circle-line"></i> Rejeitar</button>
@@ -400,10 +400,9 @@
             </div>
         </div>
     @endif
-</div>
 
-@pushOnce('css')
-    <style>
+{{-- Livewire 3: um elemento raiz por componente; o que estava fora da raiz veio para dentro dela. --}}
+<style>
         .work-show-modal {
             border: 0;
             border-radius: 8px;
@@ -706,7 +705,10 @@
             }
         }
     </style>
-@endpushOnce
+</div>
+
+@pushOnce('css')
+    @endpushOnce
 
 @pushOnce('script')
     <script>
@@ -770,7 +772,7 @@
             }).show();
         });
 
-        document.addEventListener('livewire:load', function () {
+        document.addEventListener('livewire:initialized', function () {
             restoreWorkFileTabs(document);
 
             if (window.Livewire && Livewire.hook) {

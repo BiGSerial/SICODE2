@@ -726,7 +726,7 @@
                                 </div>
 
                                 @if ($showTypeEdit)
-                                    <select class="form-select form-select-sm mb-2" wire:model.defer="typeEdit">
+                                    <select class="form-select form-select-sm mb-2" wire:model="typeEdit">
                                         <option value="">Selecione uma categoria</option>
                                         @foreach ($protestCategories as $category)
                                             <option value="{{ $category->value }}">{{ $category->reason }}</option>
@@ -766,7 +766,7 @@
                                 </div>
 
                                 @if ($showResumeEdit)
-                                    <textarea class="form-control form-control-sm" rows="6" wire:model.defer="resumeEdit"></textarea>
+                                    <textarea class="form-control form-control-sm" rows="6" wire:model="resumeEdit"></textarea>
                                 @else
                                     <span class="fw-medium small" style="white-space: pre-line;">
                                         {{ $protest->resume ?? 'SEM DESCRIÇÃO PARA RECLAMAÇÃO' }}
@@ -931,7 +931,7 @@
                 <span class="modern-card-title"><i class="ri-building-line me-1"></i>Obras Associadas</span>
                 @unless ($readOnly)
                     <button class="btn btn-sm btn-warning"
-                        wire:click.defer="$emitTo('protests.dispatch.actions.add-notes-relation', 'openAddNotesRelation', {{ $protest->id }})">
+                        wire:click.defer="$dispatchTo('protests.dispatch.actions.add-notes-relation', 'openAddNotesRelation', [{{ $protest->id }}])">
                         <i class="ri-add-box-fill me-1"></i>Associar
                     </button>
                 @endunless
@@ -1330,7 +1330,7 @@
                                                 <div class="d-flex align-items-center justify-content-center gap-1">
                                                     <button class="btn btn-outline-primary icon-btn-table"
                                                         title="Gerenciar / Criar Atividade"
-                                                        wire:click.prevent="$emitTo('protests.dispatch.actions.control-med-protest', 'openModProtestControl', {{ $medProtest->id }})">
+                                                        wire:click.prevent="$dispatchTo('protests.dispatch.actions.control-med-protest', 'openModProtestControl', [{{ $medProtest->id }}])">
                                                         <i class="ri-send-plane-line"></i>
                                                     </button>
                                                     @if ($isActiveMeasure && $last && !$finishAt && $jobs->every(fn($job) => $job->confirmed))
@@ -1351,7 +1351,7 @@
                                             <div class="d-flex align-items-center justify-content-end gap-1">
                                                 <button class="btn btn-outline-success icon-btn-table"
                                                     title="Anexar arquivos da medida"
-                                                    wire:click.prevent="$emitTo('protests.dispatch.actions.upload-med-protest-files', 'openUploader', {{ $medProtest->id }})">
+                                                    wire:click.prevent="$dispatchTo('protests.dispatch.actions.upload-med-protest-files', 'openUploader', [{{ $medProtest->id }}])">
                                                     <i class="ri-upload-cloud-2-line"></i>
                                                 </button>
                                                 @if ($jobs->isNotEmpty())
@@ -1517,13 +1517,13 @@
                                                                 <div class="job-actions-under-meta">
                                                                     <button class="btn btn-outline-info job-action-btn"
                                                                         title="Visualizar atividade"
-                                                                        wire:click="$emitTo('protests.dispatch.actions.view-protest-job', 'open', {{ $job->id }})">
+                                                                        wire:click="$dispatchTo('protests.dispatch.actions.view-protest-job', 'open', [{{ $job->id }}])">
                                                                         <i class="ri-eye-line"></i>
                                                                     </button>
                                                                     @if (!$job->confirmed && $job->status->value !== 'canceled')
                                                                         <button class="btn btn-outline-primary job-action-btn"
                                                                             title="Editar atividade"
-                                                                            wire:click.prevent="$emitTo('protests.dispatch.actions.edit-control-med-protest', 'openJobEditor', {{ $job->id }})"
+                                                                            wire:click.prevent="$dispatchTo('protests.dispatch.actions.edit-control-med-protest', 'openJobEditor', [{{ $job->id }}])"
                                                                             @disabled($job->status->value === 'done')>
                                                                             <i class="ri-pencil-line"></i>
                                                                         </button>
@@ -1623,7 +1623,7 @@
                     <div class="col-md-4">
                         <div class="form-floating mb-3">
                             <textarea class="form-control @error('comment') is-invalid @enderror" placeholder="Digite sua observação..."
-                                id="floatingTextarea" style="height: 200px" wire:model.defer="comment"></textarea>
+                                id="floatingTextarea" style="height: 200px" wire:model="comment"></textarea>
 
                             <label for="floatingTextarea">Sua Observação</label>
 

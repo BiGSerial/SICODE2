@@ -4,18 +4,18 @@
 <div>
     <x-show-loading />
 
-    <form wire:submit.prevent="save" novalidate>
+    <form wire:submit="save" novalidate>
         <div class="card border-0 shadow-sm mb-3">
             <div class="card-body">
                 <div class="form-check form-switch mb-0">
-                    <input wire:model="isBranch" class="form-check-input" type="checkbox" id="isBranch" role="switch">
+                    <input wire:model.live="isBranch" class="form-check-input" type="checkbox" id="isBranch" role="switch">
                     <label class="form-check-label fw-semibold" for="isBranch">Cadastrar como unidade de uma empresa existente</label>
                     <div class="form-text">Use para filiais, obras ou regionais que pertencem a uma empresa matriz.</div>
                 </div>
                 @if ($isBranch)
                     <div class="mt-3">
                         <label class="form-label" for="parent_id">Empresa concentradora <span class="text-danger">*</span></label>
-                        <select wire:model="parent_id" id="parent_id" class="form-select {{ $field('parent_id') }}">
+                        <select wire:model.live="parent_id" id="parent_id" class="form-select {{ $field('parent_id') }}">
                             <option value="">Selecione a empresa concentradora</option>
                             @foreach ($parentCompanies as $parentCompany)
                                 <option value="{{ $parentCompany->id }}">{{ $parentCompany->name }}</option>
@@ -57,19 +57,19 @@
                 <div class="row g-3">
                     <div class="col-md-8">
                         <label for="street" class="form-label">Endereço</label>
-                        <input wire:model.defer="street" type="text" class="form-control" id="street" maxlength="255" autocomplete="off">
+                        <input wire:model="street" type="text" class="form-control" id="street" maxlength="255" autocomplete="off">
                     </div>
                     <div class="col-md-4">
                         <label for="complement" class="form-label">Complemento</label>
-                        <input wire:model.defer="complement" type="text" class="form-control" id="complement" maxlength="255" autocomplete="off">
+                        <input wire:model="complement" type="text" class="form-control" id="complement" maxlength="255" autocomplete="off">
                     </div>
                     <div class="col-md-8">
                         <label for="city" class="form-label">Município</label>
-                        <input wire:model.defer="city" type="text" class="form-control" id="city" maxlength="255" autocomplete="off">
+                        <input wire:model="city" type="text" class="form-control" id="city" maxlength="255" autocomplete="off">
                     </div>
                     <div class="col-md-4">
                         <label for="uf" class="form-label">UF</label>
-                        <select wire:model="uf" id="uf" class="form-select {{ $field('uf') }}">
+                        <select wire:model.live="uf" id="uf" class="form-select {{ $field('uf') }}">
                             <option value="">--</option>
                             @foreach ($ufs as $option)
                                 <option value="{{ $option }}">{{ $option }}</option>

@@ -8,10 +8,10 @@
 
         <p class="fw-bold fs-6 my-0 py-0">Comentário:</p>
         <p class="mb-2 mb-0 py-0">
-            <textarea class="form-control border border-secondary" cols="30" rows="6" wire:model.defer="comment"></textarea>
+            <textarea class="form-control border border-secondary" cols="30" rows="6" wire:model="comment"></textarea>
         </p>
         {{-- <div class="form-check">
-        <input class="form-check-input border-1 border-secondary" type="checkbox" wire:model.defer="restrict">
+        <input class="form-check-input border-1 border-secondary" type="checkbox" wire:model="restrict">
         <label class="form-check-label" for="flexCheckDefault">
             Restrito
         </label>
@@ -36,7 +36,7 @@
                 <div class="clear-fix">
                     <div class="mb-3">
                         <label for="service_s" class="form-label">Retornar para Serviço:</label>
-                        <select class="form-select" wire:model="service_s">
+                        <select class="form-select" wire:model.live="service_s">
                             @if (isset($services) && $services->count())
                                 <option value="" selected>Selecione um Serviço</option>
                                 @foreach ($services as $service)
@@ -48,7 +48,7 @@
                     </div>
                     <div class="mb-3">
                         <label for="service_s" class="form-label">Categoria:</label>
-                        <select class="form-select" wire:model="category">
+                        <select class="form-select" wire:model.live="category">
 
                             <option value="" selected>Selecione Um Motivo</option>
                             @foreach (SelectOptions::getReclaimsOptions() as $option)

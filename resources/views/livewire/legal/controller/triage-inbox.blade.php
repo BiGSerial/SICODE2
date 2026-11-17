@@ -138,14 +138,14 @@
                             <div class="filter-card">
                                 <label class="form-label">Buscar demanda</label>
                                 <input type="text" class="form-control"
-                                       wire:model.debounce.400ms="search"
+                                       wire:model.live.debounce.400ms="search"
                                        placeholder="Nº processo, assunto, parte adversa..." />
                             </div>
                         </div>
                         <div class="col-6 col-md-2">
                             <div class="filter-card">
                                 <label class="form-label">Tipo</label>
-                                <select class="form-select" wire:model="sourceTypeFilter">
+                                <select class="form-select" wire:model.live="sourceTypeFilter">
                                     <option value="">Todos</option>
                                     <option value="injunction">Liminar</option>
                                     <option value="sentence">Sentença</option>
@@ -157,13 +157,13 @@
                             <div class="filter-card">
                                 <label class="form-label">Área de origem</label>
                                 <input type="text" class="form-control" placeholder="Filtrar área..."
-                                       wire:model.debounce.400ms="originAreaFilter" />
+                                       wire:model.live.debounce.400ms="originAreaFilter" />
                             </div>
                         </div>
                         <div class="col-12 col-md-2">
                             <div class="filter-card">
                                 <label class="form-label">Controlador</label>
-                                <select class="form-select" wire:model="controllerFilter">
+                                <select class="form-select" wire:model.live="controllerFilter">
                                     <option value="">Todos</option>
                                     @foreach($controllers as $c)
                                         <option value="{{ $c->id }}">{{ $c->name }}</option>
@@ -286,7 +286,7 @@
                                 <div class="p-2 border rounded bg-light">
                                     <div class="small fw-semibold mb-1">Confirmar Ignorar?</div>
                                     <textarea class="form-control form-control-sm mb-1" rows="2"
-                                              wire:model="confirmIgnoreReason"
+                                              wire:model.live="confirmIgnoreReason"
                                               placeholder="Motivo (obrigatório)..."></textarea>
                                     <div class="d-flex gap-1">
                                         <button class="btn btn-sm btn-secondary flex-fill" wire:click="cancelIgnore">Cancelar</button>

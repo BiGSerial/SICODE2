@@ -45,7 +45,7 @@
 
     <section class="ops-toolbar" aria-label="Busca e filtros">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota, ordem, DD, informante, responsável ou nº do informe…" label="Buscar informes">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota, ordem, DD, informante, responsável ou nº do informe…" label="Buscar informes">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#buscar_multi_workreport" title="Buscar vários de uma vez" aria-label="Buscar vários de uma vez">
                     <i class="ri-list-check-2" aria-hidden="true"></i>
                 </button>
@@ -135,7 +135,7 @@
                             <tr wire:key="wr-{{ $row['id'] }}">
                                 <td>
                                     <x-ops.informe-tag compact class="ops-clickable" :id="$row['id']" :scopes="$row['scopes']" :canceled="$row['canceled']"
-                                        wire:click="$emitTo('admin.control.work-report-edit', 'getInfoResponse', {{ $row['id'] }})" />
+                                        wire:click="$dispatchTo('admin.control.work-report-edit', 'getInfoResponse', [{{ $row['id'] }}])" />
                                 </td>
                                 <td>
                                     @if ($row['note'])
@@ -182,7 +182,7 @@
                                         <div class="ops-cell-stack">
                                             @foreach ($row['issues'] as $issue)
                                                 <x-ops.badge sm class="ops-clickable" :tone="$issue['tone']" :icon="$issue['icon']" :label="$issue['label']" :hint="$issue['hint'] . ' Clique para corrigir.'"
-                                                    wire:click="$emitTo('admin.control.work-report-edit', 'getInfoResponse', {{ $row['id'] }}, '{{ $issue['tab'] }}')" />
+                                                    wire:click="$dispatchTo('admin.control.work-report-edit', 'getInfoResponse', [{{ $row['id'] }}, '{{ $issue['tab'] }}'])" />
                                             @endforeach
                                         </div>
                                     @else
@@ -193,7 +193,7 @@
                                     <div class="dropdown ops-row-actions">
                                         <button class="btn btn-outline-secondary btn-sm ops-row-menu dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Ações do informe {{ $row['id'] }}"><i class="ri-more-2-fill" aria-hidden="true"></i></button>
                                         <ul class="dropdown-menu dropdown-menu-end">
-                                            <li><a class="dropdown-item" href="#" wire:click.prevent="$emitTo('admin.control.work-report-edit', 'getInfoResponse', {{ $row['id'] }})"><i class="ri-edit-2-line align-middle"></i> Abrir no editor</a></li>
+                                            <li><a class="dropdown-item" href="#" wire:click.prevent="$dispatchTo('admin.control.work-report-edit', 'getInfoResponse', [{{ $row['id'] }}])"><i class="ri-edit-2-line align-middle"></i> Abrir no editor</a></li>
                                             <li><hr class="dropdown-divider"></li>
                                             <li><a class="dropdown-item text-danger" href="#" wire:click.prevent="askRemove({{ $row['id'] }})"><i class="ri-delete-bin-2-line align-middle"></i> Remover informe</a></li>
                                         </ul>
@@ -223,7 +223,7 @@
                 <div class="modal-body">
                     <div class="ops-modal-note">Notas, ordens, DDs ou números de informe. O que não for encontrado aparece num aviso acima da lista.</div>
                     <label class="form-label" for="wrAdvancedSearch">Valores</label>
-                    <textarea class="form-control" id="wrAdvancedSearch" rows="8" wire:model.defer="advancedSearch" wire:keydown.ctrl.enter="buscarMulti"
+                    <textarea class="form-control" id="wrAdvancedSearch" rows="8" wire:model="advancedSearch" wire:keydown.ctrl.enter="buscarMulti"
                         placeholder="Um por linha, ou separados por espaço, vírgula ou ponto e vírgula."></textarea>
                 </div>
                 <div class="modal-footer">

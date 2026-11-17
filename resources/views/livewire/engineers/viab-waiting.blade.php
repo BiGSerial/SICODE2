@@ -14,7 +14,7 @@
                 <!-- Grupo de Entrada de Texto -->
                 <div class="input-group input-group-sm my-2 flex-nowrap col-8 col-md-auto">
                     <input type="text" class="form-control" placeholder="Buscar Notas" aria-label="Buscar Multi"
-                        aria-describedby="button-addon2" wire:model='search'>
+                        aria-describedby="button-addon2" wire:model.live='search'>
                     <button class="btn btn-outline-secondary" wire:click.prevent="openMultiNotas" type="button"
                         id="button-addon2" data-bs-toggle="tooltip" data-bs-placement="top"
                         data-bs-title="Buscar Multi-notas">
@@ -23,33 +23,33 @@
                 </div>
 
                 <div class="my-2 ms-2 flex-nowrap col-12 col-md-auto">
-                    <input type="date" class="form-control form-control-sm border-success" wire:model='dtStart'
+                    <input type="date" class="form-control form-control-sm border-success" wire:model.live='dtStart'
                         data-bs-toggle="tooltip" data-bs-placement="top" title="Data de Entrada Inicial">
                 </div>
 
                 <div class="my-2 ms-2 flex-nowrap col-12 col-md-auto">
-                    <input type="date" class="form-control form-control-sm border-danger" wire:model='dtEnd'
+                    <input type="date" class="form-control form-control-sm border-danger" wire:model.live='dtEnd'
                         data-bs-toggle="tooltip" data-bs-placement="top" title="Data de Entrada Final">
                 </div>
 
                 <!-- Radios Inline -->
                 <div class="form-check form-check-inline my-2 ms-2">
-                    <input class="form-check-input" type="radio" name="typeNote" wire:model="typeNote" value="1">
+                    <input class="form-check-input" type="radio" name="typeNote" wire:model.live="typeNote" value="1">
                     <label class="form-check-label" for="inlineRadio1">Nota</label>
                 </div>
                 <div class="form-check form-check-inline my-2">
-                    <input class="form-check-input" type="radio" name="typeNote" wire:model="typeNote" value="2">
+                    <input class="form-check-input" type="radio" name="typeNote" wire:model.live="typeNote" value="2">
                     <label class="form-check-label" for="inlineRadio2">OV</label>
                 </div>
                 <div class="form-check form-check-inline my-2">
-                    <input class="form-check-input" type="radio" name="typeNote" wire:model="typeNote" value="">
+                    <input class="form-check-input" type="radio" name="typeNote" wire:model.live="typeNote" value="">
                     <label class="form-check-label" for="inlineRadio3">Ambos</label>
                 </div>
 
                 <!-- Select Centro Trabalho -->
                 <div class="my-2 col-12 col-md-auto ms-2">
 
-                    <select name="" id="" class="form-select form-select-sm" wire:model="company_id">
+                    <select name="" id="" class="form-select form-select-sm" wire:model.live="company_id">
                         <option value="" selected>Empreiteira</option>
 
 
@@ -63,7 +63,7 @@
 
                 <!-- Select Ação -->
                 <div class="my-2 col-12 col-md-auto ms-2">
-                    <select name="" id="" class="form-select form-select-sm" wire:model="action">
+                    <select name="" id="" class="form-select form-select-sm" wire:model.live="action">
                         <option value="" selected>Selecione uma Ação</option>
                         <option value="1">LIBERAR</option>
                     </select>
@@ -120,7 +120,7 @@
                 <thead>
                     <th class="text-center">
                         {{-- <input class="form-check-input border border-secondary" type="checkbox"
-                            wire:model.defer="selectAll" wire:click="setSelectAll()" @checked($this->checkAllSelect($lists))> --}}
+                            wire:model="selectAll" wire:click="setSelectAll()" @checked($this->checkAllSelect($lists))> --}}
                     </th>
                     <th scope="col" class="text-center">
                         <span href="#" wire:click.prevent="sortBy('Note.note')"
@@ -183,7 +183,7 @@
                                 <td class="text-center aling-middle">
 
                                     <input class="form-check-input border border-secondary" type="checkbox"
-                                        wire:model.defer="selected" value="{{ $list->id }}">
+                                        wire:model="selected" value="{{ $list->id }}">
 
 
                                 </td>
@@ -293,7 +293,7 @@
                 </div>
                 <div>
                     <textarea class="form-control" name="advanceSearch" id="advanceSearch" cols="50" rows="10"
-                        wire:model.defer="advanceSearch"></textarea>
+                        wire:model="advanceSearch"></textarea>
                 </div>
                 <div class="modal-footer">
 

@@ -319,24 +319,24 @@
                             @if(session('success'))<div class="alert alert-success py-2">{{ session('success') }}</div>@endif
                             <div class="mb-2">
                                 <label class="form-label small fw-semibold">Seu nome *</label>
-                                <input type="text" class="form-control form-control-sm" wire:model="executorName">
+                                <input type="text" class="form-control form-control-sm" wire:model.live="executorName">
                                 @error('executorName') <div class="small text-danger mt-1">{{ $message }}</div> @enderror
                             </div>
                             <div class="mb-2">
                                 <label class="form-label small fw-semibold">Mensagem da resposta</label>
-                                <textarea class="form-control form-control-sm" rows="5" wire:model="comment" placeholder="Descreva o retorno da subdemanda..."></textarea>
+                                <textarea class="form-control form-control-sm" rows="5" wire:model.live="comment" placeholder="Descreva o retorno da subdemanda..."></textarea>
                                 @error('comment') <div class="small text-danger mt-1">{{ $message }}</div> @enderror
                             </div>
                             <div class="mb-2 upload-zone">
                                 <div class="upload-zone-head"><div class="small fw-semibold text-muted">Selecione, revise nomes e envie</div><span class="upload-chip">{{ $queuedCount }} na fila</span></div>
-                                <input type="file" class="form-control form-control-sm" wire:model="uploadFiles" multiple>
+                                <input type="file" class="form-control form-control-sm" wire:model.live="uploadFiles" multiple>
                                 @error('uploadFiles.*') <div class="small text-danger mt-1">{{ $message }}</div> @enderror
                                 @if(!empty($uploadFiles))
                                     <div class="queue-list mt-2">
                                         @foreach($uploadFiles as $i => $file)
                                             @php $qName = (string) ($uploadNames[$i] ?? $file->getClientOriginalName()); $qExt = strtolower(pathinfo($qName, PATHINFO_EXTENSION)); $qSize = (int) ($file->getSize() ?? 0); @endphp
                                             <div class="queue-item">
-                                                <div class="d-flex align-items-center gap-2"><i class="bi bi-paperclip"></i><input type="text" class="form-control form-control-sm" wire:model.defer="uploadNames.{{ $i }}" placeholder="Nome do arquivo"><button type="button" class="btn btn-sm btn-outline-danger" wire:click="removeUploadFile({{ $i }})" title="Remover da fila"><i class="bi bi-x-lg"></i></button></div>
+                                                <div class="d-flex align-items-center gap-2"><i class="bi bi-paperclip"></i><input type="text" class="form-control form-control-sm" wire:model="uploadNames.{{ $i }}" placeholder="Nome do arquivo"><button type="button" class="btn btn-sm btn-outline-danger" wire:click="removeUploadFile({{ $i }})" title="Remover da fila"><i class="bi bi-x-lg"></i></button></div>
                                                 <div class="queue-meta">{{ strtoupper($qExt ?: '-') }} · {{ number_format($qSize / 1024, 1, ',', '.') }} KB</div>
                                             </div>
                                         @endforeach
@@ -372,7 +372,7 @@
         }
 
         document.addEventListener('DOMContentLoaded', scrollLegalChatsToBottom);
-        document.addEventListener('livewire:load', function () {
+        document.addEventListener('livewire:initialized', function () {
             scrollLegalChatsToBottom();
             if (window.Livewire) {
                 Livewire.hook('message.processed', scrollLegalChatsToBottom);

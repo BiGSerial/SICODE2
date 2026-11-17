@@ -5,7 +5,7 @@
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
         <div style="min-width: 260px;">
             <label for="search" class="form-label">Buscar serviço</label>
-            <input wire:model.bounce.2s="search" type="text" class="form-control"
+            <input wire:model.live.bounce.2s="search" type="text" class="form-control"
                 id="search" placeholder="Nome do serviço...">
         </div>
 
@@ -34,12 +34,12 @@
                                     <div class="col-md-4">
                                         <label class="form-label small text-muted mb-1">Nome</label>
                                         <input type="text" class="form-control"
-                                            wire:model.defer="service_name"
+                                            wire:model="service_name"
                                             wire:key="item-name-{{ $service->id }}">
                                     </div>
                                     <div class="col-md-3">
                                         <label class="form-label small text-muted mb-1">Diretório</label>
-                                        <select class="form-select" wire:model.defer="folder_s"
+                                        <select class="form-select" wire:model="folder_s"
                                             wire:key="item-folder-{{ $service->id }}">
                                             <option value="">Selecione um diretório</option>
                                             @forelse ($folders ?? [] as $folder)
@@ -185,7 +185,7 @@
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
                     <button type="button" class="btn btn-primary"
-                        wire:click.prevent="$emit('save_create_service')">Salvar</button>
+                        wire:click.prevent="$dispatch('save_create_service')">Salvar</button>
                 </div>
             </div>
         </div>
@@ -206,7 +206,7 @@
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
                     <button type="button" class="btn btn-primary"
-                        wire:click.prevent="$emit('save_add_rules')">Salvar</button>
+                        wire:click.prevent="$dispatch('save_add_rules')">Salvar</button>
                 </div>
             </div>
         </div>
@@ -230,7 +230,7 @@
                     @livewire('config.services.addstatus', key('addStatus' . hash('ripemd160', 'addStatus' . now())))
                 </div>
                 <div class="filters-modal__footer">
-                    <button type="button" class="btn btn-primary" wire:click.prevent="$emit('refresh_service_list')"
+                    <button type="button" class="btn btn-primary" wire:click.prevent="$dispatch('refresh_service_list')"
                         data-bs-dismiss="modal">
                         <i class="ri-check-line"></i> Concluído
                     </button>

@@ -331,7 +331,7 @@
                                     </button>
                                 </div>
                                 <input type="text" class="form-control"
-                                       wire:model.debounce.400ms="search"
+                                       wire:model.live.debounce.400ms="search"
                                        placeholder="Nº processo, empresa, assunto, parte adversa..." />
                                 @if(count($bulkCaseSearchTerms) > 0)
                                     <div class="small text-primary mt-1 d-flex justify-content-between align-items-center gap-2">
@@ -344,7 +344,7 @@
                         <div class="col-6 col-md-3">
                             <div class="filter-card">
                                 <label class="form-label">Tipo de demanda</label>
-                                <select class="form-select" wire:model="sourceType">
+                                <select class="form-select" wire:model.live="sourceType">
                                     <option value="">Todos</option>
                                     <option value="injunction">Liminar</option>
                                     <option value="sentence">Sentença</option>
@@ -355,7 +355,7 @@
                         <div class="col-6 col-md-3">
                             <div class="filter-card">
                                 <label class="form-label">Prazo</label>
-                                <select class="form-select" wire:model="dueDateFilter">
+                                <select class="form-select" wire:model.live="dueDateFilter">
                                     <option value="">Todos</option>
                                     <option value="overdue">Vencidas</option>
                                     <option value="3days">Vence em até 3 dias</option>
@@ -367,7 +367,7 @@
                         <div class="col-6 col-md-4">
                             <div class="filter-card">
                                 <label class="form-label">Controlador</label>
-                                <select class="form-select" wire:model="controllerFilter">
+                                <select class="form-select" wire:model.live="controllerFilter">
                                     <option value="">Todos</option>
                                     @foreach($controllers as $ctrl)
                                         <option value="{{ $ctrl->id }}">{{ $ctrl->name }}</option>
@@ -425,7 +425,7 @@
             </ul>
             <div class="d-flex align-items-center gap-3">
                 <div class="form-check form-switch mb-0">
-                    <input class="form-check-input" type="checkbox" id="groupByCaseSwitch" wire:model="groupByCase">
+                    <input class="form-check-input" type="checkbox" id="groupByCaseSwitch" wire:model.live="groupByCase">
                     <label class="form-check-label small" for="groupByCaseSwitch">Agrupar por caso</label>
                 </div>
                 <div class="small text-muted">
@@ -470,7 +470,7 @@
                 <div class="queue-toolbar">
                     <div>
                         <input type="checkbox" class="form-check-input"
-                               wire:model="selectAll"
+                               wire:model.live="selectAll"
                                wire:click="$set('selectedIds', $event.target.checked ? {{ $demands->pluck('id')->toJson() }} : [])" />
                     </div>
                     <div class="col-label">
@@ -711,7 +711,7 @@
                          wire:key="demand-row-{{ $demand->id }}">
                         <div>
                             <input type="checkbox" class="form-check-input"
-                                   wire:model="selectedIds" value="{{ $demand->id }}" />
+                                   wire:model.live="selectedIds" value="{{ $demand->id }}" />
                         </div>
 
                         <div class="queue-meta">
@@ -851,7 +851,7 @@
                     <label class="form-label fw-semibold">Casos/processos para buscar</label>
                     <textarea class="form-control font-monospace"
                               rows="9"
-                              wire:model.defer="bulkCaseSearchInput"
+                              wire:model="bulkCaseSearchInput"
                               placeholder="Ex:
 192826
 40057337520268260224
@@ -890,7 +890,7 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Parecer/motivo do encerramento *</label>
-                        <textarea class="form-control" rows="3" wire:model="bulkCloseReason"
+                        <textarea class="form-control" rows="3" wire:model.live="bulkCloseReason"
                                   placeholder="Ex: atividade concluída com evidências anexadas..."></textarea>
                     </div>
                 </div>
@@ -916,7 +916,7 @@
                 <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Novo controlador *</label>
-                        <select class="form-select" wire:model="bulkNewControllerId">
+                        <select class="form-select" wire:model.live="bulkNewControllerId">
                             <option value="">Selecionar...</option>
                             @foreach($controllers as $ctrl)
                                 <option value="{{ $ctrl->id }}">{{ $ctrl->name }}</option>
@@ -949,7 +949,7 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Motivo (obrigatório)</label>
-                        <textarea class="form-control" rows="3" wire:model="bulkIgnoreReason"
+                        <textarea class="form-control" rows="3" wire:model.live="bulkIgnoreReason"
                                   placeholder="Descreva o motivo..."></textarea>
                     </div>
                 </div>
@@ -980,7 +980,7 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Controlador de origem *</label>
-                        <select class="form-select" wire:model="transferFromUserId">
+                        <select class="form-select" wire:model.live="transferFromUserId">
                             <option value="">Selecionar...</option>
                             @foreach($controllers as $ctrl)
                                 <option value="{{ $ctrl->id }}">{{ $ctrl->name }}</option>
@@ -995,7 +995,7 @@
                     @endif
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Controlador de destino *</label>
-                        <select class="form-select" wire:model="transferToUserId">
+                        <select class="form-select" wire:model.live="transferToUserId">
                             <option value="">Selecionar...</option>
                             @foreach($controllers as $ctrl)
                                 <option value="{{ $ctrl->id }}">{{ $ctrl->name }}</option>

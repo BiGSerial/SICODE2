@@ -72,13 +72,13 @@
         <div class="oexterno-card p-3 mb-4">
             <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
                 <strong class="me-auto">Solicitações em Andamento</strong>
-                <select class="form-select w-auto" wire:model="status">
+                <select class="form-select w-auto" wire:model.live="status">
                     <option value="">Todos status</option>
                     <option value="SUBMITTED">SUBMITTED</option>
                     <option value="ASSIGNED">ASSIGNED</option>
                     <option value="PAUSED">PAUSED</option>
                 </select>
-                <input type="text" class="form-control w-auto" placeholder="Buscar nota" wire:model.debounce.500ms="search" />
+                <input type="text" class="form-control w-auto" placeholder="Buscar nota" wire:model.live.debounce.500ms="search" />
             </div>
             <div class="table-responsive">
                 <table class="table table-sm table-striped">
@@ -134,16 +134,16 @@
         <div class="oexterno-card p-3">
             <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
                 <strong class="me-auto">Histórico de Solicitações</strong>
-                <select class="form-select w-auto" wire:model="historyPeriod">
+                <select class="form-select w-auto" wire:model.live="historyPeriod">
                     <option value="">Período</option>
                     <option value="7">Últimos 7 dias</option>
                     <option value="30">Últimos 30 dias</option>
                     <option value="90">Últimos 90 dias</option>
                 </select>
-                <input type="date" class="form-control w-auto" wire:model="historyStart" />
-                <input type="date" class="form-control w-auto" wire:model="historyEnd" />
+                <input type="date" class="form-control w-auto" wire:model.live="historyStart" />
+                <input type="date" class="form-control w-auto" wire:model.live="historyEnd" />
                 <input type="text" class="form-control w-auto" placeholder="Notas: 123, 456"
-                    wire:model.debounce.500ms="historyNotes" />
+                    wire:model.live.debounce.500ms="historyNotes" />
             </div>
             <div class="table-responsive">
                 <table class="table table-sm table-striped">

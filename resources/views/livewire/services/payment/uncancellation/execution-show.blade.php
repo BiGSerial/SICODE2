@@ -96,7 +96,7 @@
                         @if ($canRevert)
                             <div class="border-top pt-3">
                                 <label class="form-label">Motivo para desfazer</label>
-                                <textarea class="form-control mb-2" rows="4" wire:model.defer="reversalNote"></textarea>
+                                <textarea class="form-control mb-2" rows="4" wire:model="reversalNote"></textarea>
                                 @error('reversalNote')<span class="text-danger small">{{ $message }}</span>@enderror
 
                                 <button class="btn btn-outline-danger w-100 mt-2" wire:click="revertAction">
@@ -106,14 +106,14 @@
                         @endif
                     @else
                         <label class="form-label">Resultado</label>
-                        <select class="form-select mb-3" wire:model="action">
+                        <select class="form-select mb-3" wire:model.live="action">
                             <option value="DONE">Concluir descancelamento</option>
                             <option value="REJECTED">Rejeitar solicitação</option>
                         </select>
 
                         @if ($action === 'REJECTED')
                             <label class="form-label">Motivo</label>
-                            <textarea class="form-control mb-2" rows="4" wire:model.defer="closureNote"></textarea>
+                            <textarea class="form-control mb-2" rows="4" wire:model="closureNote"></textarea>
                             @error('closureNote')<span class="text-danger small">{{ $message }}</span>@enderror
                         @endif
 

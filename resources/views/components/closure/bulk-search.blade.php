@@ -25,7 +25,7 @@
             </div>
             <div class="cpop-body">
                 <label for="bulk-search-text" class="cpop-label">Notas e/ou Ordens</label>
-                <textarea id="bulk-search-text" x-ref="bulk" class="form-control" rows="10" wire:model.defer="bulkText" @input="n = count($event.target.value)"
+                <textarea id="bulk-search-text" x-ref="bulk" class="form-control" rows="10" wire:model="bulkText" @input="n = count($event.target.value)"
                     placeholder="Uma por linha, ou separadas por vírgula, ponto e vírgula ou espaço.&#10;Ex.:&#10;12558185&#10;150000000283, 150000000558"></textarea>
                 <div class="d-flex justify-content-between small text-muted mt-1">
                     <span>Correspondência exata com o número da Nota <strong>ou</strong> da Ordem. Repetidos são ignorados.</span>

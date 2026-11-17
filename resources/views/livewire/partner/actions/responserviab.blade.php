@@ -425,7 +425,7 @@
                                                 <div class="col-md-4">
                                                     <label class="form-label">Decisão</label>
                                                     <select class="form-select form-select-sm border border-secondary"
-                                                        wire:model.defer="decision">
+                                                        wire:model="decision">
                                                         @foreach (\App\Helpers\SelectOptions::getResponserOptions() as $options)
                                                             <option @once selected @endonce
                                                                 value="{{ $options->value }}">{{ $options->info }}
@@ -435,7 +435,7 @@
                                                 </div>
                                                 <div class="col-md-8">
                                                     <label class="form-label">Texto Descritivo</label>
-                                                    <textarea class="form-control border border-secondary" rows="3" wire:model.defer="responser"></textarea>
+                                                    <textarea class="form-control border border-secondary" rows="3" wire:model="responser"></textarea>
                                                 </div>
                                                 <div class="d-flex justify-content-end mt-3">
                                                     <button class="btn btn-sm btn-danger"
@@ -519,16 +519,15 @@
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
                         <button type="button" class="btn btn-primary" data-bs-dismiss="modal"
-                            wire:click="$emitTo('files.manager.create-viab-files', 'saveFiles')">Salvar</button>
+                            wire:click="$dispatchTo('files.manager.create-viab-files', 'saveFiles')">Salvar</button>
                     </div>
                 @endif
             </div>
         </div>
     </div>
-</div>
 
-@pushOnce('css')
-    <style>
+{{-- Livewire 3: um elemento raiz por componente; o que estava fora da raiz veio para dentro dela. --}}
+<style>
         .work-card {
             border: 1px solid rgba(0, 0, 0, .08);
             border-radius: 8px;
@@ -823,7 +822,10 @@
             }
         }
     </style>
-@endpushOnce
+</div>
+
+@pushOnce('css')
+    @endpushOnce
 
 @pushOnce('script')
     <script>
@@ -887,7 +889,7 @@
             }).show();
         });
 
-        document.addEventListener('livewire:load', function() {
+        document.addEventListener('livewire:initialized', function() {
             restoreWorkFileTabs(document);
 
             if (window.Livewire && Livewire.hook) {

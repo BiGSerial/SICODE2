@@ -15,7 +15,7 @@
         <div class="card-body">
             <div class="row">
                 <div class="col-1">
-                    <select name="" id="" class="form-select border border-secondary" wire:model="perPage">
+                    <select name="" id="" class="form-select border border-secondary" wire:model.live="perPage">
                         <option value="25">25</option>
                         <option value="50">50</option>
                         <option value="100">100</option>
@@ -26,7 +26,7 @@
 
                 <div class="col-2">
                     <input type="text" class="form-control border border-secondary" placeholder="Buscar"
-                        wire:model.debounce.2s="search">
+                        wire:model.live.debounce.2s="search">
                 </div>
 
                 <div class="col-3">
@@ -218,7 +218,7 @@
                                 <td class="text-center align-middle">
                                     @if ($partnerCan('viability.respond'))
                                         <i class="ri-play-circle-line text-success fs-4 me-2" style="cursor: pointer;"
-                                            wire:click.prevent="$emitTo('partner.actions.viab-response', 'getResponse', '{{ $myViab->id }}')"
+                                            wire:click.prevent="$dispatchTo('partner.actions.viab-response', 'getResponse', ['{{ $myViab->id }}'])"
                                             role="group" aria-label="Basic example" tabindex="0"
                                             data-bs-toggle="popover" data-bs-trigger="hover focus" data-bs-placement="right"
                                             data-bs-title="Responder Viabilidade"

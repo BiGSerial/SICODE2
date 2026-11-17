@@ -17,7 +17,7 @@
         <div x-show="isShow" @click.away="isShow = false" style="display: none;"
             class="card position-absolute top-50 end-0 mt-4 z-3">
             <div class="card-body">
-                <input type="text" wire:model="search" class="form-control border-1 border-secondary mb-3"
+                <input type="text" wire:model.live="search" class="form-control border-1 border-secondary mb-3"
                     placeholder="Buscar...">
 
                 <div style="max-height: 350px; overflow-y: auto; scrollbar-width: thin;">
@@ -26,7 +26,7 @@
                             @if ($item->{$displayColumn})
                                 <div class="dropdown-item d-flex align-items-center text-uppercase">
                                     <input type="checkbox" class="form-check-input border border-primary me-2"
-                                        wire:model.defer="items" value="{{ $item->{$column} }}"
+                                        wire:model="items" value="{{ $item->{$column} }}"
                                         id="filter-{{ $myKey }}-{{ $item->{$column} }}">
                                     <label for="filter-{{ $myKey }}-{{ $item->{$column} }}">
                                         {{ $item->{$displayColumn} }}

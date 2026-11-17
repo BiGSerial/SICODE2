@@ -143,7 +143,7 @@ class InformDashboard extends Component
             'filters'        => $filters,
             'snapshot'       => $snapshot,
             'charts'         => InformDashboardCharts::all($snapshot),
-            'lists'          => $analytics->paginate($rows, $this->page ?: 1, self::PER_PAGE, url()->current()),
+            'lists'          => $analytics->paginate($rows, $this->getPage() ?: 1, self::PER_PAGE, url()->current()),
             'listTotal'      => $rows->count(),
             'companyList'    => $analytics->companies($this->scope()),
             'statusList'     => $analytics->statuses(),

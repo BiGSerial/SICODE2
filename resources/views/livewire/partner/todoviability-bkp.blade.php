@@ -65,7 +65,7 @@
 
                 <div class="col-2">
                     <input type="text" class="form-control border border-secondary" placeholder="Buscar"
-                        wire:model.debounce.2s="search">
+                        wire:model.live.debounce.2s="search">
                 </div>
 
                 <div class="col-3">
@@ -300,7 +300,7 @@
                                                     <p class="p-0 m-0"><input
                                                             class="form-check-input border border-secondary"
                                                             type="checkbox" value="{{ $file->id }}"
-                                                            wire:model.defer="files_selected">
+                                                            wire:model="files_selected">
                                                         <i class="bx bxs-file-{{ $file->ext }} text-danger"></i>
                                                         <span wire:click.prevent="downloadFile({{ $file->id }})"
                                                             style="cursor: pointer;">{{ $file->file_name }}</span>

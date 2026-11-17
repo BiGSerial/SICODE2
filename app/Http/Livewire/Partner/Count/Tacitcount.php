@@ -30,7 +30,7 @@ class Tacitcount extends Component
     public function render()
     {
         return view('livewire.partner.count.tacitcount', [
-            'sum' => $this->tacitcount
+            'sum' => $this->tacitCount
         ]);
     }
 }

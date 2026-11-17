@@ -279,7 +279,7 @@
                 <button type="button" class="btn btn-light" wire:click.prevent="editInMass" @disabled(count($selected) <= 0)>
                     <i class="ri-user-settings-line align-middle"></i> Alterar em massa
                 </button>
-                <button type="button" class="btn btn-light" wire:click.prevent="$emitTo('admin.user.actions.usuario', 'newUser')">
+                <button type="button" class="btn btn-light" wire:click.prevent="$dispatchTo('admin.user.actions.usuario', 'newUser')">
                     <i class="ri-user-add-line align-middle"></i> Novo usuário
                 </button>
                 <button type="button" class="btn btn-warning" wire:click.prevent="export_excel" wire:loading.attr="disabled"
@@ -318,7 +318,7 @@
                     <div class="row g-2">
                         <div class="col-12 col-md-4">
                             <div class="form-floating">
-                                <select class="form-select" id="searchBy" wire:model="searchBy">
+                                <select class="form-select" id="searchBy" wire:model.live="searchBy">
                                     <option value="all">Nome, email, ID</option>
                                     <option value="email">Email</option>
                                     <option value="registration">Matrícula</option>
@@ -331,7 +331,7 @@
                             <div class="input-group">
                                 <span class="input-group-text"><i class="ri-search-line"></i></span>
                                 <input type="text" class="form-control" placeholder="Buscar usuário"
-                                    wire:model.debounce.600ms="search">
+                                    wire:model.live.debounce.600ms="search">
                                 <button class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#buscar_multi">
                                     <i class="ri-checkbox-multiple-blank-line"></i>
                                 </button>
@@ -345,7 +345,7 @@
                 <div class="panel">
                     <h6>Escopo</h6>
                     <div class="form-floating mb-2">
-                        <select class="form-select" id="selectedCompany" wire:model="selectedCompany">
+                        <select class="form-select" id="selectedCompany" wire:model.live="selectedCompany">
                             <option value="">Todas as empresas</option>
                             @foreach ($companies as $company)
                                 <option value="{{ $company->id }}">{{ $company->name }}</option>
@@ -354,7 +354,7 @@
                         <label for="selectedCompany">Empresa</label>
                     </div>
                     <div class="form-floating">
-                        <select class="form-select" id="roleFilter" wire:model="roleFilter">
+                        <select class="form-select" id="roleFilter" wire:model.live="roleFilter">
                             <option value="">Todos os perfis</option>
                             <option value="superadm">Super Admin</option>
                             <option value="admin">Admin</option>
@@ -377,26 +377,26 @@
                     <div class="mb-2">
                         <small class="text-muted d-block mb-1">Conexão</small>
                         <div class="btn-group w-100" role="group">
-                            <input type="radio" class="btn-check" name="statusFilter" id="statusAll" value="all" wire:model="statusFilter">
+                            <input type="radio" class="btn-check" name="statusFilter" id="statusAll" value="all" wire:model.live="statusFilter">
                             <label class="btn btn-outline-secondary" for="statusAll">Todos</label>
 
-                            <input type="radio" class="btn-check" name="statusFilter" id="statusOnline" value="online" wire:model="statusFilter">
+                            <input type="radio" class="btn-check" name="statusFilter" id="statusOnline" value="online" wire:model.live="statusFilter">
                             <label class="btn btn-outline-success" for="statusOnline">Online</label>
 
-                            <input type="radio" class="btn-check" name="statusFilter" id="statusOffline" value="offline" wire:model="statusFilter">
+                            <input type="radio" class="btn-check" name="statusFilter" id="statusOffline" value="offline" wire:model.live="statusFilter">
                             <label class="btn btn-outline-dark" for="statusOffline">Offline</label>
                         </div>
                     </div>
                     <div>
                         <small class="text-muted d-block mb-1">Exibição</small>
                         <div class="btn-group w-100" role="group">
-                            <input type="radio" class="btn-check" name="deletedFilter" id="deletedActive" value="active" wire:model="deletedFilter">
+                            <input type="radio" class="btn-check" name="deletedFilter" id="deletedActive" value="active" wire:model.live="deletedFilter">
                             <label class="btn btn-outline-primary" for="deletedActive">Ativos</label>
 
-                            <input type="radio" class="btn-check" name="deletedFilter" id="deletedAll" value="all" wire:model="deletedFilter">
+                            <input type="radio" class="btn-check" name="deletedFilter" id="deletedAll" value="all" wire:model.live="deletedFilter">
                             <label class="btn btn-outline-secondary" for="deletedAll">Todos</label>
 
-                            <input type="radio" class="btn-check" name="deletedFilter" id="deletedOnly" value="deleted" wire:model="deletedFilter">
+                            <input type="radio" class="btn-check" name="deletedFilter" id="deletedOnly" value="deleted" wire:model.live="deletedFilter">
                             <label class="btn btn-outline-danger" for="deletedOnly">Só removidos</label>
                         </div>
                     </div>
@@ -421,7 +421,7 @@
                         <thead class="text-center">
                             <tr>
                                 <th style="width: 32px;">
-                                    <input class="form-check-input" type="checkbox" wire:model="selectAll"
+                                    <input class="form-check-input" type="checkbox" wire:model.live="selectAll"
                                         wire:click="setSelectAll()" @checked($this->checkAllSelect($users_l))>
                                 </th>
                                 <th class="text-start">Usuário</th>
@@ -469,7 +469,7 @@
                                     wire:key="user-row-{{ $theUser->id }}">
                                     <td>
                                         <input class="form-check-input border border-primary" type="checkbox"
-                                            value="{{ $theUser->id }}" wire:model.defer="selected">
+                                            value="{{ $theUser->id }}" wire:model="selected">
                                     </td>
                                     <td class="text-start">
                                         <div class="d-flex align-items-start gap-3">
@@ -560,7 +560,7 @@
                                                 @if ($theUser->id !== $master->id || Auth()->User()->id == $theUser->id)
                                                     <button type="button" class="btn btn-sm btn-outline-warning"
                                                         title="Editar usuário"
-                                                        wire:click.prevent="$emitTo('admin.user.actions.usuario', 'openUser', {{ $theUser }})">
+                                                        wire:click.prevent="$dispatchTo('admin.user.actions.usuario', 'openUser', [{{ $theUser }}])">
                                                         <i class="ri-edit-line"></i>
                                                     </button>
                                                 @endif
@@ -568,14 +568,14 @@
                                                 @if ($theUser->id !== Auth()->User()->id && $theUser->id !== $master->id)
                                                     <button type="button" class="btn btn-sm btn-outline-danger"
                                                         title="Remover usuário"
-                                                        wire:click.prevent="$emitTo('admin.user.delete','delete_user', '{{ $theUser->id }}')">
+                                                        wire:click.prevent="$dispatchTo('admin.user.delete', 'delete_user', ['{{ $theUser->id }}'])">
                                                         <i class="ri-delete-bin-line"></i>
                                                     </button>
                                                 @endif
                                             @else
                                                 <button type="button" class="btn btn-sm btn-outline-primary"
                                                     title="Restaurar usuário"
-                                                    wire:click.prevent="$emitTo('admin.user.delete','undelete_user', '{{ $theUser->id }}')">
+                                                    wire:click.prevent="$dispatchTo('admin.user.delete', 'undelete_user', ['{{ $theUser->id }}'])">
                                                     <i class="ri-arrow-go-back-line"></i>
                                                 </button>
                                             @endif
@@ -616,7 +616,7 @@
                 <div class="modal-body">
                     <p class="text-muted small mb-2">Informe uma linha por ID, e-mail ou matrícula.</p>
                     <textarea class="form-control" name="advanceSearch" id="advanceSearch" cols="50" rows="8"
-                        wire:model.defer="preText"></textarea>
+                        wire:model="preText"></textarea>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>

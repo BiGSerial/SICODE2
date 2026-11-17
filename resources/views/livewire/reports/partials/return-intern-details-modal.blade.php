@@ -148,7 +148,7 @@
                                 <div class="ri-detail-file-filter">
                                     <label for="riFileServiceFilter">Serviço</label>
                                     <select id="riFileServiceFilter" class="form-select form-select-sm"
-                                        wire:model="fileServiceFilter">
+                                        wire:model.live="fileServiceFilter">
                                         <option value="">Todos os serviços</option>
                                         @foreach ($fileServices as $service)
                                             <option value="{{ $service['id'] }}">{{ $service['name'] }}</option>

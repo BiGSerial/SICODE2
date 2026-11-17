@@ -139,7 +139,7 @@
                             <div class="row g-2">
                                 <div class="col-12 col-sm-5">
                                     <div class="form-floating w-100">
-                                        <select class="form-select border border-secondary" wire:model="perPage"
+                                        <select class="form-select border border-secondary" wire:model.live="perPage"
                                             id="perPageSelect">
                                             <option value="25">25</option>
                                             <option value="50">50</option>
@@ -153,7 +153,7 @@
                                 <div class="col-12 col-sm-7">
                                     <div class="form-floating w-100 position-relative">
                                         <input type="text" class="form-control border border-secondary" id="searchInput"
-                                            wire:model.debounce.2s="search" placeholder="Buscar">
+                                            wire:model.live.debounce.2s="search" placeholder="Buscar">
                                         <label for="searchInput">Buscar</label>
                                         <button
                                             class="btn btn-outline-secondary position-absolute end-0 top-50 translate-middle-y me-2"
@@ -180,20 +180,20 @@
                                 <div class="col-12">
                                     <div class="form-floating w-100">
                                         <input type="date" id="date_in" class="form-control border border-secondary"
-                                            wire:model="date_in" placeholder="Data inicial">
+                                            wire:model.live="date_in" placeholder="Data inicial">
                                         <label for="date_in">Data inicial</label>
                                     </div>
                                 </div>
                                 <div class="col-12">
                                     <div class="form-floating w-100">
                                         <input type="date" id="date_out" class="form-control border border-secondary"
-                                            wire:model="date_out" placeholder="Data final">
+                                            wire:model.live="date_out" placeholder="Data final">
                                         <label for="date_out">Data final</label>
                                     </div>
                                 </div>
                                 <div class="col-12">
                                     <div class="form-floating w-100">
-                                        <select class="form-select border border-secondary" wire:model="dateBy"
+                                        <select class="form-select border border-secondary" wire:model.live="dateBy"
                                             id="dateBySelect">
                                             <option value="sended_at">Recebido</option>
                                             <option value="returned_at">Viabilizado</option>
@@ -321,7 +321,7 @@
                         <thead class="table-dark">
                             <tr class="sticky-top bg-dark" style="z-index:1; top:0;">
                                 <th class="text-center" style="width:34px;">
-                                    <input type="checkbox" class="form-check-input" wire:model="selectPage">
+                                    <input type="checkbox" class="form-check-input" wire:model.live="selectPage">
                                 </th>
                                 <th class="text-center">Nota/OV</th>
                                 <th class="text-center">Arquivos</th>
@@ -356,7 +356,7 @@
                                     style="cursor:pointer; border-left-color: {{ $color }};">
                                     <td class="text-center">
                                         <input type="checkbox" class="form-check-input" value="{{ $list->id }}"
-                                            wire:model="selected">
+                                            wire:model.live="selected">
                                     </td>
 
                                     <td class="text-center fw-bold">{{ $list->Note->note }}</td>
@@ -403,7 +403,7 @@
                                     </td>
                                     <td class="text-center">
                                         <i class="ri-pencil-fill text-primary fs-5" style="cursor:pointer"
-                                            wire:click.prevent="$emitTo('construction.hiring.actions.edit','edit_hiring', {{ $list->id }})"></i>
+                                            wire:click.prevent="$dispatchTo('construction.hiring.actions.edit', 'edit_hiring', [{{ $list->id }}])"></i>
                                         @if ((auth()->user()?->superadm) || ($list->created_at && $list->created_at->gt(now()->subHours(24))))
                                             <i class="ri-delete-bin-6-line text-danger fs-5 ms-2" style="cursor:pointer"
                                                 title="Excluir registro"
@@ -446,7 +446,7 @@
                         <h5 class="modal-title" id="multiSearchModalLabel">Busca Multi-notas</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
-                    <textarea class="form-control" rows="12" wire:model.defer="advancedSearch"
+                    <textarea class="form-control" rows="12" wire:model="advancedSearch"
                         wire:keydown.ctrl.enter="buscarMulti"
                         placeholder="Cole aqui varias notas, uma por linha.&#10;Exemplo:&#10;123456&#10;987654&#10;ABC-2024-001"></textarea>
                     <div class="modal-footer">
@@ -459,7 +459,7 @@
         </div>
 
         <script>
-            document.addEventListener('livewire:load', function() {
+            document.addEventListener('livewire:initialized', function() {
                 const dateIn = document.getElementById('date_in');
                 const dateOut = document.getElementById('date_out');
 

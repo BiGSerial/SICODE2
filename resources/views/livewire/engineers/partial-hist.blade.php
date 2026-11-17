@@ -45,13 +45,13 @@
             <div class="col-12 col-md-6 col-xl-3">
                 <label class="form-label small mb-1" for="ph-search">Buscar</label>
                 <div class="input-group input-group-sm">
-                    <input type="text" id="ph-search" class="form-control" placeholder="Nota, OV, ordem ou DR" wire:model.defer="search" wire:keydown.enter="pesquisar">
+                    <input type="text" id="ph-search" class="form-control" placeholder="Nota, OV, ordem ou DR" wire:model="search" wire:keydown.enter="pesquisar">
                     <button type="button" class="btn btn-primary" wire:click.prevent="pesquisar" aria-label="Pesquisar"><i class="ri-search-line"></i></button>
                 </div>
             </div>
             <div class="col-12 col-md-6 col-xl-3">
                 <label class="form-label small mb-1" for="ph-company">Empreiteira</label>
-                <select id="ph-company" class="form-select form-select-sm" wire:model="company_id">
+                <select id="ph-company" class="form-select form-select-sm" wire:model.live="company_id">
                     <option value="">Todas</option>
                     @foreach ($companies as $company)
                         <option value="{{ $company->id }}">{{ $company->name }}</option>
@@ -60,7 +60,7 @@
             </div>
             <div class="col-12 col-md-4 col-xl-2">
                 <label class="form-label small mb-1" for="ph-status">Etapa</label>
-                <select id="ph-status" class="form-select form-select-sm" wire:model="status">
+                <select id="ph-status" class="form-select form-select-sm" wire:model.live="status">
                     <option value="">Todas</option>
                     @foreach ($statuses as $value => $label)
                         <option value="{{ $value }}">{{ $label }}</option>
@@ -69,15 +69,15 @@
             </div>
             <div class="col-12 col-md-4 col-xl-2">
                 <label class="form-label small mb-1" for="ph-month">Mês de envio</label>
-                <input type="month" id="ph-month" class="form-control form-control-sm" wire:model="month">
+                <input type="month" id="ph-month" class="form-control form-control-sm" wire:model.live="month">
             </div>
             <div class="col-6 col-md-2 col-xl-1">
                 <label class="form-label small mb-1" for="ph-from">De</label>
-                <input type="date" id="ph-from" class="form-control form-control-sm" wire:model.defer="dt_in">
+                <input type="date" id="ph-from" class="form-control form-control-sm" wire:model="dt_in">
             </div>
             <div class="col-6 col-md-2 col-xl-1">
                 <label class="form-label small mb-1" for="ph-to">Até</label>
-                <input type="date" id="ph-to" class="form-control form-control-sm" wire:model.defer="dt_out">
+                <input type="date" id="ph-to" class="form-control form-control-sm" wire:model="dt_out">
             </div>
             <div class="col-12 d-flex gap-2 flex-wrap align-items-center">
                 <button type="button" class="btn btn-outline-primary btn-sm btn-dash" data-bs-toggle="modal" data-bs-target="#partialBulkSearchModal">
@@ -129,7 +129,7 @@
                 </div>
                 <div class="d-flex align-items-center gap-2">
                     <span class="mp-pill">{{ $lists->total() }} {{ $lists->total() === 1 ? 'registro' : 'registros' }}</span>
-                    <select class="form-select form-select-sm w-auto" wire:model="perPage" aria-label="Registros por página">
+                    <select class="form-select form-select-sm w-auto" wire:model.live="perPage" aria-label="Registros por página">
                         <option value="25">25</option>
                         <option value="50">50</option>
                         <option value="100">100</option>
@@ -200,7 +200,7 @@
                                         <div class="small text-muted">{{ $headline }}</div>
                                     </td>
                                     <td class="text-end">
-                                        <button type="button" class="row-action border-0" wire:click.prevent="$emitTo('engineers.inform-detail', 'open_inform', 'partial', {{ $list->id }})">
+                                        <button type="button" class="row-action border-0" wire:click.prevent="$dispatchTo('engineers.inform-detail', 'open_inform', ['partial', {{ $list->id }}])">
                                             <i class="ri-eye-line"></i> Detalhes
                                         </button>
                                     </td>
@@ -251,7 +251,7 @@
                 </div>
                 <div class="cpop-body">
                     <label for="bulkSearchText" class="cpop-label">Um item por linha, ou separados por vírgula, ponto e vírgula ou espaço</label>
-                    <textarea class="form-control" id="bulkSearchText" rows="10" wire:model.defer="bulk_search"></textarea>
+                    <textarea class="form-control" id="bulkSearchText" rows="10" wire:model="bulk_search"></textarea>
                 </div>
                 <div class="cpop-foot">
                     <button type="button" class="btn btn-outline-secondary btn-dash" data-bs-dismiss="modal">Cancelar</button>

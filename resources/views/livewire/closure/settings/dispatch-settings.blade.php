@@ -13,14 +13,14 @@
             </div>
             <div class="mp-panel-body">
                 <div class="form-check form-switch mb-3">
-                    <input class="form-check-input" type="checkbox" role="switch" id="cfg-self-assign" wire:model="selfAssignEnabled">
+                    <input class="form-check-input" type="checkbox" role="switch" id="cfg-self-assign" wire:model.live="selfAssignEnabled">
                     <label class="form-check-label" for="cfg-self-assign">Permitir que o usuário se atribua Ordens <span class="d-block small text-muted">Desligada: só o despachante atribui. A lista "Pegar atividades" some do Serviço.</span></label>
                 </div>
                 <div class="ops-settings-types @if (!$selfAssignEnabled) is-off @endif">
                     <div class="fw-semibold mb-1">Tipos que o usuário pode assumir</div>
                     @foreach ($types as $type)
                         <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="cfg-type-{{ $type }}" value="{{ $type }}" wire:model="selfAssignTypes" @disabled(!$selfAssignEnabled)>
+                            <input class="form-check-input" type="checkbox" id="cfg-type-{{ $type }}" value="{{ $type }}" wire:model.live="selfAssignTypes" @disabled(!$selfAssignEnabled)>
                             <label class="form-check-label" for="cfg-type-{{ $type }}"><x-ops.badge sm mono :tone="['P' => 'red', 'M' => 'green', 'F' => 'blue'][$type]" :label="$type" /> {{ \App\Services\Closure\ClosureMetaClassifier::label($type) }}</label>
                         </div>
                     @endforeach
@@ -37,7 +37,7 @@
             </div>
             <div class="mp-panel-body">
                 <div class="form-check form-switch">
-                    <input class="form-check-input" type="checkbox" role="switch" id="cfg-future-toggle" wire:model="allowFutureCompletion">
+                    <input class="form-check-input" type="checkbox" role="switch" id="cfg-future-toggle" wire:model.live="allowFutureCompletion">
                     <label class="form-check-label" for="cfg-future-toggle">Permitir concluir obras de Meta Futura <span class="d-block small text-muted">Elas ficam em Aguardando até a meta chegar e são finalizadas sozinhas.</span></label>
                 </div>
             </div>
@@ -56,7 +56,7 @@
                 <div class="ops-settings-list">
                     @forelse ($rubrics as $rubric)
                         <label class="ops-settings-item" wire:key="rubric-{{ md5($rubric) }}" x-show="q === '' || @js(mb_strtolower($rubric)).includes(q.toLowerCase())">
-                            <input class="form-check-input mt-0" type="checkbox" value="{{ $rubric }}" wire:model="excludedRubrics">
+                            <input class="form-check-input mt-0" type="checkbox" value="{{ $rubric }}" wire:model.live="excludedRubrics">
                             <span class="flex-grow-1">{{ $rubric }}</span>
                             @if (in_array($rubric, $excludedRubrics, true))
                                 <x-ops.badge sm tone="amber" label="Fora do Encerramento" />

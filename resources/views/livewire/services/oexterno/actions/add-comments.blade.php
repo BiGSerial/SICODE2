@@ -20,7 +20,7 @@
 
                             <div class="col-md-6">
                                 <div class="form-floating">
-                                    <select name="title" id="title" class="form-select" wire:model="title">
+                                    <select name="title" id="title" class="form-select" wire:model.live="title">
                                         <option value="">Selecione...</option>
                                         @foreach (SelectOptions::getProtocolReasons() as $reason)
                                             <option value="{{ $reason->value }}">{{ $reason->reason }}</option>
@@ -34,7 +34,7 @@
                             <div class="col-12">
                                 <div class="form-floating">
                                     <textarea class="form-control" placeholder="Observações..." id="observations" name="observations" style="height: 100px;"
-                                        wire:model.defer="observations">{{ old('observations') }}</textarea>
+                                        wire:model="observations">{{ old('observations') }}</textarea>
                                     <label for="observations">Descrição</label>
                                 </div>
                             </div>

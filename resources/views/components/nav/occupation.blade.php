@@ -50,7 +50,7 @@
         @endif
 
         @if (count($companies) > 0)
-            <select class="snav-occ-select" aria-label="Filtrar ocupação por empresa" wire:model="company_s">
+            <select class="snav-occ-select" aria-label="Filtrar ocupação por empresa" wire:model.live="company_s">
                 <option value="">Todas as empresas</option>
                 @foreach ($companies as $company)
                     <option value="{{ $company->id }}">{{ explode(' ', $company->name)[0] }}</option>
@@ -72,7 +72,7 @@
                     $isOnline = in_array($userId, $onlineIds, true);
                 @endphp
                 <li class="snav-occ-row {{ $loop->first ? 'is-top' : '' }} {{ $inactive ? 'is-inactive' : '' }}" wire:key="occ-{{ $userId }}">
-                    <button type="button" class="snav-occ-btn" wire:click="$emit('filterUser', '{{ $userId }}')"
+                    <button type="button" class="snav-occ-btn" wire:click="$dispatch('filterUser', ['{{ $userId }}'])"
                         title="Filtrar a pilha por {{ trim($first . ' ' . $last) }} · {{ $row->registros }} em aberto ({{ $row->notes }} notas, {{ $row->ov }} OVs)">
                         <span class="snav-occ-rank">{{ $loop->iteration }}</span>
                         <span class="snav-occ-avatar">

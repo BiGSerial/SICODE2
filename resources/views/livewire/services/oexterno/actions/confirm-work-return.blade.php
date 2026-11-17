@@ -179,7 +179,7 @@
                                                                                 class="form-check-input border border-1 border-secondary"
                                                                                 type="checkbox"
                                                                                 value="{{ $file->id }}"
-                                                                                wire:model.defer="selectedFiles">
+                                                                                wire:model="selectedFiles">
                                                                         </td>
                                                                         <td class="text-start align-middle"
                                                                             style="cursor:pointer;"
@@ -198,11 +198,11 @@
                                                                             @can('admin')
                                                                                 <i class="ri-pencil-fill text-primary fs-5"
                                                                                     style="cursor:pointer;"
-                                                                                    wire:click.prevent="$emitTo('files.manager.fileedit','editFile',{{ $file }}) ">
+                                                                                    wire:click.prevent="$dispatchTo('files.manager.fileedit', 'editFile', [{{ $file }}]) ">
                                                                                 </i>
                                                                                 <i class="ri-delete-bin-2-line text-danger fs-5"
                                                                                     style="cursor:pointer;"
-                                                                                    wire:click.prevent="$emitTo('files.manager.fileedit', 'deleteFile', {{ $file }})">
+                                                                                    wire:click.prevent="$dispatchTo('files.manager.fileedit', 'deleteFile', [{{ $file }}])">
 
                                                                                 </i>
                                                                             @endcan

@@ -26,13 +26,13 @@
 
     <section class="ops-toolbar" aria-label="Filtros da lista">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota ou ordem" label="Buscar nota ou ordem">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota ou ordem" label="Buscar nota ou ordem">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#buscar_multi" title="Buscar várias notas de uma vez" aria-label="Buscar várias notas de uma vez">
                     <i class="ri-list-check-2" aria-hidden="true"></i>
                 </button>
             </x-ops.search>
 
-            <x-ops.segmented name="servicePaymentTypeNote" label="Tipo de nota" wire:model="typeNote" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
+            <x-ops.segmented name="servicePaymentTypeNote" label="Tipo de nota" wire:model.live="typeNote" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
             <x-ops.due-toggles :prazos="$prazos" />
 
@@ -102,7 +102,7 @@
                     </colgroup>
                     <thead>
                         <tr>
-                            <th><input class="form-check-input" type="checkbox" wire:model="selectAll" wire:click="setSelectAllFiltered" @checked($this->checkAllSelect()) aria-label="Selecionar todas as linhas da página"></th>
+                            <th><input class="form-check-input" type="checkbox" wire:model.live="selectAll" wire:click="setSelectAllFiltered" @checked($this->checkAllSelect()) aria-label="Selecionar todas as linhas da página"></th>
                             <th>Tipo</th>
                             <th>Nota</th>
                             <th>Ordem</th>
@@ -122,7 +122,7 @@
                         @foreach ($rows as $row)
                             <tr wire:key="note-{{ $row['key'] }}" @class(['ops-row-' . $row['state'] => $row['state'] !== 'free'])>
                                 <td>
-                                    <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['key'] }}" wire:model.defer="selected" aria-label="Selecionar {{ $row['note'] }}" @change="recount()">
+                                    <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['key'] }}" wire:model="selected" aria-label="Selecionar {{ $row['note'] }}" @change="recount()">
                                 </td>
 
                                 <td>
@@ -177,7 +177,7 @@
                                 <td>
                                     <div class="ops-cell-stack is-center">
                                         @forelse ($row['orders'] as $order)
-                                            <span class="ops-clickable" @if ($order['pep']) wire:dblclick="$emit('openPepFinancialModal', '{{ $order['pep'] }}')"  title="Duplo clique para consultar o PEP {{ $order['pep'] }}" @endif>
+                                            <span class="ops-clickable" @if ($order['pep']) wire:dblclick="$dispatch('openPepFinancialModal', ['{{ $order['pep'] }}'])"  title="Duplo clique para consultar o PEP {{ $order['pep'] }}" @endif>
                                                 <x-ops.money :value="$order['saldo']" signed />
                                             </span>
                                         @empty
@@ -233,10 +233,10 @@
                 </div>
                 <div class="modal-body">
                     <label class="form-label fw-semibold" for="advanceSearch">Notas ou ordens</label>
-                    <textarea class="form-control" name="advanceSearch" id="advanceSearch" rows="8" wire:model.defer="advanceSearch" placeholder="Cole uma nota por linha ou separe por espaço, vírgula ou ponto e vírgula."></textarea>
+                    <textarea class="form-control" name="advanceSearch" id="advanceSearch" rows="8" wire:model="advanceSearch" placeholder="Cole uma nota por linha ou separe por espaço, vírgula ou ponto e vírgula."></textarea>
 
                     <div class="form-check form-switch mt-3">
-                        <input class="form-check-input" type="checkbox" role="switch" id="bulkSearchAnyStatusPayment" wire:model="bulkSearchAnyStatus">
+                        <input class="form-check-input" type="checkbox" role="switch" id="bulkSearchAnyStatusPayment" wire:model.live="bulkSearchAnyStatus">
                         <label class="form-check-label fw-semibold" for="bulkSearchAnyStatusPayment">Buscar em qualquer status</label>
                     </div>
 

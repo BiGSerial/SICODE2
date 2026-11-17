@@ -102,11 +102,11 @@
                             </div>
 
                             <div class="col-md-3">
-                                <x-survey.select label="Conclusão" wire:model="conclusion" :options="SelectOptions::getSurveyConclusions()" />
+                                <x-survey.select label="Conclusão" wire:model.live="conclusion" :options="SelectOptions::getSurveyConclusions()" />
                             </div>
 
                             <div class="col-md-3">
-                                <x-survey.select label="Não Executado (NE)?" wire:model="ne" :options="SelectOptions::getSurveyYesNo()" />
+                                <x-survey.select label="Não Executado (NE)?" wire:model.live="ne" :options="SelectOptions::getSurveyYesNo()" />
                             </div>
 
                             @if ($ne === 'SIM')
@@ -115,12 +115,12 @@
                                 @endphp
 
                                 <div class="col-md-5">
-                                    <x-survey.select label="Motivo" wire:model="ne_reason_id" :options="$neReasons" />
+                                    <x-survey.select label="Motivo" wire:model.live="ne_reason_id" :options="$neReasons" />
                                 </div>
 
                                 @if ($neCauses->isNotEmpty())
                                     <div class="col-md-4">
-                                        <x-survey.select label="Causa" wire:model="ne_cause_id" :options="$neCauses" />
+                                        <x-survey.select label="Causa" wire:model.live="ne_cause_id" :options="$neCauses" />
                                     </div>
                                 @endif
                             @endif
@@ -128,7 +128,7 @@
                             <div class="col-12 d-flex align-items-center gap-3 flex-wrap">
                                 <div class="form-check mb-0">
                                     <input class="form-check-input @error('cadastro') is-invalid @enderror" type="checkbox"
-                                        wire:model="cadastro" id="levCadastroCheck">
+                                        wire:model.live="cadastro" id="levCadastroCheck">
                                     <label class="form-check-label" for="levCadastroCheck">Cadastro</label>
                                 </div>
 

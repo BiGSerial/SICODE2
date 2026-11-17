@@ -75,7 +75,7 @@
                     <div class="card border-0 bg-light rounded-3 h-100">
                         <div class="card-body py-3">
                             <h6 class="mb-2 text-muted"><i class="ri-flag-2-line me-1"></i>Status</h6>
-                            <select class="form-select form-select-sm" wire:model.defer="status" multiple
+                            <select class="form-select form-select-sm" wire:model="status" multiple
                                 size="6">
                                 @foreach ($statusOptions as $val => $label)
                                     <option value="{{ $val }}">{{ $label }}</option>
@@ -91,7 +91,7 @@
                     <div class="card border-0 bg-light rounded-3 h-100">
                         <div class="card-body py-3">
                             <h6 class="mb-2 text-muted"><i class="ri-building-2-line me-1"></i>Tipo de Entidade</h6>
-                            <select class="form-select form-select-sm" wire:model.defer="entityTypeIds" multiple
+                            <select class="form-select form-select-sm" wire:model="entityTypeIds" multiple
                                 size="6">
                                 @foreach ($entityTypeOptions as $id => $name)
                                     <option value="{{ $id }}">{{ $name }}</option>
@@ -106,7 +106,7 @@
                     <div class="card border-0 bg-light rounded-3 h-100">
                         <div class="card-body py-3">
                             <h6 class="mb-2 text-muted"><i class="ri-community-line me-1"></i>Entidade</h6>
-                            <select class="form-select form-select-sm" wire:model.defer="entityIds" multiple
+                            <select class="form-select form-select-sm" wire:model="entityIds" multiple
                                 size="6">
                                 @foreach ($entityOptions as $id => $name)
                                     <option value="{{ $id }}">{{ $name }}</option>
@@ -121,7 +121,7 @@
                     <div class="card border-0 bg-light rounded-3 h-100">
                         <div class="card-body py-3">
                             <h6 class="mb-2 text-muted"><i class="ri-bookmark-3-line me-1"></i>Rubrica</h6>
-                            <select class="form-select form-select-sm" wire:model.defer="rubrics" multiple
+                            <select class="form-select form-select-sm" wire:model="rubrics" multiple
                                 size="6">
                                 @foreach ($rubricOptions as $rub)
                                     <option value="{{ $rub }}">{{ $rub }}</option>
@@ -136,7 +136,7 @@
                     <div class="card border-0 bg-light rounded-3 h-100">
                         <div class="card-body py-3">
                             <h6 class="mb-2 text-muted"><i class="ri-user-voice-line me-1"></i>Usuário (Interações)</h6>
-                            <select class="form-select form-select-sm" wire:model.defer="userIds" multiple
+                            <select class="form-select form-select-sm" wire:model="userIds" multiple
                                 size="6">
                                 @foreach ($userOptions as $id => $name)
                                     <option value="{{ $id }}">{{ $name }}</option>

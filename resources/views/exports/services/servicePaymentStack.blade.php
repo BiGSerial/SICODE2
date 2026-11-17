@@ -25,7 +25,7 @@
                 $daysLeft = new DaysLeft($list->Note);
             @endphp
             <tr wire:key="work-{{ $list->id }}"
-                wire:dblclick="$emitTo('partner.show.show-work-form', 'show_form', {{ $list->Note->WorkForm }})"
+                wire:dblclick="$dispatchTo('partner.show.show-work-form', 'show_form', [{{ $list->Note->WorkForm }}])"
                 class="align-middle text-center align-middle @if ($list->block) table-primary @endif">
                 <td class="fw-bold @if ($list->priority) text-danger fw-bold @endif">
                     {{ $list->Note->note }}
@@ -35,7 +35,7 @@
 
                     @if ($list->priority)
                         <i class="ri-alert-fill align-middle"
-                            wire:click.prevent="$emit('infoPriority', '{{ $list->id }}')" style="cursor: pointer;"
+                            wire:click.prevent="$dispatch('infoPriority', ['{{ $list->id }}'])" style="cursor: pointer;"
                             tabindex="0" data-bs-toggle="popover" data-bs-trigger="hover focus"
                             data-bs-placement="top" data-bs-title="Exibir Prioridade"
                             data-bs-content="Clique para visualizar a informação da prioridade desta nota/ov."></i>

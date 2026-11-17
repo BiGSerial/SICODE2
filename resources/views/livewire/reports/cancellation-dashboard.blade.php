@@ -119,15 +119,15 @@
             <div class="row g-2 w-100 w-xl-auto">
                 <div class="col-6 col-md-auto">
                     <label class="small text-white-50 mb-1">Inicio</label>
-                    <input type="date" class="form-control form-control-sm" wire:model="dt_in" max="{{ date('Y-m-d') }}">
+                    <input type="date" class="form-control form-control-sm" wire:model.live="dt_in" max="{{ date('Y-m-d') }}">
                 </div>
                 <div class="col-6 col-md-auto">
                     <label class="small text-white-50 mb-1">Fim</label>
-                    <input type="date" class="form-control form-control-sm" wire:model="dt_out" max="{{ date('Y-m-d') }}">
+                    <input type="date" class="form-control form-control-sm" wire:model.live="dt_out" max="{{ date('Y-m-d') }}">
                 </div>
                 <div class="col-6 col-md-auto">
                     <label class="small text-white-50 mb-1">Tipo</label>
-                    <select class="form-select form-select-sm" wire:model="scope">
+                    <select class="form-select form-select-sm" wire:model.live="scope">
                         <option value="">Todos</option>
                         <option value="NOTE_FULL">Nota inteira</option>
                         <option value="ORDERS_PARTIAL">Ordens especificas</option>
@@ -136,7 +136,7 @@
                 </div>
                 <div class="col-6 col-md-auto">
                     <label class="small text-white-50 mb-1">Status</label>
-                    <select class="form-select form-select-sm" wire:model="status">
+                    <select class="form-select form-select-sm" wire:model.live="status">
                         <option value="">Todos</option>
                         <option value="SUBMITTED">Enviado</option>
                         <option value="ASSIGNED">Em execucao</option>
@@ -148,7 +148,7 @@
                 </div>
                 <div class="col-12 col-md-auto">
                     <label class="small text-white-50 mb-1">Categoria</label>
-                    <select class="form-select form-select-sm" wire:model="categoryId">
+                    <select class="form-select form-select-sm" wire:model.live="categoryId">
                         <option value="">Todas</option>
                         @foreach($categories as $id => $name)
                             <option value="{{ $id }}">{{ $name }}</option>
@@ -162,7 +162,7 @@
             <div class="row g-2">
                 <div class="col-md-3">
                     <label class="form-label small mb-1">Visão</label>
-                    <select class="form-select form-select-sm" wire:model="visibilityMode">
+                    <select class="form-select form-select-sm" wire:model.live="visibilityMode">
                         @foreach($visibilityOptions as $option)
                             <option value="{{ $option['value'] }}">{{ $option['label'] }}</option>
                         @endforeach
@@ -170,7 +170,7 @@
                 </div>
                 <div class="col-md-9">
                     <label class="form-label small mb-1">Solicitante (um ou mais)</label>
-                    <select class="form-select form-select-sm" wire:model="requesterIds" multiple size="4">
+                    <select class="form-select form-select-sm" wire:model.live="requesterIds" multiple size="4">
                         @foreach($requesterOptions as $requester)
                             <option value="{{ $requester->id }}">{{ $requester->name }}</option>
                         @endforeach

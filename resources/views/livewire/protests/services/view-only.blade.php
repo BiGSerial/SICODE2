@@ -325,7 +325,7 @@
             <div class="d-flex justify-content-between align-items-center mb-2">
                 <span class="modern-card-title"><i class="ri-building-line me-1"></i>Obras Associadas</span>
                 {{-- <button class="btn btn-sm btn-warning"
-                    wire:click.defer="$emitTo('protests.services.actions.add-notes-relation', 'openAddNotesRelation', {{ $medProtest->id }})"
+                    wire:click.defer="$dispatchTo('protests.services.actions.add-notes-relation', 'openAddNotesRelation', [{{ $medProtest->id }}])"
                     @disabled($medProtest->completed)>
                     <i class="ri-add-box-fill me-1"></i>Associar
                 </button> --}}
@@ -437,7 +437,7 @@
                                 <input type="file"
                                     class="form-control d-none @error('files.*') is-invalid @enderror" id="fileInput"
                                     x-ref="fileInput" multiple
-                                    accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.txt" wire:model="files">
+                                    accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.txt" wire:model.live="files">
                                 <button type="button" class="btn btn-primary btn-lg px-4"
                                     onclick="event.stopPropagation(); document.getElementById('fileInput').click()">
                                     <i class="ri-folder-open-line me-2"></i>
@@ -689,7 +689,7 @@
                     <div class="modern-card-title"><i class="ri-chat-3-line me-2"></i>Adicionar Comentário</div>
                     <div class="form-floating mb-3">
                         <textarea class="form-control @error('comment') is-invalid @enderror" placeholder="Digite seu comentário..."
-                            id="floatingTextarea" style="height: 120px" wire:model.defer="comment"></textarea>
+                            id="floatingTextarea" style="height: 120px" wire:model="comment"></textarea>
                         <label for="floatingTextarea">Seu comentário</label>
                     </div>
                     @error('comment')

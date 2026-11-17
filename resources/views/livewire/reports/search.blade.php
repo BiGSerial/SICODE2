@@ -22,7 +22,7 @@
                 <label for="searchInput" class="form-label small mb-1">Nota ou OV</label>
                 <div class="input-group input-group-sm">
                     <input id="searchInput" class="form-control" type="search" placeholder="Informe a Nota/OV"
-                        wire:model.defer="search" wire:keydown.enter="findNote">
+                        wire:model="search" wire:keydown.enter="findNote">
                     <button class="btn btn-primary" type="button" wire:click.prevent="findNote" wire:loading.attr="disabled" wire:target="findNote">
                         <i class="ri-search-line"></i> Buscar
                     </button>
@@ -269,7 +269,7 @@
                                     @endphp
                                     @forelse ($d5Links as $d5Link)
                                         <div class="rs-d5-row">
-                                            <button type="button" class="rs-d5-open rs-click" wire:click.prevent="$emitTo('components.d5.d5details', 'openD5Details', {{ $lists->id }}, {{ $fiveNote->id }})" title="Ver detalhes da D5">
+                                            <button type="button" class="rs-d5-open rs-click" wire:click.prevent="$dispatchTo('components.d5.d5details', 'openD5Details', [{{ $lists->id }}, {{ $fiveNote->id }}])" title="Ver detalhes da D5">
                                                 {{ $fiveNote->note_d5 ?: 'A GERAR D5' }} <i class="ri-eye-line" aria-hidden="true"></i>
                                             </button>
                                             @if ($d5Link['report'])
@@ -279,7 +279,7 @@
                                         </div>
                                     @empty
                                         <div class="rs-d5-row">
-                                            <button type="button" class="rs-d5-open rs-click" wire:click.prevent="$emitTo('components.d5.d5details', 'openD5Details', {{ $lists->id }}, {{ $fiveNote->id }})" title="Ver detalhes da D5">
+                                            <button type="button" class="rs-d5-open rs-click" wire:click.prevent="$dispatchTo('components.d5.d5details', 'openD5Details', [{{ $lists->id }}, {{ $fiveNote->id }}])" title="Ver detalhes da D5">
                                                 {{ $fiveNote->note_d5 ?: 'A GERAR D5' }} <i class="ri-eye-line" aria-hidden="true"></i>
                                             </button>
                                             <x-ops.badge sm tone="muted" label="Legada / Nota" />
@@ -461,10 +461,10 @@
                                 </div>
                                 @can('admin')
                                     <div class="d-flex gap-2">
-                                        <button class="btn btn-outline-secondary btn-sm" title="Novo arquivo" wire:click.prevent="$emitTo('files.manager.createfiles','createFile',{{ $lists->id }})">
+                                        <button class="btn btn-outline-secondary btn-sm" title="Novo arquivo" wire:click.prevent="$dispatchTo('files.manager.createfiles', 'createFile', [{{ $lists->id }}])">
                                             <i class="ri-add-line"></i> Novo
                                         </button>
-                                        <button class="btn btn-outline-secondary btn-sm" title="Atualizar lista" wire:click="$emit('update_list')">
+                                        <button class="btn btn-outline-secondary btn-sm" title="Atualizar lista" wire:click="$dispatch('update_list')">
                                             <i class="ri-refresh-line"></i>
                                         </button>
                                     </div>
@@ -666,7 +666,7 @@
                                         </td>
                                         <td>
                                             <button type="button" class="rs-status-btn rs-click" title="Ver histórico de status da atividade"
-                                                wire:click.prevent="$emitTo('components.status.show-status','showStatus', {{ $p->id }}, {{ $p->status }})">
+                                                wire:click.prevent="$dispatchTo('components.status.show-status', 'showStatus', [{{ $p->id }}, {{ $p->status }}])">
                                                 <x-ops.badge sm :tone="$pTone" :label="$pStatus->status" />
                                             </button>
                                             @if ($p->status_note)

@@ -148,7 +148,7 @@
                         <div class="row g-2">
                             <div class="col-12 col-sm-4">
                                 <div class="form-floating">
-                                    <select class="form-select border border-secondary" wire:model="perPage"
+                                    <select class="form-select border border-secondary" wire:model.live="perPage"
                                         id="perPageFiles">
                                         <option value="25">25</option>
                                         <option value="50">50</option>
@@ -163,7 +163,7 @@
                             <div class="col-12 col-sm-8">
                                 <div class="form-floating">
                                     <input type="text" class="form-control border border-secondary"
-                                        placeholder="Buscar" wire:model.debounce.300ms="search" id="searchFiles">
+                                        placeholder="Buscar" wire:model.live.debounce.300ms="search" id="searchFiles">
                                     <label for="searchFiles">Buscar arquivo, nota ou ordem</label>
                                 </div>
                             </div>
@@ -171,7 +171,7 @@
                                 <div class="input-group">
                                     <div class="form-floating">
                                         <textarea class="form-control border border-secondary" id="massSearchFiles" style="height: 62px"
-                                            wire:model.defer="massSearch" placeholder="Cole notas ou ordens"></textarea>
+                                            wire:model="massSearch" placeholder="Cole notas ou ordens"></textarea>
                                         <label for="massSearchFiles">Notas ou ordens em massa</label>
                                     </div>
                                     <button class="btn btn-outline-secondary" wire:click.prevent="applyMassSearch"
@@ -191,7 +191,7 @@
                         <div class="row g-2">
                             <div class="col-12 col-md-6">
                                 <div class="form-floating">
-                                    <select class="form-select border border-secondary" wire:model="fileType"
+                                    <select class="form-select border border-secondary" wire:model.live="fileType"
                                         id="fileType">
                                         @foreach ($fileTypeOptions as $value => $label)
                                             <option value="{{ $value }}">{{ $label }}</option>
@@ -202,7 +202,7 @@
                             </div>
                             <div class="col-12 col-md-6">
                                 <div class="form-floating">
-                                    <select class="form-select border border-secondary" wire:model="service"
+                                    <select class="form-select border border-secondary" wire:model.live="service"
                                         id="serviceFiles">
                                         <option value="">Todos</option>
                                         @foreach ($services as $serv)
@@ -214,7 +214,7 @@
                             </div>
                             <div class="col-12 col-md-6">
                                 <div class="form-floating">
-                                    <select class="form-select border border-secondary" wire:model="companySelected"
+                                    <select class="form-select border border-secondary" wire:model.live="companySelected"
                                         id="companyFiles">
                                         <option value="">Todas</option>
                                         @foreach ($companies as $company)
@@ -226,7 +226,7 @@
                             </div>
                             <div class="col-12 col-md-6">
                                 <div class="form-floating">
-                                    <select class="form-select border border-secondary" wire:model="rubricSelected"
+                                    <select class="form-select border border-secondary" wire:model.live="rubricSelected"
                                         id="rubricFiles">
                                         <option value="">Todas</option>
                                         @foreach ($rubrics as $rubric)
@@ -239,7 +239,7 @@
                             <div class="col-12">
                                 <div class="form-check form-switch mt-1">
                                     <input class="form-check-input" type="checkbox" role="switch"
-                                        id="onlyMissingFiles" wire:model="noFile">
+                                        id="onlyMissingFiles" wire:model.live="noFile">
                                     <label class="form-check-label" for="onlyMissingFiles">Somente arquivos nao
                                         localizados</label>
                                 </div>
@@ -247,7 +247,7 @@
                             <div class="col-12">
                                 <div class="form-check form-switch mt-1">
                                     <input class="form-check-input" type="checkbox" role="switch"
-                                        id="partnerFinalAdsOnly" wire:model="partnerFinalAdsOnly">
+                                        id="partnerFinalAdsOnly" wire:model.live="partnerFinalAdsOnly">
                                     <label class="form-check-label" for="partnerFinalAdsOnly">Somente ADS final entregue
                                         pela parceria</label>
                                 </div>
@@ -261,7 +261,7 @@
                         <h6>Nome do download</h6>
                         <div class="form-floating">
                             <input type="text" class="form-control border border-secondary"
-                                wire:model="outputNamePattern" id="outputNamePattern"
+                                wire:model.live="outputNamePattern" id="outputNamePattern"
                                 placeholder="Opcional. Ex: &lt;nota&gt; &lt;ordem&gt; 001">
                             <label for="outputNamePattern">Formato opcional do nome</label>
                         </div>
@@ -327,7 +327,7 @@
                                 class="text-center @if (!$f_exists) table-warning @endif @if ($isBlockedForUser) table-secondary @endif"
                                 @if ($isBlockedForUser) style="opacity: .6;" @endif>
                                 <td>
-                                    <input type="checkbox" class="form-check-input" wire:model.defer="selectedFiles"
+                                    <input type="checkbox" class="form-check-input" wire:model="selectedFiles"
                                         value="{{ $list->id }}" @disabled($isBlockedForUser)
                                         title="{{ $isBlockedForUser ? 'Selecao bloqueada para este perfil.' : '' }}">
                                 </td>
@@ -364,7 +364,7 @@
                                     <div class="d-flex justify-content-center gap-2">
                                         <i class="ri-pencil-fill text-primary fs-5" style="cursor: pointer;"
                                             title="Editar"
-                                            wire:click.prevent="$emitTo('files.manager.fileedit', 'editFile', {{ $list }})"></i>
+                                            wire:click.prevent="$dispatchTo('files.manager.fileedit', 'editFile', [{{ $list }}])"></i>
                                         @if ($f_exists)
                                             @if ($isBlockedForUser)
                                                 <i class="ri-lock-2-line text-muted fs-5" title="Download restrito"></i>
@@ -376,10 +376,10 @@
                                         @endif
                                         <i class="ri-upload-cloud-2-fill text-primary fs-5" style="cursor: pointer;"
                                             title="Adicionar arquivo"
-                                            wire:click.prevent="$emitTo('files.manager.createfiles', 'createFile', {{ $list->Note }})"></i>
+                                            wire:click.prevent="$dispatchTo('files.manager.createfiles', 'createFile', [{{ $list->Note }}])"></i>
                                         <i class="ri-delete-bin-2-line text-danger fs-5" style="cursor: pointer;"
                                             title="Excluir"
-                                            wire:click.prevent="$emitTo('files.manager.fileedit', 'deleteFile', {{ $list }})"></i>
+                                            wire:click.prevent="$dispatchTo('files.manager.fileedit', 'deleteFile', [{{ $list }}])"></i>
                                     </div>
                                 </td>
                             </tr>

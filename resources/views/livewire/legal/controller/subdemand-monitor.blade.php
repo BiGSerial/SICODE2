@@ -110,7 +110,7 @@
                         <div class="col-6 col-md-3">
                             <div class="filter-card">
                                 <label class="form-label">Escopo</label>
-                                <select class="form-select form-select-sm" wire:model="scope">
+                                <select class="form-select form-select-sm" wire:model.live="scope">
                                     <option value="open">Em aberto</option>
                                     <option value="overdue">Vencidas</option>
                                     <option value="today">Vence hoje</option>
@@ -121,7 +121,7 @@
                         <div class="col-6 col-md-3">
                             <div class="filter-card">
                                 <label class="form-label">Status</label>
-                                <select class="form-select form-select-sm" wire:model="status">
+                                <select class="form-select form-select-sm" wire:model.live="status">
                                     <option value="">Todos</option>
                                     <option value="aberta">Aberta</option>
                                     <option value="em_andamento">Em andamento</option>
@@ -134,7 +134,7 @@
                         <div class="col-6 col-md-3">
                             <div class="filter-card">
                                 <label class="form-label">Responsável</label>
-                                <select class="form-select form-select-sm" wire:model="responsible">
+                                <select class="form-select form-select-sm" wire:model.live="responsible">
                                     <option value="">Todos</option>
                                     @foreach($responsibles as $u)
                                         <option value="{{ $u->id }}">{{ $u->name }}</option>
@@ -145,19 +145,19 @@
                         <div class="col-6 col-md-3">
                             <div class="filter-card">
                                 <label class="form-label">Área</label>
-                                <input type="text" class="form-control form-control-sm" wire:model.debounce.400ms="area" placeholder="Área">
+                                <input type="text" class="form-control form-control-sm" wire:model.live.debounce.400ms="area" placeholder="Área">
                             </div>
                         </div>
                         <div class="col-6 col-md-3">
                             <div class="filter-card">
                                 <label class="form-label">Tipo</label>
-                                <input type="text" class="form-control form-control-sm" wire:model.debounce.400ms="type" placeholder="subsidy/sentence...">
+                                <input type="text" class="form-control form-control-sm" wire:model.live.debounce.400ms="type" placeholder="subsidy/sentence...">
                             </div>
                         </div>
                         <div class="col-6 col-md-3">
                             <div class="filter-card">
                                 <label class="form-label">Nº do Caso</label>
-                                <input type="text" class="form-control form-control-sm" wire:model.debounce.400ms="process" placeholder="Ex.: 192483">
+                                <input type="text" class="form-control form-control-sm" wire:model.live.debounce.400ms="process" placeholder="Ex.: 192483">
                             </div>
                         </div>
                         <div class="col-12 col-md-6 d-flex align-items-end">

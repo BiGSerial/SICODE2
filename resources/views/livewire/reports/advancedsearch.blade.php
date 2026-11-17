@@ -11,7 +11,7 @@
                 <div class="col-6 d-flex justify-content-start">
                     <div class="col-2 mb-3 me-2">
                         <label for="" class="form-label">Por Página</label>
-                        <select wire:model="perPage"
+                        <select wire:model.live="perPage"
                             class="form-select form-control-sm  border border-2 border-secondary">
                             <option value="25">25</option>
                             <option value="50">50</option>
@@ -23,7 +23,7 @@
                     <div class="mb-3 col-2 me-2">
                         <label for="exampleFormControlInput1" class="form-label">Buscar</label>
                         <input class="form-control border border-2 border-secondary" type="text"
-                            placeholder="Informe a Nota/OV" wire:model.defer='search'>
+                            placeholder="Informe a Nota/OV" wire:model='search'>
                     </div>
 
                     <div class="mb-3 col-1">
@@ -35,17 +35,17 @@
                     <div class="col-6 mt-3 d-flex justify-content-end">
                         <div class="form-check form-check-inline">
                             <input class="form-check-input border border-2 border-secondary" type="radio"
-                                name="note_type" wire:model="note_type" value="1">
+                                name="note_type" wire:model.live="note_type" value="1">
                             <label class="form-check-label" for="inlineRadio1">Nota</label>
                         </div>
                         <div class="form-check form-check-inline">
                             <input class="form-check-input border border-2 border-secondary" type="radio"
-                                name="note_type" wire:model="note_type" value="2">
+                                name="note_type" wire:model.live="note_type" value="2">
                             <label class="form-check-label" for="inlineRadio1">OV</label>
                         </div>
                         <div class="form-check form-check-inline">
                             <input class="form-check-input border border-2 border-secondary" type="radio"
-                                name="note_type" wire:model="note_type" value="">
+                                name="note_type" wire:model.live="note_type" value="">
                             <label class="form-check-label" for="inlineRadio1">Ambos</label>
                         </div>
                     </div>
@@ -66,10 +66,10 @@
 
                                 <div class="dropdown-menu thin-scrollbar py-2" x-show="isShow"
                                     @click.away="isShow=false" wire:ignore.self>
-                                    <form wire:submit.prevent="filter_save">
+                                    <form wire:submit="filter_save">
                                         <div class="dropdown-item">
                                             <input type="text" class="form-control border border-2 border-secondary"
-                                                wire:model.debounce.1s="search_f" placeholder="Buscar...">
+                                                wire:model.live.debounce.1s="search_f" placeholder="Buscar...">
                                         </div>
                                         <div class="border-top border-2 border-secondary"
                                             style="max-height: 350px; width: 200px; overflow-y: auto;">
@@ -79,7 +79,7 @@
                                                         <div class="dropdown-item">
                                                             <input type="checkbox"
                                                                 class="form-check-input border border-2 border-secondary"
-                                                                wire:model.defer="centerJob_s"
+                                                                wire:model="centerJob_s"
                                                                 wire:key="{{ $job->centerjob }}"
                                                                 value="{{ $job->centerjob }}">
                                                             <label for="opcao1">{{ $job->centerjob }}</label>
@@ -105,13 +105,13 @@
                                 </button>
 
                                 <div class="dropdown-menu thin-scrollbar" style="max-height: 350px; overflow-y: auto;">
-                                    <form wire:submit.prevent="filter_save">
+                                    <form wire:submit="filter_save">
                                         @if ($filtros->count())
                                             @foreach ($filtros->select('group2')->OrderBy('group2')->groupBy('group2')->get()->unique('group2') as $list)
                                                 @if ($list->group2)
                                                     <div class="dropdown-item">
                                                         <input type="checkbox" class="form-check-input"
-                                                            wire:model.defer="group2" wire:key="{{ $list->group2 }}"
+                                                            wire:model="group2" wire:key="{{ $list->group2 }}"
                                                             value="{{ $list->group2 }}">
                                                         <label for="opcao1">{{ $list->group2 }}</label>
                                                     </div>
@@ -134,13 +134,13 @@
 
                                 <div class="dropdown-menu thin-scrollbar"
                                     style="max-height: 350px; overflow-y: auto; ::-webkit-scrollbar { width: 5px; };">
-                                    <form wire:submit.prevent="filter_save">
+                                    <form wire:submit="filter_save">
                                         @if ($filtros->count())
                                             @foreach ($filtros->select('nstats')->OrderBy('nstats')->groupBy('nstats')->get()->unique('nstats') as $list)
                                                 @if ($list->nstats)
                                                     <div class="dropdown-item">
                                                         <input type="checkbox" class="form-check-input border-1"
-                                                            wire:model.defer="status" wire:key="{{ $list->nstats }}"
+                                                            wire:model="status" wire:key="{{ $list->nstats }}"
                                                             value="{{ $list->nstats }}">
                                                         <label for="opcao1">{{ $list->nstats }}</label>
                                                     </div>

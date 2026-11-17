@@ -2,10 +2,10 @@
      Variáveis: $placeholder, $hasCriteria, $tabs (valor => rótulo, opcional), $tabsLabel, $extra (linha extra, opcional). --}}
 <section class="ops-toolbar" aria-label="Filtros da lista">
     <div class="ops-toolbar-row">
-        <x-ops.search wire:model.debounce.500ms="search" :placeholder="$placeholder ?? 'Buscar por nota ou ordem…'" label="Buscar" />
+        <x-ops.search wire:model.live.debounce.500ms="search" :placeholder="$placeholder ?? 'Buscar por nota ou ordem…'" label="Buscar" />
 
         @if (!empty($tabs))
-            <x-ops.segmented name="partnerViabTab" :label="$tabsLabel ?? 'Situação'" wire:model="tab" :options="$tabs" />
+            <x-ops.segmented name="partnerViabTab" :label="$tabsLabel ?? 'Situação'" wire:model.live="tab" :options="$tabs" />
         @endif
 
         <span class="ops-toolbar-spacer"></span>

@@ -264,7 +264,7 @@
                         {{-- Número de Instalação --}}
                         <div class="col-12 col-md-6 col-lg-3">
                             <div class="form-floating">
-                                <input type="text" class="form-control" id="ninst" wire:model.defer="ninst"
+                                <input type="text" class="form-control" id="ninst" wire:model="ninst"
                                     placeholder="Número de Instalação">
                                 <label for="ninst">Número de Instalação</label>
                             </div>
@@ -273,7 +273,7 @@
                         {{-- Número do Medidor --}}
                         <div class="col-12 col-md-6 col-lg-3">
                             <div class="form-floating">
-                                <input type="text" class="form-control" id="nmedidor" wire:model.defer="nmedidor"
+                                <input type="text" class="form-control" id="nmedidor" wire:model="nmedidor"
                                     placeholder="Número do Medidor">
                                 <label for="nmedidor">Número do Medidor</label>
                             </div>
@@ -282,7 +282,7 @@
                         {{-- Patrimônio (ESTF) --}}
                         <div class="col-12 col-md-6 col-lg-2">
                             <div class="form-floating">
-                                <input type="text" class="form-control" id="patrimonio" wire:model.defer="patrimonio"
+                                <input type="text" class="form-control" id="patrimonio" wire:model="patrimonio"
                                     placeholder="Patrimônio (ESTF)">
                                 <label for="patrimonio">Patrimônio (ESTF)</label>
                             </div>
@@ -291,7 +291,7 @@
                         {{-- Latitude UTM (ESTF) --}}
                         <div class="col-12 col-md-6 col-lg-2">
                             <div class="form-floating">
-                                <input type="text" class="form-control" id="lat" wire:model.defer="lat"
+                                <input type="text" class="form-control" id="lat" wire:model="lat"
                                     placeholder="Latitude UTM (ESTF)">
                                 <label for="lat">Latitude UTM (ESTF)</label>
                             </div>
@@ -300,7 +300,7 @@
                         {{-- Longitude UTM (ESTF) --}}
                         <div class="col-12 col-md-6 col-lg-2">
                             <div class="form-floating">
-                                <input type="text" class="form-control" id="lon" wire:model.defer="lon"
+                                <input type="text" class="form-control" id="lon" wire:model="lon"
                                     placeholder="Longitude UTM (ESTF)">
                                 <label for="lon">Longitude UTM (ESTF)</label>
                             </div>
@@ -317,7 +317,7 @@
                         {{-- Carregamento Inicial (%) --}}
                         <div class="col-12 col-md-6">
                             <div class="form-floating">
-                                <input type="text" class="form-control" id="carga_ini" wire:model.defer="carga_ini"
+                                <input type="text" class="form-control" id="carga_ini" wire:model="carga_ini"
                                     placeholder="Carregamento Inicial (%)">
                                 <label for="carga_ini">Carregamento Inicial (%)</label>
                             </div>
@@ -326,7 +326,7 @@
                         {{-- Carregamento Final (%) --}}
                         <div class="col-12 col-md-6">
                             <div class="form-floating">
-                                <input type="text" class="form-control" id="carga_fim" wire:model.defer="carga_fim"
+                                <input type="text" class="form-control" id="carga_fim" wire:model="carga_fim"
                                     placeholder="Carregamento Final (%)">
                                 <label for="carga_fim">Carregamento Final (%)</label>
                             </div>
@@ -335,7 +335,7 @@
                         {{-- Queda (%) --}}
                         <div class="col-12 col-md-3">
                             <div class="form-floating">
-                                <input type="text" class="form-control" id="queda" wire:model.defer="queda"
+                                <input type="text" class="form-control" id="queda" wire:model="queda"
                                     placeholder="Queda (%)">
                                 <label for="queda">Queda (%)</label>
                             </div>
@@ -344,7 +344,7 @@
                         {{-- Queda Máx (%) --}}
                         <div class="col-12 col-md-3">
                             <div class="form-floating">
-                                <input type="text" class="form-control" id="queda_max" wire:model.defer="queda_max"
+                                <input type="text" class="form-control" id="queda_max" wire:model="queda_max"
                                     placeholder="Queda Máx (%)">
                                 <label for="queda_max">Queda Máx (%)</label>
                             </div>
@@ -354,7 +354,7 @@
                         <div class="col-12 col-md-3">
                             <div class="form-floating">
                                 <input type="text" class="form-control" id="queda_cliente"
-                                    wire:model.defer="queda_cliente" placeholder="Queda Cliente (%)">
+                                    wire:model="queda_cliente" placeholder="Queda Cliente (%)">
                                 <label for="queda_cliente">Queda Cliente (%)</label>
                             </div>
                         </div>
@@ -362,7 +362,7 @@
                         {{-- Número de Vãos (qtd) --}}
                         <div class="col-12 col-md-3">
                             <div class="form-floating">
-                                <input type="text" class="form-control" id="vao" wire:model.defer="vao"
+                                <input type="text" class="form-control" id="vao" wire:model="vao"
                                     placeholder="Número de Vãos (qtd)">
                                 <label for="vao">Número de Vãos (qtd)</label>
                             </div>
@@ -394,7 +394,7 @@
                         {{-- Restrições --}}
                         <div class="col-12 col-sm-6 col-md-4 col-lg-3">
                             <div class="form-floating">
-                                <select class="form-select" id="restriction" wire:model="restriction"
+                                <select class="form-select" id="restriction" wire:model.live="restriction"
                                     aria-label="Restrições">
                                     <option value="">SEM RESTRIÇÃO</option>
                                     <option value="SERVIDAO">FAIXA DE SERVIDÃO</option>
@@ -411,7 +411,7 @@
                         @if ($restriction && !(SicodeRules::analysisEnvironmentWithoutReason() && $restriction === 'AMBIENTE'))
                             <div class="col-12 col-sm-6 col-md-4 col-lg-3">
                                 <div class="form-floating">
-                                    <select class="form-select" id="motivo" wire:model="motivo"
+                                    <select class="form-select" id="motivo" wire:model.live="motivo"
                                         aria-label="Motivo">
                                         <option value="">SELECIONE</option>
                                         @if ($restriction === 'SERVIDAO')
@@ -447,7 +447,7 @@
                             <div class="col-12 col-sm-6 col-md-4 col-lg-3">
                                 @if ($cities)
                                     <div class="form-floating">
-                                        <select class="form-select" id="municipio" wire:model.defer="municipio">
+                                        <select class="form-select" id="municipio" wire:model="municipio">
                                             <option value="" selected>Selecione...</option>
                                             @foreach ($cities as $city)
                                                 <option value="{{ $city->cidade }}">{{ $city->municipio }}</option>
@@ -458,7 +458,7 @@
                                 @else
                                     <div class="form-floating">
                                         <input type="text" class="form-control" id="municipio"
-                                            wire:model.defer="municipio" placeholder="Município">
+                                            wire:model="municipio" placeholder="Município">
                                         <label for="municipio">Município</label>
                                     </div>
                                 @endif
@@ -470,7 +470,7 @@
                             <div class="col-12 col-sm-6 col-md-4 col-lg-3">
                                 <div class="form-floating">
                                     <input type="text" class="form-control" id="reserva"
-                                        wire:model.defer="reserva" placeholder="Reserva">
+                                        wire:model="reserva" placeholder="Reserva">
                                     <label for="reserva">Reserva</label>
                                 </div>
                             </div>
@@ -489,7 +489,7 @@
                         {{-- MMGD --}}
                         <div class="col-12 col-sm-6 col-md-4 col-lg-3">
                             <div class="form-floating">
-                                <select class="form-select" id="mmgd" wire:model.defer="mmgd">
+                                <select class="form-select" id="mmgd" wire:model="mmgd">
                                     <option value="" selected>Selecione</option>
                                     <option value="SIM">SIM</option>
                                     <option value="NAO">NÃO</option>
@@ -501,7 +501,7 @@
                         {{-- Art.90 --}}
                         <div class="col-12 col-sm-6 col-md-4 col-lg-3">
                             <div class="form-floating">
-                                <select class="form-select" id="is45" wire:model.defer="is45">
+                                <select class="form-select" id="is45" wire:model="is45">
                                     <option value="" selected>Selecione</option>
                                     <option value="1">SIM</option>
                                     <option value="0">NÃO</option>
@@ -576,7 +576,7 @@
                         {{-- Conclusão --}}
                         <div class="col-12 col-sm-6 col-md-4 col-lg-3">
                             <div class="form-floating">
-                                <select class="form-select" id="conclusion" wire:model="conclusion">
+                                <select class="form-select" id="conclusion" wire:model.live="conclusion">
                                     <option value="0" selected>Selecione</option>
                                     @foreach (SicodeRules::analysisConclusionOptions() as $value => $label)
                                         <option value="{{ $value }}">{{ $label }}</option>
@@ -590,7 +590,7 @@
                         <div class="col-12">
                             <div class="form-floating position-relative">
                                 <textarea class="form-control" placeholder="Informações" id="info" style="height: 150px"
-                                    wire:model.defer="info"></textarea>
+                                    wire:model="info"></textarea>
                                 <label for="info">Informações</label>
                                 <i class="ri-file-copy-line copyButton position-absolute end-2 bottom-2"
                                     data-id="infoTextArea2" style="cursor: pointer;"></i>
@@ -601,7 +601,7 @@
                         @if ($card)
                             <div class="col-12">
                                 <div class="form-floating position-relative">
-                                    <textarea class="form-control" placeholder="Carta" id="card" style="height: 200px" wire:model.defer="card"></textarea>
+                                    <textarea class="form-control" placeholder="Carta" id="card" style="height: 200px" wire:model="card"></textarea>
                                     <label for="card">Carta</label>
                                     <i class="ri-file-copy-line copyButton position-absolute end-2 bottom-2"
                                         data-id="infoTextArea" style="cursor: pointer;"></i>

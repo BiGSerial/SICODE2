@@ -41,7 +41,7 @@
                                 <div class="card-body">
                                     <div class="fw-bold mb-1"><span class="badge text-bg-success me-1">2</span> Envie para conferência</div>
                                     <p class="small text-muted mb-3">Nada é gravado agora. O sistema confere tudo e mostra o que será criado, atualizado ou removido.</p>
-                                    <input type="file" class="form-control" wire:model="upload" accept=".xlsx" wire:loading.attr="disabled" wire:target="upload">
+                                    <input type="file" class="form-control" wire:model.live="upload" accept=".xlsx" wire:loading.attr="disabled" wire:target="upload">
                                     <div class="small text-muted mt-2" wire:loading wire:target="upload"><span class="spinner-border spinner-border-sm"></span> Conferindo a planilha...</div>
                                     @error('upload')
                                         <div class="text-danger small mt-2">{{ $message }}</div>

@@ -169,7 +169,7 @@
                 @if($showReturnForm)
                     <div class="sd-return-form">
                         <label class="form-label small fw-semibold mb-1">Motivo da devolução *</label>
-                        <textarea class="form-control form-control-sm mb-2" rows="3" wire:model.defer="returnReason"
+                        <textarea class="form-control form-control-sm mb-2" rows="3" wire:model="returnReason"
                                   placeholder="Descreva o que precisa ser corrigido (mín. 10 caracteres)"></textarea>
                         @error('returnReason')<div class="text-danger small mb-1">{{ $message }}</div>@enderror
                         <div class="d-flex gap-2">
@@ -338,7 +338,7 @@
         }
 
         document.addEventListener('DOMContentLoaded', scrollLegalChatsToBottom);
-        document.addEventListener('livewire:load', function () {
+        document.addEventListener('livewire:initialized', function () {
             scrollLegalChatsToBottom();
             if (window.Livewire) {
                 Livewire.hook('message.processed', scrollLegalChatsToBottom);

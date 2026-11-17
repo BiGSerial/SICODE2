@@ -72,11 +72,9 @@
             <p>Não há arquivos disponíveis para download no momento.</p>
         </div>
     @endif
-</div>
 
-{{-- CSS (carregado uma única vez) --}}
-@pushOnce('css')
-    <style>
+{{-- Livewire 3: um elemento raiz por componente; o que estava fora da raiz veio para dentro dela. --}}
+<style>
         /* Contêiner principal */
         .file-manager-wrapper {
             font-family: var(--bs-body-font-family);
@@ -275,12 +273,16 @@
             }
         }
     </style>
-@endpushOnce
+</div>
+
+{{-- CSS (carregado uma única vez) --}}
+@pushOnce('css')
+    @endpushOnce
 
 {{-- Scripts (carregado uma única vez) --}}
 @pushOnce('scripts')
     <script>
-        document.addEventListener('livewire:load', () => {
+        document.addEventListener('livewire:initialized', () => {
             const tabsNav = document.getElementById('fileTabs');
 
             // 1) Ao mostrar uma aba (evento de Bootstrap), persistir no Livewire

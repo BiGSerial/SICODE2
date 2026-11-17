@@ -4,6 +4,6 @@
 @endif
 @if ($row['priority'])
     <x-ops.badge sm tone="red" icon="ri-alert-fill" class="ops-clickable" label="Prioridade" hint="Prioritária – clique para ver o motivo"
-        wire:click.prevent="$emit('infoPriority', '{{ $row['id'] }}')" />
+        wire:click.prevent="$dispatch('infoPriority', ['{{ $row['id'] }}'])" />
 @endif
 <x-legal.note-demand-tags :demands="$legalTagsByNoteId[$row['noteId']] ?? []" :row-key="'services-desenho-accompany-' . $row['id']" />

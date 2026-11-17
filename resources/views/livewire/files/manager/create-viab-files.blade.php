@@ -22,7 +22,7 @@
                                 data-bs-toggle="collapse" data-bs-target="#showUseType" aria-expanded="false"
                                 aria-controls="showUseType"></i></label>
                         <select class="form-select border-secondary @error('uploadType') is-invalid @enderror"
-                            id="upload_type" wire:model="uploadType" style="max-width: 350px;">
+                            id="upload_type" wire:model.live="uploadType" style="max-width: 350px;">
                             <option value="" selected>Selecione o tipo de envio</option>
                             @foreach (SelectOptions::getFilesType() as $fileType)
                                 <option value="{{ $fileType->value }}">{{ $fileType->reason }}</option>
@@ -78,7 +78,7 @@
                     </label>
                     <x-files.upload-rules :zip="$this->attachmentAllowsZip()" class="mb-2" />
                     <input type="file" class="form-control border-secondary @error('files') is-invalid @enderror"
-                        id="files" wire:model="files" multiple @disabled(!$uploadType)
+                        id="files" wire:model.live="files" multiple @disabled(!$uploadType)
                         accept="{{ \App\Services\Files\AttachmentPolicy::accept($this->attachmentAllowsZip()) }}"
                         placeholder="escolha primeiro o tipo de arquivo">
                     @error('files')

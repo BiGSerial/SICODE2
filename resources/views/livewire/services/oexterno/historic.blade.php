@@ -26,7 +26,7 @@
                     <div class="input-group">
                         <span class="input-group-text bg-white"><i class="ri-search-line"></i></span>
                         <input type="text" class="form-control" placeholder="Nota, protocolo ou entidade"
-                            wire:model.debounce.600ms="search" autocomplete="off">
+                            wire:model.live.debounce.600ms="search" autocomplete="off">
                     </div>
                 </div>
 
@@ -34,10 +34,10 @@
                     <label class="form-label">Período de conclusão</label>
                     <div class="row g-2">
                         <div class="col">
-                            <input type="date" class="form-control" wire:model="dtIn" aria-label="Data inicial">
+                            <input type="date" class="form-control" wire:model.live="dtIn" aria-label="Data inicial">
                         </div>
                         <div class="col">
-                            <input type="date" class="form-control" wire:model="dtOut"
+                            <input type="date" class="form-control" wire:model.live="dtOut"
                                 min="{{ $dtIn }}" aria-label="Data final">
                         </div>
                     </div>
@@ -46,13 +46,13 @@
                 <div class="col-12 col-md-4 col-xl-4">
                     <label class="form-label">Tipo de nota</label>
                     <div class="btn-group w-100" role="group" aria-label="Tipo de nota">
-                        <input type="radio" class="btn-check" id="historicNote1" value="1" wire:model="typeNote">
+                        <input type="radio" class="btn-check" id="historicNote1" value="1" wire:model.live="typeNote">
                         <label class="btn btn-outline-primary" for="historicNote1">Nota</label>
 
-                        <input type="radio" class="btn-check" id="historicNote2" value="2" wire:model="typeNote">
+                        <input type="radio" class="btn-check" id="historicNote2" value="2" wire:model.live="typeNote">
                         <label class="btn btn-outline-primary" for="historicNote2">OV</label>
 
-                        <input type="radio" class="btn-check" id="historicNoteAll" value="" wire:model="typeNote">
+                        <input type="radio" class="btn-check" id="historicNoteAll" value="" wire:model.live="typeNote">
                         <label class="btn btn-outline-primary" for="historicNoteAll">Ambos</label>
                     </div>
                 </div>
@@ -101,7 +101,7 @@
 
                 <div class="col-12 col-md-3 col-xl-2">
                     <label class="form-label">Registros por página</label>
-                    <select class="form-select" wire:model="perPage">
+                    <select class="form-select" wire:model.live="perPage">
                         <option value="25">25</option>
                         <option value="50">50</option>
                         <option value="100">100</option>

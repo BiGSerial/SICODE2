@@ -225,7 +225,7 @@
                     {{-- Campo para nome do responsável --}}
                     <div class="mb-3">
                         <label for="responsibleName" class="form-label fivefx-k">Responsável pela Informação</label>
-                        <input type="text" class="form-control" id="responsibleName" wire:model.bounce.1s="five.name"
+                        <input type="text" class="form-control" id="responsibleName" wire:model.live.bounce.1s="five.name"
                             placeholder="Digite o nome do responsável"
                             style="background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .08); border-radius: 10px; color: #f3f4f6; padding: 10px 12px;"
                             disabled>

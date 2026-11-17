@@ -22,7 +22,7 @@
                                         <i class="ri-search-line text-muted"></i>
                                     </span>
                                     <input type="text" class="form-control border-start-0 shadow-sm" id="searchInput"
-                                        wire:model="search" placeholder="Digite para buscar notas...">
+                                        wire:model.live="search" placeholder="Digite para buscar notas...">
                                 </div>
                             </div>
                         </div>

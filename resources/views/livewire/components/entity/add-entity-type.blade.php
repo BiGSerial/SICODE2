@@ -10,7 +10,7 @@
                 </div>
                 <div class="modal-body">
                     <div class="d-flex gap-2 mb-3">
-                        <input type="text" wire:model.defer="name"
+                        <input type="text" wire:model="name"
                             class="form-control form-control-sm border border-secondary"
                             placeholder="Tipo de entidade...">
                         <button type="button" class="btn btn-primary btn-sm" wire:click="addType">
@@ -35,7 +35,7 @@
                                         <div class="form-floating">
                                             <input type="text" class="form-control" id="name" name="name"
                                                 placeholder="Nome da entidade" value="{{ old('name') }}"
-                                                wire:model.defer="editEntityType.name">
+                                                wire:model="editEntityType.name">
                                             <label for="name">Nome</label>
                                         </div>
                                     </div>

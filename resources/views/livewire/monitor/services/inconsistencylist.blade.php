@@ -247,7 +247,7 @@
                     <div class="mb-3">
                         <label for="info" class="form-label">Motivo: <span
                                 class="text-danger fw-bold">*</span></label>
-                        <textarea id="" class="form-control" cols="30" rows="10" wire:model.defer="info"></textarea>
+                        <textarea id="" class="form-control" cols="30" rows="10" wire:model="info"></textarea>
                     </div>
                 </div>
                 <div class="modal-footer">

@@ -114,7 +114,7 @@
                                                             @if (!$note->External)
                                                                 <select class="form-select form-select-sm"
                                                                     aria-label="Small select example"
-                                                                    style="max-width: 150px" wire:model="selType">
+                                                                    style="max-width: 150px" wire:model.live="selType">
                                                                     <option selected>Selecione</option>
                                                                     @foreach (SelectOptions::getUniqueExternalTypes() as $type)
                                                                         <option value="{{ $type }}">
@@ -134,7 +134,7 @@
                                                             @if (!$note->External)
                                                                 <select class="form-select form-select-sm"
                                                                     aria-label="Small select example"
-                                                                    wire:model.defer="selAgency">
+                                                                    wire:model="selAgency">
                                                                     <option selected>Selecione</option>
                                                                     @foreach (SelectOptions::getExternals($selType) as $agency)
                                                                         <option value="{{ $agency->nick }}">
@@ -164,14 +164,14 @@
                                                                 <input type="text" class="form-control"
                                                                     aria-label="Sizing example input"
                                                                     aria-describedby="inputGroup-sizing-sm"
-                                                                    wire:model.defer="protocol.protocol">
+                                                                    wire:model="protocol.protocol">
                                                             </td>
                                                         </tr>
                                                         <tr>
                                                             <td class="text-end fw-bold col-3">Descrição</td>
                                                             <td class="text-start">
                                                                 <textarea class="form-control" placeholder="Ex. Protocolo de Entrada de Documentação" id="floatingTextarea2"
-                                                                    style="height: 100px; resize: none;" wire:model.defer="protocol.description"></textarea>
+                                                                    style="height: 100px; resize: none;" wire:model="protocol.description"></textarea>
                                                             </td>
                                                         </tr>
                                                         <tr>
@@ -179,7 +179,7 @@
                                                             <td class="text-start">
                                                                 <select class="form-select form-select-sm"
                                                                     aria-label="Small select example"
-                                                                    wire:model.defer="comment.title">
+                                                                    wire:model="comment.title">
                                                                     <option selected>Selecione</option>
                                                                     @foreach (SelectOptions::getProtocolReasons() as $reason)
                                                                         <option value="{{ $reason->value }}">
@@ -195,7 +195,7 @@
                                                             <td class="text-end fw-bold col-3">Comentários</td>
                                                             <td class="text-start">
                                                                 <textarea class="form-control" placeholder="Ex. Protocolo de Entrada de Documentação" id="floatingTextarea2"
-                                                                    style="height: 100px; resize: none;" wire:model.defer="comment.comment"></textarea>
+                                                                    style="height: 100px; resize: none;" wire:model="comment.comment"></textarea>
                                                             </td>
                                                         </tr>
                                                     @endif
@@ -212,7 +212,7 @@
                                                                     class="form-check-input border border-1 border-secondary"
                                                                     type="checkbox" value="true"
                                                                     id="flexCheckIndeterminate"
-                                                                    wire:model.defer="encerrar">
+                                                                    wire:model="encerrar">
                                                                 <label class="form-check-label"
                                                                     for="flexCheckIndeterminate">
                                                                     Encerrar Protocolo
@@ -247,7 +247,7 @@
                                                 <div class="card-body">
                                                     <div class="mb-3">
                                                         <select class="form-select form-select-sm mb-2"
-                                                            aria-label="Selecione o Serviço" wire:model="service_id">
+                                                            aria-label="Selecione o Serviço" wire:model.live="service_id">
                                                             <option value="" selected>Selecione o Serviço
                                                             </option>
                                                             @if ($services)
@@ -262,7 +262,7 @@
                                                         </select>
 
                                                         <select class="form-select form-select-sm mb-2"
-                                                            aria-label="Motivo" wire:model="category_id"
+                                                            aria-label="Motivo" wire:model.live="category_id"
                                                             @disabled(!$service_id)>
                                                             <option value="" selected>Motivo</option>
                                                             @if ($categories)
@@ -277,7 +277,7 @@
 
                                                         <select class="form-select form-select-sm mb-2"
                                                             aria-label="Detalhe" @disabled(!$category_id)
-                                                            wire:model.defer="subcategory_id">
+                                                            wire:model="subcategory_id">
                                                             <option value="" selected>Detalhe</option>
                                                             @if ($subcategories)
                                                                 @foreach ($subcategories as $subcategory)
@@ -290,7 +290,7 @@
 
                                                         </select>
 
-                                                        <textarea class="form-control mb-3" rows="5" placeholder="Observações" wire:model.defer="reason"></textarea>
+                                                        <textarea class="form-control mb-3" rows="5" placeholder="Observações" wire:model="reason"></textarea>
                                                     </div>
 
                                                     @if ($service_id)

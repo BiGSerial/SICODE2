@@ -68,7 +68,7 @@
                             <div class="row g-2">
                                 <div class="col-12 col-sm-4">
                                     <div class="form-floating w-100">
-                                        <select class="form-select border border-secondary" wire:model="perPage" id="perPageSelect">
+                                        <select class="form-select border border-secondary" wire:model.live="perPage" id="perPageSelect">
                                             <option value="25">25</option>
                                             <option value="50">50</option>
                                             <option value="100">100</option>
@@ -79,7 +79,7 @@
                                 </div>
                                 <div class="col-12 col-sm-8">
                                     <div class="form-floating w-100 position-relative">
-                                        <input wire:model.debounce.500ms="search" type="text"
+                                        <input wire:model.live.debounce.500ms="search" type="text"
                                             class="form-control border border-secondary" id="search"
                                             placeholder="Buscar">
                                         <label for="search">Buscar por id, nota, ordem ou responsavel</label>
@@ -184,7 +184,7 @@
                                             <td>
                                                 <div class="d-flex justify-content-center gap-1 flex-wrap">
                                                     <button class="btn btn-sm btn-primary p-1"
-                                                        wire:click="$emitTo('admin.control.partial-edit', 'getInfoResponse', {{ $item->id }})">
+                                                        wire:click="$dispatchTo('admin.control.partial-edit', 'getInfoResponse', [{{ $item->id }}])">
                                                         Editar
                                                     </button>
                                                     <button class="btn btn-sm btn-outline-success p-1"
@@ -243,7 +243,7 @@
             <div class="modal-dialog">
                 <div class="modal-content edp-bg-stategrey-50">
                     <div class="modal-header edp-bg-sprucegreen-70 text-edp-verde">Buscar Multi-Notas</div>
-                    <textarea class="form-control" cols="50" rows="10" wire:model.defer="advanceSearch"></textarea>
+                    <textarea class="form-control" cols="50" rows="10" wire:model="advanceSearch"></textarea>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-primary" wire:click="buscarMulti">OK</button>
                     </div>

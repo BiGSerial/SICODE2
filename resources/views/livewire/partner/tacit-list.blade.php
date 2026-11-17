@@ -101,7 +101,7 @@
                                     @if ($canJustify)
                                         <td class="text-end">
                                             <button type="button" class="btn btn-primary btn-sm ops-action"
-                                                wire:click.prevent="$emitTo('partner.actions.tacit-justify', 'getResponse', '{{ $viab->id }}')">
+                                                wire:click.prevent="$dispatchTo('partner.actions.tacit-justify', 'getResponse', ['{{ $viab->id }}'])">
                                                 <i class="ri-file-list-3-line" aria-hidden="true"></i> Justificar
                                             </button>
                                         </td>

@@ -23,7 +23,7 @@
                     <div class="input-group input-group-sm">
                         <span class="input-group-text border-secondary bg-light"><i class="ri-search-line"></i></span>
                         <input type="text" class="form-control form-control-sm border-secondary"
-                            placeholder="Filtrar por usuário" wire:model.debounce.300ms="search" aria-label="Filtrar">
+                            placeholder="Filtrar por usuário" wire:model.live.debounce.300ms="search" aria-label="Filtrar">
                     </div>
                 </div>
 
@@ -43,7 +43,7 @@
                         @endphp
 
                         <li class="list-group-item py-1 px-2 sidebar-row" role="button"
-                            wire:click.defer="$emit('filterUser', '{{ $list->id }}')">
+                            wire:click.defer="$dispatch('filterUser', ['{{ $list->id }}'])">
 
                             <div class="d-flex align-items-center gap-2">
 
@@ -94,9 +94,8 @@
             </div>
         </div>
     @endif
-</div>
 
-{{-- estilos compactos (pode ir em um .blade @push('styles') ou css do módulo) --}}
+{{-- Livewire 3: um elemento raiz por componente; o que estava fora da raiz veio para dentro dela. --}}
 <style>
     .sicode-sidebar-card {
         max-width: 320px;
@@ -202,3 +201,6 @@
         background: transparent;
     }
 </style>
+</div>
+
+{{-- estilos compactos (pode ir em um .blade @push('styles') ou css do módulo) --}}

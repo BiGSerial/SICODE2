@@ -62,7 +62,7 @@
     {{-- Top Controls --}}
     <div class="d-flex flex-wrap gap-3 mb-3 align-items-center">
         <div class="flex-grow-1 position-relative">
-            <input wire:model.debounce.500ms="search" class="form-control" id="searchInput" placeholder="Buscar..." />
+            <input wire:model.live.debounce.500ms="search" class="form-control" id="searchInput" placeholder="Buscar..." />
             <button type="button"
                 class="btn btn-outline-secondary position-absolute end-0 top-50 translate-middle-y me-2 border-0"
                 data-bs-toggle="modal" data-bs-target="#buscarMultiModal" title="Busca múltipla">
@@ -70,7 +70,7 @@
             </button>
         </div>
 
-        <select class="form-select w-auto" wire:model="perPage">
+        <select class="form-select w-auto" wire:model.live="perPage">
             <option value="25">25</option>
             <option value="50">50</option>
             <option value="100">100</option>
@@ -102,7 +102,7 @@
             <table class="table table-sm table-hover table-striped modern-table align-middle mb-0">
                 <thead class="table-dark">
                     <tr class="align-middle text-center">
-                        <th style="width:15px;"> <input class="form-check-input" type="checkbox" wire:model="selectall"
+                        <th style="width:15px;"> <input class="form-check-input" type="checkbox" wire:model.live="selectall"
                                 wire:click="setSelectAll" @checked($this->checkAllSelect($lists))></th>
                         <th>Nota D5</th>
                         <th>Nota</th>
@@ -137,7 +137,7 @@
                         @endphp
                         <tr class="text-center {{ $list->is_supervisioned ? 'table-success' : '' }}">
                             <td><input class="form-check-input border border-1 border-primary " type="checkbox"
-                                    value="{{ $list->id }}" wire:model.defer="selected">
+                                    value="{{ $list->id }}" wire:model="selected">
                             </td>
                             <td>{{ $list->note_d5 }}</td>
                             <td>{{ $list->note->note }}</td>
@@ -154,7 +154,7 @@
 
                             <td>
                                 <button class="btn btn-sm btn-primary p-1"
-                                    wire:click="$emitTo('components.d5.d5details', 'openD5Details', {{ $list->note_id }})">
+                                    wire:click="$dispatchTo('components.d5.d5details', 'openD5Details', [{{ $list->note_id }}])">
                                     Visualizar
                                 </button>
                             </td>
@@ -320,7 +320,7 @@
                 <div class="modal-body">
                     <div class="form-floating">
                         <textarea class="form-control" id="advanceSearch" style="height: 200px;"
-                            placeholder="Cole aqui vários valores (vírgula ou quebra de linha)" wire:model.defer="advanceSearch"></textarea>
+                            placeholder="Cole aqui vários valores (vírgula ou quebra de linha)" wire:model="advanceSearch"></textarea>
                         <label for="advanceSearch">Números / valores</label>
                     </div>
                     <div class="form-text">

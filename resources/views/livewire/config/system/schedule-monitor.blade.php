@@ -321,8 +321,8 @@
                                 class="form-control form-control-sm"
                                 style="min-width: 220px"
                                 placeholder="Buscar processo, PID ou status"
-                                wire:model.debounce.500ms="recentSearch">
-                            <select class="form-select form-select-sm" style="width: 86px" wire:model="recentPerPage">
+                                wire:model.live.debounce.500ms="recentSearch">
+                            <select class="form-select form-select-sm" style="width: 86px" wire:model.live="recentPerPage">
                                 <option value="15">15</option>
                                 <option value="30">30</option>
                                 <option value="50">50</option>
@@ -405,7 +405,7 @@
                             <input type="search"
                                 class="form-control form-control-sm"
                                 placeholder="Buscar nome, comando, cron ou hash"
-                                wire:model.debounce.500ms="forceSearch">
+                                wire:model.live.debounce.500ms="forceSearch">
                         </div>
                         <div class="table-wrap">
                             <table class="table table-sm align-middle mb-0 agenda-table">

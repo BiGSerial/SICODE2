@@ -1,4 +1,4 @@
-<div class="modern-card mb-2" x-data="{ open: @entangle('open').defer, searchLocal: @entangle('search').defer }">
+<div class="modern-card mb-2" x-data="{ open: @entangle('open'), searchLocal: @entangle('search') }">
     <div class="modern-card-body">
         {{-- chips ativos --}}
         <div class="d-flex flex-wrap align-items-center gap-2">
@@ -63,7 +63,7 @@
                                 @if (in_array($type, ['multi', 'single']))
                                     <input type="text" class="form-control mb-2"
                                         placeholder="{{ $def['placeholder'] ?? 'Buscar...' }}"
-                                        wire:model.debounce.400ms="search.{{ $key }}"
+                                        wire:model.live.debounce.400ms="search.{{ $key }}"
                                         wire:keydown.debounce.400ms="$wire.refreshDropdown('{{ $key }}')">
                                 @endif
 
@@ -96,20 +96,20 @@
                                         @endforelse
                                     @elseif ($type === 'text')
                                         <input type="text" class="form-control"
-                                            wire:model.defer="state.{{ $key }}"
+                                            wire:model="state.{{ $key }}"
                                             placeholder="{{ $def['placeholder'] ?? 'Digite...' }}">
                                     @elseif ($type === 'date')
                                         <input type="date" class="form-control"
-                                            wire:model.defer="state.{{ $key }}">
+                                            wire:model="state.{{ $key }}">
                                     @elseif ($type === 'month')
                                         <input type="month" class="form-control"
-                                            wire:model.defer="state.{{ $key }}">
+                                            wire:model="state.{{ $key }}">
                                     @elseif ($type === 'daterange')
                                         <div class="d-flex gap-2">
                                             <input type="date" class="form-control"
-                                                wire:model.defer="state.{{ $key }}.start">
+                                                wire:model="state.{{ $key }}.start">
                                             <input type="date" class="form-control"
-                                                wire:model.defer="state.{{ $key }}.end">
+                                                wire:model="state.{{ $key }}.end">
                                         </div>
                                     @endif
                                 </div>

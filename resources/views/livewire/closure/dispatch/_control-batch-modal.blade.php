@@ -76,7 +76,7 @@
                             @if (in_array($batchAction, ['assign', 'transfer'], true))
                                 <div class="col-md-6">
                                     <label for="closure-batch-company" class="form-label text-uppercase small fw-bold">Empresa de destino</label>
-                                    <select id="closure-batch-company" class="form-select" wire:model="managerCompanyId">
+                                    <select id="closure-batch-company" class="form-select" wire:model.live="managerCompanyId">
                                         <option value="">Selecione</option>
                                         @foreach ($this->destinationCompanies as $company)
                                             <option value="{{ $company->id }}">{{ $company->name }}</option>
@@ -85,7 +85,7 @@
                                 </div>
                                 <div class="col-md-6">
                                     <label for="closure-batch-user" class="form-label text-uppercase small fw-bold">Usuário de destino {{ $batchAction === 'assign' ? '' : '(opcional)' }}</label>
-                                    <select id="closure-batch-user" class="form-select" wire:model="managerAssigneeId" @disabled(!$managerCompanyId)>
+                                    <select id="closure-batch-user" class="form-select" wire:model.live="managerAssigneeId" @disabled(!$managerCompanyId)>
                                         <option value="">{{ $batchAction === 'assign' ? 'Selecione' : 'Enviar para a pilha' }}</option>
                                         @foreach ($this->destinationUsers as $destinationUser)
                                             <option value="{{ $destinationUser->id }}">{{ $destinationUser->name }}</option>
@@ -96,7 +96,7 @@
                             @if ($batchAction === 'change_status')
                                 <div class="col-md-6">
                                     <label for="closure-batch-status" class="form-label text-uppercase small fw-bold">Novo status</label>
-                                    <select id="closure-batch-status" class="form-select" wire:model="batchStatus">
+                                    <select id="closure-batch-status" class="form-select" wire:model.live="batchStatus">
                                         <option value="">Selecione</option>
                                         <option value="PAUSED">Pausa</option>
                                         <option value="DEPOSIT_BLOCKED">Depósito Bloqueado</option>
@@ -108,7 +108,7 @@
                             @if ($batchAction === 'set_priority')
                                 <div class="col-md-6">
                                     <label for="closure-batch-priority" class="form-label text-uppercase small fw-bold">Prioridade</label>
-                                    <select id="closure-batch-priority" class="form-select" wire:model="managerPriority">
+                                    <select id="closure-batch-priority" class="form-select" wire:model.live="managerPriority">
                                         <option value="1">Alta</option>
                                         <option value="0">Normal</option>
                                     </select>
@@ -117,7 +117,7 @@
                             @if ($batchAction === 'change_status' && $batchStatus === 'PAUSED')
                                 <div class="col-md-6">
                                     <label for="closure-batch-pause-category" class="form-label text-uppercase small fw-bold">Causa da pausa *</label>
-                                    <select id="closure-batch-pause-category" class="form-select" wire:model="pauseCategoryId">
+                                    <select id="closure-batch-pause-category" class="form-select" wire:model.live="pauseCategoryId">
                                         <option value="">Selecione a causa…</option>
                                         @foreach ($pauseCategories as $pauseCategory)
                                             <option value="{{ $pauseCategory->id }}">{{ $pauseCategory->name }}</option>
@@ -128,7 +128,7 @@
                             @if ($reason)
                                 <div class="col-12">
                                     <label for="closure-batch-reason" class="form-label text-uppercase small fw-bold">Motivo *</label>
-                                    <textarea id="closure-batch-reason" class="form-control" rows="2" wire:model.defer="batchReason" placeholder="Explique o motivo. Fica registrado na linha do tempo de cada Ordem."></textarea>
+                                    <textarea id="closure-batch-reason" class="form-control" rows="2" wire:model="batchReason" placeholder="Explique o motivo. Fica registrado na linha do tempo de cada Ordem."></textarea>
                                 </div>
                             @endif
                         </div>

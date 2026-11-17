@@ -475,18 +475,18 @@
                                 <div class="d-flex justify-content-between align-items-center">
                                     <label class="form-check m-0">
                                         @if ($isSuperAdm || !($tacitRestrictedById[(int) $file->id] ?? false))
-                                            <input class="form-check-input border border-secondary" type="checkbox" value="{{ $file->id }}" wire:key="chk-img-{{ $file->id }}" wire:model="{{ $selectionModel }}">
+                                            <input class="form-check-input border border-secondary" type="checkbox" value="{{ $file->id }}" wire:key="chk-img-{{ $file->id }}" wire:model.live="{{ $selectionModel }}">
                                         @endif
                                     </label>
                                     <div class="actions">
                                         @if ($isSuperAdm)
                                             <button class="btn btn-sm btn-outline-secondary py-0 px-2"
-                                                wire:click.prevent="$emitTo('files.manager.fileedit', 'editFile', {{ $file->id }})"
+                                                wire:click.prevent="$dispatchTo('files.manager.fileedit', 'editFile', [{{ $file->id }}])"
                                                 title="Editar arquivo">
                                                 <i class="ri-pencil-line"></i>
                                             </button>
                                             <button class="btn btn-sm btn-outline-danger py-0 px-2"
-                                                wire:click.prevent="$emitTo('files.manager.fileedit', 'deleteFile', {{ $file->id }})"
+                                                wire:click.prevent="$dispatchTo('files.manager.fileedit', 'deleteFile', [{{ $file->id }}])"
                                                 title="Excluir arquivo">
                                                 <i class="ri-delete-bin-2-line"></i>
                                             </button>
@@ -523,7 +523,7 @@
                                 <tr wire:key="doc-{{ $file->id }}">
                                     <td class="text-center align-middle">
                                         @if ($isSuperAdm || !($tacitRestrictedById[(int) $file->id] ?? false))
-                                            <input class="form-check-input border border-secondary" type="checkbox" value="{{ $file->id }}" wire:key="chk-doc-{{ $file->id }}" wire:model="{{ $selectionModel }}">
+                                            <input class="form-check-input border border-secondary" type="checkbox" value="{{ $file->id }}" wire:key="chk-doc-{{ $file->id }}" wire:model.live="{{ $selectionModel }}">
                                         @endif
                                     </td>
                                     <td class="align-middle">
@@ -538,12 +538,12 @@
                                         <div class="actions justify-content-center">
                                             @if ($isSuperAdm)
                                                 <button class="btn btn-sm btn-outline-secondary py-0 px-2"
-                                                    wire:click.prevent="$emitTo('files.manager.fileedit', 'editFile', {{ $file->id }})"
+                                                    wire:click.prevent="$dispatchTo('files.manager.fileedit', 'editFile', [{{ $file->id }}])"
                                                     title="Editar arquivo">
                                                     <i class="ri-pencil-line"></i>
                                                 </button>
                                                 <button class="btn btn-sm btn-outline-danger py-0 px-2"
-                                                    wire:click.prevent="$emitTo('files.manager.fileedit', 'deleteFile', {{ $file->id }})"
+                                                    wire:click.prevent="$dispatchTo('files.manager.fileedit', 'deleteFile', [{{ $file->id }}])"
                                                     title="Excluir arquivo">
                                                     <i class="ri-delete-bin-2-line"></i>
                                                 </button>

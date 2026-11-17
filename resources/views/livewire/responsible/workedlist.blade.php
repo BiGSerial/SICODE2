@@ -76,7 +76,7 @@
             <div class="row">
 
                 <div class="col-sm-4  col-md-2 col-xxl-1 mb-3">
-                    <select name="" id="" class="form-select border border-secondary" wire:model="perPage">
+                    <select name="" id="" class="form-select border border-secondary" wire:model.live="perPage">
                         <option value="25">25</option>
                         <option value="50">50</option>
                         <option value="100">100</option>
@@ -87,24 +87,24 @@
 
                 <div class="col-sm-8 col-md-2 col-xxl-2 mb-3">
                     <input type="text" class="form-control border border-secondary" placeholder="Buscar"
-                        wire:model.debounce.2s="search">
+                        wire:model.live.debounce.2s="search">
                 </div>
 
                 <div class="col-sm-4 col-md-2 col-xxl-1 mb-3">
                     <input type="date" id="date_in" class="form-control border border-secondary"
-                        wire:model="date_in" data-bs-toggle="tooltip" data-bs-placement="top"
+                        wire:model.live="date_in" data-bs-toggle="tooltip" data-bs-placement="top"
                         data-bs-title="Data Inicial">
                 </div>
 
                 <div class="col-sm-4 col-md-2 col-xxl-1 mb-3">
                     <input type="date" id="date_out" class="form-control border border-secondary"
-                        wire:model="date_out" data-bs-toggle="tooltip" data-bs-placement="top"
+                        wire:model.live="date_out" data-bs-toggle="tooltip" data-bs-placement="top"
                         data-bs-title="Data Final">
                 </div>
 
                 {{-- <div class="col-sm-4 col-md-2 col-xxl-1 mb-3">
                     <select name="" id="" class="form-select border border-secondary"
-                        wire:model="dateBy" data-bs-toggle="tooltip" data-bs-placement="top"
+                        wire:model.live="dateBy" data-bs-toggle="tooltip" data-bs-placement="top"
                         data-bs-title="Data por Coluna">
                         <option value="sended_at">Recebido</option>
                         <option value="returned_at">Viabilizado</option>
@@ -181,7 +181,7 @@
                     </thead>
                     <tbody>
                         @foreach ($lists as $list)
-                            <tr wire:dblclick="$emitTo('partner.show.show-work-form', 'show_form', {{ $list }})"
+                            <tr wire:dblclick="$dispatchTo('partner.show.show-work-form', 'show_form', [{{ $list }}])"
                                 wire:key="{{ $list->id }}">
                                 <td class="text-center fw-bold align-middle">{{ $list->Note->note }}</td>
                                 <td class="text-center align-middle">
@@ -226,7 +226,7 @@
 
     {{-- Scripts --}}
     <script>
-        document.addEventListener('livewire:load', function() {
+        document.addEventListener('livewire:initialized', function() {
             const dateIn = document.getElementById('date_in');
             const dateOut = document.getElementById('date_out');
 

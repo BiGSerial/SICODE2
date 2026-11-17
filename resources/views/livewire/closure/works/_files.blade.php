@@ -8,9 +8,9 @@
         <div class="d-flex flex-wrap gap-2 align-items-center">
             <div class="input-group input-group-sm" style="width: 220px;">
                 <span class="input-group-text"><i class="ri-search-line"></i></span>
-                <input type="search" class="form-control" placeholder="Nome do arquivo" wire:model.debounce.400ms="fileSearch" aria-label="Buscar arquivo">
+                <input type="search" class="form-control" placeholder="Nome do arquivo" wire:model.live.debounce.400ms="fileSearch" aria-label="Buscar arquivo">
             </div>
-            <select class="form-select form-select-sm w-auto" wire:model="fileType" aria-label="Tipo de arquivo">
+            <select class="form-select form-select-sm w-auto" wire:model.live="fileType" aria-label="Tipo de arquivo">
                 <option value="">Todos os tipos</option>
                 @foreach ($fileTypes as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach
             </select>
@@ -34,7 +34,7 @@
             <tbody>
                 @forelse ($files as $file)
                     <tr wire:key="work-file-{{ $file['id'] }}" @class(['table-warning' => !$file['exists']])>
-                        <td class="ps-3"><input type="checkbox" class="form-check-input" value="{{ $file['id'] }}" wire:model.defer="selectedFiles" @disabled(!$file['exists']) aria-label="Selecionar {{ $file['name'] }}"></td>
+                        <td class="ps-3"><input type="checkbox" class="form-check-input" value="{{ $file['id'] }}" wire:model="selectedFiles" @disabled(!$file['exists']) aria-label="Selecionar {{ $file['name'] }}"></td>
                         <td>
                             <div class="fw-semibold small text-break">{{ $file['name'] }}</div>
                             <div class="ord-sub">{{ $file['ext'] ?: 'sem extensão' }}@if ($file['tacit']) · <span class="badge bg-warning text-dark">ADS tácita</span>@endif @unless ($file['exists']) · <span class="text-danger">não localizado</span>@endunless</div>

@@ -7,7 +7,8 @@ use App\Models\{Comment, ProtestJob, User};
 use App\Services\Files\EvidenceFileService;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
-use Livewire\{Component, TemporaryUploadedFile, WithFileUploads};
+use Livewire\{Component, WithFileUploads};
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class ViewUpper extends Component
 {

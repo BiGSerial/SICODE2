@@ -1,3 +1,5 @@
+{{-- Livewire 3: um elemento raiz por componente (envolve as raízes que o v2 aceitava). --}}
+<span>
 <span wire:poll.60s class="badge bg-light text-dark ms-2">
     {{ $openCount }}
 </span>
@@ -6,3 +8,4 @@
         {{ $donePending }}
     </span>
 @endif
+</span>

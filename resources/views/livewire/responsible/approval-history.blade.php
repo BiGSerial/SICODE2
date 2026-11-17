@@ -17,7 +17,7 @@
             <div class="col-md-4">
                 <div class="input-group  me-3 mb-2">
                     <input type="text" class="form-control" placeholder="Buscar..." aria-label="Buscar"
-                        wire:model.debounce.1s="search">
+                        wire:model.live.debounce.1s="search">
                     <span data-bs-toggle="tooltip" data-bs-trigger="hover" data-bs-placement="top"
                         data-bs-content="Multinotas">
                         <button class="btn btn-outline-secondary" type="button" data-bs-toggle="modal"
@@ -31,15 +31,15 @@
             <!-- Botões do tipo radio para seleção individual -->
             <div class="btn-group me-3 mb-2" role="group" aria-label="Seleção de Opções">
                 <input type="radio" class="btn-check" name="selecao" id="nota" autocomplete="off"
-                    wire:model="typeNote" value="1">
+                    wire:model.live="typeNote" value="1">
                 <label class="btn btn-outline-primary" for="nota">Nota</label>
 
                 <input type="radio" class="btn-check" name="selecao" id="ov" autocomplete="off"
-                    wire:model="typeNote" value="2">
+                    wire:model.live="typeNote" value="2">
                 <label class="btn btn-outline-primary" for="ov">Ov</label>
 
                 <input type="radio" class="btn-check" name="selecao" id="ambas" autocomplete="off"
-                    wire:model="typeNote" value="">
+                    wire:model.live="typeNote" value="">
                 <label class="btn btn-outline-primary" for="ambas">Ambas</label>
             </div>
 
@@ -49,20 +49,20 @@
                 <!-- Select Mês/Ano -->
                 <div class="me-3 mb-2">
                     <label for="month" class="form-label visually-hidden">Mês/Ano</label>
-                    <input type="month" class="form-control" id="month" wire:model="month">
+                    <input type="month" class="form-control" id="month" wire:model.live="month">
                 </div>
 
                 <!-- Data Inicial -->
                 <div class="me-3 mb-2">
                     <label for="date_init" class="form-label visually-hidden">Data Inicial</label>
-                    <input type="date" class="form-control" id="date_init" wire:model="date_init"
+                    <input type="date" class="form-control" id="date_init" wire:model.live="date_init"
                         @if ($month) disabled @endif>
                 </div>
 
                 <!-- Data Final -->
                 <div class="me-3 mb-2">
                     <label for="date_end" class="form-label visually-hidden">Data Final</label>
-                    <input type="date" class="form-control" id="date_end" wire:model="date_end"
+                    <input type="date" class="form-control" id="date_end" wire:model.live="date_end"
                         @if ($month) disabled @endif>
                 </div>
             </div>
@@ -135,7 +135,7 @@
                                     <div class="form-check">
                                         <input type="checkbox"
                                             class="form-check-input border-1 border-secondary select"
-                                            wire:model.defer="selected" value='{{ $list->id }}'>
+                                            wire:model="selected" value='{{ $list->id }}'>
 
                                     </div>
                                 </td>
@@ -216,7 +216,7 @@
                 </div>
                 <div>
                     <textarea class="form-control" name="advanceSearch" id="advanceSearch" cols="50" rows="10"
-                        wire:model.defer="advanceSearch"></textarea>
+                        wire:model="advanceSearch"></textarea>
                 </div>
                 <div class="modal-footer">
 

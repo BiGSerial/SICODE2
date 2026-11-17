@@ -1,5 +1,5 @@
 {{-- resources/views/livewire/protests/dispatch/config-user.blade.php --}}
-<div id="protest-config-{{ $this->id }}" wire:ignore.self class="container-fluid">
+<div id="protest-config-{{ $this->getId() }}" wire:ignore.self class="container-fluid">
 
     <x-show-loading />
 
@@ -11,7 +11,7 @@
                 <div class="card-header d-flex align-items-center justify-content-between">
                     <h6 class="mb-0">Usuários disponíveis</h6>
                     <input type="text" class="form-control form-control-sm w-auto"
-                        placeholder="Buscar (vários termos ok)" wire:model.debounce.500ms="search">
+                        placeholder="Buscar (vários termos ok)" wire:model.live.debounce.500ms="search">
                 </div>
 
                 <div class="card-body" style="max-height: 70vh; overflow: auto;">
@@ -56,7 +56,7 @@
                         <summary class="small text-muted">Busca/Incluir em massa</summary>
                         <div class="mt-2">
                             <textarea class="form-control form-control-sm" rows="4"
-                                placeholder="Cole emails e/ou UUIDs (um por linha, vírgula ou ponto e vírgula)" wire:model.defer="bulkInput"></textarea>
+                                placeholder="Cole emails e/ou UUIDs (um por linha, vírgula ou ponto e vírgula)" wire:model="bulkInput"></textarea>
                             <div class="d-flex gap-2 mt-2">
                                 <button class="btn btn-sm btn-outline-primary" wire:click="bulkAddToTrigger">
                                     Adicionar ao Trigger (coluna do meio)
@@ -346,7 +346,7 @@
         }
 
         // Boot + rebind após cada atualização do Livewire
-        document.addEventListener('livewire:load', function() {
+        document.addEventListener('livewire:initialized', function() {
             const root = document.querySelector('[id^="protest-config-"]');
             if (!root) return;
             const componentId = root.id.replace('protest-config-', '');

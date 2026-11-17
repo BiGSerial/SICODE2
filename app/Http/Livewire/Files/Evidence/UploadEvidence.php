@@ -68,7 +68,7 @@ class UploadEvidence extends Component
             $this->files = [];
 
             $this->dispatchBrowserEvent('evidence-upload-rejected', [
-                'componentId' => $this->id,
+                'componentId' => $this->getId(),
                 'message'     => "Arquivo não aceito: cada evidência deve ter no máximo {$this->config['max_size_mb']} MB, o lote pode ter até {$this->config['max_files_per_upload']} arquivos e deve usar um dos formatos permitidos.",
             ]);
 
@@ -94,7 +94,7 @@ class UploadEvidence extends Component
             ]);
 
             $this->dispatchBrowserEvent('evidence-upload-rejected', [
-                'componentId' => $this->id,
+                'componentId' => $this->getId(),
                 'message'     => 'Não foi possível processar o arquivo enviado (' . class_basename($e) . '). Remova-o e tente anexar novamente.',
             ]);
 
@@ -111,7 +111,7 @@ class UploadEvidence extends Component
         $this->files = []; // Limpa o input para novos uploads
         $this->emitUp('hasEvidence', count($this->tempFiles) > 0);
         $this->dispatchBrowserEvent('evidence-upload-accepted', [
-            'componentId' => $this->id,
+            'componentId' => $this->getId(),
             'count'       => $uploadedCount,
         ]);
     }
@@ -193,7 +193,7 @@ class UploadEvidence extends Component
 
             $this->emitUp('evidenceSaveFailed');
             $this->dispatchBrowserEvent('evidence-save-failed', [
-                'componentId' => $this->id,
+                'componentId' => $this->getId(),
                 'reason'      => class_basename($e),
             ]);
         }

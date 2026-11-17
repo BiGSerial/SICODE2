@@ -217,7 +217,7 @@
                             <div class="action-choice" role="group" aria-label="Ação da viabilidade">
                                 <div>
                                     <input type="radio" class="btn-check" name="hiringAction"
-                                        id="hiringActionChange" value="0" wire:model="newsend">
+                                        id="hiringActionChange" value="0" wire:model.live="newsend">
                                     <label class="btn btn-outline-secondary w-100" for="hiringActionChange">
                                         <span class="choice-title">
                                             <i class="ri-arrow-left-right-line"></i>
@@ -231,7 +231,7 @@
 
                                 <div>
                                     <input type="radio" class="btn-check" name="hiringAction"
-                                        id="hiringActionRehire" value="1" wire:model="newsend">
+                                        id="hiringActionRehire" value="1" wire:model.live="newsend">
                                     <label class="btn btn-outline-secondary w-100" for="hiringActionRehire">
                                         <span class="choice-title">
                                             <i class="ri-repeat-line"></i>
@@ -253,7 +253,7 @@
                                         <i class="ri-building-4-line"></i>
                                     </span>
                                     <select class="form-select border-secondary"
-                                        aria-label="Selecionar parceira" wire:model="companyS">
+                                        aria-label="Selecionar parceira" wire:model.live="companyS">
                                         <option value=""> --- </option>
                                         @foreach ($companies as $company)
                                             <option value="{{ $company->id }}">{{ $company->name }}</option>
@@ -269,7 +269,7 @@
                                         <i class="ri-user-settings-line"></i>
                                     </span>
                                     <select class="form-select border-secondary"
-                                        aria-label="Selecionar responsável" wire:model.defer="user_s">
+                                        aria-label="Selecionar responsável" wire:model="user_s">
                                         <option value=""> --- </option>
                                         @foreach ($users as $user)
                                             <option value="{{ $user->id }}">{{ $user->name }}</option>

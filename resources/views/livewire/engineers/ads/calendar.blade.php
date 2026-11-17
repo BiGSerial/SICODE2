@@ -18,7 +18,7 @@
             <div class="row g-3 align-items-end">
                 <div class="col-12 col-md-3">
                     <label class="form-label">UF</label>
-                    <select class="form-select border border-secondary" wire:model.defer="state">
+                    <select class="form-select border border-secondary" wire:model="state">
                         @foreach (['ES', 'SP', 'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SE', 'TO'] as $uf)
                             <option value="{{ $uf }}">{{ $uf }}</option>
                         @endforeach
@@ -26,7 +26,7 @@
                 </div>
                 <div class="col-12 col-md-3">
                     <label class="form-label">Ano</label>
-                    <input type="number" min="2000" max="2100" class="form-control border border-secondary" wire:model.defer="year">
+                    <input type="number" min="2000" max="2100" class="form-control border border-secondary" wire:model="year">
                 </div>
                 <div class="col-12 col-md-6 d-flex gap-2">
                     <button class="btn btn-primary" wire:click="consult" wire:loading.attr="disabled" wire:target="consult">

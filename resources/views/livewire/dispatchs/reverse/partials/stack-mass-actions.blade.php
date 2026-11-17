@@ -16,7 +16,7 @@
                 <span><strong>Desatribuir em massa</strong><small>Devolve para a Lista para {{ $service->service }}. Não vale para Finalizado nem Em pausa.</small></span>
             </a>
             <label class="dropdown-item-text ops-mass-force">
-                <input class="form-check-input" type="checkbox" wire:model.defer="forcar"> Forçar e ignorar a pausa
+                <input class="form-check-input" type="checkbox" wire:model="forcar"> Forçar e ignorar a pausa
             </label>
         </li>
         <li><hr class="dropdown-divider"></li>

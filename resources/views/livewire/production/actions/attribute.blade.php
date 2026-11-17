@@ -30,7 +30,7 @@
 
                             <div class="mb-3 ">
                                 <label for="exampleFormControlInput1" class="form-label">Empresa:</label>
-                                <select class="form-select form-select-sm" aria-label="" wire:model="company_s">
+                                <select class="form-select form-select-sm" aria-label="" wire:model.live="company_s">
                                     <option selected>Selecione</option>
                                     @if ($company_l && $company_l->count())
                                         @foreach ($company_l as $company)
@@ -45,7 +45,7 @@
 
                             <div class="mb-3 ">
                                 <label for="exampleFormControlInput1" class="form-label">Usuário:</label>
-                                <select class="form-select form-select-sm" aria-label="" wire:model="user_s">
+                                <select class="form-select form-select-sm" aria-label="" wire:model.live="user_s">
 
                                     @if ($user_l && $user_l->count())
                                         <option value="" selected>Selecione um Usuário</option>
@@ -83,7 +83,7 @@
                                             <td>{{ $note->material }}</td>
                                             @if ($dd)
                                                 <td>
-                                                    <input wire:model.defer="additionalData.{{ $index }}"
+                                                    <input wire:model="additionalData.{{ $index }}"
                                                         class="form-control form-control-sm" type="text"
                                                         placeholder="Informe a DD" aria-label="">
                                                 </td>

@@ -77,7 +77,7 @@
                 <!-- Per Page Select -->
                 <div class="col-sm-6 col-md-4 col-lg-2">
                     <div class="form-floating">
-                        <select class="form-select border border-secondary" wire:model="perPage" id="perPageSelect">
+                        <select class="form-select border border-secondary" wire:model.live="perPage" id="perPageSelect">
                             <option value="25">25</option>
                             <option value="50">50</option>
                             <option value="100">100</option>
@@ -92,7 +92,7 @@
                 <div class="col-sm-6 col-md-4 col-lg-3">
                     <div class="form-floating">
                         <input type="text" class="form-control border border-secondary" id="searchInput"
-                            wire:model.debounce.2s="search" placeholder="Buscar">
+                            wire:model.live.debounce.2s="search" placeholder="Buscar">
                         <label for="searchInput">Buscar</label>
                     </div>
                 </div>
@@ -101,7 +101,7 @@
                 <div class="col-sm-6 col-md-4 col-lg-2">
                     <div class="form-floating">
                         <input type="date" id="date_in" class="form-control border border-secondary"
-                            wire:model="date_in" placeholder="Data Inicial">
+                            wire:model.live="date_in" placeholder="Data Inicial">
                         <label for="date_in">Data Inicial</label>
                     </div>
                 </div>
@@ -109,7 +109,7 @@
                 <div class="col-sm-6 col-md-4 col-lg-2">
                     <div class="form-floating">
                         <input type="date" id="date_out" class="form-control border border-secondary"
-                            wire:model="date_out" placeholder="Data Final">
+                            wire:model.live="date_out" placeholder="Data Final">
                         <label for="date_out">Data Final</label>
                     </div>
                 </div>
@@ -117,7 +117,7 @@
                 <!-- Informer Select -->
                 <div class="col-sm-6 col-md-4 col-lg-2">
                     <div class="form-floating">
-                        <select class="form-select border border-secondary" wire:model="informer" id="informerSelect">
+                        <select class="form-select border border-secondary" wire:model.live="informer" id="informerSelect">
                             <option value="">Selecione...</option>
                             @if ($informers)
                                 @foreach ($informers as $informer)
@@ -252,7 +252,7 @@
                     </thead>
                     <tbody>
                         @foreach ($lists as $list)
-                            <tr wire:dblclick="$emitTo('btzero.view.compare-form', 'showCompareForm', {{ $list->Note }})"
+                            <tr wire:dblclick="$dispatchTo('btzero.view.compare-form', 'showCompareForm', [{{ $list->Note }}])"
                                 wire:key="{{ $list->id }}">
                                 <td class="text-center fw-bold align-middle">{{ $list->Note->note }}</td>
                                 <td class="text-center align-middle">
@@ -298,7 +298,7 @@
 
     {{-- Scripts --}}
     <script>
-        document.addEventListener('livewire:load', function() {
+        document.addEventListener('livewire:initialized', function() {
             const dateIn = document.getElementById('date_in');
             const dateOut = document.getElementById('date_out');
 

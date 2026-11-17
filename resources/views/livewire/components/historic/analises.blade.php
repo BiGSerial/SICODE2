@@ -109,8 +109,8 @@
         </div>
     </div>
     @endif
-</div>
 
+{{-- Livewire 3: um elemento raiz por componente; o que estava fora da raiz veio para dentro dela. --}}
 <style>
     /* Modal wrapper */
     .analise-modal-content {
@@ -307,6 +307,7 @@
         border-top: 1px solid #e2e8f0;
     }
 </style>
+</div>
 
 @push('script')
     <script>

@@ -10,7 +10,7 @@
                     <h5 class="fw-bold text-center">BUSCAR OBRA</h5>
                     <input class="form-control border border-1 border-secondary mb-3" type="text"
                         placeholder="Digite numero Nota, OV, Ordem ou Diagrama" aria-label="Search Note"
-                        wire:model.defer="search">
+                        wire:model="search">
                     <button type="button" class="btn btn-sm btn-primary text-center"
                         wire:click.prevent="search()">BUSCAR</button>
                 </div>
@@ -76,7 +76,7 @@
     @endif
 
     @if ($this->note)
-        <form wire:submit.prevent="submit">
+        <form wire:submit="submit">
             <div class="container">
                 <div class="card edp-bg-gray">
                     <div class="card-header edp-bg-sprucegreen-70 text-edp-verde">
@@ -140,7 +140,7 @@
                                     data-bs-title="Popover title"
                                     data-bs-content="And here's some amazing content. It's very engaging. Right?"></i></label>
                             <select class="form-select mb-3" aria-label="Default select example"
-                                wire:model.defer="s_order">
+                                wire:model="s_order">
                                 <option selected>Selecionar</option>
                                 @if ($note->Orders->count())
                                     @foreach ($note->Orders->filter(function ($order) {
@@ -188,7 +188,7 @@
                                 <label for="exampleFormControlInput1" class="form-label">Data Conclusão da Obra: <span
                                         class="text-danger fw-bold">*</span></label>
                                 <input type="date" class="form-control" id="dateWork" max="{{ date('Y-m-d') }}"
-                                    wire:model.defer="form.date">
+                                    wire:model="form.date">
                                 @error($form['date'])
                                     <span class="error">{{ $message }}</span>
                                 @enderror
@@ -199,7 +199,7 @@
                                     Desinstalação
                                     de Equipamento? <span class="text-danger fw-bold">*</span></label>
                                 <select class="form-select" aria-label="Default select example"
-                                    wire:model="form.equipment">
+                                    wire:model.live="form.equipment">
                                     <option selected>Selecione</option>
                                     <option value="1">Sim</option>
                                     <option value="0">Não</option>
@@ -222,7 +222,7 @@
                                                             Equipamento:</label>
                                                         <select class="form-select"
                                                             aria-label="Default select example" id="type"
-                                                            wire:model.defer="model_equipment.type">
+                                                            wire:model="model_equipment.type">
                                                             <option value="" selected>Selecione</option>
                                                             @foreach (SelectOptions::getEquipmentOptions() as $item)
                                                                 <option value="{{ $item->nick }}">
@@ -235,14 +235,14 @@
                                                         <label for="exampleFormControlInput1"
                                                             class="form-label">Patrimônio:</label>
                                                         <input type="text" class="form-control" id="patrimony"
-                                                            wire:model.defer="model_equipment.patrimony">
+                                                            wire:model="model_equipment.patrimony">
                                                     </div>
                                                     <div class="mb-3 col-md-3">
                                                         <label for="exampleFormControlInput1"
                                                             class="form-label">Movimento:</label>
                                                         <select class="form-select"
                                                             aria-label="Default select example"
-                                                            wire:model.defer="model_equipment.installed">
+                                                            wire:model="model_equipment.installed">
                                                             <option selected>Selecione</option>
                                                             <option value="1">Instalação</option>
                                                             <option value="0">Desinstalação</option>
@@ -253,7 +253,7 @@
                                                             Ligadas:</label>
                                                         <select class="form-select"
                                                             aria-label="Default select example" id="fases"
-                                                            wire:model.defer="model_equipment.fases">
+                                                            wire:model="model_equipment.fases">
                                                             <option selected>Selecione</option>
                                                             @foreach (SelectOptions::getFasesOptions() as $item)
                                                                 <option value="{{ $item->nick }}">
@@ -266,7 +266,7 @@
                                                         <label for="exampleFormControlInput1" class="form-label">Poste
                                                             Referencial:</label>
                                                         <input type="text" class="form-control" id="pole"
-                                                            wire:model.defer="model_equipment.pole">
+                                                            wire:model="model_equipment.pole">
                                                     </div>
                                                     <div class="mb-3 col-md-3">
 
@@ -331,7 +331,7 @@
                                 <label for="exampleFormControlInput1" class="form-label">Houve Alterações no
                                     projeto? <span class="text-danger fw-bold">*</span></label>
                                 <select class="form-select" aria-label="Default select example"
-                                    wire:model="form.changes">
+                                    wire:model.live="form.changes">
                                     <option selected>Selecione</option>
                                     <option value="1">Sim</option>
                                     <option value="0">Não</option>
@@ -345,7 +345,7 @@
                             <div class="mb-3 col-md-6">
                                 <label for="exampleFormControlInput1" class="form-label">Observações (Desligamento
                                     programado/ Alterações/ Informações Gerais): </label>
-                                <textarea type="text" class="form-control" id="observacao" rows="4" wire:model.defer="form.observation"> </textarea>
+                                <textarea type="text" class="form-control" id="observacao" rows="4" wire:model="form.observation"> </textarea>
                             </div>
 
                             <div class="mb-3 " style="max-width: 300px">
@@ -354,7 +354,7 @@
                                     particulares? (Ex.: Calçada Quebrada, Padrão Danificado, e outros.) <span
                                         class="text-danger fw-bold">*</span></label>
                                 <select class="form-select" aria-label="Default select example"
-                                    wire:model="form.damage" id="damage">
+                                    wire:model.live="form.damage" id="damage">
                                     <option selected>Selecione</option>
                                     <option value="1">Sim</option>
                                     <option value="0">Não</option>
@@ -366,7 +366,7 @@
                                     <label for="exampleFormControlInput1" class="form-label">Detalhar os Danos
                                         Causados e
                                         Previsão de reparo: <span class="text-danger fw-bold">*</span></label>
-                                    <textarea type="text" class="form-control" id="description" rows="4" wire:model.defer="form.description"> </textarea>
+                                    <textarea type="text" class="form-control" id="description" rows="4" wire:model="form.description"> </textarea>
                                 </div>
                             @endif
 
@@ -375,7 +375,7 @@
                                     momento
                                     da obra? <span class="text-danger fw-bold">*</span></label>
                                 <select class="form-select" aria-label="Default select example"
-                                    wire:model="form.connection" id="connection">
+                                    wire:model.live="form.connection" id="connection">
                                     <option selected>Selecione</option>
                                     <option value="1">Sim</option>
                                     <option value="0">Não</option>
@@ -385,7 +385,7 @@
                             <div class="mb-3 " style="max-width: 300px">
                                 <label for="exampleFormControlInput1" class="form-label">Foram Instalados
                                     Medidores? <span class="text-danger fw-bold">*</span></label>
-                                <select class="form-select" aria-label="Default select example" wire:model="meeters">
+                                <select class="form-select" aria-label="Default select example" wire:model.live="meeters">
                                     <option selected>Selecione</option>
                                     <option value="1">Sim</option>
                                     <option value="0">Não</option>
@@ -407,21 +407,21 @@
                                                         <label for="exampleFormControlInput1"
                                                             class="form-label">Número:</label>
                                                         <input type="text" class="form-control" id="number"
-                                                            wire:model.defer="model_meeter.number">
+                                                            wire:model="model_meeter.number">
                                                     </div>
 
                                                     <div class="mb-3 col-md-3">
                                                         <label for="exampleFormControlInput1"
                                                             class="form-label">Bornes:</label>
                                                         <input type="text" class="form-control" id="borne"
-                                                            wire:model.defer="model_meeter.borne">
+                                                            wire:model="model_meeter.borne">
                                                     </div>
                                                     <div class="mb-3 col-md-4">
                                                         <label for="exampleFormControlInput1" class="form-label">Fases
                                                             Ligadas:</label>
                                                         <select class="form-select"
                                                             aria-label="Default select example" id="m_fases"
-                                                            wire:model.defer="model_meeter.fases">
+                                                            wire:model="model_meeter.fases">
                                                             <option selected>Selecione</option>
                                                             @foreach (SelectOptions::getFasesOptions() as $item)
                                                                 <option value="{{ $item->nick }}">
@@ -486,14 +486,14 @@
                                 <label for="exampleFormControlInput1" class="form-label">Numero da DD (Ultimo
                                     Relacionado a esta obra) <span class="text-danger fw-bold">*</span></label>
                                 <input type="text" class="form-control" id="dd"
-                                    wire:model.defer="form.dd">
+                                    wire:model="form.dd">
                             </div>
 
                             <div class="mb-3 col-md-3">
                                 <label for="exampleFormControlInput1" class="form-label">Nome da Equipe (WPA) <span
                                         class="text-danger fw-bold">*</span>:</label>
                                 <input type="text" class="form-control" id="team"
-                                    wire:model.defer="form.team">
+                                    wire:model="form.team">
                             </div>
 
                             <div class="mb-3 col-md-3">
@@ -501,14 +501,14 @@
                                     responsável
                                     pela execução da atividade? <span class="text-danger fw-bold">*</span></label>
                                 <input type="text" class="form-control" id="responsible"
-                                    wire:model.defer="form.responsible">
+                                    wire:model="form.responsible">
                             </div>
 
                             <div class="mb-3 col-md-3">
                                 <label for="exampleFormControlInput1" class="form-label">Responsável por este
                                     informe? <span class="text-danger fw-bold">*</span></label>
                                 <input type="text" class="form-control" id="informer"
-                                    wire:model.defer="form.informer">
+                                    wire:model="form.informer">
                             </div>
 
                             <button class="btn btn-sm btn-primary" type="submit">ENVIAR</button>

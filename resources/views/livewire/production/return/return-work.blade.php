@@ -44,7 +44,7 @@
                                             <div class="d-flex gap-3 align-items-start">
                                                 <input class="form-check-input mt-1" type="checkbox"
                                                     value="{{ $workReport['id'] }}"
-                                                    wire:model.defer="selectedWorkReportIds">
+                                                    wire:model="selectedWorkReportIds">
 
                                                 <div class="flex-grow-1">
                                                     <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
@@ -86,7 +86,7 @@
                                     <label class="form-label fw-semibold">
                                         Motivo <span class="text-danger">*</span>
                                     </label>
-                                    <select class="form-select" wire:model.defer="returnWork.category" required>
+                                    <select class="form-select" wire:model="returnWork.category" required>
                                         <option value="" selected>Selecione</option>
                                         @foreach (SelectOptions::getReasonPublication() as $category)
                                             <option value="{{ $category->value }}">{{ $category->reason }}</option>
@@ -102,7 +102,7 @@
                                         Instrução ao parceiro <span class="text-danger">*</span>
                                     </label>
                                     <textarea class="form-control" placeholder="Detalhe o motivo de retorno" rows="4"
-                                        wire:model.defer="returnWork.text_obs" required></textarea>
+                                        wire:model="returnWork.text_obs" required></textarea>
                                     @error('returnWork.text_obs')
                                         <div class="text-danger small mt-2">{{ $message }}</div>
                                     @enderror

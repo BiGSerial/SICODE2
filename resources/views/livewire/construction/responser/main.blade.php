@@ -145,7 +145,7 @@
                     <div class="mb-3 d-flex justify-content-end">
 
                         <select name="" id="" class="form-select form-select-sm ms-2"
-                            style="max-width: 110px;" wire:model="perPage">
+                            style="max-width: 110px;" wire:model.live="perPage">
                             <option value="25">25 page</option>
                             <option value="50">50 page</option>
                             <option value="100">100 page</option>
@@ -153,7 +153,7 @@
                             <option value="500">500 page</option>
                         </select>
                         <select name="" id="" class="form-select form-select-sm ms-2"
-                            style="max-width: 250px;" wire:model.defer="company">
+                            style="max-width: 250px;" wire:model="company">
                             <option value="" selected>Selecione Empresa</option>
                             @if ($companies->count())
                                 @foreach ($companies as $corp)
@@ -162,7 +162,7 @@
                             @endif
                         </select>
                         <input type="text" class="form-control form-control-sm ms-2" style="max-width: 200px;"
-                            wire:model.defer="search">
+                            wire:model="search">
                         <button class="btn btn-sm btn-primary ms-2" wire:click.prevent='searching'
                             wire:target="searching" wire:loading.attr="disabled" data-bs-toggle="tooltip"
                             data-bs-placement="top" data-bs-title="Buscar"><i
@@ -299,7 +299,7 @@
 
                                             @endphp
                                             <tr wire:key="viability-{{ $list->id }}"
-                                                wire:dblclick.prevet="$emitTo('construction.responser.actions.responserinfo', 'getInfoResponse', {{ $list }})"
+                                                wire:dblclick.prevet="$dispatchTo('construction.responser.actions.responserinfo', 'getInfoResponse', [{{ $list }}])"
                                                 style="cursor: pointer; border-left: 8px solid {{ $color }};"
                                                 data-bs-toggle="tooltip" data-bs-placement="right"
                                                 data-bs-title="Duplo Clique para mais Opções">
@@ -390,7 +390,7 @@
 
                             <div class="align-middle my-3">
                                 <select class="form-select form-select-sm align-middle border-secondary"
-                                    aria-label="Responsible Select" wire:model="responser">
+                                    aria-label="Responsible Select" wire:model.live="responser">
                                     <option value="" selected>Todos</option>
                                     @if ($responsers)
                                         @foreach ($responsers as $response)
@@ -465,7 +465,7 @@
 
                                             @endphp
                                             <tr wire:key="responser-{{ $responser->id }}"
-                                                wire:dblclick.prevent="$emitTo('construction.responser.actions.responserpartners', 'getInfoPartnerViab', {{ $responser }})"
+                                                wire:dblclick.prevent="$dispatchTo('construction.responser.actions.responserpartners', 'getInfoPartnerViab', [{{ $responser }}])"
                                                 style="cursor: pointer;" data-bs-toggle="tooltip"
                                                 data-bs-placement="left"
                                                 data-bs-title="Duplo Clique para mais Opções">
@@ -622,10 +622,9 @@
             </div>
 
         </div>
-</div>
 </section>
 
-{{-- LIVEWIRE COMPONENTS --}}
+{{-- LIVEWIRE COMPONENTS (Livewire 3: dentro do elemento raiz; o original tinha um </div> a mais que fechava a raiz antes da </section>) --}}
 @livewire('construction.responser.actions.responserpartners', key('responser-partner'))
 @livewire('construction.responser.actions.responserinfo', key('responser-info'))
 </div>

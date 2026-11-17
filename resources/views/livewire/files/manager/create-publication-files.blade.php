@@ -81,7 +81,7 @@
                                         class="form-control d-none @error('files.*') is-invalid @enderror"
                                         id="fileInput" x-ref="fileInput" multiple
                                         accept="{{ \App\Services\Files\AttachmentPolicy::accept($this->attachmentAllowsZip()) }}"
-                                        wire:model="files">
+                                        wire:model.live="files">
 
                                     <button type="button" class="btn btn-primary btn-lg px-4"
                                         @click.stop="$refs.fileInput.click()">

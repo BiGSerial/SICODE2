@@ -1,5 +1,8 @@
 @once
-    <style>
+    @endonce
+<div wire:poll.180s>
+{{-- Livewire 3: um elemento raiz por componente; o que estava fora da raiz veio para dentro dela. --}}
+<style>
         @keyframes blink {
             0% {
                 opacity: 1;
@@ -18,8 +21,7 @@
             animation: blink 1s infinite;
         }
     </style>
-@endonce
-<div wire:poll.180s>
+
     @if ($count)
         <div class="d-flex align-items-center">
             

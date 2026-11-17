@@ -9,7 +9,7 @@
             @endforeach
         </div>
         <div class="d-flex gap-2 align-items-center">
-            <div class="input-group input-group-sm" style="width: 220px;"><span class="input-group-text"><i class="ri-search-line"></i></span><input type="search" wire:model.debounce.400ms="search" class="form-control" placeholder="Buscar arquivo"></div>
+            <div class="input-group input-group-sm" style="width: 220px;"><span class="input-group-text"><i class="ri-search-line"></i></span><input type="search" wire:model.live.debounce.400ms="search" class="form-control" placeholder="Buscar arquivo"></div>
             @if ($all)<a href="{{ route('quality.process.files.zip', $process) }}" class="btn btn-sm btn-success"><i class="ri-download-2-line"></i> Baixar tudo (.zip)</a>@endif
         </div>
     </div>

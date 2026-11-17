@@ -22,7 +22,7 @@
                                     <div class="row">
                                         <div class="mb-3 col-6">
                                             <label for="form-label" class="text-secondary">Selecione a Empresa</label>
-                                            <select class="form-select" wire:model="company">
+                                            <select class="form-select" wire:model.live="company">
                                                 <option>----</option>
                                                 @if ($companies)
                                                     @foreach ($companies as $company)
@@ -37,7 +37,7 @@
                                         </div>
                                         <div class="mb-3 col-6">
                                             <label for="form-label" class="text-secondary">Buscar Usuario</label>
-                                            <input class="form-control" type="text" wire:model="search" />
+                                            <input class="form-control" type="text" wire:model.live="search" />
 
 
 
@@ -45,7 +45,7 @@
 
                                         <div class="mb-3 col-6 offset-md-6">
                                             <label for="form-label" class="text-secondary">Selecione o Usuario</label>
-                                            <select class="form-select" wire:model="user_s">
+                                            <select class="form-select" wire:model.live="user_s">
 
                                                 @if ($users)
                                                     @foreach ($users as $usr)

@@ -25,13 +25,13 @@
 
     <section class="ops-toolbar" aria-label="Filtros da lista">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota, material ou pedido" label="Buscar nota, material ou pedido">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota, material ou pedido" label="Buscar nota, material ou pedido">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#buscar_multi" title="Buscar várias notas de uma vez" aria-label="Buscar várias notas de uma vez">
                     <i class="ri-list-check-2" aria-hidden="true"></i>
                 </button>
             </x-ops.search>
 
-            <x-ops.segmented name="publicationTypeNote" label="Tipo de nota" wire:model="typeNote" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
+            <x-ops.segmented name="publicationTypeNote" label="Tipo de nota" wire:model.live="typeNote" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
             <x-ops.toggle label="Não atribuídos" icon="ri-user-unfollow-line" :on="$not_assigned" wire:click.prevent="filterStatus" title="Mostra só o que ainda não foi atribuído a ninguém" />
 
@@ -88,7 +88,7 @@
                     </colgroup>
                     <thead>
                         <tr>
-                            <th><input class="form-check-input" type="checkbox" wire:model="selectall" aria-label="Selecionar todas as linhas da página"></th>
+                            <th><input class="form-check-input" type="checkbox" wire:model.live="selectall" aria-label="Selecionar todas as linhas da página"></th>
                             <th>Tipo</th>
                             <th>Nota · rubrica</th>
                             <th>Inf. digitação</th>
@@ -106,7 +106,7 @@
                         @foreach ($rows as $row)
                             <tr wire:key="note-{{ $row['key'] }}" @class(['ops-row-' . $row['state'] => $row['state'] !== 'free'])>
                                 <td>
-                                    <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['key'] }}" wire:model.defer="selected" @disabled(!$row['canSelect']) aria-label="Selecionar {{ $row['note'] }}" @change="recount()">
+                                    <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['key'] }}" wire:model="selected" @disabled(!$row['canSelect']) aria-label="Selecionar {{ $row['note'] }}" @change="recount()">
                                 </td>
 
                                 <td>
@@ -203,10 +203,10 @@
                 <div class="modal-body">
                     <p class="ops-modal-note">Cole as notas ou ordens, uma por linha ou separadas por espaço, vírgula ou ponto e vírgula.</p>
                     <label class="form-label fw-semibold text-uppercase" for="advanceSearch">Notas ou ordens</label>
-                    <textarea class="form-control" name="advanceSearch" id="advanceSearch" rows="8" wire:model.defer="advanceSearch" placeholder="Informe uma nota por linha"></textarea>
+                    <textarea class="form-control" name="advanceSearch" id="advanceSearch" rows="8" wire:model="advanceSearch" placeholder="Informe uma nota por linha"></textarea>
 
                     <div class="form-check form-switch mt-3">
-                        <input class="form-check-input" type="checkbox" role="switch" id="bulkSearchAnyStatusPublication" wire:model.defer="all_services">
+                        <input class="form-check-input" type="checkbox" role="switch" id="bulkSearchAnyStatusPublication" wire:model="all_services">
                         <label class="form-check-label fw-semibold" for="bulkSearchAnyStatusPublication">Buscar em qualquer status</label>
                     </div>
                 </div>

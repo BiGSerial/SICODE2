@@ -45,7 +45,7 @@
     @else
         <section class="ops-toolbar" aria-label="Filtros da lista">
             <div class="ops-toolbar-row">
-                <x-ops.search wire:model.debounce.500ms="search" placeholder="Depósito, denominação, cidade ou centro" label="Buscar depósito" />
+                <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Depósito, denominação, cidade ou centro" label="Buscar depósito" />
                 <span class="ops-toolbar-spacer"></span>
                 @if ($hasCriteria)
                     <button type="button" class="ops-chips-clear" wire:click="clearFilters"><i class="ri-filter-off-line" aria-hidden="true"></i> Limpar tudo</button>
@@ -129,7 +129,7 @@
                                     $companies = $link['rows']->groupBy('company_id');
                                 @endphp
                                 <tr wire:key="dep-{{ $entry->id }}" @class(['is-selected' => in_array((string) $entry->id, $selected, true)])>
-                                    <td><input type="checkbox" class="form-check-input" value="{{ $entry->id }}" wire:model="selected" aria-label="Selecionar depósito {{ $entry->deposit }}"></td>
+                                    <td><input type="checkbox" class="form-check-input" value="{{ $entry->id }}" wire:model.live="selected" aria-label="Selecionar depósito {{ $entry->deposit }}"></td>
                                     <td class="is-left"><x-ops.date :date="$entry->scheduled_date" :tone="$dateTone" :sub="$dateSub" :hint="$isPending ? ($days < 0 ? 'A data passou e o bloqueio não foi confirmado.' : ($days === 0 ? 'É hoje: confirme o bloqueio.' : 'Data do inventário.')) : 'Data do inventário.'" /></td>
                                     <td class="is-left">
                                         <div class="ops-note">{{ $entry->deposit }} <span class="ops-sub d-inline">centro {{ $entry->center }}</span></div>
@@ -223,7 +223,7 @@
         <x-ops.modal title="Importar calendário de depósitos" eyebrow="Planilha de inventário da gestão de ativos (.xlsx)" close="closeImport" size="modal-lg">
             <p class="ops-modal-note">Colunas usadas: <strong>Centro</strong>, <strong>Depósito</strong> e <strong>Data inicial das contagens</strong> (obrigatórias), mais Cidade, Denominação, Tipo de serviço, Mês e Responsável. Importar de novo atualiza as datas ainda pendentes e não mexe em depósitos já bloqueados, liberados ou dispensados.</p>
             <label for="calendar-file" class="form-label text-uppercase small fw-bold">Planilha</label>
-            <input id="calendar-file" type="file" class="form-control @error('calendarFile') is-invalid @enderror" wire:model="calendarFile" accept=".xlsx,.xls">
+            <input id="calendar-file" type="file" class="form-control @error('calendarFile') is-invalid @enderror" wire:model.live="calendarFile" accept=".xlsx,.xls">
             @error('calendarFile') <div class="invalid-feedback">{{ $message }}</div> @enderror
             <div wire:loading wire:target="calendarFile" class="small text-muted mt-2"><span class="spinner-border spinner-border-sm"></span> Carregando arquivo…</div>
 
@@ -285,7 +285,7 @@
             @endif
 
             <label for="confirm-reason" class="form-label text-uppercase small fw-bold">Motivo <span class="text-danger">*</span></label>
-            <textarea id="confirm-reason" class="form-control @error('confirmReason') is-invalid @enderror" rows="3" wire:model.defer="confirmReason" maxlength="1000" @disabled($noCenters)></textarea>
+            <textarea id="confirm-reason" class="form-control @error('confirmReason') is-invalid @enderror" rows="3" wire:model="confirmReason" maxlength="1000" @disabled($noCenters)></textarea>
             @error('confirmReason') <div class="invalid-feedback">{{ $message }}</div> @enderror
             <x-slot name="footer">
                 <button type="button" class="btn btn-outline-secondary" wire:click="cancelConfirm">Cancelar</button>
@@ -301,7 +301,7 @@
             <p class="ops-modal-note">{{ $bHint }} @if ($bulkAction === 'block')Depósitos sem centro de trabalho ou já bloqueados são recusados e listados ao final.@endif Só os selecionados no status exigido ({{ strtolower($statusLabel[$bNeeds]) }}) são processados.</p>
             @if (in_array($bulkAction, ['block', 'release', 'skip'], true))
                 <label for="bulk-reason" class="form-label text-uppercase small fw-bold">{{ $bulkAction === 'skip' ? 'Motivo (opcional)' : 'Motivo' }} @if ($bulkAction !== 'skip')<span class="text-danger">*</span>@endif</label>
-                <textarea id="bulk-reason" class="form-control @error('bulkReason') is-invalid @enderror" rows="3" wire:model.defer="bulkReason" maxlength="1000"></textarea>
+                <textarea id="bulk-reason" class="form-control @error('bulkReason') is-invalid @enderror" rows="3" wire:model="bulkReason" maxlength="1000"></textarea>
                 @error('bulkReason') <div class="invalid-feedback">{{ $message }}</div> @enderror
             @endif
             <x-slot name="footer">
@@ -316,7 +316,7 @@
         <x-ops.modal title="Dispensar esta data" :eyebrow="'Depósito ' . $skipping->deposit . ' · ' . $skipping->scheduled_date->format('d/m/Y')" close="cancelSkip">
             <p class="ops-modal-note">O depósito não será bloqueado nesta data (por exemplo, inventário adiado). Você pode reabrir depois.</p>
             <label for="skip-reason" class="form-label text-uppercase small fw-bold">Motivo (opcional)</label>
-            <textarea id="skip-reason" class="form-control" rows="3" wire:model.defer="skipReason" maxlength="500"></textarea>
+            <textarea id="skip-reason" class="form-control" rows="3" wire:model="skipReason" maxlength="500"></textarea>
             <x-slot name="footer">
                 <button type="button" class="btn btn-outline-secondary" wire:click="cancelSkip">Cancelar</button>
                 <button type="button" class="btn btn-primary" wire:click="confirmSkip"><i class="ri-forbid-line" aria-hidden="true"></i> Dispensar</button>
@@ -329,7 +329,7 @@
         <x-ops.modal :title="'Liberar depósito ' . $releasing->deposit" :eyebrow="$releasing->denomination" close="cancelRelease">
             <p class="ops-modal-note">As <strong>{{ $releasing->Signal?->affected_count ?? 0 }}</strong> Ordem(ns) bloqueadas voltam, de uma vez, ao status que tinham antes do bloqueio.</p>
             <label for="rel-note" class="form-label text-uppercase small fw-bold">Observação (opcional)</label>
-            <textarea id="rel-note" class="form-control" rows="3" wire:model.defer="releaseNote" maxlength="1000" placeholder="Ex.: inventário concluído."></textarea>
+            <textarea id="rel-note" class="form-control" rows="3" wire:model="releaseNote" maxlength="1000" placeholder="Ex.: inventário concluído."></textarea>
             <x-slot name="footer">
                 <button type="button" class="btn btn-outline-secondary" wire:click="cancelRelease">Cancelar</button>
                 <button type="button" class="btn btn-primary" wire:click="confirmRelease" wire:loading.attr="disabled" wire:target="confirmRelease"><i class="ri-lock-unlock-line" aria-hidden="true"></i> Liberar todas</button>

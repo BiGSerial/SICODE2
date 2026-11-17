@@ -13,7 +13,7 @@
                     Equipamento:</label>
                 <select
                     class="form-select form-select-sm border-secondary @error('model_equipment.type') is-invalid @enderror""
-                    aria-label="Default select example" id="type" wire:model.defer="model_equipment.type">
+                    aria-label="Default select example" id="type" wire:model="model_equipment.type">
                     <option value="" selected>Selecione</option>
                     @foreach (SelectOptions::getEquipmentOptions() as $item)
                         <option value="{{ $item->nick }}">
@@ -26,14 +26,14 @@
                 <label for="exampleFormControlInput1" class="form-label">Patrimônio:</label>
                 <input type="text"
                     class="form-control form-control-sm border-secondary @error('model_equipment.patrimony') is-invalid @enderror"
-                    id="patrimony" wire:model.defer="model_equipment.patrimony">
+                    id="patrimony" wire:model="model_equipment.patrimony">
 
             </div>
             <div class="mb-3 col-md-3">
                 <label for="exampleFormControlInput1" class="form-label">Movimento:</label>
                 <select
                     class="form-select form-select-sm border-secondary @error('model_equipment.installed') is-invalid @enderror""
-                    aria-label="Default select example" wire:model.defer="model_equipment.installed">
+                    aria-label="Default select example" wire:model="model_equipment.installed">
                     <option selected>Selecione</option>
                     <option value="1">Instalação</option>
                     <option value="0">Desinstalação</option>
@@ -44,7 +44,7 @@
                     Ligadas:</label>
                 <select
                     class="form-select form-select-sm border-secondary @error('model_equipment.fases') is-invalid @enderror""
-                    aria-label="Default select example" id="fases" wire:model.defer="model_equipment.fases">
+                    aria-label="Default select example" id="fases" wire:model="model_equipment.fases">
                     <option selected>Selecione</option>
                     @foreach (SelectOptions::getFasesOptions() as $item)
                         <option value="{{ $item->nick }}">
@@ -58,7 +58,7 @@
                     Referencial:</label>
                 <input type="text"
                     class="form-control form-control-sm border-secondary @error('model_equipment.pole') is-invalid @enderror""
-                    id="pole" wire:model.defer="model_equipment.pole">
+                    id="pole" wire:model="model_equipment.pole">
             </div>
             <div class="mb-3 col-md-3">
 

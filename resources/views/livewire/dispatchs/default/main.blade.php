@@ -25,13 +25,13 @@
 
     <section class="ops-toolbar" aria-label="Filtros da lista">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota, material ou pedido" label="Buscar nota, material ou pedido">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota, material ou pedido" label="Buscar nota, material ou pedido">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#buscar_multi" title="Buscar várias notas de uma vez" aria-label="Buscar várias notas de uma vez">
                     <i class="ri-list-check-2" aria-hidden="true"></i>
                 </button>
             </x-ops.search>
 
-            <x-ops.segmented :name="$partner ? 'partnerDefaultNoteType' : 'defaultNoteType'" label="Tipo de nota" wire:model="note_type" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
+            <x-ops.segmented :name="$partner ? 'partnerDefaultNoteType' : 'defaultNoteType'" label="Tipo de nota" wire:model.live="note_type" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
             <span class="ops-toolbar-spacer"></span>
 
@@ -91,7 +91,7 @@
                     </colgroup>
                     <thead>
                         <tr>
-                            <th><input class="form-check-input" type="checkbox" wire:model="selectall" wire:click="setSelectAll" @checked($this->checkAllSelect($lists)) aria-label="Selecionar todas as linhas da página"></th>
+                            <th><input class="form-check-input" type="checkbox" wire:model.live="selectall" wire:click="setSelectAll" @checked($this->checkAllSelect($lists)) aria-label="Selecionar todas as linhas da página"></th>
                             <th>Nota · rubrica</th>
                             <th>MMGD</th>
                             <th>Criado em</th>
@@ -117,7 +117,7 @@
                         @foreach ($rows as $row)
                             <tr wire:key="note-{{ $row['key'] }}" @class(['ops-row-' . $row['state'] => $row['state'] !== 'free'])>
                                 <td>
-                                    <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['key'] }}" wire:model.defer="selected" @disabled(!$row['canDispatch']) aria-label="Selecionar {{ $row['note'] }}" @change="recount()">
+                                    <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['key'] }}" wire:model="selected" @disabled(!$row['canDispatch']) aria-label="Selecionar {{ $row['note'] }}" @change="recount()">
                                 </td>
 
                                 <td>
@@ -204,7 +204,7 @@
                 </div>
                 <div class="modal-body">
                     <label class="form-label fw-semibold" for="advanceSearch">Notas ou ordens</label>
-                    <textarea class="form-control" name="advanceSearch" id="advanceSearch" rows="8" wire:model.defer="advanceSearch" placeholder="Cole uma nota por linha ou separe por espaço, vírgula ou ponto e vírgula."></textarea>
+                    <textarea class="form-control" name="advanceSearch" id="advanceSearch" rows="8" wire:model="advanceSearch" placeholder="Cole uma nota por linha ou separe por espaço, vírgula ou ponto e vírgula."></textarea>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary btn-dash" data-bs-dismiss="modal">Cancelar</button>
@@ -227,7 +227,7 @@
 
                         <div class="mb-3">
                             <label for="defaultDispatchType" class="form-label">Tipo de despacho</label>
-                            <select id="defaultDispatchType" class="form-select form-select-sm" wire:model="type">
+                            <select id="defaultDispatchType" class="form-select form-select-sm" wire:model.live="type">
                                 <option selected>Selecione</option>
                                 @if ($service->partner_own_stack)
                                     <option value="1">Pilha</option>
@@ -238,7 +238,7 @@
 
                         <div class="mb-3">
                             <label for="defaultDispatchCompany" class="form-label">Empresa</label>
-                            <select id="defaultDispatchCompany" class="form-select form-select-sm" wire:model="company_s">
+                            <select id="defaultDispatchCompany" class="form-select form-select-sm" wire:model.live="company_s">
                                 <option selected>Selecione</option>
                                 @foreach ($companies as $company)
                                     <option value="{{ $company->id }}">{{ $company->name }}</option>
@@ -249,7 +249,7 @@
                         @if ($type === '2')
                             <div class="mb-3">
                                 <label for="defaultDispatchUser" class="form-label">Usuário</label>
-                                <select id="defaultDispatchUser" class="form-select form-select-sm" wire:model="user_s">
+                                <select id="defaultDispatchUser" class="form-select form-select-sm" wire:model.live="user_s">
                                     @if ($users->count())
                                         <option value="" selected>Selecione um usuário</option>
                                         @foreach ($users as $user)

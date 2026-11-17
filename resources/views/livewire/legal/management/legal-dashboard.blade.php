@@ -151,7 +151,7 @@
                         <div class="col-6 col-md-4">
                             <div class="filter-card">
                                 <label class="form-label">Período</label>
-                                <select class="form-select" wire:model="period">
+                                <select class="form-select" wire:model.live="period">
                                     <option value="current_month">Mês Atual</option>
                                     <option value="last_30d">Últimos 30 dias</option>
                                     <option value="last_90d">Últimos 90 dias</option>
@@ -163,20 +163,20 @@
                             <div class="col-6 col-md-4">
                                 <div class="filter-card">
                                     <label class="form-label">De</label>
-                                    <input type="date" class="form-control" wire:model="periodFrom" />
+                                    <input type="date" class="form-control" wire:model.live="periodFrom" />
                                 </div>
                             </div>
                             <div class="col-6 col-md-4">
                                 <div class="filter-card">
                                     <label class="form-label">Até</label>
-                                    <input type="date" class="form-control" wire:model="periodTo" />
+                                    <input type="date" class="form-control" wire:model.live="periodTo" />
                                 </div>
                             </div>
                         @endif
                         <div class="col-6 col-md-4">
                             <div class="filter-card">
                                 <label class="form-label">Tipo</label>
-                                <select class="form-select" wire:model="sourceTypeFilter">
+                                <select class="form-select" wire:model.live="sourceTypeFilter">
                                     <option value="">Todos</option>
                                     <option value="injunction">Liminar</option>
                                     <option value="sentence">Sentença</option>
@@ -187,7 +187,7 @@
                         <div class="col-6 col-md-4">
                             <div class="filter-card">
                                 <label class="form-label">Controlador</label>
-                                <select class="form-select" wire:model="controllerFilter">
+                                <select class="form-select" wire:model.live="controllerFilter">
                                     <option value="">Todos</option>
                                     @foreach($controllers as $ctrl)
                                         <option value="{{ $ctrl->id }}">{{ $ctrl->name }}</option>
@@ -200,7 +200,7 @@
                                 <i class="bi bi-arrow-clockwise me-1"></i>Atualizar
                             </button>
                             <div class="form-check form-switch mb-0 d-flex align-items-center gap-1">
-                                <input class="form-check-input" type="checkbox" wire:model="autoRefresh" id="autoRefresh" />
+                                <input class="form-check-input" type="checkbox" wire:model.live="autoRefresh" id="autoRefresh" />
                                 <label class="form-check-label small text-white" for="autoRefresh">Auto</label>
                             </div>
                         </div>

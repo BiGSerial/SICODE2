@@ -25,19 +25,19 @@
         <div class="row g-3 align-items-end">
             <div class="col-12 col-md-6 col-xl-3">
                 <label class="form-label small mb-1" for="pl-search">Buscar</label>
-                <input type="text" id="pl-search" class="form-control form-control-sm" placeholder="Nota, OV, ordem ou DR" wire:model.defer="search" wire:keydown.enter="pesquisar">
+                <input type="text" id="pl-search" class="form-control form-control-sm" placeholder="Nota, OV, ordem ou DR" wire:model="search" wire:keydown.enter="pesquisar">
             </div>
             <div class="col-6 col-md-3 col-xl-2">
                 <label class="form-label small mb-1" for="pl-month">Mês de envio</label>
-                <input type="month" id="pl-month" class="form-control form-control-sm" wire:model="month">
+                <input type="month" id="pl-month" class="form-control form-control-sm" wire:model.live="month">
             </div>
             <div class="col-6 col-md-3 col-xl-2">
                 <label class="form-label small mb-1" for="pl-from">De</label>
-                <input type="date" id="pl-from" class="form-control form-control-sm" wire:model.defer="dt_in">
+                <input type="date" id="pl-from" class="form-control form-control-sm" wire:model="dt_in">
             </div>
             <div class="col-6 col-md-3 col-xl-2">
                 <label class="form-label small mb-1" for="pl-to">Até</label>
-                <input type="date" id="pl-to" class="form-control form-control-sm" wire:model.defer="dt_out">
+                <input type="date" id="pl-to" class="form-control form-control-sm" wire:model="dt_out">
             </div>
             <div class="col-12 col-xl-3 d-flex gap-2 flex-wrap">
                 <button type="button" class="btn btn-primary btn-sm btn-dash" wire:click.prevent="pesquisar"><i class="ri-search-line"></i> Pesquisar</button>
@@ -151,7 +151,7 @@
                                         </div>
                                     </td>
                                     <td class="text-end">
-                                        <button type="button" class="row-action border-0" wire:click.prevent="$emitTo('engineers.actions.check-partial', 'show_form', {{ $list->id }})">
+                                        <button type="button" class="row-action border-0" wire:click.prevent="$dispatchTo('engineers.actions.check-partial', 'show_form', [{{ $list->id }}])">
                                             <i class="ri-eye-line"></i> Avaliar
                                         </button>
                                     </td>

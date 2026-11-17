@@ -106,7 +106,7 @@
 
                 @endphp
                 <tr wire:key="viability-{{ $list->id }}"
-                    wire:dblclick="$emitTo('partner.actions.responserviab','getInfoResponse', {{ $list }})"
+                    wire:dblclick="$dispatchTo('partner.actions.responserviab', 'getInfoResponse', [{{ $list }}])"
                     style="cursor: pointer; border-left: 8px solid {{ $color }};">
                     <td class="text-center align-middle">{{ $list->Note->note }}</td>
 

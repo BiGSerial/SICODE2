@@ -37,7 +37,7 @@
     </div>
 
     <script>
-        document.addEventListener('livewire:load', function() {
+        document.addEventListener('livewire:initialized', function() {
             Livewire.hook('message.processed', (message, component) => {
                 if (message.updateQueue[0]?.type === 'refresh') {
                     // O código aqui será executado quando o componente for atualizado

@@ -59,24 +59,24 @@
                         <span class="fw-semibold">Informacoes basicas</span>
                     </div>
                     <div class="card-body">
-                        <form wire:submit.prevent="saveProfile" class="row g-3">
+                        <form wire:submit="saveProfile" class="row g-3">
                             <div class="col-12">
                                 <label class="form-label">Nome completo</label>
-                                <input type="text" class="form-control" wire:model.defer="user.name">
+                                <input type="text" class="form-control" wire:model="user.name">
                                 @error('user.name')
                                     <span class="text-danger small">{{ $message }}</span>
                                 @enderror
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label">Email</label>
-                                <input type="email" class="form-control" wire:model.defer="user.email">
+                                <input type="email" class="form-control" wire:model="user.email">
                                 @error('user.email')
                                     <span class="text-danger small">{{ $message }}</span>
                                 @enderror
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label">Matricula / Registro</label>
-                                <input type="text" class="form-control" wire:model.defer="user.Registration">
+                                <input type="text" class="form-control" wire:model="user.Registration">
                                 @error('user.Registration')
                                     <span class="text-danger small">{{ $message }}</span>
                                 @enderror
@@ -120,16 +120,16 @@
                         <small class="text-muted">Use upload ou DiceBear</small>
                     </div>
                     <div class="card-body">
-                        <form wire:submit.prevent="saveAvatar">
+                        <form wire:submit="saveAvatar">
                             <div class="mb-3">
                                 <div class="form-check form-check-inline">
                                     <input class="form-check-input" type="radio" id="avatarModeUpload" value="upload"
-                                        wire:model="avatarMode">
+                                        wire:model.live="avatarMode">
                                     <label class="form-check-label" for="avatarModeUpload">Enviar arquivo</label>
                                 </div>
                                 <div class="form-check form-check-inline">
                                     <input class="form-check-input" type="radio" id="avatarModeDicebear"
-                                        value="dicebear" wire:model="avatarMode">
+                                        value="dicebear" wire:model.live="avatarMode">
                                     <label class="form-check-label" for="avatarModeDicebear">DiceBear</label>
                                 </div>
                             </div>
@@ -137,7 +137,7 @@
                             @if ($avatarMode === 'upload')
                                 <div class="mb-3" wire:key="avatar-upload-mode">
                                     <label class="form-label">Arquivo (jpg, png, max 2MB)</label>
-                                    <input type="file" class="form-control" wire:model="avatarUpload" accept="image/*">
+                                    <input type="file" class="form-control" wire:model.live="avatarUpload" accept="image/*">
                                     @error('avatarUpload')
                                         <span class="text-danger small">{{ $message }}</span>
                                     @enderror
@@ -152,7 +152,7 @@
                             @else
                                 <div class="mb-3" wire:key="avatar-dicebear-mode">
                                     <label class="form-label">Seed (ex.: ferias-julho-2024)</label>
-                                    <input type="text" class="form-control" wire:model="avatarSeed">
+                                    <input type="text" class="form-control" wire:model.live="avatarSeed">
                                     @error('avatarSeed')
                                         <span class="text-danger small">{{ $message }}</span>
                                     @enderror
@@ -179,10 +179,10 @@
                         <span class="fw-semibold">Delegacoes</span>
                     </div>
                     <div class="card-body">
-                        <form wire:submit.prevent="saveDelegation" class="row g-3">
+                        <form wire:submit="saveDelegation" class="row g-3">
                             <div class="col-12">
                                 <label class="form-label">Delegar para</label>
-                                <select class="form-select" wire:model.defer="delegationForm.delegate_id">
+                                <select class="form-select" wire:model="delegationForm.delegate_id">
                                     <option value="">Selecione um usuario</option>
                                     @foreach ($availableDelegates as $delegate)
                                         <option value="{{ $delegate->id }}">
@@ -197,7 +197,7 @@
                             <div class="col-md-6">
                                 <label class="form-label">Inicio</label>
                                 <input type="datetime-local" class="form-control"
-                                    wire:model.defer="delegationForm.valid_from">
+                                    wire:model="delegationForm.valid_from">
                                 @error('delegationForm.valid_from')
                                     <span class="text-danger small d-block">{{ $message }}</span>
                                 @enderror
@@ -205,14 +205,14 @@
                             <div class="col-md-6">
                                 <label class="form-label">Fim (opcional)</label>
                                 <input type="datetime-local" class="form-control"
-                                    wire:model.defer="delegationForm.valid_to">
+                                    wire:model="delegationForm.valid_to">
                                 @error('delegationForm.valid_to')
                                     <span class="text-danger small d-block">{{ $message }}</span>
                                 @enderror
                             </div>
                             <div class="col-12">
                                 <label class="form-label">Motivo</label>
-                                <textarea rows="2" class="form-control" wire:model.defer="delegationForm.reason"
+                                <textarea rows="2" class="form-control" wire:model="delegationForm.reason"
                                     placeholder="Ex.: Ferias de 10 a 30/01"></textarea>
                                 @error('delegationForm.reason')
                                     <span class="text-danger small d-block">{{ $message }}</span>
@@ -275,18 +275,18 @@
                         <span class="fw-semibold">Alterar senha</span>
                     </div>
                     <div class="card-body">
-                        <form wire:submit.prevent="updatePassword" class="row g-3">
+                        <form wire:submit="updatePassword" class="row g-3">
                             <div class="col-12">
                                 <label class="form-label">Senha atual</label>
                                 <input type="password" class="form-control"
-                                    wire:model.defer="passwordForm.current_password">
+                                    wire:model="passwordForm.current_password">
                                 @error('passwordForm.current_password')
                                     <span class="text-danger small">{{ $message }}</span>
                                 @enderror
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label">Nova senha</label>
-                                <input type="password" class="form-control" wire:model.defer="passwordForm.password">
+                                <input type="password" class="form-control" wire:model="passwordForm.password">
                                 @error('passwordForm.password')
                                     <span class="text-danger small">{{ $message }}</span>
                                 @enderror
@@ -294,7 +294,7 @@
                             <div class="col-md-6">
                                 <label class="form-label">Confirmar nova senha</label>
                                 <input type="password" class="form-control"
-                                    wire:model.defer="passwordForm.password_confirmation">
+                                    wire:model="passwordForm.password_confirmation">
                                 @error('passwordForm.password_confirmation')
                                     <span class="text-danger small">{{ $message }}</span>
                                 @enderror

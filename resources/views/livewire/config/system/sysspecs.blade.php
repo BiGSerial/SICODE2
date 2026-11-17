@@ -170,7 +170,7 @@
 
     <div class="container-fluid">
         @php
-            $sysspecsUid = 'sysspecs_' . str_replace('.', '_', $this->id);
+            $sysspecsUid = 'sysspecs_' . str_replace('.', '_', $this->getId());
             $payloadId = $sysspecsUid . '_payload';
             $usageCanvasId = $sysspecsUid . '_usage_chart';
             $loadCanvasId = $sysspecsUid . '_load_chart';
@@ -600,7 +600,7 @@
                 }
 
                 document.addEventListener('DOMContentLoaded', renderFromDom);
-                document.addEventListener('livewire:load', renderFromDom);
+                document.addEventListener('livewire:initialized', renderFromDom);
                 document.addEventListener('livewire:navigated', renderFromDom);
 
                 if (window.Livewire && typeof window.Livewire.hook === 'function') {

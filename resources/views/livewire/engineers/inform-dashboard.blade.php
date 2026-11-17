@@ -44,12 +44,12 @@
         <div class="row g-3 align-items-end">
             <div class="col-12 col-md-6 col-xl-3">
                 <label class="form-label small mb-1" for="id-search">Buscar</label>
-                <input id="id-search" type="search" class="form-control form-control-sm" wire:model.debounce.700ms="search" placeholder="Nota, ordem ou empreiteira">
+                <input id="id-search" type="search" class="form-control form-control-sm" wire:model.live.debounce.700ms="search" placeholder="Nota, ordem ou empreiteira">
             </div>
             @if ($canPickCompany)
                 <div class="col-12 col-md-6 col-xl-3">
                     <label class="form-label small mb-1" for="id-company">Empreiteira</label>
-                    <select id="id-company" class="form-select form-select-sm" wire:model="company">
+                    <select id="id-company" class="form-select form-select-sm" wire:model.live="company">
                         <option value="">Todas</option>
                         @foreach ($companyList as $c)
                             <option value="{{ $c->id }}">{{ $c->name }}</option>
@@ -59,7 +59,7 @@
             @endif
             <div class="col-12 col-md-6 col-xl-2">
                 <label class="form-label small mb-1" for="id-returned">Devolução</label>
-                <select id="id-returned" class="form-select form-select-sm" wire:model="returned">
+                <select id="id-returned" class="form-select form-select-sm" wire:model.live="returned">
                     <option value="">Todos</option>
                     <option value="sim">Já devolvidos</option>
                     <option value="nao">Nunca devolvidos</option>
@@ -68,7 +68,7 @@
             </div>
             <div class="col-12 col-md-6 col-xl-2">
                 <label class="form-label small mb-1" for="id-retry">Reinforme</label>
-                <select id="id-retry" class="form-select form-select-sm" wire:model="retry">
+                <select id="id-retry" class="form-select form-select-sm" wire:model.live="retry">
                     <option value="">Todos</option>
                     <option value="sim">Só reinformes</option>
                     <option value="nao">Sem reinforme</option>
@@ -76,7 +76,7 @@
             </div>
             <div class="col-12 col-md-6 col-xl-2">
                 <label class="form-label small mb-1" for="id-status">Situação atual</label>
-                <select id="id-status" class="form-select form-select-sm" wire:model="status">
+                <select id="id-status" class="form-select form-select-sm" wire:model.live="status">
                     <option value="">Todas</option>
                     @foreach ($statusList as $key => $label)
                         <option value="{{ $key }}">{{ $label }}</option>
@@ -364,7 +364,7 @@
                                         @if ($row['tacit']) <span class="badge text-bg-warning" title="ADS tácita">Tácita</span> @endif
                                     </td>
                                     <td class="text-end">
-                                        <button type="button" class="row-action border-0" title="Ver o informe" wire:click.prevent="$emitTo('engineers.inform-detail', 'open_inform', 'final', {{ $row['id'] }})"><i class="ri-eye-line"></i> Ver</button>
+                                        <button type="button" class="row-action border-0" title="Ver o informe" wire:click.prevent="$dispatchTo('engineers.inform-detail', 'open_inform', ['final', {{ $row['id'] }}])"><i class="ri-eye-line"></i> Ver</button>
                                     </td>
                                 </tr>
                             @endforeach

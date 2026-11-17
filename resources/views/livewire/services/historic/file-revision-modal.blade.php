@@ -243,7 +243,7 @@
                             {{-- 1. Tipo primeiro — habilita o input de arquivo --}}
                             <div class="col-12">
                                 <label class="form-label fw-semibold text-uppercase text-muted">Tipo do novo arquivo</label>
-                                <select class="form-select" wire:model="uploadType"
+                                <select class="form-select" wire:model.live="uploadType"
                                     style="background:#ffffff;border:1px solid #ced4da;color:#212529;">
                                     <option value="">Selecione o tipo</option>
                                     @foreach ($uploadTypeOptions as $option)
@@ -266,7 +266,7 @@
                                     Arquivos
                                     <span class="text-secondary fw-normal text-lowercase">(múltiplos permitidos · máx. 50 MB por arquivo)</span>
                                 </label>
-                                <input type="file" class="form-control" wire:model="newUploads" multiple
+                                <input type="file" class="form-control" wire:model.live="newUploads" multiple
                                     @disabled(!$uploadType)
                                     style="background:#ffffff;border:1px dashed #94a3b8;color:#212529;"
                                     accept=".jpg,.jpeg,.png,.webp,.pdf,.doc,.docx,.odt,.xls,.xlsx,.xlsm,.ods,.dwg,.dxf,.dws,.dwt,.dgn,.rvt,.rfa,.skp">
@@ -322,7 +322,7 @@
                             <div class="col-12">
                                 <div class="form-check">
                                     <input class="form-check-input" type="checkbox" id="appendSheets-{{ $modalId }}"
-                                        wire:model="appendSheets">
+                                        wire:model.live="appendSheets">
                                     <label class="form-check-label" for="appendSheets-{{ $modalId }}">
                                         Adicionar folha(s) ao arquivo selecionado
                                     </label>
@@ -336,7 +336,7 @@
                                 <div class="col-12">
                                     <div class="form-check">
                                         <input class="form-check-input" type="checkbox" id="prependSheets-{{ $modalId }}"
-                                            wire:model="prependSheets">
+                                            wire:model.live="prependSheets">
                                         <label class="form-check-label" for="prependSheets-{{ $modalId }}">
                                             Estou enviando a primeira folha (renumerar grupo desde F01)
                                         </label>
@@ -344,7 +344,7 @@
                                 </div>
                                 <div class="col-12">
                                     <label class="form-label fw-semibold text-uppercase text-muted">Novas folhas</label>
-                                    <input type="file" class="form-control" wire:model="newUploads" multiple
+                                    <input type="file" class="form-control" wire:model.live="newUploads" multiple
                                         style="background:#ffffff;border:1px dashed #94a3b8;color:#212529;"
                                         accept=".jpg,.jpeg,.png,.webp,.pdf,.doc,.docx,.odt,.xls,.xlsx,.xlsm,.ods,.dwg,.dxf,.dws,.dwt,.dgn,.rvt,.rfa,.skp">
                                     @error('newUploads')
@@ -394,7 +394,7 @@
                             @else
                                 <div class="col-12">
                                     <label class="form-label fw-semibold text-uppercase text-muted">Novo arquivo de revisão</label>
-                                    <input type="file" class="form-control" wire:model="upload"
+                                    <input type="file" class="form-control" wire:model.live="upload"
                                         style="background:#ffffff;border:1px dashed #94a3b8;color:#212529;"
                                         accept=".jpg,.jpeg,.png,.webp,.pdf,.doc,.docx,.odt,.xls,.xlsx,.xlsm,.ods,.dwg,.dxf,.dws,.dwt,.dgn,.rvt,.rfa,.skp">
                                     @error('upload')
@@ -434,9 +434,9 @@
                     title: 'Confirmar nova revisão?',
                     html: `
                         <div class="text-start">
-                            <div><strong>Arquivo base:</strong> ${payload.currentName ?? '-'}</div>
-                            <div><strong>Nova versão:</strong> ${payload.nextName ?? '-'}</div>
-                        </div>
+                            <div><strong>Arquivo base:<\/strong> ${payload.currentName ?? '-'}<\/div>
+                            <div><strong>Nova versão:<\/strong> ${payload.nextName ?? '-'}<\/div>
+                        <\/div>
                     `,
                     icon: 'question',
                     showCancelButton: true,

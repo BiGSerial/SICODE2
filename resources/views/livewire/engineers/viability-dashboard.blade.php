@@ -52,7 +52,7 @@
         <div class="row g-3 align-items-end">
             <div class="col-12 col-md-4 col-xl-3">
                 <label class="form-label small mb-1" for="vd-company">Empreiteira</label>
-                <select id="vd-company" class="form-select form-select-sm" wire:model="company">
+                <select id="vd-company" class="form-select form-select-sm" wire:model.live="company">
                     <option value="">Todas as empreiteiras</option>
                     @foreach ($snapshot['options']['companies'] as $c)
                         <option value="{{ $c['id'] }}">{{ $c['name'] }}</option>

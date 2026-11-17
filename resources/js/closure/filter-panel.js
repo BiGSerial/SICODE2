@@ -12,10 +12,13 @@ window.closureFilterPanel = window.closureFilterPanel || function () {
         committed: '',
         init() {
             this.load();
-            if (window.Livewire && window.Livewire.hook) { window.Livewire.hook('message.processed', () => this.load()); }
+            // Livewire 3: o morph recria o componente Alpine; o hook é desfeito no destroy() (instância antiga fica sem $root).
+            if (window.Livewire && window.Livewire.hook) { this._offHook = window.Livewire.hook('message.processed', () => this.load()); }
         },
+        destroy() { if (typeof this._offHook === 'function') { this._offHook(); } },
         // Lê opções e seleção do servidor; não sobrescreve a seleção pendente se o servidor não mudou.
         load() {
+            if (!this.$root) { return; }
             const d = JSON.parse(this.$root.dataset.options || '{}');
             this.opts = d.options || this.opts;
             const server = JSON.stringify(d.sel || {});

@@ -9,7 +9,7 @@
     <div class="modal fade" id="editFiveModal" tabindex="-1" aria-hidden="true" wire:ignore.self>
         <div class="modal-dialog modal-dialog-centered modal-lg">
             @if ($five)
-                <form class="modal-content fivefx-card" wire:submit.prevent="toSave">
+                <form class="modal-content fivefx-card" wire:submit="toSave">
                     {{-- HEADER --}}
                     <div class="modal-header fivefx-header py-2">
                         <h6 class="modal-title d-flex align-items-center gap-2">
@@ -30,7 +30,7 @@
                                 <label class="form-label fivefx-k">Nota D5</label>
                                 <input type="text"
                                     class="form-control fivefx-control @error('five.note_d5') is-invalid @enderror"
-                                    wire:model.defer="five.note_d5" placeholder="Ex.: 16512345">
+                                    wire:model="five.note_d5" placeholder="Ex.: 16512345">
                                 @error('five.note_d5')
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
@@ -40,7 +40,7 @@
                                 <label class="form-label fivefx-k">Local de Instalação</label>
                                 <input type="text"
                                     class="form-control fivefx-control @error('five.loc_install') is-invalid @enderror"
-                                    wire:model.defer="five.loc_install" placeholder="Ex.: Poste 123 / Endereço">
+                                    wire:model="five.loc_install" placeholder="Ex.: Poste 123 / Endereço">
                                 @error('five.loc_install')
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
@@ -50,7 +50,7 @@
                                 <label class="form-label fivefx-k">Conjunto</label>
                                 <input type="text"
                                     class="form-control fivefx-control @error('five.conjunto') is-invalid @enderror"
-                                    wire:model.defer="five.conjunto" placeholder="Ex.: 01">
+                                    wire:model="five.conjunto" placeholder="Ex.: 01">
                                 @error('five.conjunto')
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
@@ -60,7 +60,7 @@
                                 <label class="form-label fivefx-k">PEP</label>
                                 <input type="text"
                                     class="form-control fivefx-control @error('five.pep') is-invalid @enderror"
-                                    wire:model.defer="five.pep" placeholder="Ex.: PEP-0000">
+                                    wire:model="five.pep" placeholder="Ex.: PEP-0000">
                                 @error('five.pep')
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
@@ -73,7 +73,7 @@
                                 <label class="form-label fivefx-k">Codificação</label>
                                 <div class="fivefx-select-wrap">
                                     <select class="form-select fivefx-select @error('five.codify') is-invalid @enderror"
-                                        wire:model.defer="five.codify">
+                                        wire:model="five.codify">
                                         <option value="" selected>Selecione</option>
                                         @foreach (SelectOptions::getD5codify() as $codifyD5)
                                             <option value="{{ $codifyD5->value }}">{{ $codifyD5->reason }}</option>
@@ -89,7 +89,7 @@
                                 <label class="form-label fivefx-k">Motivo</label>
                                 <div class="fivefx-select-wrap">
                                     <select class="form-select fivefx-select @error('five.reason') is-invalid @enderror"
-                                        wire:model.defer="five.reason">
+                                        wire:model="five.reason">
                                         <option value="" selected>Selecione</option>
                                         @foreach (SelectOptions::getD5Reasons() as $reasonD5)
                                             <option value="{{ $reasonD5->value }}">{{ $reasonD5->reason }}</option>
@@ -106,7 +106,7 @@
                                 <div class="fivefx-select-wrap">
                                     <select
                                         class="form-select fivefx-select @error('five.company_id') is-invalid @enderror"
-                                        wire:model.defer="five.company_id">
+                                        wire:model="five.company_id">
                                         <option value="" selected>Selecione</option>
                                         @foreach ($companies as $company)
                                             <option value="{{ $company->id }}">{{ $company->name }}</option>
@@ -128,7 +128,7 @@
 
                             <textarea id="fiveDescription"
                                 class="form-control fivefx-control fivefx-textarea @error('five.description') is-invalid @enderror"
-                                wire:model.defer="five.description" placeholder="Detalhes adicionais..."></textarea>
+                                wire:model="five.description" placeholder="Detalhes adicionais..."></textarea>
 
                             @error('five.description')
                                 <div class="invalid-feedback">{{ $message }}</div>
@@ -184,7 +184,7 @@
                     {{-- FOOTER --}}
                     <div class="modal-footer fivefx-footer py-2 d-flex align-items-center">
                         <div class="form-check me-auto">
-                            <input class="form-check-input" type="checkbox" id="resendCheck" wire:model.defer="resend">
+                            <input class="form-check-input" type="checkbox" id="resendCheck" wire:model="resend">
                             <label class="form-check-label" for="resendCheck">Reenviar</label>
                         </div>
                         <button type="button" class="btn btn-light fivefx-btn"

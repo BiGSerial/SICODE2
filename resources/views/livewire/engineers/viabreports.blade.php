@@ -23,7 +23,7 @@
                     {{-- EMPREITEIRAS (AGORA MULTI) --}}
                     <div class="col-md-4 col-12 mb-2">
                         <label class="mr-2 fw-semibold">Empreiteiras</label>
-                        <select class="form-select w-100" wire:model="company_ids" multiple size="6">
+                        <select class="form-select w-100" wire:model.live="company_ids" multiple size="6">
                             @if ($companies && $companies->isNotEmpty())
                                 @foreach ($companies as $company)
                                     <option value="{{ $company->id }}">
@@ -40,19 +40,19 @@
                     {{-- DATA INÍCIO --}}
                     <div class="col-md-4 col-12 mb-2">
                         <label for="start_date" class="mr-2 fw-semibold">Data de Início</label>
-                        <input type="date" id="start_date" class="form-control w-100" wire:model="dt_in">
+                        <input type="date" id="start_date" class="form-control w-100" wire:model.live="dt_in">
                     </div>
 
                     {{-- DATA FIM --}}
                     <div class="col-md-4 col-12 mb-2">
                         <label for="end_date" class="mr-2 fw-semibold">Data de Fim</label>
-                        <input type="date" id="end_date" class="form-control w-100" wire:model="dt_out">
+                        <input type="date" id="end_date" class="form-control w-100" wire:model.live="dt_out">
                     </div>
 
                     {{-- EXPORTAÇÃO POR --}}
                     <div class="col-md-4 col-12 mb-2">
                         <label for="export_by" class="mr-2 fw-semibold">Exportar por</label>
-                        <select id="export_by" class="form-select w-100" wire:model="export_by">
+                        <select id="export_by" class="form-select w-100" wire:model.live="export_by">
                             <option value="note">Nota</option>
                             <option value="order">Ordem</option>
                         </select>
@@ -60,7 +60,7 @@
 
                     <div class="col-md-4 col-12 mb-2">
                         <label for="amount_basis" class="mr-2 fw-semibold">Base monetária</label>
-                        <select id="amount_basis" class="form-select w-100" wire:model="amount_basis">
+                        <select id="amount_basis" class="form-select w-100" wire:model.live="amount_basis">
                             <option value="moa">MOA - Mão de Obra em Aberto</option>
                             <option value="mop">MOP - Mão de Obra Prevista</option>
                         </select>

@@ -27,7 +27,7 @@
             <div class="col-12 col-md-6 col-xl-4">
                 <label class="form-label small mb-1" for="wl-search">Buscar</label>
                 <div class="input-group input-group-sm">
-                    <input id="wl-search" type="text" class="form-control" placeholder="Nota, ordem ou empreiteira" wire:model.debounce.500ms="search">
+                    <input id="wl-search" type="text" class="form-control" placeholder="Nota, ordem ou empreiteira" wire:model.live.debounce.500ms="search">
                     <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#buscar_multi" title="Buscar várias notas ou ordens de uma vez">
                         <i class="ri-file-copy-line"></i>
                     </button>
@@ -38,7 +38,7 @@
             </div>
             <div class="col-12 col-md-6 col-xl-4">
                 <label class="form-label small mb-1" for="wl-company">Empreiteira</label>
-                <select id="wl-company" class="form-select form-select-sm" wire:model="company">
+                <select id="wl-company" class="form-select form-select-sm" wire:model.live="company">
                     <option value="">Todas as empreiteiras</option>
                     @foreach ($options['companies'] as $c)
                         <option value="{{ $c->id }}">{{ $c->name }}</option>
@@ -47,7 +47,7 @@
             </div>
             <div class="col-6 col-xl-2">
                 <label class="form-label small mb-1" for="wl-rubrica">Rubrica</label>
-                <select id="wl-rubrica" class="form-select form-select-sm" wire:model="rubrica">
+                <select id="wl-rubrica" class="form-select form-select-sm" wire:model.live="rubrica">
                     <option value="">Todas</option>
                     @foreach ($options['rubricas'] as $r)
                         <option value="{{ $r }}">{{ $r }}</option>
@@ -56,7 +56,7 @@
             </div>
             <div class="col-6 col-xl-2">
                 <label class="form-label small mb-1" for="wl-city">Município</label>
-                <select id="wl-city" class="form-select form-select-sm" wire:model="city">
+                <select id="wl-city" class="form-select form-select-sm" wire:model.live="city">
                     <option value="">Todos</option>
                     @foreach ($options['cities'] as $c)
                         <option value="{{ $c }}">{{ $c }}</option>
@@ -66,7 +66,7 @@
 
             <div class="col-6 col-md-3 col-xl-2">
                 <label class="form-label small mb-1" for="wl-ads">ADS</label>
-                <select id="wl-ads" class="form-select form-select-sm" wire:model="ads">
+                <select id="wl-ads" class="form-select form-select-sm" wire:model.live="ads">
                     <option value="">Todas</option>
                     @foreach (\App\Services\Engineers\WorkedListQuery::ADS as $key => $label)
                         <option value="{{ $key }}">{{ $label }}</option>
@@ -75,7 +75,7 @@
             </div>
             <div class="col-6 col-md-3 col-xl-2">
                 <label class="form-label small mb-1" for="wl-changes">Alteração no projeto</label>
-                <select id="wl-changes" class="form-select form-select-sm" wire:model="changes">
+                <select id="wl-changes" class="form-select form-select-sm" wire:model.live="changes">
                     <option value="">Todas</option>
                     <option value="sim">Com alteração</option>
                     <option value="nao">Sem alteração</option>
@@ -83,7 +83,7 @@
             </div>
             <div class="col-6 col-md-3 col-xl-2">
                 <label class="form-label small mb-1" for="wl-situacao">Situação</label>
-                <select id="wl-situacao" class="form-select form-select-sm" wire:model="situacao">
+                <select id="wl-situacao" class="form-select form-select-sm" wire:model.live="situacao">
                     @foreach (\App\Services\Engineers\WorkedListQuery::SITUATIONS as $key => $label)
                         <option value="{{ $key }}">{{ $label }}</option>
                     @endforeach
@@ -143,7 +143,7 @@
                 </div>
                 <div class="d-flex align-items-center gap-2">
                     <label class="small text-muted mb-0" for="wl-pp">Por página</label>
-                    <select id="wl-pp" class="form-select form-select-sm w-auto" wire:model="perPage">
+                    <select id="wl-pp" class="form-select form-select-sm w-auto" wire:model.live="perPage">
                         @foreach ([25, 50, 100, 250] as $n)
                             <option value="{{ $n }}">{{ $n }}</option>
                         @endforeach
@@ -231,7 +231,7 @@
                                         @endif
                                     </td>
                                     <td class="text-end">
-                                        <button type="button" class="row-action border-0" wire:click.prevent="$emitTo('engineers.inform-detail', 'open_inform', 'final', {{ $report->id }})">
+                                        <button type="button" class="row-action border-0" wire:click.prevent="$dispatchTo('engineers.inform-detail', 'open_inform', ['final', {{ $report->id }}])">
                                             <i class="ri-eye-line"></i> Ver informe
                                         </button>
                                     </td>
@@ -259,7 +259,7 @@
                 </div>
                 <div class="modal-body">
                     <label class="form-label small" for="advanceSearch">Cole uma nota ou ordem por linha</label>
-                    <textarea class="form-control" id="advanceSearch" rows="10" wire:model.defer="advanceSearch"></textarea>
+                    <textarea class="form-control" id="advanceSearch" rows="10" wire:model="advanceSearch"></textarea>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-primary" wire:click="buscarMulti">Buscar</button>

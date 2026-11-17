@@ -6,7 +6,7 @@
     <div>
         <div class="input-group mb-3">
             <input type="text" class="form-control" placeholder="Digite o comando..." aria-label="Recipient's username"
-                aria-describedby="button-addon2" wire:model.defer="command">
+                aria-describedby="button-addon2" wire:model="command">
             <button class="btn btn-outline-secondary" type="button" id="button-addon2"
                 wire:click="executeCommand">Executar</button>
         </div>

@@ -12,7 +12,7 @@ use Carbon\Carbon;
             <div class="row justify-content-between align-items-end">
                 <div class="mb-3 col-md-5">
                     <label for="search" class="form-label">Buscar</label>
-                    <input wire:model.debounce.400ms="search" type="search"
+                    <input wire:model.live.debounce.400ms="search" type="search"
                         class="form-control border border-2 border-secondary" id="search" placeholder="Contrato, empresa ou atividade">
                 </div>
 
@@ -111,7 +111,7 @@ use Carbon\Carbon;
                                                 @if ($contract->id !== Auth()->USer()->id)
                                                     <a href="#" class="table-link">
                                                         <span class="fa-stack"
-                                                            wire:click.prevent="$emit('delete_contract', '{{ $contract->id }}')">
+                                                            wire:click.prevent="$dispatch('delete_contract', ['{{ $contract->id }}'])">
                                                             <i class="ri-delete-bin-2-fill btn btn-danger btn-sm"></i>
                                                         </span>
                                                     </a>
@@ -150,7 +150,7 @@ use Carbon\Carbon;
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
                     <button type="button" class="btn btn-primary"
-                        wire:click.prevent="$emit('save_create_contract')">Salvar</button>
+                        wire:click.prevent="$dispatch('save_create_contract')">Salvar</button>
                 </div>
             </div>
         </div>
@@ -173,7 +173,7 @@ use Carbon\Carbon;
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
                     <button type="button" class="btn btn-primary"
-                        wire:click.prevent="$emit('save_update_contract')">Salvar</button>
+                        wire:click.prevent="$dispatch('save_update_contract')">Salvar</button>
                 </div>
             </div>
         </div>

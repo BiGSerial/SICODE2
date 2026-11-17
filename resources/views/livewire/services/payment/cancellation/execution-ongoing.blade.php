@@ -99,10 +99,10 @@
                 <div class="col-md-8">
                     <textarea class="form-control" rows="2"
                         placeholder="Notas/Ordens (separe por vírgula, espaço ou linha)"
-                        wire:model.debounce.600ms="multiSearch"></textarea>
+                        wire:model.live.debounce.600ms="multiSearch"></textarea>
                 </div>
                 <div class="col-md-4">
-                    <select class="form-select" wire:model="scopeFilter">
+                    <select class="form-select" wire:model.live="scopeFilter">
                         <option value="ALL">Todos os escopos</option>
                         @foreach($scopes as $scope)
                             <option value="{{ $scope->value }}">{{ $scope->label() }}</option>
@@ -122,7 +122,7 @@
                         <tr>
                             <th>
                                 <input type="checkbox" class="form-check-input"
-                                    wire:model="selectAll"
+                                    wire:model.live="selectAll"
                                     wire:change="setSelectAll(@json($requests->pluck('id')->all()))">
                             </th>
                             <th>#</th>
@@ -141,7 +141,7 @@
                             <tr>
                                 <td>
                                     <input type="checkbox" class="form-check-input" value="{{ $request->id }}"
-                                        wire:model="selected">
+                                        wire:model.live="selected">
                                 </td>
                                 <td>{{ $request->id }}</td>
                                 <td>{{ $request->Note->note ?? '-' }}</td>
@@ -197,7 +197,7 @@
                 <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label">Definição</label>
-                        <select class="form-select" wire:model="bulkActionType">
+                        <select class="form-select" wire:model.live="bulkActionType">
                             <option value="DONE">Finalizar com o processo definido</option>
                             <option value="ENGINEER_APPROVAL">Enviar para aprovação do engenheiro</option>
                         </select>
@@ -206,7 +206,7 @@
                     @if($bulkActionType === 'ENGINEER_APPROVAL')
                         <div class="mb-3">
                             <label class="form-label">Engenheiro</label>
-                            <select class="form-select" wire:model="bulkEngineerId">
+                            <select class="form-select" wire:model.live="bulkEngineerId">
                                 <option value="">Selecione</option>
                                 @foreach($engineers as $engineer)
                                     <option value="{{ $engineer->id }}">{{ \Illuminate\Support\Str::title(\Illuminate\Support\Str::lower($engineer->name)) }}</option>
@@ -218,7 +218,7 @@
 
                     <div class="mb-1">
                         <label class="form-label">Texto de encerramento (obrigatório)</label>
-                        <textarea class="form-control" rows="4" wire:model.defer="bulkComment"></textarea>
+                        <textarea class="form-control" rows="4" wire:model="bulkComment"></textarea>
                         @error('bulkComment')<span class="text-danger small">{{ $message }}</span>@enderror
                     </div>
 
@@ -245,7 +245,7 @@
                 </div>
                 <div class="modal-body">
                     <label class="form-label">Texto de abertura (obrigatório)</label>
-                    <textarea class="form-control" rows="4" wire:model.defer="bulkReopenComment"></textarea>
+                    <textarea class="form-control" rows="4" wire:model="bulkReopenComment"></textarea>
                     @error('bulkReopenComment')<span class="text-danger small">{{ $message }}</span>@enderror
                     <div class="small text-muted mt-2">Permitido apenas para solicitações pausadas.</div>
                 </div>

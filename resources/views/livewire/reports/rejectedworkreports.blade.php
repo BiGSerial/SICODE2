@@ -180,7 +180,7 @@
                             <div class="row g-2">
                                 <div class="col-12 col-sm-5">
                                     <div class="form-floating w-100">
-                                        <select class="form-select border border-secondary" wire:model="perPage"
+                                        <select class="form-select border border-secondary" wire:model.live="perPage"
                                             id="perPageSelect">
                                             <option value="25">25</option>
                                             <option value="50">50</option>
@@ -193,7 +193,7 @@
                                 </div>
                                 <div class="col-12 col-sm-7">
                                     <div class="form-floating w-100 position-relative">
-                                        <input wire:model.bounce.2s="search" type="text"
+                                        <input wire:model.live.bounce.2s="search" type="text"
                                             class="form-control border border-secondary" id="search"
                                             placeholder="Buscar">
                                         <label for="search">Buscar</label>
@@ -215,7 +215,7 @@
                                 <div class="col-12">
                                     <div class="form-floating">
                                         <input type="date" id="date_in" class="form-control border border-secondary"
-                                            wire:model="date_in" data-bs-toggle="tooltip" data-bs-placement="top"
+                                            wire:model.live="date_in" data-bs-toggle="tooltip" data-bs-placement="top"
                                             data-bs-title="Data Inicial">
                                         <label for="date_in">Data inicial</label>
                                     </div>
@@ -223,7 +223,7 @@
                                 <div class="col-12">
                                     <div class="form-floating">
                                         <input type="date" id="date_out" class="form-control border border-secondary"
-                                            wire:model="date_out" data-bs-toggle="tooltip" data-bs-placement="top"
+                                            wire:model.live="date_out" data-bs-toggle="tooltip" data-bs-placement="top"
                                             data-bs-title="Data Final">
                                         <label for="date_out">Data final</label>
                                     </div>
@@ -324,7 +324,7 @@
                                     <td class="text-center align-middle">{{ $list->Note->rubrica }}</td>
                                     <td class="text-center align-middle">{{ $list->Note->lexp }}</td>
                                     <td class="text-center align-middle text-danger fw-bold"
-                                        wire:click="$emitTo('components.workform.view-reason-return', 'workReturnViews', {{ $list }})"
+                                        wire:click="$dispatchTo('components.workform.view-reason-return', 'workReturnViews', [{{ $list }}])"
                                         style="cursor: pointer;">
                                         {{ $list->Returnwork->last()->category }}</td>
                                     <td class="text-center align-middle text-danger fw-bold">
@@ -340,7 +340,7 @@
                                     </td>
                                     <td class="text-center align-middle">
                                         <i class="ri-eye-line align-middle text-success fs-4" style="cursor: pointer;"
-                                            wire:click="$emitTo('partner.show.show-work-form', 'show_form', {{ $list }})"></i>
+                                            wire:click="$dispatchTo('partner.show.show-work-form', 'show_form', [{{ $list }}])"></i>
                                     </td>
                                 </tr>
                             @endforeach
@@ -376,7 +376,7 @@
                     </div>
                     <div>
                         <textarea class="form-control" name="advanceSearch" id="advanceSearch" cols="50" rows="10"
-                            wire:model.defer="advanceSearch"></textarea>
+                            wire:model="advanceSearch"></textarea>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-primary" wire:click="buscarMulti">OK</button>
@@ -391,7 +391,7 @@
 
         {{-- Scripts --}}
         <script>
-            document.addEventListener('livewire:load', function() {
+            document.addEventListener('livewire:initialized', function() {
                 const dateIn = document.getElementById('date_in');
                 const dateOut = document.getElementById('date_out');
 

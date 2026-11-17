@@ -32,11 +32,11 @@
     </div>
 
     @if ($canPost)
-        <form wire:submit.prevent="send" class="chat-composer">
-            <textarea wire:model.defer="text" rows="2" class="form-control @error('text') is-invalid @enderror" placeholder="Escreva uma mensagem…" wire:keydown.ctrl.enter="send"></textarea>
+        <form wire:submit="send" class="chat-composer">
+            <textarea wire:model="text" rows="2" class="form-control @error('text') is-invalid @enderror" placeholder="Escreva uma mensagem…" wire:keydown.ctrl.enter="send"></textarea>
             @error('text')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
-                <select wire:model="visibility" class="form-select form-select-sm" style="max-width: 280px;">
+                <select wire:model.live="visibility" class="form-select form-select-sm" style="max-width: 280px;">
                     <option value="INTERNAL">🔒 Interno (N1, N2 e Gestão)</option>
                     <option value="ALL">👁 Também visível ao usuário</option>
                 </select>

@@ -20,7 +20,7 @@
     @stack('scripts')
 
     <script>
-        document.addEventListener('livewire:load', function () {
+        document.addEventListener('livewire:initialized', function () {
             var tooltipEls = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
             tooltipEls.forEach(function (el) { new bootstrap.Tooltip(el); });
 

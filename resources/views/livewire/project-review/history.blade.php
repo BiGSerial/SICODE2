@@ -103,17 +103,17 @@
 
         <div class="card-soft p-3 mb-3">
             <div class="row g-2">
-                <div class="col-md-4"><input type="text" class="form-control" wire:model.debounce.500ms="search" placeholder="Buscar por nota/pedido/descrição"></div>
+                <div class="col-md-4"><input type="text" class="form-control" wire:model.live.debounce.500ms="search" placeholder="Buscar por nota/pedido/descrição"></div>
                 <div class="col-md-3">
-                    <select class="form-select" wire:model="company_id">
+                    <select class="form-select" wire:model.live="company_id">
                         <option value="">Todas as empresas</option>
                         @foreach ($companies as $company)
                             <option value="{{ $company->id }}">{{ $company->name }}</option>
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-2"><input type="date" class="form-control" wire:model="from"></div>
-                <div class="col-md-2"><input type="date" class="form-control" wire:model="to"></div>
+                <div class="col-md-2"><input type="date" class="form-control" wire:model.live="from"></div>
+                <div class="col-md-2"><input type="date" class="form-control" wire:model.live="to"></div>
                 <div class="col-md-1">
                     <button type="button" class="btn btn-outline-secondary w-100" wire:click="exportList">
                         Exportar
@@ -673,7 +673,7 @@
                                             <textarea
                                                 class="form-control mt-2"
                                                 rows="2"
-                                                wire:model.defer="newReply"
+                                                wire:model="newReply"
                                                 placeholder="Escreva uma mensagem"></textarea>
                                             <button type="button" class="btn btn-sm btn-outline-primary mt-2" wire:click="addReply">
                                                 Enviar mensagem
@@ -719,11 +719,11 @@
                                                     <div class="row g-2 align-items-end">
                                                         <div class="col-md-3">
                                                             <label class="form-label mb-1">Ref:</label>
-                                                            <input type="text" class="form-control form-control-sm" wire:model.defer="selectedPointLabel" placeholder="Ex.: P1">
+                                                            <input type="text" class="form-control form-control-sm" wire:model="selectedPointLabel" placeholder="Ex.: P1">
                                                         </div>
                                                         <div class="col-md-3">
                                                             <label class="form-label mb-1">Categoria:</label>
-                                                            <select class="form-select form-select-sm" wire:model="selectedCategoryId">
+                                                            <select class="form-select form-select-sm" wire:model.live="selectedCategoryId">
                                                                 <option value="">Selecione...</option>
                                                                 @foreach($categories as $cat)
                                                                     <option value="{{ data_get($cat, 'id') }}">{{ data_get($cat, 'name') }}</option>
@@ -732,7 +732,7 @@
                                                         </div>
                                                         <div class="col-md-3">
                                                             <label class="form-label mb-1">Subcategoria:</label>
-                                                            <select class="form-select form-select-sm" wire:model="selectedSubcategoryId">
+                                                            <select class="form-select form-select-sm" wire:model.live="selectedSubcategoryId">
                                                                 <option value="">Selecione...</option>
                                                                 @foreach($availableSubcategories as $sub)
                                                                     <option value="{{ data_get($sub, 'id') }}">{{ data_get($sub, 'name') }}</option>
@@ -741,7 +741,7 @@
                                                         </div>
                                                         <div class="col-md-3">
                                                             <label class="form-label mb-1">Origem:</label>
-                                                            <select class="form-select form-select-sm" wire:model="selectedOrigin">
+                                                            <select class="form-select form-select-sm" wire:model.live="selectedOrigin">
                                                                 <option value="LEVANTAMENTO">Levantamento</option>
                                                                 <option value="PROJETO">Projeto</option>
                                                                 <option value="AMBOS">Ambos</option>
@@ -749,7 +749,7 @@
                                                         </div>
                                                         <div class="col-md-3">
                                                             <label class="form-label mb-1">Movimento:</label>
-                                                            <select class="form-select form-select-sm" wire:model="selectedActionType">
+                                                            <select class="form-select form-select-sm" wire:model.live="selectedActionType">
                                                                 <option value="FALTA">FALTA</option>
                                                                 <option value="ADICIONAR">ADICIONAR</option>
                                                                 <option value="REMOVER">REMOVER</option>
@@ -789,7 +789,7 @@
                                                             <tr>
                                                                 <td>
                                                                     <input type="text" class="form-control form-control-sm"
-                                                                        wire:model.defer="historyFindingRows.{{ $idx }}.point_label">
+                                                                        wire:model="historyFindingRows.{{ $idx }}.point_label">
                                                                 </td>
                                                                 <td>
                                                                     <span class="small">{{ $row['subcategory_name'] ?? '---' }}</span>
@@ -798,7 +798,7 @@
                                                                     @endif
                                                                 </td>
                                                                 <td>
-                                                                    <select class="form-select form-select-sm" wire:model.defer="historyFindingRows.{{ $idx }}.action_type">
+                                                                    <select class="form-select form-select-sm" wire:model="historyFindingRows.{{ $idx }}.action_type">
                                                                         <option value="FALTA">FALTA</option>
                                                                         <option value="ADICIONAR">ADICIONAR</option>
                                                                         <option value="REMOVER">REMOVER</option>
@@ -807,10 +807,10 @@
                                                                 </td>
                                                                 <td>
                                                                     <input type="number" min="1" class="form-control form-control-sm"
-                                                                        wire:model.defer="historyFindingRows.{{ $idx }}.quantity">
+                                                                        wire:model="historyFindingRows.{{ $idx }}.quantity">
                                                                 </td>
                                                                 <td>
-                                                                    <select class="form-select form-select-sm" wire:model.defer="historyFindingRows.{{ $idx }}.origin">
+                                                                    <select class="form-select form-select-sm" wire:model="historyFindingRows.{{ $idx }}.origin">
                                                                         <option value="LEVANTAMENTO">Levantamento</option>
                                                                         <option value="PROJETO">Projeto</option>
                                                                         <option value="AMBOS">Ambos</option>
@@ -818,7 +818,7 @@
                                                                 </td>
                                                                 <td>
                                                                     <textarea class="form-control form-control-sm" rows="2"
-                                                                        wire:model.defer="historyFindingRows.{{ $idx }}.note"></textarea>
+                                                                        wire:model="historyFindingRows.{{ $idx }}.note"></textarea>
                                                                 </td>
                                                                 <td>
                                                                     <button type="button" class="btn btn-sm btn-outline-danger"
@@ -845,7 +845,7 @@
                                             <div class="row g-2 mb-3">
                                                 <div class="col-md-6">
                                                     <label class="form-label mb-1">Filtrar por ref:</label>
-                                                    <select class="form-select form-select-sm" wire:model="selectedHistoryPointFilter">
+                                                    <select class="form-select form-select-sm" wire:model.live="selectedHistoryPointFilter">
                                                         <option value="">Todas as refs</option>
                                                         @foreach ($this->availableHistoryPoints as $ref)
                                                             <option value="{{ $ref }}">{{ $ref }}</option>
@@ -964,7 +964,7 @@
     function requestReopenForAnalysis(productionId, note) {
         Swal.fire({
             title: 'Retornar para a fila de análise?',
-            html: 'A nota <strong>' + (note || productionId) + '</strong> voltará como <strong>pendente</strong> para a fila de Análise de Projeto do analista, desfazendo a decisão atual. Deseja continuar?',
+            html: 'A nota <strong>' + (note || productionId) + '<\/strong> voltará como <strong>pendente<\/strong> para a fila de Análise de Projeto do analista, desfazendo a decisão atual. Deseja continuar?',
             icon: 'warning',
             showCancelButton: true,
             confirmButtonText: 'Sim, retornar',

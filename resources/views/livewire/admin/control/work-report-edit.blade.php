@@ -98,7 +98,7 @@
                                 {{ implode(' ', array_unique($errors->all())) }}
                             </div>
                         @endif
-                        <form id="wrEditorForm" wire:submit.prevent="save" autocomplete="off">
+                        <form id="wrEditorForm" wire:submit="save" autocomplete="off">
                             @if ($activeTab === 'details')
                                 <div class="ops-editor-grid">
                                     <section class="ops-editor-section">
@@ -114,7 +114,7 @@
                                             </div>
                                             <div class="col-sm-6">
                                                 <label class="form-label" for="wrCompany">Empresa</label>
-                                                <select id="wrCompany" class="form-select" wire:model="workReport.company_id">
+                                                <select id="wrCompany" class="form-select" wire:model.live="workReport.company_id">
                                                     <option value="">Selecione…</option>
                                                     @foreach ($this->companyOptions as $company)
                                                         <option value="{{ $company->id }}">{{ $company->name }}</option>
@@ -123,7 +123,7 @@
                                             </div>
                                             <div class="col-sm-6">
                                                 <label class="form-label" for="wrUser">Usuário</label>
-                                                <select id="wrUser" class="form-select" wire:model.defer="workReport.user_id">
+                                                <select id="wrUser" class="form-select" wire:model="workReport.user_id">
                                                     <option value="">Selecione…</option>
                                                     @foreach ($this->userOptions as $user)
                                                         <option value="{{ $user->id }}">{{ $user->name }}</option>
@@ -133,23 +133,23 @@
                                             </div>
                                             <div class="col-sm-4">
                                                 <label class="form-label" for="wrDate">Data da obra</label>
-                                                <input id="wrDate" type="date" class="form-control" wire:model.defer="workReport.date">
+                                                <input id="wrDate" type="date" class="form-control" wire:model="workReport.date">
                                             </div>
                                             <div class="col-sm-4">
                                                 <label class="form-label" for="wrDd">DD</label>
-                                                <input id="wrDd" type="text" class="form-control" wire:model.defer="workReport.dd">
+                                                <input id="wrDd" type="text" class="form-control" wire:model="workReport.dd">
                                             </div>
                                             <div class="col-sm-4">
                                                 <label class="form-label" for="wrTeam">Equipe</label>
-                                                <input id="wrTeam" type="text" class="form-control" wire:model.defer="workReport.team">
+                                                <input id="wrTeam" type="text" class="form-control" wire:model="workReport.team">
                                             </div>
                                             <div class="col-sm-6">
                                                 <label class="form-label" for="wrInformer">Informante</label>
-                                                <input id="wrInformer" type="text" class="form-control" wire:model.defer="workReport.informer">
+                                                <input id="wrInformer" type="text" class="form-control" wire:model="workReport.informer">
                                             </div>
                                             <div class="col-sm-6">
                                                 <label class="form-label" for="wrResponsible">Responsável</label>
-                                                <input id="wrResponsible" type="text" class="form-control" wire:model.defer="workReport.responsible">
+                                                <input id="wrResponsible" type="text" class="form-control" wire:model="workReport.responsible">
                                             </div>
                                         </div>
                                     </section>
@@ -159,12 +159,12 @@
                                         @if ($approval === '')
                                             <div class="ops-warning mb-2"><i class="ri-error-warning-line" aria-hidden="true"></i> O registro está aprovado e rejeitado ao mesmo tempo. Escolha a situação correta para salvar.</div>
                                         @endif
-                                        <x-ops.segmented name="wrApproval" label="Aprovação do informe" wire:model.defer="approval" :options="WorkReportEdit::APPROVALS" />
+                                        <x-ops.segmented name="wrApproval" label="Aprovação do informe" wire:model="approval" :options="WorkReportEdit::APPROVALS" />
                                         @error('approval') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
                                         <div class="ops-editor-flags mt-3">
                                             @foreach (['retry' => 'Reenvio (corrigido após rejeição)', 'equipment' => 'Teve equipamento', 'connection' => 'Teve ligação', 'changes' => 'Teve alterações', 'damage' => 'Teve danos'] as $field => $label)
                                                 <div class="form-check form-switch">
-                                                    <input class="form-check-input" type="checkbox" role="switch" id="wrFlag-{{ $field }}" wire:model.defer="workReport.{{ $field }}">
+                                                    <input class="form-check-input" type="checkbox" role="switch" id="wrFlag-{{ $field }}" wire:model="workReport.{{ $field }}">
                                                     <label class="form-check-label" for="wrFlag-{{ $field }}">{{ $label }}</label>
                                                 </div>
                                             @endforeach
@@ -174,26 +174,26 @@
                                         <div class="row g-3">
                                             <div class="col-sm-6">
                                                 <label class="form-label" for="wrInformedAt">Informado em</label>
-                                                <input id="wrInformedAt" type="datetime-local" class="form-control" wire:model.defer="informedAt">
+                                                <input id="wrInformedAt" type="datetime-local" class="form-control" wire:model="informedAt">
                                             </div>
                                             <div class="col-sm-6">
                                                 <label class="form-label" for="wrAcceptanceAt">Aceite em</label>
-                                                <input id="wrAcceptanceAt" type="datetime-local" class="form-control" wire:model.defer="acceptanceAt">
+                                                <input id="wrAcceptanceAt" type="datetime-local" class="form-control" wire:model="acceptanceAt">
                                             </div>
                                             <div class="col-sm-8">
                                                 <label class="form-label" for="wrAcceptanceName">Nome do aceite</label>
-                                                <input id="wrAcceptanceName" type="text" class="form-control" wire:model.defer="workReport.acceptance_name">
+                                                <input id="wrAcceptanceName" type="text" class="form-control" wire:model="workReport.acceptance_name">
                                             </div>
                                             <div class="col-sm-4 d-flex align-items-end">
                                                 <div class="form-check form-switch pb-2">
-                                                    <input class="form-check-input" type="checkbox" role="switch" id="wrAcceptanceAccepted" wire:model.defer="workReport.acceptance_accepted">
+                                                    <input class="form-check-input" type="checkbox" role="switch" id="wrAcceptanceAccepted" wire:model="workReport.acceptance_accepted">
                                                     <label class="form-check-label" for="wrAcceptanceAccepted">Aceite aprovado</label>
                                                 </div>
                                             </div>
                                             <div class="col-12">
                                                 <details class="ops-editor-details" @if ($errors->has('acceptanceMetaJson')) open @endif>
                                                     <summary>Dados técnicos do aceite (JSON)</summary>
-                                                    <textarea class="form-control ops-editor-code mt-2" rows="5" wire:model.defer="acceptanceMetaJson" aria-label="Dados técnicos do aceite"></textarea>
+                                                    <textarea class="form-control ops-editor-code mt-2" rows="5" wire:model="acceptanceMetaJson" aria-label="Dados técnicos do aceite"></textarea>
                                                     <div class="form-text">Edite só quando necessário; JSON inválido não é salvo.</div>
                                                 </details>
                                             </div>
@@ -205,11 +205,11 @@
                                         <div class="row g-3">
                                             <div class="col-md-6">
                                                 <label class="form-label" for="wrObservation">Observação</label>
-                                                <textarea id="wrObservation" class="form-control" rows="4" wire:model.defer="workReport.observation"></textarea>
+                                                <textarea id="wrObservation" class="form-control" rows="4" wire:model="workReport.observation"></textarea>
                                             </div>
                                             <div class="col-md-6">
                                                 <label class="form-label" for="wrDescription">Descrição</label>
-                                                <textarea id="wrDescription" class="form-control" rows="4" wire:model.defer="workReport.description"></textarea>
+                                                <textarea id="wrDescription" class="form-control" rows="4" wire:model="workReport.description"></textarea>
                                             </div>
                                         </div>
                                     </section>
@@ -273,7 +273,7 @@
                                             <div class="ops-editor-options mb-2">
                                                 @foreach ($scopeChoices as $value => $choice)
                                                     <label @class(['ops-editor-option', 'is-off' => !$choice['enabled']]) title="{{ $choice['enabled'] ? '' : 'Este informe não tem ordens desse escopo' }}">
-                                                        <input class="form-check-input" type="radio" name="wrScopeChoice" wire:model.defer="finalScopeChoice" value="{{ $value }}" @disabled(!$choice['enabled'])>
+                                                        <input class="form-check-input" type="radio" name="wrScopeChoice" wire:model="finalScopeChoice" value="{{ $value }}" @disabled(!$choice['enabled'])>
                                                         <span>{{ $choice['label'] }}</span>
                                                     </label>
                                                 @endforeach
@@ -294,7 +294,7 @@
                                             <div class="ops-editor-options mb-2">
                                                 @foreach ($availableFinalScopes as $scope)
                                                     <label class="ops-editor-option">
-                                                        <input class="form-check-input" type="checkbox" wire:model.defer="splitScopeSelection" value="{{ $scope }}">
+                                                        <input class="form-check-input" type="checkbox" wire:model="splitScopeSelection" value="{{ $scope }}">
                                                         <span>{{ $scope === 'network' ? 'Rede' : 'Ligação' }}</span>
                                                     </label>
                                                 @endforeach
@@ -347,7 +347,7 @@
                                                                 :label="$production['production_status']" :hint="$production['conf_manual'] ? 'Confirmada manualmente' : null" />
                                                         </td>
                                                         <td class="is-left">
-                                                            <select class="form-select form-select-sm" wire:model="productionTargetWorkReportIds.{{ $production['id'] }}"
+                                                            <select class="form-select form-select-sm" wire:model.live="productionTargetWorkReportIds.{{ $production['id'] }}"
                                                                 aria-label="Informe da produção {{ $production['id'] }}"
                                                                 title="{{ $production['current_report_id'] ? 'Ligada ao informe #' . $production['current_report_id'] : 'Ainda sem informe: escolha e associe' }}">
                                                                 @unless ($production['current_report_id'])
@@ -460,48 +460,48 @@
                                             <div class="row g-2">
                                                 <div class="col-sm-7">
                                                     <label class="form-label" for="wrAdsName">Responsável ADS</label>
-                                                    <input id="wrAdsName" type="text" class="form-control" wire:model.defer="adsName">
+                                                    <input id="wrAdsName" type="text" class="form-control" wire:model="adsName">
                                                 </div>
                                                 <div class="col-sm-5">
                                                     <label class="form-label" for="wrAdsAmount">Valor</label>
-                                                    <input id="wrAdsAmount" type="text" class="form-control" wire:model.defer="adsAmount" placeholder="0,00" inputmode="decimal">
+                                                    <input id="wrAdsAmount" type="text" class="form-control" wire:model="adsAmount" placeholder="0,00" inputmode="decimal">
                                                 </div>
                                                 <div class="col-sm-4">
                                                     <label class="form-label" for="wrAdsContract">Contrato</label>
-                                                    <input id="wrAdsContract" type="text" class="form-control" wire:model.defer="adsContract">
+                                                    <input id="wrAdsContract" type="text" class="form-control" wire:model="adsContract">
                                                 </div>
                                                 <div class="col-sm-4">
                                                     <label class="form-label" for="wrAdsCenter">Centro</label>
-                                                    <input id="wrAdsCenter" type="text" class="form-control" wire:model.defer="adsCenter">
+                                                    <input id="wrAdsCenter" type="text" class="form-control" wire:model="adsCenter">
                                                 </div>
                                                 <div class="col-sm-4">
                                                     <label class="form-label" for="wrAdsDeposit">Depósito</label>
-                                                    <input id="wrAdsDeposit" type="text" class="form-control" wire:model.defer="adsDeposit">
+                                                    <input id="wrAdsDeposit" type="text" class="form-control" wire:model="adsDeposit">
                                                 </div>
                                                 <div class="col-12">
                                                     <label class="form-label" for="wrAdsObs">Observação ADS</label>
-                                                    <textarea id="wrAdsObs" class="form-control" rows="3" wire:model.defer="adsObs"></textarea>
+                                                    <textarea id="wrAdsObs" class="form-control" rows="3" wire:model="adsObs"></textarea>
                                                 </div>
                                                 <div class="col-sm-6">
                                                     <div class="form-check form-switch">
-                                                        <input class="form-check-input" type="checkbox" role="switch" id="wrAdsPartial" wire:model.defer="adsPartial">
+                                                        <input class="form-check-input" type="checkbox" role="switch" id="wrAdsPartial" wire:model="adsPartial">
                                                         <label class="form-check-label" for="wrAdsPartial">ADS parcial</label>
                                                     </div>
                                                 </div>
                                                 <div class="col-sm-6">
                                                     <div class="form-check form-switch">
-                                                        <input class="form-check-input" type="checkbox" role="switch" id="wrAdsTacit" wire:model="adsTacit">
+                                                        <input class="form-check-input" type="checkbox" role="switch" id="wrAdsTacit" wire:model.live="adsTacit">
                                                         <label class="form-check-label" for="wrAdsTacit">ADS tácita</label>
                                                     </div>
                                                 </div>
                                                 @if ($adsTacit)
                                                     <div class="col-sm-6">
                                                         <label class="form-label" for="wrAdsTacitDue">Prazo tácito</label>
-                                                        <input id="wrAdsTacitDue" type="datetime-local" class="form-control" wire:model.defer="adsTacitDueAt">
+                                                        <input id="wrAdsTacitDue" type="datetime-local" class="form-control" wire:model="adsTacitDueAt">
                                                     </div>
                                                     <div class="col-sm-6">
                                                         <label class="form-label" for="wrAdsTacitDelivered">Tácita entregue em</label>
-                                                        <input id="wrAdsTacitDelivered" type="datetime-local" class="form-control" wire:model.defer="adsTacitDeliveredAt">
+                                                        <input id="wrAdsTacitDelivered" type="datetime-local" class="form-control" wire:model="adsTacitDeliveredAt">
                                                     </div>
                                                 @endif
                                             </div>
@@ -519,7 +519,7 @@
                                 @if ($workReportFiles)
                                     <div class="ops-editor-bulk mb-3">
                                         <span class="ops-sub"><strong>{{ count($selectedFileIds) }}</strong> selecionado(s)</span>
-                                        <select class="form-select form-select-sm w-auto" wire:model="fileTargetWorkReportId" aria-label="Informe destino dos selecionados">
+                                        <select class="form-select form-select-sm w-auto" wire:model.live="fileTargetWorkReportId" aria-label="Informe destino dos selecionados">
                                             <option value="">Informe destino…</option>
                                             @foreach ($relatedWorkReportOptions as $related)
                                                 <option value="{{ $related['id'] }}">#{{ $related['id'] }} · {{ $related['label'] }}</option>
@@ -532,14 +532,14 @@
                                     <div class="ops-editor-list">
                                         @foreach ($workReportFiles as $file)
                                             <div class="ops-editor-list-row" wire:key="wr-file-{{ $file['id'] }}">
-                                                <input class="form-check-input" type="checkbox" value="{{ $file['id'] }}" wire:model="selectedFileIds" id="wrFile-{{ $file['id'] }}">
+                                                <input class="form-check-input" type="checkbox" value="{{ $file['id'] }}" wire:model.live="selectedFileIds" id="wrFile-{{ $file['id'] }}">
                                                 <i class="ri-file-{{ in_array($file['type'], ['JPG', 'JPEG', 'PNG', 'WEBP'], true) ? 'image' : 'text' }}-line ops-editor-file-icon" aria-hidden="true"></i>
                                                 <label class="ops-editor-file-name" for="wrFile-{{ $file['id'] }}">
                                                     <span class="d-block text-truncate" title="{{ $file['name'] }}">{{ $file['name'] }}</span>
                                                     <span class="ops-sub">#{{ $file['id'] }} · {{ $file['type'] }} · {{ number_format($file['size'] / 1024, 1, ',', '.') }} KB ·
                                                         {{ $file['report_ids'] ? 'no informe ' . collect($file['report_ids'])->map(fn ($id) => '#' . $id)->implode(', ') : 'sem informe' }}</span>
                                                 </label>
-                                                <select class="form-select form-select-sm w-auto" wire:model.defer="fileTargetByFile.{{ $file['id'] }}" aria-label="Informe destino de {{ $file['name'] }}">
+                                                <select class="form-select form-select-sm w-auto" wire:model="fileTargetByFile.{{ $file['id'] }}" aria-label="Informe destino de {{ $file['name'] }}">
                                                     @foreach ($relatedWorkReportOptions as $related)
                                                         <option value="{{ $related['id'] }}">#{{ $related['id'] }} · {{ $related['label'] }}</option>
                                                     @endforeach

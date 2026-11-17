@@ -7,7 +7,8 @@ use App\Models\{EvidenceFile, MedProtest, ProtestJob, User};
 use App\Services\Files\EvidenceFileService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use Livewire\{Component, TemporaryUploadedFile, WithFileUploads};
+use Livewire\{Component, WithFileUploads};
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class EditControlMedProtest extends Component
 {

@@ -81,7 +81,7 @@
                 <div class="col-sm-6 col-md-3 col-lg-2 mb-2">
                     <!-- Reduz a largura em telas maiores -->
                     <label for="perPage" class="visually-hidden">Itens por página</label>
-                    <select name="perPage" id="perPage" class="form-select border border-secondary" wire:model="perPage">
+                    <select name="perPage" id="perPage" class="form-select border border-secondary" wire:model.live="perPage">
                         <option value="25">25</option>
                         <option value="50">50</option>
                         <option value="100">100</option>
@@ -94,7 +94,7 @@
                 <div class="col-sm-6 col-md-4 col-lg-3 mb-2">
                     <div class="input-group">
                         <input type="text" class="form-control border border-secondary" placeholder="Buscar"
-                            wire:model.debounce.2s="search">
+                            wire:model.live.debounce.2s="search">
                         <button class="btn btn-outline-secondary" type="button" data-bs-toggle="modal"
                             data-bs-target="#multinotasModal" data-bs-placement="top"
                             data-bs-title="Buscar MultiNotas"><i class="ri-file-copy-line"></i></button>
@@ -105,7 +105,7 @@
                 <!-- Seleção de Mês -->
                 <div class="col-sm-6 col-md-3 col-lg-2 mb-2">
                     <label for="month" class="visually-hidden">Mês</label>
-                    <input type="month" id="month" class="form-control border border-secondary" wire:model="month"
+                    <input type="month" id="month" class="form-control border border-secondary" wire:model.live="month"
                         min="2023-01" max="{{ date('Y-m') }}" data-bs-toggle="tooltip" data-bs-placement="top"
                         data-bs-title="Mes de Referência">
                 </div>
@@ -114,7 +114,7 @@
                 <div class="col-sm-6 col-md-3 col-lg-2 mb-2">
                     <label for="date_in" class="visually-hidden">Data Inicial</label>
                     <input type="date" id="date_in" class="form-control border border-secondary"
-                        wire:model="date_in" data-bs-toggle="tooltip" data-bs-placement="top"
+                        wire:model.live="date_in" data-bs-toggle="tooltip" data-bs-placement="top"
                         data-bs-title="Data Inicial">
                 </div>
 
@@ -122,7 +122,7 @@
                 <div class="col-sm-6 col-md-3 col-lg-2 mb-2">
                     <label for="date_out" class="visually-hidden">Data Final</label>
                     <input type="date" id="date_out" class="form-control border border-secondary"
-                        wire:model="date_out" data-bs-toggle="tooltip" data-bs-placement="top"
+                        wire:model.live="date_out" data-bs-toggle="tooltip" data-bs-placement="top"
                         data-bs-title="Data Final">
                 </div>
 
@@ -131,7 +131,7 @@
                     <div class="col-sm-6 col-md-3 col-lg-2 mb-2">
                         <label for="contractor" class="visually-hidden">Empreiteira</label>
                         <select name="contractor" id="contractor" class="form-select border border-secondary"
-                            wire:model="companySelected" data-bs-toggle="tooltip" data-bs-placement="top"
+                            wire:model.live="companySelected" data-bs-toggle="tooltip" data-bs-placement="top"
                             data-bs-title="Empreiteira">
                             <option value="">Todas Empreiteiras</option>
                             @if ($company_list)
@@ -147,7 +147,7 @@
                 <div class="col-sm-6 col-md-3 col-lg-2 mb-2">
                     <label for="movementType" class="visually-hidden">Tipo de Movimento</label>
                     <select name="movementType" id="movementType" class="form-select border border-secondary"
-                        wire:model="moviment">
+                        wire:model.live="moviment">
                         <option value="">Todos os Movimentos</option>
                         <option value="1">Instalação</option>
                         <option value="0">Desinstalação</option>
@@ -158,7 +158,7 @@
                 <div class="col-sm-6 col-md-3 col-lg-2 mb-2">
                     <label for="equipmentType" class="visually-hidden">Tipo de Equipamento</label>
                     <select name="equipmentType" id="equipmentType" class="form-select border border-secondary"
-                        wire:model="equipType">
+                        wire:model.live="equipType">
                         <option value="">Todos os Equipamentos</option>
                         @foreach (SelectOptions::getEquipmentOptions() as $equipmentType)
                             <option value="{{ $equipmentType->nick }}">{{ $equipmentType->info }}</option>
@@ -236,7 +236,7 @@
                     </thead>
                     <tbody>
                         @foreach ($equipments as $list)
-                            <tr wire:dblclick="$emitTo('partner.show.show-work-form', 'show_form', {{ $list->WorkReport }})"
+                            <tr wire:dblclick="$dispatchTo('partner.show.show-work-form', 'show_form', [{{ $list->WorkReport }}])"
                                 wire:key="{{ $list->id }}">
                                 <td class="text-center fw-bold align-middle text-uppercase">{{ $list->patrimony }}
                                 </td>
@@ -296,7 +296,7 @@
                         aria-label="Close"></button>
                 </div>
                 <textarea class="form-control border border-secondary" rows="10" placeholder="Cole as informações aqui..."
-                    wire:model.defer="advancedSearch"></textarea>
+                    wire:model="advancedSearch"></textarea>
                 <div class="modal-footer edp-bg-gray">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
                     <button type="button" class="btn btn-primary" wire:click="multiSearch">Processar</button>

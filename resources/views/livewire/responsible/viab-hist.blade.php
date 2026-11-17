@@ -1,3 +1,5 @@
+{{-- Livewire 3: um elemento raiz por componente (envolve as raízes que o v2 aceitava). --}}
+<div>
 @php
     use App\Custom\Viabilitiesstatus;
     use App\Custom\Notestatus;
@@ -75,7 +77,7 @@
         <div class="card-body">
             <div class="row">
                 <div class="col-1">
-                    <select name="" id="" class="form-select border border-secondary" wire:model="perPage">
+                    <select name="" id="" class="form-select border border-secondary" wire:model.live="perPage">
                         <option value="25">25</option>
                         <option value="50">50</option>
                         <option value="100">100</option>
@@ -86,24 +88,24 @@
 
                 <div class="col-2">
                     <input type="text" class="form-control border border-secondary" placeholder="Buscar"
-                        wire:model.debounce.2s="search">
+                        wire:model.live.debounce.2s="search">
                 </div>
 
                 <div class="col-1">
                     <input type="date" id="date_in" class="form-control border border-secondary"
-                        wire:model="date_in" data-bs-toggle="tooltip" data-bs-placement="top"
+                        wire:model.live="date_in" data-bs-toggle="tooltip" data-bs-placement="top"
                         data-bs-title="Data Inicial">
                 </div>
 
                 <div class="col-1">
                     <input type="date" id="date_out" class="form-control border border-secondary"
-                        wire:model="date_out" data-bs-toggle="tooltip" data-bs-placement="top"
+                        wire:model.live="date_out" data-bs-toggle="tooltip" data-bs-placement="top"
                         data-bs-title="Data Final">
                 </div>
 
                 <div class="col-1">
                     <select name="" id="" class="form-select border border-secondary"
-                        wire:model="dateBy" data-bs-toggle="tooltip" data-bs-placement="top"
+                        wire:model.live="dateBy" data-bs-toggle="tooltip" data-bs-placement="top"
                         data-bs-title="Data por Coluna">
                         <option value="sended_at">Recebido</option>
                         <option value="returned_at">Viabilizado</option>
@@ -262,7 +264,7 @@
                                 }
                             @endphp
                             <tr wire:key="viability-{{ $viability->id }}"
-                                wire:dblclick="$emitTo('partner.actions.responserviab','getInfoResponse', {{ $viability }})"
+                                wire:dblclick="$dispatchTo('partner.actions.responserviab', 'getInfoResponse', [{{ $viability }}])"
                                 style="cursor: pointer; border-left: 8px solid {{ $color }};"
                                 data-bs-toggle="tooltip" data-bs-placement="left"
                                 data-bs-title="Duplo Clique para mais Opções">
@@ -304,19 +306,19 @@
                                     @if ($viability->Justification)
                                         @if ($viability->Justification->granted && !$viability->Justification->dismissed)
                                             <span class="badge bg-success"
-                                                wire:click="$emitTo('partner.show.tacitjusfy-show','getTacitInfo', '{{ $viability->id }}')"
+                                                wire:click="$dispatchTo('partner.show.tacitjusfy-show', 'getTacitInfo', ['{{ $viability->id }}'])"
                                                 style="cursos: pointer;">DEFERIDO</span>
                                         @elseif ($viability->Justification->dismissed && !$viability->Justification->granted)
                                             <span class="badge bg-danger"
-                                                wire:click="$emitTo('partner.show.tacitjusfy-show','getTacitInfo', '{{ $viability->id }}')"
+                                                wire:click="$dispatchTo('partner.show.tacitjusfy-show', 'getTacitInfo', ['{{ $viability->id }}'])"
                                                 style="cursos: pointer;">INDEFERIDO</span>
                                         @elseif (!$viability->Justification->dismissed && !$viability->Justification->granted)
                                             <span class="badge bg-primary"
-                                                wire:click="$emitTo('partner.show.tacitjusfy-show','getTacitInfo', '{{ $viability->id }}')"
+                                                wire:click="$dispatchTo('partner.show.tacitjusfy-show', 'getTacitInfo', ['{{ $viability->id }}'])"
                                                 style="cursos: pointer;">EM AVALIAÇÃO</span>
                                         @else
                                             <span class="badge bg-warning"
-                                                wire:click="$emitTo('partner.show.tacitjusfy-show','getTacitInfo', '{{ $viability->id }}')"
+                                                wire:click="$dispatchTo('partner.show.tacitjusfy-show', 'getTacitInfo', ['{{ $viability->id }}'])"
                                                 style="cursos: pointer;">INCONSISTÊNCIA</span>
                                         @endif
                                     @else
@@ -364,7 +366,7 @@
 
     {{-- Scripts --}}
     <script>
-        document.addEventListener('livewire:load', function() {
+        document.addEventListener('livewire:initialized', function() {
             const dateIn = document.getElementById('date_in');
             const dateOut = document.getElementById('date_out');
 
@@ -387,4 +389,5 @@
             });
         });
     </script>
+</div>
 </div>

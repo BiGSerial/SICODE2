@@ -136,7 +136,7 @@
                     <div class="filter-card">
                         <label class="form-label">Buscar atribuição</label>
                         <input type="text" class="form-control"
-                               wire:model.debounce.400ms="search"
+                               wire:model.live.debounce.400ms="search"
                                placeholder="Nº processo ou assunto..." />
                     </div>
                 </div>

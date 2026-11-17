@@ -75,7 +75,7 @@
                         <div class="mb-3 col-3">
                             <label for="inputPassword" class="col-sm-12 col-form-label">Restrições:</label>
                             <select class="form-select border border-secondary" aria-label="Default select example"
-                                wire:model="restriction">
+                                wire:model.live="restriction">
                                 <option value="" selected>Selecione</option>
                                 <option value="APROVADO">APROVADO</option>
                                 <option value="NEGADO">REPROVADO</option>
@@ -86,7 +86,7 @@
                             <div class="mb-3 col-3">
                                 <label for="inputPassword" class="col-sm-12 col-form-label">MOTIVO:</label>
                                 <select class="form-select border border-secondary"
-                                    aria-label="Default select example" wire:model="motivo">
+                                    aria-label="Default select example" wire:model.live="motivo">
                                     <option value="" selected>SELECIONE</option>
 
                                     
@@ -128,7 +128,7 @@
                             <div class="mb-3 col-2">
                                 <label for="inputPassword" class="col-sm-12 col-form-label">Município:</label>
                                 <input type="text" class="form-control border border-secondary"
-                                    wire:model.defer="municipio">
+                                    wire:model="municipio">
                             </div>
                         @endif
 
@@ -136,7 +136,7 @@
                             <div class="mb-3 col-2">
                                 <label for="inputPassword" class="col-sm-12 col-form-label">Reserva:</label>
                                 <input type="text" class="form-control border border-secondary"
-                                    wire:model.defer="reserva">
+                                    wire:model="reserva">
                             </div>
                         @endif
 
@@ -153,7 +153,7 @@
                             <label for="inputPassword" class="col-sm-12 col-form-label">MMGD? <span
                                     class="text-danger fw-bold">*</span></label>
                             <select class="form-select border border-secondary" aria-label="Default select example"
-                                wire:model.defer="mmgd">
+                                wire:model="mmgd">
                                 <option value="" selected>Selecione</option>
                                 <option value="SIM">SIM</option>
                                 <option value="NAO">NÃO</option>
@@ -163,14 +163,14 @@
                         <div class="mb-3 col-2">
                             <label for="inputPassword" class="col-sm-12 col-form-label">Protocolo:</label>
                             <input type="text" class="form-control border border-secondary"
-                                wire:model.defer="protocol">
+                                wire:model="protocol">
                         </div>
 
                         <div class="mb-3 col-3">
                             <label for="inputPassword" class="col-sm-12 col-form-label">Conclusão: <span
                                     class="text-danger fw-bold">*</span></label>
                             <select class="form-select border border-secondary" aria-label="Default select example"
-                                wire:model.defer="conclusion">
+                                wire:model="conclusion">
                                 <option value="0" selected>Selecione</option>
                                 <option value="CANCELAMENTO">10 - CANCELAMENTO</option>
                                 <option value="AGUARDANDO LIBERAÇÃO">11 - AGUARDANDO LIBERAÇAO</option>
@@ -184,7 +184,7 @@
                             <label for="inputPassword" class="col-sm-12 col-form-label">Informações: <span
                                     class="fw-bold"><i class="ri-file-copy-line copyButton" data-id="infoTextArea2"
                                         style="cursor: pointer;"></i></span></label>
-                            <textarea id="infoTextArea2" class="form-control border border-secondary" rows="8" wire:model.defer="info"></textarea>
+                            <textarea id="infoTextArea2" class="form-control border border-secondary" rows="8" wire:model="info"></textarea>
                         </div>
 
                         {{-- @if ($card)
@@ -192,7 +192,7 @@
                                 <label for="inputPassword" class="col-sm-12 col-form-label">Carta: <span
                                         class="fw-bold"><i class="ri-file-copy-line copyButton"
                                             data-id="infoTextArea" style="cursor: pointer;"></i></span></label>
-                                <textarea id="infoTextArea" class="form-control border border-secondary" rows="15" wire:model.defer="card"></textarea>
+                                <textarea id="infoTextArea" class="form-control border border-secondary" rows="15" wire:model="card"></textarea>
                             </div>
                         @endif --}}
                     </div>

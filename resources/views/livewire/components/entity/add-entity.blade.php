@@ -10,13 +10,13 @@
                 </div>
                 <div class="modal-body">
                     <div class="d-flex gap-2 mb-3">
-                        <select class="form-select form-select-sm border border-secondary" wire:model="selectedType">
+                        <select class="form-select form-select-sm border border-secondary" wire:model.live="selectedType">
                             <option value="">Selecione o tipo...</option>
                             @foreach ($entityTypes as $type)
                                 <option value="{{ $type->id }}">{{ $type->name }}</option>
                             @endforeach
                         </select>
-                        <input type="text" wire:model.defer="name"
+                        <input type="text" wire:model="name"
                             class="form-control form-control-sm border border-secondary"
                             placeholder="Tipo de entidade..." @disabble(!$selectedType)>
                         <button type="button" class="btn btn-primary btn-sm" wire:click="addEntity">
@@ -38,7 +38,7 @@
                                         <div class="form-floating">
                                             <select name="entity_type_id" id="entity_type_id"
                                                 class="form-select @error('entityEdit.entity_type_id') is-invalid @enderror"
-                                                wire:model.defer="entityEdit.entity_type_id">
+                                                wire:model="entityEdit.entity_type_id">
                                                 <option value="">Selecione...</option>
                                                 @foreach ($entityTypes as $type)
                                                     <option value="{{ $type->id }}">{{ $type->name }}</option>
@@ -57,7 +57,7 @@
                                             <input type="text"
                                                 class="form-control @error('entityEdit.name') is-invalid @enderror"
                                                 id="name" name="name" placeholder="Nome da entidade"
-                                                value="{{ old('name') }}" wire:model.defer="entityEdit.name">
+                                                value="{{ old('name') }}" wire:model="entityEdit.name">
                                             <label for="name">Nome</label>
                                             @error('entityEdit.name')
                                                 <div class="invalid-feedback">{{ $message }}</div>
@@ -71,7 +71,7 @@
                                             <input type="text"
                                                 class="form-control @error('entityEdit.nick') is-invalid @enderror"
                                                 id="nick" name="nick" placeholder="Apelido"
-                                                value="{{ old('nick') }}" wire:model.defer="entityEdit.nick">
+                                                value="{{ old('nick') }}" wire:model="entityEdit.nick">
                                             <label for="nick">Apelido</label>
                                             @error('entityEdit.nick')
                                                 <div class="invalid-feedback">{{ $message }}</div>
@@ -86,7 +86,7 @@
                                                 class="form-check-input @error('entityEdit.approve') is-invalid @enderror"
                                                 type="checkbox" id="approve" name="approve"
                                                 {{ old('approve') ? 'checked' : '' }}
-                                                wire:model.defer="entityEdit.approve">
+                                                wire:model="entityEdit.approve">
                                             <label class="form-check-label" for="approve">Aprovação</label>
                                             @error('entityEdit.approve')
                                                 <div class="invalid-feedback">{{ $message }}</div>
@@ -96,7 +96,7 @@
                                             <input
                                                 class="form-check-input @error('entityEdit.eon') is-invalid @enderror"
                                                 type="checkbox" id="eon" name="eon"
-                                                {{ old('eon') ? 'checked' : '' }} wire:model.defer="entityEdit.eon">
+                                                {{ old('eon') ? 'checked' : '' }} wire:model="entityEdit.eon">
                                             <label class="form-check-label" for="eon">Eo</label>
                                             @error('entityEdit.eon')
                                                 <div class="invalid-feedback">{{ $message }}</div>
@@ -106,7 +106,7 @@
                                             <input
                                                 class="form-check-input @error('entityEdit.cad') is-invalid @enderror"
                                                 type="checkbox" id="cad" name="cad"
-                                                {{ old('cad') ? 'checked' : '' }} wire:model.defer="entityEdit.cad">
+                                                {{ old('cad') ? 'checked' : '' }} wire:model="entityEdit.cad">
                                             <label class="form-check-label" for="cad">Cad</label>
                                             @error('entityEdit.cad')
                                                 <div class="invalid-feedback">{{ $message }}</div>
@@ -116,7 +116,7 @@
                                             <input
                                                 class="form-check-input @error('entityEdit.map') is-invalid @enderror"
                                                 type="checkbox" id="map" name="map"
-                                                {{ old('map') ? 'checked' : '' }} wire:model.defer="entityEdit.map">
+                                                {{ old('map') ? 'checked' : '' }} wire:model="entityEdit.map">
                                             <label class="form-check-label" for="map">Mapa</label>
                                             @error('entityEdit.map')
                                                 <div class="invalid-feedback">{{ $message }}</div>
@@ -128,7 +128,7 @@
                                     <div class="col-12">
                                         <label class="form-label">Documentos Nescessários</label>
                                         <div class="input-group mb-3">
-                                            <input type="text" class="form-control" wire:model.defer="newDoc"
+                                            <input type="text" class="form-control" wire:model="newDoc"
                                                 placeholder="Nome do documento" wire:keydown.enter="addDoc">
                                             <button class="btn btn-primary" type="button" wire:click="addDoc">
                                                 <i class="ri-add-line"></i>
@@ -169,12 +169,12 @@
                                                     <div class="row g-2">
                                                         <div class="col-md-6">
                                                             <input type="text" class="form-control form-control-sm"
-                                                                wire:model.defer="newContact.name"
+                                                                wire:model="newContact.name"
                                                                 placeholder="Nome do contato">
                                                         </div>
                                                         <div class="col-md-6">
                                                             <input type="email" class="form-control form-control-sm"
-                                                                wire:model.defer="newContact.email"
+                                                                wire:model="newContact.email"
                                                                 placeholder="Email">
                                                         </div>
                                                         <div class="col-12 text-end">
@@ -194,17 +194,17 @@
                                                     <div class="row g-2">
                                                         <div class="col-12">
                                                             <input type="url" class="form-control form-control-sm"
-                                                                wire:model.defer="newPortal.url"
+                                                                wire:model="newPortal.url"
                                                                 placeholder="URL do Portal">
                                                         </div>
                                                         <div class="col-md-6">
                                                             <input type="text" class="form-control form-control-sm"
-                                                                wire:model.defer="newPortal.user"
+                                                                wire:model="newPortal.user"
                                                                 placeholder="Usuário">
                                                         </div>
                                                         <div class="col-md-6">
                                                             <input type="text" class="form-control form-control-sm"
-                                                                wire:model.defer="newPortal.password"
+                                                                wire:model="newPortal.password"
                                                                 placeholder="Senha">
                                                         </div>
                                                         <div class="col-12 text-end">
@@ -290,7 +290,7 @@
                                     <div class="col-12">
                                         <div class="form-floating">
                                             <textarea class="form-control" placeholder="Observações..." id="observations" name="observations"
-                                                style="height: 100px;" wire:model.defer="entityEdit.observations">{{ old('observations') }}</textarea>
+                                                style="height: 100px;" wire:model="entityEdit.observations">{{ old('observations') }}</textarea>
                                             <label for="observations">Observações</label>
                                         </div>
                                     </div>

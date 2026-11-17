@@ -4,7 +4,7 @@
     <div class="modal fade" id="adminNoteModal" tabindex="-1" aria-hidden="true" wire:ignore.self>
         <div class="modal-dialog modal-dialog-centered modal-xl modal-fullscreen-xxl-down">
             @if ($note)
-                <form class="modal-content fivefx-card" wire:submit.prevent="save">
+                <form class="modal-content fivefx-card" wire:submit="save">
                     <div class="modal-header fivefx-header py-2">
                         <h6 class="modal-title d-flex align-items-center gap-2">
                             <i class="ri-edit-2-line me-1"></i>
@@ -24,7 +24,7 @@
                                             <label class="form-label fivefx-k">Nota</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('note.note') is-invalid @enderror"
-                                                wire:model.defer="note.note">
+                                                wire:model="note.note">
                                             @error('note.note')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -33,7 +33,7 @@
                                             <label class="form-label fivefx-k">Cliente</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('note.client') is-invalid @enderror"
-                                                wire:model.defer="note.client">
+                                                wire:model="note.client">
                                             @error('note.client')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -42,7 +42,7 @@
                                             <label class="form-label fivefx-k">Usuario</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('note.user') is-invalid @enderror"
-                                                wire:model.defer="note.user">
+                                                wire:model="note.user">
                                             @error('note.user')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -54,7 +54,7 @@
                                             <label class="form-label fivefx-k">Criado por</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('note.created_by') is-invalid @enderror"
-                                                wire:model.defer="note.created_by">
+                                                wire:model="note.created_by">
                                             @error('note.created_by')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -63,7 +63,7 @@
                                             <label class="form-label fivefx-k">Data criacao</label>
                                             <input type="datetime-local"
                                                 class="form-control fivefx-control @error('note.dt_created') is-invalid @enderror"
-                                                wire:model.defer="note.dt_created">
+                                                wire:model="note.dt_created">
                                             @error('note.dt_created')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -72,7 +72,7 @@
                                             <label class="form-label fivefx-k">Data status</label>
                                             <input type="datetime-local"
                                                 class="form-control fivefx-control @error('note.dt_status') is-invalid @enderror"
-                                                wire:model.defer="note.dt_status">
+                                                wire:model="note.dt_status">
                                             @error('note.dt_status')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -84,7 +84,7 @@
                                             <label class="form-label fivefx-k">Status</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('note.status') is-invalid @enderror"
-                                                wire:model.defer="note.status">
+                                                wire:model="note.status">
                                             @error('note.status')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -93,7 +93,7 @@
                                             <label class="form-label fivefx-k">Nstats</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('note.nstats') is-invalid @enderror"
-                                                wire:model.defer="note.nstats">
+                                                wire:model="note.nstats">
                                             @error('note.nstats')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -102,7 +102,7 @@
                                             <label class="form-label fivefx-k">Type note</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('note.type_note') is-invalid @enderror"
-                                                wire:model.defer="note.type_note">
+                                                wire:model="note.type_note">
                                             @error('note.type_note')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -117,7 +117,7 @@
                                             <label class="form-label fivefx-k">Valor</label>
                                             <input type="number" step="0.01"
                                                 class="form-control fivefx-control @error('note.value') is-invalid @enderror"
-                                                wire:model.defer="note.value">
+                                                wire:model="note.value">
                                             @error('note.value')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -126,7 +126,7 @@
                                             <label class="form-label fivefx-k">Moeda</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('note.currency') is-invalid @enderror"
-                                                wire:model.defer="note.currency">
+                                                wire:model="note.currency">
                                             @error('note.currency')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -135,7 +135,7 @@
                                             <label class="form-label fivefx-k">Eq. venda</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('note.eq_venda') is-invalid @enderror"
-                                                wire:model.defer="note.eq_venda">
+                                                wire:model="note.eq_venda">
                                             @error('note.eq_venda')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -147,7 +147,7 @@
                                             <label class="form-label fivefx-k">Rubrica</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('note.rubrica') is-invalid @enderror"
-                                                wire:model.defer="note.rubrica">
+                                                wire:model="note.rubrica">
                                             @error('note.rubrica')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -156,7 +156,7 @@
                                             <label class="form-label fivefx-k">Transaction</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('note.transaction') is-invalid @enderror"
-                                                wire:model.defer="note.transaction">
+                                                wire:model="note.transaction">
                                             @error('note.transaction')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -170,21 +170,21 @@
                                         <div class="col-md-4">
                                             <div class="form-check form-switch">
                                                 <input class="form-check-input" type="checkbox" role="switch"
-                                                    id="mmgdSwitch" wire:model.defer="note.mmgd">
+                                                    id="mmgdSwitch" wire:model="note.mmgd">
                                                 <label class="form-check-label" for="mmgdSwitch">MMGD</label>
                                             </div>
                                         </div>
                                         <div class="col-md-4">
                                             <div class="form-check form-switch">
                                                 <input class="form-check-input" type="checkbox" role="switch"
-                                                    id="doeSwitch" wire:model.defer="note.doe">
+                                                    id="doeSwitch" wire:model="note.doe">
                                                 <label class="form-check-label" for="doeSwitch">DOE</label>
                                             </div>
                                         </div>
                                         <div class="col-md-4">
                                             <div class="form-check form-switch">
                                                 <input class="form-check-input" type="checkbox" role="switch"
-                                                    id="is45Switch" wire:model.defer="note.is45">
+                                                    id="is45Switch" wire:model="note.is45">
                                                 <label class="form-check-label" for="is45Switch">Is45</label>
                                             </div>
                                         </div>
@@ -200,7 +200,7 @@
                                             <label class="form-label fivefx-k">Pedido</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('note.numPedido') is-invalid @enderror"
-                                                wire:model.defer="note.numPedido">
+                                                wire:model="note.numPedido">
                                             @error('note.numPedido')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -209,7 +209,7 @@
                                             <label class="form-label fivefx-k">PEP</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('note.pep') is-invalid @enderror"
-                                                wire:model.defer="note.pep">
+                                                wire:model="note.pep">
                                             @error('note.pep')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -218,7 +218,7 @@
                                             <label class="form-label fivefx-k">PZE</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('note.pze') is-invalid @enderror"
-                                                wire:model.defer="note.pze">
+                                                wire:model="note.pze">
                                             @error('note.pze')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -230,7 +230,7 @@
                                             <label class="form-label fivefx-k">Material</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('note.material') is-invalid @enderror"
-                                                wire:model.defer="note.material">
+                                                wire:model="note.material">
                                             @error('note.material')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -239,7 +239,7 @@
                                             <label class="form-label fivefx-k">Num material</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('note.num_material') is-invalid @enderror"
-                                                wire:model.defer="note.num_material">
+                                                wire:model="note.num_material">
                                             @error('note.num_material')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -248,7 +248,7 @@
                                             <label class="form-label fivefx-k">Center job</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('note.centerjob') is-invalid @enderror"
-                                                wire:model.defer="note.centerjob">
+                                                wire:model="note.centerjob">
                                             @error('note.centerjob')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -260,7 +260,7 @@
                                             <label class="form-label fivefx-k">Nexp</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('note.nexp') is-invalid @enderror"
-                                                wire:model.defer="note.nexp">
+                                                wire:model="note.nexp">
                                             @error('note.nexp')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -269,7 +269,7 @@
                                             <label class="form-label fivefx-k">Lexp</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('note.lexp') is-invalid @enderror"
-                                                wire:model.defer="note.lexp">
+                                                wire:model="note.lexp">
                                             @error('note.lexp')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -278,7 +278,7 @@
                                             <label class="form-label fivefx-k">Validar prazo</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('note.validar_prazo') is-invalid @enderror"
-                                                wire:model.defer="note.validar_prazo">
+                                                wire:model="note.validar_prazo">
                                             @error('note.validar_prazo')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -290,7 +290,7 @@
                                             <label class="form-label fivefx-k">PZE tratado</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('note.pze_tratado') is-invalid @enderror"
-                                                wire:model.defer="note.pze_tratado">
+                                                wire:model="note.pze_tratado">
                                             @error('note.pze_tratado')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -299,7 +299,7 @@
                                             <label class="form-label fivefx-k">PZE parecer</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('note.pze_parecer') is-invalid @enderror"
-                                                wire:model.defer="note.pze_parecer">
+                                                wire:model="note.pze_parecer">
                                             @error('note.pze_parecer')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -308,7 +308,7 @@
                                             <label class="form-label fivefx-k">Days left</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('note.days_left') is-invalid @enderror"
-                                                wire:model.defer="note.days_left">
+                                                wire:model="note.days_left">
                                             @error('note.days_left')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -320,7 +320,7 @@
                                             <label class="form-label fivefx-k">Days</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('note.days') is-invalid @enderror"
-                                                wire:model.defer="note.days">
+                                                wire:model="note.days">
                                             @error('note.days')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -329,7 +329,7 @@
                                             <label class="form-label fivefx-k">Days stat</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('note.days_stat') is-invalid @enderror"
-                                                wire:model.defer="note.days_stat">
+                                                wire:model="note.days_stat">
                                             @error('note.days_stat')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -338,7 +338,7 @@
                                             <label class="form-label fivefx-k">Postes</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('note.postes') is-invalid @enderror"
-                                                wire:model.defer="note.postes">
+                                                wire:model="note.postes">
                                             @error('note.postes')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -350,7 +350,7 @@
                                             <label class="form-label fivefx-k">Mesalization</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('note.mesalization') is-invalid @enderror"
-                                                wire:model.defer="note.mesalization">
+                                                wire:model="note.mesalization">
                                             @error('note.mesalization')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -359,7 +359,7 @@
                                             <label class="form-label fivefx-k">TX priority</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('note.txpriority') is-invalid @enderror"
-                                                wire:model.defer="note.txpriority">
+                                                wire:model="note.txpriority">
                                             @error('note.txpriority')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -368,7 +368,7 @@
                                             <label class="form-label fivefx-k">MA</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('note.ma') is-invalid @enderror"
-                                                wire:model.defer="note.ma">
+                                                wire:model="note.ma">
                                             @error('note.ma')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -383,7 +383,7 @@
                                             <label class="form-label fivefx-k">Grupo 1</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('note.group1') is-invalid @enderror"
-                                                wire:model.defer="note.group1">
+                                                wire:model="note.group1">
                                             @error('note.group1')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -392,7 +392,7 @@
                                             <label class="form-label fivefx-k">Grupo 2</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('note.group2') is-invalid @enderror"
-                                                wire:model.defer="note.group2">
+                                                wire:model="note.group2">
                                             @error('note.group2')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -401,7 +401,7 @@
                                             <label class="form-label fivefx-k">Grupo 3</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('note.group3') is-invalid @enderror"
-                                                wire:model.defer="note.group3">
+                                                wire:model="note.group3">
                                             @error('note.group3')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -413,7 +413,7 @@
                                             <label class="form-label fivefx-k">Grupo 4</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('note.group4') is-invalid @enderror"
-                                                wire:model.defer="note.group4">
+                                                wire:model="note.group4">
                                             @error('note.group4')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -422,7 +422,7 @@
                                             <label class="form-label fivefx-k">Grupo 5</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('note.group5') is-invalid @enderror"
-                                                wire:model.defer="note.group5">
+                                                wire:model="note.group5">
                                             @error('note.group5')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror

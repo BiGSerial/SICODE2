@@ -415,7 +415,7 @@
                                         <div class="row">
                                             <div class="col-4">
                                                 <label for="select1" class="form-label">Selecione uma Decisão:</label>
-                                                <select class="form-select border-secondary" wire:model="decision">
+                                                <select class="form-select border-secondary" wire:model.live="decision">
                                                     <option selected value="">Selecione uma Opção</option>
                                                     <option value="APROVADO">Aprovado</option>
                                                     <option value="REPROVADO">Reprovado</option>
@@ -470,7 +470,7 @@
                                             <label for="tipoServico" class="form-label">Tipo de Rejeição: <span
                                                     class="text-danger">*</span></label>
                                             <select class="form-select border border-secondary" id="tipoServico"
-                                                wire:model.defer='category'>
+                                                wire:model='category'>
                                                 <option value="">Selecione...</option>
                                                 @foreach (SelectOptions::getRejectOptions() as $reclaimOption)
                                                     <option value="{{ $reclaimOption->value }}">
@@ -483,7 +483,7 @@
                                             <label for="categoriaDevolucao" class="form-label">Devolver para: <span
                                                     class="text-danger">*</span></label>
                                             <select class="form-select border border-secondary" id="service"
-                                                wire:model="service">
+                                                wire:model.live="service">
                                                 <option value="">Selecione...</option>
                                                 @foreach ($serviceList as $tService)
                                                     <option value="{{ $tService->uuid }}">{{ $tService->service }}
@@ -495,7 +495,7 @@
                                             <label for="motivoDevolucao" class="form-label">Motivo Detalhado: <span
                                                     class="text-danger">*</span></label>
                                             <textarea class="form-control border border-secondary" id="motivoDevolucao" rows="5"
-                                                wire:model.defer="details" placeholder="Detalhar informação a atividade a ser feita."></textarea>
+                                                wire:model="details" placeholder="Detalhar informação a atividade a ser feita."></textarea>
                                         </div>
                                     </div>
 
@@ -583,10 +583,9 @@
             });
         });
     </script>
-</div>
 
-@pushOnce('css')
-    <style>
+{{-- Livewire 3: um elemento raiz por componente; o que estava fora da raiz veio para dentro dela. --}}
+<style>
         .reject-thumb-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
@@ -791,7 +790,10 @@
             }
         }
     </style>
-@endpushOnce
+</div>
+
+@pushOnce('css')
+    @endpushOnce
 
 @pushOnce('script')
     <script>

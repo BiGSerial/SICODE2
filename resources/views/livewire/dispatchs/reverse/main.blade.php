@@ -24,7 +24,7 @@
 
     <section class="ops-toolbar" aria-label="Filtros da lista">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota, pedido, material ou grupo" label="Buscar nota, pedido, material ou grupo">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota, pedido, material ou grupo" label="Buscar nota, pedido, material ou grupo">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#buscar_multi" title="Buscar várias notas de uma vez" aria-label="Buscar várias notas de uma vez">
                     <i class="ri-list-check-2" aria-hidden="true"></i>
                 </button>
@@ -85,7 +85,7 @@
                     </colgroup>
                     <thead>
                         <tr>
-                            <th><input class="form-check-input" type="checkbox" wire:model="selectall" aria-label="Selecionar todas as linhas da página"></th>
+                            <th><input class="form-check-input" type="checkbox" wire:model.live="selectall" aria-label="Selecionar todas as linhas da página"></th>
                             <th>Nota · rubrica</th>
                             <th>Criado em</th>
                             <th class="is-left">Pedido · material</th>
@@ -103,7 +103,7 @@
                         @foreach ($rows as $row)
                             <tr wire:key="note-{{ $row['key'] }}" @class(['ops-row-' . $row['state'] => $row['state'] !== 'free'])>
                                 <td>
-                                    <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['key'] }}" wire:model.defer="selected" @disabled(!$row['canDispatch']) aria-label="Selecionar {{ $row['note'] }}" @change="recount()">
+                                    <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['key'] }}" wire:model="selected" @disabled(!$row['canDispatch']) aria-label="Selecionar {{ $row['note'] }}" @change="recount()">
                                 </td>
 
                                 <td>
@@ -144,7 +144,7 @@
                                 <td>
                                     @if ($row['canDispatch'])
                                         <button type="button" class="btn btn-primary btn-sm ops-action"
-                                            wire:click.prevent="$emitTo('dispatchs.shared.dispatch-modal', 'openForNotes', [{{ $row['noteId'] }}])"
+                                            wire:click.prevent="$dispatchTo('dispatchs.shared.dispatch-modal', 'openForNotes', [[{{ $row['noteId'] }}]])"
                                             title="{{ $row['stackOpen'] ? 'Assumir ou atribuir a Nota/OV da pilha da empresa' : 'Atribuir a um responsável' }}">
                                             <i class="ri-user-add-line" aria-hidden="true"></i> Atribuir
                                         </button>
@@ -183,7 +183,7 @@
                 <div class="modal-body">
                     <p class="ops-modal-note">Cole uma nota por linha ou separe por espaço, vírgula ou ponto e vírgula. A busca vale também para pedido, material e grupos.</p>
                     <label class="form-label" for="advanceSearch">Notas ou ordens</label>
-                    <textarea class="form-control" name="advanceSearch" id="advanceSearch" rows="8" wire:model.defer="advanceSearch" placeholder="Uma nota por linha"></textarea>
+                    <textarea class="form-control" name="advanceSearch" id="advanceSearch" rows="8" wire:model="advanceSearch" placeholder="Uma nota por linha"></textarea>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary btn-dash" data-bs-dismiss="modal">Cancelar</button>

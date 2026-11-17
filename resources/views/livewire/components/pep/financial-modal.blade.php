@@ -9,10 +9,10 @@
                 <div class="modal-body">
                     <div class="row g-2 mb-3">
                         <div class="col-md-4">
-                            <input wire:model.debounce.400ms="search" class="form-control" placeholder="Buscar PEP">
+                            <input wire:model.live.debounce.400ms="search" class="form-control" placeholder="Buscar PEP">
                         </div>
                         <div class="col-md-2">
-                            <select wire:model="region" class="form-select">
+                            <select wire:model.live="region" class="form-select">
                                 <option value="">Todas regiões</option>
                                 @foreach ($regions as $item)
                                     <option value="{{ $item }}">{{ $item }}</option>
@@ -20,7 +20,7 @@
                             </select>
                         </div>
                         <div class="col-md-2">
-                            <select wire:model="year" class="form-select">
+                            <select wire:model.live="year" class="form-select">
                                 <option value="">Todos os anos</option>
                                 @foreach ($years as $item)
                                     <option value="{{ $item }}">{{ $item }}</option>
@@ -28,7 +28,7 @@
                             </select>
                         </div>
                         <div class="col-md-3">
-                            <select wire:model="availability" class="form-select">
+                            <select wire:model.live="availability" class="form-select">
                                 <option value="">Todos os saldos</option>
                                 <option value="positive">Com recursos (positivo)</option>
                                 <option value="zero">Saldo zerado</option>

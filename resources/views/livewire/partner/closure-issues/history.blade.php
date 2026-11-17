@@ -28,9 +28,9 @@
 
     <section class="ops-toolbar" aria-label="Filtros do histórico">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar por nota ou ordem…" label="Buscar retorno" />
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar por nota ou ordem…" label="Buscar retorno" />
 
-            <x-ops.segmented name="partnerHistoryStatus" label="Situação atual da pendência" wire:model="status" :options="$tabs" />
+            <x-ops.segmented name="partnerHistoryStatus" label="Situação atual da pendência" wire:model.live="status" :options="$tabs" />
 
             <span class="ops-toolbar-spacer"></span>
 
@@ -41,8 +41,8 @@
 
         <div class="ops-toolbar-row">
             <span class="ops-toolbar-label">Período</span>
-            <input type="date" class="form-control form-control-sm w-auto" wire:model="from" aria-label="Respondida a partir de">
-            <input type="date" class="form-control form-control-sm w-auto" wire:model="to" aria-label="Respondida até">
+            <input type="date" class="form-control form-control-sm w-auto" wire:model.live="from" aria-label="Respondida a partir de">
+            <input type="date" class="form-control form-control-sm w-auto" wire:model.live="to" aria-label="Respondida até">
             @if (count($this->listFilterPayload()['defs']))
                 <span class="ops-toolbar-label">Filtros</span>
                 <x-ops.filters :payload="$this->listFilterPayload()" />

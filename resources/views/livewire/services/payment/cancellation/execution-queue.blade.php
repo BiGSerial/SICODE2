@@ -51,7 +51,7 @@
             </div>
             <textarea class="form-control mb-3" rows="2"
                 placeholder="Notas/Ordens (separe por vírgula, espaço ou linha)"
-                wire:model.debounce.600ms="multiSearch"></textarea>
+                wire:model.live.debounce.600ms="multiSearch"></textarea>
 
             <div class="table-responsive">
                 <table class="table table-sm table-striped">
@@ -59,7 +59,7 @@
                         <tr>
                             <th>
                                 <input type="checkbox" class="form-check-input"
-                                    wire:model="selectAll"
+                                    wire:model.live="selectAll"
                                     wire:change="setSelectAll(@json($requests->pluck('id')->all()))">
                             </th>
                             <th>#</th>
@@ -76,7 +76,7 @@
                         @forelse($requests as $request)
                             <tr>
                                 <td>
-                                    <input type="checkbox" class="form-check-input" wire:model="selected" value="{{ $request->id }}">
+                                    <input type="checkbox" class="form-check-input" wire:model.live="selected" value="{{ $request->id }}">
                                 </td>
                                 <td>{{ $request->id }}</td>
                                 <td>{{ $request->Note->note ?? '-' }}</td>
@@ -110,7 +110,7 @@
                 </div>
                 <div class="d-flex align-items-center gap-2">
                     <label class="small text-muted mb-0">Por página</label>
-                    <select class="form-select form-select-sm w-auto" wire:model="perPage">
+                    <select class="form-select form-select-sm w-auto" wire:model.live="perPage">
                         <option value="20">20</option>
                         <option value="50">50</option>
                         <option value="100">100</option>

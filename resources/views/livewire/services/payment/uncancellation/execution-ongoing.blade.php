@@ -16,7 +16,7 @@
             <div class="row g-2 align-items-end mb-3">
                 <div class="col-md-8">
                     <label class="form-label">Buscar</label>
-                    <input class="form-control" type="text" wire:model.debounce.500ms="search" placeholder="Nota/OV ou ordem">
+                    <input class="form-control" type="text" wire:model.live.debounce.500ms="search" placeholder="Nota/OV ou ordem">
                 </div>
             </div>
 

@@ -10,7 +10,7 @@
                 @if (!$production->completed)
                     <li>
                         <a class="dropdown-item" href="#"
-                            wire:click.prevent="$emitTo('production.actions.set-priority', 'setPriority', {{ $production->id }})">
+                            wire:click.prevent="$dispatchTo('production.actions.set-priority', 'setPriority', [{{ $production->id }}])">
                             <i
                                 class="ri-alert-fill {{ !$production->priority ? 'text-danger' : 'text-primary' }} align-middle"></i>
                             {{ $production->priority ? 'Remover' : '' }} Prioridade
@@ -19,7 +19,7 @@
                     @if ($production->priority)
                         <li>
                             <a class="dropdown-item" href="#"
-                                wire:click.prevent="$emitTo('components.modal.priority', 'infoPriority', {{ $production->id }})">
+                                wire:click.prevent="$dispatchTo('components.modal.priority', 'infoPriority', [{{ $production->id }}])">
                                 <i class="ri-file-info-line text-primary align-middle"></i>
                                 Ver Prioridade
                             </a>
@@ -29,7 +29,7 @@
                 @if ($production->d5)
                     <li>
                         <a class="dropdown-item" href="#"
-                            wire:click.prevent="$emitTo('dispatchs.common.reclaim-info', 'getInfoByProduction', {{ $production->id }})">
+                            wire:click.prevent="$dispatchTo('dispatchs.common.reclaim-info', 'getInfoByProduction', [{{ $production->id }}])">
                             <i class="ri-loop-left-line text-primary align-middle"></i>
                             Ver Retorno Interno
                         </a>
@@ -38,19 +38,19 @@
                 <li>
                     @if (!$production->completed && $production->user_id)
                         <a class="dropdown-item" href="#"
-                            wire:click.prevent="$emitTo('production.actions.to-assign', 'toAssign', {{ $production->id }})">
+                            wire:click.prevent="$dispatchTo('production.actions.to-assign', 'toAssign', [{{ $production->id }}])">
                             <i class="ri-user-unfollow-line text-danger align-middle"></i>
                             Desatribuir
                         </a>
                     @elseif(!$production->user_id)
                         <a class="dropdown-item" href="#"
-                            wire:click.prevent="$emitTo('production.actions.to-assign', 'toAssign', {{ $production->id }})">
+                            wire:click.prevent="$dispatchTo('production.actions.to-assign', 'toAssign', [{{ $production->id }}])">
                             <i class="ri-user-add-fill text-primary align-middle"></i>
                             Atribuir
                         </a>
                     @else
                         <a class="dropdown-item" href="#"
-                            wire:click.prevent="$emitTo('production.actions.to-return', 'toReturn', {{ $production->id }})">
+                            wire:click.prevent="$dispatchTo('production.actions.to-return', 'toReturn', [{{ $production->id }}])">
                             <i class="ri-restart-line text-success align-middle"></i>
                             Retornar
                         </a>
@@ -59,7 +59,7 @@
 
                 <li>
                     <a class="dropdown-item" href="#"
-                        wire:click.prevent="$emitTo('production.actions.new-production', 'editProduction', {{ $production->id }})">
+                        wire:click.prevent="$dispatchTo('production.actions.new-production', 'editProduction', [{{ $production->id }}])">
                         <i class="ri-edit-2-line align-middle"></i>
                         Editar
                     </a>
@@ -68,7 +68,7 @@
                 @unless (auth()->user()?->contract)
                     <li>
                         <a class="dropdown-item" href="#"
-                            wire:click.prevent="$emitTo('production.actions.to-remove', 'toRemove', {{ $production->id }})">
+                            wire:click.prevent="$dispatchTo('production.actions.to-remove', 'toRemove', [{{ $production->id }}])">
                             <i class="ri-delete-bin-2-line text-danger align-middle"></i>
                             Remover Atividade
                         </a>
@@ -78,7 +78,7 @@
                 @unless (auth()->user()?->contract)
                     <li>
                         <a class="dropdown-item" href="#"
-                            wire:click.prevent="$emitTo('production.actions.to-remove-transfer', 'toRemoveTransfer', {{ $production->id }})">
+                            wire:click.prevent="$dispatchTo('production.actions.to-remove-transfer', 'toRemoveTransfer', [{{ $production->id }}])">
                             <i class="ri-delete-row text-danger align-middle"></i>
                             Remover Transferencia
                         </a>

@@ -26,7 +26,7 @@
 
     <section class="ops-toolbar" aria-label="Filtros do acompanhamento">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota, pedido ou material" label="Buscar nota, pedido ou material">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota, pedido ou material" label="Buscar nota, pedido ou material">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#buscar_multi" title="Buscar várias notas de uma vez" aria-label="Buscar várias notas de uma vez">
                     <i class="ri-list-check-2" aria-hidden="true"></i>
                 </button>
@@ -34,7 +34,7 @@
 
             @if ($adminUsers)
                 <label class="ops-toolbar-label mb-0" for="acc-user">Ver fila de</label>
-                <select id="acc-user" class="form-select form-select-sm w-auto" wire:model="user_s" title="Visão administrativa: a fila de outro usuário">
+                <select id="acc-user" class="form-select form-select-sm w-auto" wire:model.live="user_s" title="Visão administrativa: a fila de outro usuário">
                     <option value="">Minha fila</option>
                     @foreach ($adminUsers as $u)
                         <option value="{{ $u['id'] }}">{{ $u['name'] }} ({{ $u['total'] }})</option>
@@ -158,14 +158,14 @@
                                 <tr wire:key="acc-{{ $row['id'] }}" @class(['ops-row-' . $row['state'] => $row['state'] !== 'free', 'ops-row-priority' => $row['priority']])>
                                     @if ($bulk)
                                         <td>
-                                            <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model.defer="selected" @change="recount()" @disabled(!$row['canAct']) aria-label="Selecionar a nota {{ $row['note'] }}">
+                                            <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model="selected" @change="recount()" @disabled(!$row['canAct']) aria-label="Selecionar a nota {{ $row['note'] }}">
                                         </td>
                                     @endif
 
                                     <td>
                                         <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null">
                                             @if ($row['priority'])
-                                                <x-ops.badge sm tone="red" icon="ri-alert-fill" label="Prioridade" class="ops-clickable" hint="Clique para ver a informação da prioridade desta Nota/OV" wire:click.prevent="$emit('infoPriority', '{{ $row['id'] }}')" />
+                                                <x-ops.badge sm tone="red" icon="ri-alert-fill" label="Prioridade" class="ops-clickable" hint="Clique para ver a informação da prioridade desta Nota/OV" wire:click.prevent="$dispatch('infoPriority', ['{{ $row['id'] }}'])" />
                                             @endif
                                             <x-legal.note-demand-tags :demands="$row['legal']" :row-key="'services-accompany-' . $profile['key'] . '-' . $row['id']" />
                                         </x-ops.note>
@@ -189,7 +189,7 @@
                                     @endif
                                     <td>
                                         <x-ops.badge :tone="$row['statusTone']" :label="$row['statusLabel']" class="ops-clickable" hint="Ver o histórico deste status"
-                                            wire:click="$emitTo('components.status.show-status', 'showStatus', {{ $row['id'] }}, {{ $row['status'] }})" />
+                                            wire:click="$dispatchTo('components.status.show-status', 'showStatus', [{{ $row['id'] }}, {{ $row['status'] }}])" />
                                     </td>
                                     <td>
                                         @if ($row['canAct'])
@@ -234,7 +234,7 @@
                 </div>
                 <div class="modal-body">
                     <label class="form-label fw-semibold" for="advanceSearch">Notas ou pedidos</label>
-                    <textarea class="form-control" id="advanceSearch" rows="8" wire:model.defer="advanceSearch" placeholder="Cole uma nota por linha ou separe por espaço, vírgula ou ponto e vírgula."></textarea>
+                    <textarea class="form-control" id="advanceSearch" rows="8" wire:model="advanceSearch" placeholder="Cole uma nota por linha ou separe por espaço, vírgula ou ponto e vírgula."></textarea>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary btn-dash" data-bs-dismiss="modal">Cancelar</button>
@@ -257,7 +257,7 @@
                         <div class="row g-3">
                             <div class="col-12 col-md-{{ $bulk === 'reverse' ? '3' : '4' }}">
                                 <label class="form-label fw-semibold" for="bulkMmgd">MMGD?</label>
-                                <select class="form-select" id="bulkMmgd" wire:model.defer="bulkMmgd">
+                                <select class="form-select" id="bulkMmgd" wire:model="bulkMmgd">
                                     <option value="">Selecione</option>
                                     <option value="SIM">SIM</option>
                                     <option value="NAO">NÃO</option>
@@ -265,7 +265,7 @@
                             </div>
                             <div class="col-12 col-md-{{ $bulk === 'reverse' ? '3' : '4' }}">
                                 <label class="form-label fw-semibold" for="bulkIs45">Art. 90 (45 dias)?</label>
-                                <select class="form-select" id="bulkIs45" wire:model.defer="bulkIs45">
+                                <select class="form-select" id="bulkIs45" wire:model="bulkIs45">
                                     <option value="">Selecione</option>
                                     <option value="1">SIM</option>
                                     <option value="0">NÃO</option>
@@ -274,7 +274,7 @@
                             @if ($bulk === 'reverse')
                                 <div class="col-12 col-md-3">
                                     <label class="form-label fw-semibold" for="bulkPreResult">Tipo de estudo</label>
-                                    <select class="form-select" id="bulkPreResult" wire:model="bulkPreResult">
+                                    <select class="form-select" id="bulkPreResult" wire:model.live="bulkPreResult">
                                         <option value="">Selecione</option>
                                         @foreach (SelectOptions::getReverseFluxConclusion() as $option)
                                             <option value="{{ $option->value }}">{{ $option->reason }}</option>
@@ -283,7 +283,7 @@
                                 </div>
                                 <div class="col-12 col-md-3">
                                     <label class="form-label fw-semibold" for="bulkConclusion">Conclusão</label>
-                                    <select class="form-select" id="bulkConclusion" wire:model.defer="bulkConclusion" @disabled(!$bulkPreResult)>
+                                    <select class="form-select" id="bulkConclusion" wire:model="bulkConclusion" @disabled(!$bulkPreResult)>
                                         <option value="">Selecione</option>
                                         @foreach (SelectOptions::getReverseFluxEnd($bulkPreResult) as $option)
                                             <option value="{{ $option->value }}">{{ $option->reason }}</option>
@@ -293,7 +293,7 @@
                             @else
                                 <div class="col-12 col-md-4">
                                     <label class="form-label fw-semibold" for="bulkConclusion">Conclusão</label>
-                                    <select class="form-select" id="bulkConclusion" wire:model="bulkConclusion">
+                                    <select class="form-select" id="bulkConclusion" wire:model.live="bulkConclusion">
                                         <option value="">Selecione</option>
                                         @foreach (($bulk === 'preanalysis' ? SicodeRules::preAnalysisConclusionOptions() : SicodeRules::analysisConclusionOptions()) as $value => $label)
                                             <option value="{{ $value }}">{{ $label }}</option>
@@ -303,7 +303,7 @@
                             @endif
                             <div class="col-12">
                                 <label class="form-label fw-semibold" for="bulkInfo">Informações</label>
-                                <textarea class="form-control" id="bulkInfo" rows="5" wire:model.defer="bulkInfo"></textarea>
+                                <textarea class="form-control" id="bulkInfo" rows="5" wire:model="bulkInfo"></textarea>
                             </div>
                         </div>
                     </div>

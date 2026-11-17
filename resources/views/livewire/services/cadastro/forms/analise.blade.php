@@ -73,7 +73,7 @@
                         <div class="input-group mb-3">
                             <input type="text" class="form-control border border-secondary" placeholder="Endereço"
                                 aria-label="Recipient's username" aria-describedby="button-addon2"
-                                wire:model.defer="search" required>
+                                wire:model="search" required>
                             <button class="btn btn-outline-secondary" type="button" id="button-addon2"
                                 wire:click.prevent="search">Buscar</button>
                         </div>
@@ -131,28 +131,28 @@
                                 <label for="inputPassword" class="col-sm-12 col-form-label">Endereço:</label>
                                 <div class="col-sm-12">
                                     <input type="text" class="form-control border border-secondary"
-                                        wire:model.defer="address">
+                                        wire:model="address">
                                 </div>
                             </div>
                             <div class="mb-3 col-3">
                                 <label for="inputPassword" class="col-sm-12 col-form-label">Bairro:</label>
                                 <div class="col-sm-12">
                                     <input type="text" class="form-control border border-secondary"
-                                        wire:model.defer="district">
+                                        wire:model="district">
                                 </div>
                             </div>
                             <div class="mb-3 col-3">
                                 <label for="inputPassword" class="col-sm-12 col-form-label">Município:</label>
                                 <div class="col-sm-12">
                                     <input type="text" class="form-control border border-secondary"
-                                        wire:model.defer="city">
+                                        wire:model="city">
                                 </div>
                             </div>
                             <div class="mb-3 col-3">
                                 <label for="inputPassword" class="col-sm-12 col-form-label">Código:</label>
                                 <div class="col-sm-12">
                                     <input type="text" class="form-control border border-secondary"
-                                        wire:model.defer="cod">
+                                        wire:model="cod">
                                 </div>
                             </div>
 
@@ -174,7 +174,7 @@
                             <label for="inputPassword" class="col-sm-12 col-form-label">Conclusão: <span
                                     class="text-danger fw-bold">*</span></label>
                             <select class="form-select border border-secondary" aria-label="Default select example"
-                                wire:model="conclusion">
+                                wire:model.live="conclusion">
                                 <option value="0" selected>Selecione</option>
                                 <option value="RUA CADASTRADA">RUA CADASTRADA</option>
                                 <option value="RUA NAO CADASTRADA">RUA NAO CADASTRADA</option>
@@ -189,7 +189,7 @@
                                     class="text-danger fw-bold">*</span><span class="fw-bold"><i
                                         class="ri-file-copy-line copyButton" data-id="infoTextArea2"
                                         style="cursor: pointer;"></i></span></label>
-                            <textarea id="infoTextArea2" class="form-control border border-secondary" rows="8" wire:model.defer="info"></textarea>
+                            <textarea id="infoTextArea2" class="form-control border border-secondary" rows="8" wire:model="info"></textarea>
                         </div>
 
                         {{-- @if ($card)
@@ -197,7 +197,7 @@
                                 <label for="inputPassword" class="col-sm-12 col-form-label">Carta: <span
                                         class="fw-bold"><i class="ri-file-copy-line copyButton"
                                             data-id="infoTextArea" style="cursor: pointer;"></i></span></label>
-                                <textarea id="infoTextArea" class="form-control border border-secondary" rows="15" wire:model.defer="card"></textarea>
+                                <textarea id="infoTextArea" class="form-control border border-secondary" rows="15" wire:model="card"></textarea>
                             </div>
                         @endif --}}
                     </div>

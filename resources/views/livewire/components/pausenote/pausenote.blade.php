@@ -16,7 +16,7 @@
             <label for="exampleFormControlTextarea1" class="form-label">Motivo para Pausa<span
                     class="text-danger fw-bold">*</span></label>
             <textarea class="form-control border border-1 border-secondary" id="" rows="5"
-                placeholder="< Obrigatório >" wire:model.defer="info"></textarea>
+                placeholder="< Obrigatório >" wire:model="info"></textarea>
         </div>
         <div class="row g-3 justify-content-end">
             <button class="btn btn-primary me-2 col-4" wire:click.prevent="go_pause">PAUSAR</button>

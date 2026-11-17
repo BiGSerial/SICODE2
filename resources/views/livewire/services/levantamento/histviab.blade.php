@@ -19,13 +19,13 @@
     <div class="row g-3 activity-filter-card mb-3">
         <div class="mb-3 col-3">
             <label for="search" class="form-label">Buscar</label>
-            <input wire:model.bounce.2s="search" type="email" class="form-control border border-2 border-secondary"
+            <input wire:model.live.bounce.2s="search" type="email" class="form-control border border-2 border-secondary"
                 id="search" placeholder="Buscar">
         </div>
         <div class="mb-3 col-3">
             <label for="search" class="form-label">Período:</label>
             <select class="form-control border border-2 border-secondary" aria-label="Seleção período"
-                wire:model="date_prod_s">
+                wire:model.live="date_prod_s">
                 <option value="" selected>Selecione um Período</option>
                 @if ($date_prod_l)
                     @foreach ($date_prod_l as $date_prod)
@@ -49,12 +49,12 @@
                 </button>
 
                 <div class="dropdown-menu" style="max-height: 350px; overflow-y: auto;">
-                    <form wire:submit.prevent="filter_save">
+                    <form wire:submit="filter_save">
                         @if (isset($rubrica_l) && $rubrica_l->count() > 0)
                             @foreach ($rubrica_l as $rubrica)
                                 @if ($rubrica->rubrica)
                                     <div class="dropdown-item">
-                                        <input type="checkbox" wire:model.defer="rubrica_s"
+                                        <input type="checkbox" wire:model="rubrica_s"
                                             wire:key="{{ $rubrica->rubrica }}" value="{{ $rubrica->rubrica }}">
                                         <label for="opcao1">{{ $rubrica->rubrica }}</label>
                                     </div>
@@ -216,7 +216,7 @@
                 </div>
                 {{-- <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"
-                        wire:click.prevent="$emit('analise_clean')">Close</button>
+                        wire:click.prevent="$dispatch('analise_clean')">Close</button>
                     <button type="button" class="btn btn-primary">Understood</button>
                 </div> --}}
             </div>
@@ -239,7 +239,7 @@
                 </div>
                 {{-- <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"
-                        wire:click.prevent="$emit('analise_clean')">Close</button>
+                        wire:click.prevent="$dispatch('analise_clean')">Close</button>
                     <button type="button" class="btn btn-primary">Understood</button>
                 </div> --}}
             </div>

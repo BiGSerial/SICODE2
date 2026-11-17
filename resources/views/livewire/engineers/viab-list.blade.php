@@ -76,7 +76,7 @@
         <div class="card-body">
             <div class="row">
                 <div class="col-1">
-                    <select name="" id="" class="form-select border border-secondary" wire:model="perPage">
+                    <select name="" id="" class="form-select border border-secondary" wire:model.live="perPage">
                         <option value="25">25</option>
                         <option value="50">50</option>
                         <option value="100">100</option>
@@ -87,7 +87,7 @@
 
                 <div class="col-2">
                     <input type="text" class="form-control border border-secondary" placeholder="Buscar"
-                        wire:model.debounce.2s="search">
+                        wire:model.live.debounce.2s="search">
                 </div>
 
                 <div class="col-3">
@@ -247,7 +247,7 @@
                                 }
                             @endphp
                             <tr wire:key="viability-{{ $viability->id }}"
-                                wire:dblclick="$emitTo('partner.actions.responserviab','getInfoResponse', {{ $viability }})"
+                                wire:dblclick="$dispatchTo('partner.actions.responserviab', 'getInfoResponse', [{{ $viability }}])"
                                 style="cursor: pointer; border-left: 8px solid {{ $color }};"
                                 data-bs-toggle="tooltip" data-bs-placement="left"
                                 data-bs-title="Duplo Clique para mais Opções">
@@ -290,7 +290,7 @@
                                         {{ $dueDate->format('d/m/Y') }}@if (!$viability->completed && (int) Carbon::parse($viability->sended_at)->diffInDays(Carbon::now(), true) <= 21)
                                             <i class="ri-map-pin-time-line align-middle text-primary fw-bold"
                                                 data-bs-toggle="tooltip" data-bs-placement="top" title="Adicionar Tempo"
-                                                wire:click.prevent="$emitTo('responsible.actions.add-time-to-viab', 'addTime', '{{ $viability->id }}')"></i>
+                                                wire:click.prevent="$dispatchTo('responsible.actions.add-time-to-viab', 'addTime', ['{{ $viability->id }}'])"></i>
                                         @endif
                                     </span>
                                 </td>

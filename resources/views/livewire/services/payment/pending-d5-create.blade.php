@@ -177,7 +177,7 @@
                             <div class="row g-2">
                                 <div class="col-12 col-sm-5">
                                     <div class="form-floating w-100">
-                                        <select class="form-select border border-secondary" wire:model="perPage"
+                                        <select class="form-select border border-secondary" wire:model.live="perPage"
                                             id="perPageSelect">
                                             <option value="25">25</option>
                                             <option value="50">50</option>
@@ -188,7 +188,7 @@
                                 </div>
                                 <div class="col-12 col-sm-7">
                                     <div class="form-floating w-100 position-relative">
-                                        <input wire:model.debounce.500ms="search" type="text"
+                                        <input wire:model.live.debounce.500ms="search" type="text"
                                             class="form-control border border-secondary" id="search"
                                             placeholder="Buscar">
                                         <label for="search">Buscar</label>
@@ -278,7 +278,7 @@
                                     </td>
                                     <td>
                                         <button class="btn btn-sm btn-primary p-1"
-                                            wire:click="$emitTo('components.five-note.edit-d5', 'getInfoResponse', {{ $list->id }})">
+                                            wire:click="$dispatchTo('components.five-note.edit-d5', 'getInfoResponse', [{{ $list->id }}])">
                                             Editar
                                         </button>
                                     </td>
@@ -328,7 +328,7 @@
                             <div class="form-floating">
                                 <textarea class="form-control" id="bulkD5Input" style="height: 260px;"
                                     placeholder="Cole aqui os valores (Nota e D5)"
-                                    wire:model.debounce.500ms="bulkD5Input"></textarea>
+                                    wire:model.live.debounce.500ms="bulkD5Input"></textarea>
                                 <label for="bulkD5Input">Cole as linhas (Nota/Ordem, D5 e Informe)</label>
                             </div>
                             <div class="form-text">
@@ -528,7 +528,7 @@
                     <div class="form-floating">
                         <textarea class="form-control" id="advanceSearch" style="height: 200px;"
                             placeholder="Cole aqui varios valores (virgula ou quebra de linha)"
-                            wire:model.defer="advanceSearch"></textarea>
+                            wire:model="advanceSearch"></textarea>
                         <label for="advanceSearch">Numeros / valores</label>
                     </div>
                     <div class="form-text">

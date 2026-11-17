@@ -1124,10 +1124,10 @@ class Stack extends Component
         })->values();
 
         return new LengthAwarePaginator(
-            $items->forPage($this->page, $this->perPage)->values(),
+            $items->forPage($this->getPage(), $this->perPage)->values(),
             $items->count(),
             $this->perPage,
-            $this->page,
+            $this->getPage(),
             ['path' => request()->url(), 'pageName' => 'page']
         );
     }

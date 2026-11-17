@@ -10,7 +10,7 @@
     <div class="row">
         <div class="col-1 mb-3">
             <label for="" class="form-label">Por Página</label>
-            <select wire:model="perPage" class="form-select form-control-sm  border border-2 border-secondary">
+            <select wire:model.live="perPage" class="form-select form-control-sm  border border-2 border-secondary">
                 <option value="25">25</option>
                 <option value="50">50</option>
                 <option value="100">100</option>
@@ -79,7 +79,7 @@
                         <thead class="table-dark">
                             <tr>
                                 <th>
-                                    <input class="form-check-input" type="checkbox" wire:model="selectall">
+                                    <input class="form-check-input" type="checkbox" wire:model.live="selectall">
                                 </th>
                                 <th scope="col" class="fw-bold text-center">SERVIÇO</th>
                                 <th scope="col" class="fw-bold text-center">NOTA</th>
@@ -104,7 +104,7 @@
                                     ">
                                     <td>
                                         <input class="form-check-input border border-1 border-primary" type="checkbox"
-                                            value="{{ $list->id }}" wire:model.defer="selected">
+                                            value="{{ $list->id }}" wire:model="selected">
                                     </td>
 
                                     <td class="fw-bold text-center">
@@ -155,7 +155,7 @@
 
                                     <td class="fw-light text-center">
                                         <input class="form-control form-control-sm border border-2 border-secondary "
-                                            type="text" wire:model.defer="dd.{{ $list->id }}" aria-label="">
+                                            type="text" wire:model="dd.{{ $list->id }}" aria-label="">
                                     </td>
 
                                     <td class="fw-bold fs-5">
@@ -217,7 +217,7 @@
                 </div>
                 <div>
                     <textarea class="form-control" name="advanceSearch" id="advanceSearch" cols="50" rows="10"
-                        wire:model.defer="advanceSearch"></textarea>
+                        wire:model="advanceSearch"></textarea>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-primary" wire:click="buscarMulti">OK</button>
@@ -243,7 +243,7 @@
                             {{-- <div class="mb-3">
                                 <label for="exampleFormControlInput1" class="form-label">Tipo de Despacho</label>
                                 <select class="form-select form-select-sm" aria-label="Small select example"
-                                    wire:model="type">
+                                    wire:model.live="type">
                                     <option selected>Selecione</option>
                                     @if ($service->partner_own_stack)
                                         <option value="1">Pilha</option>
@@ -253,7 +253,7 @@
                             </div> --}}
                             <div class="mb-3 ">
                                 <label for="exampleFormControlInput1" class="form-label">Empresa:</label>
-                                <select class="form-select form-select-sm" aria-label="" wire:model="company_s">
+                                <select class="form-select form-select-sm" aria-label="" wire:model.live="company_s">
                                     <option selected>Selecione</option>
                                     @if ($company_l && $company_l->count())
                                         @foreach ($company_l as $company)
@@ -267,7 +267,7 @@
 
                             <div class="mb-3 ">
                                 <label for="exampleFormControlInput1" class="form-label">Usuário:</label>
-                                <select class="form-select form-select-sm" aria-label="" wire:model="user_s">
+                                <select class="form-select form-select-sm" aria-label="" wire:model.live="user_s">
 
                                     @if ($user_l && $user_l->count())
                                         <option value="" selected>Selecione um Usuário</option>
@@ -285,7 +285,7 @@
                                 <label for="exampleFormControlInput1" class="form-label">Relacionar DD em
                                     MASSA:</label>
                                 <textarea class="form-control" id="exampleFormControlTextarea1" rows="3"
-                                    placeholder="<número OV/NOTA> <número DD> Ex: 4001123232 14034330" wire:model.defer="enter_dd"></textarea>
+                                    placeholder="<número OV/NOTA> <número DD> Ex: 4001123232 14034330" wire:model="enter_dd"></textarea>
                             </div>
                             <div class="mb-3">
                                 <button class="btn-sm btn btn-primary" wire:click.prevent="add_dd">DD em
@@ -315,7 +315,7 @@
                                             <td>{{ $note->material }}</td>
                                             <td>
 
-                                                <input wire:model.defer="additionalData.{{ $index }}"
+                                                <input wire:model="additionalData.{{ $index }}"
                                                     class="form-control form-control-sm" type="text"
                                                     placeholder="Informe a DD" aria-label="">
 
@@ -356,7 +356,7 @@
                         <label for="exampleFormControlInput1" class="form-label">Relacionar DD em
                             MASSA:</label>
                         <textarea class="form-control" id="exampleFormControlTextarea1" rows="10" style="resize: none;"
-                            placeholder="<número OV/NOTA> <número DD> Ex: 4001123232 14034330" wire:model.defer="enter_dd"></textarea>
+                            placeholder="<número OV/NOTA> <número DD> Ex: 4001123232 14034330" wire:model="enter_dd"></textarea>
                     </div>
                 </div>
                 <div class="modal-footer edp-bg-sprucegreen-70">

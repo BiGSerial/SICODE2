@@ -18,7 +18,7 @@
                     </p>
                     <div class="row">
                         <div class="col-4">
-                            <select class="form-select" aria-label="Regiao dos municipios" wire:model="regiao">
+                            <select class="form-select" aria-label="Regiao dos municipios" wire:model.live="regiao">
                                 @if (!$cities)
                                     <option selected>Sem conexao com a base de dados</option>
                                 @else
@@ -32,7 +32,7 @@
                             </select>
                         </div>
                         <div class="col-8">
-                            <select class="form-select" aria-label="Regiao dos municipios" wire:model.defer="municipio">
+                            <select class="form-select" aria-label="Regiao dos municipios" wire:model="municipio">
                                 @if (!$cities)
                                     <option selected>Sem conexao com a base de dados</option>
                                 @else

@@ -31,12 +31,12 @@
             <div class="d-flex flex-column align-items-xl-end gap-3">
                 <div class="d-flex flex-wrap gap-2">
                     <button type="button" class="btn btn-light"
-                        wire:click="$emitTo('components.entity.add-entity', 'openEntity')" data-bs-toggle="tooltip"
+                        wire:click="$dispatchTo('components.entity.add-entity', 'openEntity')" data-bs-toggle="tooltip"
                         data-bs-title="Cadastre uma nova entidade no catálogo">
                         <i class="ri-building-2-line me-1"></i> Cadastrar entidade
                     </button>
                     <button type="button" class="btn btn-outline-light"
-                        wire:click="$emitTo('components.entity.add-entity-type', 'openEntityType')"
+                        wire:click="$dispatchTo('components.entity.add-entity-type', 'openEntityType')"
                         data-bs-toggle="tooltip" data-bs-title="Gerencie os tipos de entidade">
                         <i class="ri-price-tag-3-line me-1"></i> Tipos
                     </button>
@@ -187,7 +187,7 @@
                                 </div>
                             </div>
                             <button type="button" class="btn btn-sm btn-primary ms-auto"
-                                wire:click="$emitTo('services.oexterno.actions.add-entity-protocol', 'openEntityProtocol')"
+                                wire:click="$dispatchTo('services.oexterno.actions.add-entity-protocol', 'openEntityProtocol')"
                                 title="Nova Entidade Protocolar" data-bs-toggle="tooltip"
                                 data-bs-title="Vincular uma entidade a esta nota">
                                 <i class="ri-add-line me-1"></i> Adicionar
@@ -464,7 +464,7 @@
                                                 </div>
                                             </div>
                                             <div class="input-group">
-                                                <select class="form-select" wire:model.defer="currentExternal.status"
+                                                <select class="form-select" wire:model="currentExternal.status"
                                                     aria-label="Status da Entidade">
                                                     <option value="">Selecione uma razão...</option>
                                                     @foreach ($protocolReasons as $opt)
@@ -511,7 +511,7 @@
                                                 <input type="text"
                                                     class="form-control {{ $errors->has('paymentPoolId') ? 'is-invalid' : '' }}"
                                                     placeholder="Ex.: HRC0008140"
-                                                    wire:model.defer="paymentPoolId"
+                                                    wire:model="paymentPoolId"
                                                     aria-label="Código da solicitação de pagamento">
                                                 <button class="btn btn-success" type="button"
                                                     wire:click="requestPayment({{ $currentExternal->id }})"
@@ -620,7 +620,7 @@
                                             <h6 class="mb-0">Histórico de Protocolos</h6>
                                             @if (!$currentExternal->completed)
                                                 <button type="button" class="btn btn-sm btn-outline-primary ms-auto"
-                                                    wire:click="$emitTo('services.oexterno.actions.add-protocol', 'openAddProtocol', {{ $currentExternal->id }})"
+                                                    wire:click="$dispatchTo('services.oexterno.actions.add-protocol', 'openAddProtocol', [{{ $currentExternal->id }}])"
                                                     title="Inserir Protocolo" aria-label="Inserir Protocolo">
                                                     <i class="ri-add-line me-1"></i> Inserir
                                                 </button>
@@ -743,7 +743,7 @@
                                             <h6 class="mb-0">Observações e Trocas</h6>
                                             @if (!$currentExternal->completed)
                                                 <button type="button" class="btn btn-sm btn-outline-primary ms-auto"
-                                                    wire:click="$emitTo('services.oexterno.actions.add-comments', 'openAddComment', {{ $currentExternal->id }})"
+                                                    wire:click="$dispatchTo('services.oexterno.actions.add-comments', 'openAddComment', [{{ $currentExternal->id }}])"
                                                     title="Adicionar Comentário" aria-label="Adicionar Comentário">
                                                     <i class="ri-add-line me-1"></i> Adicionar
                                                 </button>
@@ -863,7 +863,7 @@
                                             </div>
 
                                             <button type="button" class="btn btn-sm btn-outline-primary"
-                                                wire:click="$emitTo('services.oexterno.actions.edit-entity-protocol', 'openEdityEntityProtocol', {{ $currentExternal->id }})"
+                                                wire:click="$dispatchTo('services.oexterno.actions.edit-entity-protocol', 'openEdityEntityProtocol', [{{ $currentExternal->id }}])"
                                                 title="Editar Entidade" data-bs-toggle="tooltip"
                                                 data-bs-title="Editar dados cadastrais da entidade">
                                                 <i class="ri-edit-line me-1"></i> Editar Entidade
@@ -1193,7 +1193,7 @@
                                             <h6 class="mb-0">Solicitações de Feedback para Áreas Internas</h6>
                                             @if (!$currentExternal->completed)
                                                 <button type="button" class="btn btn-sm btn-outline-primary ms-auto"
-                                                    wire:click="$emitTo('services.oexterno.actions.inter-return', 'openInternReturn', {{ $currentExternal->id }})"
+                                                    wire:click="$dispatchTo('services.oexterno.actions.inter-return', 'openInternReturn', [{{ $currentExternal->id }}])"
                                                     title="Solicitar Retorno Interno"
                                                     aria-label="Solicitar Retorno Interno">
                                                     <i class="ri-add-line me-1"></i> Solicitar
@@ -2158,7 +2158,7 @@
             }
         }
 
-        document.addEventListener('livewire:load', function() {
+        document.addEventListener('livewire:initialized', function() {
             initializeTooltips(); // Inicializa tooltips no carregamento inicial da página
 
             // Hook do Livewire para elementos atualizados

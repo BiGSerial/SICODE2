@@ -569,7 +569,7 @@ class Index extends Component
 
     public function toggleVisibleStates(): void
     {
-        $visible  = $this->visibleStatesQuery()->forPage(max(1, (int) $this->page), $this->perPage)->pluck('closure_order_states.id')->map(fn ($id) => (int) $id);
+        $visible  = $this->visibleStatesQuery()->forPage(max(1, (int) $this->getPage()), $this->perPage)->pluck('closure_order_states.id')->map(fn ($id) => (int) $id);
         $selected = collect($this->selectedStateIds)->map(fn ($id) => (int) $id);
 
         $this->selectedStateIds = $visible->every(fn (int $id) => $selected->contains($id))

@@ -151,7 +151,7 @@
                 </div>
 
                 @if ($canRespond)
-                    <form wire:submit.prevent="submit" class="d-flex flex-column gap-3">
+                    <form wire:submit="submit" class="d-flex flex-column gap-3">
                         @error('form') <div class="alert alert-danger mb-0" role="alert">{{ $message }}</div> @enderror
 
                         @foreach ($requirements as $position => $requirement)
@@ -162,24 +162,24 @@
                                 </div>
                                 <div class="d-flex flex-wrap gap-2 mb-2" role="radiogroup" aria-label="Situação do item {{ $position + 1 }}">
                                     @foreach (ClosureIssueWorkflowService::ANSWER_LABELS as $value => $label)
-                                        <input type="radio" class="btn-check" id="ans-{{ $position }}-{{ $value }}" value="{{ $value }}" wire:model="answers.{{ $position }}.status">
+                                        <input type="radio" class="btn-check" id="ans-{{ $position }}-{{ $value }}" value="{{ $value }}" wire:model.live="answers.{{ $position }}.status">
                                         <label class="btn btn-sm {{ $value === 'DONE' ? 'btn-outline-success' : ($value === 'NA' ? 'btn-outline-secondary' : 'btn-outline-danger') }}" for="ans-{{ $position }}-{{ $value }}">{{ $label }}</label>
                                     @endforeach
                                 </div>
                                 @if (($answers[$position]['status'] ?? '') !== '')
-                                    <textarea class="form-control form-control-sm" rows="2" maxlength="1000" wire:model.defer="answers.{{ $position }}.note"
+                                    <textarea class="form-control form-control-sm" rows="2" maxlength="1000" wire:model="answers.{{ $position }}.note"
                                         placeholder="{{ ($answers[$position]['status'] ?? '') === 'DONE' ? 'Observação (opcional)' : 'Explique o motivo (obrigatório)' }}" aria-label="Observação do item {{ $position + 1 }}"></textarea>
                                 @endif
                             </div>
                         @endforeach
 
                         <x-closure.form-field label="Mensagem para o Encerramento" name="message" :hint="$requirements === [] ? 'Descreva o que foi feito.' : 'Opcional: complemento geral ao que você respondeu item a item.'" :required="$requirements === []">
-                            <textarea id="message" class="form-control" rows="4" maxlength="5000" wire:model.defer="message" placeholder="Escreva o seu retorno…"></textarea>
+                            <textarea id="message" class="form-control" rows="4" maxlength="5000" wire:model="message" placeholder="Escreva o seu retorno…"></textarea>
                         </x-closure.form-field>
 
                         <div class="file-drop" x-data="{ up: false, pct: 0 }" x-on:livewire-upload-start="up = true; pct = 0" x-on:livewire-upload-progress="pct = $event.detail.progress" x-on:livewire-upload-finish="up = false" x-on:livewire-upload-error="up = false">
                             <label for="attachments" class="fw-bold small mb-1 d-block"><i class="ri-attachment-2"></i> Evidências (fotos, PDF, planilhas…)</label>
-                            <input id="attachments" type="file" class="form-control form-control-sm" multiple wire:model="attachments">
+                            <input id="attachments" type="file" class="form-control form-control-sm" multiple wire:model.live="attachments">
                             <div class="small text-muted mt-1">Até 10 MB por arquivo · PDF, imagens, Excel, Word, CSV, TXT ou ZIP. Os arquivos só são gravados quando você clicar em <strong>Enviar retorno</strong>.</div>
                             <div x-show="up" x-cloak class="mt-2" role="status" aria-live="polite">
                                 <div class="d-flex justify-content-between small text-primary"><span><i class="ri-loader-4-line ri-spin"></i> Carregando arquivo(s)… não feche a página</span><strong x-text="pct + '%'"></strong></div>

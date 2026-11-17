@@ -65,7 +65,7 @@
                             @endpush
 
                             <script>
-                                document.addEventListener('livewire:load', function() {
+                                document.addEventListener('livewire:initialized', function() {
                                     let n = 0;
                                     Livewire.hook('message.processed', (message, component) => {
                                         n += 1;

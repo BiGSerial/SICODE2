@@ -8,7 +8,7 @@
     <div class="modal fade" id="adminEditFiveModal" tabindex="-1" aria-hidden="true" wire:ignore.self>
         <div class="modal-dialog modal-dialog-centered modal-xl modal-dialog-scrollable modal-fullscreen-xxl-down">
             @if ($five)
-                <form class="modal-content fivefx-card" wire:submit.prevent="save">
+                <form class="modal-content fivefx-card" wire:submit="save">
                     <div class="modal-header fivefx-header py-2">
                         <h6 class="modal-title d-flex align-items-center gap-2">
                             <i class="ri-edit-2-line me-1"></i>
@@ -38,7 +38,7 @@
                                             <label class="form-label fivefx-k">Nota D5</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('five.note_d5') is-invalid @enderror"
-                                                wire:model.defer="five.note_d5">
+                                                wire:model="five.note_d5">
                                             @error('five.note_d5')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -48,7 +48,7 @@
                                             <label class="form-label fivefx-k">Local de Instalacao</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('five.loc_install') is-invalid @enderror"
-                                                wire:model.defer="five.loc_install">
+                                                wire:model="five.loc_install">
                                             @error('five.loc_install')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -58,7 +58,7 @@
                                             <label class="form-label fivefx-k">Conjunto</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('five.conjunto') is-invalid @enderror"
-                                                wire:model.defer="five.conjunto">
+                                                wire:model="five.conjunto">
                                             @error('five.conjunto')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -70,7 +70,7 @@
                                             <label class="form-label fivefx-k">PEP</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('five.pep') is-invalid @enderror"
-                                                wire:model.defer="five.pep">
+                                                wire:model="five.pep">
                                             @error('five.pep')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -79,7 +79,7 @@
                                             <label class="form-label fivefx-k">E-PEP</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('five.e_pep') is-invalid @enderror"
-                                                wire:model.defer="five.e_pep">
+                                                wire:model="five.e_pep">
                                             @error('five.e_pep')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -88,7 +88,7 @@
                                             <label class="form-label fivefx-k">Empresa</label>
                                             <select
                                                 class="form-select fivefx-select @error('five.company_id') is-invalid @enderror"
-                                                wire:model.defer="five.company_id">
+                                                wire:model="five.company_id">
                                                 <option value="">Selecione...</option>
                                                 @foreach ($companies as $company)
                                                     <option value="{{ $company->id }}">{{ $company->name }}</option>
@@ -103,7 +103,7 @@
                                     <div class="row g-3 mt-1">
                                         <div class="col-md-6">
                                             <label class="form-label fivefx-k">Informe associado</label>
-                                            <select class="form-select fivefx-select @error("five.work_report_id") is-invalid @enderror" wire:model.defer="five.work_report_id">
+                                            <select class="form-select fivefx-select @error("five.work_report_id") is-invalid @enderror" wire:model="five.work_report_id">
                                                 <option value="">Sem informe (legado/passivo)</option>
                                                 @foreach ($availableWorkReports as $workReport)
                                                     <option value="{{ $workReport["id"] }}">#{{ $workReport["id"] }} — {{ collect($workReport["selected_final_scopes"] ?? ["general"])->map(fn ($scope) => match ($scope) { "connection" => "Ligação", "network" => "Rede", default => "Geral" })->implode(", ") }}</option>
@@ -119,7 +119,7 @@
                                             <label class="form-label fivefx-k">Codificacao</label>
                                             <div class="fivefx-select-wrap">
                                                 <select class="form-select fivefx-select @error('five.codify') is-invalid @enderror"
-                                                    wire:model.defer="five.codify">
+                                                    wire:model="five.codify">
                                                     <option value="" selected>Selecione</option>
                                                     @foreach (SelectOptions::getD5codify() as $codifyD5)
                                                         <option value="{{ $codifyD5->value }}">{{ $codifyD5->reason }}</option>
@@ -135,7 +135,7 @@
                                             <label class="form-label fivefx-k">Motivo</label>
                                             <div class="fivefx-select-wrap">
                                                 <select class="form-select fivefx-select @error('five.reason') is-invalid @enderror"
-                                                    wire:model.defer="five.reason">
+                                                    wire:model="five.reason">
                                                     <option value="" selected>Selecione</option>
                                                     @foreach (SelectOptions::getD5Reasons() as $reasonD5)
                                                         <option value="{{ $reasonD5->value }}">{{ $reasonD5->reason }}</option>
@@ -153,7 +153,7 @@
                                             <label class="form-label fivefx-k">Sintomas</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('five.sintoms') is-invalid @enderror"
-                                                wire:model.defer="five.sintoms">
+                                                wire:model="five.sintoms">
                                             @error('five.sintoms')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -162,7 +162,7 @@
                                             <label class="form-label fivefx-k">Responsavel</label>
                                             <input type="text"
                                                 class="form-control fivefx-control @error('five.name') is-invalid @enderror"
-                                                wire:model.defer="five.name">
+                                                wire:model="five.name">
                                             @error('five.name')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -173,7 +173,7 @@
                                         <label for="fiveDescription" class="form-label fivefx-k mb-0">Descricao</label>
                                         <textarea id="fiveDescription"
                                             class="form-control fivefx-control fivefx-textarea @error('five.description') is-invalid @enderror"
-                                            wire:model.defer="five.description"></textarea>
+                                            wire:model="five.description"></textarea>
                                         @error('five.description')
                                             <div class="invalid-feedback">{{ $message }}</div>
                                         @enderror
@@ -187,19 +187,19 @@
                                             <label class="form-label fivefx-k">Despachado em</label>
                                             <input type="datetime-local"
                                                 class="form-control fivefx-control @error('dateInputs.dispatch_at') is-invalid @enderror"
-                                                wire:model.defer="dateInputs.dispatch_at">
+                                                wire:model="dateInputs.dispatch_at">
                                         </div>
                                         <div class="col-md-4">
                                             <label class="form-label fivefx-k">Concluido em</label>
                                             <input type="datetime-local"
                                                 class="form-control fivefx-control @error('dateInputs.completed_at') is-invalid @enderror"
-                                                wire:model.defer="dateInputs.completed_at">
+                                                wire:model="dateInputs.completed_at">
                                         </div>
                                         <div class="col-md-4">
                                             <label class="form-label fivefx-k">Fiscalizado em</label>
                                             <input type="datetime-local"
                                                 class="form-control fivefx-control @error('dateInputs.supervisioned_at') is-invalid @enderror"
-                                                wire:model.defer="dateInputs.supervisioned_at">
+                                                wire:model="dateInputs.supervisioned_at">
                                         </div>
                                     </div>
 
@@ -208,7 +208,7 @@
                                             <label class="form-label fivefx-k">Pago em</label>
                                             <input type="datetime-local"
                                                 class="form-control fivefx-control @error('dateInputs.payed_at') is-invalid @enderror"
-                                                wire:model.defer="dateInputs.payed_at">
+                                                wire:model="dateInputs.payed_at">
                                         </div>
                                     </div>
 
@@ -216,49 +216,49 @@
                                         <div class="col-md-3">
                                             <div class="form-check">
                                                 <input class="form-check-input" type="checkbox" id="isCompleted"
-                                                    wire:model.defer="five.is_completed">
+                                                    wire:model="five.is_completed">
                                                 <label class="form-check-label" for="isCompleted">Concluido</label>
                                             </div>
                                         </div>
                                         <div class="col-md-3">
                                             <div class="form-check">
                                                 <input class="form-check-input" type="checkbox" id="isSupervisioned"
-                                                    wire:model.defer="five.is_supervisioned">
+                                                    wire:model="five.is_supervisioned">
                                                 <label class="form-check-label" for="isSupervisioned">Fiscalizado</label>
                                             </div>
                                         </div>
                                         <div class="col-md-3">
                                             <div class="form-check">
                                                 <input class="form-check-input" type="checkbox" id="isPayed"
-                                                    wire:model.defer="five.is_payed">
+                                                    wire:model="five.is_payed">
                                                 <label class="form-check-label" for="isPayed">Pago</label>
                                             </div>
                                         </div>
                                         <div class="col-md-3">
                                             <div class="form-check">
                                                 <input class="form-check-input" type="checkbox" id="isArchived"
-                                                    wire:model.defer="five.is_archived">
+                                                    wire:model="five.is_archived">
                                                 <label class="form-check-label" for="isArchived">Arquivado</label>
                                             </div>
                                         </div>
                                         <div class="col-md-3">
                                             <div class="form-check">
                                                 <input class="form-check-input" type="checkbox" id="isPassive"
-                                                    wire:model.defer="five.isPassive">
+                                                    wire:model="five.isPassive">
                                                 <label class="form-check-label" for="isPassive">Passivo</label>
                                             </div>
                                         </div>
                                         <div class="col-md-3">
                                             <div class="form-check">
                                                 <input class="form-check-input" type="checkbox" id="isReturned"
-                                                    wire:model.defer="five.returned">
+                                                    wire:model="five.returned">
                                                 <label class="form-check-label" for="isReturned">Retornado</label>
                                             </div>
                                         </div>
                                         <div class="col-md-3">
                                             <div class="form-check">
                                                 <input class="form-check-input" type="checkbox" id="isVisible"
-                                                    wire:model.defer="five.visible_partner">
+                                                    wire:model="five.visible_partner">
                                                 <label class="form-check-label" for="isVisible">Visivel</label>
                                             </div>
                                         </div>
@@ -353,7 +353,7 @@
                                                             <td>
                                                                 <div class="d-flex gap-1">
                                                                     <select class="form-select form-select-sm fivefx-select"
-                                                                        wire:model.defer="productionWorkReportIds.{{ $production['id'] }}">
+                                                                        wire:model="productionWorkReportIds.{{ $production['id'] }}">
                                                                         <option value="">Selecione...</option>
                                                                         @foreach ($availableWorkReports as $workReport)
                                                                             <option value="{{ $workReport['id'] }}">#{{ $workReport['id'] }}</option>

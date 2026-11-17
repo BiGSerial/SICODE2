@@ -22,7 +22,7 @@
             <span><strong>Modo observador:</strong> você está vendo esta obra exatamente como a parceira vê. Controles internos e dados de outras empresas não aparecem.</span>
             @if (count($observing) > 1)
                 <label class="ms-auto d-flex align-items-center gap-2 mb-0 small fw-bold" for="observe-company">Observar como
-                    <select id="observe-company" class="form-select form-select-sm" wire:model="observeCompanyId">
+                    <select id="observe-company" class="form-select form-select-sm" wire:model.live="observeCompanyId">
                         @foreach ($observing as $companyId => $companyName)
                             <option value="{{ $companyId }}" @selected($companyId === $observedId)>{{ $companyName }}</option>
                         @endforeach
@@ -72,7 +72,7 @@
                 @if ($internal && $activeRi)
                     <span class="work-lock" title="Enviado em {{ $activeRi->sent_at?->format('d/m/Y H:i') }}"><i class="ri-lock-line"></i> RI com o Desenho</span>
                 @elseif ($internal && $canSendRi)
-                    <button type="button" class="btn btn-outline-light btn-sm fw-semibold" wire:click="$emit('closureRiOpen', {{ $noteId }})"><i class="ri-draft-line"></i> Enviar RI ao Desenho</button>
+                    <button type="button" class="btn btn-outline-light btn-sm fw-semibold" wire:click="$dispatch('closureRiOpen', [{{ $noteId }}])"><i class="ri-draft-line"></i> Enviar RI ao Desenho</button>
                 @endif
                 @if ($internal && $canFinishAny)
                     <button type="button" class="btn btn-success btn-sm fw-semibold" wire:click="askFinish('all')"><i class="ri-checkbox-circle-line"></i> Finalizar obra</button>
@@ -141,7 +141,7 @@
             <div class="d-flex align-items-center gap-3">
                 @if ($internal)
                     <div class="form-check form-switch mb-0">
-                        <input class="form-check-input" type="checkbox" id="show-canceled" wire:model="showCanceled">
+                        <input class="form-check-input" type="checkbox" id="show-canceled" wire:model.live="showCanceled">
                         <label class="form-check-label small" for="show-canceled">Mostrar canceladas</label>
                     </div>
                 @endif
@@ -322,7 +322,7 @@
                 <div class="cpop-body">
                     <div class="mb-3">
                         <label class="cpop-label">Novo status</label>
-                        <select class="form-select" wire:model="statusTarget" @disabled($statusConfirming)>
+                        <select class="form-select" wire:model.live="statusTarget" @disabled($statusConfirming)>
                             <option value="">Selecione…</option>
                             @foreach ($this->targetsFor($statusState) as $target)
                                 <option value="{{ $target }}">{{ ClosureOperationalStatus::labelFor($target) }}</option>
@@ -332,7 +332,7 @@
                     @if ($statusTarget === 'PAUSED')
                         <div class="mb-3">
                             <label class="cpop-label">Causa da pausa <span class="text-danger">*</span></label>
-                            <select class="form-select @error('statusPauseCategoryId') is-invalid @enderror" wire:model="statusPauseCategoryId" @disabled($statusConfirming)>
+                            <select class="form-select @error('statusPauseCategoryId') is-invalid @enderror" wire:model.live="statusPauseCategoryId" @disabled($statusConfirming)>
                                 <option value="">Selecione a causa…</option>
                                 @foreach (\App\Models\Closure\ClosurePauseCategory::query()->active()->orderBy('display_order')->orderBy('name')->get(['id', 'name']) as $pauseCategory)
                                     <option value="{{ $pauseCategory->id }}">{{ $pauseCategory->name }}</option>
@@ -342,7 +342,7 @@
                         </div>
                     @endif
                     <label class="cpop-label">Motivo @if ($statusTarget !== '' && $this->reasonRequired($statusState, $statusTarget)) <span class="text-danger">*</span> @endif</label>
-                    <textarea class="form-control @error('statusReason') is-invalid @enderror" rows="3" wire:model.defer="statusReason" maxlength="500" @disabled($statusConfirming) placeholder="Descreva o motivo de forma objetiva."></textarea>
+                    <textarea class="form-control @error('statusReason') is-invalid @enderror" rows="3" wire:model="statusReason" maxlength="500" @disabled($statusConfirming) placeholder="Descreva o motivo de forma objetiva."></textarea>
                     @error('statusReason') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     @if ($statusConfirming)
                         <div class="cpop-hint mt-3">Confira os dados e confirme a alteração.</div>
@@ -395,11 +395,11 @@
                     @endforelse
                 </div>
                 <div class="p-3">
-                    <textarea class="form-control @error('chatBody') is-invalid @enderror" rows="3" wire:model.defer="chatBody" maxlength="5000" placeholder="Escreva uma mensagem…"></textarea>
+                    <textarea class="form-control @error('chatBody') is-invalid @enderror" rows="3" wire:model="chatBody" maxlength="5000" placeholder="Escreva uma mensagem…"></textarea>
                     @error('chatBody') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     <div class="d-flex flex-wrap gap-2 mt-2 align-items-center">
                         @if ($internal)
-                            <select class="form-select form-select-sm w-auto" wire:model.defer="chatVisibility">
+                            <select class="form-select form-select-sm w-auto" wire:model="chatVisibility">
                                 <option value="INTERNAL_ONLY">Interno</option>
                                 <option value="WITH_PARTNER">Com parceira</option>
                             </select>
@@ -423,7 +423,7 @@
                             {{ $pending->reason }}
                         </div>
                         @if ($this->isDispatcher())
-                            <input type="text" class="form-control mb-2" wire:model.defer="priorityDecisionNote" placeholder="Observação da decisão (opcional)">
+                            <input type="text" class="form-control mb-2" wire:model="priorityDecisionNote" placeholder="Observação da decisão (opcional)">
                             <div class="d-flex gap-2">
                                 <button type="button" class="btn btn-success btn-sm" wire:click="decidePriority({{ $pending->id }}, 'accept')">Aceitar</button>
                                 <button type="button" class="btn btn-outline-danger btn-sm" wire:click="decidePriority({{ $pending->id }}, 'decline')">Recusar</button>
@@ -431,7 +431,7 @@
                         @endif
                     @else
                         <label class="cpop-label">Motivo do pedido</label>
-                        <textarea class="form-control flex-grow-1 mb-3" rows="5" wire:model.defer="priorityReason" maxlength="1000" placeholder="Descreva os motivos técnicos ou regulatórios para a alteração da prioridade…"></textarea>
+                        <textarea class="form-control flex-grow-1 mb-3" rows="5" wire:model="priorityReason" maxlength="1000" placeholder="Descreva os motivos técnicos ou regulatórios para a alteração da prioridade…"></textarea>
                         <div><button type="button" class="btn btn-outline-primary btn-sm" wire:click="requestPriority"><i class="ri-flashlight-line"></i> Pedir prioridade</button></div>
                     @endif
                     </div>
@@ -465,7 +465,7 @@
                                     @foreach ($rows as $row)
                                         <div wire:key="io-{{ $row['order_id'] }}">
                                             @if ($row['has_state'])
-                                                <input class="btn-check" type="checkbox" id="io-{{ $row['state_id'] }}" value="{{ $row['state_id'] }}" wire:model.defer="issueOrderIds" autocomplete="off">
+                                                <input class="btn-check" type="checkbox" id="io-{{ $row['state_id'] }}" value="{{ $row['state_id'] }}" wire:model="issueOrderIds" autocomplete="off">
                                                 <label class="btn btn-outline-primary btn-sm" for="io-{{ $row['state_id'] }}">{{ $row['ordem'] }}</label>
                                             @else
                                                 <input class="btn-check" type="checkbox" disabled id="io-o{{ $row['order_id'] }}">
@@ -483,7 +483,7 @@
                                 @if ($issueArea === '')
                                 <div class="col-12">
                                     <label class="cpop-label">Parceira <span class="text-danger">*</span></label>
-                                    <select class="form-select @error('issueCompanyId') is-invalid @enderror" wire:model.defer="issueCompanyId">
+                                    <select class="form-select @error('issueCompanyId') is-invalid @enderror" wire:model="issueCompanyId">
                                         <option value="">Selecione…</option>
                                         @foreach ($companies as $company)
                                             <option value="{{ $company->id }}">{{ $company->display_name }}</option>
@@ -494,7 +494,7 @@
                                 @endif
                                 <div class="col-12 col-md-6">
                                     <label class="cpop-label">Categoria <span class="text-danger">*</span></label>
-                                    <select class="form-select @error('issueCategoryId') is-invalid @enderror" wire:model="issueCategoryId">
+                                    <select class="form-select @error('issueCategoryId') is-invalid @enderror" wire:model.live="issueCategoryId">
                                         <option value="">Selecione…</option>
                                         @foreach ($categories as $category)
                                             <option value="{{ $category->id }}">{{ $category->name }}</option>
@@ -504,7 +504,7 @@
                                 </div>
                                 <div class="col-12 col-md-6">
                                     <label class="cpop-label">Subcategoria <span class="text-danger">*</span></label>
-                                    <select class="form-select @error('issueSubcategoryId') is-invalid @enderror" wire:model.defer="issueSubcategoryId" @disabled(!$issueCategoryId)>
+                                    <select class="form-select @error('issueSubcategoryId') is-invalid @enderror" wire:model="issueSubcategoryId" @disabled(!$issueCategoryId)>
                                         <option value="">Selecione…</option>
                                         @foreach ($subs as $sub)
                                             <option value="{{ $sub->id }}">{{ $sub->name }}{{ $sub->requires_description ? ' (exige descrição)' : '' }}</option>
@@ -514,7 +514,7 @@
                                 </div>
                             </div>
                             <label class="cpop-label">Contexto geral <span class="text-muted fw-normal">(opcional, a menos que a subcategoria exija)</span></label>
-                            <textarea class="form-control @error('issueDescription') is-invalid @enderror" rows="4" wire:model.defer="issueDescription" maxlength="2000" placeholder="Explique a situação para a parceira."></textarea>
+                            <textarea class="form-control @error('issueDescription') is-invalid @enderror" rows="4" wire:model="issueDescription" maxlength="2000" placeholder="Explique a situação para a parceira."></textarea>
                             @error('issueDescription') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
 
@@ -528,7 +528,7 @@
                                 @foreach ($issueRequirements as $index => $requirement)
                                     <div class="d-flex align-items-start gap-2" wire:key="req-{{ $index }}">
                                         <span class="cpop-num">{{ $index + 1 }}</span>
-                                        <textarea class="form-control form-control-sm" rows="2" maxlength="500" wire:model.defer="issueRequirements.{{ $index }}" placeholder="Ex.: enviar a ART assinada, regularizar o depósito, anexar o croqui…"></textarea>
+                                        <textarea class="form-control form-control-sm" rows="2" maxlength="500" wire:model="issueRequirements.{{ $index }}" placeholder="Ex.: enviar a ART assinada, regularizar o depósito, anexar o croqui…"></textarea>
                                         <button type="button" class="btn btn-sm btn-outline-danger" wire:click="removeRequirement({{ $index }})" aria-label="Remover exigência {{ $index + 1 }}" @disabled(count($issueRequirements) === 1 && trim((string) $requirement) === '')><i class="ri-delete-bin-line"></i></button>
                                     </div>
                                 @endforeach
@@ -537,7 +537,7 @@
 
                             <div class="cpop-hint mt-4 mb-0">
                                 <div class="form-check form-switch mb-1">
-                                    <input class="form-check-input" type="checkbox" role="switch" id="issue-blocking" wire:model.defer="issueBlocking">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="issue-blocking" wire:model="issueBlocking">
                                     <label class="form-check-label fw-semibold" for="issue-blocking">Pendência bloqueante</label>
                                 </div>
                                 <div class="small">A Ordem fica em <strong>Aguardando Parceira</strong>. Mesmo bloqueante, <strong>você pode desbloquear a qualquer momento</strong> (Ações da Ordem ou da pendência), sem depender do retorno da parceira.</div>
@@ -579,10 +579,10 @@
                         <div class="cpop-hint">A pendência é encerrada agora{{ $actingIssue->blocking ? ' e a Ordem volta ao status anterior' : '' }}, <strong>sem depender do retorno da parceira</strong>. O motivo fica registrado no histórico e no chat da obra.</div>
                     @endif
                     <label for="acting-message" class="cpop-label">{{ $actCfg[3] }}@if (in_array($actingMode, ['return', 'respond', 'release'], true)) <span class="text-danger">*</span>@endif</label>
-                    <textarea id="acting-message" class="form-control @error('actingMessage') is-invalid @enderror" rows="4" wire:model.defer="actingMessage" maxlength="5000"></textarea>
+                    <textarea id="acting-message" class="form-control @error('actingMessage') is-invalid @enderror" rows="4" wire:model="actingMessage" maxlength="5000"></textarea>
                     @error('actingMessage') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     @if ($actingMode === 'respond')
-                        <input type="file" class="form-control form-control-sm mt-2" multiple wire:model="actingAttachments">
+                        <input type="file" class="form-control form-control-sm mt-2" multiple wire:model.live="actingAttachments">
                         @error('actingAttachments.*') <div class="text-danger small">{{ $message }}</div> @enderror
                     @endif
                 </div>

@@ -34,7 +34,7 @@ const schedule = () => {
 
 window.addEventListener('scroll', schedule, { passive: true });
 window.addEventListener('resize', schedule);
-document.addEventListener('livewire:load', () => {
+document.addEventListener('livewire:initialized', () => {
     schedule();
 
     // O morph do Livewire devolve o `style` do wrapper ao do servidor: recalcula depois de cada atualização.

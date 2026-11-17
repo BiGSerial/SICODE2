@@ -9,7 +9,8 @@ use App\Notifications\SystemNotification;
 use App\Services\Files\EvidenceFileService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use Livewire\{Component, TemporaryUploadedFile, WithFileUploads};
+use Livewire\{Component, WithFileUploads};
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class View extends Component
 {

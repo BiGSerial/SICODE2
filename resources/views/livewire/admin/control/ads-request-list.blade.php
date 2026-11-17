@@ -89,7 +89,7 @@
                             <div class="row g-2">
                                 <div class="col-12 col-sm-3">
                                     <div class="form-floating w-100">
-                                        <select class="form-select border border-secondary" wire:model="perPage" id="perPageSelectAds">
+                                        <select class="form-select border border-secondary" wire:model.live="perPage" id="perPageSelectAds">
                                             <option value="25">25</option>
                                             <option value="50">50</option>
                                             <option value="100">100</option>
@@ -100,7 +100,7 @@
                                 </div>
                                 <div class="col-12 col-sm-3">
                                     <div class="form-floating w-100">
-                                        <select class="form-select border border-secondary" wire:model="statusFilter" id="statusFilterAds">
+                                        <select class="form-select border border-secondary" wire:model.live="statusFilter" id="statusFilterAds">
                                             <option value="all">Todos</option>
                                             @foreach ($statusOptions as $status)
                                                 <option value="{{ $status }}">{{ $status }}</option>
@@ -111,7 +111,7 @@
                                 </div>
                                 <div class="col-12 col-sm-6">
                                     <div class="form-floating w-100">
-                                        <input wire:model.debounce.500ms="search" type="text"
+                                        <input wire:model.live.debounce.500ms="search" type="text"
                                             class="form-control border border-secondary" id="searchAds"
                                             placeholder="Buscar">
                                         <label for="searchAds">Buscar por id, nota, empresa, usuário, status</label>
@@ -185,7 +185,7 @@
                                     <td>{{ $item->created_at?->format('d/m/Y H:i') ?? '---' }}</td>
                                     <td class="text-end">
                                         <button class="btn btn-sm btn-primary"
-                                            wire:click="$emitTo('admin.control.ads-request-edit', 'getInfoResponse', {{ $item->id }})">
+                                            wire:click="$dispatchTo('admin.control.ads-request-edit', 'getInfoResponse', [{{ $item->id }}])">
                                             Editar
                                         </button>
                                     </td>

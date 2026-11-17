@@ -36,7 +36,7 @@
 
             <!-- 1) Buscar + Multinotas -->
             <div class="input-group flex-grow-1 flex-shrink-1" style="min-width: 200px; max-width: 600px;">
-                <input type="text" class="form-control" placeholder="Buscar..." wire:model.debounce.1s="search">
+                <input type="text" class="form-control" placeholder="Buscar..." wire:model.live.debounce.1s="search">
                 <button class="btn btn-outline-secondary" type="button" data-bs-toggle="modal"
                     data-bs-target="#modal_multi_notas" title="Multinotas">
                     <i class="ri-checkbox-multiple-blank-fill"></i>
@@ -52,15 +52,15 @@
 
             <!-- 3) Tipo de Nota (radio) -->
             <div class="btn-group flex-shrink-0" role="group">
-                <input type="radio" class="btn-check" name="tipo" id="nota" wire:model="typeNote"
+                <input type="radio" class="btn-check" name="tipo" id="nota" wire:model.live="typeNote"
                     value="1">
                 <label class="btn btn-outline-primary" for="nota">Nota</label>
 
-                <input type="radio" class="btn-check" name="tipo" id="ov" wire:model="typeNote"
+                <input type="radio" class="btn-check" name="tipo" id="ov" wire:model.live="typeNote"
                     value="2">
                 <label class="btn btn-outline-primary" for="ov">Ov</label>
 
-                <input type="radio" class="btn-check" name="tipo" id="ambas" wire:model="typeNote"
+                <input type="radio" class="btn-check" name="tipo" id="ambas" wire:model.live="typeNote"
                     value="">
                 <label class="btn btn-outline-primary" for="ambas">Ambas</label>
             </div>
@@ -146,7 +146,7 @@
                         <!-- Fixed Search Input -->
                         <div class="p-2 border-bottom">
                             <input type="text" class="form-control" id="filterSearch" placeholder="Buscar filtros..."
-                                wire:model.debounce.1s="userSearch">
+                                wire:model.live.debounce.1s="userSearch">
                         </div>
 
                         <!-- Scrollable Content -->
@@ -155,7 +155,7 @@
                                 @foreach ($users as $theUser)
                                     <div class="form-check mb-2" wire:key='user-{{ $theUser->id }}'>
                                         <input class="form-check-input border-primary" type="checkbox" id="filter1"
-                                            wire:model.defer="usersSelected" value="{{ $theUser->id }}">
+                                            wire:model="usersSelected" value="{{ $theUser->id }}">
                                         @php
                                             $name = explode(' ', $theUser->name);
                                             $name = $name[0] . ' ' . end($name);
@@ -268,7 +268,7 @@
                                     <div class="form-check">
                                         <input type="checkbox"
                                             class="form-check-input border-1 border-secondary select"
-                                            wire:model.defer="selected" value='{{ $list->id }}'>
+                                            wire:model="selected" value='{{ $list->id }}'>
 
                                     </div>
                                 </td>
@@ -406,7 +406,7 @@
                                     <div class="row">
                                         <span>
                                             <i class="ri-play-circle-line text-success fs-4 fw-bold"
-                                                wire:click.bounced.500ms.prevent="$emitTo('responsible.actions.reject-project', 'getInfoResponse', {{ $list->id }})"
+                                                wire:click.bounced.500ms.prevent="$dispatchTo('responsible.actions.reject-project', 'getInfoResponse', [{{ $list->id }}])"
                                                 style="cursor: pointer;"></i>
                                         </span>
                                         <span>
@@ -454,7 +454,7 @@
                 </div>
                 <div>
                     <textarea class="form-control" name="advanceSearch" id="advanceSearch" cols="50" rows="10"
-                        wire:model.defer="advanceSearch"></textarea>
+                        wire:model="advanceSearch"></textarea>
                 </div>
                 <div class="modal-footer">
 

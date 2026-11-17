@@ -144,7 +144,7 @@
                                 <div class="mb-3">
                                     <label for="exampleFormControlInput1" class="form-label">Observações (Desligamento
                                         programado/ Alterações/ Informações Gerais): </label>
-                                    <textarea type="text" class="form-control" id="observacao" rows="4" wire:model.defer="workReport.observation"> </textarea>
+                                    <textarea type="text" class="form-control" id="observacao" rows="4" wire:model="workReport.observation"> </textarea>
                                 </div>
 
                                 {{-- <div class="mb-3 " style="max-width: 300px">
@@ -154,7 +154,7 @@
                                         particulares? (Ex.: Calçada Quebrada, Padrão Danificado, e outros.) <span
                                             class="text-danger fw-bold">*</span></label>
                                     <select class="form-select" aria-label="Default select example"
-                                        wire:model="workReport.damage" id="damage">
+                                        wire:model.live="workReport.damage" id="damage">
                                         <option selected>Selecione</option>
                                         <option value="1">Sim</option>
                                         <option value="0">Não</option>
@@ -167,7 +167,7 @@
                                             Causados e
                                             Previsão de reparo: <span class="text-danger fw-bold">*</span></label>
                                         <textarea type="text" class="form-control" id="description" rows="4"
-                                            wire:model.defer="workReport.description"> </textarea>
+                                            wire:model="workReport.description"> </textarea>
                                     </div>
                                 @endif --}}
 
@@ -176,7 +176,7 @@
                                         momento
                                         da obra? <span class="text-danger fw-bold">*</span></label>
                                     <select class="form-select" aria-label="Default select example"
-                                        wire:model="workReport.connection" id="connection">
+                                        wire:model.live="workReport.connection" id="connection">
                                         <option selected>Selecione</option>
                                         <option value="1">Sim</option>
                                         <option value="0">Não</option>
@@ -188,14 +188,14 @@
                                     <label for="exampleFormControlInput1" class="form-label">Numero da DD (Ultimo
                                         Relacionado a esta obra) <span class="text-danger fw-bold">*</span></label>
                                     <input type="text" class="form-control" id="dd"
-                                        wire:model.defer="workReport.dd">
+                                        wire:model="workReport.dd">
                                 </div>
 
                                 <div class="mb-3">
                                     <label for="exampleFormControlInput1" class="form-label">Nome da Equipe (WPA)
                                         <span class="text-danger fw-bold">*</span>:</label>
                                     <input type="text" class="form-control" id="team"
-                                        wire:model.defer="workReport.team">
+                                        wire:model="workReport.team">
                                 </div> --}}
 
                                 {{-- <div class="mb-3">
@@ -203,14 +203,14 @@
                                         responsável
                                         pela execução da atividade? <span class="text-danger fw-bold">*</span></label>
                                     <input type="text" class="form-control" id="responsible"
-                                        wire:model.defer="workReport.responsible">
+                                        wire:model="workReport.responsible">
                                 </div>
 
                                 <div class="mb-3">
                                     <label for="exampleFormControlInput1" class="form-label">Responsável por este
                                         informe? <span class="text-danger fw-bold">*</span></label>
                                     <input type="text" class="form-control" id="informer"
-                                        wire:model.defer="workReport.informer">
+                                        wire:model="workReport.informer">
                                 </div> --}}
 
                             </div>

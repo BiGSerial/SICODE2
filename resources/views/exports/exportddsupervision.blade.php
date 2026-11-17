@@ -110,7 +110,7 @@
                             data-bs-placement="top" data-bs-title="Editar Município"
                             data-bs-content="Clique para editar o município faltante para esta nota.">
                             <button class="btn btn-sm btn-secondary"
-                                wire:click.prevent="$emit('editMunicipio', '{{ $export->id }}')">Edit</button>
+                                wire:click.prevent="$dispatch('editMunicipio', ['{{ $export->id }}'])">Edit</button>
                         </span>
                     @endif
 

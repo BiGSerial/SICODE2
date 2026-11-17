@@ -1,4 +1,5 @@
 // import './bootstrap';
+import './livewire/v2-compat'; // PRIMEIRO: API do Livewire 2 no v3 (sai na Fase 4)
 import './livewire/loading-guard';
 import './closure';
 import './home';

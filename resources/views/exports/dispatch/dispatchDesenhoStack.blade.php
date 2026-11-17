@@ -39,7 +39,7 @@
 
                     @if ($list->priority)
                         <i class="ri-alert-fill text-danger align-middle"
-                            wire:click.prevent="$emit('infoPriority', '{{ $list->id }}')"
+                            wire:click.prevent="$dispatch('infoPriority', ['{{ $list->id }}'])"
                             style="cursor: pointer;"></i>
                     @endif
                 </td>

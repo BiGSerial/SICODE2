@@ -4,7 +4,7 @@
     initialRows: {{ $preview['rows'] ?? 0 }},
     uploading: false,
     progress: 0,
-    readyToProcess: @entangle('readyToProcess')
+    readyToProcess: @entangle('readyToProcess').live
 }" x-on:livewire-upload-start.window="uploading=true; progress=0"
     x-on:livewire-upload-finish.window="uploading=false" x-on:livewire-upload-error.window="uploading=false"
     x-on:livewire-upload-progress.window="progress=$event.detail.progress" x-init="$wire.on('poolpayment:cleared', () => {
@@ -33,7 +33,7 @@
                 <small class="text-muted">.xlsx ou .csv — máx. 10MB</small>
             </div>
             <div class="d-flex gap-2">
-                <input x-ref="file" type="file" class="d-none" accept=".xlsx,.csv" wire:model="file"
+                <input x-ref="file" type="file" class="d-none" accept=".xlsx,.csv" wire:model.live="file"
                     @change="fileName=$event.target.files[0]?.name ?? ''; initialFileName=''; initialRows=0; readyToProcess=false">
 
                 {{-- Botão Selecionar: sempre visível, desabilitado durante upload --}}

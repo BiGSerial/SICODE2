@@ -133,7 +133,7 @@
                                     <section class="five-panel mt-3 five-passive">
                                         <h6 class="five-title"><i class="ri-tools-line me-1"></i>Edicao do passivo</h6>
                                         <label class="five-k mb-1" for="description">Detalhes</label>
-                                        <textarea id="description" class="form-control five-field-input" rows="3" wire:model.defer="five.description"></textarea>
+                                        <textarea id="description" class="form-control five-field-input" rows="3" wire:model="five.description"></textarea>
                                         <div class="d-flex justify-content-end gap-2 mt-3">
                                             <button class="btn btn-outline-secondary" wire:click="cancelEditDescription">Fechar</button>
                                             <button class="btn btn-outline-info" wire:click="savePassiveDetails">Salvar detalhes</button>
@@ -249,7 +249,7 @@
                                             Responsavel pela informacao <span class="text-danger">*</span>
                                         </label>
                                         <input type="text" class="form-control five-field-input @error('five.name') is-invalid @enderror"
-                                            id="responsibleName" wire:model.bounce.1s="five.name"
+                                            id="responsibleName" wire:model.live.bounce.1s="five.name"
                                             placeholder="Digite o nome do responsavel">
                                         @error('five.name')
                                             <div class="invalid-feedback">{{ $message }}</div>
@@ -259,7 +259,7 @@
                                     <div class="five-details mt-3">
                                         <label for="observations" class="five-k mb-1">Observacoes</label>
                                         <textarea class="form-control five-field-input @error('observations') is-invalid @enderror" id="observations"
-                                            wire:model.defer="observations" rows="4" placeholder="Digite as observacoes"></textarea>
+                                            wire:model="observations" rows="4" placeholder="Digite as observacoes"></textarea>
                                         @error('observations')
                                             <div class="invalid-feedback">{{ $message }}</div>
                                         @enderror

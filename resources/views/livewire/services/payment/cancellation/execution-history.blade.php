@@ -75,9 +75,9 @@
                 <button class="btn btn-outline-primary btn-sm" wire:click="exportToExcel" wire:loading.attr="disabled">
                     <i class="ri-file-excel-2-line align-middle"></i> Exportar
                 </button>
-                <input type="date" class="form-control w-auto" wire:model="dateFrom" />
-                <input type="date" class="form-control w-auto" wire:model="dateTo" />
-                <select class="form-select w-auto" wire:model="visibilityMode">
+                <input type="date" class="form-control w-auto" wire:model.live="dateFrom" />
+                <input type="date" class="form-control w-auto" wire:model.live="dateTo" />
+                <select class="form-select w-auto" wire:model.live="visibilityMode">
                     @foreach($visibilityOptions as $option)
                         <option value="{{ $option['value'] }}">{{ $option['label'] }}</option>
                     @endforeach
@@ -85,10 +85,10 @@
             </div>
             <textarea class="form-control mb-3" rows="2"
                 placeholder="Notas/Ordens (separe por vírgula, espaço ou linha)"
-                wire:model.debounce.600ms="multiSearch"></textarea>
+                wire:model.live.debounce.600ms="multiSearch"></textarea>
             <div class="mb-3">
                 <label class="form-label small mb-1">Solicitante (um ou mais)</label>
-                <select class="form-select" wire:model="requesterIds" multiple size="4">
+                <select class="form-select" wire:model.live="requesterIds" multiple size="4">
                     @foreach($requesterOptions as $requester)
                         <option value="{{ $requester->id }}">{{ $requester->name }}</option>
                     @endforeach

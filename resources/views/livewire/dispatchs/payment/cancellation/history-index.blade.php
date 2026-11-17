@@ -72,14 +72,14 @@
         <div class="oexterno-card p-3">
             <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
                 <strong class="me-auto">Filtros</strong>
-                <select class="form-select w-auto" wire:model="status">
+                <select class="form-select w-auto" wire:model.live="status">
                     <option value="">Todos status</option>
                     <option value="DONE">DONE</option>
                     <option value="REJECTED">REJECTED</option>
                     <option value="ABORTED">ABORTED</option>
                 </select>
-                <input type="date" class="form-control w-auto" wire:model="dateFrom" />
-                <input type="date" class="form-control w-auto" wire:model="dateTo" />
+                <input type="date" class="form-control w-auto" wire:model.live="dateFrom" />
+                <input type="date" class="form-control w-auto" wire:model.live="dateTo" />
                 <button class="btn btn-outline-primary btn-sm" wire:click="exportToExcel" wire:loading.attr="disabled">
                     <i class="ri-file-excel-2-line align-middle"></i> Exportar
                 </button>
@@ -87,7 +87,7 @@
 
             <div class="mb-3">
                 <label class="form-label fw-semibold">Notas ou Ordens (separe por vírgula, espaço ou linha)</label>
-                <textarea class="form-control" rows="2" wire:model.debounce.600ms="multiSearch"></textarea>
+                <textarea class="form-control" rows="2" wire:model.live.debounce.600ms="multiSearch"></textarea>
             </div>
 
             <div class="table-responsive">

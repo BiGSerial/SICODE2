@@ -298,7 +298,7 @@
                     <div class="row">
                         <div class="col-md-4 mb-3">
                             <label class="form-label fw-semibold">Necessita alteração? <span class="vf-required">*</span></label>
-                            <select class="form-select" wire:model="changes">
+                            <select class="form-select" wire:model.live="changes">
                                 <option value="">Selecione</option>
                                 <option value="SIM">SIM</option>
                                 <option value="NAO">NÃO</option>
@@ -326,7 +326,7 @@
                         <div class="row g-3 mt-1">
                             <div class="col-md-4">
                                 <label class="form-label fw-semibold">Motivo da Alteração <span class="vf-required">*</span></label>
-                                <select class="form-select" wire:model="result.reason">
+                                <select class="form-select" wire:model.live="result.reason">
                                     <option value="">Selecione</option>
                                     <option value="AJUSTE MATERIAL">AJUSTE DE MATERIAL</option>
                                     <option value="AJUSTE DE PROJETO">AJUSTE DE PROJETO</option>
@@ -335,7 +335,7 @@
                             </div>
                             <div class="col-md-8">
                                 <label class="form-label fw-semibold">Detalhamento técnico <span class="vf-required">*</span></label>
-                                <textarea class="form-control" cols="30" rows="5" wire:model.defer="result.reason_text"
+                                <textarea class="form-control" cols="30" rows="5" wire:model="result.reason_text"
                                     placeholder="Descreva claramente o que precisa ser alterado e por quê."></textarea>
                             </div>
                             <div class="col-md-12">
@@ -343,7 +343,7 @@
                                     Nível de alteração <span class="vf-required">*</span>
                                 </label>
                                 <input id="size-change-range" type="range" class="form-range" min="0" max="10"
-                                    wire:model="result.sizechange" value="0">
+                                    wire:model.live="result.sizechange" value="0">
                                 <div class="progress" role="progressbar" aria-valuenow="0" aria-valuemin="0"
                                     aria-valuemax="100" style="height: 16px;">
                                     <div class="progress-bar progress-bar-striped progress-bar-animated bg-danger"
@@ -368,7 +368,7 @@
                             <div class="mb-3 col-md-4">
                                 <label class="form-label fw-semibold">Responsável pelo informe <span class="vf-required">*</span></label>
                                 <input type="text" class="form-control"
-                                wire:model.defer="result.responsible" />
+                                wire:model="result.responsible" />
                                 <div class="vf-section-note">Informe o nome de quem está assinando tecnicamente esta entrega.</div>
                             </div>
                         </div>

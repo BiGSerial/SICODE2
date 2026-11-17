@@ -23,7 +23,7 @@ const prune = (component) => {
     }
 };
 
-document.addEventListener('livewire:load', () => {
+document.addEventListener('livewire:initialized', () => {
     if (!window.Livewire || !window.Livewire.hook) { return; }
 
     window.Livewire.hook('message.processed', (message, component) => prune(component));

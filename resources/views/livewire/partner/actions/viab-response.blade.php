@@ -122,7 +122,7 @@
                                         <label for="" class="form-label">Escreva Justificativa. <span
                                                 class="text-danger">*</span></label>
                                         <textarea class="form-control border-secondary @error('description') is-invalid @enderror" id="" rows="4"
-                                            wire:model.defer="description"></textarea>
+                                            wire:model="description"></textarea>
                                         @error('description')
                                             <div class="invalid-feedback">
                                                 {{ $message }}

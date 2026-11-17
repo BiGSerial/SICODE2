@@ -131,7 +131,7 @@
     <div class="row mb-3 justify-content-end">
         <div class="col-1">
             <label for="" class="form-label">Por Página</label>
-            <select wire:model="perPage" class="form-select form-control-sm  border border-2 border-secondary">
+            <select wire:model.live="perPage" class="form-select form-control-sm  border border-2 border-secondary">
                 <option value="25">25</option>
                 <option value="50">50</option>
                 <option value="100">100</option>
@@ -143,7 +143,7 @@
         <div class="col-2">
             <label for="search" class="form-label">Buscar</label>
             <div class="input-group">
-                <input wire:model.bounce.2s="search" type="text"
+                <input wire:model.live.bounce.2s="search" type="text"
                     class="form-control border border-2 border-secondary" id="search" placeholder="Buscar">
                 <button class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#buscar_multi"><i
                         class="ri-checkbox-multiple-blank-line"></i></button>
@@ -153,15 +153,15 @@
         <div class="col-md-9 d-flex mb-3 justify-content-end py-4">
             <label for="search" class="form-label"> </label>
             <div class="form-check form-check-inline">
-                <input class="form-check-input" type="radio" name="typeNote" wire:model="typeNote" value="1">
+                <input class="form-check-input" type="radio" name="typeNote" wire:model.live="typeNote" value="1">
                 <label class="form-check-label" for="inlineRadio1">Nota</label>
             </div>
             <div class="form-check form-check-inline">
-                <input class="form-check-input" type="radio" name="typeNote" wire:model="typeNote" value="2">
+                <input class="form-check-input" type="radio" name="typeNote" wire:model.live="typeNote" value="2">
                 <label class="form-check-label" for="inlineRadio1">OV</label>
             </div>
             <div class="form-check form-check-inline">
-                <input class="form-check-input" type="radio" name="typeNote" wire:model="typeNote" value="">
+                <input class="form-check-input" type="radio" name="typeNote" wire:model.live="typeNote" value="">
                 <label class="form-check-label" for="inlineRadio1">Ambos</label>
             </div>
             @livewire('components.filter.filter', ['myKey' => 'empreiteira', 'sendFilter' => '', 'model' => 'App\Models\Operation', 'column' => 'cenTrab', 'filter' => 'Empreiteira', 'group_filter' => 'hiring', 'values' => 'cenTrab', 'direction' => 'ASC', 'query' => 'operacao = "0010" AND status LIKE "ABER%"'], key('empreiteira'))
@@ -207,7 +207,7 @@
                     <div class="col">
                         <div class="row align-middle">
 
-                            <select class="form-select form-select-sm my-0 py-0 me-2 col" wire:model="action">
+                            <select class="form-select form-select-sm my-0 py-0 me-2 col" wire:model.live="action">
                                 <option value="" selected>Selecionar Ação</option>
                                 <option value="viabilizar">Viabilizar</option>
                                 <option value="ri">Retorno Interno</option>
@@ -266,7 +266,7 @@
                         <tr>
                             <th>
                                 <input class="form-check-input border border-secondary" type="checkbox"
-                                    wire:model.defer="selectAll" wire:click="setSelectAll()"
+                                    wire:model="selectAll" wire:click="setSelectAll()"
                                     @checked($this->checkAllSelect($lists))>
 
                             </th>
@@ -347,7 +347,7 @@
                                     @if ($block && $waiting) table-secondary @endif
                                     ">
                                 <td class="align-middle"><input class="form-check-input border border-secondary"
-                                        type="checkbox" wire:model.defer="selected" value="{{ $list->id }}"
+                                        type="checkbox" wire:model="selected" value="{{ $list->id }}"
                                         @disabled($block)>
                                 </td>
                                 <td
@@ -576,12 +576,12 @@
                 </div>
                 <div>
                     <textarea class="form-control" name="advanceSearch" id="advanceSearch" cols="50" rows="10"
-                        wire:model.defer="advanceSearch"></textarea>
+                        wire:model="advanceSearch"></textarea>
                 </div>
                 <div class="modal-footer">
                     <div class="form-check">
                         <input class="form-check-input" type="checkbox" value="true" id="flexCheckIndeterminate"
-                            wire:model.defer="allCenters">
+                            wire:model="allCenters">
                         <label class="form-check-label" for="flexCheckIndeterminate">
                             EXIBIR EM TODOS OS CENTROS
                         </label>

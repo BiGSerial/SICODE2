@@ -14,7 +14,7 @@
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
-                        <textarea class="form-control m-0" rows="15" placeholder="Ex: <NOTE/OV> <DD>" wire:model.defer="dd_text"></textarea>
+                        <textarea class="form-control m-0" rows="15" placeholder="Ex: <NOTE/OV> <DD>" wire:model="dd_text"></textarea>
                     </div>
 
                     <div class="modal-footer">

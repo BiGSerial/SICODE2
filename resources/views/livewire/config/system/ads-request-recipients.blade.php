@@ -104,7 +104,7 @@
                             <div class="d-flex align-items-center justify-content-between gap-3 mb-2">
                                 <h6 class="mb-0">Modo de execucao</h6>
                                 <div class="form-check form-switch m-0">
-                                    <input class="form-check-input" type="checkbox" wire:model="testMode" id="adsAutoTestMode">
+                                    <input class="form-check-input" type="checkbox" wire:model.live="testMode" id="adsAutoTestMode">
                                     <label class="form-check-label" for="adsAutoTestMode">Teste</label>
                                 </div>
                             </div>
@@ -123,7 +123,7 @@
                         <div class="filter-card">
                             <h6>Roteamento automatico</h6>
                             <div class="form-floating mb-2">
-                                <select class="form-select border border-secondary" wire:model="selectedServiceId"
+                                <select class="form-select border border-secondary" wire:model.live="selectedServiceId"
                                     id="adsDefaultService">
                                     <option value="">Sem servico padrao (usa apenas destinatarios padrao)</option>
                                     @foreach ($serviceOptions as $service)
@@ -145,14 +145,14 @@
                                 <div class="col-12">
                                     <div class="form-floating">
                                         <input type="text" class="form-control border border-secondary"
-                                            wire:model.debounce.500ms="search" id="adsUserSearch"
+                                            wire:model.live.debounce.500ms="search" id="adsUserSearch"
                                             placeholder="Digite nome ou e-mail">
                                         <label for="adsUserSearch">Buscar usuario</label>
                                     </div>
                                 </div>
                                 <div class="col-12">
                                     <div class="form-floating">
-                                        <select class="form-select border border-secondary" wire:model="selectedUserId"
+                                        <select class="form-select border border-secondary" wire:model.live="selectedUserId"
                                             id="adsUserSelect">
                                             <option value="">Selecione...</option>
                                             @foreach ($candidates as $user)

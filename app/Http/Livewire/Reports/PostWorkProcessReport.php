@@ -152,7 +152,7 @@ class PostWorkProcessReport extends Component
         $matrix = $service->matrix($all);
         $list   = $service->filterByCell($all, $this->cell_stage, $this->cell_day);
 
-        $page = $this->page ?? 1;
+        $page = $this->getPage() ?? 1;
         $rows = new \Illuminate\Pagination\LengthAwarePaginator(
             $list->forPage($page, $this->perPage)->values(),
             $list->count(),

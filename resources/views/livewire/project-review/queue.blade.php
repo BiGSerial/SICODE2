@@ -257,7 +257,7 @@
                     <div class="col-12 col-md-3">
                         <div class="filter-card">
                         <label class="form-label">Empresa</label>
-                        <select class="form-select" wire:model="company_id">
+                        <select class="form-select" wire:model.live="company_id">
                             <option value="">Todas</option>
                             @foreach ($companies as $company)
                                 <option value="{{ $company->id }}">{{ $company->name }}</option>
@@ -268,7 +268,7 @@
                     <div class="col-12 col-md-3">
                         <div class="filter-card">
                         <label class="form-label">Tipo</label>
-                        <select class="form-select" wire:model="note_type_filter">
+                        <select class="form-select" wire:model.live="note_type_filter">
                             <option value="">Todos</option>
                             <option value="retorno">Apenas Retorno</option>
                             <option value="inicial">Apenas Inicial</option>
@@ -278,7 +278,7 @@
                     <div class="col-12 col-md-3">
                         <div class="filter-card">
                         <label class="form-label">Custo (51%+)</label>
-                        <select class="form-select" wire:model="cost_share_filter">
+                        <select class="form-select" wire:model.live="cost_share_filter">
                             <option value="">Todos</option>
                             <option value="client_51">Cliente</option>
                             <option value="company_51">Empresa</option>
@@ -289,7 +289,7 @@
                     <div class="col-12 col-md-3">
                         <div class="filter-card">
                         <label class="form-label">Itens por página</label>
-                        <select class="form-select" wire:model="perPage">
+                        <select class="form-select" wire:model.live="perPage">
                             <option value="30">30</option>
                             <option value="50">50</option>
                             <option value="100">100</option>
@@ -301,7 +301,7 @@
                         <div class="filter-card">
                         <label class="form-label">Buscar nota</label>
                         <div class="input-group">
-                            <input type="text" class="form-control" wire:model.debounce.500ms="search" placeholder="Nota, pedido, descrição...">
+                            <input type="text" class="form-control" wire:model.live.debounce.500ms="search" placeholder="Nota, pedido, descrição...">
                             <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#queueMassSearchModal">
                                 Em massa
                             </button>
@@ -312,9 +312,9 @@
                         <div class="filter-card">
                         <label class="form-label">Data de envio</label>
                         <div class="d-flex align-items-center gap-2">
-                            <input type="date" class="form-control" wire:model="sent_from" max="{{ $sent_to ?: '' }}" aria-label="Enviado a partir de">
+                            <input type="date" class="form-control" wire:model.live="sent_from" max="{{ $sent_to ?: '' }}" aria-label="Enviado a partir de">
                             <span class="text-muted small">até</span>
-                            <input type="date" class="form-control" wire:model="sent_to" min="{{ $sent_from ?: '' }}" aria-label="Enviado até">
+                            <input type="date" class="form-control" wire:model.live="sent_to" min="{{ $sent_from ?: '' }}" aria-label="Enviado até">
                         </div>
                         </div>
                     </div>
@@ -322,17 +322,17 @@
                         <div class="filter-card">
                         <label class="form-label">Filtro de Custo</label>
                         <div class="d-flex gap-2">
-                            <select class="form-select" wire:model="cost_metric">
+                            <select class="form-select" wire:model.live="cost_metric">
                                 <option value="">Campo</option>
                                 <option value="total_cost">TOTAL</option>
                                 <option value="company_cost">EMPRESA</option>
                                 <option value="client_cost">CLIENTE</option>
                             </select>
-                            <select class="form-select" style="max-width: 90px;" wire:model="cost_operator">
+                            <select class="form-select" style="max-width: 90px;" wire:model.live="cost_operator">
                                 <option value=">">&gt;</option>
                                 <option value="<">&lt;</option>
                             </select>
-                            <input type="number" step="0.01" min="0" class="form-control" wire:model.debounce.500ms="cost_value" placeholder="Valor">
+                            <input type="number" step="0.01" min="0" class="form-control" wire:model.live.debounce.500ms="cost_value" placeholder="Valor">
                         </div>
                         </div>
                     </div>
@@ -359,7 +359,7 @@
             <div class="card-body border-bottom">
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                     <div class="form-check">
-                        <input class="form-check-input" type="checkbox" id="select-page" wire:model="selectPage">
+                        <input class="form-check-input" type="checkbox" id="select-page" wire:model.live="selectPage">
                         <label class="form-check-label" for="select-page">
                             Selecionar todos da página
                         </label>
@@ -412,7 +412,7 @@
                             <tr wire:key="pr-queue-row-{{ $prod->id }}">
                                 <td class="text-center align-middle">
                                     <input type="checkbox" class="form-check-input"
-                                        wire:model="selectedProductionIds" value="{{ $prod->id }}">
+                                        wire:model.live="selectedProductionIds" value="{{ $prod->id }}">
                                 </td>
                                 <td>
                                     {{ $prod->Note->note ?? '---' }}
@@ -577,7 +577,7 @@
                     <textarea
                         class="form-control"
                         rows="8"
-                        wire:model.debounce.500ms="mass_search"
+                        wire:model.live.debounce.500ms="mass_search"
                         placeholder="Separe por vírgula, espaço ou quebra de linha"></textarea>
                     <div class="small text-muted mt-2">
                         Exemplo: 12345, 67890 ou uma linha por código.
@@ -978,7 +978,7 @@
                                     <div class="card-header">Parecer Técnico do Analista</div>
                                     <div class="card-body">
                                         <textarea class="form-control @error('analystNote') is-invalid @enderror" rows="5"
-                                            wire:model.defer="analystNote"
+                                            wire:model="analystNote"
                                             placeholder="Obrigatório apenas em 'Aprovar com ressalvas'"></textarea>
                                         @error('analystNote')
                                             <div class="invalid-feedback d-block">{{ $message }}</div>
@@ -1004,7 +1004,7 @@
                                                 <div class="small text-muted">Sem mensagens ainda nesta rodada.</div>
                                             @endforelse
                                         </div>
-                                        <textarea class="form-control mt-2" rows="2" wire:model.defer="newReply" placeholder="Escreva uma mensagem"></textarea>
+                                        <textarea class="form-control mt-2" rows="2" wire:model="newReply" placeholder="Escreva uma mensagem"></textarea>
                                         <button type="button" class="btn btn-sm btn-outline-primary mt-2" wire:click="addReply">Enviar mensagem</button>
                                     </div>
                                 </div>
@@ -1036,12 +1036,12 @@
                                                         <div class="mb-2">
                                                             <label class="form-label">Ref: (referência textual)</label>
                                                             <input type="text" class="form-control"
-                                                                wire:model.defer="selectedPointLabel"
+                                                                wire:model="selectedPointLabel"
                                                                 placeholder="Ex.: P1, P2, Poste 10-15, Trecho A">
                                                         </div>
                                                         <div class="mb-2">
                                                             <label class="form-label">Categoria</label>
-                                                            <select class="form-select" wire:model="selectedCategoryId">
+                                                            <select class="form-select" wire:model.live="selectedCategoryId">
                                                                 <option value="">Selecione</option>
                                                                 @foreach ($categories as $cat)
                                                                     <option value="{{ data_get($cat, 'id') }}">{{ data_get($cat, 'name') }}</option>
@@ -1050,7 +1050,7 @@
                                                         </div>
                                                         <div class="mb-2">
                                                             <label class="form-label">Subcategoria</label>
-                                                            <select class="form-select" wire:model="selectedSubcategoryId">
+                                                            <select class="form-select" wire:model.live="selectedSubcategoryId">
                                                                 <option value="">Selecione</option>
                                                                 @foreach ($availableSubcategories as $sub)
                                                                     <option value="{{ data_get($sub, 'id') }}">{{ data_get($sub, 'name') }}</option>
@@ -1059,7 +1059,7 @@
                                                         </div>
                                                         <div class="mb-2">
                                                             <label class="form-label">Movimento</label>
-                                                            <select class="form-select" wire:model="selectedActionType">
+                                                            <select class="form-select" wire:model.live="selectedActionType">
                                                                 <option value="FALTA">FALTA</option>
                                                                 <option value="ADICIONAR">ADICIONAR</option>
                                                                 <option value="REMOVER">REMOVER</option>
@@ -1068,7 +1068,7 @@
                                                         </div>
                                                         <div class="mb-0">
                                                             <label class="form-label">Origem</label>
-                                                            <select class="form-select" wire:model="selectedOrigin">
+                                                            <select class="form-select" wire:model.live="selectedOrigin">
                                                                 <option value="PROJETO">Projeto</option>
                                                                 <option value="LEVANTAMENTO">Levantamento</option>
                                                                 <option value="AMBOS">Ambos</option>
@@ -1113,7 +1113,7 @@
                                                 <div class="d-flex flex-wrap align-items-end gap-2 mb-2">
                                                     <div>
                                                         <label class="form-label mb-1">Filtrar por ref:</label>
-                                                        <select class="form-select form-select-sm" wire:model="selectedPointFilter">
+                                                        <select class="form-select form-select-sm" wire:model.live="selectedPointFilter">
                                                             <option value="">Todas</option>
                                                             @foreach($this->availablePointLabels as $pointLabel)
                                                                 <option value="{{ $pointLabel }}">{{ $pointLabel }}</option>
@@ -1131,7 +1131,7 @@
                                                                 Nome da ref: para duplicar
                                                             </label>
                                                             <input type="text" class="form-control form-control-sm"
-                                                                wire:model.defer="duplicatePointLabel"
+                                                                wire:model="duplicatePointLabel"
                                                                 placeholder="Ex.: P2, Trecho B, Poste 10-15">
                                                         </div>
                                                         <button type="button" class="btn btn-sm btn-primary"
@@ -1157,7 +1157,7 @@
                                                                 <div class="d-flex align-items-center gap-2">
                                                                     <input type="text" class="form-control form-control-sm"
                                                                         style="width: 180px;"
-                                                                        wire:model.defer="pointRenameInputs.{{ $pointRenameKey }}"
+                                                                        wire:model="pointRenameInputs.{{ $pointRenameKey }}"
                                                                         placeholder="Renomear ref:">
                                                                     <button type="button" class="btn btn-sm btn-outline-secondary"
                                                                         wire:click="renamePointGroup('{{ addslashes($pointGroup['point_label']) }}', '{{ $pointRenameKey }}')"
@@ -1247,7 +1247,7 @@
                                                                                                                         @php $idx = $row['index']; @endphp
                                                                                                                         <tr>
                                                                                                                             <td>
-                                                                                                                                <select class="form-select form-select-sm" wire:model="findingRows.{{ $idx }}.origin">
+                                                                                                                                <select class="form-select form-select-sm" wire:model.live="findingRows.{{ $idx }}.origin">
                                                                                                                                     <option value="LEVANTAMENTO">Levantamento</option>
                                                                                                                                     <option value="PROJETO">Projeto</option>
                                                                                                                                     <option value="AMBOS">Ambos</option>
@@ -1263,13 +1263,13 @@
                                                                                                                             </td>
                                                                                                                             <td>
                                                                                                                                 <input type="number" min="1" class="form-control form-control-sm"
-                                                                                                                                    wire:model.defer="findingRows.{{ $idx }}.quantity"
+                                                                                                                                    wire:model="findingRows.{{ $idx }}.quantity"
                                                                                                                                     @disabled(!$row['item_name'])>
                                                                                                                             </td>
                                                                                                                             <td>
                                                                                                                                 <div class="form-check">
                                                                                                                                     <input class="form-check-input" type="checkbox"
-                                                                                                                                        wire:model.defer="findingRows.{{ $idx }}.is_conform"
+                                                                                                                                        wire:model="findingRows.{{ $idx }}.is_conform"
                                                                                                                                         id="row-conform-{{ $idx }}">
                                                                                                                                     <label class="form-check-label small" for="row-conform-{{ $idx }}">
                                                                                                                                         Em conformidade
@@ -1279,7 +1279,7 @@
                                                                                                                             <td>
                                                                                                                                 <textarea class="form-control form-control-sm"
                                                                                                                                     rows="2"
-                                                                                                                                    wire:model.defer="findingRows.{{ $idx }}.note">
+                                                                                                                                    wire:model="findingRows.{{ $idx }}.note">
                                                                                                                                 </textarea>
                                                                                                                             </td>
                                                                                                                             <td>
@@ -1329,7 +1329,7 @@
                     <div class="d-flex flex-column align-items-start" style="min-width: 280px;">
                         <label class="form-label fw-semibold mb-1">Precisa liberar no SAP?</label>
                         <select class="form-select form-select-sm @error('requiresSapRelease') is-invalid @enderror"
-                            wire:model.defer="requiresSapRelease">
+                            wire:model="requiresSapRelease">
                             <option value="">Selecione...</option>
                             <option value="SIM">Sim</option>
                             <option value="NAO">Não</option>
@@ -1357,7 +1357,7 @@
         function confirmFinalizeSelected(total) {
             Swal.fire({
                 title: 'Finalizar ' + total + ' análise(s) em massa?',
-                html: 'As análises selecionadas serão <strong>concluídas sem aprovação nem reprovação</strong>, e as produções seguirão como finalizadas, sem liberação no SAP. Deseja continuar?',
+                html: 'As análises selecionadas serão <strong>concluídas sem aprovação nem reprovação<\/strong>, e as produções seguirão como finalizadas, sem liberação no SAP. Deseja continuar?',
                 icon: 'question',
                 showCancelButton: true,
                 confirmButtonText: 'Sim, finalizar',
@@ -1374,7 +1374,7 @@
         function confirmFinalizeReview() {
             Swal.fire({
                 title: 'Finalizar a análise?',
-                html: 'A análise será <strong>concluída sem aprovação nem reprovação</strong>. A produção seguirá como finalizada, sem liberação no SAP. Deseja continuar?',
+                html: 'A análise será <strong>concluída sem aprovação nem reprovação<\/strong>. A produção seguirá como finalizada, sem liberação no SAP. Deseja continuar?',
                 icon: 'question',
                 showCancelButton: true,
                 confirmButtonText: 'Sim, finalizar',

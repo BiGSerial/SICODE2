@@ -32,7 +32,7 @@
                     <div class="row g-3 mb-3">
                         <div class="col-12 col-sm-6">
                             <label for="closure-manage-company" class="cpop-label">Empresa</label>
-                            <select id="closure-manage-company" class="form-select" wire:model="managerCompanyId">
+                            <select id="closure-manage-company" class="form-select" wire:model.live="managerCompanyId">
                                 <option value="">Selecione</option>
                                 @foreach ($this->destinationCompanies as $company)
                                     <option value="{{ $company->id }}">{{ $company->name }}</option>
@@ -41,7 +41,7 @@
                         </div>
                         <div class="col-12 col-sm-6">
                             <label for="closure-manage-user" class="cpop-label">Novo responsável</label>
-                            <select id="closure-manage-user" class="form-select" wire:model="managerAssigneeId" @disabled(!$managerCompanyId)>
+                            <select id="closure-manage-user" class="form-select" wire:model.live="managerAssigneeId" @disabled(!$managerCompanyId)>
                                 <option value="">Selecione</option>
                                 @foreach ($this->destinationUsers as $destinationUser)
                                     <option value="{{ $destinationUser->id }}">{{ $destinationUser->name }}</option>
@@ -52,7 +52,7 @@
                 @endif
 
                 <label for="closure-manage-reason" class="cpop-label">Motivo <span class="text-danger">*</span></label>
-                <textarea id="closure-manage-reason" class="form-control" rows="3" wire:model.defer="manageReason" placeholder="Descreva o motivo de forma objetiva."></textarea>
+                <textarea id="closure-manage-reason" class="form-control" rows="3" wire:model="manageReason" placeholder="Descreva o motivo de forma objetiva."></textarea>
             </div>
             <div class="cpop-foot">
                 <button type="button" class="btn btn-outline-secondary btn-sm px-3" wire:click="cancelManage">Cancelar</button>
@@ -82,7 +82,7 @@
                 <div class="cpop-hint">{{ $isReturn ? 'A Ordem volta para a pilha e fica disponível para outro responsável.' : 'O novo status passa a valer assim que você confirmar.' }} O motivo fica visível na linha do tempo da Ordem.</div>
                 @if (!$isReturn && $pendingStatus === \App\Services\Closure\ClosureOrderWorkflowService::STATUS_PAUSED)
                     <label for="closure-work-pause-category" class="cpop-label">Causa da pausa <span class="text-danger">*</span></label>
-                    <select id="closure-work-pause-category" class="form-select mb-3" wire:model="pauseCategoryId">
+                    <select id="closure-work-pause-category" class="form-select mb-3" wire:model.live="pauseCategoryId">
                         <option value="">Selecione a causa…</option>
                         @foreach ($pauseCategories as $pauseCategory)
                             <option value="{{ $pauseCategory->id }}">{{ $pauseCategory->name }}</option>
@@ -91,7 +91,7 @@
                     <div class="cpop-hint">A causa alimenta o tempo parado por gargalo no Painel analítico. Sem causa adequada, use a que mais se aproxima e detalhe no motivo.</div>
                 @endif
                 <label for="closure-work-action-reason" class="cpop-label">Motivo <span class="text-danger">*</span></label>
-                <textarea id="closure-work-action-reason" class="form-control" rows="3" wire:model.defer="actionReason" placeholder="Descreva o motivo de forma objetiva." autofocus></textarea>
+                <textarea id="closure-work-action-reason" class="form-control" rows="3" wire:model="actionReason" placeholder="Descreva o motivo de forma objetiva." autofocus></textarea>
             </div>
             <div class="cpop-foot">
                 <button type="button" class="btn btn-outline-secondary btn-sm px-3" wire:click="cancelActionWithReason">Cancelar</button>
@@ -118,7 +118,7 @@
                 <div class="row g-3">
                     <div class="col-12 col-md-4">
                         <label for="issue-company" class="cpop-label">Parceira <span class="text-danger">*</span></label>
-                        <select id="issue-company" class="form-select @error('issueCompanyId') is-invalid @enderror" wire:model.defer="issueCompanyId">
+                        <select id="issue-company" class="form-select @error('issueCompanyId') is-invalid @enderror" wire:model="issueCompanyId">
                             <option value="">Selecione</option>
                             @foreach ($this->partnerCompanies as $company)
                                 <option value="{{ $company->id }}">{{ $company->display_name }}</option>
@@ -128,7 +128,7 @@
                     </div>
                     <div class="col-12 col-md-4">
                         <label for="issue-category" class="cpop-label">Categoria <span class="text-danger">*</span></label>
-                        <select id="issue-category" class="form-select @error('issueCategoryId') is-invalid @enderror" wire:model="issueCategoryId">
+                        <select id="issue-category" class="form-select @error('issueCategoryId') is-invalid @enderror" wire:model.live="issueCategoryId">
                             <option value="">Selecione</option>
                             @foreach ($issueCategories as $category)
                                 <option value="{{ $category->id }}">{{ $category->name }}</option>
@@ -138,7 +138,7 @@
                     </div>
                     <div class="col-12 col-md-4">
                         <label for="issue-subcategory" class="cpop-label">Subcategoria <span class="text-danger">*</span></label>
-                        <select id="issue-subcategory" class="form-select @error('issueSubcategoryId') is-invalid @enderror" wire:model.defer="issueSubcategoryId" @disabled(!$issueCategoryId)>
+                        <select id="issue-subcategory" class="form-select @error('issueSubcategoryId') is-invalid @enderror" wire:model="issueSubcategoryId" @disabled(!$issueCategoryId)>
                             <option value="">Selecione</option>
                             @foreach ($subs as $sub)
                                 <option value="{{ $sub->id }}">{{ $sub->name }}{{ $sub->requires_description ? ' (exige descrição)' : '' }}</option>
@@ -148,7 +148,7 @@
                     </div>
                     <div class="col-12">
                         <label for="issue-description" class="cpop-label">Descrição</label>
-                        <textarea id="issue-description" class="form-control @error('issueDescription') is-invalid @enderror" rows="6" maxlength="2000" wire:model.defer="issueDescription" placeholder="Detalhe a pendência para a parceira."></textarea>
+                        <textarea id="issue-description" class="form-control @error('issueDescription') is-invalid @enderror" rows="6" maxlength="2000" wire:model="issueDescription" placeholder="Detalhe a pendência para a parceira."></textarea>
                         @error('issueDescription') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
                 </div>

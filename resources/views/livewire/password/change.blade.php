@@ -21,7 +21,7 @@ $version = (object) json_decode(file_get_contents(base_path('appver.json')));
                             <h3 class="card-title text-white text-center mb-3 fw-bold">ALTERAR SENHA</h3>
                             <div class="mb-3">
                                 <label class="text-white">Nova Senha</label>
-                                <input wire:model.defer="password" type="password"
+                                <input wire:model="password" type="password"
                                     class="form-control @error('password') is-invalid @enderror" name="password"
                                     required>
                                 @error('email')
@@ -33,7 +33,7 @@ $version = (object) json_decode(file_get_contents(base_path('appver.json')));
 
                             <div class="mb-3">
                                 <label class="text-white">Confirmar Senha</label>
-                                <input wire:model.defer="re_password" type="password" class="form-control"
+                                <input wire:model="re_password" type="password" class="form-control"
                                     name="re_password" required>
                             </div>
 

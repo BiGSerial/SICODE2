@@ -19,9 +19,9 @@ trait ScreensAttachedFiles
     }
 
     /**
-     * @param  iterable<\Livewire\TemporaryUploadedFile>  $files
-     * @param  array<int, array{file: \Livewire\TemporaryUploadedFile}>  $queued  itens já na fila (tempFiles)
-     * @return array<int, \Livewire\TemporaryUploadedFile> arquivos aceitos
+     * @param  iterable<\Livewire\Features\SupportFileUploads\TemporaryUploadedFile>  $files
+     * @param  array<int, array{file: \Livewire\Features\SupportFileUploads\TemporaryUploadedFile}>  $queued  itens já na fila (tempFiles)
+     * @return array<int, \Livewire\Features\SupportFileUploads\TemporaryUploadedFile> arquivos aceitos
      */
     protected function screenAttachments(iterable $files, array $queued = []): array
     {

@@ -28,7 +28,7 @@
                     </div>
 
                     <div class="input-group mb-3">
-                        <input type="text" class="form-control" wire:model.defer="search" placeholder="Buscar Nota">
+                        <input type="text" class="form-control" wire:model="search" placeholder="Buscar Nota">
                         <button class="btn btn-outline-secondary" type="button" wire:click="getNote">Buscar</button>
                     </div>
 
@@ -60,7 +60,7 @@
                             </div>
                             <div class="mb-3">
                                 <label for="solicitante" class="form-label">Usuário Destinado Habilitado:</label>
-                                <select name="" id="" class="form-select" wire:model.defer="user">
+                                <select name="" id="" class="form-select" wire:model="user">
                                     <option value="">Selecione o Usuário</option>
                                     @if ($users)
                                         @foreach ($users as $user)
@@ -72,11 +72,11 @@
                             <div class="mb-3">
                                 <label for="solicitante" class="form-label">Solicitante:</label>
                                 <input type="text" id="solicitante" class="form-control"
-                                    wire:model.defer="solicitante">
+                                    wire:model="solicitante">
                             </div>
                             <div class="mb-3">
                                 <label for="setor" class="form-label">Setor da Solicitante:</label>
-                                <input type="text" id="setor" class="form-control" wire:model.defer="setor">
+                                <input type="text" id="setor" class="form-control" wire:model="setor">
                             </div>
                             <div class="card mb-3 edp-bg-sprucegreen-100 edp-text-verde-dark">
                                 <div class="card-body">
@@ -89,7 +89,7 @@
                             <div class="mb-3">
                                 <label for="status-new" class="form-label">Status:</label>
                                 <input type="number" min="0" id="status-new" class="form-control"
-                                    wire:model.defer="status">
+                                    wire:model="status">
                             </div>
                         @elseif($note)
                             <div class="card mb-3 edp-bg-sprucegreen-100 edp-text-verde-dark">
@@ -105,7 +105,7 @@
 
                             <div class="mb-3">
                                 <label for="status-exist" class="form-label">Status:</label>
-                                <input type="number" id="status-exist" class="form-control" wire:model.defer="status">
+                                <input type="number" id="status-exist" class="form-control" wire:model="status">
                             </div>
                         @endif
                     @endif

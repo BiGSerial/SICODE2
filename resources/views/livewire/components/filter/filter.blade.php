@@ -18,7 +18,7 @@
             class="card position-absolute top-100 end-0 mt-1">
 
             <div class="card-body">
-                <input type="text" wire:model="search" class="form-control border-1 border-secondary mb-3"
+                <input type="text" wire:model.live="search" class="form-control border-1 border-secondary mb-3"
                     placeholder="Buscar...">
 
                 <div style="max-height: 350px; overflow-y: auto; scrollbar-width: thin;">
@@ -28,7 +28,7 @@
                             @if ($item->{$values})
                                 <div class="dropdown-item">
                                     <input type="checkbox" class="form-check-input border border-primary"
-                                        wire:model.defer="items" value="{{ $item->$column }}">
+                                        wire:model="items" value="{{ $item->$column }}">
                                     @php
                                         $valor = $item->$column;
                                     @endphp

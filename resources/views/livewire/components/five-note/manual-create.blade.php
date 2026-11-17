@@ -42,7 +42,7 @@
                                         <label class="form-label sicode-label">Número da Obra/Ordem</label>
                                         <div class="input-group">
                                             <input type="text" class="form-control sicode-control"
-                                                wire:model.defer="search" placeholder="Ex.: 123456 ou ORD-2025-0001">
+                                                wire:model="search" placeholder="Ex.: 123456 ou ORD-2025-0001">
                                             <button class="btn sicode-btn-primary" type="button"
                                                 wire:click="searchNotes">
                                                 <i class="ri-search-line me-1"></i> Buscar
@@ -214,7 +214,7 @@
                                                 class="text-danger">*</span></label>
                                         <input type="text"
                                             class="form-control sicode-control @error('five.note_d5') is-invalid @enderror"
-                                            wire:model.defer="five.note_d5" placeholder="Ex.: 161234556">
+                                            wire:model="five.note_d5" placeholder="Ex.: 161234556">
                                         @error('five.note_d5')
                                             <small class="text-danger">{{ $message }}</small>
                                         @enderror
@@ -225,7 +225,7 @@
                                                 class="text-danger">*</span></label>
                                         <select
                                             class="form-select sicode-control @error('five.company_id') is-invalid @enderror"
-                                            wire:model.defer="five.company_id">
+                                            wire:model="five.company_id">
                                             <option value="">Selecione...</option>
                                             @foreach ($companies as $company)
                                                 <option value="{{ $company->id }}">{{ $company->name }}</option>
@@ -241,7 +241,7 @@
                                                 class="text-danger">*</span></label>
                                         <select
                                             class="form-select sicode-control @error('five.reason') is-invalid @enderror"
-                                            wire:model.defer="five.reason">
+                                            wire:model="five.reason">
                                             <option value="">Selecione...</option>
                                             @foreach (SelectOptions::getD5Reasons() as $reasonD5)
                                                 <option value="{{ $reasonD5->value }}">{{ $reasonD5->reason }}
@@ -258,7 +258,7 @@
                                                 class="text-danger">*</span></label>
                                         <select
                                             class="form-select sicode-control @error('five.codify') is-invalid @enderror"
-                                            wire:model.defer="five.codify">
+                                            wire:model="five.codify">
                                             <option value="">Selecione...</option>
                                             @foreach (SelectOptions::getD5codify() as $codifyD5)
                                                 <option value="{{ $codifyD5->value }}">{{ $codifyD5->reason }}
@@ -275,7 +275,7 @@
                                                 class="text-danger">*</span></label>
                                         <input type="text"
                                             class="form-control sicode-control @error('five.loc_install') is-invalid @enderror"
-                                            wire:model.defer="five.loc_install" placeholder="Ex.: 708-EP-00459941">
+                                            wire:model="five.loc_install" placeholder="Ex.: 708-EP-00459941">
                                         @error('five.loc_install')
                                             <small class="text-danger">{{ $message }}</small>
                                         @enderror
@@ -285,7 +285,7 @@
                                         <label class="form-label sicode-label">Conjunto</label>
                                         <input type="text"
                                             class="form-control sicode-control @error('five.conjunto') is-invalid @enderror"
-                                            wire:model.defer="five.conjunto" placeholder="Ex.: 12">
+                                            wire:model="five.conjunto" placeholder="Ex.: 12">
                                         @error('five.conjunto')
                                             <small class="text-danger">{{ $message }}</small>
                                         @enderror
@@ -295,7 +295,7 @@
                                         <label class="form-label sicode-label">Elemento PEP</label>
                                         <input type="text"
                                             class="form-control sicode-control @error('five.pep') is-invalid @enderror"
-                                            wire:model.defer="five.pep" placeholder="Ex.: PEP-123">
+                                            wire:model="five.pep" placeholder="Ex.: PEP-123">
                                         @error('five.pep')
                                             <small class="text-danger">{{ $message }}</small>
                                         @enderror
@@ -304,7 +304,7 @@
                                     <div class="col-12">
                                         <label class="form-label sicode-label">Descrição</label>
                                         <textarea rows="6" class="form-control sicode-control @error('five.description') is-invalid @enderror"
-                                            wire:model.defer="five.description" placeholder="Detalhe o apontamento e a correção esperada"></textarea>
+                                            wire:model="five.description" placeholder="Detalhe o apontamento e a correção esperada"></textarea>
                                         @error('five.description')
                                             <small class="text-danger">{{ $message }}</small>
                                         @enderror
@@ -328,9 +328,8 @@
             </div>
         </div>
     </div>
-</div>
 
-{{-- PALETA / UTILITÁRIOS SICODE (sem conflitar com Bootstrap) --}}
+{{-- Livewire 3: um elemento raiz por componente; o que estava fora da raiz veio para dentro dela. --}}
 <style>
     :root {
         /* ajuste se sua paleta tiver outras cores */
@@ -419,3 +418,6 @@
         border: 1px solid rgba(31, 78, 163, .2) !important;
     }
 </style>
+</div>
+
+{{-- PALETA / UTILITÁRIOS SICODE (sem conflitar com Bootstrap) --}}

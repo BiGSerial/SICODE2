@@ -7,10 +7,10 @@
         </div>
         @if ($activeRi)
             @can('closure.manage')
-                <button type="button" class="btn btn-outline-warning btn-sm" wire:click="$emit('closureRiCancelOpen', {{ $activeRi->id }})"><i class="ri-lock-unlock-line"></i> Cancelar RI…</button>
+                <button type="button" class="btn btn-outline-warning btn-sm" wire:click="$dispatch('closureRiCancelOpen', [{{ $activeRi->id }}])"><i class="ri-lock-unlock-line"></i> Cancelar RI…</button>
             @endcan
         @elseif ($canSendRi)
-            <button type="button" class="btn btn-danger btn-sm fw-semibold" wire:click="$emit('closureRiOpen', {{ $noteId }})"><i class="ri-draft-line"></i> Enviar RI ao Desenho</button>
+            <button type="button" class="btn btn-danger btn-sm fw-semibold" wire:click="$dispatch('closureRiOpen', [{{ $noteId }}])"><i class="ri-draft-line"></i> Enviar RI ao Desenho</button>
         @endif
     </div>
 

@@ -56,7 +56,7 @@
         <div class="row g-3 align-items-end">
             <div class="col-12 col-md-4 col-xl-3">
                 <label class="form-label small mb-1" for="pa-company">Empreiteira</label>
-                <select id="pa-company" class="form-select form-select-sm" wire:model="company">
+                <select id="pa-company" class="form-select form-select-sm" wire:model.live="company">
                     <option value="">Todas as empreiteiras</option>
                     @foreach ($options['companies'] as $c)
                         <option value="{{ $c['id'] }}">{{ $c['name'] }}</option>
@@ -65,7 +65,7 @@
             </div>
             <div class="col-12 col-md-4 col-xl-2">
                 <label class="form-label small mb-1" for="pa-region">Região</label>
-                <select id="pa-region" class="form-select form-select-sm" wire:model="region">
+                <select id="pa-region" class="form-select form-select-sm" wire:model.live="region">
                     <option value="">Todas as regiões</option>
                     @foreach ($options['regions'] as $r)
                         <option value="{{ $r }}">{{ $r }}</option>
@@ -213,7 +213,7 @@
                                     </td>
                                     <td class="text-end">
                                         <button type="button" class="row-action border-0"
-                                            wire:click.prevent="$emitTo('engineers.inform-detail', 'open_inform', '{{ $row['type'] === 'partial' ? 'partial' : 'final' }}', {{ $row['informe_id'] }})">
+                                            wire:click.prevent="$dispatchTo('engineers.inform-detail', 'open_inform', ['{{ $row['type'] === 'partial' ? 'partial' : 'final' }}', {{ $row['informe_id'] }}])">
                                             <i class="ri-eye-line"></i> Ver informe
                                         </button>
                                     </td>
@@ -316,7 +316,7 @@
                 </div>
                 <div class="modal-body">
                     <label class="form-label" for="pepAlertNotes">Observação (opcional)</label>
-                    <textarea id="pepAlertNotes" class="form-control" rows="4" wire:model.defer="handleNotes"
+                    <textarea id="pepAlertNotes" class="form-control" rows="4" wire:model="handleNotes"
                         placeholder="O que foi feito para tratar o saldo deste informe"></textarea>
                     <small class="text-muted">O item sai da fila e fica registrado no histórico.</small>
                 </div>

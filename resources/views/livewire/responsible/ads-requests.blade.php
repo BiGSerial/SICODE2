@@ -15,7 +15,7 @@
             <div class="row g-3 align-items-end">
                 <div class="col-12 col-lg-4">
                     <label class="form-label">Company</label>
-                    <select class="form-select border border-secondary" wire:model="companyId">
+                    <select class="form-select border border-secondary" wire:model.live="companyId">
                         <option value="">Selecione</option>
                         @foreach ($companyOptions as $company)
                             <option value="{{ $company->id }}">{{ $company->name }}</option>
@@ -24,7 +24,7 @@
                 </div>
                 <div class="col-12 col-lg-8">
                     <label class="form-label">Notas (separe por virgula, espaco ou quebra de linha)</label>
-                    <textarea class="form-control border border-secondary" rows="3" wire:model.defer="notesInput"></textarea>
+                    <textarea class="form-control border border-secondary" rows="3" wire:model="notesInput"></textarea>
                 </div>
                 <div class="col-12 col-lg-3 d-flex gap-2">
                     <button class="btn btn-primary w-100" wire:click.prevent="analyzeNotes"
@@ -97,7 +97,7 @@
                         <tr wire:key="preview_{{ $item['note_number'] }}" @class(['table-danger' => !$item['can_process']])>
                             <td class="text-center">
                                 <input type="checkbox" class="form-check-input"
-                                    wire:model="selectedPreviewItems"
+                                    wire:model.live="selectedPreviewItems"
                                     value="{{ $item['note_number'] }}">
                             </td>
                             <td class="text-center fw-bold">{{ $item['note_number'] }}</td>
@@ -160,14 +160,14 @@
                 <div class="col-12 col-lg-7">
                     <label class="form-label">Buscar nota(s)</label>
                     <textarea class="form-control border border-secondary" rows="2"
-                        wire:model.debounce.500ms="activeSearch"
+                        wire:model.live.debounce.500ms="activeSearch"
                         placeholder="Separe por vírgula, espaço ou quebra de linha"></textarea>
                 </div>
                 <div class="col-12 col-lg-5">
                     <div class="row g-2 justify-content-end">
                         <div class="col-6 col-lg-4">
                             <label class="form-label">Por página</label>
-                            <select class="form-select border border-secondary" wire:model="activePerPage">
+                            <select class="form-select border border-secondary" wire:model.live="activePerPage">
                                 <option value="10">10</option>
                                 <option value="25">25</option>
                                 <option value="50">50</option>
@@ -252,7 +252,7 @@
                 <div class="col-12 col-lg-6">
                     <label class="form-label">Buscar nota(s)</label>
                     <textarea class="form-control border border-secondary" rows="2"
-                        wire:model.debounce.500ms="historySearch"
+                        wire:model.live.debounce.500ms="historySearch"
                         placeholder="Separe por vírgula, espaço ou quebra de linha"></textarea>
                 </div>
                 <div class="col-12 col-lg-6">
@@ -260,15 +260,15 @@
                         <div class="col-6 col-lg-4">
                             <label class="form-label">De</label>
                             <input type="date" class="form-control border border-secondary"
-                                wire:model="historyStart">
+                                wire:model.live="historyStart">
                         </div>
                         <div class="col-6 col-lg-4">
                             <label class="form-label">Até</label>
-                            <input type="date" class="form-control border border-secondary" wire:model="historyEnd">
+                            <input type="date" class="form-control border border-secondary" wire:model.live="historyEnd">
                         </div>
                         <div class="col-12 col-lg-4">
                             <label class="form-label">Empresa</label>
-                            <select class="form-select border border-secondary" wire:model="historyCompanyId">
+                            <select class="form-select border border-secondary" wire:model.live="historyCompanyId">
                                 <option value="">Todas</option>
                                 @foreach ($companyOptions as $company)
                                     <option value="{{ $company->id }}">{{ $company->name }}</option>
@@ -277,7 +277,7 @@
                         </div>
                         <div class="col-6 col-lg-4">
                             <label class="form-label">Por página</label>
-                            <select class="form-select border border-secondary" wire:model="historyPerPage">
+                            <select class="form-select border border-secondary" wire:model.live="historyPerPage">
                                 <option value="10">10</option>
                                 <option value="25">25</option>
                                 <option value="50">50</option>

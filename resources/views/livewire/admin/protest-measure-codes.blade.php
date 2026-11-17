@@ -20,7 +20,7 @@
                         <div class="col-12 col-lg-5">
                             <div class="form-floating">
                                 <textarea class="form-control text-uppercase border border-secondary" id="bulkCodes"
-                                    style="height: 8.5rem;" wire:model.defer="bulkCodes"
+                                    style="height: 8.5rem;" wire:model="bulkCodes"
                                     placeholder="AL36, CA03, CC05"></textarea>
                                 <label for="bulkCodes">Códigos para cadastrar/atualizar</label>
                             </div>
@@ -30,7 +30,7 @@
                         <div class="col-12 col-md-4 col-lg-2">
                             <div class="form-floating">
                                 <select class="form-select border border-secondary" id="bulkClassification"
-                                    wire:model.defer="bulkClassification">
+                                    wire:model="bulkClassification">
                                     <option value="construction">Construção</option>
                                     <option value="cip">CIP</option>
                                 </select>
@@ -42,7 +42,7 @@
                         <div class="col-12 col-md-3 col-lg-1">
                             <div class="form-check mb-2">
                                 <input class="form-check-input" type="checkbox" id="pmcc-bulk-active"
-                                    wire:model.defer="bulkActive">
+                                    wire:model="bulkActive">
                                 <label class="form-check-label" for="pmcc-bulk-active">Ativo</label>
                             </div>
                         </div>
@@ -64,7 +64,7 @@
                         <div class="col-12 col-lg-6">
                             <div class="form-floating">
                                 <input type="text" class="form-control text-uppercase border border-secondary"
-                                    id="bulkRemoveCodes" wire:model.defer="bulkRemoveCodes"
+                                    id="bulkRemoveCodes" wire:model="bulkRemoveCodes"
                                     placeholder="AL36, CA03, CC05">
                                 <label for="bulkRemoveCodes">Códigos para remover</label>
                             </div>
@@ -80,7 +80,7 @@
                         <div class="col-12 col-md-8 col-lg-4">
                             <div class="form-floating">
                                 <input type="search" class="form-control border border-secondary" id="searchCodes"
-                                    wire:model.debounce.400ms="search" placeholder="Buscar código">
+                                    wire:model.live.debounce.400ms="search" placeholder="Buscar código">
                                 <label for="searchCodes">Buscar código</label>
                             </div>
                         </div>

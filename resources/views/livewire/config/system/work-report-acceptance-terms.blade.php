@@ -3,8 +3,8 @@
 @endphp
 <div class="acceptance-terms-page"
     x-data="{
-        statementContent: @entangle('statementText').defer,
-        contractContent: @entangle('contractText').defer,
+        statementContent: @entangle('statementText'),
+        contractContent: @entangle('contractText'),
     }">
     <x-show-loading />
 

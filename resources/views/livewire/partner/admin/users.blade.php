@@ -47,9 +47,9 @@
 
     <section class="ops-toolbar" aria-label="Filtros dos usuários">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar por nome ou e-mail…" label="Buscar usuário" />
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar por nome ou e-mail…" label="Buscar usuário" />
 
-            <x-ops.segmented name="usersTab" label="Situação do acesso" wire:model="tab" :options="['active' => 'Com acesso', 'disabled' => 'Sem acesso']" />
+            <x-ops.segmented name="usersTab" label="Situação do acesso" wire:model.live="tab" :options="['active' => 'Com acesso', 'disabled' => 'Sem acesso']" />
 
             <span class="ops-toolbar-spacer"></span>
 
@@ -117,7 +117,7 @@
                                     $branches = $user->partnerBranchAddresses;
                                 @endphp
                                 <tr wire:key="user-{{ $user->id }}">
-                                    <td><input class="form-check-input" type="checkbox" data-ops-row value="{{ $user->id }}" wire:model.defer="selected" aria-label="Selecionar {{ $user->name }}" @change="recount()"></td>
+                                    <td><input class="form-check-input" type="checkbox" data-ops-row value="{{ $user->id }}" wire:model="selected" aria-label="Selecionar {{ $user->name }}" @change="recount()"></td>
                                     <td>
                                         <div class="ops-person">
                                             <span class="ops-avatar" aria-hidden="true">{{ mb_strtoupper($initials) }}</span>
@@ -252,7 +252,7 @@
 
                         @if ($confirmAction === 'move_company')
                             <label class="form-label fw-semibold" for="partnerUsersTarget">Empresa de destino</label>
-                            <select id="partnerUsersTarget" class="form-select mb-3" wire:model="targetCompany">
+                            <select id="partnerUsersTarget" class="form-select mb-3" wire:model.live="targetCompany">
                                 <option value="">Selecione…</option>
                                 @foreach ($companies as $company)
                                     <option value="{{ $company->id }}">{{ $company->name }}{{ $company->parent_id ? ' (filial)' : '' }}</option>

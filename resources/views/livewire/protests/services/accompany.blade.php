@@ -106,7 +106,7 @@
         {{-- Registros por página --}}
         <div class="col-md-2">
             <div class="form-floating">
-                <select wire:model="perPage" id="perPage" class="form-select">
+                <select wire:model.live="perPage" id="perPage" class="form-select">
                     <option value="10">10</option>
                     <option value="25">25</option>
                     <option value="50">50</option>
@@ -119,7 +119,7 @@
         {{-- Selecionar responsável (inclui hierarquia, delegados e delegações) --}}
                 <div class="col-md-3">
                     <div class="form-floating">
-                        <select wire:model="selectedUserId" id="selectedUserId" class="form-select" multiple size="4">
+                        <select wire:model.live="selectedUserId" id="selectedUserId" class="form-select" multiple size="4">
                             @foreach ($availableUsers as $user)
                                 @php $isCurrent = $currentUserId === $user->id; @endphp
                                 <option value="{{ $user->id }}">
@@ -137,7 +137,7 @@
         {{-- Apenas o usuário selecionado (ignora descendentes) --}}
                 <div class="col-md-2">
                     <div class="form-check mt-md-4 pt-md-2">
-                        <input wire:model="onlySelectedUser" type="checkbox" id="onlySelectedUser" class="form-check-input"
+                        <input wire:model.live="onlySelectedUser" type="checkbox" id="onlySelectedUser" class="form-check-input"
                     {{ !empty($selectedUserId) ? '' : 'disabled' }}>
                 <label class="form-check-label" for="onlySelectedUser">
                     Apenas selecionado
@@ -149,7 +149,7 @@
         {{-- CodF --}}
         <div class="col-md-2">
             <div class="form-floating">
-                <select wire:model="selectedCodf" id="selectedCodf" class="form-select" multiple size="4">
+                <select wire:model.live="selectedCodf" id="selectedCodf" class="form-select" multiple size="4">
                     @foreach ($codfOptions as $codf)
                         <option value="{{ $codf }}">{{ $codf }}</option>
                     @endforeach
@@ -161,7 +161,7 @@
         {{-- Busca geral: nota, cidade, responsável ou texto do job --}}
         <div class="col-md-3">
             <div class="form-floating position-relative">
-                <input wire:model.debounce.500ms="search" type="text" id="search" class="form-control"
+                <input wire:model.live.debounce.500ms="search" type="text" id="search" class="form-control"
                     placeholder="Buscar por nota, cidade, responsável ou texto do job...">
                 <label for="search">Buscar</label>
             </div>
@@ -181,11 +181,11 @@
             <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-2">
                 <div class="fw-semibold">Histograma de Previsões Mensais</div>
                 <div class="d-flex gap-2">
-                    <select class="form-select form-select-sm" wire:model="histogramSource" style="min-width: 190px;">
+                    <select class="form-select form-select-sm" wire:model.live="histogramSource" style="min-width: 190px;">
                         <option value="desired">Data desejada</option>
                         <option value="sla">Data SLA do job</option>
                     </select>
-                    <select class="form-select form-select-sm" wire:model="histogramYear" style="min-width: 110px;">
+                    <select class="form-select form-select-sm" wire:model.live="histogramYear" style="min-width: 110px;">
                         @forelse (($histogramData['years'] ?? []) as $year)
                             <option value="{{ $year }}">{{ $year }}</option>
                         @empty
@@ -512,7 +512,7 @@
                                         <button type="button"
                                             class="btn btn-link p-0 border-0 text-decoration-none align-middle"
                                             title="{{ $messageTitle }}"
-                                            wire:click="$emitTo('protests.common.messages', 'openMessagesModal', {{ $med->id }})">
+                                            wire:click="$dispatchTo('protests.common.messages', 'openMessagesModal', [{{ $med->id }}])">
                                             @if ($pendingForYou)
                                                 <i class="ri-message-3-fill text-info"></i>
                                             @elseif ($hasMessage)
@@ -563,13 +563,14 @@
         </div>
     @endif
     </div>
-</div>
 
+{{-- Livewire 3: um elemento raiz por componente; o que estava fora da raiz veio para dentro dela. --}}
 @livewire('protests.common.messages', key('services-accompany-messages-modal'))
+</div>
 
 @push('scripts')
     <script>
-        document.addEventListener('livewire:load', () => {
+        document.addEventListener('livewire:initialized', () => {
             let accompanyHistogramChart = null;
             let lastSignature = null;
 

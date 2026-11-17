@@ -28,7 +28,7 @@
                                 <label for="exampleFormControlInput1" class="form-label">Selecione Motivo <strong
                                         class="text-danger">*</strong></label>
                                 <select class="form-select" aria-label="Default select example"
-                                    wire:model.defer="returnWork.category" required>
+                                    wire:model="returnWork.category" required>
                                     <option value="" selected>Selecione</option>
                                     @foreach (SelectOptions::getReasonSmcPublication() as $category)
                                         <option value="{{ $category->value }}">{{ $category->reason }}</option>
@@ -36,7 +36,7 @@
                                 </select>
                             </div> --}}
                             <div class="form-floating mb-3">
-                                <textarea class="form-control" id="floatingTextarea" wire:model.defer="text_obs" required rows="8"
+                                <textarea class="form-control" id="floatingTextarea" wire:model="text_obs" required rows="8"
                                     style="height: 300px"></textarea>
                                 <label for="floatingTextarea">Detalhe o motivo da rejeição: <strong
                                         class="text-danger">*</strong></label>

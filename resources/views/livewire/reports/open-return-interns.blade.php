@@ -229,12 +229,12 @@
             <div class="row g-2 align-items-end">
                 <div class="col-12 col-lg-3">
                     <label class="form-label small fw-semibold mb-1">Buscar</label>
-                    <input type="search" class="form-control" wire:model.debounce.400ms="search"
+                    <input type="search" class="form-control" wire:model.live.debounce.400ms="search"
                         placeholder="Nota, categoria, responsável ou empresa">
                 </div>
                 <div class="col-6 col-md-4 col-lg-2">
                     <label class="form-label small fw-semibold mb-1">Origem</label>
-                    <select class="form-select" wire:model="origin">
+                    <select class="form-select" wire:model.live="origin">
                         <option value="">Todas</option>
                         <option value="viability">Viabilidade</option>
                         <option value="waiting">Contratação</option>
@@ -245,7 +245,7 @@
                 </div>
                 <div class="col-6 col-md-4 col-lg-2">
                     <label class="form-label small fw-semibold mb-1">Serviço</label>
-                    <select class="form-select" wire:model="serviceId">
+                    <select class="form-select" wire:model.live="serviceId">
                         <option value="">Todos</option>
                         @foreach ($serviceOptions as $service)
                             <option value="{{ $service->uuid }}">{{ $service->service }}</option>
@@ -254,7 +254,7 @@
                 </div>
                 <div class="col-6 col-md-4 col-lg-2">
                     <label class="form-label small fw-semibold mb-1">Produção</label>
-                    <select class="form-select" wire:model="productionState">
+                    <select class="form-select" wire:model.live="productionState">
                         <option value="">Todas</option>
                         <option value="none">Sem produção</option>
                         <option value="unassigned">Sem responsável</option>
@@ -263,7 +263,7 @@
                 </div>
                 <div class="col-6 col-md-4 col-lg-2">
                     <label class="form-label small fw-semibold mb-1">Tempo em aberto</label>
-                    <select class="form-select" wire:model="age">
+                    <select class="form-select" wire:model.live="age">
                         <option value="">Todos</option>
                         <option value="today">Hoje</option>
                         <option value="1-3">1 a 3 dias</option>
@@ -274,7 +274,7 @@
                 </div>
                 <div class="col-6 col-md-4 col-lg-1">
                     <label class="form-label small fw-semibold mb-1">Linhas</label>
-                    <select class="form-select" wire:model="perPage">
+                    <select class="form-select" wire:model.live="perPage">
                         <option value="25">25</option>
                         <option value="50">50</option>
                         <option value="100">100</option>
@@ -282,7 +282,7 @@
                 </div>
                 <div class="col-12 col-md-8 col-lg-4">
                     <label class="form-label small fw-semibold mb-1">Responsável pela produção</label>
-                    <select class="form-select" wire:model="productionUserId">
+                    <select class="form-select" wire:model.live="productionUserId">
                         <option value="">Todos</option>
                         @foreach ($productionUserOptions as $user)
                             <option value="{{ $user->id }}">{{ $user->name }}</option>

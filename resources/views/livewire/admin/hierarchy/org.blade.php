@@ -350,7 +350,7 @@
                     <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="modal" aria-label="Fechar"></button>
                 </div>
                 <div class="modal-body">
-                    <input type="search" class="form-control mb-2" placeholder="Digite 2 letras do nome ou e-mail" wire:model.debounce.300ms="pickSearch" aria-label="Buscar gestor">
+                    <input type="search" class="form-control mb-2" placeholder="Digite 2 letras do nome ou e-mail" wire:model.live.debounce.300ms="pickSearch" aria-label="Buscar gestor">
                     @foreach ($pickResults as $p)
                         <button type="button" class="hier-person" wire:click="pickManager('{{ $p->id }}')"><span class="ops-avatar">{{ mb_strtoupper(mb_substr($p->name, 0, 1)) }}</span><span>{{ $p->name }}<small>{{ $p->email }}</small></span></button>
                     @endforeach
@@ -372,7 +372,7 @@
                     @if ($dlg_delegate_id)
                         <div class="ops-modal-note d-flex justify-content-between align-items-center"><strong>{{ $picked[$dlg_delegate_id] ?? '—' }}</strong><button type="button" class="btn btn-sm btn-outline-secondary" wire:click="$set('dlg_delegate_id', null)">Trocar</button></div>
                     @else
-                        <input type="search" class="form-control mb-2" placeholder="Buscar pelo nome ou e-mail" wire:model.debounce.300ms="pickSearch" aria-label="Buscar quem cobre">
+                        <input type="search" class="form-control mb-2" placeholder="Buscar pelo nome ou e-mail" wire:model.live.debounce.300ms="pickSearch" aria-label="Buscar quem cobre">
                         @if ($pickMode === 'delegate')
                             @foreach ($pickResults as $p)
                                 <button type="button" class="hier-person" wire:click="chooseDelegate('{{ $p->id }}')"><span class="ops-avatar">{{ mb_strtoupper(mb_substr($p->name, 0, 1)) }}</span><span>{{ $p->name }}<small>{{ $p->email }}</small></span></button>
@@ -381,11 +381,11 @@
                     @endif
                     @error('dlg_delegate_id')<div class="text-danger small">{{ $message }}</div>@enderror
                     <div class="row g-2 mt-1">
-                        <div class="col-6"><label class="form-label text-uppercase">Início</label><input type="date" class="form-control" wire:model.defer="dlg_from">@error('dlg_from')<div class="text-danger small">{{ $message }}</div>@enderror</div>
-                        <div class="col-6"><label class="form-label text-uppercase">Fim (opcional)</label><input type="date" class="form-control" wire:model.defer="dlg_to">@error('dlg_to')<div class="text-danger small">{{ $message }}</div>@enderror</div>
+                        <div class="col-6"><label class="form-label text-uppercase">Início</label><input type="date" class="form-control" wire:model="dlg_from">@error('dlg_from')<div class="text-danger small">{{ $message }}</div>@enderror</div>
+                        <div class="col-6"><label class="form-label text-uppercase">Fim (opcional)</label><input type="date" class="form-control" wire:model="dlg_to">@error('dlg_to')<div class="text-danger small">{{ $message }}</div>@enderror</div>
                     </div>
                     <label class="form-label text-uppercase mt-2">Motivo</label>
-                    <input type="text" class="form-control" wire:model.defer="dlg_reason" maxlength="120">
+                    <input type="text" class="form-control" wire:model="dlg_reason" maxlength="120">
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary btn-dash" data-bs-dismiss="modal">Cancelar</button>
@@ -407,7 +407,7 @@
                     @if ($obs_target_id)
                         <div class="ops-modal-note d-flex justify-content-between align-items-center"><strong>{{ $picked[$obs_target_id] ?? '—' }}</strong><button type="button" class="btn btn-sm btn-outline-secondary" wire:click="$set('obs_target_id', null)">Trocar</button></div>
                     @else
-                        <input type="search" class="form-control mb-2" placeholder="Buscar pelo nome ou e-mail" wire:model.debounce.300ms="pickSearch" aria-label="Buscar quem observar">
+                        <input type="search" class="form-control mb-2" placeholder="Buscar pelo nome ou e-mail" wire:model.live.debounce.300ms="pickSearch" aria-label="Buscar quem observar">
                         @if ($pickMode === 'observe')
                             @foreach ($pickResults as $p)
                                 <button type="button" class="hier-person" wire:click="chooseTarget('{{ $p->id }}')"><span class="ops-avatar">{{ mb_strtoupper(mb_substr($p->name, 0, 1)) }}</span><span>{{ $p->name }}<small>{{ $p->email }}</small></span></button>
@@ -416,16 +416,16 @@
                     @endif
                     @error('obs_target_id')<div class="text-danger small">{{ $message }}</div>@enderror
                     <label class="form-label text-uppercase mt-2">Alcance</label>
-                    <select class="form-select" wire:model.defer="obs_mode">
+                    <select class="form-select" wire:model="obs_mode">
                         <option value="subtree">A pessoa e toda a equipe dela</option>
                         <option value="node_only">Só a pessoa</option>
                     </select>
                     <div class="row g-2 mt-1">
-                        <div class="col-6"><label class="form-label text-uppercase">Início</label><input type="date" class="form-control" wire:model.defer="obs_from">@error('obs_from')<div class="text-danger small">{{ $message }}</div>@enderror</div>
-                        <div class="col-6"><label class="form-label text-uppercase">Fim (opcional)</label><input type="date" class="form-control" wire:model.defer="obs_to">@error('obs_to')<div class="text-danger small">{{ $message }}</div>@enderror</div>
+                        <div class="col-6"><label class="form-label text-uppercase">Início</label><input type="date" class="form-control" wire:model="obs_from">@error('obs_from')<div class="text-danger small">{{ $message }}</div>@enderror</div>
+                        <div class="col-6"><label class="form-label text-uppercase">Fim (opcional)</label><input type="date" class="form-control" wire:model="obs_to">@error('obs_to')<div class="text-danger small">{{ $message }}</div>@enderror</div>
                     </div>
                     <label class="form-label text-uppercase mt-2">Motivo</label>
-                    <input type="text" class="form-control" wire:model.defer="obs_reason" maxlength="120">
+                    <input type="text" class="form-control" wire:model="obs_reason" maxlength="120">
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary btn-dash" data-bs-dismiss="modal">Cancelar</button>

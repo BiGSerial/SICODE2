@@ -205,12 +205,12 @@
             <div class="d-flex flex-wrap gap-2">
                 <div>
                     <div class="meta">Início</div>
-                    <input type="date" class="form-control form-control-sm" wire:model="dt_in"
+                    <input type="date" class="form-control form-control-sm" wire:model.live="dt_in"
                         max="{{ date('Y-m-d') }}">
                 </div>
                 <div>
                     <div class="meta">Fim</div>
-                    <input type="date" class="form-control form-control-sm" wire:model="dt_out"
+                    <input type="date" class="form-control form-control-sm" wire:model.live="dt_out"
                         max="{{ date('Y-m-d') }}">
                 </div>
             </div>
@@ -225,7 +225,7 @@
                             <div class="row g-2">
                                 <div class="col-12 col-sm-5">
                                     <div class="form-floating w-100">
-                                        <select class="form-select border border-secondary" wire:model="perPage"
+                                        <select class="form-select border border-secondary" wire:model.live="perPage"
                                             id="perPageSelect">
                                             <option value="25">25</option>
                                             <option value="50">50</option>
@@ -237,7 +237,7 @@
                                 </div>
                                 <div class="col-12 col-sm-7">
                                     <div class="form-floating w-100">
-                                        <input wire:model.debounce.500ms="search" type="text"
+                                        <input wire:model.live.debounce.500ms="search" type="text"
                                             class="form-control border border-secondary" id="search"
                                             placeholder="Buscar nota ou categoria">
                                         <label for="search">Nota ou categoria</label>
@@ -252,7 +252,7 @@
                             <h6>Classificação</h6>
                             <div class="mb-3">
                                 <label class="form-label text-muted small mb-1">Origem</label>
-                                <select class="form-select border border-secondary" wire:model="originFilters"
+                                <select class="form-select border border-secondary" wire:model.live="originFilters"
                                     multiple size="5">
                                     @foreach ($originOptions as $option)
                                         <option value="{{ $option['value'] }}">{{ $option['label'] }}</option>
@@ -261,7 +261,7 @@
                             </div>
                             <div>
                                 <label class="form-label text-muted small mb-1">Status do retorno</label>
-                                <select class="form-select border border-secondary" wire:model="completedFilter">
+                                <select class="form-select border border-secondary" wire:model.live="completedFilter">
                                     <option value="">Todos</option>
                                     <option value="open">Em aberto</option>
                                     <option value="closed">Concluido</option>
@@ -276,7 +276,7 @@
                             <div class="row g-2">
                                 <div class="col-md-6">
                                     <div class="form-floating">
-                                        <select class="form-select border border-secondary" wire:model="serviceIds"
+                                        <select class="form-select border border-secondary" wire:model.live="serviceIds"
                                             multiple size="4" id="serviceSelect">
                                             @foreach ($serviceOptions as $service)
                                                 <option value="{{ $service->uuid }}">{{ $service->service }}</option>
@@ -288,7 +288,7 @@
                                 <div class="col-md-6">
                                     <div class="form-floating">
                                         <input type="text" class="form-control border border-secondary"
-                                            wire:model.debounce.500ms="category" id="categoryInput"
+                                            wire:model.live.debounce.500ms="category" id="categoryInput"
                                             placeholder="Categoria">
                                         <label for="categoryInput">Categoria</label>
                                     </div>
@@ -296,7 +296,7 @@
                                 <div class="col-md-6">
                                     <div class="form-floating">
                                         <select class="form-select border border-secondary"
-                                            wire:model="dispatcherUserId" id="dispatcherSelect">
+                                            wire:model.live="dispatcherUserId" id="dispatcherSelect">
                                             <option value="">Quem despachou</option>
                                             @foreach ($dispatcherOptions as $user)
                                                 <option value="{{ $user->id }}">{{ $user->name }}</option>
@@ -307,7 +307,7 @@
                                 </div>
                                 <div class="col-md-6">
                                     <div class="form-floating">
-                                        <select class="form-select border border-secondary" wire:model="productionUserId"
+                                        <select class="form-select border border-secondary" wire:model.live="productionUserId"
                                             id="productionUserSelect">
                                             <option value="">Usuário da produção</option>
                                             @foreach ($productionUserOptions as $user)
@@ -319,7 +319,7 @@
                                 </div>
                                 <div class="col-md-6">
                                     <div class="form-floating">
-                                        <select class="form-select border border-secondary" wire:model="companyId"
+                                        <select class="form-select border border-secondary" wire:model.live="companyId"
                                             id="companySelect">
                                             <option value="">Empresa</option>
                                             @foreach ($companyOptions as $company)
@@ -331,7 +331,7 @@
                                 </div>
                                 <div class="col-md-6">
                                     <div class="form-floating">
-                                        <select class="form-select border border-secondary" wire:model="productionStatus"
+                                        <select class="form-select border border-secondary" wire:model.live="productionStatus"
                                             id="statusSelect">
                                             <option value="">Status da produção</option>
                                             @foreach ($statusOptions as $status)
@@ -344,7 +344,7 @@
                                 <div class="col-md-6">
                                     <div class="form-floating">
                                         <input type="number" class="form-control border border-secondary"
-                                            wire:model="resolutionMin" id="resolutionMin"
+                                            wire:model.live="resolutionMin" id="resolutionMin"
                                             placeholder="Min dias">
                                         <label for="resolutionMin">Prazo min (dias)</label>
                                     </div>
@@ -352,7 +352,7 @@
                                 <div class="col-md-6">
                                     <div class="form-floating">
                                         <input type="number" class="form-control border border-secondary"
-                                            wire:model="resolutionMax" id="resolutionMax"
+                                            wire:model.live="resolutionMax" id="resolutionMax"
                                             placeholder="Max dias">
                                         <label for="resolutionMax">Prazo max (dias)</label>
                                     </div>

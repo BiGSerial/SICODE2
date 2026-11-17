@@ -75,7 +75,7 @@
             </div>
             <div class="col-12 col-md-6 col-xl-4">
                 <label class="form-label small mb-1" for="ads-by">Período pela data de</label>
-                <select id="ads-by" class="form-select form-select-sm" wire:model="dateBy">
+                <select id="ads-by" class="form-select form-select-sm" wire:model.live="dateBy">
                     <option value="request">Solicitação</option>
                     <option value="completed">Conclusão</option>
                 </select>
@@ -83,7 +83,7 @@
 
             <div class="col-12 col-md-6 col-xl-3">
                 <label class="form-label small mb-1" for="ads-company">Empreiteira</label>
-                <select id="ads-company" class="form-select form-select-sm" wire:model="company">
+                <select id="ads-company" class="form-select form-select-sm" wire:model.live="company">
                     <option value="">Todas as empreiteiras</option>
                     @foreach ($options['companies'] as $c)
                         <option value="{{ $c->id }}">{{ $c->name }}</option>
@@ -92,7 +92,7 @@
             </div>
             <div class="col-6 col-md-3 col-xl-2">
                 <label class="form-label small mb-1" for="ads-status">Situação</label>
-                <select id="ads-status" class="form-select form-select-sm" wire:model="statusFilter">
+                <select id="ads-status" class="form-select form-select-sm" wire:model.live="statusFilter">
                     <option value="all">Todas</option>
                     <option value="active">Em atividade</option>
                     <option value="delivered">Entregues</option>
@@ -100,7 +100,7 @@
             </div>
             <div class="col-6 col-md-3 col-xl-2">
                 <label class="form-label small mb-1" for="ads-status-exact">Status exato</label>
-                <select id="ads-status-exact" class="form-select form-select-sm" wire:model="statusExact">
+                <select id="ads-status-exact" class="form-select form-select-sm" wire:model.live="statusExact">
                     <option value="">Todos</option>
                     @foreach ($options['statuses'] as $status)
                         <option value="{{ $status['value'] }}">{{ $status['label'] }}</option>
@@ -109,7 +109,7 @@
             </div>
             <div class="col-6 col-md-3 col-xl-2">
                 <label class="form-label small mb-1" for="ads-origin">Origem</label>
-                <select id="ads-origin" class="form-select form-select-sm" wire:model="origin">
+                <select id="ads-origin" class="form-select form-select-sm" wire:model.live="origin">
                     <option value="">Todas</option>
                     <option value="reused">Reaproveitada</option>
                     <option value="new">Nova solicitação</option>
@@ -117,7 +117,7 @@
             </div>
             <div class="col-12 col-md-9 col-xl-3">
                 <label class="form-label small mb-1" for="ads-search">Buscar</label>
-                <input id="ads-search" type="text" class="form-control form-control-sm" wire:model.debounce.500ms="search" placeholder="ID da ADS, nota, empreiteira, status ou link">
+                <input id="ads-search" type="text" class="form-control form-control-sm" wire:model.live.debounce.500ms="search" placeholder="ID da ADS, nota, empreiteira, status ou link">
             </div>
             <div class="col-12 col-md-3 col-xl-1 text-xl-end">
                 <button type="button" class="btn btn-link btn-sm p-0" wire:click="clearFilters">limpar filtros</button>
@@ -378,7 +378,7 @@
                         <span class="mp-pill">{{ number_format($history['data']->total(), 0, ',', '.') }} ADS</span>
                     @endif
                     <label class="small text-muted mb-0" for="ads-pp">Por página</label>
-                    <select id="ads-pp" class="form-select form-select-sm w-auto" wire:model="perPage">
+                    <select id="ads-pp" class="form-select form-select-sm w-auto" wire:model.live="perPage">
                         @foreach ([25, 50, 100] as $n)
                             <option value="{{ $n }}">{{ $n }}</option>
                         @endforeach

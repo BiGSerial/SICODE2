@@ -93,7 +93,7 @@
                                         @endif
                                         @if ($entry->status === 'ISSUE')
                                             @unless ($detailsOnly)
-                                                <textarea class="form-control form-control-sm mb-1 @error('answers.' . $entry->id) is-invalid @enderror" rows="2" wire:model.defer="answers.{{ $entry->id }}" placeholder="Como este apontamento foi tratado?"></textarea>
+                                                <textarea class="form-control form-control-sm mb-1 @error('answers.' . $entry->id) is-invalid @enderror" rows="2" wire:model="answers.{{ $entry->id }}" placeholder="Como este apontamento foi tratado?"></textarea>
                                                 @error('answers.' . $entry->id)<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                                                 <button type="button" class="btn btn-sm btn-outline-success" wire:click="answerEntry({{ $entry->id }})" wire:loading.attr="disabled"><i class="ri-checkbox-circle-line"></i> Marcar como respondido</button>
                                             @endunless
@@ -211,30 +211,30 @@
                             <div class="card-body row g-3">
                                 <div class="col-md-3">
                                     <label class="form-label fw-semibold" for="survey-input-postes">Postes <span class="text-danger">*</span></label>
-                                    <input id="survey-input-postes" type="number" min="0" max="500" class="form-control border border-1" wire:model.defer="postes">
+                                    <input id="survey-input-postes" type="number" min="0" max="500" class="form-control border border-1" wire:model="postes">
                                 </div>
-                                <div class="col-md-3"><x-survey.select label="Depende de órgão externo" wire:model.defer="doe" :options="SelectOptions::getSurveyDoe()" /></div>
-                                <div class="col-md-3"><x-survey.select label="Interferência em vegetação" wire:model.defer="ma" :options="SelectOptions::getSurveyYesNo()" /></div>
-                                <div class="col-md-3"><x-survey.select label="Conclusão" wire:model.defer="conclusion" :options="$conclusions" /></div>
-                                <div class="col-md-3"><x-survey.select label="Não executado (NE)?" wire:model="ne" :options="SelectOptions::getSurveyYesNo()" /></div>
+                                <div class="col-md-3"><x-survey.select label="Depende de órgão externo" wire:model="doe" :options="SelectOptions::getSurveyDoe()" /></div>
+                                <div class="col-md-3"><x-survey.select label="Interferência em vegetação" wire:model="ma" :options="SelectOptions::getSurveyYesNo()" /></div>
+                                <div class="col-md-3"><x-survey.select label="Conclusão" wire:model="conclusion" :options="$conclusions" /></div>
+                                <div class="col-md-3"><x-survey.select label="Não executado (NE)?" wire:model.live="ne" :options="SelectOptions::getSurveyYesNo()" /></div>
                                 @if ($ne === 'SIM')
                                     @php
                                         $neCauses = collect($neReasons->firstWhere('id', (int) $neReasonId)?->Causes ?? []);
                                     @endphp
-                                    <div class="col-md-5"><x-survey.select label="Motivo" wire:model="neReasonId" :options="$neReasons" /></div>
+                                    <div class="col-md-5"><x-survey.select label="Motivo" wire:model.live="neReasonId" :options="$neReasons" /></div>
                                     @if ($neCauses->isNotEmpty())
-                                        <div class="col-md-4"><x-survey.select label="Causa" wire:model="neCauseId" :options="$neCauses" /></div>
+                                        <div class="col-md-4"><x-survey.select label="Causa" wire:model.live="neCauseId" :options="$neCauses" /></div>
                                     @endif
                                 @endif
                                 <div class="col-12 d-flex align-items-center gap-3 flex-wrap">
-                                    <div class="form-check mb-0"><input class="form-check-input" type="checkbox" wire:model="cadastro" id="qCadastro"><label class="form-check-label" for="qCadastro">Cadastro</label></div>
+                                    <div class="form-check mb-0"><input class="form-check-input" type="checkbox" wire:model.live="cadastro" id="qCadastro"><label class="form-check-label" for="qCadastro">Cadastro</label></div>
                                     @if ($cadastro)
-                                        <div style="max-width: 220px;"><label class="form-label mb-1 fw-semibold">Postes do cadastro <span class="text-danger">*</span></label><input type="number" min="0" max="500" class="form-control" wire:model.defer="postesC"></div>
+                                        <div style="max-width: 220px;"><label class="form-label mb-1 fw-semibold">Postes do cadastro <span class="text-danger">*</span></label><input type="number" min="0" max="500" class="form-control" wire:model="postesC"></div>
                                     @endif
                                 </div>
                                 <div class="col-12">
                                     <label class="form-label fw-semibold">Informações adicionais @if ($ne === 'SIM') <span class="text-danger">*</span>@endif</label>
-                                    <textarea class="form-control" rows="4" wire:model.defer="info"></textarea>
+                                    <textarea class="form-control" rows="4" wire:model="info"></textarea>
                                 </div>
                             </div>
                         </div>
@@ -252,19 +252,19 @@
                                     <div class="row g-2 align-items-end mb-2" wire:key="quality-order-{{ $index }}" data-quality-order-calc>
                                         <div class="col-md-4">
                                             <label class="form-label small mb-0">Número da ordem</label>
-                                            <input class="form-control form-control-sm" wire:model.defer="orders.{{ $index }}.order_number" maxlength="12">
+                                            <input class="form-control form-control-sm" wire:model="orders.{{ $index }}.order_number" maxlength="12">
                                         </div>
                                         <div class="col-md-2">
                                             <label class="form-label small mb-0">Total</label>
-                                            <input class="form-control form-control-sm" wire:model.defer="orders.{{ $index }}.total_cost" placeholder="0,00" inputmode="decimal" data-quality-order-field="total">
+                                            <input class="form-control form-control-sm" wire:model="orders.{{ $index }}.total_cost" placeholder="0,00" inputmode="decimal" data-quality-order-field="total">
                                         </div>
                                         <div class="col-md-2">
                                             <label class="form-label small mb-0">Empresa</label>
-                                            <input class="form-control form-control-sm" wire:model.defer="orders.{{ $index }}.company_cost" placeholder="0,00" inputmode="decimal" data-quality-order-field="company">
+                                            <input class="form-control form-control-sm" wire:model="orders.{{ $index }}.company_cost" placeholder="0,00" inputmode="decimal" data-quality-order-field="company">
                                         </div>
                                         <div class="col-md-2">
                                             <label class="form-label small mb-0">Cliente</label>
-                                            <input class="form-control form-control-sm" wire:model.defer="orders.{{ $index }}.client_cost" placeholder="0,00" inputmode="decimal" data-quality-order-field="client">
+                                            <input class="form-control form-control-sm" wire:model="orders.{{ $index }}.client_cost" placeholder="0,00" inputmode="decimal" data-quality-order-field="client">
                                         </div>
                                         <div class="col-md-2 text-end">
                                             @if (count($orders) > 1)
@@ -284,7 +284,7 @@
                             <p class="small text-muted">Os arquivos anexados aqui são associados à atividade, como no encerramento normal. Marque os que compõem esta rodada; os enviados agora já vêm marcados.</p>
                             @forelse ($files as $file)
                                 <label class="d-flex gap-2 align-items-center border-bottom py-2" wire:key="quality-file-{{ $file['id'] }}">
-                                    <input type="checkbox" class="form-check-input mt-0" value="{{ $file['id'] }}" wire:model="selectedFileIds">
+                                    <input type="checkbox" class="form-check-input mt-0" value="{{ $file['id'] }}" wire:model.live="selectedFileIds">
                                     <span>{{ $file['name'] }}</span>
                                     @if ($file['is_new'])
                                         <span class="badge text-bg-success">Nova</span>
@@ -301,7 +301,7 @@
                     </div>
 
                     <label class="form-label fw-bold">Observações para o N1</label>
-                    <textarea class="form-control mb-3" rows="4" wire:model.defer="observation" placeholder="Descreva o que foi feito ou corrigido nesta rodada."></textarea>
+                    <textarea class="form-control mb-3" rows="4" wire:model="observation" placeholder="Descreva o que foi feito ou corrigido nesta rodada."></textarea>
 
                     <div class="d-flex justify-content-end gap-2">
                         <button type="button" class="btn btn-outline-secondary" wire:click="close">Cancelar</button>
@@ -412,7 +412,7 @@
                     calculate(scope);
                 });
 
-                document.addEventListener('livewire:load', () => {
+                document.addEventListener('livewire:initialized', () => {
                     bind();
                     Livewire.hook('message.processed', bind);
                 });

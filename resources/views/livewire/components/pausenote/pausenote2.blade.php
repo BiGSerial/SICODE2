@@ -34,7 +34,7 @@
                             <label for="exampleFormControlTextarea1" class="form-label">Detalhe motivo para Pausa<span
                                     class="text-danger fw-bold">*</span></label>
                             <textarea class="form-control border border-1 border-secondary" id="" rows="5"
-                                placeholder="< Obrigatório >" wire:model.defer="info"></textarea>
+                                placeholder="< Obrigatório >" wire:model="info"></textarea>
                         </div>
 
 

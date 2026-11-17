@@ -126,7 +126,7 @@
                         <div class="col-12 col-lg-8">
                             <div class="d5r-search-wrap">
                                 <input type="text" class="form-control border border-secondary"
-                                    wire:model.debounce.500ms="search" placeholder="Nota ou D5 (ignora filtros)">
+                                    wire:model.live.debounce.500ms="search" placeholder="Nota ou D5 (ignora filtros)">
                                 <button type="button" class="btn btn-outline-secondary btn-sm d5r-search-btn"
                                     data-bs-toggle="modal" data-bs-target="#multiSearchModal" title="Busca múltipla">
                                     <i class="ri-list-check-2"></i>
@@ -134,7 +134,7 @@
                             </div>
                         </div>
                         <div class="col-12 col-lg-4">
-                            <select class="form-select border border-secondary" wire:model="perPage">
+                            <select class="form-select border border-secondary" wire:model.live="perPage">
                                 <option value="15">15</option>
                                 <option value="30">30</option>
                                 <option value="50">50</option>
@@ -168,7 +168,7 @@
             <div class="col-12 col-md-6 col-xl-2">
                 <div class="d5r-filter-card">
                     <label class="form-label small text-muted">Empresa parceira</label>
-                    <select class="form-select border border-secondary" wire:model="company_id">
+                    <select class="form-select border border-secondary" wire:model.live="company_id">
                         <option value="">Todas</option>
                         @foreach ($companies as $company)
                             <option value="{{ $company->id }}">{{ $company->name }}</option>
@@ -179,13 +179,13 @@
             <div class="col-12 col-md-6 col-xl-3">
                 <div class="d5r-filter-card">
                     <label class="form-label small text-muted">Tipo</label>
-                    <select class="form-select border border-secondary mb-2" wire:model="passive_mode">
+                    <select class="form-select border border-secondary mb-2" wire:model.live="passive_mode">
                         <option value="both">Meta + Passivo</option>
                         <option value="meta">Meta</option>
                         <option value="passive">Passivo</option>
                     </select>
                     <label class="form-label small text-muted">Situação</label>
-                    <select class="form-select border border-secondary" wire:model="open_only">
+                    <select class="form-select border border-secondary" wire:model.live="open_only">
                         <option value="0">Todos</option>
                         <option value="1">Somente em abertos</option>
                     </select>
@@ -286,7 +286,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
                 </div>
                 <div class="modal-body">
-                    <textarea class="form-control" rows="8" wire:model.defer="batch_search"
+                    <textarea class="form-control" rows="8" wire:model="batch_search"
                         placeholder="Informe notas ou D5 separados por vírgula, espaço ou quebra de linha"></textarea>
                     <small class="text-muted d-block mt-2">Essa busca ignora os demais filtros.</small>
                 </div>

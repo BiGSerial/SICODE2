@@ -27,7 +27,7 @@
         <h3 class="chart-title mb-2">Reatribuir uma obra (gestão)</h3>
         <div class="small text-muted mb-2">Atalho da gestão: move direto, sem aceite. Entre usuários, use Transferir em Minha atividade.</div>
         <label for="closure-transfer-note" class="form-label small mb-1">Buscar Nota</label>
-        <input id="closure-transfer-note" type="search" class="form-control form-control-sm" style="max-width: 320px" wire:model.debounce.400ms="noteSearch" placeholder="Número da Nota">
+        <input id="closure-transfer-note" type="search" class="form-control form-control-sm" style="max-width: 320px" wire:model.live.debounce.400ms="noteSearch" placeholder="Número da Nota">
         @if (trim($noteSearch) !== '')
             <div class="mt-2">
                 @forelse ($notes as $note)

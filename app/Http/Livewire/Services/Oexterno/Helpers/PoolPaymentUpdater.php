@@ -17,7 +17,7 @@ class PoolPaymentUpdater extends Component
 {
     use WithFileUploads;
 
-    /** @var \Livewire\TemporaryUploadedFile|null */
+    /** @var \Livewire\Features\SupportFileUploads\TemporaryUploadedFile|null */
     public $file = null;
 
     public $readyToProcess = false;

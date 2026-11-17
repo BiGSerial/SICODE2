@@ -91,20 +91,20 @@
                                 <div class="row g-3">
                                     <div class="col-md-6">
                                         <label class="co-label" for="name">Nome</label>
-                                        <input wire:model.defer="company.name" type="text" class="form-control" id="name">
+                                        <input wire:model="company.name" type="text" class="form-control" id="name">
                                     </div>
                                     <div class="col-md-6">
                                         <label class="co-label" for="email">E-mail</label>
-                                        <input wire:model.defer="company.email" type="email" class="form-control" id="email">
+                                        <input wire:model="company.email" type="email" class="form-control" id="email">
                                     </div>
                                     <div class="col-md-6">
                                         <label class="co-label" for="telephone">Telefone</label>
-                                        <input wire:model.defer="company.telephone" type="text" class="form-control" id="telephone">
+                                        <input wire:model="company.telephone" type="text" class="form-control" id="telephone">
                                     </div>
                                     <div class="col-md-6">
                                         <label class="co-label" for="partner_user_inactivity_days">Auto desativar usuários parceiros após</label>
                                         <div class="input-group">
-                                            <input wire:model.defer="company.partner_user_inactivity_days" type="number" min="1" max="3650" class="form-control" id="partner_user_inactivity_days">
+                                            <input wire:model="company.partner_user_inactivity_days" type="number" min="1" max="3650" class="form-control" id="partner_user_inactivity_days">
                                             <span class="input-group-text">dias sem login</span>
                                         </div>
                                         <div class="form-text">Deixe vazio para não aplicar auto desativação.</div>
@@ -123,7 +123,7 @@
                                                 <img src="{{ $this->logoPreviewUrl($i) }}" alt="{{ $this->title_img($i)->title }}" class="img-thumbnail bg-white" style="width: 84px; height: 84px; object-fit: contain;">
                                                 <div class="flex-grow-1" style="min-width:0;">
                                                     <label for="photo{{ $i }}" class="form-label small fw-semibold mb-1">{{ $this->title_img($i)->title }}</label>
-                                                    <input type="file" id="photo{{ $i }}" class="form-control form-control-sm" wire:model="photo{{ $i }}" accept="image/*">
+                                                    <input type="file" id="photo{{ $i }}" class="form-control form-control-sm" wire:model.live="photo{{ $i }}" accept="image/*">
                                                     @error('photo' . $i)
                                                         <div class="text-danger small mt-1">{{ $message }}</div>
                                                     @enderror
@@ -144,10 +144,10 @@
                             @if ($newAddress)
                                 <div class="co-card mb-3 slide-down-animation">
                                     <div class="row g-3">
-                                        <div class="col-md-5"><label class="co-label" for="addr-street">Rua</label><input type="text" class="form-control form-control-sm" id="addr-street" wire:model.defer="newAddress.street"></div>
-                                        <div class="col-md-3"><label class="co-label" for="addr-complement">Complemento</label><input type="text" class="form-control form-control-sm" id="addr-complement" wire:model.defer="newAddress.complement"></div>
-                                        <div class="col-md-3"><label class="co-label" for="addr-city">Cidade</label><input type="text" class="form-control form-control-sm" id="addr-city" wire:model.defer="newAddress.city"></div>
-                                        <div class="col-md-1"><label class="co-label" for="addr-uf">UF</label><input type="text" class="form-control form-control-sm" id="addr-uf" wire:model.defer="newAddress.uf"></div>
+                                        <div class="col-md-5"><label class="co-label" for="addr-street">Rua</label><input type="text" class="form-control form-control-sm" id="addr-street" wire:model="newAddress.street"></div>
+                                        <div class="col-md-3"><label class="co-label" for="addr-complement">Complemento</label><input type="text" class="form-control form-control-sm" id="addr-complement" wire:model="newAddress.complement"></div>
+                                        <div class="col-md-3"><label class="co-label" for="addr-city">Cidade</label><input type="text" class="form-control form-control-sm" id="addr-city" wire:model="newAddress.city"></div>
+                                        <div class="col-md-1"><label class="co-label" for="addr-uf">UF</label><input type="text" class="form-control form-control-sm" id="addr-uf" wire:model="newAddress.uf"></div>
                                     </div>
                                     <div class="d-flex justify-content-end gap-2 mt-3">
                                         <button type="button" class="btn btn-sm btn-outline-secondary" wire:click.prevent="cancelAddress">Cancelar</button>
@@ -177,9 +177,9 @@
                             @if ($centerjob)
                                 <div class="co-card mb-3 slide-down-animation">
                                     <div class="row g-3">
-                                        <div class="col-md-6"><label class="co-label" for="cj-centerjob">Centro de trabalho</label><input type="text" class="form-control form-control-sm" id="cj-centerjob" wire:model.defer="centerjob.centerjob" placeholder="Ex.: ENGELCAC"></div>
-                                        <div class="col-md-3"><label class="co-label" for="cj-center">Centro</label><input type="text" class="form-control form-control-sm" id="cj-center" wire:model.defer="centerjob.center" placeholder="Ex.: 5503"></div>
-                                        <div class="col-md-3"><label class="co-label" for="cj-deposit">Depósito</label><input type="text" class="form-control form-control-sm" id="cj-deposit" wire:model.defer="centerjob.deposit" placeholder="Ex.: 5011"></div>
+                                        <div class="col-md-6"><label class="co-label" for="cj-centerjob">Centro de trabalho</label><input type="text" class="form-control form-control-sm" id="cj-centerjob" wire:model="centerjob.centerjob" placeholder="Ex.: ENGELCAC"></div>
+                                        <div class="col-md-3"><label class="co-label" for="cj-center">Centro</label><input type="text" class="form-control form-control-sm" id="cj-center" wire:model="centerjob.center" placeholder="Ex.: 5503"></div>
+                                        <div class="col-md-3"><label class="co-label" for="cj-deposit">Depósito</label><input type="text" class="form-control form-control-sm" id="cj-deposit" wire:model="centerjob.deposit" placeholder="Ex.: 5011"></div>
                                     </div>
                                     <div class="d-flex justify-content-end gap-2 mt-3">
                                         <button type="button" class="btn btn-sm btn-outline-secondary" wire:click.prevent="cancelCenterjob">Cancelar</button>
@@ -214,21 +214,21 @@
                                             <div class="row g-3">
                                                 <div class="col-md-5">
                                                     <label class="form-label">Numero do contrato</label>
-                                                    <input type="text" class="form-control" wire:model.defer="contractNumber">
+                                                    <input type="text" class="form-control" wire:model="contractNumber">
                                                 </div>
                                                 <div class="col-md-3">
                                                     <label class="form-label">Validade</label>
-                                                    <input type="date" class="form-control" wire:model.defer="contractDateEnd">
+                                                    <input type="date" class="form-control" wire:model="contractDateEnd">
                                                 </div>
                                                 <div class="col-md-4">
                                                     <label class="form-label d-block">Tipo</label>
                                                     <div class="d-flex gap-3">
                                                         <div class="form-check form-switch">
-                                                            <input class="form-check-input" type="checkbox" id="companyContractService" wire:model="contractService">
+                                                            <input class="form-check-input" type="checkbox" id="companyContractService" wire:model.live="contractService">
                                                             <label class="form-check-label" for="companyContractService">Serviços</label>
                                                         </div>
                                                         <div class="form-check form-switch">
-                                                            <input class="form-check-input" type="checkbox" id="companyContractConstruction" wire:model="contractConstruction">
+                                                            <input class="form-check-input" type="checkbox" id="companyContractConstruction" wire:model.live="contractConstruction">
                                                             <label class="form-check-label" for="companyContractConstruction">Construção</label>
                                                         </div>
                                                     </div>
@@ -236,14 +236,14 @@
                                                 <div class="col-12">
                                                     <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-2">
                                                         <strong>Atividades liberadas</strong>
-                                                        <input type="search" class="form-control form-control-sm" style="max-width: 260px;" placeholder="Buscar atividade" wire:model.debounce.300ms="contractActivitySearch">
+                                                        <input type="search" class="form-control form-control-sm" style="max-width: 260px;" placeholder="Buscar atividade" wire:model.live.debounce.300ms="contractActivitySearch">
                                                     </div>
                                                     <div class="row g-2" style="max-height: 320px; overflow:auto;">
                                                         @forelse ($services_l as $activity)
                                                             <div class="col-md-6 col-xl-4" wire:key="company_contract_activity_{{ $activity->id }}">
                                                                 <div class="border rounded-2 p-3 h-100">
                                                                     <div class="d-flex align-items-start gap-2">
-                                                                        <input class="form-check-input mt-1" type="checkbox" value="{{ $activity->id }}" wire:model="contractSelectedServices" id="company_activity_{{ $activity->id }}">
+                                                                        <input class="form-check-input mt-1" type="checkbox" value="{{ $activity->id }}" wire:model.live="contractSelectedServices" id="company_activity_{{ $activity->id }}">
                                                                         <div class="flex-grow-1">
                                                                             <label class="fw-bold mb-1" for="company_activity_{{ $activity->id }}">{{ $activity->service }}</label>
                                                                             <div class="d-flex flex-wrap gap-1">
@@ -257,7 +257,7 @@
                                                                         </div>
                                                                     </div>
                                                                     <div class="form-check form-switch mt-3">
-                                                                        <input class="form-check-input" type="checkbox" wire:model.defer="contractServiceDispatch.{{ $activity->id }}" id="company_dispatch_{{ $activity->id }}" @disabled(!in_array((string) $activity->id, $contractSelectedServices, true) && !in_array($activity->id, $contractSelectedServices, true))>
+                                                                        <input class="form-check-input" type="checkbox" wire:model="contractServiceDispatch.{{ $activity->id }}" id="company_dispatch_{{ $activity->id }}" @disabled(!in_array((string) $activity->id, $contractSelectedServices, true) && !in_array($activity->id, $contractSelectedServices, true))>
                                                                         <label class="form-check-label" for="company_dispatch_{{ $activity->id }}">Permitir despacho</label>
                                                                     </div>
                                                                 </div>
@@ -358,15 +358,15 @@
                                             <div class="row g-3 align-items-end">
                                                 <div class="col-md-4">
                                                     <label class="form-label">Nome da unidade</label>
-                                                    <input type="text" class="form-control" wire:model.defer="branchName" placeholder="Linhares, São Mateus...">
+                                                    <input type="text" class="form-control" wire:model="branchName" placeholder="Linhares, São Mateus...">
                                                 </div>
                                                 <div class="col-md-4">
                                                     <label class="form-label">Email</label>
-                                                    <input type="email" class="form-control" wire:model.defer="branchEmail">
+                                                    <input type="email" class="form-control" wire:model="branchEmail">
                                                 </div>
                                                 <div class="col-md-2">
                                                     <label class="form-label">Telefone</label>
-                                                    <input type="text" class="form-control" wire:model.defer="branchTelephone">
+                                                    <input type="text" class="form-control" wire:model="branchTelephone">
                                                 </div>
                                                 <div class="col-md-2 d-flex gap-2">
                                                     <button type="button" class="btn btn-outline-secondary" wire:click.prevent="cancelBranch">Cancelar</button>
@@ -387,11 +387,11 @@
                                         <div class="row g-2 align-items-end">
                                             <div class="col-md-4">
                                                 <label class="form-label">Buscar outra empresa existente</label>
-                                                <input type="search" class="form-control" wire:model.debounce.300ms="branchSearch" placeholder="Ex.: Satel São Paulo">
+                                                <input type="search" class="form-control" wire:model.live.debounce.300ms="branchSearch" placeholder="Ex.: Satel São Paulo">
                                             </div>
                                             <div class="col-md-6">
                                                 <label class="form-label">Associar como unidade</label>
-                                                <select class="form-select" wire:model="branchAttachId">
+                                                <select class="form-select" wire:model.live="branchAttachId">
                                                     <option value="">Selecione uma empresa existente</option>
                                                     @foreach ($branchCandidates as $candidate)
                                                         <option value="{{ $candidate->id }}">{{ $candidate->name }} · {{ $candidate->email }}</option>
@@ -458,7 +458,7 @@
                                                     <div class="perm-card-head form-check form-switch mb-0">
                                                         <input class="form-check-input perm-group" type="checkbox"
                                                             id="contractor_permission_{{ $groupKey }}"
-                                                            wire:model.defer="partnerGrantPermissions.{{ $this->permissionInputKey($groupKey) }}">
+                                                            wire:model="partnerGrantPermissions.{{ $this->permissionInputKey($groupKey) }}">
                                                         <label class="form-check-label fw-bold" for="contractor_permission_{{ $groupKey }}">
                                                             {{ $group['label'] }}
                                                         </label>
@@ -474,7 +474,7 @@
                                                                 <div class="form-check">
                                                                     <input class="form-check-input" type="checkbox"
                                                                         id="contractor_permission_{{ str_replace('.', '_', $permissionKey) }}"
-                                                                        wire:model.defer="partnerGrantPermissions.{{ $this->permissionInputKey($permissionKey) }}">
+                                                                        wire:model="partnerGrantPermissions.{{ $this->permissionInputKey($permissionKey) }}">
                                                                     <label class="form-check-label small" for="contractor_permission_{{ str_replace('.', '_', $permissionKey) }}">
                                                                         {{ $label }}
                                                                     </label>
@@ -503,7 +503,7 @@
                                 <div class="row g-3 align-items-end">
                                         <div class="col-lg-5">
                                             <label class="form-label">Ficha preenchida</label>
-                                            <input type="file" class="form-control" wire:model="registrationWorkbook" accept=".xlsx,.xls">
+                                            <input type="file" class="form-control" wire:model.live="registrationWorkbook" accept=".xlsx,.xls">
                                             @error('registrationWorkbook')
                                                 <div class="text-danger small mt-1">{{ $message }}</div>
                                             @enderror

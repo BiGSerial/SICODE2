@@ -45,7 +45,7 @@
 
                     @if ($request->isPending() && $tab === 'received')
                         @if ($rejectingId === $request->id)
-                            <textarea class="form-control form-control-sm my-2" rows="2" wire:model.defer="rejectNote" placeholder="Motivo da rejeição (opcional)"></textarea>
+                            <textarea class="form-control form-control-sm my-2" rows="2" wire:model="rejectNote" placeholder="Motivo da rejeição (opcional)"></textarea>
                             <div class="d-flex gap-2">
                                 <button type="button" class="btn btn-danger btn-sm" wire:click="reject">Confirmar rejeição</button>
                                 <button type="button" class="btn btn-outline-secondary btn-sm" wire:click="cancelReject">Voltar</button>

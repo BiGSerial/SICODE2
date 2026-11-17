@@ -96,7 +96,7 @@
             <div class="row g-3">
                 <div class="col-md-4">
                     <label class="form-label">Ação</label>
-                    <select class="form-select" wire:model="action">
+                    <select class="form-select" wire:model.live="action">
                         <option value="DONE">Finalizar</option>
                         <option value="PAUSED">Pausar</option>
                         <option value="ABORTED">Cancelar</option>
@@ -104,12 +104,12 @@
                 </div>
                 <div class="col-md-8">
                     <label class="form-label">Comentário (obrigatório p/ pausar ou cancelar)</label>
-                    <textarea class="form-control" rows="4" wire:model.defer="comment"></textarea>
+                    <textarea class="form-control" rows="4" wire:model="comment"></textarea>
                     @error('comment')<span class="text-danger small">{{ $message }}</span>@enderror
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">Evidências (1x para todos)</label>
-                    <input type="file" class="form-control" multiple wire:model="files" />
+                    <input type="file" class="form-control" multiple wire:model.live="files" />
                     <ul class="list-group mt-2">
                         @foreach($tempFiles as $index => $file)
                             <li class="list-group-item d-flex justify-content-between align-items-center">

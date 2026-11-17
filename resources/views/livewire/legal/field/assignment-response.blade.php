@@ -937,7 +937,7 @@
                             <div class="input-group input-group-sm">
                                 <input type="text"
                                        class="form-control"
-                                       wire:model.defer="subdemandCommentInput.{{ $activeSubdemand->id }}"
+                                       wire:model="subdemandCommentInput.{{ $activeSubdemand->id }}"
                                        placeholder="Enviar comentário compartilhado ao controlador">
                                 <button class="btn btn-outline-primary" wire:click="addSubdemandComment({{ $activeSubdemand->id }})">
                                     <i class="bi bi-send me-1"></i>Enviar
@@ -968,9 +968,9 @@
                                     <span class="upload-chip">Compartilhado</span>
                                 </div>
                             </div>
-                            <input type="file" class="form-control form-control-sm" wire:model="uploadFiles" multiple>
+                            <input type="file" class="form-control form-control-sm" wire:model.live="uploadFiles" multiple>
                             <div class="upload-actions">
-                                <select class="form-select form-select-sm" wire:model="fileVisibility" disabled>
+                                <select class="form-select form-select-sm" wire:model.live="fileVisibility" disabled>
                                     <option value="shared">Compartilhado</option>
                                 </select>
                                 <button class="btn btn-sm btn-primary px-3" wire:click="saveFilesToTask" wire:loading.attr="disabled" wire:target="uploadFiles,saveFilesToTask">
@@ -1003,7 +1003,7 @@
                                                 <i class="bi {{ $queueIcon }}"></i>
                                                 <input type="text"
                                                        class="form-control form-control-sm queue-name-input"
-                                                       wire:model.defer="uploadNames.{{ $i }}"
+                                                       wire:model="uploadNames.{{ $i }}"
                                                        placeholder="Nome do arquivo">
                                                 <button type="button" class="btn btn-sm btn-outline-danger queue-remove-btn" wire:click="removeUploadFile({{ $i }})" title="Remover da fila">
                                                     <i class="bi bi-x-lg"></i>
@@ -1035,9 +1035,9 @@
                                         <span class="upload-chip">Compartilhado</span>
                                     </div>
                                 </div>
-                                <input type="file" class="form-control form-control-sm" wire:model="uploadFiles" multiple>
+                                <input type="file" class="form-control form-control-sm" wire:model.live="uploadFiles" multiple>
                                 <div class="upload-actions">
-                                    <select class="form-select form-select-sm" wire:model="fileVisibility" disabled>
+                                    <select class="form-select form-select-sm" wire:model.live="fileVisibility" disabled>
                                         <option value="shared">Compartilhado</option>
                                     </select>
                                     <button class="btn btn-sm btn-primary px-3" wire:click="saveFilesToTask" wire:loading.attr="disabled" wire:target="uploadFiles,saveFilesToTask">
@@ -1068,7 +1068,7 @@
                                                 <i class="bi {{ $queueIcon }}"></i>
                                                 <input type="text"
                                                        class="form-control form-control-sm queue-name-input"
-                                                       wire:model.defer="uploadNames.{{ $i }}"
+                                                       wire:model="uploadNames.{{ $i }}"
                                                        placeholder="Nome do arquivo">
                                                 <button type="button" class="btn btn-sm btn-outline-danger queue-remove-btn" wire:click="removeUploadFile({{ $i }})" title="Remover da fila">
                                                     <i class="bi bi-x-lg"></i>
@@ -1089,9 +1089,9 @@
                                             <span class="upload-chip">{{ $queuedCount }} na fila</span>
                                         </div>
                                     </div>
-                                    <input type="file" class="form-control form-control-sm" wire:model="uploadFiles" multiple>
+                                    <input type="file" class="form-control form-control-sm" wire:model.live="uploadFiles" multiple>
                                     <div class="upload-actions">
-                                        <select class="form-select form-select-sm" wire:model="fileVisibility" disabled>
+                                        <select class="form-select form-select-sm" wire:model.live="fileVisibility" disabled>
                                             <option value="shared">Compartilhado</option>
                                         </select>
                                         <button class="btn btn-sm btn-primary px-3" wire:click="saveFilesToTask" wire:loading.attr="disabled" wire:target="uploadFiles,saveFilesToTask">
@@ -1123,7 +1123,7 @@
                                                         <i class="bi {{ $queueIcon }}"></i>
                                                         <input type="text"
                                                                class="form-control form-control-sm queue-name-input"
-                                                               wire:model.defer="uploadNames.{{ $i }}"
+                                                               wire:model="uploadNames.{{ $i }}"
                                                                placeholder="Nome do arquivo">
                                                         <button type="button" class="btn btn-sm btn-outline-danger queue-remove-btn" wire:click="removeUploadFile({{ $i }})" title="Remover da fila">
                                                             <i class="bi bi-x-lg"></i>
@@ -1161,7 +1161,7 @@
                                     <label class="form-label fw-semibold small">Seu nome (executante externo) *</label>
                                     <input type="text"
                                            class="form-control"
-                                           wire:model.defer="externalExecutorName"
+                                           wire:model="externalExecutorName"
                                            maxlength="120"
                                            placeholder="Informe seu nome completo">
                                     @error('externalExecutorName')
@@ -1172,11 +1172,11 @@
 
                             <div class="mb-3">
                                 <div class="form-check">
-                                    <input class="form-check-input" type="radio" wire:model="isImpossibility" value="0" id="rNormal" />
+                                    <input class="form-check-input" type="radio" wire:model.live="isImpossibility" value="0" id="rNormal" />
                                     <label class="form-check-label" for="rNormal">Enviar Parecer / Evidências</label>
                                 </div>
                                 <div class="form-check">
-                                    <input class="form-check-input" type="radio" wire:model="isImpossibility" value="1" id="rImposs" />
+                                    <input class="form-check-input" type="radio" wire:model.live="isImpossibility" value="1" id="rImposs" />
                                     <label class="form-check-label" for="rImposs">Impossibilidade de Atendimento</label>
                                 </div>
                             </div>
@@ -1184,7 +1184,7 @@
                             @if(!$isImpossibility)
                                 <div class="mb-3">
                                     <label class="form-label fw-semibold small">Resumo da resposta *</label>
-                                    <textarea class="form-control" rows="6" wire:model="responseSummary"
+                                    <textarea class="form-control" rows="6" wire:model.live="responseSummary"
                                               placeholder="Descreva sua resposta detalhadamente (mín. 20 caracteres)"></textarea>
                                     <div class="form-text small text-muted">
                                         "Seu texto é salvo automaticamente enquanto você digita"
@@ -1196,7 +1196,7 @@
                             @else
                                 <div class="mb-3">
                                     <label class="form-label fw-semibold small">Motivo da impossibilidade *</label>
-                                    <textarea class="form-control" rows="5" wire:model="impossibilityReason"
+                                    <textarea class="form-control" rows="5" wire:model.live="impossibilityReason"
                                               placeholder="Descreva por que não é possível atender (mín. 20 caracteres)"></textarea>
                                     @error('impossibilityReason')
                                         <div class="text-danger small mt-1">{{ $message }}</div>
@@ -1580,7 +1580,7 @@
                                             </div>
                                             @if($externalAccess || (string) $sub->assigned_to_user_id === (string) auth()->id())
                                                 <div class="input-group input-group-sm">
-                                                    <input type="text" class="form-control" wire:model.defer="subdemandCommentInput.{{ $sub->id }}" placeholder="Escreva um comentário desta subdemanda">
+                                                    <input type="text" class="form-control" wire:model="subdemandCommentInput.{{ $sub->id }}" placeholder="Escreva um comentário desta subdemanda">
                                                     <button class="btn btn-outline-primary" wire:click="addSubdemandComment({{ $sub->id }})">Enviar</button>
                                                 </div>
                                             @endif
@@ -1656,7 +1656,7 @@
             }
 
             document.addEventListener('DOMContentLoaded', scrollLegalChatsToBottom);
-            document.addEventListener('livewire:load', function () {
+            document.addEventListener('livewire:initialized', function () {
                 scrollLegalChatsToBottom();
                 if (window.Livewire) {
                     Livewire.hook('message.processed', scrollLegalChatsToBottom);

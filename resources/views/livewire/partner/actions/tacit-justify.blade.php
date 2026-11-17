@@ -83,7 +83,7 @@
                                 <p>Justifique detalhadamente a viabilidade</p>
                                 <div class="mt-3">
                                     <label for="form-label">Justificativa</label>
-                                    <textarea class="form-control border-secondary @error('description') is-invalid @enderror" id="floatingTextarea" rows="8" wire:model.defer="description"></textarea>
+                                    <textarea class="form-control border-secondary @error('description') is-invalid @enderror" id="floatingTextarea" rows="8" wire:model="description"></textarea>
                                     @error('description')
                                         <div class="invalid-feedback">
                                             {{ $message }}

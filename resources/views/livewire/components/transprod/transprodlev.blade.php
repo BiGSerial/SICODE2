@@ -26,7 +26,7 @@
                             <div>
                                 <label for="transfer_company_lev" class="form-label transfer-modal__label">Empresa</label>
                                 <select id="transfer_company_lev" class="form-select transfer-modal__control"
-                                    wire:model="company_transfer_id">
+                                    wire:model.live="company_transfer_id">
                                     <option value="">Todas as empresas habilitadas</option>
                                     @foreach ($company_list as $company)
                                         <option wire:key="transfer-company-lev-{{ $company->id }}" value="{{ $company->id }}">
@@ -40,7 +40,7 @@
                                 <div class="transfer-modal__search">
                                     <i class="ri-search-line"></i>
                                     <input id="transfer_search_lev" type="text" class="form-control transfer-modal__control"
-                                        wire:model.debounce.500ms="search" placeholder="Nome do usuário">
+                                        wire:model.live.debounce.500ms="search" placeholder="Nome do usuário">
                                 </div>
                             </div>
                         </div>
@@ -48,7 +48,7 @@
                         <div class="mb-3">
                             <label for="transfer_user_lev" class="form-label transfer-modal__label">Novo titular</label>
                             <select id="transfer_user_lev" class="form-select transfer-modal__control"
-                                wire:model.defer="user_transfer_id">
+                                wire:model="user_transfer_id">
                                 <option value="">Selecione um usuário habilitado</option>
                                 @foreach ($user_list as $user)
                                     @php
@@ -73,7 +73,7 @@
                         <div class="mb-3">
                             <label for="transfer_reason_lev" class="form-label transfer-modal__label">Motivo <span
                                     class="text-danger fw-bold">*</span></label>
-                            <textarea id="transfer_reason_lev" class="form-control transfer-modal__control" wire:model.defer="user_transfer_info"
+                            <textarea id="transfer_reason_lev" class="form-control transfer-modal__control" wire:model="user_transfer_info"
                                 placeholder="Informe o motivo da transferência" rows="5"></textarea>
                         </div>
                     @endif

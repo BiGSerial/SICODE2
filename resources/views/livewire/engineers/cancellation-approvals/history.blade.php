@@ -38,7 +38,7 @@
             <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
                 <strong class="me-auto">Histórico</strong>
                 <input type="text" class="form-control w-auto" placeholder="Buscar nota"
-                    wire:model.debounce.500ms="search" />
+                    wire:model.live.debounce.500ms="search" />
             </div>
 
             <div class="table-responsive">

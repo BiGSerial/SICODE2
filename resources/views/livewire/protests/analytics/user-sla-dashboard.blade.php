@@ -244,16 +244,16 @@
                     </div>
                 </div>
                 <div class="d-flex align-items-center gap-2">
-                    <select wire:model="medaHistogramSource" class="form-select form-select-sm" style="min-width: 170px;">
+                    <select wire:model.live="medaHistogramSource" class="form-select form-select-sm" style="min-width: 170px;">
                         <option value="desired">Data desejada</option>
                         <option value="sla">Data SLA (se existir)</option>
                     </select>
-                    <select wire:model="medaDispatchFilter" class="form-select form-select-sm" style="min-width: 170px;">
+                    <select wire:model.live="medaDispatchFilter" class="form-select form-select-sm" style="min-width: 170px;">
                         <option value="all">Despachado + Não Despachado</option>
                         <option value="with_job">Despachado</option>
                         <option value="without_job">Não Despachado</option>
                     </select>
-                    <select wire:model="medaHistogramBtzeroFilter" class="form-select form-select-sm" style="min-width: 170px;">
+                    <select wire:model.live="medaHistogramBtzeroFilter" class="form-select form-select-sm" style="min-width: 170px;">
                         <option value="all">Construção/CIP: Todos</option>
                         <option value="without_btzero">CIP</option>
                         <option value="only_btzero">Construção</option>
@@ -465,7 +465,7 @@
                     </div>
                 </div>
                 <div class="d-flex align-items-center gap-2">
-                    <select wire:model="medaHistogramBtzeroFilter" class="form-select form-select-sm"
+                    <select wire:model.live="medaHistogramBtzeroFilter" class="form-select form-select-sm"
                         style="min-width: 180px;">
                         <option value="all">Todos</option>
                         <option value="without_btzero">CIP</option>
@@ -601,15 +601,15 @@
             <div class="row g-2 align-items-end">
                 <div class="col-lg-2 col-md-3 col-6">
                     <label class="filter-label"><i class="ri-calendar-line me-1"></i> Início</label>
-                    <input type="date" wire:model="dt_in" class="filter-select" max="{{ date('Y-m-d') }}">
+                    <input type="date" wire:model.live="dt_in" class="filter-select" max="{{ date('Y-m-d') }}">
                 </div>
                 <div class="col-lg-2 col-md-3 col-6">
                     <label class="filter-label"><i class="ri-calendar-line me-1"></i> Fim</label>
-                    <input type="date" wire:model="dt_out" class="filter-select" max="{{ date('Y-m-d') }}">
+                    <input type="date" wire:model.live="dt_out" class="filter-select" max="{{ date('Y-m-d') }}">
                 </div>
                 <div class="col-lg-2 col-md-3 col-6">
                     <label class="filter-label"><i class="ri-filter-2-line me-1"></i> Tipo</label>
-                    <select wire:model="advanceFilter" class="filter-select">
+                    <select wire:model.live="advanceFilter" class="filter-select">
                         <option value="all">Todos</option>
                         <option value="advance">Avanço Parceiro</option>
                         <option value="normal">Reclamações normais</option>
@@ -617,7 +617,7 @@
                 </div>
                 <div class="col-lg-2 col-md-3 col-6">
                     <label class="filter-label"><i class="ri-user-3-line me-1"></i> Usuário</label>
-                    <select wire:model="userId" class="filter-select">
+                    <select wire:model.live="userId" class="filter-select">
                         <option value="">Todos</option>
                         @foreach ($usersOptions as $user)
                             <option value="{{ $user->id }}">{{ $user->name }}</option>
@@ -626,13 +626,13 @@
                 </div>
                 <div class="col-lg-4 col-md-12">
                     <label class="filter-label"><i class="ri-search-line me-1"></i> Buscar por reclamação</label>
-                    <input type="text" wire:model.debounce.500ms="complaintSearch" class="filter-select"
+                    <input type="text" wire:model.live.debounce.500ms="complaintSearch" class="filter-select"
                         placeholder="Nota, CodF, grupo, classificação, cidade...">
                 </div>
 
                 <div class="col-lg-3 col-md-6">
                     <label class="filter-label"><i class="ri-file-list-3-line me-1"></i> Tipo de nota</label>
-                    <select wire:model="complaintNoteTypes" multiple class="filter-select" size="4">
+                    <select wire:model.live="complaintNoteTypes" multiple class="filter-select" size="4">
                         @foreach ($complaintNoteTypeOptions as $option)
                             <option value="{{ $option }}">{{ $option }}</option>
                         @endforeach
@@ -640,7 +640,7 @@
                 </div>
                 <div class="col-lg-3 col-md-6">
                     <label class="filter-label"><i class="ri-price-tag-3-line me-1"></i> Classificação reclamação</label>
-                    <select wire:model="complaintClassifications" multiple class="filter-select" size="4">
+                    <select wire:model.live="complaintClassifications" multiple class="filter-select" size="4">
                         @foreach ($complaintClassificationOptions as $option)
                             <option value="{{ $option }}">{{ $option }}</option>
                         @endforeach
@@ -648,7 +648,7 @@
                 </div>
                 <div class="col-lg-3 col-md-6">
                     <label class="filter-label"><i class="ri-map-pin-line me-1"></i> Município</label>
-                    <select wire:model="complaintCities" multiple class="filter-select" size="4">
+                    <select wire:model.live="complaintCities" multiple class="filter-select" size="4">
                         @foreach ($complaintCityOptions as $option)
                             <option value="{{ $option }}">{{ $option }}</option>
                         @endforeach
@@ -656,7 +656,7 @@
                 </div>
                 <div class="col-lg-3 col-md-6">
                     <label class="filter-label"><i class="ri-map-pin-user-line me-1"></i> Tipo de protesto</label>
-                    <select wire:model="protestTypes" multiple class="filter-select" size="4">
+                    <select wire:model.live="protestTypes" multiple class="filter-select" size="4">
                         @foreach ($protestTypeOptions as $option)
                             <option value="{{ $option['value'] }}">{{ $option['label'] }}</option>
                         @endforeach
@@ -692,13 +692,13 @@
                     </div>
                 </div>
                 <div class="d-flex align-items-center gap-2">
-                    <select wire:model="generalMeasuresOpenFilter" class="form-select form-select-sm"
+                    <select wire:model.live="generalMeasuresOpenFilter" class="form-select form-select-sm"
                         style="min-width: 150px;">
                         <option value="all">Abertura: Todos</option>
                         <option value="open">Em aberto</option>
                         <option value="not_open">Não em aberto</option>
                     </select>
-                    <select wire:model="generalMeasuresBtzeroFilter" class="form-select form-select-sm"
+                    <select wire:model.live="generalMeasuresBtzeroFilter" class="form-select form-select-sm"
                         style="min-width: 170px;">
                         <option value="all">Construção/CIP: Todos</option>
                         <option value="with_btzero">Construção</option>
@@ -795,7 +795,7 @@
                     </div>
                 </div>
                 <div class="d-flex align-items-center gap-2">
-                    <select wire:model="complaintsBtzeroFilter" class="form-select form-select-sm"
+                    <select wire:model.live="complaintsBtzeroFilter" class="form-select form-select-sm"
                         style="min-width: 180px;">
                         <option value="without_btzero">CIP</option>
                         <option value="all">Construção/CIP: Todos</option>
@@ -849,7 +849,7 @@
                     </div>
                 </div>
                 <div class="d-flex align-items-center gap-2">
-                    <select wire:model="complaintsBtzeroFilter" class="form-select form-select-sm"
+                    <select wire:model.live="complaintsBtzeroFilter" class="form-select form-select-sm"
                         style="min-width: 180px;">
                         <option value="without_btzero">CIP</option>
                         <option value="all">Construção/CIP: Todos</option>

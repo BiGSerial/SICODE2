@@ -3,9 +3,9 @@
 @endphp
 <div class="legal-notes-page"
     x-data="{
-        adsDueContent: @entangle('adsDueText').defer,
-        adsOverdueContent: @entangle('adsOverdueText').defer,
-        valuesDisclaimerContent: @entangle('valuesDisclaimerText').defer,
+        adsDueContent: @entangle('adsDueText'),
+        adsOverdueContent: @entangle('adsOverdueText'),
+        valuesDisclaimerContent: @entangle('valuesDisclaimerText'),
     }">
     <x-show-loading />
 

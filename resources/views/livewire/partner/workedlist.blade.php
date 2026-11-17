@@ -25,14 +25,14 @@
 
     <section class="ops-toolbar" aria-label="Filtros dos informes">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Nota, OV ou ordem…" label="Buscar informe">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Nota, OV ou ordem…" label="Buscar informe">
                 <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#workedListMultiSearch" title="Buscar vários registros de uma vez" aria-label="Buscar vários registros">
                     <i class="ri-file-copy-line" aria-hidden="true"></i>
                 </button>
             </x-ops.search>
 
             <label class="ops-toolbar-label" for="workedMonth">Mês</label>
-            <input type="month" id="workedMonth" class="form-control form-control-sm w-auto" wire:model="month" max="{{ now()->format('Y-m') }}" min="2023-05">
+            <input type="month" id="workedMonth" class="form-control form-control-sm w-auto" wire:model.live="month" max="{{ now()->format('Y-m') }}" min="2023-05">
             <label class="ops-toolbar-label" for="workedDateIn">De</label>
             <input type="date" id="workedDateIn" class="form-control form-control-sm w-auto" wire:model.lazy="date_in" min="2023-05-01">
             <label class="ops-toolbar-label" for="workedDateOut">Até</label>
@@ -172,7 +172,7 @@
                                     <td><x-ops.date :date="$list->informed_at" :time="true" hint="Quando o informe foi enviado" /></td>
                                     <td><x-ops.date :date="$adsAt" :time="true" hint="Quando a ADS foi entregue" /></td>
                                     <td class="text-end">
-                                        <button type="button" class="btn btn-outline-primary btn-sm ops-action" wire:click="$emitTo('partner.show.show-work-form', 'show_form', {{ $list->id }})"><i class="ri-eye-line" aria-hidden="true"></i> Detalhes</button>
+                                        <button type="button" class="btn btn-outline-primary btn-sm ops-action" wire:click="$dispatchTo('partner.show.show-work-form', 'show_form', [{{ $list->id }}])"><i class="ri-eye-line" aria-hidden="true"></i> Detalhes</button>
                                     </td>
                                 </tr>
                             @endforeach
@@ -200,7 +200,7 @@
                 <div class="modal-body">
                     <p class="ops-modal-note">Cole uma nota, OV ou ordem por linha, ou separe por vírgula, ponto e vírgula ou espaço.</p>
                     <label for="workedListMultiSearchText" class="form-label text-uppercase">Notas, OVs ou ordens</label>
-                    <textarea id="workedListMultiSearchText" class="form-control" rows="8" wire:model.defer="multiSearch"></textarea>
+                    <textarea id="workedListMultiSearchText" class="form-control" rows="8" wire:model="multiSearch"></textarea>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary btn-dash" data-bs-dismiss="modal">Fechar</button>

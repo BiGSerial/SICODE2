@@ -14,7 +14,7 @@
                             <div class="col-md-3">
                                 <div class="form-floating">
                                     <select name="entity_type_id" id="entity_type_id" class="form-select"
-                                        wire:model="selectedType">
+                                        wire:model.live="selectedType">
                                         <option value="">Selecione...</option>
                                         @foreach ($entityTypes as $type)
                                             <option value="{{ $type->id }}">{{ $type->name }}</option>
@@ -28,7 +28,7 @@
                             <div class="col-md-3">
                                 <div class="form-floating">
                                     <input type="text" class="form-control" id="search" search="search"
-                                        placeholder="Nome da entidade" value="{{ old('search') }}" wire:model="search">
+                                        placeholder="Nome da entidade" value="{{ old('search') }}" wire:model.live="search">
                                     <label for="search">Buscar Entidade</label>
                                 </div>
                             </div>
@@ -38,7 +38,7 @@
                             <div class="col-md-6">
                                 <div class="form-floating">
                                     <select name="entity" id="entity" class="form-select"
-                                        wire:model.defer="external.entity_id">
+                                        wire:model="external.entity_id">
                                         <option value="">Selecione...</option>
                                         @foreach ($entities as $entity)
                                             <option value="{{ (int) $entity->id }}">{{ $entity->name }}</option>

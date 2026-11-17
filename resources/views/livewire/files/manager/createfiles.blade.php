@@ -11,12 +11,12 @@
                         <h4 class="modal-title fs-5">Upload de Arquivos em Massa para {{ $note->note }}</h4>
                     </div>
                     <div class="modal-body">
-                        <form wire:submit.prevent="saveFiles">
+                        <form wire:submit="saveFiles">
                             <!-- Tipo de Envio -->
                             <div class="mb-3">
                                 <label for="upload_type" class="form-label">Tipo de Envio</label>
                                 <select class="form-select @error('uploadType') is-invalid @enderror" id="upload_type"
-                                    wire:model.defer="uploadType" required>
+                                    wire:model="uploadType" required>
                                     <option value="" selected>Selecione o tipo de envio</option>
                                     <option value="CROQUI">Croqui</option>
                                     <option value="PROJETO">Projeto</option>
@@ -35,7 +35,7 @@
                             <div class="mb-3">
                                 <label for="service_id" class="form-label">Selecionar Serviço</label>
                                 <select class="form-select @error('service_id') is-invalid @enderror" id="service_id"
-                                    wire:model.defer="service_id">
+                                    wire:model="service_id">
                                     <option value="" selected>Selecione um serviço</option>
                                     @if ($services)
                                         @foreach ($services as $service)
@@ -55,7 +55,7 @@
                                 <label for="files" class="form-label">Selecionar Arquivos</label>
                                 <x-files.upload-rules :zip="$this->attachmentAllowsZip()" class="mb-2" />
                                 <input type="file" class="form-control @error('files') is-invalid @enderror"
-                                    id="files" wire:model="files" multiple accept="{{ \App\Services\Files\AttachmentPolicy::accept($this->attachmentAllowsZip()) }}">
+                                    id="files" wire:model.live="files" multiple accept="{{ \App\Services\Files\AttachmentPolicy::accept($this->attachmentAllowsZip()) }}">
                                 @error('files')
                                     @foreach ($errors->get('files.*') as $fileErrors)
                                         @foreach ($fileErrors as $error)

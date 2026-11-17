@@ -60,13 +60,13 @@
                         <div class="row g-2">
                             <div class="col-md-6">
                                 <label class="mode-pill w-100">
-                                    <input class="form-check-input me-2" type="radio" wire:model="createMode" value="single" wire:click="setCreateMode('single')">
+                                    <input class="form-check-input me-2" type="radio" wire:model.live="createMode" value="single" wire:click="setCreateMode('single')">
                                     Individual (manual)
                                 </label>
                             </div>
                             <div class="col-md-6">
                                 <label class="mode-pill w-100">
-                                    <input class="form-check-input me-2" type="radio" wire:model="createMode" value="bulk" wire:click="setCreateMode('bulk')">
+                                    <input class="form-check-input me-2" type="radio" wire:model.live="createMode" value="bulk" wire:click="setCreateMode('bulk')">
                                     Em massa por Nota/OV
                                 </label>
                             </div>
@@ -77,7 +77,7 @@
                         <div class="row g-3 align-items-end">
                             <div class="col-md-6">
                                 <label class="form-label">Número da Nota</label>
-                                <input type="text" class="form-control" wire:model.defer="noteSearch" placeholder="Ex: 123456" />
+                                <input type="text" class="form-control" wire:model="noteSearch" placeholder="Ex: 123456" />
                                 @error('noteSearch')<span class="text-danger small">{{ $message }}</span>@enderror
                             </div>
                             <div class="col-md-3">
@@ -107,7 +107,7 @@
                             <div class="row mt-3">
                                 <div class="col-md-6">
                                     <label class="form-label">Categoria</label>
-                                    <select class="form-select" wire:model.defer="categoryId">
+                                    <select class="form-select" wire:model="categoryId">
                                         <option value="">Selecione...</option>
                                         @foreach($categories as $cat)
                                             <option value="{{ $cat->id }}">{{ $cat->name }}</option>
@@ -118,15 +118,15 @@
                                 <div class="col-md-6">
                                     <label class="form-label">Escopo</label>
                                     <div class="form-check">
-                                        <input class="form-check-input" type="radio" wire:model="scope" value="{{ \App\Enum\CancellationRequestScope::NOTE_FULL->value }}" id="scopeFull" @if($noteCanceled || $hasCanceledOrders || $hasOpenNoteFullRequest) disabled @endif>
+                                        <input class="form-check-input" type="radio" wire:model.live="scope" value="{{ \App\Enum\CancellationRequestScope::NOTE_FULL->value }}" id="scopeFull" @if($noteCanceled || $hasCanceledOrders || $hasOpenNoteFullRequest) disabled @endif>
                                         <label class="form-check-label" for="scopeFull">Cancelar nota inteira</label>
                                     </div>
                                     <div class="form-check">
-                                        <input class="form-check-input" type="radio" wire:model="scope" value="{{ \App\Enum\CancellationRequestScope::ORDERS_PARTIAL->value }}" id="scopePartial">
+                                        <input class="form-check-input" type="radio" wire:model.live="scope" value="{{ \App\Enum\CancellationRequestScope::ORDERS_PARTIAL->value }}" id="scopePartial">
                                         <label class="form-check-label" for="scopePartial">Cancelar ordens específicas</label>
                                     </div>
                                     <div class="form-check">
-                                        <input class="form-check-input" type="radio" wire:model="scope" value="{{ \App\Enum\CancellationRequestScope::WORK_FORM_ONLY->value }}" id="scopeWorkReport" @if(!$hasWorkForm) disabled @endif>
+                                        <input class="form-check-input" type="radio" wire:model.live="scope" value="{{ \App\Enum\CancellationRequestScope::WORK_FORM_ONLY->value }}" id="scopeWorkReport" @if(!$hasWorkForm) disabled @endif>
                                         <label class="form-check-label" for="scopeWorkReport">Cancelar somente informe(s)</label>
                                     </div>
                                     @if(!$hasWorkForm)
@@ -154,7 +154,7 @@
                                                     <tr>
                                                         <td>
                                                             @if(!$order['canceled'])
-                                                                <input class="form-check-input" type="checkbox" value="{{ $order['id'] }}" wire:model="selectedOrders" @if($scope !== \App\Enum\CancellationRequestScope::ORDERS_PARTIAL->value) disabled @endif>
+                                                                <input class="form-check-input" type="checkbox" value="{{ $order['id'] }}" wire:model.live="selectedOrders" @if($scope !== \App\Enum\CancellationRequestScope::ORDERS_PARTIAL->value) disabled @endif>
                                                             @endif
                                                         </td>
                                                         <td>{{ $order['ordem'] }}</td>
@@ -192,7 +192,7 @@
                                                         <tr wire:key="cancel-report-{{ $report['id'] }}">
                                                             <td>
                                                                 @if(!$report['blocked'])
-                                                                    <input class="form-check-input" type="checkbox" value="{{ $report['id'] }}" wire:model="selectedWorkReports" @if($scope !== \App\Enum\CancellationRequestScope::WORK_FORM_ONLY->value) disabled @endif>
+                                                                    <input class="form-check-input" type="checkbox" value="{{ $report['id'] }}" wire:model.live="selectedWorkReports" @if($scope !== \App\Enum\CancellationRequestScope::WORK_FORM_ONLY->value) disabled @endif>
                                                                 @endif
                                                             </td>
                                                             <td>{{ $report['label'] }}</td>
@@ -218,7 +218,7 @@
                         <div class="row g-3 align-items-end">
                             <div class="col-md-9">
                                 <label class="form-label">Lista de Nota/OV para busca em massa</label>
-                                <textarea class="form-control" rows="4" wire:model.defer="bulkNotesInput" placeholder="Cole Notas/OV separadas por vírgula, espaço ou linha."></textarea>
+                                <textarea class="form-control" rows="4" wire:model="bulkNotesInput" placeholder="Cole Notas/OV separadas por vírgula, espaço ou linha."></textarea>
                                 @error('bulkNotesInput')<span class="text-danger small">{{ $message }}</span>@enderror
                             </div>
                             <div class="col-md-3">
@@ -244,22 +244,22 @@
                                 <div class="col-md-6">
                                     <label class="form-label">Escopo (massa)</label>
                                     <div class="form-check">
-                                        <input class="form-check-input" type="radio" wire:model="scope" value="{{ \App\Enum\CancellationRequestScope::NOTE_FULL->value }}" id="bulkScopeFull">
+                                        <input class="form-check-input" type="radio" wire:model.live="scope" value="{{ \App\Enum\CancellationRequestScope::NOTE_FULL->value }}" id="bulkScopeFull">
                                         <label class="form-check-label" for="bulkScopeFull">Nota inteira</label>
                                     </div>
                                     <div class="form-check">
-                                        <input class="form-check-input" type="radio" wire:model="scope" value="{{ \App\Enum\CancellationRequestScope::ORDERS_PARTIAL->value }}" id="bulkScopeOrders">
+                                        <input class="form-check-input" type="radio" wire:model.live="scope" value="{{ \App\Enum\CancellationRequestScope::ORDERS_PARTIAL->value }}" id="bulkScopeOrders">
                                         <label class="form-check-label" for="bulkScopeOrders">Ordens específicas</label>
                                     </div>
                                     <div class="form-check">
-                                        <input class="form-check-input" type="radio" wire:model="scope" value="{{ \App\Enum\CancellationRequestScope::WORK_FORM_ONLY->value }}" id="bulkScopeWorkReport">
+                                        <input class="form-check-input" type="radio" wire:model.live="scope" value="{{ \App\Enum\CancellationRequestScope::WORK_FORM_ONLY->value }}" id="bulkScopeWorkReport">
                                         <label class="form-check-label" for="bulkScopeWorkReport">Somente informes (todos os informes ativos de cada nota)</label>
                                     </div>
                                     @error('scope')<span class="text-danger small">{{ $message }}</span>@enderror
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label">Categoria</label>
-                                    <select class="form-select" wire:model.defer="categoryId">
+                                    <select class="form-select" wire:model="categoryId">
                                         <option value="">Selecione...</option>
                                         @foreach($categories as $cat)
                                             <option value="{{ $cat->id }}">{{ $cat->name }}</option>
@@ -270,7 +270,7 @@
                             </div>
 
                             <div class="form-check mt-3 mb-2">
-                                <input class="form-check-input" type="checkbox" id="bulkAllNotes" wire:model="bulkUseAllFilteredNotes">
+                                <input class="form-check-input" type="checkbox" id="bulkAllNotes" wire:model.live="bulkUseAllFilteredNotes">
                                 <label class="form-check-label" for="bulkAllNotes">Selecionar todas as notas aptas ao escopo atual</label>
                             </div>
 
@@ -299,7 +299,7 @@
                                             <tr>
                                                 <td>
                                                     @if($eligibleForScope)
-                                                        <input class="form-check-input" type="checkbox" value="{{ $item['id'] }}" wire:model="selectedBulkNoteIds" @if($bulkUseAllFilteredNotes) disabled @endif>
+                                                        <input class="form-check-input" type="checkbox" value="{{ $item['id'] }}" wire:model.live="selectedBulkNoteIds" @if($bulkUseAllFilteredNotes) disabled @endif>
                                                     @endif
                                                 </td>
                                                 <td>{{ $item['note'] }}</td>
@@ -328,7 +328,7 @@
                                 <div class="row g-2 align-items-end">
                                     <div class="col-md-8">
                                         <label class="form-label">Filtrar ordens válidas (Ordem / Nota / OV)</label>
-                                        <input type="text" class="form-control" wire:model.defer="bulkOrderSearch" placeholder="Digite para filtrar...">
+                                        <input type="text" class="form-control" wire:model="bulkOrderSearch" placeholder="Digite para filtrar...">
                                     </div>
                                     <div class="col-md-4">
                                         <button class="btn btn-outline-primary w-100" wire:click="$refresh">Aplicar filtro</button>
@@ -341,7 +341,7 @@
                                 </div>
 
                                 <div class="form-check mb-2">
-                                    <input class="form-check-input" type="checkbox" id="bulkAllOrders" wire:model="bulkSelectAllFilteredOrders">
+                                    <input class="form-check-input" type="checkbox" id="bulkAllOrders" wire:model.live="bulkSelectAllFilteredOrders">
                                     <label class="form-check-label" for="bulkAllOrders">Selecionar todas as ordens filtradas</label>
                                 </div>
 
@@ -360,7 +360,7 @@
                                             @foreach($bulkFilteredOrders as $order)
                                                 <tr>
                                                     <td>
-                                                        <input class="form-check-input" type="checkbox" value="{{ $order['id'] }}" wire:model="selectedBulkOrderIds" @if($bulkSelectAllFilteredOrders) disabled @endif>
+                                                        <input class="form-check-input" type="checkbox" value="{{ $order['id'] }}" wire:model.live="selectedBulkOrderIds" @if($bulkSelectAllFilteredOrders) disabled @endif>
                                                     </td>
                                                     <td>{{ $order['ordem'] }}</td>
                                                     <td>{{ $order['note'] }}</td>
@@ -383,7 +383,7 @@
                         <div class="row mt-3">
                             <div class="col-12">
                                 <label class="form-label">Justificativa do solicitante *</label>
-                                <textarea class="form-control" rows="3" wire:model.defer="description" placeholder="Descreva claramente o motivo do cancelamento para o executante."></textarea>
+                                <textarea class="form-control" rows="3" wire:model="description" placeholder="Descreva claramente o motivo do cancelamento para o executante."></textarea>
                                 @error('description')<span class="text-danger small">{{ $message }}</span>@enderror
                             </div>
                         </div>
@@ -393,7 +393,7 @@
                         <div class="row mt-3">
                             <div class="col-12">
                                 <label class="form-label">Evidências</label>
-                                <input type="file" class="form-control" multiple wire:model="files">
+                                <input type="file" class="form-control" multiple wire:model.live="files">
                                 @error('files.*')<span class="text-danger small">{{ $message }}</span>@enderror
                             </div>
                             <div class="col-12 mt-2">

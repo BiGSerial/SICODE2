@@ -5,7 +5,7 @@
     <form>
         <div class="mb-3">
             <label for="create-service-name" class="form-label">Nome do serviço</label>
-            <input wire:model.defer="service" type="text" class="form-control" name="service"
+            <input wire:model="service" type="text" class="form-control" name="service"
                 id="create-service-name" placeholder="Ex.: Levantamento" required>
         </div>
 
@@ -16,7 +16,7 @@
 
             <div class="col-md-6">
                 <label for="create-service-folder" class="form-label">Diretório padrão</label>
-                <select class="form-select" id="create-service-folder" wire:model.defer="folder_s">
+                <select class="form-select" id="create-service-folder" wire:model="folder_s">
                     <option value="">Selecione um diretório</option>
                     @forelse ($folders ?? [] as $folder)
                         <option value="{{ $folder }}">{{ mb_strtoupper($folder) }}</option>
@@ -28,7 +28,7 @@
 
             <div class="col-md-6">
                 <label for="create-service-status" class="form-label">Status</label>
-                <input wire:model.defer="status" type="number" class="form-control" name="status"
+                <input wire:model="status" type="number" class="form-control" name="status"
                     id="create-service-status">
                 <div class="form-text">Código de status usado para identificar o serviço.</div>
             </div>
@@ -40,22 +40,22 @@
         <div class="d-flex flex-wrap gap-4">
             <div class="form-check form-switch">
                 <input class="form-check-input" type="checkbox" role="switch" id="create-service-project"
-                    wire:model.defer="project">
+                    wire:model="project">
                 <label class="form-check-label" for="create-service-project">Projeto</label>
             </div>
             <div class="form-check form-switch">
                 <input class="form-check-input" type="checkbox" role="switch" id="create-service-construction"
-                    wire:model.defer="construction">
+                    wire:model="construction">
                 <label class="form-check-label" for="create-service-construction">Construção</label>
             </div>
             <div class="form-check form-switch">
                 <input class="form-check-input" type="checkbox" role="switch" id="create-service-post-construction"
-                    wire:model.defer="post_construction">
+                    wire:model="post_construction">
                 <label class="form-check-label" for="create-service-post-construction">Pós obra</label>
             </div>
             <div class="form-check form-switch">
                 <input class="form-check-input" type="checkbox" role="switch" id="create-service-returnable"
-                    wire:model.defer="returnable">
+                    wire:model="returnable">
                 <label class="form-check-label" for="create-service-returnable">Retornável</label>
             </div>
         </div>
