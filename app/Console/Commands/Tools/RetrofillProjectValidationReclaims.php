@@ -123,7 +123,7 @@ class RetrofillProjectValidationReclaims extends Command
         }
 
         // A production do RI automático nasce no mesmo instante do RI, marcada d5; outra coisa é trabalho de alguém.
-        if ($production && (!$production->d5 || !$production->created_at || abs($production->created_at->diffInSeconds($reclaim->created_at)) > 60)) {
+        if ($production && (!$production->d5 || !$production->created_at || abs((int) $production->created_at->diffInSeconds($reclaim->created_at, true)) > 60)) {
             return 'Production de Desenho não foi criada junto com o RI';
         }
 

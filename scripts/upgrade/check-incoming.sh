@@ -46,15 +46,10 @@ check "dispatchBrowserEvent (coberto pelo shim; com escalar no 2º argumento pre
 check "emit/emitTo/emitUp em PHP (livewire:upgrade converte)" '->emit(To|Up|Self)?\(' 'ok-plano' "$NONE"
 check "wire:model sem modificador / .defer / .lazy (livewire:upgrade converte)" 'wire:model(\.defer|\.lazy)?=' 'ok-plano' "$NONE"
 
-# Colisão propriedade/método nos componentes tocados
-COMP=$(/usr/bin/grep -E '^app/Http/Livewire/.*\.php$' <<<"$FILES" || true)
-if [ -n "$COMP" ]; then
-    TMP=$(mktemp -d)
-    for f in $COMP; do mkdir -p "$TMP/$(dirname "$f")"; cp "$f" "$TMP/$f"; done
-    COLL=$(php "$(dirname "$0")/livewire-collisions.php" "$TMP/app/Http/Livewire" | /usr/bin/grep -v '^TOTAL' || true)
-    rm -rf "$TMP"
-    [ -n "$COLL" ] && printf '\n[AJUSTAR] Propriedade e método com o mesmo nome (erro no Livewire 3)\n%s\n' "$(sed 's/^/    /' <<<"$COLL")"
-fi
+# Método chamado do front com caixa diferente do método do componente (o v3 compara sensível a caixa).
+# (Colisão propriedade/método NÃO é erro no v3: ver §3.1 item 6 do doc.)
+CASE=$(php "$(dirname "$0")/livewire-method-case.php" | /usr/bin/grep '^CAIXA' || true)
+[ -n "$CASE" ] && printf '\n[AJUSTAR] Chamada do front com caixa diferente do método (quebra no Livewire 3)\n%s\n' "$(sed 's/^/    /' <<<"$CASE")"
 
 echo
 echo "Arquivos conferidos: $(wc -l <<<"$FILES")"
