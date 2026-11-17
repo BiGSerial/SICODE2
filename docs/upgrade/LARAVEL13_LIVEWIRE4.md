@@ -223,6 +223,43 @@ Achados de infraestrutura:
 - A tabela `jobs` não é criada por nenhuma migration: existe nos bancos em uso, mas não num banco novo. É a causa de 5 falhas da baseline e de 1 do smoke. Criar com uma migration nova (`queue:table`), protegida por `Schema::hasTable`.
 - `ChangePass` e `Partner\RejectedList` não têm view: podem ser removidos.
 
+#### Passo 2b executado (2026-11-17): Livewire 2.12.8 → 3.8.11
+
+Só o Livewire mudou no `composer.lock`. As decisões abaixo vêm do **código do 3.8.11**, não do guia de upgrade, e em vários pontos divergem do `livewire:upgrade` oficial, que **não foi rodado**.
+
+| O quê | Como | Por quê |
+|---|---|---|
+| `config/livewire.php` | Só chaves do v3; `class_namespace = App\Http\Livewire`, `layout = layouts.app`, `legacy_model_binding = true`, upload de 30 MB, `pagination_theme = tailwind` | Mesmo padrão do v2 (sem `$paginationTheme` era tailwind; as 194 telas com `bootstrap` continuam iguais). |
+| `emit/emitTo/emitSelf/emitUp` e `dispatchBrowserEvent` em PHP | **Macros** em `App\Providers\LivewireV2CompatServiceProvider` (o `Component` do v3 é `Macroable`) | Cerca de 3.000 chamadas sem mexer em 380 arquivos. `dispatchBrowserEvent` usa o `js()` do v3 para disparar o `CustomEvent` no elemento raiz com `bubbles` e `detail = data \|\| {}`, idêntico ao v2. Com `dispatch()` o JS receberia `detail = [{…}]`. `emitUp` virou global: o v3 não tem "up". |
+| API JS do v2 | **Shim** `resources/js/livewire/v2-compat.js`, primeiro import do `app.js` | `Livewire.emit/emitTo` → `dispatch` com a **lista** de parâmetros (o listener PHP faz `metodo(...$params)`: ordem preservada); `Livewire.on` espalha lista; `window.livewire`; hooks do v2 (`message.processed` → `commit`+`succeed`+microtask, `element.updated` → `morph.updated` etc.) com `component.fingerprint` e `message.updateQueue` no formato antigo. Os módulos do Vite rodam antes do `Livewire.start()` (DOMContentLoaded). |
+| Blade/JS/PHP/testes | `scripts/upgrade/livewire3-convert.php` (461 arquivos) | `wire:model` → `.live` (1.168); `.defer` → nada (1.016); **`.lazy` mantido** (o v3 ainda sincroniza no `change`; o oficial troca por `.blur`, que muda o comportamento dos selects); `.debounce` → `.live.debounce`; `@entangle` → `.live`/sem `.defer`; `wire:submit.prevent` → `wire:submit`; **`$emit('x', a)` → `$dispatch('x', [a])`** (lista: o v3 entrega o `detail` ao `__dispatch`, que espalha; número solto quebraria); **`livewire:load` → `livewire:initialized`** (o v2 disparava depois de iniciar os componentes; o oficial usa `init`, que é antes); `TemporaryUploadedFile`; `$this->id` → `getId()` só em componentes; asserções de teste. |
+| Alpine via CDN | Removido dos 5 layouts | O `@livewireScripts` do v3 já carrega Alpine + Focus, e os 5 layouts têm a diretiva. |
+| Subpasta (`/es_qa`, `/sp`) | `AppServiceProvider::configureLivewireBaseUrl()` passa a URL **completa** do `livewire.js` | No v3, `livewire.asset_url` é a URL do script (no v2 era a base). O endpoint de update não precisa de ajuste: o v3 usa `url()->toRoute(..., false)`, que mantém a subpasta. Sem essa correção, todas as telas davam `Unexpected token '<'` e 0 chamadas Livewire. |
+| Um elemento raiz | `scripts/upgrade/livewire-roots-fix.php` (22 views) + `construction/responser/main` à mão | O v3 conta como raiz todo elemento menos `<script>` e lança exceção com debug; sem debug quebra em silêncio. Os extras (`<style>`, `@livewire` filho) foram para dentro da raiz; com duas raízes reais, tudo foi envolvido. O `responser/main` já tinha um `</div>` a mais no original (51/52). **Lição:** a 1ª versão do fixer moveu `<style>` de dentro de `@push` e quebrou arquivos; foi refeito com `@push` mascarado, a partir do commit + conversão. |
+| `$this->page` (8 componentes), `$this->id` em view (5), `$this->tacitcount` | `getPage()`, `getId()`, `$this->tacitCount` | O v3 não tem `$page`/`$id`. A propriedade computada procura o método **sensível a caixa** (`getTacitCountProperty`). |
+
+Resultado do smoke no v3: **351/351 componentes montam** (igual ao v2).
+
+**1ª rodada completa no v3 (2026-11-17): o que a prova pegou e como foi resolvido**
+
+| Achado | Causa (no código do v3) | Correção |
+|---|---|---|
+| Desenho → 500 "multiple root" sem raiz dupla no arquivo | O detector do v3 (só com debug) usa o **libxml** (HTML4), que fecha o `<script>` no primeiro `</`. Um `<script>` inline com HTML dentro de string JS (`` `<p>…</p></div>` ``) fechava a raiz do componente. No navegador (HTML5) a tela estava certa. | `</` → `<\/` dentro de `<script>` inline em `resources/views/livewire` (8 views, 84 trechos). Para o JS é a mesma string. |
+| Todo menu lateral (`x-nav.sidebar`) → `RootTagMissingFromViewException` | A raiz `.snav` ficava **dentro de `@if`**. O v3 põe o marcador `<!--[if BLOCK]>` na mesma linha, antes dela, e a regex de raiz (`(?:\n\s*\|^\s*)<tag`) não acha nada. **Lança mesmo sem debug**: derrubaria telas em produção. | Raiz aberta antes do `@if` em `components/nav/sidebar.blade.php` (os dois ramos já usavam a mesma raiz; DOM idêntico). Conferido que nenhuma outra view de componente começa por Blade component com `@if`. |
+| Despacho de Encerramento → JS "reading 'querySelectorAll'" | Componentes Alpine (`closureDispatchSelection`, `opsSelection`, filtro do Encerramento) registravam `Livewire.hook` no `init()` e nunca soltavam. O morph do v3 recria o Alpine, e a instância velha rodava sem `$root`. | Guardar o retorno do `Livewire.hook` (no v3 é a função que desfaz), chamar no `destroy()`, e `if (!this.$root) return`. |
+| "página 2" e "ver" sumindo em muitas telas | **Instrumento:** o template de paginação do v3 tem a navegação de celular (escondida) antes; e `$dispatch` caía na lista de verbos que gravam. | Crawler pega o link **visível** e normaliza `$dispatch` → `$emit` antes do critério. |
+| Rótulo "Next »" em inglês na paginação | Igual no v2 (`@lang('pagination.next')` sem tradução no projeto). **Não é regressão.** | Melhoria à parte: traduzir `pagination.*`. |
+| ~110 testes | API de teste do v2: `assertDispatchedBrowserEvent`, `->payload`, `->lastRenderedDom`, `Livewire::getClass`; testes que conferem a sintaxe antiga no fonte; fake de PDF sem conteúdo (o v3 detecta o tipo pelo conteúdo); chamada depois de 403 no mesmo componente; `assertSeeInOrder` sobre a resposta JSON. | `tests/Support/LivewireV2Testing.php` (macros `assertDispatchedBrowserEvent`, `assertNotDispatchedBrowserEvent`, `v2Effects()`, `v2Payload()` no `Testable` do v3, que é `Macroable`); `->html()`; testes de sintaxe atualizados para `.live`/`$dispatch(…, [..])`; PDF fake com cabeçalho `%PDF`; um componente por ação no teste de 403; conferência no `html()`. |
+
+**2ª rodada (2026-11-17)**
+- **Navegador:** 97 telas, 4 falhas, as mesmas da referência v2 ou já explicadas. **2 telas consertadas** pelo v3 (`to_accompany` de Desenho e Pagamento), 325 chamadas Livewire sem falha.
+- **Suíte:** 7 falhas novas, resolvidas assim:
+  - **Componentes com `_` no caminho** (`Services\Analises_pre\*`, 4 componentes): o v3 resolve nome → classe com `Str::studly` (`analises_pre` → `AnalisesPre`) e não achava a pasta `Analises_pre`. **As telas de Pré-análise davam 500.** Agora têm nome registrado em `LivewireV2CompatServiceProvider::ALIASES`, e `tests/Feature/Upgrade/LivewireComponentNamesTest.php` barra casos novos.
+  - **PDF falso vazio nos testes:** a triagem `AttachmentPolicy` confere o conteúdo, e o v3 detecta o tipo pelo conteúdo, então o PDF vazio é recusado como deve. Foi criado `LivewireV2Testing::fakePdf()` (PDF real do tamanho pedido) nos 16 usos.
+  - **Regex de teste e marcadores de morph** (`<!--[if BLOCK]>`) entre as tags.
+- **Diferença de linhas entre rodadas:** aparece também entre duas rodadas **no v2** (Painel da equipe 45 × 2; Fiscalização 24 × 30). São listas que terminam de carregar em momentos diferentes: ruído do instrumento, não regressão. A comparação de linhas só vale para tela estável nas duas rodadas de referência.
+- **Comportamento novo observado:** o **Relatório de Produção** carrega em partes encadeadas por `wire:init` (`loadNext`). No v2 o `wire:init` de elemento que aparecia depois de um update não disparava, então a tela parava na 1ª parte (52 linhas nas duas rodadas). No v3 dispara e a tela carrega as partes seguintes, como o código pretendia (75 linhas). **Conferir no navegador.**
+
 #### Rotina de paridade com a develop (vale para todas as fases)
 
 A develop continua recebendo features em paralelo. A cada commit nesta branch:

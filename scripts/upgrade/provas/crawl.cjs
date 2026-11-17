@@ -103,8 +103,9 @@ async function probe(context, item) {
         }
 
         // 2) paginação
-        const prox = page.locator('.pagination a[rel="next"], .pagination button[wire\\:click*="nextPage"], [wire\\:click*="nextPage"]').first();
-        if (await prox.count() && await prox.isVisible().catch(() => false)) {
+        // O template de paginação do Livewire 3 tem duas navegações (a de celular, escondida, vem antes): pega a VISÍVEL.
+        const prox = page.locator('.pagination a[rel="next"], .pagination button[wire\\:click*="nextPage"], [wire\\:click*="nextPage"]').filter({ visible: true }).first();
+        if (await prox.count()) {
             await prox.click({ timeout: 5000 }).catch(() => {});
             await waitLivewire(page);
             r.passos.push('pagina2');
@@ -116,7 +117,9 @@ async function probe(context, item) {
             const P = new RegExp(perigo, 'i');
             return [...document.querySelectorAll('[wire\\:click], [wire\\:click\\.prevent]')].find((el) => {
                 if (!el.offsetParent || el.disabled) return false;
-                const v = el.getAttribute('wire:click') || el.getAttribute('wire:click.prevent') || '';
+                // $dispatch/$dispatchTo do Livewire 3 = $emit/$emitTo do v2: normaliza para o critério ser o mesmo nas duas
+                // versões (sem isso a palavra "dispatch" caía na lista de verbos que gravam e o botão de "ver" era ignorado).
+                const v = (el.getAttribute('wire:click') || el.getAttribute('wire:click.prevent') || '').replace(/\$dispatch(To|Self)?\(/g, '$emit$1(');
                 const txt = (el.textContent || '') + ' ' + (el.getAttribute('title') || '');
                 return A.test(v) && !P.test(v) && !P.test(txt);
             });
