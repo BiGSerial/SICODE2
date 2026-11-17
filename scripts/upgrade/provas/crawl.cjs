@@ -31,6 +31,24 @@ async function waitLivewire(page) {
     await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
 }
 
+// Espera a tela "assentar": sem skeleton/indicador de carregamento visível e a contagem de linhas igual
+// em 3 leituras seguidas (listas com wire:init carregam depois do networkidle). Máx. ~15 s.
+async function settle(page) {
+    let last = -1;
+    let same = 0;
+    for (let i = 0; i < 30 && same < 3; i++) {
+        await page.waitForTimeout(500);
+        const s = await page.evaluate(() => {
+            const loading = [...document.querySelectorAll('.ops-skeleton, [wire\\:loading], .loading-aurora[aria-busy="true"]')].some((el) => el.offsetParent !== null);
+            return { rows: document.querySelectorAll('table tbody tr').length, loading };
+        }).catch(() => ({ rows: -2, loading: false }));
+        if (!s.loading && s.rows === last) same++;
+        else same = 0;
+        last = s.rows;
+    }
+    return last;
+}
+
 async function probe(context, item) {
     const page = await context.newPage();
     const r = { id: item.id, grupo: item.grupo, persona: item.persona, path: item.path, status: null, final: null, erros: [], livewire: { ok: 0, falhas: [] }, passos: [], linhas: null, titulo: null, ms: 0 };
@@ -49,12 +67,12 @@ async function probe(context, item) {
         const resp = await page.goto(BASE + item.path, { waitUntil: 'domcontentloaded', timeout: 60000 });
         r.status = resp ? resp.status() : null;
         await waitLivewire(page);
+        r.linhas = await settle(page);
         r.final = page.url().replace(BASE, '');
 
         const html = await page.content();
         if (/Whoops|ignition|Server Error|SQLSTATE|ErrorException/.test(html) && (r.status >= 500 || /ignition/.test(html))) r.erros.push('pagina: tela de erro do Laravel');
         r.titulo = (await page.locator('h1, h2, .mp-hero-title, .ops-hero-title').first().textContent({ timeout: 2000 }).catch(() => null))?.trim().slice(0, 80) || null;
-        r.linhas = await page.locator('table tbody tr').count();
 
         // 1) busca
         const busca = await page.evaluateHandle(() => [...document.querySelectorAll('input')].find((el) => el.offsetParent && [...el.attributes].some((a) => a.name.startsWith('wire:model') && /search|busca|filtro|query|term/i.test(a.value))));

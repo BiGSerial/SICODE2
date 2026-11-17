@@ -61,7 +61,7 @@ Números contados em `app/` e `resources/` nesta branch:
 | `TemporaryUploadedFile` | 10 arquivos | `Livewire\Features\SupportFileUploads\TemporaryUploadedFile` | sed. **Bug de hoje:** `Protests/Partner/ViewOnly` e `Protests/Services/ViewOnly` já importam a classe do v3, que não existe no v2, por isso o `instanceof` sempre dá falso (ver §3.3) |
 | `skipRender()` | 5 | Continua | — |
 | `hydrate()` / `hydrateXxx()` | 18 | Continua | — |
-| Propriedade e método com o mesmo nome | **41 componentes** (`hasFile`, `search`, `hasEvidence`…) | Renomear um dos dois | `php scripts/upgrade/livewire-collisions.php app/Http/Livewire` |
+| Propriedade e método com o mesmo nome | 41 componentes (`hasFile`, `search`, `hasEvidence`…) | **Nada: não é erro no v3** (corrigido em 2026-11-17, ver §3.1 item 6) | `scripts/upgrade/livewire-collisions.php` fica só como referência |
 | `Livewire.hook('message.processed')` etc. | 35 | `commit` hook (no v4, `Livewire.interceptMessage`) | **Manual**, um por um |
 | `livewire:load` | 45 | `livewire:init` | sed |
 | `wire:model` sem modificador | 934 | `wire:model.live` | `livewire:upgrade` |
@@ -90,7 +90,7 @@ Números contados em `app/` e `resources/` nesta branch:
 3. **Parâmetros nomeados.** No v3, `dispatch('evento', $id)` vira `dispatch('evento', id: $id)`, e o listener recebe pelo nome. Nos 2.379 `dispatchBrowserEvent` o JS recebe `event.detail` com outro formato: no v2 era um objeto; no v3 os parâmetros nomeados chegam como objeto em `event.detail`. Os listeners do SweetAlert (`sweetalertcustom.js`), dos modais e de `closure/*.js` precisam ser conferidos.
 4. **Hooks JS.** `message.processed` (32 usos) é como gráficos, tooltips e o ajuste de tabelas (`ops/table-fit.js`, `ops/sticky-head.js`, `home/my-panel.js`) se reaplicam depois de cada render. Se o hook não for portado, a tela até carrega, mas o gráfico ou a tabela some na primeira interação. Isso afeta o contrato `data-my-panel-chart` e o Wall V2.
 5. **Morph mais estrito.** O v3 compara o DOM de outro jeito. Componente com mais de uma raiz, `wire:key` faltando em loop ou `wire:ignore` mal posicionado (são 436) dão erro visível. O padrão já exige uma raiz por componente; é preciso varrer o resto.
-6. **Nome igual para propriedade e método** (ex.: `$search` + `search()`) passa a ser erro. São 41 componentes. Os mais comuns são `hasFile`/`hasEvidence` (propriedade booleana + método) e `search`. Os que mais aparecem: `Partner/Forms/Workreports` (4), `Partner/Forms/ReceiveAdsfomrm` (3), `Services/Supervision/Forms/Jobform`, `Partner/Count/Sumviability` e `Partner/Forms/ReturnViability` (2 cada). Renomear a propriedade (`$hasFile` → `$fileAttached`) e conferir o Blade que a lê.
+6. **~~Nome igual para propriedade e método passa a ser erro~~: falso (corrigido em 2026-11-17).** Lido no código do Livewire 3.8.11 (`HandleComponents::callMethods`): o v3 só confere se o método chamado existe entre os métodos públicos da subclasse. Não há validação de colisão com propriedade. Os 41 casos não precisam de mudança. **O risco real que existe ali é outro:** o v3 compara o nome do método **sensível a maiúsculas/minúsculas** (`in_array`), e o v2 usava `method_exists`, que ignora a caixa. `wire:click="Save"` chamando `save()` funciona hoje e quebra no v3. O `scripts/upgrade/livewire-method-case.php` conferiu as 2.139 chamadas das views (`wire:click/submit/change/init/poll`, `@this.call`, `$wire.x()`): **0 com caixa diferente**. Limite: a comparação é contra os métodos de todos os componentes juntos, não componente a componente.
 7. **Rota `/livewire/`.** No v4 ela vira `/livewire-{hash}/`. Conferir nginx, proxy reverso e o WAF/firewall do cliente (EDP), se existirem.
 8. **`dispatchBrowserEvent` por shim, não por reescrita.** Cinco eventos são 93% do total: `swal` (1.430), `alertar` (271), `hideModal` (207), `showModal` (160) e `torrada` (138). No v2, `dispatchBrowserEvent('x', ['a' => 1])` chega no JS como `event.detail = {a: 1}`. No v3, `dispatch('x', a: 1)` chega **no mesmo formato**. Então um método `dispatchBrowserEvent($nome, $dados = [])` num componente base (ou trait), que chama `$this->dispatch($nome, ...$dados)`, mantém os 2.318 usos com array sem mexer no JS. A troca de `extends Component` para `extends BaseComponent` é um sed só. Revisar à mão só os **61** que passam escalar (`dispatchBrowserEvent('swal', $msg)`, `copyToBoard`): no v3 o dado precisa de nome, e o listener JS passa a ler `event.detail.<nome>`. O shim sai na fase 4, quando cada tela for mexida.
 9. **Argumentos posicionais.** No v2, `$emit('abrir', {{ $id }})` chamava `abrir($id)` pela posição. No v3, o `$dispatch` do Blade e o `Livewire.dispatch` do JS só passam **objeto com nome**, e o Livewire casa as chaves com os nomes dos parâmetros do listener. São 304 chamadas em Blade e 49 em JS: cada uma precisa do nome certo (`$dispatch('abrir', { id: {{ $id }} })`). Se o nome não bater, o parâmetro chega nulo e não aparece erro nenhum. É o ponto que mais precisa de teste de evento (Fase 0, item 2).
@@ -257,6 +257,35 @@ Branch longa, rebaseada todo dia na develop, com commits pequenos por tipo de mu
 10. Produção. Deixar uma semana de observação (log de erros JS e PHP) antes da fase 2.
 
 **Rollback:** a fase 1 não mexe em banco. Voltar é redeploy do commit anterior + `php artisan view:clear` + rebuild dos assets.
+
+#### Execução da Fase 1 nesta branch (passo a passo com prova)
+
+Cada passo é um commit. Depois de cada um, rodar na stack de provas (PHP 8.4 + cópia da produção) e comparar com a baseline:
+
+1. `vendor/bin/pest` no `sicode_teste_upgrade`: falha fora de `baseline-falhas-fase0.txt` é regressão;
+2. `scripts/upgrade/provas/run.sh <passo>` e `compare.py baseline <passo>`: nenhuma regressão e nenhuma diferença de linhas, status ou redirecionamento ([PROVAS_ATIVIDADES.md](PROVAS_ATIVIDADES.md));
+3. merge da develop e `check-incoming.sh`.
+
+Os passos **1a–1c funcionam ainda no Livewire 2** e reduzem o tamanho do passo 2, que é o único que troca a versão:
+
+| Passo | O quê | Funciona no v2? |
+|---|---|---|
+| ~~1a~~ | ~~Renomear as 41 colisões propriedade/método~~: **cancelado**, não é erro no v3 (§3.1 item 6) | — |
+| 1b | `TemporaryUploadedFile` com o namespace certo (corrige o bug de hoje nos 2 `ViewOnly`) | sim |
+| 1c | `config/livewire.php`: deixar só as chaves que o v3 entende (`class_namespace`, `view_path`, `layout`, `temporary_file_upload`, `render_on_redirect`) | sim (o v2 ignora as que faltam e usa o padrão) |
+| 2 | `composer require livewire/livewire:^3` + `livewire:upgrade` (commit só com o que ele gerou) | não: é a troca |
+
+**Cuidado com o `livewire:upgrade` (lido no código do 3.8.11, `ReplaceEmitWithDispatch`):** ele pede confirmação passo a passo, e alguns passos **não podem ser aceitos**:
+- **Recusar** `dispatchBrowserEvent → dispatch`. A regra é `/\$this->dispatchBrowserEvent\((.*)\)/ → $this->dispatch($1)`: o array vira **um parâmetro posicional** e o JS passa a receber `event.detail = [{…}]` em vez de `{…}`. Os 1.430 `swal`, os `showModal`/`hideModal` e o `torrada` parariam sem erro nenhum. Fica com a macro (passo 3), que espalha o array como parâmetros nomeados e mantém `event.detail = {…}`.
+- **Recusar** `$this->emit/emitTo/emitSelf → dispatch` em PHP. A macro mantém essas chamadas funcionando. O listener do v3 chama `metodo(...$params)`, então um parâmetro posicional enviado do PHP continua chegando na ordem (confirmado em `SupportEvents::__dispatch`). Assim os 686 `emit*` não precisam de mudança.
+- **Aceitar** os passos de `wire:model` (`.live`, `.defer`, `.lazy`→`.blur`), `@entangle`, `wire:load`→`wire:init`, `TemporaryUploadedFile` e as asserções de teste.
+- O `$emit(...)` do Blade vira `$dispatch(...)`, mas o argumento posicional do Blade **não funciona** no v3: o `$dispatch` do Alpine manda o valor como `event.detail`, e o `__dispatch` espera uma lista de parâmetros. Esses 304 casos são convertidos pelo `livewire-event-map.php` (passo 4), com o nome do parâmetro do listener.
+- O v3 não tem `emitUp`: no v3 todo `dispatch` sobe pela árvore e chega a qualquer listener da página. A macro `emitUp` vira `dispatch` (o mesmo alcance global já descrito no item 2 do §3.1).
+| 3 | Shim por **macro no `Component`** (confirmado: no v3.8.11 o `Livewire\Component` usa `Macroable`). Um service provider registra `dispatchBrowserEvent`, `emit`, `emitTo`, `emitUp` e `emitSelf` chamando o `dispatch` do v3, e as chamadas em PHP (686 `emit*` e 2.379 `dispatchBrowserEvent`) continuam funcionando sem mexer nos 380 arquivos. Macro não pode ser chamada pelo front, porque o v3 só aceita métodos da subclasse, mas isso não muda nada aqui: essas chamadas são todas em PHP. | — |
+| 4 | Eventos com argumento posicional → nomeados (`livewire-event-map.php`: 271 automáticos, 45 à mão) | — |
+| 5 | JS: `livewire:load` → `livewire:init`, `Livewire.hook('message.processed')` → `commit`, `Livewire.emit` → `dispatch`; tirar o Alpine via CDN dos **5** layouts (`padrao`, `padrao_ext`, `company`, `login_new`, `forms/viability`) | — |
+| 6 | `$this->id`, `$page`, testes (`assertEmitted*`) | — |
+| 7 | Rodada completa: suíte + prova de atividades + checklist manual | — |
 
 ### Fase 2: Livewire 3 → 4 (Laravel 10)
 
