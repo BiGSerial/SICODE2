@@ -54,7 +54,7 @@ class CancellationRequestsTest extends TestCase
 
         $service = new CancellationRequestService();
 
-        $file = UploadedFile::fake()->create('evidence.pdf', 120, 'application/pdf');
+        $file = \Tests\Support\LivewireV2Testing::fakePdf('evidence.pdf', 120);
 
         $request = $service->createRequest(
             $note,

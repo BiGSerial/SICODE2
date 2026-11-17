@@ -78,7 +78,7 @@ class ReportsSearchInformesTest extends TestCase
             ->assertSee('11/03/2026')->assertSee('15/03/2026')->assertSee('20/03/2026')
             ->assertSee('02/04/2026');
 
-        $html = $component->lastRenderedDom;
+        $html = $component->html();
         $row  = fn (int $id) => preg_match('/<tr wire:key="partial-' . $id . '".*?<\/tr>/s', $html, $m) ? $m[0] : '';
 
         $this->assertSame(0, substr_count($row($approved->id), '15/03/2026'));

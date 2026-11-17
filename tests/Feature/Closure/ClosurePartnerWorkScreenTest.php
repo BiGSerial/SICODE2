@@ -80,7 +80,7 @@ it('lets the partner respond to its issue with an attachment', function () {
         ->call('confirmIssueAction')
         ->assertHasErrors(['actingMessage'])
         ->set('actingMessage', 'Documento anexado.')
-        ->set('actingAttachments', [UploadedFile::fake()->create('comprovante.pdf', 20, 'application/pdf')])
+        ->set('actingAttachments', [UploadedFile::fake()->createWithContent('comprovante.pdf', "%PDF-1.4\n%âãÏÓ\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n")]) // Livewire 3 detecta o tipo pelo conteúdo
         ->call('confirmIssueAction')
         ->assertHasNoErrors();
 

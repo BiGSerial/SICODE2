@@ -49,7 +49,7 @@ it('marks an undispatched Order whose work center belongs to a blocked deposit, 
     $other = depOrder('CT-B');
     depBlock('5503', ['CT-A']);
 
-    $html = Livewire::actingAs(depManager())->test(Index::class)->assertSee('Depósito bloqueado')->lastRenderedDom;
+    $html = Livewire::actingAs(depManager())->test(Index::class)->assertSee('Depósito bloqueado')->html();
 
     $row = fn (Order $o) => preg_match('/<tr[^>]*data-order-row="' . $o->id . '".*?<\/tr>/s', $html, $m) ? $m[0] : '';
 

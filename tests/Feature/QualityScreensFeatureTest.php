@@ -373,18 +373,18 @@ class QualityScreensFeatureTest extends TestCase
         $component = Livewire::actingAs($this->designer)->test(\App\Http\Livewire\Files\Manager\CreateProdFiles::class, ['production' => $production, 'needFiles' => false])
             ->set('uploadType', $type)
             ->set('files', [
-                \Illuminate\Http\UploadedFile::fake()->create("{$note}_a.pdf", 50, 'application/pdf'),
-                \Illuminate\Http\UploadedFile::fake()->create("{$note}_b.pdf", 50, 'application/pdf'),
-                \Illuminate\Http\UploadedFile::fake()->create("{$note}_c.pdf", 50, 'application/pdf'),
+                \Tests\Support\LivewireV2Testing::fakePdf("{$note}_a.pdf", 50),
+                \Tests\Support\LivewireV2Testing::fakePdf("{$note}_b.pdf", 50),
+                \Tests\Support\LivewireV2Testing::fakePdf("{$note}_c.pdf", 50),
             ]);
 
         $this->assertCount(3, $component->get('tempFiles'), 'os três arquivos entram na fila de uma vez');
 
         // segunda seleção soma à fila (não substitui)
-        $component->set('files', [\Illuminate\Http\UploadedFile::fake()->create("{$note}_d.pdf", 50, 'application/pdf')]);
+        $component->set('files', [\Tests\Support\LivewireV2Testing::fakePdf("{$note}_d.pdf", 50)]);
         $this->assertCount(4, $component->get('tempFiles'));
 
-        $component->call('saveFiles')->assertEmitted('savedFiles');
+        $component->call('saveFiles')->assertDispatched('savedFiles');
         $this->assertSame(4, File::where('note_id', $this->note->id)->count());
     }
 
@@ -399,7 +399,7 @@ class QualityScreensFeatureTest extends TestCase
         $component = Livewire::actingAs($this->designer)->test(\App\Http\Livewire\Files\Manager\CreateProdFiles::class, ['production' => $production, 'needFiles' => false])
             ->set('uploadType', \App\Helpers\SelectOptions::getProductionFilesType()[0]->value)
             ->set('files', [
-                \Illuminate\Http\UploadedFile::fake()->create("{$note}_ok.pdf", 40, 'application/pdf'),
+                \Tests\Support\LivewireV2Testing::fakePdf("{$note}_ok.pdf", 40),
                 \Illuminate\Http\UploadedFile::fake()->create('virus.exe', 40, 'application/octet-stream'),
                 \Illuminate\Http\UploadedFile::fake()->create('notas.txt', 10, 'text/plain'),
             ]);
@@ -409,7 +409,7 @@ class QualityScreensFeatureTest extends TestCase
         $this->assertCount(1, $component->get('tempFiles'), 'só o arquivo válido entra na fila');
 
         // o mesmo arquivo de novo também é avisado
-        $component->set('files', [\Illuminate\Http\UploadedFile::fake()->create("{$note}_ok.pdf", 40, 'application/pdf')])
+        $component->set('files', [\Tests\Support\LivewireV2Testing::fakePdf("{$note}_ok.pdf", 40)])
             ->assertDispatchedBrowserEvent('swal', fn ($event, $data) => str_contains($data['html'], 'já está na fila'));
         $this->assertCount(1, $component->get('tempFiles'));
     }
@@ -434,7 +434,7 @@ class QualityScreensFeatureTest extends TestCase
         foreach ($components as $class => $params) {
             $component = Livewire::actingAs($this->designer)->test($class, $params)->set('uploadType', $type)
                 ->set('files', [
-                    \Illuminate\Http\UploadedFile::fake()->create('valido.pdf', 30, 'application/pdf'),
+                    \Tests\Support\LivewireV2Testing::fakePdf('valido.pdf', 30),
                     \Illuminate\Http\UploadedFile::fake()->create('programa.exe', 30, 'application/octet-stream'),
                 ]);
 
@@ -650,7 +650,7 @@ class QualityScreensFeatureTest extends TestCase
         $process  = $workflow->assignDesigner($this->process, $this->n1, $this->designer->id);
         $workflow->submitExecution($process, $this->designer, [], null, ['survey' => ['conclusion' => 'EM CONTATO COM CLIENTE', 'postes' => 1, 'doe' => 'NAO', 'ma' => 'NAO', 'ne' => 'NAO']]);
 
-        $html = $sidebar->call('$refresh')->lastRenderedDom;
+        $html = $sidebar->call('$refresh')->html();
         $this->assertMatchesRegularExpression('/ANALISAR<\/span>\s*<span class="badge[^>]*>1<\/span>/', $html);
         $this->assertDoesNotMatchRegularExpression('/DESPACHAR<\/span>\s*<span class="badge/', $html);
         $strip->call('$refresh')->assertSee('mais antiga');

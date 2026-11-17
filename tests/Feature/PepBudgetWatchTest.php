@@ -752,7 +752,7 @@ it('o painel de ocupação usa o avatar do usuário e, sem foto, o mesmo avatar 
         ->assertSee('https://exemplo.test/foto.png', false)
         ->assertSee('https://api.dicebear.com/9.x/pixel-art/svg?seed=' . urlencode('sem-foto@example.test'), false)
         // O clique na pessoa filtra pelo id real (uuid); antes chegava "0" por causa do cast do model Production.
-        ->assertSee("filterUser', '{$withPhoto->id}'", false);
+        ->assertSee("filterUser', ['{$withPhoto->id}']", false);
 });
 
 it('a Administração agrupa as telas por processo e o topo é gerado da mesma definição', function (string $route, string $module, ?string $item) {

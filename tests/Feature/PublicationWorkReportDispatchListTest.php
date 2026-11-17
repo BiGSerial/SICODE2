@@ -219,7 +219,7 @@ class PublicationWorkReportDispatchListTest extends TestCase
         Livewire::test(PublicationDispatchMain::class, ['service' => $service->uuid])
             ->set('selected', [10, 20])
             ->call('go_att_mass')
-            ->assertEmittedTo('dispatchs.shared.dispatch-modal', 'openForNotes', [10, 20]);
+            ->assertDispatchedTo('dispatchs.shared.dispatch-modal', 'openForNotes', [10, 20]);
     }
 
     public function test_shared_dispatch_workflow_links_publication_to_work_report(): void

@@ -113,7 +113,7 @@ it('puts the batch button in the selection bar, which only shows with a selectio
         ->assertSeeHtml('x-show="count > 0"')
         ->assertSeeHtml('id="closure-dispatch-open"')
         ->assertSeeHtml('Despachar selecionadas (')
-        ->lastRenderedDom;
+        ->html();
 
     // "Selecionar todas filtradas" fica no cabeçalho do painel, antes da tabela; o botão de lote vive na barra, uma vez só.
     expect(strpos($html, 'Selecionar todas filtradas'))->toBeLessThan(strpos($html, '<table'))
@@ -140,7 +140,7 @@ it('keeps only refused orders selected after the modal dispatch and counts by ty
     $component = Livewire::actingAs(screenManager())->test(Index::class)
         ->call('toggleOrder', $a->id)
         ->call('toggleOrder', $b->id)
-        ->emit('closureOrdersDispatched', [$b->id])
+        ->dispatch('closureOrdersDispatched', [$b->id])
         ->assertSet('selectedOrderIds', [$b->id])
         ->call('toggleCard', 'P')
         ->assertSet('types', ['P'])
@@ -353,10 +353,10 @@ it('renders the list without an inner scroll window and with the per-page select
         ->assertSeeHtml('class="ops-pager"')
         ->assertSeeHtml('<strong>1–1</strong>');
 
-    $html = $component->lastRenderedDom;
+    $html = $component->html();
 
-    expect(substr_count($html, 'wire:model="perPage"'))->toBe(1)
-        ->and(strpos($html, '</table>'))->toBeLessThan(strpos($html, 'wire:model="perPage"'));
+    expect(substr_count($html, 'wire:model.live="perPage"'))->toBe(1)
+        ->and(strpos($html, '</table>'))->toBeLessThan(strpos($html, 'wire:model.live="perPage"'));
 
     // O CSS do módulo vive em resources/sass/closure/ (o _styles.blade.php é só um stub depreciado).
     $styles = file_get_contents(resource_path('sass/closure/_layout.scss'));
@@ -459,7 +459,7 @@ it('gives the Control list the same per-page selector and footer without an inne
         ->assertSee('Nenhum registro');
 
     // Lista de controle no padrão ops: sem janela de rolagem interna, um seletor de itens por página só.
-    expect($component->lastRenderedDom)->toContain('ops-control')->and(substr_count($component->lastRenderedDom, 'wire:model="perPage"'))->toBe(1);
+    expect($component->html())->toContain('ops-control')->and(substr_count($component->html(), 'wire:model.live="perPage"'))->toBe(1);
 });
 
 it('shows the Control list with a single actions dropdown, compact SAP status and on-demand operations', function () {

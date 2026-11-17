@@ -48,5 +48,5 @@ it('exportar dispara o Job sem redesenhar a lista', function () {
     $component = Livewire::test(PaymentMain::class, ['service' => $service->uuid])->call('export_excel');
 
     Bus::assertDispatched(ExportDispatchPaymentJob::class);
-    expect($component->payload['effects']['html'] ?? null)->toBeNull();
+    expect($component->v2Effects()['html'] ?? null)->toBeNull();
 });

@@ -54,7 +54,7 @@ it('todo perfil aponta para um formulário Livewire que existe e para um modal',
     foreach (ActivityAccompanyProfile::folders() as $folder) {
         $profile = ActivityAccompanyProfile::for($folder);
 
-        expect(class_exists(Livewire\Livewire::getClass($profile['form'])))->toBeTrue("formulário {$profile['form']} ({$folder})")
+        expect(class_exists(app(\Livewire\Mechanisms\ComponentRegistry::class)->getClass($profile['form'])))->toBeTrue("formulário {$profile['form']} ({$folder})")
             ->and($profile['modal'])->toBe('analise_form')
             ->and($profile['event'])->toStartWith('open_analise_');
     }

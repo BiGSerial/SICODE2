@@ -25,7 +25,7 @@ it('links to the work management and offers dispatch when the order has no trata
         ->assertSee('Competência')
         ->assertSee('closure-dispatch-open', false);
 
-    expect($component->payload['effects']['html'])->toContain(route('closure.work.show', $note->id));
+    expect($component->v2Effects()['html'])->toContain(route('closure.work.show', $note->id));
 });
 
 it('hides the dispatch shortcut from users without dispatch permission and from already dispatched orders', function () {

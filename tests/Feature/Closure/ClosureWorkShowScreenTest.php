@@ -62,9 +62,9 @@ it('posts and lists chat messages with visibility chosen by the internal author'
 it('keeps the work chat text-only, with no file upload', function () {
     $f = closureScreenFixture();
 
-    $html = Livewire::actingAs($f['internal'])->test(Show::class, ['noteId' => $f['note']->id])->lastRenderedDom;
+    $html = Livewire::actingAs($f['internal'])->test(Show::class, ['noteId' => $f['note']->id])->html();
 
-    expect($html)->not->toContain('wire:model="chatAttachments"')->and($html)->toContain('wire:model.defer="chatBody"');
+    expect($html)->not->toContain('wire:model="chatAttachments"')->and($html)->toContain('wire:model="chatBody"');
 });
 
 it('requires category, subcategory and orders when sending to the partner', function () {
@@ -295,7 +295,7 @@ it('offers actions only on Orders that can actually be closed: not-apt and SAP-c
     $closed = $mk('ENCE LIB', true);
     \App\Services\Closure\ClosureEligibleOrders::forget();
 
-    $html = Livewire::actingAs($f['dispatcher'])->test(Show::class, ['noteId' => $f['note']->id])->lastRenderedDom;
+    $html = Livewire::actingAs($f['dispatcher'])->test(Show::class, ['noteId' => $f['note']->id])->html();
     $row  = fn (string $ordem) => (string) \Illuminate\Support\Str::of($html)->after('wire:key="work-order-' . \App\Models\Order::query()->where('ordem', $ordem)->value('id') . '"')->before('</tr>');
 
     expect($row($apt->ordem))->toContain('Despachar')->toContain('Aguardando despacho')

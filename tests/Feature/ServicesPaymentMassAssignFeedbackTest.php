@@ -21,7 +21,7 @@ class ServicesPaymentMassAssignFeedbackTest extends TestCase
         Livewire::actingAs($user)->test(Main::class, ['service' => $service->uuid])
             ->set('selected', ['999999991'])
             ->call('go_att_mass')
-            ->assertEmitted('openForSelfAssign');
+            ->assertDispatched('openForSelfAssign');
     }
 
     public function test_mass_assign_without_selection_warns(): void

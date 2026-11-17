@@ -53,7 +53,7 @@ it('lists only the responses of the user company, with what happened after each 
     $svc->resolve($accepted->fresh(), $f['dispatcher']);
 
     $returned = histIssue($f);
-    histReply($f, $returned, 'Resposta devolvida.', [UploadedFile::fake()->create('a.pdf', 10, 'application/pdf')]);
+    histReply($f, $returned, 'Resposta devolvida.', [\Tests\Support\LivewireV2Testing::fakePdf('a.pdf', 10)]);
     $svc->returnForCorrection($returned->fresh(), $f['dispatcher'], 'Corrija.');
 
     $waiting = histIssue($f);
@@ -134,7 +134,7 @@ it('builds the history rows with item counts, attachments and outcome', function
     $issue = histIssue($f, ['A', 'B', 'C']);
     app(ClosureIssueWorkflowService::class)->respond($issue, $f['company'], $f['partnerUser'], 'Mensagem.', [
         ['status' => 'DONE'], ['status' => 'NA', 'note' => 'Não precisa.'], ['status' => 'UNABLE', 'note' => 'Sem acesso.'],
-    ], [UploadedFile::fake()->create('a.pdf', 10, 'application/pdf')]);
+    ], [\Tests\Support\LivewireV2Testing::fakePdf('a.pdf', 10)]);
 
     $events = Livewire::actingAs($f['partnerUser'])->test(History::class)->instance()->exportQuery()->get();
     $rows   = app(ClosurePartnerExporter::class)->historyRows($events);

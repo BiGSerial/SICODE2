@@ -129,7 +129,7 @@ it('exige a escolha do fiscal e valida os dados antes de encerrar, sem gravar na
         ->call('to_finish')->assertDispatchedBrowserEvent('swal')   // etapas obrigatórias incompletas: encerrar fica bloqueado
         ->call('save');
 
-    expect(collect($component->payload['effects']['dispatches'])->pluck('data.title'))->toContain('Erros de Validação');
+    expect(collect($component->v2Effects()['dispatches'])->pluck('data.title'))->toContain('Erros de Validação');
 
     expect(FiveNote::count())->toBe(0)->and($f['production']->fresh()->completed)->toBeFalsy();
 });
@@ -158,19 +158,19 @@ it('encerra mesmo com conjunto numérico vindo da Nota e avisa quando a validaç
     fillD5(openCreateD5($f), $f, 'none')->call('to_finish')->assertDispatchedBrowserEvent('alertar');
 
     $bad = fillD5(openCreateD5($f), $f, 'none')->set('newD5.note_d5', 'abc')->call('to_finish');
-    expect(collect($bad->payload['effects']['dispatches'])->pluck('data.title'))->toContain('Dados da D5 incompletos');
+    expect(collect($bad->v2Effects()['dispatches'])->pluck('data.title'))->toContain('Dados da D5 incompletos');
 });
 
 it('com anexos, o upload continua montado depois de encerrar e o evidenceSaved fecha o modal', function () {
     $f = createD5Fixture();
 
-    $component = fillD5(openCreateD5($f), $f, 'none')->emit('hasEvidence', true)->call('save');
+    $component = fillD5(openCreateD5($f), $f, 'none')->dispatch('hasEvidence', true)->call('save');
 
     $component->assertSee('Anexar Arquivos na D5')
         ->assertDispatchedBrowserEvent('swal');
     expect($component->get('production'))->not->toBeNull();
 
-    $component->emit('evidenceSaved');
+    $component->dispatch('evidenceSaved');
     expect($component->get('production'))->toBeNull()->and($component->get('creatingD5'))->toBeFalse();
 });
 

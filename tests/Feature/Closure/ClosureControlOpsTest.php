@@ -64,7 +64,7 @@ it('says on each Control row whether the deposit block locked the Order or only 
     $second = closureCollabExtraOrder($f, 'FINISHED');
     Operation::query()->create(['order_id' => $second->order_id, 'operacao' => '0010', 'status' => 'ABER', 'cenTrab' => 'CT-A']);
 
-    $html = Livewire::actingAs($f['dispatcher'])->test(Control::class)->assertSee('Depósito bloqueado')->lastRenderedDom;
+    $html = Livewire::actingAs($f['dispatcher'])->test(Control::class)->assertSee('Depósito bloqueado')->html();
     $row  = fn ($id) => preg_match('/<tr[^>]*closure-work-state-' . $id . '.*?<\/tr>/s', $html, $m) ? $m[0] : '';
 
     expect($row($f['state']->id))->toContain('Depósito 5503 bloqueado')->toContain('Travada porque o depósito')

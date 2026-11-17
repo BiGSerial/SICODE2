@@ -167,7 +167,7 @@ it('na parcial, bloqueia o valor da ADS acima do saldo sem revelar o saldo', fun
         ->assertNotDispatchedBrowserEvent('alertar');
 
     // O saldo nunca vai para a tela do parceiro (nem no aviso, nem no estado do componente).
-    expect(json_encode($test->payload))->not->toContain('7351.42')->not->toContain('7.351,42')->not->toContain('disponivel');
+    expect(json_encode($test->v2Payload()))->not->toContain('7351.42')->not->toContain('7.351,42')->not->toContain('disponivel');
 });
 
 it('na parcial, deixa seguir quando o valor da ADS cabe no saldo (inclusive igual)', function (string $amount) {

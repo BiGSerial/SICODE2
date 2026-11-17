@@ -154,7 +154,7 @@ it('shows the work value column on the dispatch list, only the status in the sta
         ->assertSee('Valor da obra')
         ->assertSee('R$ 45.678,90')
         ->assertSee('R$ 40.000,50')
-        ->lastRenderedDom;
+        ->html();
 
     $row = preg_match('/<tr[^>]*data-order-row="' . $f['order']->id . '".*?<\/tr>/s', $html, $m) ? $m[0] : '';
 
@@ -164,7 +164,7 @@ it('shows the work value column on the dispatch list, only the status in the sta
         ->and(substr_count($row, 'Atribuída'))->toBeLessThanOrEqual(3);
 
     // Ordem sem informe: traço
-    $other = Livewire::actingAs(valManager())->test(Index::class)->lastRenderedDom;
+    $other = Livewire::actingAs(valManager())->test(Index::class)->html();
     $plain = preg_match('/<tr[^>]*data-order-row="' . $f['order']->id . '".*?<\/tr>/s', $other, $mm) ? $mm[0] : '';
 
     expect($plain)->toContain('—');
@@ -187,14 +187,14 @@ it('shows the work value on the service lists (Minha atividade/Controle, Dispon�
         Livewire::actingAs($f['dispatcher'])->test($class)->assertSee($title);
     }
 
-    expect(Livewire::actingAs($f['dispatcher'])->test(Control::class)->lastRenderedDom)->not->toContain('class="signal signal-');
+    expect(Livewire::actingAs($f['dispatcher'])->test(Control::class)->html())->not->toContain('class="signal signal-');
 });
 
 it('keeps only the activity status in the Control status column', function () {
     $f = closureCollabFixture();
     $f['state']->update(['operational_status' => 'FINISHED', 'entered_current_status_at' => now()->subDays(3)]);
 
-    $html = Livewire::actingAs($f['dispatcher'])->test(Control::class)->lastRenderedDom;
+    $html = Livewire::actingAs($f['dispatcher'])->test(Control::class)->html();
     $row  = preg_match('/<tr[^>]*closure-work-state-' . $f['state']->id . '.*?<\/tr>/s', $html, $m) ? $m[0] : '';
 
     // status único "Finalizado" no selo; o Controle não pinta a linha por situação

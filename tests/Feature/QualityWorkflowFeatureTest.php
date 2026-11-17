@@ -537,10 +537,10 @@ class QualityWorkflowFeatureTest extends TestCase
         \Livewire\Livewire::actingAs($this->designerA)->test(\App\Http\Livewire\Files\Manager\CreateProdFiles::class, ['production' => $production, 'needFiles' => false])
             ->set('uploadType', \App\Helpers\SelectOptions::getProductionFilesType()[0]->value)
             ->set('files', [
-                \Illuminate\Http\UploadedFile::fake()->create("{$note}_orc1.pdf", 40, 'application/pdf'),
-                \Illuminate\Http\UploadedFile::fake()->create("{$note}_orc2.pdf", 40, 'application/pdf'),
+                \Tests\Support\LivewireV2Testing::fakePdf("{$note}_orc1.pdf", 40),
+                \Tests\Support\LivewireV2Testing::fakePdf("{$note}_orc2.pdf", 40),
             ])
-            ->call('saveFiles')->assertEmitted('savedFiles');
+            ->call('saveFiles')->assertDispatched('savedFiles');
 
         $this->assertSame(2, $production->fresh()->morphFiles()->count(), 'os dois arquivos ficam associados à atividade do Desenho');
 

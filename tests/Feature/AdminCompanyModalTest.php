@@ -27,7 +27,7 @@ it('renders the company modal in tabs and manages centers/deposits with a real d
     $row = Centerjob::query()->firstOrFail();
     expect($row->company_id)->toBe($company->id)->and($row->centerjob)->toBe('ENGELCAC');
 
-    expect($component->lastRenderedDom)->toContain('wire:click="removeCenterjob(' . $row->id . ')"');
+    expect($component->html())->toContain('wire:click="removeCenterjob(' . $row->id . ')"');
     $component->call('removeCenterjob', $row->id)->assertSee('Nenhum centro ou depósito vinculado a esta empresa.');
     expect(Centerjob::query()->count())->toBe(0);
 });

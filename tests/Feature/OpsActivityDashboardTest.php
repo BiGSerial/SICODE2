@@ -141,12 +141,15 @@ it('o recorte por grupo e rubrica vale para a pilha e vem da tela, e limpa junto
 });
 
 it('o período rápido ativo acende pelas datas e apaga ao editar à mão', function () {
-    Livewire::test(Dashboard::class, ['service' => $this->service->uuid])
+    $c = Livewire::test(Dashboard::class, ['service' => $this->service->uuid])
         ->assertSee('mp-preset is-active', false)
         ->call('setPreset', 'prev')
-        ->assertSet('rangeFrom', now()->subMonthNoOverflow()->startOfMonth()->toDateString())
-        ->assertSeeInOrder(['mp-preset ', 'Mês atual', 'mp-preset is-active', 'Mês anterior'], false)
-        ->set('rangeFrom', now()->subMonthNoOverflow()->startOfMonth()->addDay()->toDateString())
+        ->assertSet('rangeFrom', now()->subMonthNoOverflow()->startOfMonth()->toDateString());
+
+    // Livewire 3: assertSeeInOrder compara com a resposta JSON do update (acentos viram \u00ea); confere no HTML.
+    expect($c->html())->toMatch('/mp-preset .*Mês atual.*mp-preset is-active.*Mês anterior/s');
+
+    $c->set('rangeFrom', now()->subMonthNoOverflow()->startOfMonth()->addDay()->toDateString())
         ->assertDontSee('mp-preset is-active', false);
 });
 

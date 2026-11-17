@@ -96,7 +96,7 @@ it('keeps the respond action wired to the response modal', function () {
     $viab = plvViability($this->company, $this->user, plvNote('920001'), ['rejected' => true, 'status' => 5]);
 
     Livewire::actingAs($this->user)->test(ViabRejectedList::class)
-        ->assertSeeHtml("emitTo('partner.actions.viab-response', 'getResponse', '{$viab->id}')");
+        ->assertSeeHtml("dispatchTo('partner.actions.viab-response', 'getResponse', ['{$viab->id}'])");
 });
 
 // ---------------------------------------------------------------- TacitList

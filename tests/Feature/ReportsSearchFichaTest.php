@@ -55,7 +55,7 @@ class ReportsSearchFichaTest extends TestCase
             ->assertSee('OPERACAO ENCERRADA UNICA')
             ->assertSee('OPERACAO ABERTA UNICA')
             ->assertSee('Ordem encerrada');
-        $html = $component->lastRenderedDom;
+        $html = $component->html();
 
         // Um único véu: só a ordem encerrada o tem; a aberta fica legível o tempo todo.
         $this->assertSame(1, substr_count($html, 'class="rs-closed-veil"'));
@@ -73,7 +73,7 @@ class ReportsSearchFichaTest extends TestCase
         $component = Livewire::test(Search::class)->set('search', $note->note)->call('findNote')->call('loadSection', 'files')->call('loadSection', 'production')->call('loadSection', 'viabilities')->call('loadSection', 'informes')
             ->assertSee('Produção')
             ->assertSee('Linha do tempo');
-        $html = $component->lastRenderedDom;
+        $html = $component->html();
 
         $this->assertSame(3, substr_count($html, 'rs-tl-node tone-'));
         $this->assertSame(1, substr_count($html, 'rs-tl-node tone-blue is-active'));
@@ -94,7 +94,7 @@ class ReportsSearchFichaTest extends TestCase
             Operation::create(['order_id' => $order->id, 'operacao' => str_pad((string) (array_search($code, ['CONF', 'CNPA', 'CANC', 'LIB', 'ABER', 'ENT']) + 1) * 10, 4, '0', STR_PAD_LEFT), 'descOperacao' => 'OP ' . $code, 'status' => $code . ' XYZ']);
         }
 
-        $html = Livewire::test(Search::class)->set('search', $note->note)->call('findNote')->call('loadSection', 'files')->call('loadSection', 'production')->call('loadSection', 'viabilities')->call('loadSection', 'informes')->lastRenderedDom;
+        $html = Livewire::test(Search::class)->set('search', $note->note)->call('findNote')->call('loadSection', 'files')->call('loadSection', 'production')->call('loadSection', 'viabilities')->call('loadSection', 'informes')->html();
 
         foreach (['CONF' => 'green', 'CNPA' => 'amber', 'CANC' => 'red', 'LIB' => 'blue', 'ABER' => 'muted', 'ENT' => 'secondary'] as $code => $tone) {
             $this->assertMatchesRegularExpression('/<tr class="tone-' . $tone . ' [^"]*">\s*<td class="fw-bold">[^<]*<\/td>\s*<td>OP ' . $code . '<\/td>/', $html, $code);
@@ -112,7 +112,7 @@ class ReportsSearchFichaTest extends TestCase
         $user = User::factory()->create(['name' => 'MARIA EDUARDA SILVA', 'email' => 'maria@example.test', 'avatar' => 'dicebear:maria']);
         $prod->update(['user_id' => $user->id]);
 
-        $html = Livewire::test(Search::class)->set('search', $note->note)->call('findNote')->call('loadSection', 'files')->call('loadSection', 'production')->call('loadSection', 'viabilities')->call('loadSection', 'informes')->lastRenderedDom;
+        $html = Livewire::test(Search::class)->set('search', $note->note)->call('findNote')->call('loadSection', 'files')->call('loadSection', 'production')->call('loadSection', 'viabilities')->call('loadSection', 'informes')->html();
 
         $this->assertStringContainsString('ui-avatar ui-avatar--md', $html);
         $this->assertStringContainsString('https://api.dicebear.com/9.x/pixel-art/svg?seed=maria', $html);
@@ -120,7 +120,8 @@ class ReportsSearchFichaTest extends TestCase
         // Nome com a inicial maiúscula em cada palavra, e o Teams antes do nome da empresa (linha de baixo).
         $this->assertStringContainsString('Maria Eduarda Silva', $html);
         $this->assertStringNotContainsString('MARIA EDUARDA SILVA</div>', $html);
-        $this->assertMatchesRegularExpression('/rs-person-company[^>]*>\\s*<button[^>]*rs-teams[^>]*>.*?<\\/button>\\s*<span>Empresa Ficha<\\/span>/s', $html);
+        // Livewire 3 põe marcadores de morph (<!--[if BLOCK]>...) em volta de blocos @if: o regex aceita esses comentários.
+        $this->assertMatchesRegularExpression('/rs-person-company[^>]*>\\s*(?:<!--\\[if (?:END)?BLOCK\\]><!\\[endif\\]-->\\s*)*<button[^>]*rs-teams[^>]*>.*?<\\/button>\\s*(?:<!--\\[if (?:END)?BLOCK\\]><!\\[endif\\]-->\\s*)*<span>Empresa Ficha<\\/span>/s', $html);
     }
 
     public function test_sections_load_in_sequence_each_one_behind_its_own_skeleton(): void
@@ -130,7 +131,7 @@ class ReportsSearchFichaTest extends TestCase
         $this->production($note, 5, '2026-01-01 10:00:00');
 
         $component = Livewire::test(Search::class)->set('search', $note->note)->call('findNote');
-        $html      = $component->lastRenderedDom;
+        $html      = $component->html();
 
         // Logo após a busca: nota e ordens prontas; só a 1ª seção pendente (arquivos) dispara o carregamento.
         $this->assertStringContainsString('rs-kpis', $html);
@@ -144,12 +145,12 @@ class ReportsSearchFichaTest extends TestCase
         $steps = ['files' => 'production', 'production' => 'viabilities', 'viabilities' => 'informes'];
 
         foreach ($steps as $loaded => $next) {
-            $html = $component->call('loadSection', $loaded)->lastRenderedDom;
+            $html = $component->call('loadSection', $loaded)->html();
             $this->assertStringContainsString("wire:init=\"loadSection('" . $next . "')\"", $html, 'depois de ' . $loaded);
             $this->assertStringContainsString('wire:key="sk-' . $next . '-go"', $html);
         }
 
-        $html = $component->call('loadSection', 'informes')->lastRenderedDom;
+        $html = $component->call('loadSection', 'informes')->html();
         $this->assertStringNotContainsString('wire:init="loadSection', $html);
         $this->assertStringContainsString('Linha do tempo', $html);
     }
@@ -159,7 +160,7 @@ class ReportsSearchFichaTest extends TestCase
         $this->actingAs(User::factory()->create());
 
         // Na 1ª busca ainda não há ficha: o esqueleto já tem de estar na página para aparecer no clique.
-        $html = Livewire::test(Search::class)->lastRenderedDom;
+        $html = Livewire::test(Search::class)->html();
 
         $this->assertStringContainsString('wire:loading.block wire:target="findNote"', $html);
         $this->assertStringContainsString('rs-skel', $html);
@@ -177,7 +178,7 @@ class ReportsSearchFichaTest extends TestCase
         $gone->delete();
 
         $html = Livewire::test(Search::class)->set('search', $note->note)->call('findNote')
-            ->call('loadSection', 'files')->call('loadSection', 'production')->lastRenderedDom;
+            ->call('loadSection', 'files')->call('loadSection', 'production')->html();
 
         $this->assertStringContainsString('ui-avatar ui-avatar--md is-inactive', $html);
         $this->assertStringContainsString('Jose Removido', $html);

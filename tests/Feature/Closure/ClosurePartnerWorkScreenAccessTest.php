@@ -100,14 +100,13 @@ it('refuses the observer and the partner the internal actions even on the partne
     $f = closureScreenFixture();
 
     foreach ([$f['partnerUser'], observer(['superadm' => true])] as $viewer) {
-        $component = partnerAudience($f, $viewer);
-
-        $component->call('openPartnerModal', $f['state']->id)->assertForbidden();
-        $component->call('sendToPartner')->assertForbidden();
-        $component->call('requestPriority')->assertForbidden();
-        $component->call('selectStateForStatus', $f['state']->id)->assertForbidden();
-        $component->call('askFinish', 'all')->assertForbidden();
-        $component->call('decidePriority', 1, 'accept')->assertForbidden();
+        // Livewire 3: depois de um 403 o componente de teste fica sem snapshot; cada ação é conferida num componente novo.
+        partnerAudience($f, $viewer)->call('openPartnerModal', $f['state']->id)->assertForbidden();
+        partnerAudience($f, $viewer)->call('sendToPartner')->assertForbidden();
+        partnerAudience($f, $viewer)->call('requestPriority')->assertForbidden();
+        partnerAudience($f, $viewer)->call('selectStateForStatus', $f['state']->id)->assertForbidden();
+        partnerAudience($f, $viewer)->call('askFinish', 'all')->assertForbidden();
+        partnerAudience($f, $viewer)->call('decidePriority', 1, 'accept')->assertForbidden();
     }
 });
 

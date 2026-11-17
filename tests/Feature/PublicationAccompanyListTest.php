@@ -39,7 +39,7 @@ it('a view da Publicação segue o padrão: sem CSS/JS inline, sem filtro legado
     }
 
     expect(file_get_contents(resource_path('views/livewire/services/publication/accompany/main.blade.php')))
-        ->toContain('closure-dash my-panel ops-list')->toContain('wire:model.debounce.500ms="search"')->toContain('<x-ops.filters');
+        ->toContain('closure-dash my-panel ops-list')->toContain('wire:model.live.debounce.500ms="search"')->toContain('<x-ops.filters');
 });
 
 it('o componente da Publicação não usa $_SESSION nem Storage direto', function () {

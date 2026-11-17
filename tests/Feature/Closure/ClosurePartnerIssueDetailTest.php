@@ -47,7 +47,7 @@ it('stores the answers per requirement, the message and the evidences of the par
         $f['partnerUser'],
         'Segue tudo.',
         [['status' => 'DONE', 'note' => ''], ['status' => 'UNABLE', 'note' => 'Poste inacessível, chuva.']],
-        [UploadedFile::fake()->create('art.pdf', 20, 'application/pdf'), UploadedFile::fake()->image('placa.jpg')],
+        [\Tests\Support\LivewireV2Testing::fakePdf('art.pdf', 20), UploadedFile::fake()->image('placa.jpg')],
     );
 
     $event = $issue->fresh()->Events()->where('type', 'RESPONDED')->firstOrFail();
@@ -142,7 +142,7 @@ it('submits a rich reply from the screen and then shows it read-only', function 
         ->assertHasErrors('form')
         ->set('answers.1.note', 'A placa já estava fotografada no ciclo anterior.')
         ->set('message', 'Tudo conferido.')
-        ->set('attachments', [UploadedFile::fake()->create('art.pdf', 20, 'application/pdf')])
+        ->set('attachments', [UploadedFile::fake()->createWithContent('art.pdf', "%PDF-1.4\n%âãÏÓ\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n")]) // Livewire 3 detecta o tipo pelo conteúdo: o fake precisa ser um PDF de verdade
         ->call('submit')
         ->assertHasNoErrors()
         ->assertSee('Retorno enviado')
@@ -166,7 +166,7 @@ it('rejects attachments with a forbidden format or size', function () {
 
     Livewire::actingAs($f['partnerUser'])->test(Detail::class, ['issueId' => $issue->id])
         ->set('message', 'ok')
-        ->set('attachments', [UploadedFile::fake()->create('grande.pdf', 12000, 'application/pdf')])
+        ->set('attachments', [\Tests\Support\LivewireV2Testing::fakePdf('grande.pdf', 12000)])
         ->assertHasErrors('attachments.0')->assertSet('attachments', [])->assertSee('passa de 10 MB');
 
     expect($issue->fresh()->status)->toBe('REQUESTED');
@@ -244,7 +244,7 @@ it('links the evidences to the reply event, names them with note and order and k
     $f     = closureScreenFixture();
     $issue = detailIssue($f);
 
-    app(ClosureIssueWorkflowService::class)->respond($issue, $f['company'], $f['partnerUser'], 'Segue.', allDone(), [UploadedFile::fake()->create('ART assinada.pdf', 20, 'application/pdf')]);
+    app(ClosureIssueWorkflowService::class)->respond($issue, $f['company'], $f['partnerUser'], 'Segue.', allDone(), [\Tests\Support\LivewireV2Testing::fakePdf('ART assinada.pdf', 20)]);
 
     $event = $issue->fresh()->Events()->where('type', 'RESPONDED')->latest('id')->first();
     $file  = \App\Models\EvidenceFile::query()->firstOrFail();
@@ -262,6 +262,6 @@ it('discards a forbidden attachment right away and says why', function () {
     $issue = detailIssue($f);
 
     Livewire::actingAs($f['partnerUser'])->test(Detail::class, ['issueId' => $issue->id])
-        ->set('attachments', [UploadedFile::fake()->create('virus.exe', 10, 'application/x-msdownload'), UploadedFile::fake()->create('ok.pdf', 10, 'application/pdf')])
+        ->set('attachments', [UploadedFile::fake()->create('virus.exe', 10, 'application/x-msdownload'), \Tests\Support\LivewireV2Testing::fakePdf('ok.pdf', 10)])
         ->assertSee('formato não permitido')->assertSee('1 arquivo(s) pronto(s) para enviar');
 });

@@ -22,7 +22,7 @@ class SupervisionDispatchWorkReportSelectionTest extends TestCase
         Livewire::test(SupervisionDispatchMain::class, ['service' => $service->uuid])
             ->set('selected', ['wr:10', 'wr:20'])
             ->call('go_att_mass')
-            ->assertEmittedTo('dispatchs.shared.dispatch-modal', 'openForWorkReports', [10, 20]);
+            ->assertDispatchedTo('dispatchs.shared.dispatch-modal', 'openForWorkReports', [10, 20]);
     }
 
     public function test_selection_key_uses_work_report_id_when_line_has_operational_work_report(): void

@@ -80,7 +80,7 @@ it('shows the bar in the survey closing form and blocks Encerrar until the requi
     $this->actingAs($user);
 
     \Livewire\Livewire::test(\App\Http\Livewire\Services\Levantamento\Forms\Analise::class)
-        ->emit('open_analise_lev', ['productionId' => $prod->id, 'noteId' => $note->id])
+        ->dispatch('open_analise_lev', ['productionId' => $prod->id, 'noteId' => $note->id])
         ->assertSee('Próximo passo')
         ->assertSee('Informe a quantidade de postes.')
         ->assertSet('doe', 'NAO')

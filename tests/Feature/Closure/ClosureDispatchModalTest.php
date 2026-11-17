@@ -57,7 +57,7 @@ function modalCall($component, string $method, array $args)
 {
     $component->call($method, ...$args);
 
-    return collect($component->payload['effects']['returns'] ?? [])->last();
+    return collect($component->v2Effects()['returns'] ?? [])->last();
 }
 
 it('embeds only the companies and users enabled in the Closure service as JSON in the page', function () {
@@ -103,7 +103,7 @@ it('previews eligibility with competence and does not re-render the component', 
         ->and(collect($res['rows'])->firstWhere('id', $a->id))->toMatchArray(['eligible' => true, 'type' => 'M', 'comp' => '10/2026', 'ordem' => $a->ordem])
         ->and(collect($res['rows'])->firstWhere('id', $canceled->id))->toMatchArray(['eligible' => false, 'reason' => 'Ordem cancelada.']);
 
-    expect($component->payload['effects']['html'] ?? null)->toBeNull();
+    expect($component->v2Effects()['html'] ?? null)->toBeNull();
 });
 
 it('previews an already dispatched Order as ineligible whatever the chosen company, naming who holds it', function () {
@@ -136,7 +136,7 @@ it('confirms and dispatches only the eligible orders, with receipt, one toast an
     $component = Livewire::actingAs(modalManager())->test(DispatchModal::class);
     $res       = modalCall($component, 'confirm', [[$a->id, $b->id, $canceled->id], (string) $company->id, (string) $assignee->id, true]);
 
-    $component->assertDispatchedBrowserEvent('notification:toast')->assertEmitted('closureOrdersDispatched');
+    $component->assertDispatchedBrowserEvent('notification:toast')->assertDispatched('closureOrdersDispatched');
 
     expect($res['processed'])->toBeTrue()
         ->and($res['receipt'])->toHaveCount(2)
@@ -214,7 +214,7 @@ it('reports partial success when the service refuses an order that passed the pr
     $component = Livewire::actingAs(modalManager())->test(DispatchModal::class);
     $res       = modalCall($component, 'confirm', [[$a->id, $b->id], (string) $company->id, null, false]);
 
-    $component->assertEmitted('closureOrdersDispatched', [$b->id])->assertDispatchedBrowserEvent('notification:toast');
+    $component->assertDispatched('closureOrdersDispatched', [$b->id])->assertDispatchedBrowserEvent('notification:toast');
 
     expect($res['processed'])->toBeTrue()
         ->and(collect($res['receipt'])->firstWhere('order_id', $b->id)['message'])->toBe('Recusa do service.');

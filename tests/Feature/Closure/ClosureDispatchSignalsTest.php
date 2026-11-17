@@ -64,7 +64,7 @@ it('paints the whole row: yellow pile, blue assigned, green done, red 24h withou
     $html = Livewire::actingAs(sigManager())->test(Index::class)
         ->assertSee('Na pilha')->assertSee('Com usuário')->assertSee('Concluída')->assertSee('SAP pendente')
         ->assertSeeHtml('ops-legend')
-        ->lastRenderedDom;
+        ->html();
 
     foreach ([
         [$pile, 'pile', 'stack'], [$assigned, 'assigned', 'assigned'], [$done, 'done', 'done'], [$overdue, 'overdue', 'late'],
@@ -85,7 +85,7 @@ it('does not color an Order that was not dispatched, and a SAP-closed finished O
     $finished     = sigState('FINISHED', ['assigned_user_id' => $assignee->id, 'entered_current_status_at' => '2026-10-10 08:00:00']);
     $finished->Order->update(['statusSist' => 'LIB CNPA']);
 
-    $html = Livewire::actingAs(sigManager())->test(Index::class)->lastRenderedDom;
+    $html = Livewire::actingAs(sigManager())->test(Index::class)->html();
 
     $row = preg_match('/<tr[^>]*data-order-row="' . $undispatched->id . '".*?<\/tr>/s', $html, $m) ? $m[0] : '';
 
@@ -98,7 +98,7 @@ it('disables selection and dispatch on an Order that already has an owner, expla
     $free     = sigUndispatched();
 
     $component = Livewire::actingAs(sigManager())->test(Index::class);
-    $html      = $component->lastRenderedDom;
+    $html      = $component->html();
 
     $heldRow = preg_match('/<tr[^>]*data-order-row="' . $held->order_id . '".*?<\/tr>/s', $html, $m) ? $m[0] : '';
     $freeRow = preg_match('/<tr[^>]*data-order-row="' . $free->id . '".*?<\/tr>/s', $html, $m) ? $m[0] : '';
@@ -184,7 +184,7 @@ it('keeps the Control list without situation colors: the status lives in the bad
     $assignee = User::factory()->create();
     $overdue  = sigState('FINISHED', ['assigned_user_id' => $assignee->id, 'entered_current_status_at' => '2026-10-23 08:00:00']);
 
-    $html = Livewire::actingAs(sigManager())->test(\App\Http\Livewire\Closure\Dispatch\Control::class)->lastRenderedDom;
+    $html = Livewire::actingAs(sigManager())->test(\App\Http\Livewire\Closure\Dispatch\Control::class)->html();
 
     // Lista de controle (padrão ops): sem cor de situação na linha; o status é o selo, com a explicação em português.
     expect($html)->toContain('ops-control')->not->toContain('signal-row')->not->toContain('signal-legend')

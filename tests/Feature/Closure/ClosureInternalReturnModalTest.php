@@ -50,7 +50,7 @@ it('lists every active order of the work before sending, requires category and c
 
     $component->set('message', 'Projeto divergente do executado.')->call('submit')
         ->assertDispatchedBrowserEvent('notification:toast', ['title' => 'RI enviado ao Desenho', 'text' => 'Todas as Ordens da obra ficam travadas até o Desenho concluir.', 'icon' => 'success'])
-        ->assertEmitted('closureRiChanged')->assertSet('mode', '');
+        ->assertDispatched('closureRiChanged')->assertSet('mode', '');
 
     $ri = ClosureInternalReturn::query()->where('note_id', $f['note']->id)->where('status', 'SENT')->first();
 
@@ -117,23 +117,23 @@ it('offers the RI in the actions menu only to the owner or the management, and s
     $ri = app(ClosureInternalReturnService::class)->send($f['note'], $f['dispatcher'], 'x');
 
     // Com RI ativo a obra espera o Desenho: sai de Minha atividade e vai para o Acompanhamento.
-    expect(Livewire::actingAs($f['internal'])->test(WorkIndex::class)->payload['effects']['html'])->not->toContain($f['order']->ordem);
+    expect(Livewire::actingAs($f['internal'])->test(WorkIndex::class)->v2Effects()['html'])->not->toContain($f['order']->ordem);
 
-    $html = Livewire::actingAs($f['internal'])->test(WorkIndex::class, ['scope' => 'follow'])->payload['effects']['html'];
+    $html = Livewire::actingAs($f['internal'])->test(WorkIndex::class, ['scope' => 'follow'])->v2Effects()['html'];
 
     expect($html)->toContain('RI com o Desenho')->toContain('Obra travada')
         ->not->toContain('Enviar RI ao Desenho…')
         ->not->toContain('Iniciar</button>');
 
     // a gestão só vê no Acompanhamento o que é dela: o cancelamento do RI pela gestão fica na Gestão da Obra, não na lista de outra pessoa
-    expect(Livewire::actingAs($f['dispatcher'])->test(WorkIndex::class, ['scope' => 'follow'])->payload['effects']['html'])->not->toContain($f['order']->ordem);
+    expect(Livewire::actingAs($f['dispatcher'])->test(WorkIndex::class, ['scope' => 'follow'])->v2Effects()['html'])->not->toContain($f['order']->ordem);
 
     expect($ri->status)->toBe('SENT');
 });
 
 it('keeps the actions menu flat and returns only to Medição and Fiscalização when the work is free', function () {
     $f    = riModalFixture();
-    $html = Livewire::actingAs($f['internal'])->test(WorkIndex::class)->payload['effects']['html'];
+    $html = Livewire::actingAs($f['internal'])->test(WorkIndex::class)->v2Effects()['html'];
 
     $missing = array_values(array_filter(['Devolver à Medição…', 'Devolver à Fiscalização…', 'Transferir…', 'Abrir obra', 'Abrir ordem'], fn ($text) => !str_contains($html, $text)));
 
