@@ -24,7 +24,7 @@ class AdsSituationExport implements WithMultipleSheets, WithProperties
     private const MONEY = '"R$" #,##0.00;-"R$" #,##0.00;"–"';
 
     /** Tom da linha pela situação (o mesmo sinal da tela). */
-    private const ROW_FILL = ['vencida_sem_entrega' => 'F8D7DA', 'entregue_atraso' => 'FFF3CD', 'passivo' => 'F4F7F9'];
+    private const ROW_FILL = ['vencida_sem_entrega' => 'F8D7DA', 'entregue_atraso' => 'F8D7DA', 'passivo' => 'F4F7F9'];
 
     /** @var array<string, string> descrição de cada aba (índice da aba Resumo) */
     private array $descriptions = [];
@@ -70,18 +70,18 @@ class AdsSituationExport implements WithMultipleSheets, WithProperties
 
         return [
             'title'    => self::BRAND,
-            'subtitle' => 'Prazo de entrega da ADS (' . SicodeRules::adsDeliveryDeadlineLabel() . ' após o informe) e multa prevista por atraso, nos filtros aplicados.',
+            'subtitle' => 'Prazo de entrega da ADS (' . SicodeRules::adsDeliveryDeadlineLabel() . ' após o informe) e multa prevista por atraso. Período pela data de vencimento da ADS, nos filtros aplicados.',
             'sections' => [
                 ['Prazo da ADS', [
                     ['Informes', $int($s['total']), 'no recorte', DashboardTheme::INK],
                     ['A informar', $int($s['a_informar']), 'ADS ainda não entregue', DashboardTheme::BLUE],
-                    ['No prazo', $int($s['no_prazo']), 'vence em mais de 3 dias', DashboardTheme::GREEN],
-                    ['Vencendo', $int($s['vencendo_3_dias']), 'vence em até 3 dias', '8A6D00'],
-                    ['Vencidas sem entrega', $int($s['vencida_sem_entrega']), 'multa correndo', DashboardTheme::RED],
+                    ['No prazo', $int($s['no_prazo']), 'vence em 2 dias ou mais', DashboardTheme::GREEN],
+                    ['Vence hoje ou amanhã', $int($s['vencendo']), 'ADS ainda sem entrega', '8A6D00'],
+                    ['Em atraso', $int($s['vencida_sem_entrega']), 'sem entrega, multa correndo', DashboardTheme::RED],
                 ]],
                 ['Entrega e multa', [
-                    ['Com entrega', $int($s['com_entrega']), 'ADS entregue no prazo', DashboardTheme::TEAL],
-                    ['Entregues em atraso', $int($s['entregue_atraso']), 'multa fechada na entrega', '8A6D00'],
+                    ['Entregue no prazo', $int($s['com_entrega']), 'até o dia do vencimento', DashboardTheme::GREEN],
+                    ['Entregue em atraso', $int($s['entregue_atraso']), 'multa fechada na entrega', DashboardTheme::RED],
                     ['Multa prevista', $this->money($s['fine_total']), $int($s['fine_reports']) . ' informe(s) com atraso', DashboardTheme::RED],
                     ['Base com multa', $this->money((float) $fined->sum('base_amount')), 'custo orçado das ordens', DashboardTheme::INK],
                     ['Maior atraso', $int((int) $records->max('delay_days')) . ' d', 'dias úteis', DashboardTheme::RED],
@@ -114,7 +114,7 @@ class AdsSituationExport implements WithMultipleSheets, WithProperties
         $add(
             'Multa por empreiteira',
             'Multa prevista por empreiteira, da maior para a menor. Base = custo orçado das ordens dos informes com atraso.',
-            ['Empreiteira', 'Informes', 'Vencidas sem entrega', 'Entregues em atraso', 'Informes com multa', 'Base com multa (R$)', 'Multa prevista (R$)', 'Maior atraso (dias úteis)'],
+            ['Empreiteira', 'Informes', 'Em atraso (sem entrega)', 'Entregues em atraso', 'Informes com multa', 'Base com multa (R$)', 'Multa prevista (R$)', 'Maior atraso (dias úteis)'],
             $rows,
             [
                 'tab'      => DashboardTheme::RED, 'totalRows' => [count($rows) - 1], 'center' => ['B', 'C', 'D', 'E', 'H'],
@@ -173,7 +173,7 @@ class AdsSituationExport implements WithMultipleSheets, WithProperties
             [
                 ['Prazo da ADS', 'O dia do informe é o dia 0; vence às 23:59 do ' . SicodeRules::adsDeliveryDeadlineLabel() . '. Em dias úteis não contam fim de semana, feriado da UF da empreiteira nem dia abonado para o informe. Na ADS tácita vale o prazo gravado nela.'],
                 ['Entrega da ADS', 'ADS comum: data do registro da ADS. ADS tácita: data em que a ADS definitiva foi entregue pela empreiteira.'],
-                ['Situação', 'A informar: sem entrega. No prazo: vence em mais de 3 dias. Vencendo: em até 3 dias. Vencida sem entrega: prazo passou sem ADS. Com entrega: entregue até o prazo. Entregue em atraso: entregue depois do prazo. Passivo: informe anterior a 01/02/2026 sem ADS.'],
+                ['Situação', 'No prazo: ADS sem entrega dentro do prazo (selo amarelo se vence hoje ou amanhã). Em atraso: passou do prazo sem ADS. Entregue no prazo: entregue até as 23:59 do dia do vencimento. Entregue em atraso: entregue depois do prazo. Passivo: informe anterior a 01/02/2026 sem ADS.'],
                 ['Dias de atraso', 'Dias úteis do dia seguinte ao vencimento até a entrega (ou até hoje, se ainda não entregue), descontando feriados e dias abonados. Entregue depois do vencimento conta no mínimo 1 dia, mesmo em dia não útil (limite na sexta e entrega no sábado ou domingo = 1 dia).'],
                 ['Base da multa', 'Soma do custo orçado (quantidade necessária × preço, base de custos do SAP) das ordens do informe. Só não entram ordens canceladas (no SICODE ou com status SAP CANC). Ordem encerrada (ENTE/ENCE) continua na base: o encerramento da obra não apaga a multa.'],
                 ['Multa prevista', 'Até 10 dias úteis de atraso: 0,5% da base por dia. Acima de 10 dias: 10% da base (teto). Multa diária = 0,5% da base.'],

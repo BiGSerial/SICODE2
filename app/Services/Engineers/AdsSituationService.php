@@ -15,6 +15,9 @@ class AdsSituationService
 {
     private const LEGACY_NO_ADS_CUTOFF = '2026-02-01';
 
+    /** "Vencendo": ADS sem entrega que vence hoje (0) ou amanhã (1). Selo da data e da coluna Prazo em âmbar. */
+    public const WARN_DAYS = 1;
+
     /**
      * Só a ordem cancelada sai da base da multa (flag `canceled` ou statusSist CANC…). Ordem encerrada (ENTE/ENCE) continua somando:
      * o encerramento vem depois da ADS e não apaga a multa (decisão de 2026-11-17; antes saíam CANC/ENT/ENC pelo status de hoje).
@@ -121,7 +124,7 @@ class AdsSituationService
             'passivo'             => 0,
             'a_informar'          => 0,
             'no_prazo'            => 0,
-            'vencendo_3_dias'     => 0,
+            'vencendo'            => 0,
             'vencida_sem_entrega' => 0,
             'com_entrega'         => 0,
             'entregue_atraso'     => 0,
@@ -203,20 +206,24 @@ class AdsSituationService
                 'af.tacit_due_at',
                 'af.tacit_delivered_at',
                 'af.created_at as ads_created_at',
+                'wr.ads_due_at',
                 DB::raw('(SELECT ac.uf FROM andresscompanies ac WHERE ac.company_id = wr.company_id ORDER BY ac.id LIMIT 1) as state'),
             ])
             ->orderByDesc('wr.informed_at')
             ->orderBy('wr.id');
 
+        // Período pela data de vencimento da ADS (a mesma "Limite ADS" da linha), não pela data do informe.
         if ($dateIn || $dateOut) {
-            $query->where(function ($dateQuery) use ($dateIn, $dateOut) {
-                $dateQuery->where(function ($range) use ($dateIn, $dateOut) {
+            $dueDate = 'DATE(' . $this->dueAtExpression() . ')';
+
+            $query->where(function ($dateQuery) use ($dateIn, $dateOut, $dueDate) {
+                $dateQuery->where(function ($range) use ($dateIn, $dateOut, $dueDate) {
                     if ($dateIn) {
-                        $range->whereDate('wr.informed_at', '>=', $dateIn);
+                        $range->whereRaw("{$dueDate} >= ?", [$dateIn]);
                     }
 
                     if ($dateOut) {
-                        $range->whereDate('wr.informed_at', '<=', $dateOut);
+                        $range->whereRaw("{$dueDate} <= ?", [$dateOut]);
                     }
                 })
                 // Inclui também o legado sem ADS, anterior ao cutoff, para análise histórica.
@@ -296,31 +303,34 @@ class AdsSituationService
             return;
         }
 
+        // Dias até vencer contados por data (como no PHP: hoje = 0), não por horas.
+        $daysLeft = "DATEDIFF(DATE({$dueExpr}), CURDATE())";
+        $warn     = self::WARN_DAYS;
+
         if ($detailStatusFilter === 'no_prazo') {
             $query->whereRaw("{$deliveryExpr} IS NULL")
-                ->whereRaw("NOW() <= {$dueExpr}")
-                ->whereRaw("TIMESTAMPDIFF(DAY, NOW(), {$dueExpr}) > 3");
+                ->whereRaw("{$daysLeft} > {$warn}");
 
             return;
         }
 
-        if ($detailStatusFilter === 'vencendo_3_dias') {
+        if ($detailStatusFilter === 'vencendo') {
             $query->whereRaw("{$deliveryExpr} IS NULL")
-                ->whereRaw("NOW() <= {$dueExpr}")
-                ->whereRaw("TIMESTAMPDIFF(DAY, NOW(), {$dueExpr}) BETWEEN 0 AND 3");
+                ->whereRaw("{$daysLeft} BETWEEN 0 AND {$warn}");
 
             return;
         }
 
         if ($detailStatusFilter === 'vencida_sem_entrega') {
             $query->whereRaw("{$deliveryExpr} IS NULL")
-                ->whereRaw("NOW() > {$dueExpr}");
+                ->whereRaw("{$daysLeft} < 0");
 
             return;
         }
 
         if ($detailStatusFilter === 'com_entrega') {
-            $query->whereRaw("{$deliveryExpr} IS NOT NULL");
+            $query->whereRaw("{$deliveryExpr} IS NOT NULL")
+                ->whereRaw("{$deliveryExpr} <= {$dueExpr}");
 
             return;
         }
@@ -369,9 +379,9 @@ class AdsSituationService
             'status_code'        => $statusCode,
             'status_label'       => $statusLabel,
             'status_tone'        => $statusTone,
-            'due_tone'           => $this->dueTone($statusCode, $dueAt, $deliveredAt),
-            'time_tone'          => $this->timeTone($statusCode, $daysToDue, $delayDays),
-            'time_label'         => $this->timeLabel($statusCode, $daysToDue, $delayDays),
+            'due_tone'           => $this->dueTone($dueAt, $deliveredAt),
+            'time_tone'          => $this->timeTone($daysToDue, $delayDays),
+            'time_label'         => $this->timeLabel($daysToDue, $delayDays),
             'delay_days'         => $delayDays,
             'days_to_due'        => $daysToDue,
             'penalty_percentage' => $this->deadlinePolicy->penaltyPercentage($delayDays),
@@ -495,8 +505,8 @@ class AdsSituationService
             return 'vencida_sem_entrega';
         }
 
-        if ($daysToDue <= 3) {
-            return 'vencendo_3_dias';
+        if ($daysToDue <= self::WARN_DAYS) {
+            return 'vencendo';
         }
 
         return 'no_prazo';
@@ -508,14 +518,15 @@ class AdsSituationService
             return null;
         }
 
-        $days = now()->startOfDay()->diffInDays($dueAt->copy()->startOfDay(), false);
+        $days = Deadline::daysFromNow($dueAt);
 
         return $days >= 0 ? $days : null;
     }
 
     private function resolveDueAt(object $row): ?Carbon
     {
-        $dueAt = $this->asCarbon($row->tacit_due_at ?? null);
+        // Mesma ordem do filtro em SQL (dueAtExpression): prazo da tácita, prazo gravado no informe, cálculo pela política.
+        $dueAt = $this->asCarbon($row->tacit_due_at ?? null) ?? $this->asCarbon($row->ads_due_at ?? null);
 
         if ($dueAt) {
             return $dueAt;
@@ -550,64 +561,72 @@ class AdsSituationService
     private function statusLabel(string $status): string
     {
         return match ($status) {
-            'passivo'             => 'PASSIVO',
-            'a_informar'          => 'A INFORMAR',
-            'no_prazo'            => 'NO PRAZO',
-            'vencendo_3_dias'     => 'VENCE EM ATÉ 3 DIAS',
-            'vencida_sem_entrega' => 'VENCIDA TÁCITA SEM ENTREGA',
-            'com_entrega'         => 'COM ENTREGA',
-            'entregue_atraso'     => 'ENTREGUE EM ATRASO',
-            default               => strtoupper($status),
+            'passivo'    => 'Passivo',
+            'a_informar' => 'A informar',
+            'no_prazo', 'vencendo' => 'No prazo',
+            'vencida_sem_entrega' => 'Em atraso',
+            'com_entrega'         => 'Entregue no prazo',
+            'entregue_atraso'     => 'Entregue em atraso',
+            default               => $status,
         };
     }
 
-    /** Tom semântico do selo de situação (mesmos tons das demais listas operacionais). */
+    /** Situação: verde no prazo (entregue ou não), vermelho em atraso (entregue ou não). */
     private function statusTone(string $status): string
     {
         return match ($status) {
-            'a_informar'          => 'blue',
-            'no_prazo'            => 'green',
-            'vencendo_3_dias'     => 'amber',
-            'vencida_sem_entrega' => 'red',
-            'com_entrega'         => 'teal',
-            default               => 'muted',
+            'no_prazo', 'vencendo', 'com_entrega' => 'green',
+            'vencida_sem_entrega', 'entregue_atraso' => 'red',
+            'a_informar' => 'blue',
+            default      => 'muted',
         };
     }
 
-    /** Data limite: quem já entregou só informa (vermelho se entregou depois do prazo); quem não entregou segue `Deadline::remaining` (aviso em 3 dias). */
-    private function dueTone(string $status, ?Carbon $dueAt, ?Carbon $deliveredAt): string
+    /**
+     * Selo da data limite. Entregue: verde se até o prazo (inclusive no dia do vencimento), vermelho se depois.
+     * Sem entrega: vermelho se passou do prazo, âmbar se vence hoje ou amanhã, verde se falta mais.
+     */
+    private function dueTone(?Carbon $dueAt, ?Carbon $deliveredAt): string
     {
-        if (!$dueAt || $status === 'passivo') {
+        if (!$dueAt) {
             return 'muted';
         }
 
         if ($deliveredAt) {
-            return $status === 'entregue_atraso' ? 'red' : 'muted';
+            return $deliveredAt->greaterThan($dueAt) ? 'red' : 'green';
         }
 
-        return Deadline::remaining(now()->startOfDay()->diffInDays($dueAt->copy()->startOfDay(), false), 3);
+        return $this->openTone(Deadline::daysFromNow($dueAt));
     }
 
-    private function timeTone(string $status, ?int $daysToDue, int $delayDays): string
+    /** Coluna Prazo: mesmo tom da data; entregue no prazo não tem selo. */
+    private function timeTone(?int $daysToDue, int $delayDays): string
     {
-        if ($delayDays > 0) {
-            return 'red';
-        }
-
-        return $daysToDue !== null && in_array($status, ['no_prazo', 'vencendo_3_dias'], true)
-            ? Deadline::remaining($daysToDue, 3)
-            : 'muted';
+        return $delayDays > 0 ? 'red' : $this->openTone($daysToDue);
     }
 
-    private function timeLabel(string $status, ?int $daysToDue, int $delayDays): ?string
+    /** "3 dias vencido" (dias úteis de atraso, os mesmos da multa) ou "Vence hoje" / "Vence em 2 dias". */
+    private function timeLabel(?int $daysToDue, int $delayDays): ?string
     {
         if ($delayDays > 0) {
-            return Deadline::remainingText(-$delayDays);
+            return $delayDays . ($delayDays === 1 ? ' dia vencido' : ' dias vencido');
         }
 
-        return $daysToDue !== null && in_array($status, ['no_prazo', 'vencendo_3_dias'], true)
-            ? Deadline::remainingText($daysToDue)
-            : null;
+        return match (true) {
+            $daysToDue === null => null,
+            $daysToDue === 0    => 'Vence hoje',
+            default             => 'Vence em ' . $daysToDue . ($daysToDue === 1 ? ' dia' : ' dias'),
+        };
+    }
+
+    private function openTone(?int $daysToDue): string
+    {
+        return match (true) {
+            $daysToDue === null           => 'muted',
+            $daysToDue < 0                => 'red',
+            $daysToDue <= self::WARN_DAYS => 'amber',
+            default                       => 'green',
+        };
     }
 
     private function asCarbon(mixed $value): ?Carbon
@@ -623,13 +642,14 @@ class AdsSituationService
     {
         $days = SicodeRules::adsDeliveryDeadlineDays();
 
-        // Mesma regra de AdsDeadlinePolicy (dia do registro = dia 0, vence às 23:59 do último dia).
-        // Em dias úteis o SQL pula fins de semana, mas não conhece feriados/abonos (só o PHP conhece).
+        // Prazo da tácita → work_reports.ads_due_at (AdsDeadlinePolicy, com feriados e abonos) → cálculo de reserva em SQL.
+        // A reserva segue a mesma regra (dia do registro = dia 0, vence às 23:59 do último dia), pula fins de semana,
+        // mas não conhece feriados/abonos: só vale para informe sem ads_due_at gravado (rode ads:sync-due-at).
         $fallback = SicodeRules::adsDeliveryDeadlineUsesBusinessDays()
             ? "DATE_ADD(DATE_SUB(DATE(wr.informed_at), INTERVAL GREATEST(WEEKDAY(wr.informed_at) - 4, 0) DAY), INTERVAL ({$days} + 2 * FLOOR((LEAST(WEEKDAY(wr.informed_at), 4) + {$days}) / 5)) DAY)"
             : "DATE_ADD(DATE(wr.informed_at), INTERVAL {$days} DAY)";
 
-        return "COALESCE(af.tacit_due_at, TIMESTAMP({$fallback}, '23:59:59'))";
+        return "COALESCE(af.tacit_due_at, wr.ads_due_at, TIMESTAMP({$fallback}, '23:59:59'))";
     }
 
     private function deliveryExpression(): string

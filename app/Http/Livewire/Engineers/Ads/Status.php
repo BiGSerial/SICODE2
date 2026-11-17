@@ -53,12 +53,18 @@ class Status extends Component
 
     public function mount(): void
     {
-        $this->date_in  = $this->date_in ?: now()->startOfMonth()->format('Y-m-d');
-        $this->date_out = $this->date_out ?: now()->format('Y-m-d');
+        // Período pela data de vencimento da ADS: do 1º dia do mês até o fim do mês seguinte (inclui o que ainda vai vencer).
+        $this->date_in  = $this->date_in ?: self::defaultDateIn();
+        $this->date_out = $this->date_out ?: self::defaultDateOut();
 
         // Links antigos usavam `disabled` (tela vazia até escolher): hoje o padrão é o escopo Atual.
         if (!in_array($this->statusFilter, self::SCOPES, true)) {
             $this->statusFilter = 'atual';
+        }
+
+        // Link antigo do cartão "Vencendo (3 dias)": hoje é "vence hoje/amanhã".
+        if ($this->detailStatusFilter === 'vencendo_3_dias') {
+            $this->detailStatusFilter = 'vencendo';
         }
 
         $this->filters = $this->normalizeFilters($this->filters);
@@ -92,6 +98,16 @@ class Status extends Component
         }
     }
 
+    private static function defaultDateIn(): string
+    {
+        return now()->startOfMonth()->format('Y-m-d');
+    }
+
+    private static function defaultDateOut(): string
+    {
+        return now()->addMonthNoOverflow()->endOfMonth()->format('Y-m-d');
+    }
+
     public function updatedStatusFilter(): void
     {
         if (!in_array($this->statusFilter, self::SCOPES, true)) {
@@ -112,8 +128,8 @@ class Status extends Component
     {
         $this->detailStatusFilter = 'all';
         $this->search             = null;
-        $this->date_in            = now()->startOfMonth()->format('Y-m-d');
-        $this->date_out           = now()->format('Y-m-d');
+        $this->date_in            = self::defaultDateIn();
+        $this->date_out           = self::defaultDateOut();
         $this->clearListFilters();
     }
 

@@ -4,10 +4,10 @@
     $stats       = [
         'a_informar'          => ['tone' => 'blue',  'label' => 'A informar',          'icon' => 'ri-edit-box-line'],
         'no_prazo'            => ['tone' => 'green', 'label' => 'No prazo',            'icon' => 'ri-time-line'],
-        'vencendo_3_dias'     => ['tone' => 'amber', 'label' => 'Vencendo (3 dias)',   'icon' => 'ri-alarm-warning-line'],
-        'vencida_sem_entrega' => ['tone' => 'red',   'label' => 'Vencida sem entrega', 'icon' => 'ri-error-warning-line'],
-        'com_entrega'         => ['tone' => 'teal',  'label' => 'Com entrega',         'icon' => 'ri-check-double-line'],
-        'entregue_atraso'     => ['tone' => 'muted', 'label' => 'Entregue em atraso',  'icon' => 'ri-history-line'],
+        'vencendo'            => ['tone' => 'amber', 'label' => 'Vence hoje/amanhã',   'icon' => 'ri-alarm-warning-line'],
+        'vencida_sem_entrega' => ['tone' => 'red',   'label' => 'Em atraso',           'icon' => 'ri-error-warning-line'],
+        'com_entrega'         => ['tone' => 'green', 'label' => 'Entregue no prazo',   'icon' => 'ri-check-double-line'],
+        'entregue_atraso'     => ['tone' => 'red',   'label' => 'Entregue em atraso',  'icon' => 'ri-history-line'],
     ];
     $topOverdue  = collect($summary['top_companies_overdue'])->map(fn ($company) => [
         'label' => $company['name'],
@@ -53,10 +53,10 @@
 
             <x-ops.segmented name="adsScope" label="Escopo" wire:model="statusFilter" :options="['atual' => 'Atual', 'passivo' => 'Passivo']" />
 
-            <label class="ops-toolbar-label" for="ads-date-in">Informe de</label>
-            <input id="ads-date-in" type="date" class="form-control form-control-sm ops-date-input" wire:model.lazy="date_in" max="{{ now()->toDateString() }}" aria-label="Data inicial do informe">
+            <label class="ops-toolbar-label" for="ads-date-in" title="Data limite para entregar a ADS (coluna Limite ADS)">Vencimento de</label>
+            <input id="ads-date-in" type="date" class="form-control form-control-sm ops-date-input" wire:model.lazy="date_in" aria-label="Vencimento da ADS a partir de">
             <label class="ops-toolbar-label" for="ads-date-out">até</label>
-            <input id="ads-date-out" type="date" class="form-control form-control-sm ops-date-input" wire:model.lazy="date_out" max="{{ now()->toDateString() }}" aria-label="Data final do informe">
+            <input id="ads-date-out" type="date" class="form-control form-control-sm ops-date-input" wire:model.lazy="date_out" aria-label="Vencimento da ADS até">
 
             <span class="ops-toolbar-spacer"></span>
 
@@ -111,8 +111,8 @@
         @if ($rows->isEmpty())
             <div class="mp-panel-body">
                 <x-closure.empty-state
-                    :title="$hasCriteria ? 'Nenhum resultado para os filtros escolhidos' : 'Nenhum informe no período'"
-                    :text="$hasCriteria ? 'Ajuste ou limpe os filtros para ver mais informes.' : 'Amplie o período do informe para ver mais registros.'"
+                    :title="$hasCriteria ? 'Nenhum resultado para os filtros escolhidos' : 'Nenhuma ADS vencendo no período'"
+                    :text="$hasCriteria ? 'Ajuste ou limpe os filtros para ver mais informes.' : 'Amplie o período de vencimento para ver mais registros.'"
                     icon="ri-inbox-line" />
                 @if ($hasCriteria)
                     <div class="text-center mt-2"><button type="button" class="btn btn-outline-primary btn-sm btn-dash" wire:click="clearAllCriteria">Limpar filtros</button></div>
@@ -165,7 +165,7 @@
                                 <td class="is-left">{{ $row['company_name'] }}</td>
                                 <td>{{ $row['state'] ?: '—' }}</td>
                                 <td><x-ops.date :date="$row['informed_at']" time hint="Data e hora do informe" /></td>
-                                <td><x-ops.date :date="$row['due_at']" :tone="$row['due_tone']" time hint="Limite para entregar a ADS. Aviso em 3 dias; vermelho se venceu ou foi entregue depois" /></td>
+                                <td><x-ops.date :date="$row['due_at']" :tone="$row['due_tone']" time hint="Limite para entregar a ADS. Verde: no prazo ou entregue até o dia do vencimento; amarelo: vence hoje ou amanhã; vermelho: passou do prazo" /></td>
                                 <td><x-ops.date :date="$row['delivered_at']" time hint="Quando a ADS foi entregue" /></td>
                                 <td><x-ops.badge :tone="$row['status_tone']" :label="$row['status_label']" :hint="'Situação do prazo tácito: ' . $row['status_label']" /></td>
                                 <td>

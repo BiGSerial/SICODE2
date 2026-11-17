@@ -104,23 +104,23 @@ class ExportAdsSituationJob implements ShouldQueue
     {
         $f       = $this->filters;
         $details = [
-            'a_informar'          => 'A informar', 'no_prazo' => 'No prazo', 'vencendo_3_dias' => 'Vencendo (3 dias)',
-            'vencida_sem_entrega' => 'Vencida sem entrega', 'com_entrega' => 'Com entrega', 'entregue_atraso' => 'Entregue em atraso',
+            'a_informar'          => 'A informar', 'no_prazo' => 'No prazo', 'vencendo' => 'Vence hoje ou amanhã',
+            'vencida_sem_entrega' => 'Em atraso', 'com_entrega' => 'Entregue no prazo', 'entregue_atraso' => 'Entregue em atraso',
         ];
         $companies = Company::withTrashed()->whereIn('id', $f['companyIds'] ?? [])->orderBy('name')->pluck('name')->implode(', ');
         $date      = fn (?string $d) => $d ? Carbon::parse($d)->format('d/m/Y') : '—';
 
         return [
-            'Usuário'                   => (string) $user->name,
-            'E-mail'                    => (string) $user->email,
-            'Data/hora'                 => now()->format('d/m/Y H:i:s'),
-            'Tipo'                      => 'Situação de ADS',
-            'Escopo'                    => ($f['statusFilter'] ?? 'atual') === 'passivo' ? 'Passivo (informes antes de 01/02/2026 sem ADS)' : 'Atual',
-            'Período (data do informe)' => $date($f['date_in'] ?? null) . ' a ' . $date($f['date_out'] ?? null),
-            'Situação'                  => $details[$f['detailStatusFilter'] ?? 'all'] ?? 'Todas',
-            'Empreiteira'               => $companies !== '' ? $companies : 'Todas',
-            'Busca'                     => filled($f['search'] ?? null) ? (string) $f['search'] : '—',
-            'Base de custos'            => $report['costs_unavailable'] ? 'Indisponível na geração (há custo pendente)' : 'Consultada',
+            'Usuário'                     => (string) $user->name,
+            'E-mail'                      => (string) $user->email,
+            'Data/hora'                   => now()->format('d/m/Y H:i:s'),
+            'Tipo'                        => 'Situação de ADS',
+            'Escopo'                      => ($f['statusFilter'] ?? 'atual') === 'passivo' ? 'Passivo (informes antes de 01/02/2026 sem ADS)' : 'Atual',
+            'Período (vencimento da ADS)' => $date($f['date_in'] ?? null) . ' a ' . $date($f['date_out'] ?? null),
+            'Situação'                    => $details[$f['detailStatusFilter'] ?? 'all'] ?? 'Todas',
+            'Empreiteira'                 => $companies !== '' ? $companies : 'Todas',
+            'Busca'                       => filled($f['search'] ?? null) ? (string) $f['search'] : '—',
+            'Base de custos'              => $report['costs_unavailable'] ? 'Indisponível na geração (há custo pendente)' : 'Consultada',
         ];
     }
 }

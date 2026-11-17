@@ -143,7 +143,7 @@ it('o Excel monta todas as abas a partir do relatório do service', function () 
 
     $report = [
         'generated_at' => now(), 'records' => [$row], 'costs_unavailable' => false, 'adjustments' => ['77' => '05/11/2026 (chuva forte)'],
-        'summary'      => ['total' => 1, 'a_informar' => 1, 'no_prazo' => 0, 'vencendo_3_dias' => 0, 'vencida_sem_entrega' => 1, 'com_entrega' => 0, 'entregue_atraso' => 0, 'fine_total' => 250.0, 'fine_reports' => 1],
+        'summary'      => ['total' => 1, 'a_informar' => 1, 'no_prazo' => 0, 'vencendo' => 0, 'vencida_sem_entrega' => 1, 'com_entrega' => 0, 'entregue_atraso' => 0, 'fine_total' => 250.0, 'fine_reports' => 1],
         'companies'    => [['name' => 'Empreiteira X', 'total' => 1, 'overdue' => 1, 'late' => 0, 'fined' => 1, 'base' => 10000.0, 'fine' => 250.0, 'max_delay' => 5]],
     ];
 
@@ -166,4 +166,39 @@ it('entrega no fim de semana logo após o vencimento conta 1 dia de atraso (mult
         ->and($policy->lateDays($due, Carbon\Carbon::parse('2026-11-16 17:45')))->toBe(1) // segunda
         ->and($policy->lateDays($due, Carbon\Carbon::parse('2026-11-17 10:00')))->toBe(2) // terça
         ->and($policy->lateDays($due, Carbon\Carbon::parse('2026-11-13 22:00')))->toBe(0); // no prazo
+});
+
+it('selos: verde no prazo, amarelo vence hoje/amanhã, vermelho passou do prazo; entregue no dia do vencimento é verde', function () {
+    config(['sicode.ruleset' => 'es']);
+    Carbon\Carbon::setTestNow('2026-11-17 09:00'); // terça
+    $service = app(AdsSituationService::class);
+    $row     = fn (string $due, ?string $delivered = null) => $service->enrichRow((object) [
+        'work_report_id'     => 1, 'note_number' => '1', 'company_name' => 'X', 'informed_at' => Carbon\Carbon::parse('2026-11-10 10:00'), 'state' => 'ES',
+        'tacit_due_at'       => Carbon\Carbon::parse($due . ' 23:59:59'), 'tacit' => 1, 'adsform_id' => $delivered ? 9 : null,
+        'tacit_delivered_at' => $delivered ? Carbon\Carbon::parse($delivered) : null, 'ads_created_at' => null,
+    ]);
+
+    $far = $row('2026-11-20');
+    expect([$far['status_label'], $far['status_tone'], $far['due_tone'], $far['time_label'], $far['time_tone']])->toBe(['No prazo', 'green', 'green', 'Vence em 3 dias', 'green']);
+
+    $tomorrow = $row('2026-11-18');
+    expect([$tomorrow['status_code'], $tomorrow['status_label'], $tomorrow['due_tone'], $tomorrow['time_label']])->toBe(['vencendo', 'No prazo', 'amber', 'Vence em 1 dia']);
+
+    expect($row('2026-11-17')['time_label'])->toBe('Vence hoje')
+        ->and($row('2026-11-17')['due_tone'])->toBe('amber');
+
+    $late = $row('2026-11-13');
+    expect([$late['status_label'], $late['status_tone'], $late['due_tone'], $late['time_label'], $late['time_tone']])->toBe(['Em atraso', 'red', 'red', '2 dias vencido', 'red']);
+
+    $onDue = $row('2026-11-13', '2026-11-13 22:30');
+    expect([$onDue['status_label'], $onDue['status_tone'], $onDue['due_tone'], $onDue['time_label']])->toBe(['Entregue no prazo', 'green', 'green', null]);
+
+    $deliveredLate = $row('2026-11-13', '2026-11-15 19:43');
+    expect([$deliveredLate['status_label'], $deliveredLate['status_tone'], $deliveredLate['due_tone'], $deliveredLate['time_label']])->toBe(['Entregue em atraso', 'red', 'red', '1 dia vencido']);
+});
+
+it('link antigo com detail=vencendo_3_dias cai no filtro vence hoje/amanhã', function () {
+    Livewire::withQueryParams(['detail' => 'vencendo_3_dias'])
+        ->test(Status::class)
+        ->assertSet('detailStatusFilter', 'vencendo');
 });
