@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Admin\Control;
 
 use App\Models\{Company, EvidenceFile, FiveNote, Production, WorkReport, WorkReportFlowProduction};
+use App\Services\D5\FiveNoteUnlinker;
 use App\Services\Files\EvidenceFileService;
 use App\Services\WorkReports\WorkReportCurrentStatusRefresher;
 use Illuminate\Support\Facades\DB;
@@ -188,12 +189,12 @@ class D5Edit extends Component
             return;
         }
 
-        $this->five->productions()->detach($productionId);
-        \App\Jobs\ResyncNoteInformFlowsJob::dispatchForNotes([$this->five->note_id]);
+        try {
+            app(FiveNoteUnlinker::class)->detachProduction($this->five, $production);
+        } catch (\RuntimeException $exception) {
+            $this->failUnlink('Nao foi possivel desassociar a Production', $exception);
 
-        if (!$production->fiveNotes()->exists()) {
-            $production->dfive = false;
-            $production->save();
+            return;
         }
 
         $this->five->load('productions.user', 'productions.service');
@@ -360,10 +361,31 @@ class D5Edit extends Component
             return;
         }
 
-        $production->dfive = !$production->dfive;
-        $production->save();
+        if (!$production->dfive) {
+            $production->dfive = true;
+            $production->save();
+        } else {
+            try {
+                app(FiveNoteUnlinker::class)->unmarkProduction($production);
+            } catch (\RuntimeException $exception) {
+                $this->failUnlink('Nao foi possivel desmarcar a D5 da Production', $exception);
+
+                return;
+            }
+        }
 
         $this->refreshProductionLists();
+    }
+
+    private function failUnlink(string $title, \RuntimeException $exception): void
+    {
+        report($exception);
+        $this->dispatchBrowserEvent('swal', [
+            'position' => 'center',
+            'icon'     => 'error',
+            'title'    => $title,
+            'text'     => $exception->getMessage(),
+        ]);
     }
 
     private function refreshProductionLists(): void
