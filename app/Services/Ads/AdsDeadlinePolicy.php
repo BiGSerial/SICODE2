@@ -164,7 +164,9 @@ class AdsDeadlinePolicy
             return $cursor->diffInDays($end) + 1;
         }
 
-        return $this->businessDaysBetween($cursor, $end, $state, $workReportId);
+        // Entregue (ou ainda em aberto) depois do vencimento conta ao menos 1 dia, mesmo que só tenham passado dias não úteis:
+        // limite na sexta e entrega no sábado/domingo é atraso de 1 dia (decisão de 2026-11-17; antes ficava 0 e sem multa).
+        return max(1, $this->businessDaysBetween($cursor, $end, $state, $workReportId));
     }
 
     /**

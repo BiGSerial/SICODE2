@@ -32,6 +32,7 @@ class Kernel extends ConsoleKernel
         'log-hiring-and-hired-status',
         'log-hiring-and-hired-status-night',
         'sync-ads-requests',
+        'ads-sync-tacit-costs',
     ];
 
     /**
@@ -262,6 +263,10 @@ class Kernel extends ConsoleKernel
         $this->scheduleCommand($schedule, 'ads:generate-tacit', 'ads-generate-tacit')
             ->dailyAt('00:05');
 
+        // Custo orçado (base de custos do SAP) das ordens das ADS tácitas ainda sem custo: base da multa na Situação de ADS.
+        $this->scheduleCommand($schedule, 'ads:sync-tacit-costs', 'ads-sync-tacit-costs')
+            ->dailyAt('01:00');
+
         $this->scheduleCommand($schedule, 'sicode:refresh-work-report-statuses', 'refresh-work-report-statuses')
             ->dailyAt('02:00');
 
@@ -410,6 +415,7 @@ class Kernel extends ConsoleKernel
             'tacit-in-approval'                        => 'Tácita em aprovação',
             'tacit-to-approval'                        => 'Tácita para aprovação',
             'ads-generate-tacit'                       => 'Gerar ADS tácita',
+            'ads-sync-tacit-costs'                     => 'Custo das ADS tácitas',
             'fix-operation-order'                      => 'Corrigir operação pedido',
             'sync-ads-requests'                        => 'Sincronizar ADS',
         ][$logName] ?? str($logName)->replace('-', ' ')->headline()->toString();

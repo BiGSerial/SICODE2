@@ -3,19 +3,25 @@
 namespace App\Jobs\Engineers;
 
 use App\Exports\Engineers\AdsSituationExport;
-use App\Models\User;
+use App\Models\{Company, User};
 use App\Notifications\SystemNotification;
+use App\Services\Ads\OrderServiceCostResolver;
 use App\Services\Engineers\AdsSituationService;
+use App\Services\Files\ExportStorage;
+use App\Support\Notifications\UserNotificationData;
+use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Queue\{InteractsWithQueue, SerializesModels};
+use Illuminate\Support\Facades\{Log, URL};
 use Maatwebsite\Excel\Facades\Excel;
 use Throwable;
 
+/**
+ * Excel da "Situação de ADS" (Engenharia → ADS → Situação): os mesmos filtros e números da tela, com a multa prevista por informe,
+ * por empreiteira e as ordens que formam a base. Ordens ainda sem custo são buscadas na base de custos antes de montar o arquivo.
+ */
 class ExportAdsSituationJob implements ShouldQueue
 {
     use Dispatchable;
@@ -23,74 +29,98 @@ class ExportAdsSituationJob implements ShouldQueue
     use Queueable;
     use SerializesModels;
 
-    /** @var array<string,mixed> */
+    /** @var array<string, mixed> filtros de Engineers\Ads\Status::filters() */
     public array $filters;
+
     public string $userId;
 
     public $tries = 2;
+
     public $backoff = [30, 120];
+
     public int $timeout = 1200;
 
     public function __construct(array $filters, string $userId)
     {
-        $this->onQueue('exports');
         $this->filters = $filters;
-        $this->userId = $userId;
+        $this->userId  = $userId;
+        $this->onConnection('database');
+        $this->onQueue('exports');
     }
 
-    public function handle(): void
+    public function handle(AdsSituationService $service, OrderServiceCostResolver $costs, ExportStorage $exports): void
     {
-        $user = User::find($this->userId);
+        $user     = User::find($this->userId);
         $filePath = null;
 
+        if (!$user) {
+            Log::warning('ExportAdsSituationJob sem usuário', ['user_id' => $this->userId]);
+
+            return;
+        }
+
         try {
-            $rows = app(AdsSituationService::class)->exportRows($this->filters);
+            $report   = $service->exportReport($this->filters, $costs);
+            $fileName = now()->format('YmdHis') . "_{$this->userId}_situacao_ads.xlsx";
+            $filePath = 'exports/' . $fileName;
+            $exports->ensureDirectory();
 
-            $stamp = now()->format('YmdHis');
-            $filePath = "exports/engineers_ads_situation_{$stamp}.xlsx";
-            Storage::disk('local')->makeDirectory('exports');
-
-            Excel::store(new AdsSituationExport($rows), $filePath, 'local');
-
-            if (!$filePath || !Storage::disk('local')->exists($filePath)) {
-                throw new \RuntimeException('Arquivo não foi gerado.');
+            if (!Excel::store(new AdsSituationExport($report, (string) $user->name, $this->controlRows($user, $report)), $filePath, $exports->diskName())) {
+                throw new \RuntimeException('Arquivo não foi gerado no disco esperado.');
             }
 
-            if ($user) {
-                $user->notify(new SystemNotification(
-                    'Exportação Situação de ADS',
-                    'Seu arquivo está pronto para download.',
-                    Storage::url($filePath),
-                    4,
-                    []
-                ));
-            }
-        } catch (Throwable $exception) {
-            Log::error('ExportAdsSituationJob falhou', [
-                'error_message' => $exception->getMessage(),
-                'trace' => $exception->getTraceAsString(),
-                'filters' => $this->filters,
-                'attempt' => $this->attempts(),
-            ]);
+            $warning = $report['costs_unavailable'] ? '<br><br>A base de custos estava indisponível: parte das multas pode estar menor que a real (veja a coluna Observação).' : '';
 
-            if ($filePath && Storage::disk('local')->exists($filePath)) {
-                Storage::disk('local')->delete($filePath);
+            $user->notify(new SystemNotification(new UserNotificationData(
+                title: 'Exportação concluída!',
+                message: 'A Situação de ADS está pronta para download em Excel.' . $warning . '<br><br>Clique para baixar.',
+                link: URL::temporarySignedRoute('exports.download', now()->addDays(7), ['user' => $this->userId, 'file' => $fileName]),
+                status: 'download',
+            )));
+        } catch (Throwable $e) {
+            Log::error('ExportAdsSituationJob falhou', ['user_id' => $this->userId, 'filters' => $this->filters, 'error' => $e->getMessage()]);
+
+            if ($filePath && $exports->exists($filePath)) {
+                $exports->delete($filePath);
             }
 
-            throw $exception;
+            throw $e;
         }
     }
 
     public function failed(Throwable $exception): void
     {
-        if ($user = User::find($this->userId)) {
-            $user->notify(new SystemNotification(
-                'Erro ao gerar exportação',
-                "Ocorreu um erro ao gerar o arquivo.\n" . $exception->getMessage(),
-                null,
-                5,
-                []
-            ));
-        }
+        Log::critical('ExportAdsSituationJob FAILED', ['user_id' => $this->userId, 'error' => $exception->getMessage()]);
+
+        User::find($this->userId)?->notify(new SystemNotification(new UserNotificationData(
+            title: 'Erro na exportação',
+            message: 'Não foi possível gerar o Excel da Situação de ADS. Tente novamente com um período menor ou fale com o suporte.',
+            status: 'error',
+        )));
+    }
+
+    /** @return array<string, string> */
+    private function controlRows(User $user, array $report): array
+    {
+        $f       = $this->filters;
+        $details = [
+            'a_informar'          => 'A informar', 'no_prazo' => 'No prazo', 'vencendo_3_dias' => 'Vencendo (3 dias)',
+            'vencida_sem_entrega' => 'Vencida sem entrega', 'com_entrega' => 'Com entrega', 'entregue_atraso' => 'Entregue em atraso',
+        ];
+        $companies = Company::withTrashed()->whereIn('id', $f['companyIds'] ?? [])->orderBy('name')->pluck('name')->implode(', ');
+        $date      = fn (?string $d) => $d ? Carbon::parse($d)->format('d/m/Y') : '—';
+
+        return [
+            'Usuário'                   => (string) $user->name,
+            'E-mail'                    => (string) $user->email,
+            'Data/hora'                 => now()->format('d/m/Y H:i:s'),
+            'Tipo'                      => 'Situação de ADS',
+            'Escopo'                    => ($f['statusFilter'] ?? 'atual') === 'passivo' ? 'Passivo (informes antes de 01/02/2026 sem ADS)' : 'Atual',
+            'Período (data do informe)' => $date($f['date_in'] ?? null) . ' a ' . $date($f['date_out'] ?? null),
+            'Situação'                  => $details[$f['detailStatusFilter'] ?? 'all'] ?? 'Todas',
+            'Empreiteira'               => $companies !== '' ? $companies : 'Todas',
+            'Busca'                     => filled($f['search'] ?? null) ? (string) $f['search'] : '—',
+            'Base de custos'            => $report['costs_unavailable'] ? 'Indisponível na geração (há custo pendente)' : 'Consultada',
+        ];
     }
 }
