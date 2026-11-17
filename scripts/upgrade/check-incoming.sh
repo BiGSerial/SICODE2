@@ -34,7 +34,7 @@ if [ -n "$DIFFIN_FILES" ]; then
 fi
 
 check "createFromTimestamp sem fuso (vira UTC no Carbon 3)" 'createFromTimestamp\([^,]*\)' 'AJUSTAR' "$NONE"
-check "Livewire\\TemporaryUploadedFile do v2 (no v3 é Livewire\\Features\\SupportFileUploads\\TemporaryUploadedFile)" '(?<!Features\\\\SupportFileUploads\\\\)(?<!Features\\SupportFileUploads\\)Livewire\\\\TemporaryUploadedFile' 'AJUSTAR' "$NONE"
+check "Livewire\\TemporaryUploadedFile do v2 (no v3 é Livewire\\Features\\SupportFileUploads\\TemporaryUploadedFile)" 'Livewire\\TemporaryUploadedFile' 'AJUSTAR' "$NONE"
 check "API JS do v2 (Livewire.hook do v2, window.livewire, Livewire.emit): funciona pelo shim v2-compat.js; código novo usa a do v3" 'Livewire\.hook\(\s*.(message|element|component)\.|window\.livewire|Livewire\.emit(To)?\(' 'ok-plano' "$NONE"
 check "Alpine via CDN (o Livewire 3 já traz; dois Alpines quebram a tela)" 'alpinejs@|@alpinejs/' 'AJUSTAR' "$NONE"
 check "Cache guardando model/Carbon (quebra com serializable_classes=false)" 'Cache::(remember|put|forever)' 'REVISAR' "toArray|->all\(\)|pluck|count\(|->value\(|\(int\) Cache|getCountForPagination|->counts\("
