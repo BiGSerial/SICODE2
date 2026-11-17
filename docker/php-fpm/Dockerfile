@@ -55,7 +55,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
-COPY docker/octane/php.ini /usr/local/etc/php/conf.d/uploads.ini
+COPY docker/php-fpm/php.ini /usr/local/etc/php/conf.d/uploads.ini
 
 RUN mkdir -p storage/framework/views storage/framework/cache storage/framework/sessions storage/logs bootstrap/cache \
     && chown -R www-data:www-data storage bootstrap/cache \

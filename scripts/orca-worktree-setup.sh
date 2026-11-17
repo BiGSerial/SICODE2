@@ -72,14 +72,6 @@ if [ ! -d vendor ]; then
     "${COMPOSER_RUN[@]}" install --prefer-dist --no-scripts
 fi
 
-# config/octane.php é versionado, mas laravel/octane não está no composer.json/lock (no develop foi
-# instalado à mão). Sem ele o package:discover quebra. Instala só no vendor e restaura os arquivos versionados.
-if [ -f config/octane.php ] && [ ! -d vendor/laravel/octane ]; then
-    cp composer.json "/tmp/orca-composer.json.$$"; cp composer.lock "/tmp/orca-composer.lock.$$"
-    "${COMPOSER_RUN[@]}" require laravel/octane --no-scripts || true
-    cp "/tmp/orca-composer.json.$$" composer.json; cp "/tmp/orca-composer.lock.$$" composer.lock
-    rm -f "/tmp/orca-composer.json.$$" "/tmp/orca-composer.lock.$$"
-fi
 "${COMPOSER_RUN[@]}" dump-autoload --optimize >/dev/null 2>&1 || true
 "${COMPOSE[@]}" exec -T app php artisan package:discover --ansi
 
