@@ -141,7 +141,7 @@
             </div>
             <div class="col-12 col-md-6 col-xl-3">
                 <x-home.hero-card tone="red" icon="ri-alarm-warning-line" label="ADS vencidas sem entrega" :value="$n($b['overdue'])"
-                    :note="$n($s['expiring']) . ' vencem em até 3 dias · ' . $n($b['open']) . ' em aberto no prazo'" />
+                    :note="$n($s['expiring']) . ' vencem hoje ou amanhã · ' . $n($b['open']) . ' em aberto no prazo'" />
             </div>
             <div class="col-12 col-md-6 col-xl-3">
                 <x-home.hero-card tone="amber" icon="ri-arrow-go-back-line" label="Taxa de devolução" :value="$pct($s['pct_returned'])"
