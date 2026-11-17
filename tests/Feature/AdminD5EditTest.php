@@ -101,6 +101,76 @@ class AdminD5EditTest extends TestCase
         ]);
     }
 
+    public function test_detaching_a_measurement_production_clears_the_context_so_it_leaves_the_d5_pile(): void
+    {
+        [$five, $production] = $this->measurementWithD5Context();
+
+        Livewire::test(D5Edit::class)
+            ->call('getInfoResponse', $five)
+            ->call('removeProduction', $production->id);
+
+        $this->assertDatabaseHas('measurement_production_contexts', ['production_id' => $production->id, 'five_note_id' => null]);
+        $this->assertDatabaseHas('productions', ['id' => $production->id, 'dfive' => false]);
+        $this->assertNull(app(\App\Services\D5\ProductionFiveNoteResolver::class)->resolve($production->fresh()));
+    }
+
+    public function test_unmarking_d5_also_clears_the_measurement_context(): void
+    {
+        [$five, $production] = $this->measurementWithD5Context();
+
+        Livewire::test(D5Edit::class)
+            ->call('getInfoResponse', $five)
+            ->call('toggleProductionD5', $production->id);
+
+        $this->assertDatabaseHas('measurement_production_contexts', ['production_id' => $production->id, 'five_note_id' => null]);
+        $this->assertNull(app(\App\Services\D5\ProductionFiveNoteResolver::class)->resolve($production->fresh()));
+    }
+
+    public function test_removing_a_d5_referenced_by_a_measurement_context_and_the_flow_log_works(): void
+    {
+        [$five, $production] = $this->measurementWithD5Context();
+        \Illuminate\Support\Facades\DB::table('note_inform_flows')->insert([
+            'note_id' => $five->note_id, 'flow_key' => 'test:' . $five->id, 'flow_type' => 'final', 'five_note_id' => $five->id, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        Livewire::test(\App\Http\Livewire\Admin\Control\D5List::class)
+            ->set('deleteId', $five->id)
+            ->call('deleteD5');
+
+        $this->assertDatabaseMissing('five_notes', ['id' => $five->id]);
+        $this->assertDatabaseHas('measurement_production_contexts', ['production_id' => $production->id, 'five_note_id' => null]);
+        $this->assertDatabaseHas('note_inform_flows', ['flow_key' => 'test:' . $five->id, 'five_note_id' => null]);
+    }
+
+    public function test_a_d5_return_production_blocks_unlinking_with_a_clear_message(): void
+    {
+        [$five, $production] = $this->measurementWithD5Context(\App\Models\MeasurementProductionContext::CYCLE_D5_RETURN);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage("Production #{$production->id} é o Retorno desta D5");
+
+        app(\App\Services\D5\FiveNoteUnlinker::class)->delete($five);
+    }
+
+    /** @return array{0: FiveNote, 1: Production} */
+    private function measurementWithD5Context(string $cycle = \App\Models\MeasurementProductionContext::CYCLE_ONE): array
+    {
+        $five       = $this->fiveNote();
+        $production = $this->productionFor($five->note_id, $five->company_id, ['dfive' => true]);
+        $user       = User::factory()->create(['company_id' => $five->company_id]);
+        $report     = WorkReport::create([
+            'note_id' => $five->note_id, 'company_id' => $five->company_id, 'user_id' => $user->id,
+            'date'    => '2026-10-07', 'informed_at' => '2026-10-07 10:00:00', 'rejected' => false, 'canceled' => false,
+        ]);
+        $five->update(['work_report_id' => $report->id]);
+        $five->productions()->attach($production->id);
+        \App\Models\MeasurementProductionContext::create([
+            'production_id' => $production->id, 'work_report_id' => $report->id, 'five_note_id' => $five->id, 'cycle' => $cycle,
+        ]);
+
+        return [$five->fresh(), $production];
+    }
+
     private function fiveNote(array $attributes = []): FiveNote
     {
         $company = Company::create(['name' => 'Empresa D5', 'email' => 'd5@example.test']);
