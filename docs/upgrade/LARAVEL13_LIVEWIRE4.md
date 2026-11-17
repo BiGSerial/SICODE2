@@ -335,6 +335,9 @@ Os passos **1a–1c funcionam ainda no Livewire 2** e reduzem o tamanho do passo
 | 6 | `$this->id`, `$page`, testes (`assertEmitted*`) | — |
 | 7 | Rodada completa: suíte + prova de atividades + checklist manual | — |
 
+#### Rodapé com as versões (2026-11-17)
+Os layouts internos (`padrao`, `company`, `padrao_ext`, `forms/viability`) mostram no rodapé, por `<x-layout.tech-stack />`, as principais tecnologias com a versão lida da identificação oficial de cada uma: `PHP_VERSION`, `Application::VERSION` (Laravel), `Composer\InstalledVersions` (Livewire), `VERSION()` do banco (cache de 1 h, por conexão) e, no navegador, `Alpine.version`, `bootstrap.Tooltip.VERSION` e `Chart.version` (`resources/js/layout/tech-stack.js`). Assim cada passo do upgrade aparece sozinho na tela, sem editar layout. Teste: `tests/Unit/Upgrade/TechStackTest.php`. As telas de login (públicas) ficam como estavam: não expõem versão de banco sem autenticação.
+
 ### Fase 2: Livewire 3 → 4 (Laravel 10)
 
 1. `composer require livewire/livewire:^4.0` e `php artisan optimize:clear`.
