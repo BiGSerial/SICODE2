@@ -172,10 +172,15 @@ class BlockEvaluator
                     return $scopedProduction;
                 }
 
-                // Compatibilidade para Productions criadas antes de o link de
-                // Pagamento ser obrigatório: o contexto ainda identifica o Informe.
+                // Compatibilidade para Productions criadas antes de o link de Pagamento ser obrigatório: o contexto ainda
+                // identifica o Informe. Só vale para quem não tem vínculo atual de Pagamento; uma Medição despachada para este
+                // informe e depois vinculada a outro (ex.: Rede → Ligação da mesma nota) é do outro e não bloqueia esta linha.
                 return $productions->first(
                     fn (Production $production) => (int) ($production->measurementContext?->work_report_id ?? 0) === $workReportId
+                        && $production->WorkReportFlowProductions
+                            ->where('stage', WorkReportFlowProduction::STAGE_PAYMENT)
+                            ->where('is_current', true)
+                            ->isEmpty()
                 );
             }
 
@@ -187,20 +192,20 @@ class BlockEvaluator
             ->orderByDesc('created_at');
 
         if ($workReportId > 0) {
-            $query->whereHas('WorkReportFlowProductions', function ($q) use ($workReportId) {
-                $q->where('work_report_id', $workReportId)
-                    ->where('stage', WorkReportFlowProduction::STAGE_PAYMENT)
-                    ->where('is_current', true);
-            });
+            $currentPaymentLink = fn ($q) => $q->where('stage', WorkReportFlowProduction::STAGE_PAYMENT)->where('is_current', true);
 
-            $scopedProduction = $query->first();
+            $scopedProduction = (clone $query)
+                ->whereHas('WorkReportFlowProductions', fn ($q) => $currentPaymentLink($q)->where('work_report_id', $workReportId))
+                ->first();
 
             if ($scopedProduction) {
                 return $scopedProduction;
             }
 
+            // Mesma regra do caminho acima: o contexto só identifica o informe de quem não tem vínculo atual de Pagamento.
             return (clone $query)
                 ->whereHas('measurementContext', fn ($context) => $context->where('work_report_id', $workReportId))
+                ->whereDoesntHave('WorkReportFlowProductions', $currentPaymentLink)
                 ->first();
         }
 

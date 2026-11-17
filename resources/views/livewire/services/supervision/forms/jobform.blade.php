@@ -676,7 +676,7 @@
                                             <div class="col-md-4 close-field">
                                                 <label class="form-label">Motivo @if ($requiresD5Fields)<span class="close-required">*</span>@endif</label>
                                                 <select class="form-select border border-secondary"
-                                                    wire:model.defer="return.reason">
+                                                    wire:model="return.reason">
                                                     <option value="" selected>Selecione</option>
                                                     @foreach (SelectOptions::getD5Reasons() as $reasonD5)
                                                         <option value="{{ $reasonD5->value }}">{{ $reasonD5->reason }}
@@ -691,7 +691,7 @@
                                             <div class="col-md-4 close-field">
                                                 <label class="form-label">Codigo @if ($requiresD5Fields)<span class="close-required">*</span>@endif</label>
                                                 <select class="form-select border border-secondary"
-                                                    wire:model.defer="return.codify">
+                                                    wire:model="return.codify">
                                                     <option value="" selected>Selecione</option>
                                                     @foreach (SelectOptions::getD5codify() as $codifyD5)
                                                         <option value="{{ $codifyD5->value }}">{{ $codifyD5->reason }}
@@ -705,14 +705,14 @@
                                             <div class="col-md-4 close-field">
                                                 <label class="form-label">Local Instalação @if ($requiresD5Fields)<span class="close-required">*</span>@endif</label>
                                                 <input type="text" class="form-control border border-secondary"
-                                                    wire:model.defer="return.loc_install"
+                                                    wire:model.debounce.500ms="return.loc_install"
                                                     placeholder="Ex.: 708-EP-00459941" @disabled($return['loc_install'] ?? false)>
 
                                             </div>
 
                                             <div class="col-md-12 close-field">
                                                 <label class="form-label">Observações da D5</label>
-                                                <textarea class="form-control border border-secondary" rows="4" wire:model.defer="return.description"
+                                                <textarea class="form-control border border-secondary" rows="4" wire:model.debounce.500ms="return.description"
                                                     placeholder="Descreva os apontamentos da D5"></textarea>
                                             </div>
 
@@ -1410,7 +1410,7 @@
                                             @foreach ($this->closeFinalScopeOptions() as $scopeOption)
                                                 <label class="form-check d-flex align-items-center gap-2 m-0">
                                                     <input class="form-check-input" type="checkbox"
-                                                        wire:model.defer="closeFinalScopeSelections.{{ $scopeOption['scope'] }}">
+                                                        wire:model="closeFinalScopeSelections.{{ $scopeOption['scope'] }}">
                                                     <span class="badge {{ $scopeOption['class'] }}">{{ $scopeOption['label'] }}</span>
                                                 </label>
                                             @endforeach

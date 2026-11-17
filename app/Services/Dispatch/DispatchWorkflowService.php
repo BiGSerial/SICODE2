@@ -471,16 +471,22 @@ class DispatchWorkflowService
             if ($serviceKey === 'payment') {
                 $measurementContext = app(MeasurementProductionContextService::class);
 
-                if ($partialId) {
-                    $measurementContext->recordPartial($production, $partial);
-                } elseif ($explicitWorkReport) {
-                    $paymentFiveNote && $paymentFiveNote->isEligibleForPaymentReturn()
-                        ? $measurementContext->recordD5Return($production, $explicitWorkReport, $paymentFiveNote)
-                        : $measurementContext->recordCycleOne($production, $explicitWorkReport, $paymentFiveNote);
-                } elseif ($passiveD5ReturnWithoutReport) {
-                    // Exceção de domínio: D5 passiva de Ciclo 2 pode voltar sem
-                    // Informe, mas a Production continua identificada pela D5.
-                    $measurementContext->recordD5Return($production, null, $legacyFiveNote);
+                // Regra da Medição violada (ex.: informe já com a sua Medição de ciclo 1) vira aviso na tela, não erro 500;
+                // a transação do despacho é desfeita.
+                try {
+                    if ($partialId) {
+                        $measurementContext->recordPartial($production, $partial);
+                    } elseif ($explicitWorkReport) {
+                        $paymentFiveNote && $paymentFiveNote->isEligibleForPaymentReturn()
+                            ? $measurementContext->recordD5Return($production, $explicitWorkReport, $paymentFiveNote)
+                            : $measurementContext->recordCycleOne($production, $explicitWorkReport, $paymentFiveNote);
+                    } elseif ($passiveD5ReturnWithoutReport) {
+                        // Exceção de domínio: D5 passiva de Ciclo 2 pode voltar sem
+                        // Informe, mas a Production continua identificada pela D5.
+                        $measurementContext->recordD5Return($production, null, $legacyFiveNote);
+                    }
+                } catch (\DomainException $e) {
+                    throw new DispatchException($e->getMessage(), 0, $e);
                 }
             }
 

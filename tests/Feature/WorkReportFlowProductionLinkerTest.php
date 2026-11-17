@@ -88,7 +88,8 @@ class WorkReportFlowProductionLinkerTest extends TestCase
         $this->assertDatabaseCount('work_report_flow_productions', 0);
     }
 
-    public function test_links_parallel_scoped_work_reports_to_the_matching_scope_report(): void
+    /** Uma production por informe: vinculada a um informe, um vínculo sem informe explícito para outro escopo não a leva para outro informe. */
+    public function test_links_to_the_matching_scope_report_and_never_moves_to_another_report(): void
     {
         config(['sicode.ruleset' => 'sp']);
 
@@ -145,7 +146,10 @@ class WorkReportFlowProductionLinkerTest extends TestCase
             ->linkFiscalization($production, 'test', [], WorkReportFlowProduction::SCOPE_CONNECTION);
 
         $this->assertSame($networkReport->id, $networkLink?->work_report_id);
-        $this->assertSame($connectionReport->id, $connectionLink?->work_report_id);
+        // Antes a 2ª chamada levava a production ao informe de Ligação (o mais recente) e desligava o de Rede.
+        $this->assertSame($networkReport->id, $connectionLink?->work_report_id);
+        $this->assertSame([$networkReport->id], WorkReportFlowProduction::where('production_id', $production->id)->where('is_current', true)->pluck('work_report_id')->all());
+        $this->assertFalse(WorkReportFlowProduction::where('work_report_id', $connectionReport->id)->exists());
     }
 
     public function test_links_production_to_explicit_work_report_without_using_latest_report_in_same_note(): void

@@ -4,7 +4,7 @@ namespace App\Http\Livewire\Admin\Control;
 
 use App\Enum\AdsRequestStatus;
 use App\Jobs\ResyncNoteInformFlowsJob;
-use App\Models\{AdsRequest, Company, File, Manualconfirm, Order, Production, User, WorkReport, WorkReportFlowProduction};
+use App\Models\{AdsRequest, Company, File, FiveNote, Manualconfirm, MeasurementProductionContext, Order, Production, User, WorkReport, WorkReportFlowProduction};
 use App\Services\WorkReports\{WorkReportControlRowPresenter, WorkReportDataQuality, WorkReportFinalScopeResolver};
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
@@ -1043,11 +1043,33 @@ class WorkReportEdit extends Component
         $stage                 = $this->stageForProduction($production);
         $previousWorkReportIds = [];
 
+        // Medição: o contexto do despacho (ciclo 1) muda de informe junto com o vínculo; senão ele segura a vaga do informe antigo
+        // (uma Medição de ciclo 1 por informe) e o próximo despacho dali estoura `measurement_context_cycle_1_unique`.
+        $context = $stage === WorkReportFlowProduction::STAGE_PAYMENT
+            ? MeasurementProductionContext::query()->where('production_id', $production->id)->where('cycle', MeasurementProductionContext::CYCLE_ONE)->first()
+            : null;
+
+        if ($context && (int) $context->work_report_id !== (int) $target->id) {
+            $blocker = $this->cycleOneContextBlocker($context, $target);
+
+            if ($blocker) {
+                $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'warning', 'title' => 'Associação não feita', 'text' => $blocker, 'timer' => 8000]);
+                $this->pendingProductionId       = null;
+                $this->pendingTargetWorkReportId = null;
+
+                return;
+            }
+        }
+
         // O informe destino com um unico escopo (Rede ou Ligacao) recebe o vinculo nesse escopo; nos demais, geral.
         $targetScopes = collect($target->finalScopePayloads())->pluck('scope')->filter()->values();
         $targetScope  = $targetScopes->count() === 1 ? (string) $targetScopes->first() : WorkReportFlowProduction::SCOPE_GENERAL;
 
-        DB::transaction(function () use ($production, $stage, $target, $targetScope, &$previousWorkReportIds): void {
+        DB::transaction(function () use ($production, $stage, $target, $targetScope, $context, &$previousWorkReportIds): void {
+            if ($context && (int) $context->work_report_id !== (int) $target->id) {
+                $context->update(['work_report_id' => $target->id]);
+            }
+
             $previousWorkReportIds = WorkReportFlowProduction::query()
                 ->where('production_id', $production->id)
                 ->where('stage', $stage)
@@ -1102,6 +1124,26 @@ class WorkReportEdit extends Component
             'title'    => "Production #{$production->id} associada ao informe #{$target->id}",
             'timer'    => 2400,
         ]);
+    }
+
+    /** Por que o contexto de ciclo 1 da Medição não pode ir para o informe destino (null = pode). */
+    private function cycleOneContextBlocker(MeasurementProductionContext $context, WorkReport $target): ?string
+    {
+        $occupant = MeasurementProductionContext::query()
+            ->where('cycle', MeasurementProductionContext::CYCLE_ONE)
+            ->where('work_report_id', $target->id)
+            ->where('production_id', '!=', $context->production_id)
+            ->value('production_id');
+
+        if ($occupant) {
+            return "O informe #{$target->id} já tem a Medição de ciclo 1 da atividade #{$occupant}. Associe aquela atividade a outro informe antes.";
+        }
+
+        if ($context->five_note_id && (int) FiveNote::query()->whereKey($context->five_note_id)->value('work_report_id') !== (int) $target->id) {
+            return "A Medição foi despachada com a D5 de outro informe; associá-la ao #{$target->id} deixaria a D5 no informe errado.";
+        }
+
+        return null;
     }
 
     /** Recalcula agora o consolidado (note_inform_flows) da nota deste informe, sem esperar o agendamento. */
