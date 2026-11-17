@@ -78,15 +78,45 @@ class PartnerStackQuery
             : $query->whereRaw('0 = 1');
     }
 
+    /**
+     * Atividade aberta na pilha da empresa para a linha: a do INFORME da linha (`dispatch_work_report_id` pelo vínculo atual,
+     * `dispatch_partial_id` pela Parcial, `dispatch_five_note_id` pela D5), nunca a mais recente da nota, que pode ser de outro
+     * informe (ex.: Rede × Ligação).
+     * Produção antiga, sem vínculo nenhum, ainda é encontrada pela nota.
+     */
     public function openFor(Note $note, Service|string $service, User $user): ?Production
     {
         if (!$user->usesContractDispatch()) {
             return null;
         }
 
-        return $this->productions($service, $user)
-            ->where("note_id", $note->id)
-            ->orderByDesc("id")
+        $query        = $this->productions($service, $user)->where('note_id', $note->id)->orderByDesc('id');
+        $workReportId = (int) ($note->dispatch_work_report_id ?? 0);
+        $partialId    = (int) ($note->dispatch_partial_id ?? 0);
+        $fiveNoteId   = (int) ($note->dispatch_five_note_id ?? 0);
+
+        // Linha de D5 (Ciclo 1 com D5 ou Retorno): a atividade é a da própria D5, mesmo sem vínculo com o informe.
+        if ($fiveNoteId > 0 && ($d5 = (clone $query)->whereHas('fiveNotes', fn ($f) => $f->whereKey($fiveNoteId))->first())) {
+            return $d5;
+        }
+
+        if ($workReportId === 0 && $partialId === 0) {
+            return $query->first();
+        }
+
+        $scoped = (clone $query)
+            ->when($workReportId > 0, fn ($q) => $q->where(fn ($w) => $w
+                ->whereHas('WorkReportFlowProductions', fn ($l) => $l->where('work_report_id', $workReportId)->where('is_current', true))
+                ->orWhere(fn ($legacy) => $legacy
+                    ->whereDoesntHave('WorkReportFlowProductions', fn ($l) => $l->where('is_current', true))
+                    ->whereHas('measurementContext', fn ($c) => $c->where('work_report_id', $workReportId)))))
+            ->when($workReportId === 0 && $partialId > 0, fn ($q) => $q->whereHas('partialInforms', fn ($p) => $p->whereKey($partialId)))
+            ->first();
+
+        return $scoped ?? (clone $query)
+            ->whereDoesntHave('WorkReportFlowProductions', fn ($l) => $l->where('is_current', true))
+            ->whereDoesntHave('measurementContext')
+            ->whereDoesntHave('partialInforms')
             ->first();
     }
 }
