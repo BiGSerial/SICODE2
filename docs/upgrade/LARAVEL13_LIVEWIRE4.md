@@ -274,6 +274,7 @@ Registro:
 |---|---|---|---|---|
 | 2026-11-16 | 5 (até `9a7a56ac`) | 28 PHP/JS | nenhum (`diffIn` novo já veio na forma `(int) …, false`) | ok; 2 falhas já estavam na baseline |
 | 2026-11-16 | 2 (até `c16efd01`) | 1 (`Update/Integridade`) | nenhum | trava do `diffIn` ok |
+| 2026-11-17 | 2 (ADS: custo das ordens e prazo, até `a5113bdc` convertido) | 14 | nenhum; 1 conflito em `AdsSituationService` (a develop trocou o `diffIn` por `Deadline::daysFromNow()`, que já está no padrão): ficou a versão da develop | `AdsSituationListTest` + grupo upgrade: 373 ok |
 
 **Suíte depois da conversão do `diffIn` (2026-11-16):** 1.996 testes, 1.931 ok, 55 falhas e 10 pulados. Comparando com a baseline: 1 teste foi consertado e 4 falhas são novas, **nenhuma causada pelo upgrade**:
 - `SupervisionPartnerVisibility › partner only sees its own eligible work report on a shared note` falha também **sem** a conversão (conferido revertendo o patch). Veio com o merge da develop, provavelmente `fe582dcc` ("Contagem dos dias" na Lista para Fiscalização). Corrigir na develop.
