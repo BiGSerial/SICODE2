@@ -341,11 +341,42 @@ Os layouts internos (`padrao`, `company`, `padrao_ext`, `forms/viability`) mostr
 
 ### Fase 2: Livewire 3 → 4 (Laravel 10)
 
-1. `composer require livewire/livewire:^4.0` e `php artisan optimize:clear`.
-2. Config: `layout` → `component_layout`; decidir sobre `smart_wire_keys`.
-3. Varrer `wire:model` em contêiner (`.deep`), `.blur/.change` e tags `<livewire:` sem fechar.
-4. Liberar `/livewire-*` em proxy e firewall.
-5. Suíte + checklist manual + QA, e depois produção.
+Alvo: `livewire/livewire` 4.4.x (aceita `illuminate ^10–^13`, PHP `^8.1`). Levantamento feito no guia oficial (`docs/upgrading.md` do pacote) **e no código-fonte do v4**, cruzado com o SICODE (2026-11-17):
+
+| Mudança do v4 | No SICODE | Ação |
+|---|---|---|
+| `layout` → `component_layout`, `lazy_placeholder` → `component_placeholder` | 1 rota full-page (`Partner\Forms\Viability`) | renomear as chaves; `component_layout` continua `layouts.app` |
+| `smart_wire_keys` passa a `true` por padrão | config já fixa `false` | manter `false` (mesmo comportamento; rever na Fase 4) |
+| `wire:model` ignora evento de filho (precisa `.deep` em contêiner) | 2.128 `wire:model` em `input/select/textarea`; 128 via `<x-ops.search>`, `<x-ops.segmented>`, `<x-survey.select>`, que repassam o atributo para o próprio `input/select` | nenhuma |
+| `.blur`/`.change` passam a atrasar também o estado no cliente | 0 usos (`.lazy` continua igual) | nenhuma |
+| Tag `<livewire:x>` precisa fechar | 0 sem fechar (as 2 multilinha fecham com `/>`) | nenhuma |
+| `wire:transition` com modificadores | 0 | nenhuma |
+| `wire:model` com `[` vira acesso a índice | 0 (os 6 casos usam `.{{ id }}`) | nenhuma |
+| `stream()` muda a ordem dos parâmetros | 0 (os `stream(` são do `FileStorageService`) | nenhuma |
+| URLs `/livewire/*` → `/livewire-{hash}/*` (hash do `APP_KEY`) | `AppServiceProvider::configureLivewireBaseUrl()` fixava `/livewire/livewire.js` | remover o override: o v4 monta a URL com `url()`, que já leva a subpasta (`/es_qa`, `/sp`). Liberar `/livewire-*` em proxy/firewall |
+| Hooks JS `commit`/`request` "deprecated" | shim `v2-compat.js` e 5 módulos usam `commit`, `morph.*`, `element.init`, `component.init` | continuam no v4 (`js/request/legacy.js`, mesma assinatura; `succeed` roda depois do morph). Migrar para `interceptMessage` na Fase 4 |
+| `ComponentRegistry` removido (virou `livewire.finder` + `livewire.factory`) | `LivewireComponentNamesTest` | reescrever o teste com a API nova |
+| **Limites novos de requisição** `payload.max_size` (1 MB), `max_components` (200), `max_calls` (50), `max_nesting_depth` (10). **Não estão no guia** | o v3 não limitava | medido no crawl (`crawl.cjs` grava o maior payload por tela): no máximo 13 KB, 3 componentes, 1 chamada. Ficaram os valores do pacote, explícitos em `config/livewire.php` |
+| Upload em partes (chunk) acima de 1 MB (no guia) | **não existe no 4.4.8** (só no `main` do pacote, sem versão lançada) | nada; o upload continua num POST, agora em `/livewire-{hash}/upload-file`. Conferido no navegador: PDF de 3 MB enviado em `/admin/company/list` |
+
+Mais duas diferenças que só apareceram na execução:
+- **Teste de componente com registro de outro dono.** No v4, o harness (`RequestBroker`) entrega `ModelNotFoundException`, `AuthorizationException` e `HttpException` ao handler do Laravel: o teste recebe a resposta 404/403, como numa requisição real, e não a exceção. A proteção do app é a mesma (`firstOrFail`). Teste novo usa `->call(...)->assertNotFound()` / `->assertForbidden()`, não `expectException`. Ajustados: `OpsReverseListsTest` e `ClosurePartnerSignalTest`.
+- **`make:livewire`** gera componente de arquivo único com ⚡ por padrão. Config fixa `make_command.type = class` e `emoji = false`, além de `class_path = app/Http/Livewire`.
+
+#### Execução (2026-11-17)
+| Prova | Resultado |
+|---|---|
+| Pacotes | `livewire/livewire` 3.8.11 → **4.4.8**; guzzle 7.16.2 → 7.16.3 e psr7 2.13.3 → 2.13.4 (patch, vieram no `-W`) |
+| Suíte (PHP 8.4) | 2.032 testes: 54 falhas, todas da baseline ou já conhecidas (`PartnerWorkreportsCompanyResolution` só falha na suíte inteira, `SupervisionPartnerVisibility` veio da develop). As 2 novas eram a mudança do harness acima, corrigidas |
+| Grupo upgrade | 384 ok: 351 componentes montam, nomes resolvem (`livewire.finder`/`livewire.factory`), URLs na subpasta (`LivewireSubfolderUrlsTest`) |
+| Navegador, 97 telas | `passo2c` × `ref-2c`: **0 regressões**, 1 consertada (Publicação), 2 que já falhavam |
+| Upload | PDF de 3 MB pelo navegador em `/livewire-{hash}/upload-file`: ok |
+
+Passos:
+1. `composer require livewire/livewire:^4.4 --no-blocking` e `php artisan optimize:clear`.
+2. Config e `AppServiceProvider` como na tabela; teste de nomes na API nova.
+3. Suíte + crawl comparado com `ref-2c` (referência no v3, já com o merge da develop de 2026-11-17).
+4. Liberar `/livewire-*` em proxy e firewall; QA e depois produção.
 
 ### Fase 3: Laravel 10 → 11 → 12 → 13
 

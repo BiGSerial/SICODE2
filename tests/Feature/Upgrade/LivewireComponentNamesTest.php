@@ -1,15 +1,16 @@
 <?php
 
 use Livewire\Component;
-use Livewire\Mechanisms\ComponentRegistry;
 
-// Livewire 3 converte nome em classe com Str::studly por segmento; pasta com "_" (ex.: Analises_pre) não volta para a
+// Livewire 3 e 4 convertem nome em classe com Str::studly por segmento; pasta com "_" (ex.: Analises_pre) não volta para a
 // classe e o @livewire('...') dá ComponentNotFoundException. Todo componente precisa ter um nome que resolve para ele
 // mesmo; se não resolver, registre em App\Providers\LivewireV2CompatServiceProvider::ALIASES (ou renomeie a pasta).
 
-it('todo componente Livewire tem um nome que o v3 resolve de volta para a própria classe', function () {
-    $root      = dirname(__DIR__, 3) . '/app/Http/Livewire';
-    $registry  = app(ComponentRegistry::class);
+it('todo componente Livewire tem um nome que o Livewire resolve de volta para a própria classe', function () {
+    $root = dirname(__DIR__, 3) . '/app/Http/Livewire';
+    // v4: livewire.finder (classe -> nome) e livewire.factory (nome -> classe); no v3 era o ComponentRegistry.
+    $finder    = app('livewire.finder');
+    $factory   = app('livewire.factory');
     $quebrados = [];
 
     foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS)) as $file) {
@@ -23,10 +24,10 @@ it('todo componente Livewire tem um nome que o v3 resolve de volta para a própr
             continue;
         }
 
-        $name = $registry->getName($class);
+        $name = $finder->normalizeName($class);
 
         try {
-            $back = ltrim($registry->getClass($name), '\\');
+            $back = ltrim($factory->resolveComponentClass($name), '\\');
         } catch (Throwable) {
             $back = null;
         }

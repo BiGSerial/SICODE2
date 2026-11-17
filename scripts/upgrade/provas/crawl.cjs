@@ -74,6 +74,17 @@ async function probe(context, item) {
             (own(u) && !semArquivo ? r.erros : r.externos).push(`http ${res.status()} ${short(u)}`);
         }
         if (!/\/livewire[^/]*\/(message|update)/.test(u)) return;
+        // Tamanho da requisição (limites payload.* do Livewire 4: max_size, max_components, max_calls).
+        try {
+            const body = res.request().postData() || '';
+            const json = JSON.parse(body || '{}');
+            const comps = Array.isArray(json.components) ? json.components : [];
+            const calls = comps.reduce((m, c) => Math.max(m, (c.calls || []).length), 0);
+            const p = r.livewire.payload || (r.livewire.payload = { bytes: 0, componentes: 0, chamadas: 0 });
+            p.bytes = Math.max(p.bytes, Buffer.byteLength(body));
+            p.componentes = Math.max(p.componentes, comps.length);
+            p.chamadas = Math.max(p.chamadas, calls);
+        } catch (e) { /* corpo não-JSON: ignora */ }
         if (res.status() >= 400) r.livewire.falhas.push(`${res.status()} ${u.replace(BASE, '')}`);
         else r.livewire.ok++;
     });

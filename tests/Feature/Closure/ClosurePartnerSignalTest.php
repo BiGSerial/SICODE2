@@ -144,7 +144,8 @@ it('lets the partner only release a deposit the dispatcher blocked, and only for
     $other = User::factory()->create(['superadm' => false, 'admin' => false, 'company_id' => $f['other']->id]);
     $view  = Livewire::actingAs($other)->test(PartnerIssues::class)->assertDontSee('Depósitos bloqueados ativos');
 
-    expect(fn () => $view->call('startRelease', $again->id))->toThrow(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+    // Depósito de outra parceira: firstOrFail -> 404 (no Livewire 4 o teste recebe a resposta, não a exceção).
+    $view->call('startRelease', $again->id)->assertNotFound();
 });
 
 it('marks blocked Orders in the lists and on the Order detail, and warns the dispatcher about deposits due today', function () {

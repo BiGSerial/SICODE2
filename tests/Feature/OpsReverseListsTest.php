@@ -189,8 +189,8 @@ class OpsReverseListsTest extends TestCase
 
         $this->assertNotNull(Production::find($production->id));
 
-        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
-        Livewire::test(Stack::class, ['service' => $this->service->uuid])->call('askRemove', $foreign->id);
+        // Linha de outro serviço: firstOrFail -> 404 (no Livewire 4 o teste recebe a resposta, não a exceção).
+        Livewire::test(Stack::class, ['service' => $this->service->uuid])->call('askRemove', $foreign->id)->assertNotFound();
     }
 
     public function test_partner_control_renders(): void

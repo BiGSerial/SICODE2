@@ -60,7 +60,7 @@ scripts/orca-worktree-teardown.sh   # derruba só este worktree (--purge apaga o
 ## Arquitetura
 
 ### Stack
-- **Backend:** Laravel 10.50, PHP 8.4 (servidor), **Livewire 3** (upgrade em andamento para Laravel 13 + Livewire 4: `docs/upgrade/LARAVEL13_LIVEWIRE4.md`). A API de eventos do Livewire 2 (`emit*`, `dispatchBrowserEvent`, `Livewire.emit`, hooks `message.processed`) ainda funciona por compatibilidade (`LivewireV2CompatServiceProvider` e `resources/js/livewire/v2-compat.js`), mas código novo usa a do v3: `$this->dispatch()`, `$dispatch('evento', [args])` no Blade, `Livewire.dispatch`, hooks `commit`/`morph.*`. Toda view de componente tem **um** elemento raiz, fora de `@if`.
+- **Backend:** Laravel 10.50, PHP 8.4 (servidor), **Livewire 4** (upgrade em andamento para Laravel 13: `docs/upgrade/LARAVEL13_LIVEWIRE4.md`). A API de eventos do Livewire 2 (`emit*`, `dispatchBrowserEvent`, `Livewire.emit`, hooks `message.processed`) ainda funciona por compatibilidade (`LivewireV2CompatServiceProvider` e `resources/js/livewire/v2-compat.js`), mas código novo usa a atual: `$this->dispatch()`, `$dispatch('evento', [args])` no Blade, `Livewire.dispatch`, `Livewire.interceptMessage` (o hook `commit` é legado). Endereços do Livewire são `/livewire-{hash}/…` (nada de `/livewire/` fixo). Em teste, registro de outro dono é `->call(...)->assertNotFound()`, não `expectException`. Toda view de componente tem **um** elemento raiz, fora de `@if`.
 - **Frontend:** Vue 3, Bootstrap 5, Vite (bundle), SASS
 - **Bancos:** MySQL (primário) + 2 conexões SQL Server (sincronização externa)
 - **Fila:** driver `database`; jobs assíncronos para exports e sync
@@ -125,7 +125,7 @@ Toda operação física de storage (gravação, leitura, download/stream, delete
 - **CSS centralizado:** toda cor/degradê/sombra em `resources/sass/ops/_tokens.scss` (`--ops-*`); `_ops.scss` e `_modal.scss` só usam `var()`. Nada de `#hex`, `rgb()` ou `style=` de cor/cursor em view (há teste que barra).
 - Filtros só pelo trait `WithListFilters` (via `WithNoteListFilters` para Notas/OVs) + `<x-ops.filters>` (na URL, cascata genérica, uma chamada ao fechar o menu). **Não usar `@livewire('components.filter.filter')` em tela nova ou alterada.**
 - Selo, data, valor e nota só por `<x-ops.badge>`, `<x-ops.date>`, `<x-ops.money>`, `<x-ops.note>`; ausência é "—". Data com prazo é selo (`Deadline`), nunca célula colorida. D5 e RI = número da nota dentro do selo (azul 1º ciclo, verde 2º, cinza despachada). Cor de linha só por `RowState` (lista operacional); o controle não tem cor de situação (só prioridade).
-- Busca com `wire:model.live.debounce.500ms` (Livewire 3: `wire:model` sem modificador é o antigo `.defer`); avaliação cara por linha em memo por requisição; relações carregadas após a paginação; nenhum subcomponente Livewire por linha.
+- Busca com `wire:model.live.debounce.500ms` (Livewire 3/4: `wire:model` sem modificador é o antigo `.defer`); avaliação cara por linha em memo por requisição; relações carregadas após a paginação; nenhum subcomponente Livewire por linha.
 - Modais no padrão `.ops-modal` (cabeçalho em degradê, rodapé branco, uma raiz por componente Livewire).
 - Ação de linha é botão com verbo (operacional) ou menu "⋮" (controle); ação em lote na `<x-ops.selection-bar>`. Conferir no navegador antes de dar como pronta. Accompany ainda não segue o padrão (a definir).
 

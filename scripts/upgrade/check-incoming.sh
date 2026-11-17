@@ -46,6 +46,15 @@ check "Sintaxe Blade do Livewire 2 (\$emit no Blade, livewire:load): use scripts
 check "dispatchBrowserEvent/emit* em PHP (funcionam pela macro do LivewireV2CompatServiceProvider; código novo: \$this->dispatch())" \
       'dispatchBrowserEvent\(|->emit(To|Up|Self)?\(' 'ok-plano' "$NONE"
 
+# Livewire 4
+check "Endereço /livewire/ fixo (no v4 é /livewire-{hash}/; use url()/Livewire::getUpdateUri())" \
+      '["'"'"'/]livewire/(update|upload-file|livewire(\.min)?\.js|preview-file)' 'AJUSTAR' "$NONE"
+check "Teste esperando exceção 404/403 crua: se vem de ->call() do Livewire, no v4 vira resposta (use ->assertNotFound()/->assertForbidden())" \
+      '(expectException|toThrow)\(.*(ModelNotFoundException|AuthorizationException|HttpException)' 'REVISAR' "$NONE"
+check "wire:model com .blur/.change (no v4 atrasa também o estado no cliente; para o comportamento do v3 use .live.blur/.live.change)" \
+      'wire:model(\.(?!live)[a-z0-9]+)*\.(blur|change)\b' 'AJUSTAR' 'wire:model\.live'
+check "wire:transition com modificador (removidos no v4)" 'wire:transition\.' 'AJUSTAR' "$NONE"
+
 # Método chamado do front com caixa diferente do método do componente (o v3 compara sensível a caixa).
 # (Colisão propriedade/método NÃO é erro no v3: ver §3.1 item 6 do doc.)
 CASE=$(php "$(dirname "$0")/livewire-method-case.php" | /usr/bin/grep '^CAIXA' || true)

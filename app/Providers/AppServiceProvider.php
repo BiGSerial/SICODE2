@@ -34,27 +34,5 @@ class AppServiceProvider extends ServiceProvider
         ProtestJob::observe(ProtestJobObserver::class);
         Reclaim::observe(ClosureReclaimObserver::class);
 
-        $this->configureLivewireBaseUrl();
-    }
-
-    /**
-     * Quando o app roda em subpasta (ex.: /es_qa, /sp), o Livewire precisa da raiz real da requisição
-     * para achar livewire.js; sem isso ele usa a raiz do domínio (404). Valor explícito em config/livewire.php
-     * tem prioridade.
-     *
-     * Livewire 3: `livewire.asset_url` é a URL COMPLETA do script (no v2 era só a base). O endpoint de atualização
-     * não precisa de ajuste: o v3 gera `data-update-uri` com url()->toRoute(..., false), que já inclui a subpasta.
-     */
-    private function configureLivewireBaseUrl(): void
-    {
-        if ($this->app->runningInConsole()) {
-            return;
-        }
-
-        $root = rtrim($this->app['request']->root(), '/');
-
-        config([
-            'livewire.asset_url' => config('livewire.asset_url') ?: $root . '/livewire/livewire.js',
-        ]);
     }
 }
