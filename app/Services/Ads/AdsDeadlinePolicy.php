@@ -161,7 +161,7 @@ class AdsDeadlinePolicy
         }
 
         if (!($this->businessDays ??= SicodeRules::adsDeliveryDeadlineUsesBusinessDays())) {
-            return $cursor->diffInDays($end) + 1;
+            return (int) $cursor->diffInDays($end, true) + 1;
         }
 
         // Entregue (ou ainda em aberto) depois do vencimento conta ao menos 1 dia, mesmo que só tenham passado dias não úteis:
@@ -175,7 +175,7 @@ class AdsDeadlinePolicy
      */
     private function businessDaysBetween(Carbon $from, Carbon $to, ?string $state, ?int $workReportId): int
     {
-        $total = $from->diffInDays($to) + 1;
+        $total = (int) $from->diffInDays($to, true) + 1;
         $days  = intdiv($total, 7) * 5;
         $day   = $from->copy()->addDays(intdiv($total, 7) * 7);
 

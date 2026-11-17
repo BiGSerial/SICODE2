@@ -49,9 +49,9 @@
 
     <section class="ops-toolbar" aria-label="Filtros da lista">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota ou empreiteira" label="Buscar nota ou empreiteira" />
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota ou empreiteira" label="Buscar nota ou empreiteira" />
 
-            <x-ops.segmented name="adsScope" label="Escopo" wire:model="statusFilter" :options="['atual' => 'Atual', 'passivo' => 'Passivo']" />
+            <x-ops.segmented name="adsScope" label="Escopo" wire:model.live="statusFilter" :options="['atual' => 'Atual', 'passivo' => 'Passivo']" />
 
             <label class="ops-toolbar-label" for="ads-date-in" title="Data limite para entregar a ADS (coluna Limite ADS)">Vencimento de</label>
             <input id="ads-date-in" type="date" class="form-control form-control-sm ops-date-input" wire:model.lazy="date_in" aria-label="Vencimento da ADS a partir de">
@@ -159,7 +159,7 @@
                         @foreach ($rows as $row)
                             <tr wire:key="ads-status-{{ $row['work_report_id'] }}">
                                 <td>
-                                    <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['work_report_id'] }}" wire:model.defer="selected" aria-label="Selecionar {{ $row['note_number'] }}" @change="recount()">
+                                    <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['work_report_id'] }}" wire:model="selected" aria-label="Selecionar {{ $row['note_number'] }}" @change="recount()">
                                 </td>
                                 <td class="copy-text" data-value="{{ $row['note_number'] }}"><x-ops.note :note="$row['note_number']" /></td>
                                 <td class="is-left">{{ $row['company_name'] }}</td>
@@ -233,11 +233,11 @@
                     <p class="ops-modal-note">O dia escolhido deixa de contar no prazo dos informes marcados e o limite da ADS é recalculado.</p>
 
                     <label class="form-label text-uppercase small fw-bold" for="ads-abono-date">Data abonada</label>
-                    <input id="ads-abono-date" type="date" class="form-control mb-1" wire:model.defer="adjustmentDate">
+                    <input id="ads-abono-date" type="date" class="form-control mb-1" wire:model="adjustmentDate">
                     @error('adjustmentDate') <small class="text-danger d-block mb-2">{{ $message }}</small> @enderror
 
                     <label class="form-label text-uppercase small fw-bold mt-3" for="ads-abono-reason">Justificativa</label>
-                    <textarea id="ads-abono-reason" class="form-control" rows="3" wire:model.defer="adjustmentReason" placeholder="Motivo para considerar a data como não útil (mínimo de 10 caracteres)"></textarea>
+                    <textarea id="ads-abono-reason" class="form-control" rows="3" wire:model="adjustmentReason" placeholder="Motivo para considerar a data como não útil (mínimo de 10 caracteres)"></textarea>
                     @error('adjustmentReason') <small class="text-danger d-block mt-1">{{ $message }}</small> @enderror
                 </div>
                 <div class="modal-footer">

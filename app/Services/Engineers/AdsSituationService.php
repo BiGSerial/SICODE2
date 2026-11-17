@@ -499,7 +499,7 @@ class AdsSituationService
             return $deliveredAt->greaterThan($dueAt) ? 'entregue_atraso' : 'com_entrega';
         }
 
-        $daysToDue = now()->startOfDay()->diffInDays($dueAt->copy()->startOfDay(), false);
+        $daysToDue = (int) now()->startOfDay()->diffInDays($dueAt->copy()->startOfDay(), false);
 
         if ($daysToDue < 0) {
             return 'vencida_sem_entrega';
