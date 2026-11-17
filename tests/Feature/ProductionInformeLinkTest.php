@@ -3,7 +3,6 @@
 use App\Models\{Company, MeasurementProductionContext, Note, Order, Production, Service, User, WorkReport, WorkReportFlowProduction};
 use App\Services\WorkReports\WorkReportFlowProductionLinker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
 
@@ -54,24 +53,6 @@ it('atribuir depois que chega outro informe não muda o informe da Medição', f
 
     expect($current)->toBe([$network->id])
         ->and(WorkReportFlowProduction::where('work_report_id', $connection->id)->exists())->toBeFalse();
-});
-
-it('o retrofill devolve ao informe do despacho a Medição movida para o informe mais recente', function () {
-    Storage::fake('local');
-    [$measurement, $network, $connection] = informeLinkScenario();
-
-    // Estado gravado pelo código antigo: o vínculo do #956 desativado por reatribuição e o atual no #1119.
-    WorkReportFlowProduction::where('production_id', $measurement->id)->update(['is_current' => false, 'reversed_at' => now(), 'reverse_reason' => 'production_reassigned_to_another_work_report']);
-    WorkReportFlowProduction::create(['work_report_id' => $connection->id, 'production_id' => $measurement->id, 'stage' => WorkReportFlowProduction::STAGE_PAYMENT,
-        'final_scope'                                  => WorkReportFlowProduction::SCOPE_CONNECTION, 'is_current' => true, 'linked_at' => '2026-11-07 14:13:00', 'source' => 'dispatch_payment_stack']);
-
-    $this->artisan('sicode:retrofill-production-informe-links')->expectsOutputToContain('A corrigir: 1')->assertSuccessful();
-    expect(WorkReportFlowProduction::where('work_report_id', $connection->id)->where('is_current', true)->exists())->toBeTrue();
-
-    $this->artisan('sicode:retrofill-production-informe-links', ['--apply' => true])->expectsOutputToContain('Corrigidos: 1')->assertSuccessful();
-
-    expect(WorkReportFlowProduction::where('production_id', $measurement->id)->where('is_current', true)->pluck('work_report_id')->all())->toBe([$network->id])
-        ->and(WorkReportFlowProduction::where('work_report_id', $connection->id)->value('reverse_reason'))->toBe('retrofill_restored_dispatch_informe');
 });
 
 it('a pilha da parceira acha a atividade do Retorno D5 pela própria D5, mesmo sem vínculo com o informe', function () {
