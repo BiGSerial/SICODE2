@@ -73,7 +73,7 @@ if [[ "$PROFILE" == "upgrade" ]]; then
 
   echo -e "${YELLOW}2/3 vendor/ de produção (composer install --no-dev, PHP do servidor)...${NC}"
   docker run --rm -u "$(id -u):$(id -g)" -e COMPOSER_HOME=/tmp/composer -v "$STAGE_WSL":/app -w /app "$PHP_IMAGE" \
-    sh -c 'php -v | head -1 && composer install --no-dev --no-interaction --no-scripts --no-blocking --prefer-dist --optimize-autoloader 2>&1 | tail -3'
+    sh -c 'php -v | head -1 && composer install --no-dev --no-interaction --no-scripts --no-blocking --prefer-dist --optimize-autoloader 2>&1 | grep -vE "^  - (Downloading|Installing)"'
   [[ -f "$STAGE_WSL/vendor/autoload.php" ]] || { echo -e "${RED}vendor/ não foi gerado.${NC}"; exit 1; }
   [[ -d "$STAGE_WSL/vendor/laravel/octane" ]] && { echo -e "${RED}vendor/ tem laravel/octane: o SICODE não usa Octane.${NC}"; exit 1; }
   # Boot do Laravel na cópia limpa: pega config que referencia pacote ausente do vendor (ex.: o Octane).

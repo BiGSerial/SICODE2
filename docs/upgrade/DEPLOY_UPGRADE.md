@@ -48,3 +48,24 @@ php artisan about --only=environment
 - Passo que muda `composer.lock` só vai para o servidor pelo perfil `upgrade`.
 - Antes de produção: QA com `upgrade`, a prova de atividades (`PROVAS_ATIVIDADES.md`) apontando para o QA quando possível e o checklist manual (`CHECKLIST_NAVEGADOR.md`).
 - **Rollback:** guardar uma cópia do `vendor/` e do código do servidor antes do envio (`cp -a` da pasta, por SSH). O upgrade não muda o banco nas fases 1 e 2.
+
+## Teste do perfil (2026-11-17, `--dry`, commit `3762a9a6`)
+
+Pacote gerado em 1 min 13 s:
+- `vendor/` de produção com 84 pacotes, sem os de dev, no PHP 8.4.27;
+- boot do **Laravel 10.50.4** na cópia limpa;
+- `public/build` gerado;
+- script do WinSCP com as 5 remoções do Octane.
+
+Nada foi enviado.
+
+**Achado do `--optimize-autoloader` (bug que já existe hoje, não é do upgrade):** 4 classes ficam fora do autoload porque a caixa do caminho não bate com o namespace. No servidor Linux, que diferencia maiúsculas, elas **não são encontradas**:
+
+| Arquivo | Classe |
+|---|---|
+| `app/Exports/oexterno/ExternalReclaimsExport.php` | `App\Exports\Oexterno\ExternalReclaimsExport` (existem as pastas `oexterno` **e** `Oexterno`) |
+| `app/Http/Livewire/Partner/RejectedList.php` | `...\Partner\Rejectedlist` (código morto, sem view) |
+| `app/Console/Commands/Fix/ViabilityValues.php` | `App\Console\Commands\fix\ViabilityValues` |
+| `app/Console/Commands/Tools/uploadExcelTool.php` | `...\Tools\UploadExcelTool` |
+
+A correção é mover ou renomear o arquivo para a caixa do namespace. É código da develop, então fica registrado aqui, sem mexer.
