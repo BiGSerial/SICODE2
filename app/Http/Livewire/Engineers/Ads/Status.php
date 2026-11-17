@@ -217,6 +217,8 @@ class Status extends Component
 
     public function exportReport(): void
     {
+        // Só dispara o Job e avisa: a lista não muda, não precisa redesenhar (nem refazer as consultas).
+        $this->skipRender();
         ExportAdsSituationJob::dispatch($this->filters(), (string) auth()->id());
 
         $this->dispatchBrowserEvent('swal', [

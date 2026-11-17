@@ -2,6 +2,8 @@
 
 namespace App\Support\Menu;
 
+use App\Support\SicodeRules;
+
 /**
  * Navegação do Responsável, no padrão de docs/PADRAO_MENU_LATERAL.md (mesma organização da Engenharia: Projetos e Informes).
  * Menu lateral (`Responsible\Menu`) e dropdown do topo (`menu/responsible-dropdown`) leem daqui.
@@ -33,7 +35,8 @@ final class ResponsibleNav extends SidebarNav
                             self::item('viab-hist', 'Histórico', 'responsible.viab_hist', 'ri-history-line'),
                         ],
                     ],
-                    [
+                    // Validação de Projetos: só onde a etapa existe (SicodeRules::projectValidationEnabled; SP desliga).
+                    ...(SicodeRules::projectValidationEnabled() ? [[
                         'key'   => 'validacao',
                         'label' => 'Validação de projetos',
                         'icon'  => 'ri-shield-check-line',
@@ -45,7 +48,7 @@ final class ResponsibleNav extends SidebarNav
                             ]),
                             self::item('val-ok', 'Validados', 'responsible.approve_hist', 'ri-checkbox-circle-line'),
                         ],
-                    ],
+                    ]] : []),
                 ],
             ],
             'informes' => [
@@ -100,7 +103,7 @@ final class ResponsibleNav extends SidebarNav
     {
         return [
             ['label' => 'VIABILIDADE', 'route' => 'responsible.viab_list', 'icon' => 'ri-radar-line'],
-            ['label' => 'VALIDAÇÃO DE PROJETOS', 'route' => 'responsible.approve_list', 'icon' => 'ri-shield-check-line'],
+            ...(SicodeRules::projectValidationEnabled() ? [['label' => 'VALIDAÇÃO DE PROJETOS', 'route' => 'responsible.approve_list', 'icon' => 'ri-shield-check-line']] : []),
             ['label' => 'INFORMES', 'route' => 'responsible.inform_list', 'icon' => 'ri-file-list-3-line'],
         ];
     }

@@ -234,6 +234,8 @@ trait IsActivityAccompanyList
     /** Excel da fila na tela (todas as páginas, com busca e filtros), gerado em segundo plano e avisado na Central de Notificação. */
     public function exportExcel(): void
     {
+        // Só dispara o Job e avisa: a lista não muda, não precisa redesenhar (nem refazer as consultas).
+        $this->skipRender();
         ExportNoteAccompanyListJob::dispatch([
             'service_uuid'   => $this->service->uuid,
             'target_user_id' => $this->targetUserId(),

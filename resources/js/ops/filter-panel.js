@@ -1,6 +1,8 @@
 // Painel de filtros multi-seleção das listas operacionais (docs/PADRAO_LISTAS_OPERACIONAIS.md §5).
 // Uso: <x-ops.filters :payload="$this->listFilterPayload()" /> (trait WithListFilters no componente Livewire).
-// A seleção fica pendente no navegador e vai ao servidor numa chamada só ao fechar o menu (commit → $wire.applyListFilters).
+// A seleção fica pendente no navegador e vai ao servidor numa chamada só (commit → $wire.applyListFilters): ao fechar o menu de um filtro
+// sem dependentes (ex.: Município), no "Aplicar" de qualquer menu ou no botão "Aplicar filtros" que aparece quando há seleção pendente.
+// Fechar Região ou Regional (que têm filtros dependentes) não atualiza a lista: a cascata termina no Município, numa atualização só.
 // Cascata genérica: uma opção com `p: {region: 'X'}` só aparece se, havendo Regiões marcadas, 'X' estiver entre elas.
 window.opsFilterPanel = window.opsFilterPanel || function () {
     const norm = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -10,6 +12,7 @@ window.opsFilterPanel = window.opsFilterPanel || function () {
         sel: {},
         q: {},
         committed: '',
+        force: false,
         init() {
             const d = JSON.parse(this.$root.dataset.config || '{}');
             this.defs = d.defs || [];
@@ -25,6 +28,20 @@ window.opsFilterPanel = window.opsFilterPanel || function () {
             this.committed = this.state();
         },
         state() { return JSON.stringify(this.defs.map((def) => this.sel[def.key])); },
+        pending() { return this.state() !== this.committed; },
+        // Filtro com dependentes (Região → Regional → Município): fechar o menu dele não atualiza a lista.
+        hasDependents(key) { return this.defs.some((def) => (def.depends || []).includes(key)); },
+        // Menu fechado: atualiza só no fim da cascata, ou quando o usuário pediu ("Aplicar").
+        closed(key) {
+            const force = this.force;
+            this.force = false;
+            if (force || !this.hasDependents(key)) { this.commit(); }
+        },
+        // "Aplicar" do menu: fecha e atualiza agora, mesmo num filtro com dependentes.
+        applyFrom(el) {
+            this.force = true;
+            el.closest('.dropdown').querySelector('[data-bs-toggle]').click();
+        },
         defOf(key) { return this.defs.find((d) => d.key === key); },
         // Opções no escopo dos filtros-pai marcados.
         scoped(key) {

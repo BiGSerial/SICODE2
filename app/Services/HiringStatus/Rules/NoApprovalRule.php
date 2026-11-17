@@ -4,6 +4,7 @@ namespace App\Services\HiringStatus\Rules;
 
 use App\Models\Note;
 use App\Services\HiringStatus\RuleInterface;
+use App\Support\SicodeRules;
 
 class NoApprovalRule implements RuleInterface
 {
@@ -12,6 +13,11 @@ class NoApprovalRule implements RuleInterface
     */
     public function supports(Note $note): bool
     {
+        // Sem a etapa de Validação de Projetos na região (SP), a aprovação não define a posição da obra.
+        if (!SicodeRules::projectValidationEnabled()) {
+            return false;
+        }
+
         if ($note->txpriority === 'Emergente') {
             return false;
         }

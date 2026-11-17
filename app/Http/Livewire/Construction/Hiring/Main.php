@@ -2,14 +2,11 @@
 
 namespace App\Http\Livewire\Construction\Hiring;
 
-use App\Exports\HiringAccompanyExport;
-use App\Exports\HiringListExport;
-use App\Models\{Company, ExternalOrganRelease, File, HiringWaiting, Note, Order, Production, Reclaim, Service, User, Viability};
+use App\Exports\{HiringListExport};
+use App\Models\{Company, ExternalOrganRelease, File, Note, Order, Service, User, Viability};
 use App\Services\Files\FileStorageService;
-use Carbon\Carbon;
-use Illuminate\Support\Facades\DB;
+use App\Support\SicodeRules;
 use Livewire\{Component, WithFileUploads, WithPagination};
-use ZipArchive;
 
 class Main extends Component
 {
@@ -19,33 +16,55 @@ class Main extends Component
     protected $paginationTheme = 'bootstrap';
 
     public $service;
+
     public $advanceSearch;
+
     public $search;
+
     public $selectAll;
+
     public $selected = [];
+
     public $typeNote = '';
+
     public $multiSearch = [];
+
     public $page = 1;
+
     public $files = [];
+
     public $show_files = [];
+
     public $show_existing_files = [];
+
     public $show_registers = [];
+
     public $show_returns;
+
     public $perPage = 50;
+
     public $allCenters = false;
 
     //Selects
     public $companies = null;
+
     public $company_s;
+
     public $engineers = null;
+
     public $engineer_s;
+
     public $services;
+
     public $service_s;
+
     public $category;
+
     public $action;
 
     // Indicate Hiring Note when send to Viability
     public $hiring = false;
+
     public $comment;
 
     // Clipboard
@@ -53,14 +72,14 @@ class Main extends Component
 
     // Filters
     private $filter_group = 'hiring';
+
     private $filter;
 
-
     protected $listeners = [
-         'refresh' => '$refresh',
-         'refresh_list' => 'refreshList',
-         'closeAll' => 'closeAll',
-     ];
+        'refresh'      => '$refresh',
+        'refresh_list' => 'refreshList',
+        'closeAll'     => 'closeAll',
+    ];
 
     public function mount($service)
     {
@@ -76,13 +95,10 @@ class Main extends Component
         $this->closeAll();
     }
 
-
     // Lógica para selecionar todos os registros
     public function setSelectAll()
     {
         if ($this->selectAll) {
-
-
 
             foreach ($this->lists->paginate($this->perPage) as $item) {
 
@@ -90,14 +106,14 @@ class Main extends Component
 
                 if (!in_array($id, $this->selected)) {
                     $waitingsCount = $item->Waitings->where('complete', false)->count();
-                    $inViability = $item->Viabilities->where('complete', false)->count();
+                    $inViability   = $item->Viabilities->where('complete', false)->count();
 
                     if (!$waitingsCount && !$inViability) {
                         $this->selected[] = $id;
                     }
 
                 } else {
-                    $visibleIds = $this->lists->paginate($this->perPage)->pluck('id')->toArray();
+                    $visibleIds     = $this->lists->paginate($this->perPage)->pluck('id')->toArray();
                     $this->selected = array_filter($this->selected, function ($id) use ($visibleIds) {
                         return !in_array($id, $visibleIds);
                     });
@@ -105,13 +121,12 @@ class Main extends Component
             }
         } else {
             // Remover os IDs de $selected que estão presentes em $this->lists
-            $visibleIds = $this->lists->paginate($this->perPage)->pluck('id')->toArray();
+            $visibleIds     = $this->lists->paginate($this->perPage)->pluck('id')->toArray();
             $this->selected = array_filter($this->selected, function ($id) use ($visibleIds) {
                 return !in_array($id, $visibleIds);
             });
         }
     }
-
 
     // Lógiva para verificar se todos os registros estão selecionados
     public function checkAllSelect($items)
@@ -123,7 +138,6 @@ class Main extends Component
 
         return $this->selectAll;
     }
-
 
     public function go_att_mass()
     {
@@ -150,7 +164,6 @@ class Main extends Component
 
             return;
         }
-
 
         if ($this->action == 'viabilizar') {
 
@@ -181,11 +194,8 @@ class Main extends Component
                 ->with('Note');
         }
 
-
-
         return (new HiringListExport($export))->download(date('YmdHis-') . 'exportViabilityAccompany.xlsx');
     }
-
 
     public function buscarMulti()
     {
@@ -195,7 +205,6 @@ class Main extends Component
             $this->search = '';
 
             $this->gotoPage(1);
-
 
             $this->multiSearch = explode("\n", $this->advanceSearch);
 
@@ -214,12 +223,6 @@ class Main extends Component
             $this->multiSearch = array_map('trim', $this->multiSearch);
         }
 
-
-
-
-
-
-
         if (count($this->multiSearch)) {
 
             $limpar = [];
@@ -231,7 +234,7 @@ class Main extends Component
             }
 
             $this->multiSearch = $limpar;
-            $this->search = '';
+            $this->search      = '';
             $this->dispatchBrowserEvent('hideModal');
             $this->closeAll();
         }
@@ -296,7 +299,8 @@ class Main extends Component
         });
 
         // Approval, Priority, Viabilities, Waitings, or PZE conditions
-        if (!$this->allCenters) {
+        // Sem a etapa de Validação de Projetos na região (SP), a obra não depende da aprovação para entrar na Contratação.
+        if (!$this->allCenters && SicodeRules::projectValidationEnabled()) {
             $query->where(function ($query) {
                 $query->whereHas('Approval', function ($q) {
                     $q->where('approved', true);
@@ -312,9 +316,9 @@ class Main extends Component
 
         // Search functionality
         if ($this->search) {
-            $this->multiSearch = [];
+            $this->multiSearch   = [];
             $this->advanceSearch = '';
-            $this->allCenters = false; // Setting allCenters to false when search is active
+            $this->allCenters    = false; // Setting allCenters to false when search is active
 
             $query->where(function ($query) {
                 $query->where('note', 'like', '%' . $this->search . '%')
@@ -382,7 +386,9 @@ class Main extends Component
     protected function getActiveFilters(): array
     {
         if (session_status() !== PHP_SESSION_ACTIVE) {
-            if (!session()->isStarted()) { session()->start(); }
+            if (!session()->isStarted()) {
+                session()->start();
+            }
         }
 
         $filters = session('filter.' . $this->filter_group, []);
@@ -409,7 +415,7 @@ class Main extends Component
     public function closeAll()
     {
 
-        $this->selected = [];
+        $this->selected  = [];
         $this->selectAll = false;
         $this->emit('refresh');
     }

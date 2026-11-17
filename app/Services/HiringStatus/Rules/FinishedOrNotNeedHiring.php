@@ -16,13 +16,13 @@ class FinishedOrNotNeedHiring implements RuleInterface
     {
         // (A) todos os orders têm prefixo válido?
         if ($note->orders->isNotEmpty() &&
-        $note->orders->every(fn ($o) => Str::startsWith($o->statusSist, ['ENTE','ENCE','CANC']))
+        $note->orders->every(fn ($o) => Str::startsWith($o->statusSist, ['ENTE', 'ENCE', 'CANC']))
         ) {
             return true;
         }
 
         // (B) sem viabilities e fora do escopo original?
-        if ($note->viabilities->isEmpty() && ! $this->matchesOriginalFilter($note) &&
+        if ($note->viabilities->isEmpty() && !self::matchesOriginalFilter($note) &&
             ($note->waitings()->doesntExist() || $note->waitings?->last()->complete)
         ) {
             return true;
@@ -35,13 +35,12 @@ class FinishedOrNotNeedHiring implements RuleInterface
     {
         // 1) Caso (A): todos os orders validos
         if ($note->orders->isNotEmpty() &&
-        $note->orders->every(fn ($o) => Str::startsWith($o->statusSist, ['ENTE','ENCE','CANC']))
+        $note->orders->every(fn ($o) => Str::startsWith($o->statusSist, ['ENTE', 'ENCE', 'CANC']))
         ) {
             // Conta prefixos
             $counts = $note->orders
                 ->map(
-                    fn ($o) =>
-                    Str::startsWith($o->statusSist, 'ENTE') ? 'ENTE'
+                    fn ($o) => Str::startsWith($o->statusSist, 'ENTE') ? 'ENTE'
              : (Str::startsWith($o->statusSist, 'ENCE') ? 'ENCE' : 'CANC')
                 )
                 ->countBy();
@@ -73,14 +72,12 @@ class FinishedOrNotNeedHiring implements RuleInterface
             };
         }
 
-
         // 2) Caso especial: Obra contratada sem viabilidade
         $operation = $note->orders
             ->filter(fn ($order) => Str::startsWith($order->statusSist, ['ABER', 'LIB']))
             ->flatMap(fn ($order) => $order->operations)
             ->first(
-                fn ($op) =>
-                $op->operacao === '0010' && Str::startsWith($op->status, 'CONF')
+                fn ($op) => $op->operacao === '0010' && Str::startsWith($op->status, 'CONF')
             );
 
         if ($operation && $note->viabilities->isEmpty()) {
@@ -103,11 +100,12 @@ class FinishedOrNotNeedHiring implements RuleInterface
         ];
     }
 
-    private function matchesOriginalFilter(Note $note): bool
+    /** Escopo de entrada da Validação de Projetos/Contratação: OV com nstats 46-50, ou nota com centro VIAB ou sem centro. */
+    public static function matchesOriginalFilter(Note $note): bool
     {
         // Tipo 2 + nstats em 46..50
         $cond1 = $note->type_note === 2
-               && in_array((int)$note->nstats, [46,47,48,49,50], true);
+               && in_array((int)$note->nstats, [46, 47, 48, 49, 50], true);
 
         // Tipo 1 + centerjob LIKE 'VIAB%' ou null
         $cond2 = $note->type_note === 1

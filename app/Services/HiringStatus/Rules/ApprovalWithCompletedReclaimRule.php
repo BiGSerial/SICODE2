@@ -4,6 +4,7 @@ namespace App\Services\HiringStatus\Rules;
 
 use App\Models\Note;
 use App\Services\HiringStatus\RuleInterface;
+use App\Support\SicodeRules;
 
 /**
  * Regra para notas com Approval e Reclaim completado:
@@ -16,16 +17,23 @@ class ApprovalWithCompletedReclaimRule implements RuleInterface
      */
     public function supports(Note $note): bool
     {
+        // Sem a etapa de Validação de Projetos na região (SP), a aprovação não define a posição da obra.
+        if (!SicodeRules::projectValidationEnabled()) {
+            return false;
+        }
+
         if (!$note->approval || $note->txpriority === 'Emergente') {
             return false;
         }
 
         $reclaims = $note->approval->reclaims;
+
         if ($reclaims->isEmpty()) {
             return false;
         }
 
         $lastReclaim = $reclaims->last();
+
         return $note->approval->approved === false && $lastReclaim->completed === true;
     }
 

@@ -201,6 +201,8 @@ trait ListsFiveNotes
 
     public function exportExcel(): void
     {
+        // Só dispara o Job e avisa: a lista não muda, não precisa redesenhar (nem refazer as consultas).
+        $this->skipRender();
         $this->authorizePartnerAccess('d5_notes.export');
 
         $userId = auth()->id();

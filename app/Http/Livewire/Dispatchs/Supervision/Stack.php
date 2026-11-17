@@ -214,6 +214,8 @@ class Stack extends Component
     /** Excel do que a tela mostra: os mesmos critérios (busca, tipo, usuário, status e localidade), todas as páginas. */
     public function exportToExcel()
     {
+        // Só dispara o Job e avisa: a lista não muda, não precisa redesenhar (nem refazer as consultas).
+        $this->skipRender();
         \App\Jobs\Dispatchs\ExportDispatchSupervisionJob::dispatch($this->criteria(), (string) auth()->id());
 
         $this->dispatchBrowserEvent('swal', [

@@ -282,6 +282,8 @@ class Index extends Component
 
     public function exportList(): void
     {
+        // Só dispara o Job e avisa: a lista não muda, não precisa redesenhar (nem refazer as consultas).
+        $this->skipRender();
         // Mesmo recorte da tela, no formato de filtros da lista do Despacho (ExportClosureListJob).
         \App\Jobs\Closure\ExportClosureListJob::dispatch(static::class, ['area' => $this->area] + app(ClosureInboxQuery::class)->listFilters($this->area, $this->filters()), (string) auth()->id());
 
