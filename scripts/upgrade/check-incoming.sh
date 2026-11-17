@@ -34,17 +34,17 @@ if [ -n "$DIFFIN_FILES" ]; then
 fi
 
 check "createFromTimestamp sem fuso (vira UTC no Carbon 3)" 'createFromTimestamp\([^,]*\)' 'AJUSTAR' "$NONE"
-check "Livewire\\TemporaryUploadedFile (namespace muda no v3; não usar o do v3 enquanto estiver no v2)" 'Features\\SupportFileUploads\\TemporaryUploadedFile' 'AJUSTAR' "$NONE"
-check "Livewire.hook / window.livewire (API v2; portar à mão na fase 1)" 'Livewire\.hook|window\.livewire|livewire:load|message\.(processed|sent|received)' 'AJUSTAR' "$NONE"
+check "Livewire\\TemporaryUploadedFile do v2 (no v3 é Livewire\\Features\\SupportFileUploads\\TemporaryUploadedFile)" '(?<!Features\\\\SupportFileUploads\\\\)(?<!Features\\SupportFileUploads\\)Livewire\\\\TemporaryUploadedFile' 'AJUSTAR' "$NONE"
+check "API JS do v2 (Livewire.hook do v2, window.livewire, Livewire.emit): funciona pelo shim v2-compat.js; código novo usa a do v3" 'Livewire\.hook\(\s*.(message|element|component)\.|window\.livewire|Livewire\.emit(To)?\(' 'ok-plano' "$NONE"
 check "Alpine via CDN (o Livewire 3 já traz; dois Alpines quebram a tela)" 'alpinejs@|@alpinejs/' 'AJUSTAR' "$NONE"
-check "\$emit/Livewire.emit com argumento posicional (no v3 tem que ter nome: use um só argumento e anote o nome do parâmetro)" \
-      '\$emit(To|Up|Self)?\([^)]*,[^)]*,|Livewire\.emit(To)?\([^)]*,' 'REVISAR' "$NONE"
 check "Cache guardando model/Carbon (quebra com serializable_classes=false)" 'Cache::(remember|put|forever)' 'REVISAR' "toArray|->all\(\)|pluck|count\(|->value\(|\(int\) Cache|getCountForPagination|->counts\("
 
-# Coberto pelo plano (conversão automática ou shim): só informativo
-check "dispatchBrowserEvent (coberto pelo shim; com escalar no 2º argumento precisa de nome)" 'dispatchBrowserEvent\(' 'ok-plano' "$NONE"
-check "emit/emitTo/emitUp em PHP (livewire:upgrade converte)" '->emit(To|Up|Self)?\(' 'ok-plano' "$NONE"
-check "wire:model sem modificador / .defer / .lazy (livewire:upgrade converte)" 'wire:model(\.defer|\.lazy)?=' 'ok-plano' "$NONE"
+# Depois da troca para o Livewire 3 (passo 2b), o merge passa por scripts/upgrade/merge-develop.sh, que converte o que
+# vem da develop ANTES do merge. Sobrou sintaxe do v2 aqui = conversão que falhou ou merge feito sem o script.
+check "Sintaxe Blade do Livewire 2 (\$emit no Blade, livewire:load): use scripts/upgrade/merge-develop.sh" \
+      '(?<![\w.>])\$emit(To|Up|Self)?\(|livewire:load|wire:model\.defer|wire:submit\.prevent' 'AJUSTAR' "$NONE"
+check "dispatchBrowserEvent/emit* em PHP (funcionam pela macro do LivewireV2CompatServiceProvider; código novo: \$this->dispatch())" \
+      'dispatchBrowserEvent\(|->emit(To|Up|Self)?\(' 'ok-plano' "$NONE"
 
 # Método chamado do front com caixa diferente do método do componente (o v3 compara sensível a caixa).
 # (Colisão propriedade/método NÃO é erro no v3: ver §3.1 item 6 do doc.)

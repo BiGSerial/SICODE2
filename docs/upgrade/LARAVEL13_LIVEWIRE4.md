@@ -264,6 +264,7 @@ Resultado do smoke no v3: **351/351 componentes montam** (igual ao v2).
 
 A develop continua recebendo features em paralelo. A cada commit nesta branch:
 1. `git merge develop` (a develop **local**, `/home/will/code/SICODE2`, que fica à frente do `origin/develop`). Se der conflito, parar e resolver junto com o time.
+   **Depois do passo 2b (Livewire 3), use `scripts/upgrade/merge-develop.sh` em vez do `git merge develop` direto.** A develop continua em sintaxe do v2, e um `wire:model="x"` novo mudaria de comportamento em silêncio (no v2 manda a cada tecla; no v3 só na próxima ação). O script converte os arquivos que a develop mudou **antes** do merge, num worktree temporário, porque o conversor não é idempotente e não pode rodar no resultado. A develop não é alterada. Simulado em 2026-11-17 com um commit falso: `wire:model` → `.live`, `.defer` → padrão, `$emit('salvar', 5)` → `$dispatch('salvar', [5])`, merge limpo.
 2. `scripts/upgrade/check-incoming.sh <commit-antes-do-merge>`: confere só as linhas que entraram. `[AJUSTAR]` = corrigir já na branch (ex.: `diffIn` implícito, `livewire:load`, Alpine via CDN, colisão propriedade/método). `[REVISAR]` = olhar com cuidado. `[ok-plano]` = coberto pela conversão automática ou pelo shim.
 3. Rodar os testes que entraram mais o smoke (`tests/Feature/Upgrade`) no `sicode_teste_upgrade`. Falha que não está em `baseline-falhas-fase0.txt` é regressão.
 
