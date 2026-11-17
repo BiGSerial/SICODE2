@@ -375,7 +375,7 @@
                                                 <label class="form-label">Número da D5 <span
                                                         class="text-danger">*</span></label>
                                                 <input type="text" class="form-control border border-secondary"
-                                                    wire:model.defer="five.note_d5" placeholder="Insira o numero da D5"
+                                                    wire:model.debounce.500ms="five.note_d5" placeholder="Insira o numero da D5"
                                                     @disabled($five->is_supervisioned)>
                                                 @error('five.note_d5')
                                                     <small class="text-danger">{{ $message }}</small>
@@ -386,7 +386,7 @@
                                                 <label class="form-label">Empresa <span
                                                         class="text-danger">*</span></label>
                                                 <select class="form-select border border-secondary"
-                                                    wire:model.defer="five.company_id" @disabled($five->is_supervisioned)>
+                                                    wire:model="five.company_id" @disabled($five->is_supervisioned)>
                                                     <option value="">Selecione...</option>
                                                     @foreach ($companies as $company)
                                                         <option value="{{ $company->id }}">{{ $company->name }}
@@ -891,7 +891,7 @@
                                                     <div class="col-md-6 close-field">
                                                         <label class="form-label">Fiscal que encerrou a atividade <span class="close-required">*</span></label>
                                                         <select class="form-select border border-secondary @error('d5Fiscal') is-invalid @enderror"
-                                                            wire:model.defer="d5Fiscal">
+                                                            wire:model="d5Fiscal">
                                                             <option value="">Selecione...</option>
                                                             <option value="{{ \App\Services\Payment\PaymentD5CreationService::NO_FISCAL }}">Nenhum (não houve fiscal na atividade anterior)</option>
                                                             @foreach ($this->d5FiscalOptions as $fiscalOption)
@@ -926,12 +926,12 @@
                                                     <div class="col-md-3 close-field">
                                                         <label class="form-label">Número da D5 <span class="close-required">*</span></label>
                                                         <input type="text" class="form-control border border-secondary"
-                                                            wire:model.defer="newD5.note_d5" placeholder="Insira o número da D5">
+                                                            wire:model.debounce.500ms="newD5.note_d5" placeholder="Insira o número da D5">
                                                         @error('newD5.note_d5') <small class="text-danger">{{ $message }}</small> @enderror
                                                     </div>
                                                     <div class="col-md-3 close-field">
                                                         <label class="form-label">Empresa <span class="close-required">*</span></label>
-                                                        <select class="form-select border border-secondary" wire:model.defer="newD5.company_id">
+                                                        <select class="form-select border border-secondary" wire:model="newD5.company_id">
                                                             <option value="">Selecione...</option>
                                                             @foreach ($companies as $company)
                                                                 <option value="{{ $company->id }}">{{ $company->name }}</option>
@@ -941,7 +941,7 @@
                                                     </div>
                                                     <div class="col-md-3 close-field">
                                                         <label class="form-label">Motivo <span class="close-required">*</span></label>
-                                                        <select class="form-select border border-secondary" wire:model.defer="newD5.reason">
+                                                        <select class="form-select border border-secondary" wire:model="newD5.reason">
                                                             <option value="">Selecione...</option>
                                                             @foreach (SelectOptions::getD5Reasons() as $reasonD5)
                                                                 <option value="{{ $reasonD5->value }}">{{ $reasonD5->reason }}</option>
@@ -951,7 +951,7 @@
                                                     </div>
                                                     <div class="col-md-3 close-field">
                                                         <label class="form-label">Código <span class="close-required">*</span></label>
-                                                        <select class="form-select border border-secondary" wire:model.defer="newD5.codify">
+                                                        <select class="form-select border border-secondary" wire:model="newD5.codify">
                                                             <option value="">Selecione...</option>
                                                             @foreach (SelectOptions::getD5codify() as $codifyD5)
                                                                 <option value="{{ $codifyD5->value }}">{{ $codifyD5->reason }}</option>
@@ -962,7 +962,7 @@
                                                     <div class="col-md-4 close-field">
                                                         <label class="form-label">Local de Instalação <span class="close-required">*</span></label>
                                                         <input type="text" class="form-control border border-secondary"
-                                                            wire:model.defer="newD5.loc_install" placeholder="Ex.: 708-EP-00459941">
+                                                            wire:model.debounce.500ms="newD5.loc_install" placeholder="Ex.: 708-EP-00459941">
                                                         @error('newD5.loc_install') <small class="text-danger">{{ $message }}</small> @enderror
                                                     </div>
                                                     <div class="col-md-4 close-field">
