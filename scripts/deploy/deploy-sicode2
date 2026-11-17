@@ -1,0 +1,162 @@
+#!/usr/bin/env bash
+# Deploy do SICODE2 para a versão do upgrade (Laravel 13 + Livewire 4). Ver docs/upgrade/DEPLOY_UPGRADE.md.
+#
+# Igual ao /home/will/bin/deploy-sicode2 nos perfis fast e full. Novo perfil "upgrade":
+#   1. gera o vendor/ de PRODUÇÃO (--no-dev) numa cópia limpa do commit atual, no container PHP 8.4 (= servidor),
+#      porque o servidor não tem acesso ao GitHub/Packagist e o deploy normal exclui vendor/;
+#   2. gera os assets (public/build);
+#   3. envia tudo (inclusive vendor/ e public/build) por SFTP;
+#   4. apaga no servidor os arquivos que o upgrade removeu (scripts/deploy/removidos.txt);
+#   5. imprime os comandos a rodar à mão por SSH (package:discover, caches, fila, migrations).
+#
+# Uso: scripts/deploy/deploy-sicode2 <pasta-remota> [fast|full|upgrade] [database] [--dry]
+set -euo pipefail
+
+WINSCP_EXE="/mnt/c/Users/Compet/AppData/Local/Programs/WinSCP/WinSCP.com"
+SFTP_USER="deploy_sicode"
+HOST="edpbr1204.edp.pt"
+PHP_IMAGE="${PHP_IMAGE:-sicode2-orca-app:php84}"
+
+GREEN='\033[0;32m'; YELLOW='\033[1;33m'; RED='\033[0;31m'; BLUE='\033[0;34m'; NC='\033[0m'
+
+usage() {
+  echo -e "${YELLOW}Uso: $0 <pasta-remota> [fast|full|upgrade] [database] [--dry]${NC}"
+  echo -e "  $0 qa fast              (app, resources, routes + appver.json)"
+  echo -e "  $0 qa full              (tudo, exceto .env, vendor, storage, node_modules, tests)"
+  echo -e "  $0 qa upgrade database  (full + vendor de produção + public/build + remoções + migrations)"
+  echo -e "  --dry                   (gera tudo e mostra o script do WinSCP, sem enviar)"
+  exit 1
+}
+
+TARGET=$(echo "${1:-}" | tr '[:upper:]' '[:lower:]')
+[[ -z "$TARGET" ]] && usage
+if [[ ! "$TARGET" =~ ^[a-z0-9._-]+$ || "$TARGET" == "." || "$TARGET" == ".." ]]; then
+  echo -e "${RED}Pasta remota inválida: ${TARGET}${NC}"; exit 1
+fi
+
+PROFILE=$(echo "${2:-fast}" | tr '[:upper:]' '[:lower:]')
+case "$PROFILE" in fast|full|upgrade) ;; *) usage ;; esac
+
+SYNC_DATABASE=false
+DRY=false
+for arg in "$@"; do
+  a=$(echo "$arg" | tr '[:upper:]' '[:lower:]')
+  [[ "$a" == "database" ]] && SYNC_DATABASE=true
+  [[ "$a" == "--dry" ]] && DRY=true
+done
+
+REMOTE_DIR="/${TARGET}"
+PROJECT_ROOT_WSL=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
+PROJECT_ROOT_WIN=$(wslpath -w "$PROJECT_ROOT_WSL")
+EXCLUDES="| .git/; .env*; node_modules/; vendor/; storage/; tests/; .idea/; .vscode/; .deploy*"
+
+if [[ "$PROFILE" == "upgrade" ]]; then
+  [[ "$TARGET" == "prod" && "${ALLOW_UPGRADE_PROD:-0}" != "1" ]] && {
+    echo -e "${RED}Bloqueado: upgrade em prod só com ALLOW_UPGRADE_PROD=1 (depois de validado em QA).${NC}"; exit 1; }
+  [[ -n "$(git -C "$PROJECT_ROOT_WSL" status --porcelain -- app bootstrap config database public resources routes composer.json composer.lock)" ]] && {
+    echo -e "${RED}Há alterações não commitadas no código. O vendor é gerado do commit (HEAD); commite antes.${NC}"; exit 1; }
+fi
+
+echo -e "${BLUE}==========================================================${NC}"
+echo -e "🚀 DEPLOY SICODE2: ${GREEN}${TARGET}${NC} | Perfil: ${YELLOW}${PROFILE}${NC} | Commit: $(git -C "$PROJECT_ROOT_WSL" rev-parse --short HEAD)"
+[[ "$SYNC_DATABASE" == "true" ]] && echo -e "🗄️  Extra:  ${YELLOW}database incluído${NC}"
+echo -e "${BLUE}==========================================================${NC}"
+
+# --- PERFIL UPGRADE: vendor de produção e assets -----------------------------------------------
+STAGE_WSL=""
+if [[ "$PROFILE" == "upgrade" ]]; then
+  STAGE_WSL="$PROJECT_ROOT_WSL/storage/deploy/stage"
+  rm -rf "$STAGE_WSL"; mkdir -p "$STAGE_WSL"
+
+  echo -e "${YELLOW}1/3 Cópia limpa do commit...${NC}"
+  git -C "$PROJECT_ROOT_WSL" archive HEAD | tar -x -C "$STAGE_WSL"
+
+  echo -e "${YELLOW}2/3 vendor/ de produção (composer install --no-dev, PHP do servidor)...${NC}"
+  docker run --rm -u "$(id -u):$(id -g)" -e COMPOSER_HOME=/tmp/composer -v "$STAGE_WSL":/app -w /app "$PHP_IMAGE" \
+    sh -c 'php -v | head -1 && composer install --no-dev --no-interaction --no-scripts --no-blocking --prefer-dist --optimize-autoloader 2>&1 | tail -3'
+  [[ -f "$STAGE_WSL/vendor/autoload.php" ]] || { echo -e "${RED}vendor/ não foi gerado.${NC}"; exit 1; }
+  [[ -d "$STAGE_WSL/vendor/laravel/octane" ]] && { echo -e "${RED}vendor/ tem laravel/octane: o SICODE não usa Octane.${NC}"; exit 1; }
+  # Boot do Laravel na cópia limpa: pega config que referencia pacote ausente do vendor (ex.: o Octane).
+  docker run --rm -u "$(id -u):$(id -g)" -e APP_KEY="base64:$(head -c 32 /dev/urandom | base64)" -v "$STAGE_WSL":/app -w /app "$PHP_IMAGE" \
+    sh -c 'php artisan package:discover >/dev/null && php artisan config:show app.name >/dev/null && php artisan --version' \
+    || { echo -e "${RED}O Laravel não sobe com este vendor/. Nada foi enviado.${NC}"; exit 1; }
+  rm -f "$STAGE_WSL/bootstrap/cache/packages.php" "$STAGE_WSL/bootstrap/cache/services.php"
+
+  echo -e "${YELLOW}3/3 Assets (npm ci && npm run build)...${NC}"
+  docker run --rm -u "$(id -u):$(id -g)" -e npm_config_cache=/tmp/npm-cache -v "$STAGE_WSL":/app -w /app "$PHP_IMAGE" \
+    sh -c 'npm ci --no-audit --no-fund >/dev/null 2>&1 && npm run build 2>&1 | tail -2'
+  [[ -f "$STAGE_WSL/public/build/manifest.json" ]] || { echo -e "${RED}public/build não foi gerado.${NC}"; exit 1; }
+  rm -rf "$STAGE_WSL/node_modules"
+fi
+
+# --- SCRIPT DO WINSCP ---------------------------------------------------------------------------
+TMP_SCRIPT=$(mktemp /tmp/winscp_script_XXXX.txt)
+LOCAL_ROOT_WIN="$PROJECT_ROOT_WIN"
+[[ -n "$STAGE_WSL" ]] && LOCAL_ROOT_WIN=$(wslpath -w "$STAGE_WSL")
+
+cat <<EOF > "$TMP_SCRIPT"
+option batch continue
+option confirm off
+option transfer binary
+open sftp://${SFTP_USER}@${HOST} -hostkey="*"
+option batch abort
+cd "${REMOTE_DIR}"
+option batch continue
+lcd "${LOCAL_ROOT_WIN}"
+echo Enviando appver.json...
+put -nopreservetime -nopermissions "appver.json"
+EOF
+
+if [[ "$PROFILE" == "upgrade" ]]; then
+  # Tudo, inclusive vendor/ e public/build. .env, storage/ e tests/ continuam fora.
+  UPGRADE_EXCLUDES="| .git/; .env*; node_modules/; storage/; tests/; .idea/; .vscode/; .deploy*"
+  echo "echo Sincronizando TUDO + vendor + public/build (perfil upgrade)..." >> "$TMP_SCRIPT"
+  echo "synchronize remote -nopreservetime -nopermissions -filemask=\"$UPGRADE_EXCLUDES\" . ." >> "$TMP_SCRIPT"
+  echo "echo Removendo arquivos que o upgrade apagou..." >> "$TMP_SCRIPT"
+  while IFS= read -r f; do
+    [[ -z "$f" || "$f" == \#* ]] && continue
+    echo "rm \"$f\"" >> "$TMP_SCRIPT"
+  done < "$PROJECT_ROOT_WSL/scripts/deploy/removidos.txt"
+elif [[ "$PROFILE" == "full" ]]; then
+  echo "echo Sincronizando TUDO (Modo Full)..." >> "$TMP_SCRIPT"
+  echo "synchronize remote -nopreservetime -nopermissions -filemask=\"$EXCLUDES\" . ." >> "$TMP_SCRIPT"
+else
+  FOLDERS=("app" "resources" "routes")
+  [[ "$SYNC_DATABASE" == "true" ]] && FOLDERS+=("database")
+  for dir in "${FOLDERS[@]}"; do
+    [[ -d "$PROJECT_ROOT_WSL/$dir" ]] || continue
+    echo "echo Sincronizando pasta: $dir" >> "$TMP_SCRIPT"
+    echo "synchronize remote -nopreservetime -nopermissions -filemask=\"$EXCLUDES\" \"$dir\" \"$dir\"" >> "$TMP_SCRIPT"
+  done
+fi
+echo "exit" >> "$TMP_SCRIPT"
+
+if [[ "$DRY" == "true" ]]; then
+  echo -e "${YELLOW}--dry: nada foi enviado. Script do WinSCP:${NC}"; cat "$TMP_SCRIPT"; rm -f "$TMP_SCRIPT"
+  [[ -n "$STAGE_WSL" ]] && echo -e "Pacote pronto em: $STAGE_WSL"
+  exit 0
+fi
+
+echo -e "${YELLOW}Iniciando WinSCP...${NC}"
+"$WINSCP_EXE" /script="$(wslpath -w "$TMP_SCRIPT")"
+rm -f "$TMP_SCRIPT"
+
+echo -e "\n${GREEN}✅ Arquivos enviados.${NC} $(date '+%d/%m/%Y %H:%M:%S %Z')"
+
+if [[ "$PROFILE" == "upgrade" ]]; then
+  echo -e "\n${YELLOW}Agora, no servidor, por SSH, na pasta ${REMOTE_DIR} (nesta ordem):${NC}"
+  cat <<'EOS'
+  php artisan down --retry=60
+  php artisan queue:restart                 # fila: espere esvaziar antes de seguir (jobs serializados da versão antiga)
+  rm -f bootstrap/cache/packages.php bootstrap/cache/services.php bootstrap/cache/config.php
+  php artisan package:discover
+EOS
+  [[ "$SYNC_DATABASE" == "true" ]] && echo "  php artisan migrate --force"
+  cat <<'EOS'
+  php artisan optimize:clear                # config, rotas, views, eventos
+  php artisan cache:clear                   # objetos serializados (Carbon/models) da versão antiga
+  php artisan view:cache
+  php artisan up
+  php artisan about --only=environment      # confere Laravel/PHP
+EOS
+fi

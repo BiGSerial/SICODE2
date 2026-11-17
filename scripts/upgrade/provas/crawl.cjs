@@ -51,13 +51,28 @@ async function settle(page) {
 
 async function probe(context, item) {
     const page = await context.newPage();
-    const r = { id: item.id, grupo: item.grupo, persona: item.persona, path: item.path, status: null, final: null, erros: [], livewire: { ok: 0, falhas: [] }, passos: [], linhas: null, titulo: null, ms: 0 };
+    const r = { id: item.id, grupo: item.grupo, persona: item.persona, path: item.path, status: null, final: null, erros: [], externos: [], livewire: { ok: 0, falhas: [] }, passos: [], linhas: null, titulo: null, ms: 0 };
+    const origin = new URL(BASE).origin;
+    const own = (u) => u.startsWith(origin);
+    const short = (u) => u.replace(origin, '').slice(0, 160);
     const t0 = Date.now();
 
-    page.on('console', (m) => { if (m.type() === 'error') r.erros.push(`console: ${m.text().slice(0, 300)}`); });
+    // "Failed to load resource" do console não diz a URL: quem registra recurso com falha são os handlers de
+    // response/requestfailed abaixo, separando o que é do SICODE (falha) do que é externo/CDN (só registro).
+    page.on('console', (m) => { if (m.type() === 'error' && !/^Failed to load resource/.test(m.text())) r.erros.push(`console: ${m.text().slice(0, 300)}`); });
+    page.on('requestfailed', (req) => {
+        const msg = `rede: ${req.failure()?.errorText || '?'} ${short(req.url())}`;
+        if (own(req.url()) && !/ERR_ABORTED/.test(msg)) r.erros.push(msg); else r.externos.push(msg);
+    });
     page.on('pageerror', (e) => r.erros.push(`js: ${String(e.message).slice(0, 300)}`));
     page.on('response', (res) => {
         const u = res.url();
+        if (res.status() >= 400 && res.request().resourceType() !== 'document') {
+            // Arquivo gerenciado (evidência, anexo, foto) não existe nesta cópia: o banco é da produção, os arquivos
+            // físicos ficam no servidor. É limite do ambiente de provas, não quebra do código.
+            const semArquivo = res.status() === 404 && /^\/(files|storage)\//.test(short(u));
+            (own(u) && !semArquivo ? r.erros : r.externos).push(`http ${res.status()} ${short(u)}`);
+        }
         if (!/\/livewire[^/]*\/(message|update)/.test(u)) return;
         if (res.status() >= 400) r.livewire.falhas.push(`${res.status()} ${u.replace(BASE, '')}`);
         else r.livewire.ok++;
@@ -133,7 +148,9 @@ async function probe(context, item) {
     const host = new URL(BASE).hostname;
     const contexts = {};
 
+    const filtro = process.env.PROVAS_FILTRO ? new RegExp(process.env.PROVAS_FILTRO) : null;
     for (const item of pages()) {
+        if (filtro && !filtro.test(item.id)) continue;
         const persona = sess.personas[item.persona];
         if (!persona) { out.write(JSON.stringify({ id: item.id, path: item.path, erros: [`persona ${item.persona} ausente`] }) + '\n'); continue; }
         if (!contexts[item.persona]) {

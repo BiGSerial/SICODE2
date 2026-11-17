@@ -26,7 +26,7 @@ echo "== sessões (stack de provas, banco sicode_upgrade)"
 scripts/upgrade/provas.sh exec php scripts/upgrade/provas/sessoes.php < scripts/upgrade/provas/roteiro.json > "$OUT_DIR/.sessoes.json"
 
 echo "== navegador ($BASE)"
-docker run --rm --network host -u "$(id -u):$(id -g)" -e HOME=/tmp -e NODE_PATH=/pw/node_modules \
+docker run --rm --network host -u "$(id -u):$(id -g)" -e HOME=/tmp -e NODE_PATH=/pw/node_modules -e PROVAS_FILTRO="${PROVAS_FILTRO:-}" \
     -v "$PW_DIR":/pw -v "$ROOT":/app -w /app "$PW_IMAGE" \
     node scripts/upgrade/provas/crawl.cjs "$BASE" "$OUT_DIR/.sessoes.json" scripts/upgrade/provas/roteiro.json "$OUT_DIR/$LABEL.jsonl"
 rm -f "$OUT_DIR/.sessoes.json"

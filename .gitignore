@@ -5,6 +5,7 @@
 /public/storage
 /storage/*.key
 /storage/provas
+/storage/deploy
 /vendor
 .env
 .env.backup

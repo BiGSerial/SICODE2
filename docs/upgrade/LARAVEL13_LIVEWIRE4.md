@@ -40,7 +40,7 @@ Cada fase vai para produção sozinha e fica estável antes da próxima começar
 | spatie/laravel-ignition | 2.9 | 2.13 | |
 | doctrine/dbal | não instalado | — | Ver §4.3. |
 | Vite / laravel-vite-plugin | 4 / 0.7 | opcional | Não é obrigatório para o upgrade; fica para depois. |
-| laravel/octane | fora do `composer.json` | decidir | Existe `config/octane.php` e `docker/octane/`, mas o pacote só entra no vendor à mão. Se produção não roda Octane, remover os arquivos na fase 4. Se roda, ele precisa entrar no `composer.json` antes da fase 3. |
+| laravel/octane | estava fora do `composer.json`, instalado à mão | **removido** (2026-11-17) | **Decisão: o SICODE não usa Octane.** Saíram `config/octane.php`, `docker-compose.octane.yml`, `docker/octane/{Dockerfile,start.sh}`, o store `octane` do `config/cache.php`, o bloco `OCTANE_*` do `.env.example` e o hack do `orca-worktree-setup.sh` que instalava o pacote no vendor. O `php.ini` de upload foi para `docker/php-fpm/php.ini`. **Por que importa para produção:** o `composer update` do passo 2a tirou o Octane do vendor, e o `config/octane.php` que sobrou dava 500 em **todas** as telas (`Class "Laravel\Octane\Octane" not found`). Produção provavelmente tem o mesmo pacote instalado à mão, então o primeiro `composer install` limpo lá teria o mesmo efeito. No deploy, o `composer install` com scripts regera o `bootstrap/cache/packages.php`. Se rodar com `--no-scripts`, apague esse arquivo e rode `php artisan package:discover`. |
 | MariaDB (produção) | **10.5.16** (cabeçalho do dump) | sem mudança | O Laravel 13 suporta MariaDB 10.3 ou mais novo. Mas o local/Orca roda **11.8**: teste verde local não prova o SQL de produção. Manter `DB_CONNECTION=mysql`: o driver `mariadb` do Laravel 11 gera tipo `uuid` nativo, que só existe a partir do 10.7. |
 
 ## 3. Livewire 2 → 3 → 4: inventário do impacto
@@ -260,6 +260,15 @@ Branch longa, rebaseada todo dia na develop, com commits pequenos por tipo de mu
 
 #### Execução da Fase 1 nesta branch (passo a passo com prova)
 
+**Segurança: produção roda hoje com 69 alertas conhecidos nas dependências** (`composer audit` do lock da develop em 2026-11-17): 3 críticos, 25 altos. Entre eles:
+- **bypass de autenticação do `TokenGuard` do Laravel** (crítico; corrigido no 10.50.4);
+- 2 críticos no PhpSpreadsheet (usado nos Excel);
+- 9 altos no CommonMark;
+- 9 no Guzzle;
+- **CRLF injection na regra `email` padrão**, sem correção em nenhum 10.x/11.x, só no 12.60+ e no 13.
+
+O Composer 2.11 passou a **bloquear** a instalação de versões com alerta. Por isso, no Laravel 10, qualquer `composer require/update` precisa de `--no-blocking`. Use a flag só no comando: não ligue `policy.advisories.block=false` no `composer.json`. O passo 2a sozinho já é um ganho de segurança independente do resto do upgrade. Os 5 alertas que sobram (todos do `laravel/framework` 10) só saem na Fase 3.
+
 Cada passo é um commit. Depois de cada um, rodar na stack de provas (PHP 8.4 + cópia da produção) e comparar com a baseline:
 
 1. `vendor/bin/pest` no `sicode_teste_upgrade`: falha fora de `baseline-falhas-fase0.txt` é regressão;
@@ -273,7 +282,8 @@ Os passos **1a–1c funcionam ainda no Livewire 2** e reduzem o tamanho do passo
 | ~~1a~~ | ~~Renomear as 41 colisões propriedade/método~~: **cancelado**, não é erro no v3 (§3.1 item 6) | — |
 | 1b | `TemporaryUploadedFile` com o namespace certo (corrige o bug de hoje nos 2 `ViewOnly`) | sim |
 | 1c | `config/livewire.php`: deixar só as chaves que o v3 entende (`class_namespace`, `view_path`, `layout`, `temporary_file_upload`, `render_on_redirect`) | sim (o v2 ignora as que faltam e usa o padrão) |
-| 2 | `composer require livewire/livewire:^3` + `livewire:upgrade` (commit só com o que ele gerou) | não: é a troca |
+| 2a | **Rodada de segurança** (2026-11-17): `composer update --no-blocking` dentro das versões que o `composer.json` já permite. Livewire continua em 2.12.8. Laravel 10.48.29 → **10.50.4**, PhpSpreadsheet 1.29 → 1.30.8, maatwebsite/excel 3.1.64 → 3.1.70, Guzzle 7.9 → 7.16.2, CommonMark 2.7 → 2.10.7, Symfony 6.4.23 → 6.4.50 (89 pacotes). `composer audit`: **de 69 alertas (3 críticos) para 5 (0 crítico)** | sim |
+| 2b | `composer require livewire/livewire:^3` (só o Livewire) + `livewire:upgrade` com as respostas abaixo | não: é a troca |
 
 **Cuidado com o `livewire:upgrade` (lido no código do 3.8.11, `ReplaceEmitWithDispatch`):** ele pede confirmação passo a passo, e alguns passos **não podem ser aceitos**:
 - **Recusar** `dispatchBrowserEvent → dispatch`. A regra é `/\$this->dispatchBrowserEvent\((.*)\)/ → $this->dispatch($1)`: o array vira **um parâmetro posicional** e o JS passa a receber `event.detail = [{…}]` em vez de `{…}`. Os 1.430 `swal`, os `showModal`/`hideModal` e o `torrada` parariam sem erro nenhum. Fica com a macro (passo 3), que espalha o array como parâmetros nomeados e mantém `event.detail = {…}`.

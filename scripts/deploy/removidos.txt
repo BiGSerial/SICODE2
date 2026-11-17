@@ -1,0 +1,10 @@
+# Arquivos que o upgrade apagou do repositório e que precisam ser apagados no servidor.
+# O "synchronize remote" do WinSCP não apaga nada; sem isto eles ficam lá e podem derrubar o app.
+# Um caminho por linha, relativo à pasta remota. Usado pelo perfil "upgrade" de scripts/deploy/deploy-sicode2.
+
+# Octane (o SICODE não usa; com o pacote fora do vendor, este arquivo dá 500 em todas as telas)
+config/octane.php
+docker-compose.octane.yml
+docker/octane/Dockerfile
+docker/octane/start.sh
+docker/octane/php.ini
