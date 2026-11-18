@@ -79,6 +79,22 @@ it('ordem encerrada no SAP, informe cancelado e produção aberta não entram co
         ->and([$closed->id, $canceled->id, $open->id])->each->not->toBeIn(sapPendingIds($stage));
 });
 
+it('RI, D5 e status SAP 99 não esperam a operação no SAP', function () {
+    $service = Service::create(['service' => 'Medição', 'folder' => 'pagamento']);
+    $note    = Note::create(['note' => '4000091004', 'type_note' => 2, 'nstats' => 2]);
+    $closed  = Note::create(['note' => '4000091005', 'type_note' => 2, 'nstats' => 99]);
+    $stage   = WorkReportFlowProduction::STAGE_PAYMENT;
+
+    $ri       = sapProduction($service, $stage, [sapOrder($note, '1', '0050', 'LIB')], ['d5' => true]);
+    $d5       = sapProduction($service, $stage, [sapOrder($note, '2', '0050', 'LIB')], ['dfive' => true]);
+    $status99 = sapProduction($service, $stage, [sapOrder($note, '3', '0050', 'LIB')], ['status_note' => '99']);
+    $noteAt99 = sapProduction($service, $stage, [sapOrder($closed, '4', '0050', 'LIB')]);
+    $pending  = sapProduction($service, $stage, [sapOrder($note, '5', '0050', 'LIB')], ['status_note' => '2']);
+
+    expect(sapPendingIds($stage))->toBe([$pending->id])
+        ->and([$ri->id, $d5->id, $status99->id, $noteAt99->id])->each->not->toBeIn(sapPendingIds($stage));
+});
+
 it('na produção de Parcial, olha as ordens da Parcial vinculada', function () {
     $service = Service::create(['service' => 'Medição', 'folder' => 'pagamento']);
     $note    = Note::create(['note' => '4000091003', 'type_note' => 2]);

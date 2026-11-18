@@ -268,6 +268,23 @@ class OpsDesenhoListsTest extends TestCase
             ->assertSeeInOrder(['4000088081', '4000088080']);
     }
 
+    public function test_finished_ri_d5_and_status_99_do_not_wait_for_sap_in_my_list(): void
+    {
+        $done = ['user_id' => $this->user->id, 'status' => 5, 'completed' => true, 'confirmed' => true, 'completed_at' => now()->subHours(30)];
+
+        $this->production($this->note('4000088100'), $done + ['d5' => true]);
+        $this->production($this->note('4000088101'), $done + ['dfive' => true]);
+        $this->production($this->note('4000088102', ['nstats' => 99]), $done);
+        $this->production($this->note('4000088103'), $done);
+
+        Livewire::test(ServiceMain::class, ['service' => $this->service->uuid])
+            ->assertDontSee('4000088100')
+            ->assertDontSee('4000088101')
+            ->assertDontSee('4000088102')
+            ->assertSee('4000088103')
+            ->assertSee('SAP pendente');
+    }
+
     public function test_finished_activity_in_project_review_leaves_my_list_when_sap_changes(): void
     {
         $review = ['user_id' => $this->user->id, 'completed' => true, 'confirmed' => true, 'completed_at' => now()->subDays(2)];

@@ -182,6 +182,31 @@ it('na lista do Desenho, em Análise de Projeto é concluída (não SAP pendente
         ->and(\App\Services\Dispatchs\DesignListRowPresenter::rowState($late, false))->toBe(\App\Support\Ops\RowState::LATE);
 });
 
+it('RI, D5 e status SAP 99 finalizados com o SAP igual não ficam com o usuário (nem no dashboard nem no avaliador)', function () {
+    $company = Company::create(['name' => 'Empresa de teste', 'email' => 'teste@example.com']);
+    $make    = function (string $number, array $extra, array $note = []) use ($company) {
+        $row = dashNote($number, $note);
+        Production::create($extra + ['note_id' => $row->id, 'service_id' => $this->service->uuid, 'company_id' => $company->id, 'user_id' => $this->user->id,
+            'dt_note'                          => $row->dt_status, 'status_note' => $row->nstats, 'status' => 5, 'completed' => true, 'confirmed' => true, 'completed_at' => now()->subDays(2)]);
+
+        return app(\App\Services\Design\BlockEvaluator::class)->evaluate($row->fresh(), $this->service);
+    };
+
+    $ri     = $make('4000076001', ['d5' => true]);
+    $d5     = $make('4000076002', ['dfive' => true]);
+    $closed = $make('4000076003', [], ['nstats' => 99]);
+    $late   = $make('4000076004', []);
+
+    $rows = collect(app(ActivityDashboardAnalytics::class)->report($this->service, ['type' => '2'])['critical_all'])->keyBy('note');
+
+    expect([$ri['reason'], $d5['reason'], $closed['reason']])->each->toBe('completed_sap_exempt')
+        ->and($late['reason'])->toBe('same_and_completed_confirmed')
+        ->and(isset($rows['4000076001']) ? $rows['4000076001']['situation'] : 'free')->toBe('free')
+        ->and(isset($rows['4000076002']) ? $rows['4000076002']['situation'] : 'free')->toBe('free')
+        ->and(isset($rows['4000076003']) ? $rows['4000076003']['situation'] : 'free')->toBe('free')
+        ->and($rows['4000076004']['situation'])->toBe('late');
+});
+
 it('Nota (tipo 1) compara o centro de trabalho com o da atribuição (centroTrab)', function () {
     $company = Company::create(['name' => 'Empresa de teste', 'email' => 'teste@example.com']);
     $note    = dashNote('4000074001', ['type_note' => 1, 'centerjob' => 'ELETRONV']);

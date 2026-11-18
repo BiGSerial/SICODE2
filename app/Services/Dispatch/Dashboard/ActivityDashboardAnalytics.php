@@ -386,13 +386,15 @@ class ActivityDashboardAnalytics
             return "CASE WHEN lp.id IS NULL THEN 'free' ELSE 'assigned' END";
         }
 
-        $same = \App\Support\Ops\SapUnchanged::sql('lp', 'notes');
+        $same   = \App\Support\Ops\SapUnchanged::sql('lp', 'notes');
+        $exempt = \App\Support\Ops\SapUnchanged::exemptSql('lp');   // RI, D5 e status SAP 99 não ficam com o usuário esperando o SAP
 
         return "CASE
             WHEN lp.id IS NULL THEN 'free'
             WHEN lp.completed = 1 AND NOT {$same} THEN CASE WHEN lp.confirmed = 1 THEN 'free' ELSE 'done' END
             WHEN lp.completed = 1 AND lp.status = 30 THEN 'review'
             WHEN lp.completed = 1 AND lp.status IN (31, 32) THEN 'assigned'
+            WHEN lp.completed = 1 AND {$exempt} THEN CASE WHEN lp.confirmed = 1 THEN 'free' ELSE 'done' END
             WHEN lp.completed = 1 AND lp.confirmed = 1 THEN 'late'
             WHEN lp.completed = 1 THEN 'done'
             ELSE 'assigned'

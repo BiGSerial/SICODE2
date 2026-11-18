@@ -25,6 +25,7 @@ class DesignListRowPresenter
         'different_and_completed_confirmed'         => 'Já concluída e confirmada, mas a nota mudou de status ou de data no SAP. Pode ser atribuída de novo.',
         'same_and_completed_confirmed'              => 'Concluída e confirmada sem mudança no SAP.',
         'same_completed_not_confirmed'              => 'Concluída há pouco; aguardando o SAP atualizar.',
+        'completed_sap_exempt'                      => 'Concluída (RI, D5 ou status SAP 99): não espera mudança no SAP.',
         'in_project_review'                         => 'Concluída e em Análise de Projeto: aguarda o analista, não o usuário.',
         'project_review_returned'                   => 'Voltou da Análise de Projeto (reprovada ou liberada para finalizar): está com o usuário.',
         'production_without_assignment'             => 'Despachada para a empresa, ainda sem usuário.',

@@ -13,6 +13,7 @@ use Illuminate\Support\Carbon;
  *  - Ordens do informe = as do vínculo do despacho (`work_report_flow_productions` da etapa, informe não cancelado); na produção de
  *    Parcial, as ordens da Parcial vinculada (`productionables`). Sem vínculo (legado), não volta para a pilha.
  *  - Ordem encerrada no SAP (`statusSist` com ENCE ou ENTE) não espera mais a operação: conta como resolvida.
+ *  - RI, D5 e status SAP 99 não entram (`SapUnchanged::exemptSql()`).
  */
 final class ReportSapPending
 {
@@ -33,7 +34,9 @@ final class ReportSapPending
         $pending   = "COALESCE(o.statusSist, '') NOT REGEXP '(^| )(ENCE|ENTE)( |\$)'
             AND NOT EXISTS (SELECT 1 FROM operations x WHERE x.order_id = o.id AND x.operacao = '{$operation}' AND x.status LIKE 'CONF%')";
 
-        return "({$production}.completed = 1 AND (
+        $exempt = SapUnchanged::exemptSql($production);
+
+        return "({$production}.completed = 1 AND NOT {$exempt} AND (
             EXISTS (SELECT 1 FROM work_report_flow_productions f
                 JOIN work_reports wr ON wr.id = f.work_report_id AND wr.canceled = 0
                 JOIN order_work_report ow ON ow.work_report_id = f.work_report_id

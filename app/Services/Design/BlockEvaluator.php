@@ -3,6 +3,7 @@
 namespace App\Services\Design;
 
 use App\Models\{Note, Production, Service};
+use App\Support\Ops\SapUnchanged;
 use Carbon\Carbon;
 
 class BlockEvaluator
@@ -97,6 +98,13 @@ class BlockEvaluator
             if (in_array($status, [Production::STATUS_REJECTED_PROJECT_REVIEW, Production::STATUS_RELEASED_TO_FINISH], true)) {
                 return $this->res(self::HOLD_BLUE, false, 'project_review_returned', $prod, $prodCount);
             }
+        }
+
+        // 3b) RI, D5 e status SAP 99: o SAP não vai mudar por causa da atividade, então a finalizada não fica presa a quem fez.
+        if ($dtEqual && $statusEqual && $completed && SapUnchanged::exempt($prod, $note)) {
+            return $confirmed
+                ? $this->res(self::FREE, true, 'completed_sap_exempt', $prod, $prodCount)
+                : $this->res(self::HOLD_GREEN, false, 'same_completed_not_confirmed', $prod, $prodCount);
         }
 
         // 4) IGUAIS + completed + confirmed => RED

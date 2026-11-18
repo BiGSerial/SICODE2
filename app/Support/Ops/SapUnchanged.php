@@ -2,6 +2,8 @@
 
 namespace App\Support\Ops;
 
+use App\Models\{Note, Production};
+
 /**
  * "O SAP continua igual ao da atribuição", em SQL: mesma data de status e mesmo status (OV: `nstats` x `status_note`) ou centro de
  * trabalho (Nota, `type_note = 1`: `centerjob` x `centroTrab`). É a regra do `Design\BlockEvaluator` (comparação numérica quando os dois
@@ -10,6 +12,29 @@ namespace App\Support\Ops;
 final class SapUnchanged
 {
     public const PENDING_HOURS = 24;
+
+    /** Status SAP da nota que não muda mais: finalizada com ele não espera o SAP. */
+    public const FINAL_SAP_STATUS = 99;
+
+    /**
+     * Finalizadas que NÃO ficam na pilha de quem fez esperando o SAP (nem vermelhas): RI (`productions.d5`), D5 (`productions.dfive`) e
+     * status SAP 99 (o gravado na produção ou o atual da nota). O SAP delas não vai mudar por causa da atividade.
+     */
+    public static function exemptSql(string $production = 'productions'): string
+    {
+        $final = "'^0*" . self::FINAL_SAP_STATUS . "\$'";
+
+        return "(COALESCE({$production}.d5, 0) = 1 OR COALESCE({$production}.dfive, 0) = 1 OR TRIM(COALESCE({$production}.status_note, '')) REGEXP {$final}
+            OR EXISTS (SELECT 1 FROM notes sap_n WHERE sap_n.id = {$production}.note_id AND TRIM(COALESCE(sap_n.nstats, '')) REGEXP {$final}))";
+    }
+
+    /** O mesmo de `exemptSql()` em PHP. */
+    public static function exempt(Production $production, ?Note $note = null): bool
+    {
+        $final = fn (mixed $status) => is_numeric(trim((string) $status)) && (int) trim((string) $status) === self::FINAL_SAP_STATUS;
+
+        return (bool) $production->d5 || (bool) $production->dfive || $final($production->status_note) || $final(($note ?? $production->Note)?->nstats);
+    }
 
     /** @param string $production alias da tabela `productions` @param string $note alias da tabela `notes` */
     public static function sql(string $production = 'productions', string $note = 'notes'): string

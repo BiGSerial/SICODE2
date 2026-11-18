@@ -514,8 +514,11 @@ class Main extends Component
                 })
                     ->orWhere('productions.status', 4)
                     // Finalizada (inclusive em Análise de Projeto, reprovada ou liberada) fica na pilha de quem fez enquanto o SAP continuar
-                    // no status da atividade; mudou o SAP, some. Finalizada (5) há 24 h ou mais sem mudar fica vermelha.
-                    ->orWhere(fn ($doneQuery) => $doneQuery->where('productions.completed', true)->whereRaw(SapUnchanged::sql('productions', 'notes')));
+                    // no status da atividade; mudou o SAP, some. Finalizada (5) há 24 h ou mais sem mudar fica vermelha. RI, D5 e status SAP 99
+                    // não esperam o SAP: finalizada some na hora (a Análise de Projeto, 30/31/32, segue a regra dela).
+                    ->orWhere(fn ($doneQuery) => $doneQuery->where('productions.completed', true)->whereRaw(SapUnchanged::sql('productions', 'notes'))
+                        ->where(fn ($hold) => $hold->whereIn('productions.status', [Production::STATUS_IN_PROJECT_REVIEW, Production::STATUS_REJECTED_PROJECT_REVIEW, Production::STATUS_RELEASED_TO_FINISH])
+                            ->orWhereRaw('NOT ' . SapUnchanged::exemptSql('productions'))));
             })
             ->when($respectProjectReviewInProgressPreference && !$this->showProjectReviewInProgress, function ($q) {
                 return $q->where(function ($statusQuery) {
