@@ -67,7 +67,7 @@ class ExpurgoParcialExecel extends Command
 
                         // Criar um objeto Carbon a partir do timestamp Unix
                         if ($unixTimestamp > 0) {  //Verifica se a conversão é válida
-                            $carbonDate = Carbon::createFromTimestamp($unixTimestamp)->addHours(3)->format('Y-m-d H:i:s');
+                            $carbonDate = Carbon::createFromTimestamp($unixTimestamp, config('app.timezone'))->addHours(3)->format('Y-m-d H:i:s');
                             $row['hora_de_conclusao'] = $carbonDate;  // Substitui o valor decimal pelo objeto Carbon
                         } else {
                             $row['hora_de_conclusao'] = null; // Ou outro valor padrão, se a conversão falhar

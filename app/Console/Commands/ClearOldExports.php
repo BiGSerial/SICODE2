@@ -19,7 +19,8 @@ class ClearOldExports extends Command
 
         foreach ($files as $file) {
             $lastModified = \Carbon\Carbon::createFromTimestamp(
-                Storage::disk('local')->lastModified($file)
+                Storage::disk('local')->lastModified($file),
+                config('app.timezone'),
             );
 
             if ($lastModified->lt($now->copy()->subHours(24))) {

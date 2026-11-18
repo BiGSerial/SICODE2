@@ -46,7 +46,7 @@ class QueueMonitorService
         ];
 
         return [
-            'now'            => Carbon::createFromTimestamp($nowTs),
+            'now'            => Carbon::createFromTimestamp($nowTs, config('app.timezone')),
             'retry_after'    => $retryAfter,
             'totals'         => $totals,
             'queues'         => $queues,
@@ -127,7 +127,7 @@ class QueueMonitorService
                 'name'     => $this->jobName($payload),
                 'short'    => class_basename($this->jobName($payload)),
                 'attempts' => (int) $j->attempts,
-                'at'       => Carbon::createFromTimestamp($since),
+                'at'       => Carbon::createFromTimestamp($since, config('app.timezone')),
                 'seconds'  => $kind === 'delayed' ? $since - $nowTs : $nowTs - $since,
                 'long'     => $kind === 'running' && $j->reserved_at < $nowTs - $retryAfter,
                 'payload'  => $payload,
