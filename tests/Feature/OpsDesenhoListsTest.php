@@ -285,6 +285,26 @@ class OpsDesenhoListsTest extends TestCase
             ->assertSee('SAP pendente');
     }
 
+    public function test_finished_activity_stays_only_while_the_note_is_in_the_normal_pile_condition_of_the_service(): void
+    {
+        foreach (['28', '29', '30'] as $status) {
+            \App\Models\AuxiliarService::create(['service_id' => $this->service->uuid, 'column_search' => 'nstats', 'condition' => 'Exatamente', 'exclusion' => false, 'value' => $status,
+                'column_search2'                              => 'type_note', 'condition2' => 'Exatamente', 'exclusion2' => false, 'value2' => '2']);
+        }
+
+        $done = ['user_id' => $this->user->id, 'status' => 5, 'completed' => true, 'confirmed' => true, 'completed_at' => now()->subHours(30)];
+
+        $this->production($this->note('4000088110', ['nstats' => 29]), $done);   // condição normal do Desenho e SAP igual: fica (vermelha)
+        $this->production($this->note('4000088111', ['nstats' => 70]), $done);   // entrou em 70, fora da pilha do Desenho: sai
+        $this->production($this->note('4000088112', ['nstats' => 70]), ['user_id' => $this->user->id, 'status' => 2]);   // aberta: segue com o usuário
+
+        Livewire::test(ServiceMain::class, ['service' => $this->service->uuid])
+            ->assertSee('4000088110')
+            ->assertDontSee('4000088111')
+            ->assertSee('4000088112')
+            ->assertSee('SAP pendente');
+    }
+
     public function test_finished_activity_in_project_review_leaves_my_list_when_sap_changes(): void
     {
         $review = ['user_id' => $this->user->id, 'completed' => true, 'confirmed' => true, 'completed_at' => now()->subDays(2)];

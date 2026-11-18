@@ -145,3 +145,18 @@ it('as filas de Medição, Fiscalização e Publicação mostram a finalizada co
             ->assertSeeHtml('ops-row-late');
     }
 });
+
+it('com regra de pilha cadastrada no serviço, a finalizada com a nota fora dela sai da fila', function () {
+    $service = Service::create(['service' => 'Medição', 'folder' => 'pagamento']);
+    \App\Models\AuxiliarService::create(['service_id' => $service->uuid, 'column_search' => 'nstats', 'condition' => 'Exatamente', 'exclusion' => false, 'value' => '40']);
+    $stage = WorkReportFlowProduction::STAGE_PAYMENT;
+
+    $normal  = Note::create(['note' => '4000093001', 'type_note' => 2, 'nstats' => '40', 'dt_status' => now()]);
+    $outside = Note::create(['note' => '4000093002', 'type_note' => 2, 'nstats' => '70', 'dt_status' => now()]);
+    sapProduction($service, $stage, [sapOrder($normal, 'N1', '0050', 'LIB')]);
+    sapProduction($service, $stage, [sapOrder($outside, 'N2', '0050', 'LIB')]);
+
+    Livewire::test(PaymentAccompany::class, ['service' => $service->uuid])
+        ->assertSee($normal->note)
+        ->assertDontSee($outside->note);
+});

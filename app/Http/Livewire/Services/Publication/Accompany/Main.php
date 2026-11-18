@@ -8,7 +8,7 @@ use App\Models\{File, Note, Production, Service, User};
 use App\Models\WorkReportFlowProduction;
 use App\Services\Accompany\PublicationAccompanyRowPresenter;
 use App\Services\Files\FileStorageService;
-use App\Support\Ops\ReportSapPending;
+use App\Support\Ops\{ReportSapPending, SapUnchanged};
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\{Cache, DB, Gate};
 use Livewire\{Component, WithPagination};
@@ -211,7 +211,7 @@ class Main extends Component
             ->where('productions.user_id', $this->targetUserId())
             // Finalizada fica até o SAP confirmar a 0020 em todas as ordens do informe (24 h sem isso = vermelha).
             ->where(fn ($q) => $q->where('productions.completed', false)
-                ->orWhereRaw(ReportSapPending::sql(WorkReportFlowProduction::STAGE_PUBLICATION)))
+                ->orWhere(fn ($done) => SapUnchanged::inServicePile($done->whereRaw(ReportSapPending::sql(WorkReportFlowProduction::STAGE_PUBLICATION)), $this->service)))
             ->select('productions.*');
 
         $term = trim((string) $this->search);

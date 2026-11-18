@@ -10,7 +10,7 @@ use App\Models\{City, File, Production, Service};
 use App\Models\WorkReportFlowProduction;
 use App\Services\Files\FileStorageService;
 use App\Services\Production\CanceledInformeService;
-use App\Support\Ops\{Deadline, Tone};
+use App\Support\Ops\{Deadline, SapUnchanged, Tone};
 use App\Support\Ops\ReportSapPending;
 use App\Support\SicodeRules;
 use Carbon\Carbon;
@@ -339,7 +339,7 @@ class Main extends Component
             )
             // Finalizada fica até o SAP confirmar a 0030 em todas as ordens do informe (24 h sem isso = vermelha).
             ->where(fn ($q) => $q->where('productions.completed', false)
-                ->orWhereRaw(ReportSapPending::sql(WorkReportFlowProduction::STAGE_FISCALIZATION)))
+                ->orWhere(fn ($done) => SapUnchanged::inServicePile($done->whereRaw(ReportSapPending::sql(WorkReportFlowProduction::STAGE_FISCALIZATION)), $this->service)))
             ->when(auth()->user()?->contract, function ($q) {
                 $companyIds = SicodeRules::visibleCompanyIdsFor(auth()->user());
 

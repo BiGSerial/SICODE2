@@ -2,7 +2,9 @@
 
 namespace App\Support\Ops;
 
-use App\Models\{Note, Production};
+use App\Custom\RuleBuilder;
+use App\Models\{Note, Production, Service};
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * "O SAP continua igual ao da atribuição", em SQL: mesma data de status e mesmo status (OV: `nstats` x `status_note`) ou centro de
@@ -26,6 +28,20 @@ final class SapUnchanged
 
         return "(COALESCE({$production}.d5, 0) = 1 OR COALESCE({$production}.dfive, 0) = 1 OR TRIM(COALESCE({$production}.status_note, '')) REGEXP {$final}
             OR EXISTS (SELECT 1 FROM notes sap_n WHERE sap_n.id = {$production}.note_id AND TRIM(COALESCE(sap_n.nstats, '')) REGEXP {$final}))";
+    }
+
+    /**
+     * A finalizada só fica na pilha de quem fez se a nota ainda está na condição normal da pilha da atividade (as regras de
+     * `auxiliar_services` do serviço, as mesmas do despacho; ex.: Desenho = OV em 28, 29 ou 30, Nota com centro DES*). Finalizada com a
+     * nota fora dessa condição (ex.: status 70) sai. Serviço sem regra cadastrada: não restringe.
+     *
+     * @param Builder $productions consulta de `productions`
+     */
+    public static function inServicePile(Builder $productions, Service $service): Builder
+    {
+        $rules = $service->relationLoaded('Status') ? $service->Status : $service->Status()->get();
+
+        return $rules->isEmpty() ? $productions : $productions->whereHas('Note', fn ($note) => RuleBuilder::applyRules($note, $rules));
     }
 
     /** O mesmo de `exemptSql()` em PHP. */
