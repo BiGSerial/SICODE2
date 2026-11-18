@@ -125,7 +125,7 @@ class ReportPileDashboardAnalytics extends ActivityDashboardAnalytics
         foreach ($rows as $row) {
             $production = $open->get($row['note_id'])?->first();
             $isAssigned = $production !== null;
-            $days       = $row['informed_at'] ? max(0, (int) $row['informed_at']->copy()->startOfDay()->diffInDays($today)) : null;
+            $days       = $row['informed_at'] ? max(0, (int) $row['informed_at']->copy()->startOfDay()->diffInDays($today, true)) : null;
 
             $total++;
             $assigned += $isAssigned ? 1 : 0;
@@ -213,7 +213,7 @@ class ReportPileDashboardAnalytics extends ActivityDashboardAnalytics
 
         foreach ($open->filter(fn ($p) => isset($inPile[(int) $p->note_id]))->unique(fn ($p) => $p->note_id . '|' . $p->user_id) as $p) {
             $since = $p->att_at ?: ($p->dispatch_at ?: $p->created_at);
-            $days  = $since ? max(0, (int) Carbon::parse($since)->startOfDay()->diffInDays($today)) : 0;
+            $days  = $since ? max(0, (int) Carbon::parse($since)->startOfDay()->diffInDays($today, true)) : 0;
             $band  = $days < 5 ? self::AGE_BUCKETS[0] : ($days <= 8 ? self::AGE_BUCKETS[1] : self::AGE_BUCKETS[2]);
 
             $counts[$p->user_name][$band] = ($counts[$p->user_name][$band] ?? 0) + 1;

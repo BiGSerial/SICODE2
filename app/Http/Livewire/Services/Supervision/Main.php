@@ -419,7 +419,7 @@ class Main extends Component
         $adsForm  = $note->Adsform ?? $workForm?->Adsform;
         $adsDate  = $adsForm ? $adsForm->created_at : $note->OldAds?->sortByDesc('date')->first()?->date;
         $adsDate  = $adsDate ? Carbon::parse($adsDate) : null;
-        $adsDays  = $adsDate ? (int) $adsDate->copy()->startOfDay()->diffInDays(Carbon::now()->startOfDay()) : null;
+        $adsDays  = $adsDate ? (int) $adsDate->copy()->startOfDay()->diffInDays(Carbon::now()->startOfDay(), true) : null;
         $tacit    = (bool) ($adsForm?->tacit ?? false);
         $rejected = (bool) $workForm?->rejected;
         $informed = $list->work_informed_at ? Carbon::parse($list->work_informed_at) : null;

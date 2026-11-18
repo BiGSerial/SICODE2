@@ -22,9 +22,9 @@
 
     <section class="ops-toolbar" aria-label="Filtros da lista">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota ou material" label="Buscar nota ou material" />
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota ou material" label="Buscar nota ou material" />
 
-            <x-ops.segmented name="servicesSupervisionNoteType" label="Tipo de nota" wire:model="note_type" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
+            <x-ops.segmented name="servicesSupervisionNoteType" label="Tipo de nota" wire:model.live="note_type" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
             <span class="ops-toolbar-spacer"></span>
 
@@ -108,7 +108,7 @@
                             <tbody id="table-body">
                                 @foreach ($rows as $row)
                                     <tr wire:key="prod-{{ $row['id'] }}"
-                                        @if ($row['dblclick']) wire:dblclick="$emitTo('{{ $row['dblclick']['component'] }}', 'show_form', {{ $row['dblclick']['id'] }})" @endif
+                                        @if ($row['dblclick']) wire:dblclick="$dispatchTo('{{ $row['dblclick']['component'] }}', 'show_form', [{{ $row['dblclick']['id'] }}])" @endif
                                         @class(['ops-row-priority' => $row['priority'], 'ops-row-late' => !$row['priority'] && $row['rejected'], 'ops-row-' . ($row['sap']['state'] ?? '') => !$row['priority'] && !$row['rejected'] && $row['sap']])>
 
                                         <td>
@@ -123,7 +123,7 @@
                                         <td>
                                             @if ($row['d5'])
                                                 <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null" kind="d5" tone="green" hint="D5 concluída – aguardando fiscalização"
-                                                    wire:click.prevent="$emitTo('components.d5.d5details', 'openD5Details', {{ $row['noteId'] }})">
+                                                    wire:click.prevent="$dispatchTo('components.d5.d5details', 'openD5Details', [{{ $row['noteId'] }}])">
                                                     @include('livewire.services.supervision.partials.note-extras')
                                                 </x-ops.note>
                                             @else
@@ -183,7 +183,7 @@
                                         <td>
                                             @if ($row['status']['history'])
                                                 <x-ops.badge class="ops-clickable" :tone="$row['status']['tone']" :label="$row['status']['label']" :hint="$row['status']['hint']"
-                                                    wire:click="$emitTo('components.status.show-status', 'showStatus', {{ $row['id'] }}, {{ $row['statusCode'] }})" />
+                                                    wire:click="$dispatchTo('components.status.show-status', 'showStatus', [{{ $row['id'] }}, {{ $row['statusCode'] }}])" />
                                             @else
                                                 <x-ops.badge :tone="$row['status']['tone']" :label="$row['status']['label']" :hint="$row['status']['hint']" />
                                             @endif
@@ -199,7 +199,7 @@
                                                 @endif
                                                 @if ($row['canPlay'])
                                                     <button type="button" class="btn btn-primary btn-sm ops-action" title="Abrir a atividade"
-                                                        wire:click="$emitTo('services.supervision.forms.jobform', 'showProduction', {{ $row['id'] }})">
+                                                        wire:click="$dispatchTo('services.supervision.forms.jobform', 'showProduction', [{{ $row['id'] }}])">
                                                         <i class="ri-play-circle-line" aria-hidden="true"></i> Abrir
                                                     </button>
                                                     <button type="button" class="btn btn-outline-secondary btn-sm" title="Transferir para outro usuário" aria-label="Transferir"
@@ -209,7 +209,7 @@
                                                 @endif
                                                 @if ($row['canReturn'])
                                                     <button type="button" class="btn btn-outline-danger btn-sm" title="Devolver o informe para a empreiteira" aria-label="Devolver o informe"
-                                                        wire:click.prevent="$emitTo('production.return.return-work', 'toReturn', {{ $row['id'] }})">
+                                                        wire:click.prevent="$dispatchTo('production.return.return-work', 'toReturn', [{{ $row['id'] }}])">
                                                         <i class="ri-delete-back-2-fill" aria-hidden="true"></i>
                                                     </button>
                                                 @endif

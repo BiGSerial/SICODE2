@@ -55,13 +55,13 @@
                 <td class="fw-light">{{ $list->Note->group1 }}</td>
                 <td class="fw-light">{{ $list->Note->material }}</td>
                 <td class="fw-light">
-                    {{ Carbon::now()->diffInDays(Carbon::parse($list->att_at)->format('Y-m-d')) }}
+                    {{ (int) Carbon::now()->diffInDays(Carbon::parse($list->att_at)->format('Y-m-d'), true) }}
                 </td>
                 <td scope="col" class="text-center">
                     {{ 30 - $list->Note->days_left }}
                 </td>
                 {{-- <td class="fw-light">
-                {{ Carbon::now()->diffInDays(Carbon::parse($list->Note->dt_status)->format('Y-m-d')) }}
+                {{ (int) Carbon::now()->diffInDays(Carbon::parse($list->Note->dt_status)->format('Y-m-d'), true) }}
             </td> --}}
 
                 <td class="fw-light">

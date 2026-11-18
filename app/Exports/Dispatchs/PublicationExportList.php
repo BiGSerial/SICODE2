@@ -114,7 +114,7 @@ class PublicationExportList implements FromQuery, WithEvents, WithProperties, Wi
 
         $value = Carbon::parse($date);
 
-        return $value->format('d/m/Y H:i:s') . ' (' . $value->copy()->startOfDay()->diffInDays(now()->startOfDay()) . ' dia(s))';
+        return $value->format('d/m/Y H:i:s') . ' (' . (int) $value->copy()->startOfDay()->diffInDays(now()->startOfDay(), true) . ' dia(s))';
     }
 
     public function registerEvents(): array

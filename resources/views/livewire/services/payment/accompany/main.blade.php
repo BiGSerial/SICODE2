@@ -23,13 +23,13 @@
 
     <section class="ops-toolbar" aria-label="Filtros do acompanhamento">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota ou material" label="Buscar nota ou material">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota ou material" label="Buscar nota ou material">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#buscar_multi" title="Buscar várias notas de uma vez" aria-label="Buscar várias notas de uma vez">
                     <i class="ri-list-check-2" aria-hidden="true"></i>
                 </button>
             </x-ops.search>
 
-            <x-ops.segmented name="paymentAccompanyTypeNote" label="Tipo de nota" wire:model="typeNote" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
+            <x-ops.segmented name="paymentAccompanyTypeNote" label="Tipo de nota" wire:model.live="typeNote" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
             <x-ops.toggle label="Vencidos" icon="ri-alarm-warning-line" :on="$prazo === 'vencido'" wire:click.prevent="toggleDeadline('vencido')" title="Mostra só o que já passou do prazo de medição" />
             <x-ops.toggle label="Vencendo" icon="ri-time-line" :on="$prazo === 'vencendo'" wire:click.prevent="toggleDeadline('vencendo')" title="Mostra só o que vence de 1 a 0 dias" />
@@ -142,7 +142,7 @@
                             @foreach ($rows as $row)
                                 <tr wire:key="acc-{{ $row['id'] }}" @class(['ops-row-priority' => $row['priority'], 'ops-row-' . ($row['sap']['state'] ?? '') => !$row['priority'] && $row['sap']])>
                                     <td @if ($row['detail']) class="ops-clickable" title="Duplo clique para ver os detalhes do informe"
-                                        wire:dblclick="$emitTo('{{ $row['detail']['kind'] === 'partial' ? 'partner.show.show-partial-info' : 'partner.show.show-work-form' }}', 'show_form', {{ $row['detail']['id'] }})" @endif>
+                                        wire:dblclick="$dispatchTo('{{ $row['detail']['kind'] === 'partial' ? 'partner.show.show-partial-info' : 'partner.show.show-work-form' }}', 'show_form', [{{ $row['detail']['id'] }}])" @endif>
                                         @if ($row['informe'])
                                             <x-ops.informe-tag compact :id="$row['informe']['id']" :partial="$row['informe']['partial']" :scopes="$row['informe']['scopes']" :canceled="$row['informe']['canceled']" />
                                         @else
@@ -154,13 +154,13 @@
                                         <div class="ops-cell-stack is-center">
                                             @if ($row['d5'])
                                                 <x-ops.badge class="ops-note-badge ops-clickable" :tone="$row['d5']['tone']" :hint="$row['d5']['hint']"
-                                                    wire:click.prevent="$emitTo('components.d5.d5details', 'openD5Details', {{ $row['noteId'] }}, {{ $row['five'] ?? 'null' }})"><strong>D5</strong> {{ $row['note'] }}</x-ops.badge>
+                                                    wire:click.prevent="$dispatchTo('components.d5.d5details', 'openD5Details', [{{ $row['noteId'] }}, {{ $row['five'] ?? 'null' }}])"><strong>D5</strong> {{ $row['note'] }}</x-ops.badge>
                                             @else
                                                 <span class="ops-note copy-text" data-value="{{ $row['note'] }}">{{ $row['note'] }}</span>
                                             @endif
                                             <x-work-report.canceled-badge :report="$row['canceled']" />
                                             @if ($row['priority'])
-                                                <x-ops.badge sm tone="red" icon="ri-alert-fill" label="Prioridade" class="ops-clickable" hint="Clique para ver a informação da prioridade desta Nota/OV" wire:click.prevent="$emit('infoPriority', '{{ $row['id'] }}')" />
+                                                <x-ops.badge sm tone="red" icon="ri-alert-fill" label="Prioridade" class="ops-clickable" hint="Clique para ver a informação da prioridade desta Nota/OV" wire:click.prevent="$dispatch('infoPriority', ['{{ $row['id'] }}'])" />
                                             @endif
                                             @if ($row['tacit'])
                                                 <x-ops.badge sm tone="muted" label="ADS tácita" hint="A ADS deste informe é tácita" />
@@ -202,7 +202,7 @@
                                     <td>
                                         <div class="ops-cell-stack is-center">
                                             @forelse ($row['orders'] as $order)
-                                                <span class="ops-clickable" @if ($order['pep']) wire:dblclick="$emit('openPepFinancialModal', '{{ $order['pep'] }}')" title="Duplo clique para consultar o PEP {{ $order['pep'] }}" @endif>
+                                                <span class="ops-clickable" @if ($order['pep']) wire:dblclick="$dispatch('openPepFinancialModal', ['{{ $order['pep'] }}'])" title="Duplo clique para consultar o PEP {{ $order['pep'] }}" @endif>
                                                     <x-ops.money :value="$order['saldo']" signed />
                                                 </span>
                                             @empty
@@ -219,7 +219,7 @@
 
                                     <td>
                                         <x-ops.badge :tone="$row['statusTone']" :label="$row['statusLabel']" class="ops-clickable" hint="Ver o histórico deste status"
-                                            wire:click="$emitTo('components.status.show-status', 'showStatus', {{ $row['id'] }}, {{ $row['status'] }})" />
+                                            wire:click="$dispatchTo('components.status.show-status', 'showStatus', [{{ $row['id'] }}, {{ $row['status'] }}])" />
                                         <x-ops.sap-wait :sap="$row['sap']" />
                                     </td>
 
@@ -230,7 +230,7 @@
                                                     <i class="ri-checkbox-circle-line" aria-hidden="true"></i> Finalizar
                                                 </button>
                                             @elseif ($row['canAct'])
-                                                <button type="button" class="btn btn-primary btn-sm ops-action" wire:click.prevent="$emitTo('services.payment.forms.jobform', 'showProduction', {{ $row['id'] }})" title="Abrir o formulário de pagamento desta Nota/OV">
+                                                <button type="button" class="btn btn-primary btn-sm ops-action" wire:click.prevent="$dispatchTo('services.payment.forms.jobform', 'showProduction', [{{ $row['id'] }}])" title="Abrir o formulário de pagamento desta Nota/OV">
                                                     <i class="ri-play-circle-line" aria-hidden="true"></i> Iniciar
                                                 </button>
                                                 <button type="button" class="btn btn-outline-secondary btn-sm ops-action" wire:click.prevent="goTransferProd({{ $row['id'] }})" title="Transferir esta Nota/OV para outro usuário">
@@ -240,7 +240,7 @@
                                                 <x-ops.badge tone="blue" label="Bloqueada" hint="Esta Nota/OV está bloqueada e não pode ser iniciada agora" />
                                             @endif
                                             @if ($row['canReturn'])
-                                                <button type="button" class="btn btn-outline-danger btn-sm ops-action" wire:click.prevent="$emitTo('production.return.reject-inform-partial', 'toReturn', {{ $row['id'] }})" title="Devolver o informe parcial para a empreiteira">
+                                                <button type="button" class="btn btn-outline-danger btn-sm ops-action" wire:click.prevent="$dispatchTo('production.return.reject-inform-partial', 'toReturn', [{{ $row['id'] }}])" title="Devolver o informe parcial para a empreiteira">
                                                     <i class="ri-delete-back-2-line" aria-hidden="true"></i><span class="visually-hidden">Devolver informe</span>
                                                 </button>
                                             @endif
@@ -274,7 +274,7 @@
                 </div>
                 <div class="modal-body">
                     <label class="form-label fw-semibold" for="advanceSearch">Notas ou ordens</label>
-                    <textarea class="form-control" id="advanceSearch" rows="8" wire:model.defer="advanceSearch" placeholder="Cole uma nota por linha ou separe por espaço, vírgula ou ponto e vírgula."></textarea>
+                    <textarea class="form-control" id="advanceSearch" rows="8" wire:model="advanceSearch" placeholder="Cole uma nota por linha ou separe por espaço, vírgula ou ponto e vírgula."></textarea>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary btn-dash" data-bs-dismiss="modal">Cancelar</button>

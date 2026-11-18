@@ -39,7 +39,7 @@
         <div class="row g-3 align-items-end">
             <div class="col-12 col-md-auto">
                 <span class="form-label small d-block mb-1">Tipo</span>
-                <x-ops.segmented name="dashType" label="Tipo de nota" wire:model="noteType" :options="['2' => 'OV', '1' => 'Nota', '' => 'Ambos']" />
+                <x-ops.segmented name="dashType" label="Tipo de nota" wire:model.live="noteType" :options="['2' => 'OV', '1' => 'Nota', '' => 'Ambos']" />
             </div>
             <div class="col-12 col-md-auto">
                 <span class="form-label small d-block mb-1">Rubrica</span>
@@ -60,7 +60,7 @@
             </div>
             <div class="col-12 col-md-auto">
                 <span class="form-label small d-block mb-1">Limite da 1ª faixa</span>
-                <x-ops.segmented name="dashLimit" label="Limite da primeira faixa de aderência" wire:model="adherenceDays" :options="['6' => '6 dias', '8' => '8 dias']" />
+                <x-ops.segmented name="dashLimit" label="Limite da primeira faixa de aderência" wire:model.live="adherenceDays" :options="['6' => '6 dias', '8' => '8 dias']" />
             </div>
             @if ($custom || $rangeFrom !== now()->startOfMonth()->toDateString() || $rangeTo !== now()->endOfMonth()->toDateString())
                 <div class="col-12 col-md-auto">
