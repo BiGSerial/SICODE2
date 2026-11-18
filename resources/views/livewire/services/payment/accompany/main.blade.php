@@ -140,7 +140,7 @@
                         </thead>
                         <tbody>
                             @foreach ($rows as $row)
-                                <tr wire:key="acc-{{ $row['id'] }}" @class(['ops-row-priority' => $row['priority']])>
+                                <tr wire:key="acc-{{ $row['id'] }}" @class(['ops-row-priority' => $row['priority'], 'ops-row-' . ($row['sap']['state'] ?? '') => !$row['priority'] && $row['sap']])>
                                     <td @if ($row['detail']) class="ops-clickable" title="Duplo clique para ver os detalhes do informe"
                                         wire:dblclick="$emitTo('{{ $row['detail']['kind'] === 'partial' ? 'partner.show.show-partial-info' : 'partner.show.show-work-form' }}', 'show_form', {{ $row['detail']['id'] }})" @endif>
                                         @if ($row['informe'])
@@ -220,6 +220,7 @@
                                     <td>
                                         <x-ops.badge :tone="$row['statusTone']" :label="$row['statusLabel']" class="ops-clickable" hint="Ver o histórico deste status"
                                             wire:click="$emitTo('components.status.show-status', 'showStatus', {{ $row['id'] }}, {{ $row['status'] }})" />
+                                        <x-ops.sap-wait :sap="$row['sap']" />
                                     </td>
 
                                     <td>

@@ -245,6 +245,44 @@ class OpsDesenhoListsTest extends TestCase
         $test->call('applyListFilters', ['rubrica' => ['Mercado']])->assertSet('filters', ['rubrica' => ['Mercado']]);
     }
 
+    public function test_finished_activity_stays_in_my_list_until_sap_changes_and_turns_red_after_24h(): void
+    {
+        $done = ['user_id' => $this->user->id, 'status' => 5, 'completed' => true, 'confirmed' => false];
+
+        $this->production($this->note('4000088080'), $done + ['completed_at' => now()->subHours(3)]);
+        $this->production($this->note('4000088081'), $done + ['completed_at' => now()->subHours(30), 'confirmed' => true]);
+        $moved = $this->note('4000088082');
+        $this->production($moved, $done + ['completed_at' => now()->subHours(30)]);
+        $moved->update(['nstats' => 9, 'dt_status' => now()]); // o SAP mudou: sai da pilha
+
+        $test = Livewire::test(ServiceMain::class, ['service' => $this->service->uuid])
+            ->assertSee('4000088080')
+            ->assertSee('4000088081')
+            ->assertDontSee('4000088082')
+            ->assertSee('Aguardando SAP')
+            ->assertSee('SAP pendente')
+            ->assertSeeHtml('ops-row-late')
+            ->assertSeeHtml('ops-row-done')
+            ->assertDontSee('Iniciar')
+            // SAP pendente vem antes da finalizada há pouco.
+            ->assertSeeInOrder(['4000088081', '4000088080']);
+    }
+
+    public function test_finished_activity_in_project_review_leaves_my_list_when_sap_changes(): void
+    {
+        $review = ['user_id' => $this->user->id, 'completed' => true, 'confirmed' => true, 'completed_at' => now()->subDays(2)];
+
+        $this->production($this->note('4000088090'), $review + ['status' => Production::STATUS_REJECTED_PROJECT_REVIEW]);
+        $moved = $this->note('4000088091');
+        $this->production($moved, $review + ['status' => Production::STATUS_REJECTED_PROJECT_REVIEW]);
+        $moved->update(['nstats' => 9, 'dt_status' => now()]);
+
+        Livewire::test(ServiceMain::class, ['service' => $this->service->uuid])
+            ->assertSee('4000088090')
+            ->assertDontSee('4000088091')
+            ->assertDontSee('SAP pendente'); // a vermelha é só da finalizada (5), não da que está na análise
+    }
+
     public function test_views_have_no_inline_css_literal_colors_or_legacy_classes(): void
     {
         foreach (self::VIEWS as $view) {

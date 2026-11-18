@@ -4,9 +4,9 @@ namespace App\Services\Accompany;
 
 use App\Custom\Notestatus;
 use App\Helpers\DaysLeft;
-use App\Models\Production;
+use App\Models\{Production, WorkReportFlowProduction};
 use App\Services\WorkReports\WorkReportFinalScopeResolver;
-use App\Support\Ops\{ControlAge, Deadline, RowState, Tone};
+use App\Support\Ops\{ControlAge, Deadline, ReportSapPending, RowState, Tone};
 
 /**
  * Linha do ACOMPANHAMENTO de Publicação (Serviços): a Produção do usuário já com situação, tons, selos e ações decididas, para a view só
@@ -47,7 +47,8 @@ class PublicationAccompanyRowPresenter
         $reviewing = (bool) ($work && $work->rejected);
         $ramalOnly = !$work && $ramal;
         $form      = $work ?? $ramal;
-        $started   = !$production->block && !$waitingBlocked && !$reviewing && !($status === self::STATUS_WAITING && !$work);
+        $started   = !$production->completed && !$production->block && !$waitingBlocked && !$reviewing && !($status === self::STATUS_WAITING && !$work);
+        $sap       = ReportSapPending::badge($production, WorkReportFlowProduction::STAGE_PUBLICATION);
 
         return [
             'id'           => (int) $production->id,
@@ -83,8 +84,10 @@ class PublicationAccompanyRowPresenter
                 self::STATUS_PAUSED      => 'Retomar',
                 default                  => 'Iniciar',
             },
-            'returnKind' => $ramalOnly ? 'ramal' : (!$reviewing && $work ? 'work' : null),
+            'returnKind' => $production->completed ? null : ($ramalOnly ? 'ramal' : (!$reviewing && $work ? 'work' : null)),
+            'sap'        => $sap,
             'state'      => match (true) {
+                $sap !== null      => $sap['state'],
                 $production->block => RowState::ASSIGNED,
                 $reviewing         => RowState::LATE,
                 default            => RowState::FREE,

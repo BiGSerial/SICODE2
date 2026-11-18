@@ -77,8 +77,9 @@ class ActivityDashboardExport implements WithMultipleSheets, WithProperties
             'sections' => [
                 ['Pilha', [
                     ['Total na pilha', $s['total'], 'mais antiga há ' . $s['oldest_status_days'] . ' dia(s) no status', DashboardTheme::BLUE],
-                    ['Em atribuição', $s['assigned'], 'com atividade aberta na atividade', DashboardTheme::GREEN],
+                    ['Em atribuição', $s['assigned'], 'com o usuário, inclusive SAP pendente (concluída há 24 h ou mais, SAP sem mudar)', DashboardTheme::GREEN],
                     ['Sem atribuição', $s['unassigned'], 'disponível para despacho', DashboardTheme::INK],
+                    [Data::WAITING_LABEL, $s['waiting'] ?? 0, 'em Análise de Projeto ou concluída há menos de 24 h: nem com o usuário, nem disponível', DashboardTheme::AMBER],
                     ['Prazo vencido', $s['overdue'], 'média no status: ' . number_format($s['avg_status_days'], 1, ',', '.') . ' dia(s)', DashboardTheme::RED],
                 ]],
             ],
@@ -101,11 +102,11 @@ class ActivityDashboardExport implements WithMultipleSheets, WithProperties
         $a       = $r['status_age'];
         $add(
             mb_substr($profile['time']['title'], 0, 31),
-            ucfirst($profile['unit']) . ' da pilha por dias (' . mb_strtolower($profile['time']['basis']) . '), em atribuição e na pilha.',
-            [$profile['time']['axis'], 'Em atribuição', 'Na pilha', 'Total'],
-            array_map(fn ($l, $x, $y) => [$l, $x, $y, $x + $y], $a['labels'], $a['assigned'], $a['unassigned']),
-            ['tab'      => DashboardTheme::BLUE, 'center' => ['A', 'B', 'C', 'D'], 'formats' => ['B' => $int, 'C' => $int, 'D' => $int], 'dataBars' => ['D' => DashboardTheme::BLUE], 'widths' => ['A' => 16, 'B' => 16, 'C' => 14, 'D' => 12],
-                'chart' => ['type' => 'stackedColumns', 'title' => $profile['time']['title'], 'category' => 'A', 'series' => ['B', 'C'], 'colors' => [self::GREEN, DashboardTheme::BLUE], 'rows' => count($a['labels']), 'from' => 'F4', 'to' => 'Q24']],
+            ucfirst($profile['unit']) . ' da pilha por dias (' . mb_strtolower($profile['time']['basis']) . '), em atribuição, na pilha e em análise / concluídas.',
+            [$profile['time']['axis'], 'Em atribuição', 'Na pilha', Data::WAITING_LABEL, 'Total'],
+            array_map(fn ($l, $x, $y, $z) => [$l, $x, $y, $z, $x + $y + $z], $a['labels'], $a['assigned'], $a['unassigned'], $a['waiting'] ?? array_fill(0, count($a['labels']), 0)),
+            ['tab'      => DashboardTheme::BLUE, 'center' => ['A', 'B', 'C', 'D', 'E'], 'formats' => ['B' => $int, 'C' => $int, 'D' => $int, 'E' => $int], 'dataBars' => ['E' => DashboardTheme::BLUE], 'widths' => ['A' => 16, 'B' => 16, 'C' => 14, 'D' => 22, 'E' => 12],
+                'chart' => ['type' => 'stackedColumns', 'title' => $profile['time']['title'], 'category' => 'A', 'series' => ['B', 'C', 'D'], 'colors' => [self::GREEN, DashboardTheme::BLUE, DashboardTheme::AMBER], 'rows' => count($a['labels']), 'from' => 'G4', 'to' => 'R24']],
         );
 
         $d    = $r['deadline'];
@@ -119,14 +120,14 @@ class ActivityDashboardExport implements WithMultipleSheets, WithProperties
 
                 return array_merge([$label], $vals, [array_sum($vals)]);
             }, $d['labels'], array_keys($d['labels'])),
-            ['tab'      => DashboardTheme::TEAL, 'center' => ['A', 'B', 'C', 'D', 'E', 'F'], 'formats' => ['B' => $int, 'C' => $int, 'D' => $int, 'E' => $int, 'F' => $int], 'widths' => ['A' => 18, 'B' => 12, 'C' => 12, 'D' => 16, 'E' => 18, 'F' => 12],
-                'chart' => ['type' => 'stackedColumns', 'title' => $profile['deadline']['title'], 'category' => 'A', 'series' => ['B', 'C', 'D', 'E'], 'colors' => [self::SLATE, DashboardTheme::BLUE, DashboardTheme::TEAL, self::VIOLET], 'rows' => count($d['labels']), 'from' => 'H4', 'to' => 'T24']],
+            ['tab'      => DashboardTheme::TEAL, 'center' => ['A', 'B', 'C', 'D', 'E', 'F', 'G'], 'formats' => ['B' => $int, 'C' => $int, 'D' => $int, 'E' => $int, 'F' => $int, 'G' => $int], 'widths' => ['A' => 18, 'B' => 12, 'C' => 12, 'D' => 16, 'E' => 18, 'F' => 22, 'G' => 12],
+                'chart' => ['type' => 'stackedColumns', 'title' => $profile['deadline']['title'], 'category' => 'A', 'series' => ['B', 'C', 'D', 'E', 'F'], 'colors' => [self::SLATE, DashboardTheme::BLUE, DashboardTheme::TEAL, self::VIOLET, DashboardTheme::AMBER], 'rows' => count($d['labels']), 'from' => 'I4', 'to' => 'U24']],
         );
 
         $u = $r['users'];
         $add(
             'Por colaborador',
-            'Atribuições abertas por colaborador, por tempo com o colaborador (os ' . Data::USER_LIMIT . ' com mais atribuições).',
+            'Notas da pilha com cada colaborador (abertas ou com SAP pendente), por tempo com ele (os ' . Data::USER_LIMIT . ' com mais notas). Em análise de projeto e concluídas há menos de 24 h não contam.',
             array_merge(['Colaborador'], Data::AGE_BUCKETS, ['Total']),
             array_map(function ($name, $i) use ($u) {
                 $vals = array_map(fn ($b) => $u['buckets'][$b][$i] ?? 0, Data::AGE_BUCKETS);
@@ -140,10 +141,10 @@ class ActivityDashboardExport implements WithMultipleSheets, WithProperties
         $add(
             'Pilha crítica',
             count($r['critical_all']) . ' nota(s) da pilha, do prazo mais consumido para o menos (a tela mostra as ' . Data::CRITICAL_LIMIT . ' primeiras). Colunas da tabela de notas.',
-            ['OV', 'numStat', 'Status', 'Empresa', 'Usuário', 'dhAtribuição', 'dhFinalizado', 'dtCriacao', 'dtStatus', 'grpCliente2', 'Rúbrica', 'Material', 'Local Exp', 'baseConstrucao', 'Cliente', 'Prazo', 'dtVencimento', 'PrazoReal', $profile['key'] === 'status' ? 'diasNoStatus' : 'diasDesdeInforme', 'Postes'],
+            ['OV', 'numStat', 'Status', 'Empresa', 'Usuário', 'Situação', 'dhAtribuição', 'dhFinalizado', 'dtCriacao', 'dtStatus', 'grpCliente2', 'Rúbrica', 'Material', 'Local Exp', 'baseConstrucao', 'Cliente', 'Prazo', 'dtVencimento', 'PrazoReal', $profile['key'] === 'status' ? 'diasNoStatus' : 'diasDesdeInforme', 'Postes'],
             array_map(fn (array $x) => $this->criticalRow($x, $profile['key'] === 'status'), $r['critical_all']),
-            ['tab'       => DashboardTheme::RED, 'center' => ['B', 'F', 'G', 'H', 'I', 'P', 'Q', 'R', 'S', 'T'], 'formats' => ['F' => self::DATETIME, 'G' => self::DATETIME, 'H' => self::DATE, 'I' => self::DATE, 'Q' => self::DATE, 'R' => $int, 'S' => $int, 'T' => $int],
-                'widths' => ['A' => 14, 'B' => 9, 'C' => 16, 'D' => 18, 'E' => 26, 'F' => 18, 'G' => 18, 'H' => 13, 'I' => 13, 'J' => 18, 'K' => 20, 'L' => 30, 'M' => 22, 'N' => 18, 'O' => 36, 'P' => 20, 'Q' => 14, 'R' => 11, 'S' => 15, 'T' => 9]],
+            ['tab'       => DashboardTheme::RED, 'center' => ['B', 'G', 'H', 'I', 'J', 'Q', 'R', 'S', 'T', 'U'], 'formats' => ['G' => self::DATETIME, 'H' => self::DATETIME, 'I' => self::DATE, 'J' => self::DATE, 'R' => self::DATE, 'S' => $int, 'T' => $int, 'U' => $int],
+                'widths' => ['A' => 14, 'B' => 9, 'C' => 16, 'D' => 18, 'E' => 26, 'F' => 24, 'G' => 18, 'H' => 18, 'I' => 13, 'J' => 13, 'K' => 18, 'L' => 20, 'M' => 30, 'N' => 22, 'O' => 18, 'P' => 36, 'Q' => 20, 'R' => 14, 'S' => 11, 'T' => 15, 'U' => 9]],
         );
 
         $bands = $r['bands'];
@@ -184,6 +185,7 @@ class ActivityDashboardExport implements WithMultipleSheets, WithProperties
             $c['status'],
             $c['company'],
             $c['user'],
+            $this->situationLabel($x),
             $excel($c['assigned_at']),
             $excel($c['finished_at']),
             $excel($c['created_at']),
@@ -201,5 +203,13 @@ class ActivityDashboardExport implements WithMultipleSheets, WithProperties
             $x['status_days'],
             $c['poles'],
         ];
+    }
+
+    /** Situação como a tela mostra (Na pilha, Com usuário, SAP pendente, Em análise de projeto, Concluída). */
+    private function situationLabel(array $x): string
+    {
+        $situation = $x['situation'] ?? (($x['assigned'] ?? false) ? 'assigned' : 'free');
+
+        return Data::SITUATIONS[$situation]['label'] ?? Data::SITUATIONS['free']['label'];
     }
 }

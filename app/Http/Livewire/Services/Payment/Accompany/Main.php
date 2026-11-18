@@ -12,6 +12,7 @@ use App\Models\WorkReportFlowProduction;
 use App\Services\Files\FileStorageService;
 use App\Services\Payment\PaymentAccompanyRowPresenter;
 use App\Services\Production\CanceledInformeService;
+use App\Support\Ops\ReportSapPending;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -185,7 +186,9 @@ class Main extends Component
             )
             ->where('productions.service_id', $this->service->uuid)
             ->where('productions.user_id', auth()->id())
-            ->where('productions.completed', false);
+            // Finalizada fica até o SAP confirmar a 0050 em todas as ordens do informe (24 h sem isso = vermelha).
+            ->where(fn ($q) => $q->where('productions.completed', false)
+                ->orWhereRaw(ReportSapPending::sql(WorkReportFlowProduction::STAGE_PAYMENT)));
 
         $term = trim((string) $this->search);
 
@@ -209,6 +212,8 @@ class Main extends Component
         return $query
             ->select('productions.*', 'notes.dt_created as note_dt_created', 'latest_operation_resps.latest_fimLancado as fimLancado')
             ->orderByDesc('productions.priority')
+            // Finalizada com SAP pendente (24 h ou mais) no topo; finalizada há pouco, aguardando o SAP, no fim.
+            ->orderByRaw('CASE WHEN productions.completed = 1 THEN (CASE WHEN productions.completed_at <= ? THEN 0 ELSE 2 END) ELSE 1 END ASC', [now()->subHours(ReportSapPending::PENDING_HOURS)])
             ->orderByDesc('productions.d5')
             ->orderByDesc('productions.partial')
             ->orderByRaw('CASE WHEN fimLancado IS NULL OR fimLancado = 0 THEN 1 ELSE 0 END')

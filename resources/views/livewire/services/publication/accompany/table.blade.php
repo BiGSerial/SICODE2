@@ -92,6 +92,7 @@
                             <x-ops.badge :tone="$row['statusTone']" :label="$row['statusLabel']" class="ops-clickable" hint="Ver o histórico deste status"
                                 wire:click="$emitTo('components.status.show-status', 'showStatus', {{ $row['id'] }}, {{ $row['status'] }})" />
                         @endif
+                        <x-ops.sap-wait :sap="$row['sap']" />
                     </td>
                     <td>
                         <div class="d-inline-flex gap-1">

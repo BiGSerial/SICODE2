@@ -174,6 +174,7 @@ class ReportPileDashboardAnalytics extends ActivityDashboardAnalytics
                 'total'              => $total,
                 'assigned'           => $assigned,
                 'unassigned'         => max(0, $total - $assigned),
+                'waiting'            => 0,
                 'overdue'            => $overdue,
                 'avg_status_days'    => $count ? round($sum / $count, 1) : 0.0,
                 'oldest_status_days' => $oldest,
@@ -183,6 +184,42 @@ class ReportPileDashboardAnalytics extends ActivityDashboardAnalytics
             'users'      => $this->userSeries($this->userCounts($service, $f)),
             'critical'   => $criticalLimit ? array_slice($detail, 0, $criticalLimit) : $detail,
         ];
+    }
+
+    /**
+     * Quem está com a pilha e há quanto tempo, pelas Productions abertas (`confirmed = 0`) cujas notas estão na pilha. A pilha por informe não
+     * passa pela situação da lista por status (`ActivityDashboardAnalytics::situationSql()`), então mantém a regra própria.
+     *
+     * @return array<string, array<string, int>> usuário => faixa => total
+     */
+    protected function userCounts(Service $service, array $f): array
+    {
+        $open = DB::table('productions as p')
+            ->join('users', 'users.id', '=', 'p.user_id')
+            ->where('p.service_id', $service->uuid)
+            ->where('p.confirmed', false)
+            ->get(['p.note_id', 'p.user_id', 'users.name as user_name', 'p.att_at', 'p.dispatch_at', 'p.created_at']);
+
+        $inPile = [];
+
+        foreach ($open->pluck('note_id')->unique()->chunk(2000) as $ids) {
+            foreach ($this->stack($service, $f)->whereIn('notes.id', $ids->all())->pluck('notes.id') as $id) {
+                $inPile[(int) $id] = true;
+            }
+        }
+
+        $today  = now()->startOfDay();
+        $counts = [];
+
+        foreach ($open->filter(fn ($p) => isset($inPile[(int) $p->note_id]))->unique(fn ($p) => $p->note_id . '|' . $p->user_id) as $p) {
+            $since = $p->att_at ?: ($p->dispatch_at ?: $p->created_at);
+            $days  = $since ? max(0, (int) Carbon::parse($since)->startOfDay()->diffInDays($today)) : 0;
+            $band  = $days < 5 ? self::AGE_BUCKETS[0] : ($days <= 8 ? self::AGE_BUCKETS[1] : self::AGE_BUCKETS[2]);
+
+            $counts[$p->user_name][$band] = ($counts[$p->user_name][$band] ?? 0) + 1;
+        }
+
+        return $counts;
     }
 
     /**

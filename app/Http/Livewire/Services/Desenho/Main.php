@@ -8,6 +8,7 @@ use App\Http\Livewire\Services\Concerns\BuildsLegalNoteTags;
 use App\Models\{File, Production, Service};
 use App\Services\Dispatchs\DesignListRowPresenter;
 use App\Services\Files\FileStorageService;
+use App\Support\Ops\SapUnchanged;
 use Illuminate\Support\Facades\DB;
 use Livewire\{Component, WithPagination};
 
@@ -512,15 +513,9 @@ class Main extends Component
                         });
                 })
                     ->orWhere('productions.status', 4)
-                    ->orWhere(function ($reviewQuery) {
-                        $reviewQuery
-                            ->whereIn('productions.status', [
-                                Production::STATUS_IN_PROJECT_REVIEW,
-                                Production::STATUS_REJECTED_PROJECT_REVIEW,
-                                Production::STATUS_RELEASED_TO_FINISH,
-                            ])
-                            ->whereHas('ProjectReviewCycles');
-                    });
+                    // Finalizada (inclusive em Análise de Projeto, reprovada ou liberada) fica na pilha de quem fez enquanto o SAP continuar
+                    // no status da atividade; mudou o SAP, some. Finalizada (5) há 24 h ou mais sem mudar fica vermelha.
+                    ->orWhere(fn ($doneQuery) => $doneQuery->where('productions.completed', true)->whereRaw(SapUnchanged::sql('productions', 'notes')));
             })
             ->when($respectProjectReviewInProgressPreference && !$this->showProjectReviewInProgress, function ($q) {
                 return $q->where(function ($statusQuery) {
@@ -583,6 +578,8 @@ class Main extends Component
                 'activeQualityProcess',
             ])
             ->orderBy('priority', 'desc')
+            // Finalizada com SAP pendente (24 h ou mais) no topo, para ser vista; finalizada há pouco, aguardando o SAP, no fim.
+            ->orderByRaw('CASE WHEN productions.completed = 1 AND productions.status = 5 THEN (CASE WHEN productions.completed_at <= ? THEN 0 ELSE 2 END) ELSE 1 END ASC', [now()->subHours(SapUnchanged::PENDING_HOURS)])
             ->orderByRaw('CASE WHEN productions.status = ? THEN 1 ELSE 0 END ASC', [Production::STATUS_IN_PROJECT_REVIEW])
             ->orderBy('d5', 'desc')
             ->orderBy('notes.type_note', 'desc')
