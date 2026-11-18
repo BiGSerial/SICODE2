@@ -36,7 +36,7 @@ class PublicationExportControl implements FromQuery, WithEvents, WithProperties,
     public function headings(): array
     {
         return [
-            'Nota', 'Ordem', 'Rubrica', 'Municipio', 'Material', 'Data Despacho', 'Data Atribuição', 'Data Vencimento', 'SMC', 'Data SMC', 'Informe Final', 'Data Informe', 'Status Informe', 'Status', 'Empresa', 'Usuario',
+            'Nota', 'Nº do informe', 'Ordem', 'Rubrica', 'Municipio', 'Material', 'Data Despacho', 'Data Atribuição', 'Data Vencimento', 'SMC', 'Data SMC', 'Informe Final', 'Data Informe', 'Status Informe', 'Status', 'Empresa', 'Usuario',
         ];
     }
 
@@ -53,6 +53,7 @@ class PublicationExportControl implements FromQuery, WithEvents, WithProperties,
 
         return [
             $row->Note->note,
+            $workForm?->id,
             $orders,
             $row->Note->rubrica,
             $row->Note->lexp,
@@ -76,7 +77,7 @@ class PublicationExportControl implements FromQuery, WithEvents, WithProperties,
         return [
             AfterSheet::class => function (AfterSheet $event) {
 
-                $event->sheet->getStyle('A1:P1')->applyFromArray([
+                $event->sheet->getStyle('A1:Q1')->applyFromArray([
                     'font' => [
                         'bold'  => true,
                         'color' => ['rgb' => 'FFFFFF'], // Cor do texto (branco)
@@ -91,13 +92,13 @@ class PublicationExportControl implements FromQuery, WithEvents, WithProperties,
                 $event->sheet->getStyle('A')->getNumberFormat()->setFormatCode('0');
                 // $event->sheet->getStyle('B')->getNumberFormat()->setFormatCode('0');
                 $event->sheet->getStyle('A:Z')->getAlignment()->setWrapText(true);
-                $event->sheet->getStyle('B')->getNumberFormat()->setFormatCode('0');
-                // Formata as colunas F, H, J para data (d/m/Y)
-                $event->sheet->getStyle('F')->getNumberFormat()->setFormatCode('dd/mm/yyyy');
+                $event->sheet->getStyle('B:C')->getNumberFormat()->setFormatCode('0');
+                // Colunas de data
                 $event->sheet->getStyle('G')->getNumberFormat()->setFormatCode('dd/mm/yyyy');
                 $event->sheet->getStyle('H')->getNumberFormat()->setFormatCode('dd/mm/yyyy');
-                $event->sheet->getStyle('J')->getNumberFormat()->setFormatCode('dd/mm/yyyy');
-                $event->sheet->getStyle('L')->getNumberFormat()->setFormatCode('dd/mm/yyyy');
+                $event->sheet->getStyle('I')->getNumberFormat()->setFormatCode('dd/mm/yyyy');
+                $event->sheet->getStyle('K')->getNumberFormat()->setFormatCode('dd/mm/yyyy');
+                $event->sheet->getStyle('M')->getNumberFormat()->setFormatCode('dd/mm/yyyy');
                 // $event->sheet->getStyle('F')->getNumberFormat()->setFormatCode('dd/mm/yyyy HH:mm:ss');
                 // $event->sheet->getStyle('I')->getNumberFormat()->setFormatCode('dd/mm/yyyy');
 
@@ -110,8 +111,8 @@ class PublicationExportControl implements FromQuery, WithEvents, WithProperties,
                 $event->sheet->autoSize();
 
                 // Alinha todas as células ao centro horizontalmente e verticalmente
-                $event->sheet->getStyle('A1:K' . $event->sheet->getHighestRow())->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
-                $event->sheet->getStyle('A1:K' . $event->sheet->getHighestRow())->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
+                $event->sheet->getStyle('A1:L' . $event->sheet->getHighestRow())->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
+                $event->sheet->getStyle('A1:L' . $event->sheet->getHighestRow())->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
             },
         ];
     }
