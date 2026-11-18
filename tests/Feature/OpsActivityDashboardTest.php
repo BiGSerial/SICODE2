@@ -161,6 +161,19 @@ it('o relatório do Excel traz a pilha crítica completa, além das 15 da tela',
         ->and($a->report($this->service, ['type' => '2'])['critical_all'])->toHaveCount(20);
 });
 
+it('no Excel, o PrazoReal da pilha crítica são os dias consumidos do prazo de 30, como a tela', function () {
+    dashNote('4000090001', ['days_left' => 25]);
+    dashNote('4000090002', ['days_left' => -2]);
+
+    $report = app(ActivityDashboardAnalytics::class)->report($this->service, ['type' => '2']);
+    $row    = new ReflectionMethod(\App\Exports\Dispatchs\Dashboard\ActivityDashboardExport::class, 'criticalRow');
+    $export = (new ReflectionClass(\App\Exports\Dispatchs\Dashboard\ActivityDashboardExport::class))->newInstanceWithoutConstructor();
+    $byNote = collect($report['critical_all'])->keyBy('note')->map(fn ($x) => $row->invoke($export, $x, false)[17]);
+
+    expect($byNote['4000090001'])->toBe(5)
+        ->and($byNote['4000090002'])->toBe(32);
+});
+
 it('a view do dashboard não carrega CSS, JS nem cor literal e não usa o gráfico antigo', function () {
     $view = file_get_contents(resource_path('views/livewire/dispatchs/dashboard.blade.php'));
 

@@ -165,7 +165,8 @@ class ActivityDashboardExport implements WithMultipleSheets, WithProperties
 
     /**
      * Uma linha da aba "Pilha crítica", nas colunas da tabela de notas. `Prazo` é o texto do prazo (Vencido / Não vencido, nas atividades por status;
-     * o prazo da regra própria nas demais) e `PrazoReal` são os dias que faltam e `dtVencimento` a data de vencimento da nota (`App\Helpers\DaysLeft`: OV pela `dt_vencimento`, Nota pela mensalização; negativo = vencido).
+     * o prazo da regra própria nas demais) e `PrazoReal` são os dias consumidos do prazo de 30, como a tela (`30 - dias que faltam`: vence hoje = 30,
+     * vencido = acima de 30; na pilha própria, os dias que faltam), e `dtVencimento` a data de vencimento da nota (`App\Helpers\DaysLeft`: OV pela `dt_vencimento`, Nota pela mensalização; negativo = vencido).
      *
      * @param array<string, mixed> $x linha de `critical_all`
      *
@@ -195,7 +196,8 @@ class ActivityDashboardExport implements WithMultipleSheets, WithProperties
             $c['issuer'],
             $byStatus ? ($left === null ? 'Sem prazo' : ($left < 0 ? 'Vencido' : 'Não vencido')) : $x['deadline_label'],
             $excel($x['due_at'] ?? null),
-            $left,
+            // Atividades de 30 dias: dias consumidos, como a tela; pilha própria (Medição, Publicação, Fiscalização): os dias que faltam, como a tela dela.
+            $x['deadline_used'] ?? $left,
             $x['status_days'],
             $c['poles'],
         ];
