@@ -4,6 +4,7 @@ namespace App\Exports\Reports\Production;
 
 use App\Exports\Closure\Dashboard\DashboardTheme;
 use App\Models\Production;
+use App\Services\Engineers\D5InformeLinks;
 use App\Services\Reports\Production\ProductionReportAnalytics;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -25,12 +26,13 @@ class ProductionRecordsSheet implements FromQuery, WithChunkReading, WithColumnF
 
     /** Cada data vem em duas colunas (data e hora) para filtrar e agrupar no Excel; `Data do status` é o `dt_note` gravado na produção. */
     private const HEADINGS = [
-        'Fim (data)', 'Fim (hora)', 'Início (data)', 'Início (hora)', 'Data do status', 'Hora do status', 'Usuário', 'Empresa', 'Atividade', 'Nota', 'Material', 'Grupo 2', 'Grupo 5',
+        'Fim (data)', 'Fim (hora)', 'Início (data)', 'Início (hora)', 'Data do status', 'Hora do status', 'Usuário', 'Empresa', 'Atividade', 'Nota', 'Tipo do informe',
+        'Nº do informe', 'Escopo', 'Material', 'Grupo 2', 'Grupo 5',
         'Depende de órgão externo', 'Meio ambiente', 'RI', 'Parado (dias)', 'Postes/ativos', 'Situação', 'Conclusão',
         'Não executado (NE)', 'Motivo do NE', 'Causa do NE',
     ];
 
-    private const WIDTHS = [13, 10, 13, 10, 14, 10, 28, 14, 24, 14, 28, 22, 14, 14, 12, 8, 12, 12, 18, 38, 14, 40, 40];
+    private const WIDTHS = [13, 10, 13, 10, 14, 10, 28, 14, 24, 14, 14, 14, 16, 28, 22, 14, 14, 12, 8, 12, 12, 18, 38, 14, 40, 40];
 
     public function __construct(private readonly Builder $query)
     {
@@ -69,6 +71,7 @@ class ProductionRecordsSheet implements FromQuery, WithChunkReading, WithColumnF
             $row->Company->name ?? '',
             $row->Service->service ?? '',
             $note->note ?? '',
+            ...$this->informe($row),
             $note->material ?? '',
             $note->group2 ?? '',
             $note->group5 ?? '',
@@ -83,6 +86,30 @@ class ProductionRecordsSheet implements FromQuery, WithChunkReading, WithColumnF
             $row->not_executed ? ($row->Analise->ne_reason ?? '') : '',
             $row->not_executed ? ($row->Analise->ne_cause ?? '') : '',
         ];
+    }
+
+    /**
+     * Informe a que a produção está atrelada: na de Parcial, a Parcial vinculada; nas demais, o informe do vínculo vigente do despacho
+     * (Fiscalização, Medição, Publicação). Mais de um vínculo vigente sai separado por vírgula; sem vínculo, as três células vazias.
+     *
+     * @return array{0: string, 1: int|string|null, 2: string}
+     */
+    private function informe(Production $row): array
+    {
+        if ($row->partial && ($partial = $row->partialInforms->sortByDesc('id')->first())) {
+            return ['Parcial', (int) $partial->id, $partial->scopeLabel()];
+        }
+
+        $links = $row->WorkReportFlowProductions;
+
+        if ($links->isEmpty()) {
+            return ['', null, ''];
+        }
+
+        $ids    = $links->pluck('work_report_id')->unique()->sort()->values();
+        $scopes = $links->pluck('final_scope')->unique()->map(fn ($scope) => D5InformeLinks::SCOPE_LABELS[$scope] ?? 'Geral')->unique()->implode(', ');
+
+        return ['Final', $ids->count() === 1 ? (int) $ids->first() : $ids->implode(', '), $scopes];
     }
 
     /**
@@ -106,7 +133,7 @@ class ProductionRecordsSheet implements FromQuery, WithChunkReading, WithColumnF
     {
         return [
             'A' => self::DATE, 'B' => self::TIME, 'C' => self::DATE, 'D' => self::TIME, 'E' => self::DATE, 'F' => self::TIME,
-            'J' => NumberFormat::FORMAT_TEXT, 'Q' => '#,##0.00', 'R' => '#,##0',
+            'J' => NumberFormat::FORMAT_TEXT, 'T' => '#,##0.00', 'U' => '#,##0',
         ];
     }
 
@@ -129,7 +156,8 @@ class ProductionRecordsSheet implements FromQuery, WithChunkReading, WithColumnF
             }
 
             $sheet->getStyle("A2:F{$sheet->getHighestRow()}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-            $sheet->getStyle("N2:P{$sheet->getHighestRow()}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $sheet->getStyle("K2:M{$sheet->getHighestRow()}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $sheet->getStyle("Q2:S{$sheet->getHighestRow()}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
             $sheet->freezePane('A2');
             $sheet->setAutoFilter("A1:{$last}1");
         }];
