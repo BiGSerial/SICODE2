@@ -10,7 +10,8 @@ use App\Models\{City, File, Production, Service};
 use App\Models\WorkReportFlowProduction;
 use App\Services\Files\FileStorageService;
 use App\Services\Production\CanceledInformeService;
-use App\Support\Ops\{Deadline, Tone};
+use App\Support\Ops\{Deadline, SapUnchanged, Tone};
+use App\Support\Ops\ReportSapPending;
 use App\Support\SicodeRules;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -336,7 +337,9 @@ class Main extends Component
                 fn ($q) => $q->where('productions.user_id', $this->user_s),
                 fn ($q) => $q->where('productions.user_id', auth()->id())
             )
-            ->where('productions.completed', false)
+            // Finalizada fica até o SAP confirmar a 0030 em todas as ordens do informe (24 h sem isso = vermelha).
+            ->where(fn ($q) => $q->where('productions.completed', false)
+                ->orWhere(fn ($done) => SapUnchanged::inServicePile($done->whereRaw(ReportSapPending::sql(WorkReportFlowProduction::STAGE_FISCALIZATION)), $this->service)))
             ->when(auth()->user()?->contract, function ($q) {
                 $companyIds = SicodeRules::visibleCompanyIdsFor(auth()->user());
 
@@ -361,6 +364,8 @@ class Main extends Component
             })
 
             ->orderByDesc('priority')
+            // Finalizada com SAP pendente (24 h ou mais) no topo; finalizada há pouco, aguardando o SAP, no fim.
+            ->orderByRaw('CASE WHEN productions.completed = 1 THEN (CASE WHEN productions.completed_at <= ? THEN 0 ELSE 2 END) ELSE 1 END ASC', [now()->subHours(ReportSapPending::PENDING_HOURS)])
             ->orderByDesc('partial')
             ->orderBy('work_dt_created', 'ASC')
             ->orderBy('att_at', 'DESC')
@@ -379,6 +384,7 @@ class Main extends Component
                 'productions.block',
                 'productions.block_wpa',
                 'productions.completed',
+                'productions.completed_at',
                 'productions.att_at',
                 'productions.dispatch_at',
                 'productions.transferred',
@@ -466,7 +472,8 @@ class Main extends Component
             'status'       => $status,
             'statusCode'   => (int) $list->status,
             'canPlay'      => $showActions && !$list->completed,
-            'canReturn'    => $showActions && $workForm && !$workForm->rejected && !$list->dfive,
+            'canReturn'    => $showActions && !$list->completed && $workForm && !$workForm->rejected && !$list->dfive,
+            'sap'          => ReportSapPending::badge($list, WorkReportFlowProduction::STAGE_FISCALIZATION),
             'dblclick'     => $workForm
                 ? ['component' => 'partner.show.show-work-form', 'id' => $workForm->id]
                 : ($partialId ? ['component' => 'partner.show.show-partial-info', 'id' => $partialId] : null),

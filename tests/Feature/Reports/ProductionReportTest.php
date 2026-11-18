@@ -3,7 +3,7 @@
 use App\Exports\Reports\Production\ProductionReportExport;
 use App\Http\Livewire\Reports\Productions;
 use App\Jobs\Reports\{ProductionLegacyLayoutExportJob, ProductionReportExportJob};
-use App\Models\{Analise, Company, Note, Production, Service, User};
+use App\Models\{Analise, Company, Note, Partial, Production, Service, User, WorkReport, WorkReportFlowProduction};
 use App\Services\Reports\Production\{ProductionReportAnalytics, ProductionReportCharts};
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -262,7 +262,7 @@ it('gera o Excel pelo job, com as abas do relatório e o controle da exportaçã
     expect($book->getSheetNames())->toBe(['Resumo', 'Conclusões', 'Atividades', 'Pessoas', 'Empresas', 'Evolução', 'Registros', 'LayoutAntigo', 'Regras', 'Controle Exportacao']);
 
     $legacy = $book->getSheetByName('LayoutAntigo')->toArray(null, true, false, false);
-    expect($legacy[0])->toHaveCount(59)
+    expect($legacy[0])->toHaveCount(62)
         ->and(array_slice($legacy[0], 0, 8))->toBe(['Despachante', 'Empresa', 'Usuario', 'Empresa', 'Serviço', 'Rubrica', 'TipoNota', 'Nota'])
         ->and($legacy)->toHaveCount(3)
         ->and($legacy[1][7])->toEqual('4001111111');     // conclusão mais antiga primeiro, como no layout de sempre
@@ -272,8 +272,9 @@ it('gera o Excel pelo job, com as abas do relatório e o controle da exportaçã
         ->and($records[0][9])->toBe('Nota')
         ->and($records[1][9])->toEqual('4002222222')      // mais recente primeiro
         ->and($records[2][9])->toEqual('4001111111')
-        ->and($records[2][13])->toBe('SIM')             // órgão externo
-        ->and($records[2][14])->toBe('SIM');            // meio ambiente
+        ->and(array_slice($records[0], 10, 3))->toBe(['Tipo do informe', 'Nº do informe', 'Escopo'])
+        ->and($records[2][16])->toBe('SIM')             // órgão externo
+        ->and($records[2][17])->toBe('SIM');            // meio ambiente
 
     // Data e hora em colunas separadas, como números do Excel (dia inteiro e fração do dia).
     $excelDate = fn (string $day) => \PhpOffice\PhpSpreadsheet\Shared\Date::dateTimeToExcel(new DateTime($day));
@@ -286,6 +287,30 @@ it('gera o Excel pelo job, com as abas do relatório e o controle da exportaçã
 
     $control = $book->getSheetByName('Controle Exportacao')->toArray(null, true, false, false);
     expect(collect($control)->pluck(0))->toContain('Usuário', 'E-mail', 'Data/hora', 'Tipo');
+});
+
+it('a aba Registros traz o informe a que a produção está atrelada e o escopo', function () {
+    $f      = prodFixture();
+    $sheet  = new \App\Exports\Reports\Production\ProductionRecordsSheet(app(ProductionReportAnalytics::class)->listQuery(prodFilters()));
+    $row    = fn (Production $p) => array_slice($sheet->map((clone $sheet->query())->whereKey($p->id)->first()), 10, 3);
+    $report = fn (Production $p) => WorkReport::query()->create(['note_id' => $p->note_id, 'company_id' => $f['alpha']->id, 'user_id' => $f['ana']->id, 'date' => '2026-10-01']);
+    $link   = fn (Production $p, WorkReport $wr, string $scope, bool $current = true) => WorkReportFlowProduction::query()->create([
+        'work_report_id' => $wr->id, 'production_id' => $p->id, 'stage' => WorkReportFlowProduction::STAGE_FISCALIZATION, 'final_scope' => $scope, 'is_current' => $current, 'source' => 'test',
+    ]);
+
+    $final = prodRow($f['alpha'], $f['ana'], $f['fiscal']);
+    $link($final, $report($final), WorkReportFlowProduction::SCOPE_CONNECTION);
+    $link($final, $report($final), WorkReportFlowProduction::SCOPE_NETWORK, false);   // vínculo estornado não conta
+
+    $partialProd = prodRow($f['alpha'], $f['ana'], $f['fiscal'], ['partial' => true]);
+    $partial     = Partial::query()->create(['note_id' => $partialProd->note_id, 'company_id' => $f['alpha']->id, 'scope' => 'network', 'allow' => true, 'deny' => false]);
+    $partialProd->partialInforms()->attach($partial->id);
+
+    $loose = prodRow($f['alpha'], $f['ana'], $f['analysis']);
+
+    expect($row($final))->toBe(['Final', $final->WorkReportFlowProductions()->where('is_current', true)->value('work_report_id'), 'Ligação'])
+        ->and($row($partialProd))->toBe(['Parcial', $partial->id, 'Rede'])
+        ->and($row($loose))->toBe(['', null, '']);
 });
 
 it('o Excel usa a mesma consulta da lista', function () {
@@ -319,7 +344,7 @@ it('exporta a lista no layout anterior (59 colunas) com o mesmo filtro da tela',
 
     $rows = $book->getSheet(0)->toArray(null, true, false, false);
 
-    expect($rows[0])->toHaveCount(59)
+    expect($rows[0])->toHaveCount(62)
         ->and(array_slice($rows[0], 0, 8))->toBe(['Despachante', 'Empresa', 'Usuario', 'Empresa', 'Serviço', 'Rubrica', 'TipoNota', 'Nota'])
         ->and($rows[0][12])->toBe('Municipio')
         ->and($rows[0][13])->toBe('Centro')

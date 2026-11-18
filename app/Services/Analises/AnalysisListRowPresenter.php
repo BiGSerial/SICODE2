@@ -45,6 +45,7 @@ class AnalysisListRowPresenter
         return match ($code) {
             'no_production'                             => 'Sem atividade aberta.',
             'different_and_completed_confirmed'         => 'Houve nova atualização no SAP desde a última atividade; pode ser atribuída novamente.',
+            'completed_sap_exempt'                      => 'Concluída (RI, D5 ou status SAP 99): não espera mudança no SAP.',
             'same_and_completed_confirmed'              => 'Concluída e confirmada, mas o SAP ainda não atualizou o status.',
             'same_completed_not_confirmed'              => 'Concluída; aguardando confirmação.',
             'production_without_assignment'             => 'Na pilha da empresa, ainda sem usuário.',

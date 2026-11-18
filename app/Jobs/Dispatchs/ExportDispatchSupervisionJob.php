@@ -121,6 +121,7 @@ class ExportDispatchSupervisionJob implements ShouldQueue
             ctype_digit((string) $note) ? (int) $note : $note,
             $production->note?->orders->pluck('ordem')->filter()->unique()->implode(', '),
             $this->type($line),
+            ($line['isPartial'] ? $line['partialId'] : $line['workReportId']) ?: null,
             $line['rubrica'],
             $line['city'],
             $line['group2'],

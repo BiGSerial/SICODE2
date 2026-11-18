@@ -5,7 +5,7 @@ namespace App\Services\Payment;
 use App\Custom\Notestatus;
 use App\Models\{Production, WorkReportFlowProduction};
 use App\Services\D5\ProductionFiveNoteResolver;
-use App\Support\Ops\{Deadline, Tone};
+use App\Support\Ops\{Deadline, ReportSapPending, Tone};
 use App\Support\SicodeRules;
 use Carbon\Carbon;
 
@@ -107,7 +107,8 @@ class PaymentAccompanyRowPresenter
             // Informe cancelado: a atividade não tem o que executar. Só finalizar (por cancelamento).
             'canFinish' => $canceled !== null && !$list->completed,
             'canAct'    => $canceled === null && !$list->block && !$blockedByWaiting && !$list->completed,
-            'canReturn' => $canceled === null && (bool) ($list->partial && !$workForm),
+            'canReturn' => $canceled === null && !$list->completed && (bool) ($list->partial && !$workForm),
+            'sap'       => ReportSapPending::badge($list, WorkReportFlowProduction::STAGE_PAYMENT),
         ];
     }
 

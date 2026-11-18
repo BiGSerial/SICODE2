@@ -204,6 +204,7 @@ class PreAnalysisListRowPresenter
         return match ($code) {
             'no_production'                     => null,
             'different_and_completed_confirmed' => 'Já tratada em outro ciclo; pode ser atribuída de novo.',
+            'completed_sap_exempt'              => 'Concluída (RI, D5 ou status SAP 99): não espera mudança no SAP.',
             'same_and_completed_confirmed'      => 'Concluída e confirmada; o SAP ainda não atualizou a Nota/OV.',
             'same_completed_not_confirmed'      => 'Concluída há menos de 24 h; aguardando atualização do SAP.',
             'production_without_assignment'     => 'Está na pilha da empresa, ainda sem usuário.',

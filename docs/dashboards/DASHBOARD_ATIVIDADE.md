@@ -26,11 +26,15 @@ Rota `/dispatch/{atividade}/dashboard` (`Dispatchs\Dashboard`), a mesma tela par
 ## Regras de cálculo (única fonte: `ActivityDashboardAnalytics`)
 
 - **Pilha:** as notas que a lista de despacho da atividade enxerga (`RuleBuilder::applyRules` das regras de status + `excludeCanceledFullDone`), filtradas por tipo; a rubrica Acompanhamento fica fora, salvo pedido.
-- **Em atribuição:** a nota tem Production aberta (`confirmed = 0`) na atividade. **Sem atribuição** = o resto.
+- **Situação da nota — cada atividade segue a regra da própria lista** (`usesEvaluator()`). Atividades sem o `Design\BlockEvaluator` (Cadastro, Comissionamento, Encerramento, listas padrão): **em atribuição** = tem Production aberta (`confirmed = 0`), o resto está **na pilha**. Atividades do avaliador (Desenho, Análises, Pré-análise, Reverso, Levantamento): pela **última** Production da nota na atividade; "SAP igual" = mesma data de status e mesmo status (OV) ou centro de trabalho (Nota, `centroTrab`) de quando foi atribuída.
+  - **Na pilha (sem atribuição):** sem Production, ou concluída e o SAP já mudou.
+  - **Em atribuição (com o usuário):** aberta; devolvida pela Análise de Projeto (31 reprovada, 32 liberada para finalizar); ou **SAP pendente** = concluída há 24 h ou mais (confirmada) com o SAP igual — esquecimento de mudar o SAP, então continua na conta de quem fez.
+  - **RI, D5 e status SAP 99** (`SapUnchanged::exemptSql()`): finalizada não espera o SAP — não vira SAP pendente nem fica com o usuário (confirmada = na pilha; há menos de 24 h = concluída). Vale também para a pilha do usuário no Desenho e para as filas de Medição, Fiscalização e Publicação.
+  - **Em análise / concluída:** em Análise de Projeto (30) com o SAP igual, ou concluída há menos de 24 h. Não está com o usuário nem disponível para despacho: não entra em "Sem atribuição" nem em "Por colaborador". O cartão "Total na pilha" diz quantas são; gráficos e Excel têm série própria e a pilha crítica tem a coluna **Situação**.
 - **Tempo no status:** dias desde `notes.dt_status`; 30 ou mais agrupam em "30+".
 - **Prazo real:** `30 - notes.days_left` (dias consumidos). **Prazo vencido:** `days_left < 0`. Cor do prazo: vermelho com menos de 6 dias restantes, âmbar até 9, verde com 10 ou mais.
-- **Prazo real por quem está com a nota:** séries fixas Na pilha · SATEL · Própria (EDP) · Outras empresas (pelo nome da empresa da Production aberta mais recente).
-- **Por colaborador:** Productions abertas com usuário; idade desde ATT (senão despacho, senão criação): até 4, 5 a 8, mais de 8 dias; nota contada uma vez por usuário; os 12 com mais atribuições.
+- **Prazo real por quem está com a nota:** séries fixas Na pilha · SATEL · Própria (EDP) · Outras empresas · Em análise / concluída (empresa da última Production, quando está com o usuário).
+- **Por colaborador:** notas da pilha **em atribuição** (aberta, devolvida pela análise ou SAP pendente), pelo usuário da última Production; idade desde ATT (senão despacho, senão criação): até 4, 5 a 8, mais de 8 dias; os 12 com mais notas. Na pilha própria (Medição, Publicação, Fiscalização), segue pelas Productions abertas.
 - **Aderência:** Productions concluídas no período, sem RI nem D5, só OV; dias entre `dt_note` e a conclusão; faixas 0–limite, limite+1–15, 16–30, 30+; por mês de conclusão.
 - **Pilha grande demais:** acima de `PILE_MAX` (50 mil) a atividade não tem pilha própria (as regras de status deixam passar quase todas as notas): a tela avisa e mostra só a aderência.
 

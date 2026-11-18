@@ -35,12 +35,18 @@ final class ActivityDashboardCharts
         return $extra + ['label' => $label, 'data' => $data, 'gradient' => $gradient, 'borderRadius' => 4, 'maxBarThickness' => 36, 'stack' => $stack];
     }
 
-    /** @param array{labels: array<int, string>, assigned: array<int, int>, unassigned: array<int, int>} $d */
+    /** @param array{labels: array<int, string>, assigned: array<int, int>, unassigned: array<int, int>, waiting?: array<int, int>} $d */
     public static function status(array $d, string $axis = 'Dias no status'): array
     {
+        $waiting = $d['waiting'] ?? array_fill(0, count($d['labels']), 0);
+
         return [
-            'type'    => 'bar',
-            'data'    => ['labels' => $d['labels'], 'datasets' => [self::bar('Em atribuição', $d['assigned'], self::GREEN), self::bar('Na pilha', $d['unassigned'], self::BLUE)]],
+            'type' => 'bar',
+            'data' => ['labels' => $d['labels'], 'datasets' => [
+                self::bar('Em atribuição', $d['assigned'], self::GREEN),
+                self::bar('Na pilha', $d['unassigned'], self::BLUE),
+                self::bar(ActivityDashboardAnalytics::WAITING_LABEL, $waiting, self::AMBER),
+            ]],
             'options' => MyPanelCharts::options(['scales' => ['x' => ['stacked' => true, 'grid' => ['display' => false], 'title' => ['display' => true, 'text' => $axis]], 'y' => ['stacked' => true]], 'plugins' => ['mpBarLabels' => ['segments' => false, 'totals' => true]]]),
         ];
     }
@@ -48,7 +54,7 @@ final class ActivityDashboardCharts
     /** @param array{labels: array<int, string>, series: array<string, array<int, int>>} $d */
     public static function deadline(array $d, string $axis = 'Dias consumidos do prazo'): array
     {
-        $palette = ['Na pilha' => self::SLATE, 'SATEL' => self::BLUE, 'Própria (EDP)' => self::TEAL, 'Outras empresas' => self::VIOLET];
+        $palette = ['Na pilha' => self::SLATE, 'SATEL' => self::BLUE, 'Própria (EDP)' => self::TEAL, 'Outras empresas' => self::VIOLET, ActivityDashboardAnalytics::WAITING_LABEL => self::AMBER];
         $sets    = [];
 
         foreach (ActivityDashboardAnalytics::DEADLINE_SERIES as $name) {

@@ -5,8 +5,10 @@ namespace App\Http\Livewire\Services\Publication\Accompany;
 use App\Http\Livewire\Concerns\WithListFilters;
 use App\Http\Livewire\Services\Concerns\BuildsLegalNoteTags;
 use App\Models\{File, Note, Production, Service, User};
+use App\Models\WorkReportFlowProduction;
 use App\Services\Accompany\PublicationAccompanyRowPresenter;
 use App\Services\Files\FileStorageService;
+use App\Support\Ops\{ReportSapPending, SapUnchanged};
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\{Cache, DB, Gate};
 use Livewire\{Component, WithPagination};
@@ -207,7 +209,9 @@ class Main extends Component
             ->join('notes', 'productions.note_id', '=', 'notes.id')
             ->where('productions.service_id', $this->service->uuid)
             ->where('productions.user_id', $this->targetUserId())
-            ->where('productions.completed', false)
+            // Finalizada fica até o SAP confirmar a 0020 em todas as ordens do informe (24 h sem isso = vermelha).
+            ->where(fn ($q) => $q->where('productions.completed', false)
+                ->orWhere(fn ($done) => SapUnchanged::inServicePile($done->whereRaw(ReportSapPending::sql(WorkReportFlowProduction::STAGE_PUBLICATION)), $this->service)))
             ->select('productions.*');
 
         $term = trim((string) $this->search);
@@ -244,6 +248,8 @@ class Main extends Component
             ->where(fn ($q) => $q->where('productions.status', '!=', self::STATUS_WAITING)->orWhereHas('Note.WorkForm'))
             ->whereDoesntHave('Note.RamalForm', fn ($q) => $q->where('rejected', true))
             ->orderByDesc('productions.priority')
+            // Finalizada com SAP pendente (24 h ou mais) no topo; finalizada há pouco, aguardando o SAP, no fim.
+            ->orderByRaw('CASE WHEN productions.completed = 1 THEN (CASE WHEN productions.completed_at <= ? THEN 0 ELSE 2 END) ELSE 1 END ASC', [now()->subHours(ReportSapPending::PENDING_HOURS)])
             ->orderByDesc('notes.is45')
             ->orderByDesc('productions.d5')
             ->orderByDesc('forms');

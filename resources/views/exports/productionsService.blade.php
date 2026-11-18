@@ -8,6 +8,10 @@
     <thead>
         <tr>
             <th scope="col" class="fw-bold">Note</th>
+            @isset($informes)
+                <th scope="col" class="fw-bold">Tipo do informe</th>
+                <th scope="col" class="fw-bold">Nº do informe</th>
+            @endisset
             <th scope="col" class="fw-bold">DD</th>
             <th scope="col" class="fw-bold">Criado Em</th>
             <th scope="col" class="fw-bold">numPedido</th>
@@ -31,6 +35,10 @@
                         <i class="ri-alert-fill align-middle"></i>
                     @endif
                 </td>
+                @isset($informes)
+                    <td class="fw-light">{{ $informes[$list->id]['type'] ?? '' }}</td>
+                    <td class="fw-light">{{ $informes[$list->id]['id'] ?? '' }}</td>
+                @endisset
                 <td class="fw-light text-center @if ($list->priority) text-danger fw-bold @endif">
                     @if ($list->Wpas->count())
                         {{ $list->Wpas()->orderBy('created_at', 'DESC')->first()->dd }}

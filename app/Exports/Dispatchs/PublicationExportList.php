@@ -7,6 +7,10 @@ use Maatwebsite\Excel\Concerns\{Exportable, FromQuery, WithChunkReading, WithEve
 use Maatwebsite\Excel\Events\AfterSheet;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 
+/**
+ * Excel da lista de Publicação (Despacho). Com `$expand` (o mesmo da tela), sai uma linha por informe liberado da nota, com o
+ * número do informe; `$selectedKeys` (`nota:informe`) restringe às linhas marcadas.
+ */
 class PublicationExportList implements FromQuery, WithEvents, WithProperties, WithHeadings, WithChunkReading, WithMapping
 {
     use Exportable;
@@ -15,10 +19,18 @@ class PublicationExportList implements FromQuery, WithEvents, WithProperties, Wi
 
     protected $service;
 
-    public function __construct($data, $service)
+    /** @var (\Closure(\Illuminate\Support\Collection): iterable)|null */
+    protected ?\Closure $expand;
+
+    /** @var array<int, string> */
+    protected array $selectedKeys;
+
+    public function __construct($data, $service, ?\Closure $expand = null, array $selectedKeys = [])
     {
-        $this->exports = $data;
-        $this->service = $service;
+        $this->exports      = $data;
+        $this->service      = $service;
+        $this->expand       = $expand;
+        $this->selectedKeys = array_map('strval', $selectedKeys);
     }
 
     public function query()
@@ -35,11 +47,31 @@ class PublicationExportList implements FromQuery, WithEvents, WithProperties, Wi
     public function headings(): array
     {
         return [
-            'Nota', 'Rubrica', 'Municipio', 'Empreiteira', 'Informe SMC', 'Informe Final Exec', 'Informe Final Data', 'Status', 'CenterJob', 'DataVencimento', 'Empresa', 'Usuario', 'Despachado Em', 'Atribuido Em', 'Completado Em',
+            'Nota', 'Nº do informe', 'Rubrica', 'Municipio', 'Empreiteira', 'Informe SMC', 'Informe Final Exec', 'Informe Final Data', 'Status', 'CenterJob', 'DataVencimento', 'Empresa', 'Usuario', 'Despachado Em', 'Atribuido Em', 'Completado Em',
         ];
     }
 
     public function map($row): array
+    {
+        if (!$this->expand) {
+            return $this->line($row);
+        }
+
+        $rows = collect(($this->expand)(collect([$row])));
+
+        if ($this->selectedKeys) {
+            $rows = $rows->filter(fn ($line) => in_array((string) ($line->publication_context_key ?? $line->id), $this->selectedKeys, true));
+        }
+
+        // Nota sem informe liberado (só aparece com "qualquer status"): uma linha, sem número de informe.
+        if ($rows->isEmpty()) {
+            return $this->selectedKeys ? [] : $this->line($row);
+        }
+
+        return $rows->map(fn ($line) => $this->line($line))->values()->all();
+    }
+
+    private function line($row): array
     {
         $workForm      = $row->WorkForm ?: $row->WorkFormAny;
         $workFormLabel = $workForm?->canceled ? ' (CANCELADO)' : '';
@@ -56,6 +88,7 @@ class PublicationExportList implements FromQuery, WithEvents, WithProperties, Wi
 
         return [
             $row->note,
+            (int) ($row->dispatch_work_report_id ?? 0) ?: ($workForm?->id ?: null),
             $row->rubrica,
             $row->lexp,
             $company,
@@ -89,7 +122,7 @@ class PublicationExportList implements FromQuery, WithEvents, WithProperties, Wi
         return [
             AfterSheet::class => function (AfterSheet $event) {
 
-                $event->sheet->getStyle('A1:L1')->applyFromArray([
+                $event->sheet->getStyle('A1:P1')->applyFromArray([
                     'font' => [
                         'bold'  => true,
                         'color' => ['rgb' => 'FFFFFF'], // Cor do texto (branco)
@@ -103,11 +136,13 @@ class PublicationExportList implements FromQuery, WithEvents, WithProperties, Wi
                 // Formata a coluna A para número sem casas decimais
                 $event->sheet->getStyle('A')->getNumberFormat()->setFormatCode('0');
 
-                // Formata as colunas F, H, J para data (d/m/Y)
-                $event->sheet->getStyle('E')->getNumberFormat()->setFormatCode('dd/mm/yyyy HH:mm:ss');
+                $event->sheet->getStyle('B')->getNumberFormat()->setFormatCode('0');
+
+                // Colunas de data
                 $event->sheet->getStyle('F')->getNumberFormat()->setFormatCode('dd/mm/yyyy HH:mm:ss');
                 $event->sheet->getStyle('G')->getNumberFormat()->setFormatCode('dd/mm/yyyy HH:mm:ss');
-                $event->sheet->getStyle('J')->getNumberFormat()->setFormatCode('dd/mm/yyyy HH:mm:ss');
+                $event->sheet->getStyle('H')->getNumberFormat()->setFormatCode('dd/mm/yyyy HH:mm:ss');
+                $event->sheet->getStyle('K')->getNumberFormat()->setFormatCode('dd/mm/yyyy HH:mm:ss');
 
                 // Formata as colunas G, I, K para hora (H:i:s)
                 // $event->sheet->getStyle('G')->getNumberFormat()->setFormatCode('HH:mm:ss');

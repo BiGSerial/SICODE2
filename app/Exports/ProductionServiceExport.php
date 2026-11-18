@@ -11,9 +11,13 @@ class ProductionServiceExport implements FromView, WithProperties
 
     public $data;
 
-    public function __construct($data)
+    /** @var array<int, array{type: string, id: ?int}>|null informe por produção (só a Fiscalização envia; sem ele, a coluna não sai) */
+    public ?array $informes;
+
+    public function __construct($data, ?array $informes = null)
     {
-        $this->data = $data;
+        $this->data     = $data;
+        $this->informes = $informes;
     }
 
     // public function getData()
@@ -37,7 +41,8 @@ class ProductionServiceExport implements FromView, WithProperties
     public function view(): View
     {
         return view('exports.productionsService', [
-            'lists' => $this->data,
+            'lists'    => $this->data,
+            'informes' => $this->informes,
         ]);
     }
 }

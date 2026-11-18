@@ -109,7 +109,7 @@
                                 @foreach ($rows as $row)
                                     <tr wire:key="prod-{{ $row['id'] }}"
                                         @if ($row['dblclick']) wire:dblclick="$dispatchTo('{{ $row['dblclick']['component'] }}', 'show_form', [{{ $row['dblclick']['id'] }}])" @endif
-                                        @class(['ops-row-priority' => $row['priority'], 'ops-row-late' => !$row['priority'] && $row['rejected']])>
+                                        @class(['ops-row-priority' => $row['priority'], 'ops-row-late' => !$row['priority'] && $row['rejected'], 'ops-row-' . ($row['sap']['state'] ?? '') => !$row['priority'] && !$row['rejected'] && $row['sap']])>
 
                                         <td>
                                             @if ($row['isPartial'] ? $row['partialId'] : $row['workReportId'])
@@ -187,6 +187,7 @@
                                             @else
                                                 <x-ops.badge :tone="$row['status']['tone']" :label="$row['status']['label']" :hint="$row['status']['hint']" />
                                             @endif
+                                            <x-ops.sap-wait :sap="$row['sap']" />
                                         </td>
 
                                         <td>
