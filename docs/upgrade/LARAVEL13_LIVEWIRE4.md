@@ -276,6 +276,7 @@ Registro:
 | 2026-11-16 | 2 (até `c16efd01`) | 1 (`Update/Integridade`) | nenhum | trava do `diffIn` ok |
 | 2026-11-17 | 2 (ADS: custo das ordens e prazo, até `a5113bdc` convertido) | 14 | nenhum; 1 conflito em `AdsSituationService` (a develop trocou o `diffIn` por `Deadline::daysFromNow()`, que já está no padrão): ficou a versão da develop | `AdsSituationListTest` + grupo upgrade: 373 ok |
 | 2026-11-17 | 1 (D5: desvincular nota, `FiveNoteUnlinker`), já no Livewire 4 | 4 | nenhum | `AdminD5EditTest` + grupo upgrade: 369 ok |
+| 2026-11-18 | 8 (pilha esperando o SAP, `<x-ops.sap-wait>`, relatório de produção, até `0233d76b`), já no Laravel 11 | 41 | nenhum; 3 conflitos de uma linha (`desenho`, `payment/accompany`, `supervision`): a develop acrescentou o selo do SAP onde a branch não mexeu, ficou a versão da develop | 6 arquivos que entraram + grupo upgrade: 430 ok, 10 pulados |
 
 **Suíte depois da conversão do `diffIn` (2026-11-16):** 1.996 testes, 1.931 ok, 55 falhas e 10 pulados. Comparando com a baseline: 1 teste foi consertado e 4 falhas são novas, **nenhuma causada pelo upgrade**:
 - `SupervisionPartnerVisibility › partner only sees its own eligible work report on a shared note` falha também **sem** a conversão (conferido revertendo o patch). Veio com o merge da develop, provavelmente `fe582dcc` ("Contagem dos dias" na Lista para Fiscalização). Corrigir na develop.
