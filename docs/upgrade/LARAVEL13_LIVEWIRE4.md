@@ -389,6 +389,31 @@ Um passo por major, cada um com deploy próprio em QA → produção. Dá para u
 
 Em cada passo: `composer update` no container com **PHP 8.4** (o mesmo do servidor; o local 8.5 não prova compatibilidade), suíte, smoke, checklist curto, QA e produção.
 
+#### Passo 3a executado (2026-11-18): Laravel 10.50.4 → 11.57.1
+
+**Preparo, commit separado (`edab77d0`):** no Carbon 3, `createFromTimestamp()` sem fuso devolve **UTC**, 3 h adiantado, sem erro nenhum. As 6 chamadas (`QueueMonitorService` ×2, `AdsImportRaw`, `uploadExcelTool`, `ExpurgoParcialExecel`, `ClearOldExports`) passaram a receber `config('app.timezone')`. A trava `tests/Unit/Upgrade/CarbonTimestampUsageTest.php` barra chamada nova sem fuso.
+
+| Item | O que mudou |
+|---|---|
+| Pacotes | `laravel/framework` 10.50.4 → **11.57.1**; `nesbot/carbon` 2.73 → **3.15.1**; `laravel/sanctum` 3 → **4.4**; `nunomaduro/collision` 7 → 8.5; `laravel/prompts` 0.1 → 0.3; `laravel/tinker` 2.11; Symfony 6 → 7.4; `laravel/serializable-closure` 2. Pest 2 / PHPUnit 10 e basset 1.3 continuam (são compatíveis com o 11) |
+| Estrutura | Mantida a estrutura antiga (`Kernel`s, `RouteServiceProvider`, middlewares em `app/Http/Middleware`). O Laravel 11 aceita as duas, e a nova não traz ganho que justifique o risco |
+| `config/sanctum.php` | A chave `verify_csrf_token` virou `validate_csrf_token` (a antiga continua sendo lida como reserva). `authenticate_session` **não** foi adicionado, para manter o comportamento |
+| `diffIn*` | Sem mudança de código: as chamadas já estavam na forma explícita da Fase 0 (§4.1). O `CarbonDiffContractTest` agora fixa o contrato do Carbon 3: sem o 2º argumento dá número com sinal e fração; a forma explícita dá os valores de antes |
+| `->change()` | As 3 migrations já repetem todos os modificadores da coluna: o schema sai igual, sem migration nova (§4.3) |
+| Outros itens do guia | Sem `casts()`, sem Doctrine DBAL, sem `Authenticatable` próprio, só um limiter `perMinute` (não muda). As migrations do Sanctum já estão no app |
+| Teste | `ClosurePartnerIssueDetailTest`: o helper `isNotFoundOrForbidden` passa a aceitar também a resposta 404/403 do harness do Livewire 4 (no Laravel 11 a exceção do `mount` deixou de chegar ao teste) |
+
+| Prova | Resultado |
+|---|---|
+| Suíte (PHP 8.4) | 2.037 testes: 1.977 ok, 10 pulados, 50 falhas. Fora da baseline só ficaram o `CarbonDiffContractTest` (reescrito, agora passa), o `ClosurePartnerIssueDetailTest` (corrigido) e o `SicodeContractDispatchVisibility`, que só falha na suíte inteira (já conhecido) |
+| Navegador, 97 telas | `passo3a` × `ref-3a` (Laravel 10, mesmo dia, mesmo banco): **0 regressões**, 2 que já falhavam (dashboard do despacho, `/engineers`). Contra o `passo2c` de 17/11 apareceram diferenças de contagem de linhas que vêm da data (prazos), não do upgrade: somem no `ref-3a`. Uma 2ª rodada no 11 (`passo3a-r2`) também deu 0 regressões. As diferenças de 1 a 2 linhas que sobram (`to_accompany`, fiscalização, reclamações) variam entre duas rodadas na mesma versão, então são ruído de rodada |
+
+**Ambiente:**
+- O Docker desta máquina ficou sem DNS (encaminha para 1.1.1.1/8.8.8.8, bloqueados nesta rede). O `composer` rodou num container da mesma imagem PHP 8.4 com `--network host`.
+- A primeira rodada da suíte deu 1.784 falhas "No route to host": a rede do compose de provas pegou 192.168.0.0/20, que colide com a rede da máquina (192.168.0.x). A sub-rede agora fica fixa em `docker-compose.provas.yml` (10.211.110.0/24).
+
+**Deploy do 11 (além do de sempre):** esvaziar a fila, depois `php artisan cache:clear`, `view:clear`, `config:cache`, `route:cache` e `queue:restart` (§4.7). Jobs serializados com Carbon 2 não podem ficar na tabela `jobs`. Conferir o sync SQL Server em QA (§4.6).
+
 ### Fase 4: limpeza
 
 - Desligar o `legacy_model_binding` aos poucos, migrando as telas para propriedades soltas ou Form Objects.

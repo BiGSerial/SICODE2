@@ -60,8 +60,9 @@ return [
     */
 
     'middleware' => [
-        'verify_csrf_token' => App\Http\Middleware\VerifyCsrfToken::class,
-        'encrypt_cookies'   => App\Http\Middleware\EncryptCookies::class,
+        // Sanctum 4: a chave virou validate_csrf_token (verify_csrf_token ainda é lida como reserva).
+        'encrypt_cookies'     => App\Http\Middleware\EncryptCookies::class,
+        'validate_csrf_token' => App\Http\Middleware\VerifyCsrfToken::class,
     ],
 
 ];

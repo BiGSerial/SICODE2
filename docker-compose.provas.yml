@@ -13,3 +13,11 @@ services:
       APP_URL: "http://localhost:${ORCA_HTTP_PORT}"
       ASSET_URL: "http://localhost:${ORCA_HTTP_PORT}"
       DB_DATABASE: "${PROVAS_DB:-sicode_upgrade}"
+
+# Sub-rede fixa: sem isso o Docker pode escolher 192.168.0.0/20, que colide com a rede do host
+# (eth0 em 192.168.0.x) e o app perde a rota até o MariaDB ("No route to host") no meio da suíte.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 10.211.110.0/24

@@ -176,7 +176,17 @@ it('rejects attachments with a forbidden format or size', function () {
 function isNotFoundOrForbidden(callable $open): bool
 {
     try {
-        $open();
+        $testable = $open();
+
+        // Livewire 4: o harness transforma 404/403 do mount em resposta, em vez de lançar a exceção.
+        foreach ([404, 403] as $status) {
+            try {
+                $testable->assertStatus($status);
+
+                return true;
+            } catch (\PHPUnit\Framework\AssertionFailedError) {
+            }
+        }
     } catch (Throwable $e) {
         for ($current = $e; $current; $current = $current->getPrevious()) {
             if ($current instanceof ModelNotFoundException || $current instanceof \Symfony\Component\HttpKernel\Exception\HttpException) {
