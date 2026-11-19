@@ -1,584 +1,409 @@
-<div class="oexterno-page">
-    <x-show-loading />
+@php
+    use App\Services\ProjectReview\Governance\{GovernanceAnalytics as Data, GovernanceCharts as Charts};
 
-    <style>
-        .oexterno-page {
-            --oe-bg: #f6f7fb;
-            --oe-surface: #ffffff;
-            --oe-border: #e5e7eb;
-            background: radial-gradient(circle at 10% 0%, #eef2ff, transparent 40%), radial-gradient(circle at 90% 10%, #ecfeff, transparent 35%), var(--oe-bg);
-            padding: 1.5rem 0;
-        }
+    $s       = $snapshot['summary'];
+    $c       = $snapshot['costs'];
+    $f       = $snapshot['filters'];
+    $hasData = $s['total_productions'] > 0;
+    $period  = $f['from']->format('d/m/Y') . ' a ' . $f['to']->format('d/m/Y');
+    $int     = fn ($n) => number_format((int) $n, 0, ',', '.');
+    $money   = fn ($v) => 'R$ ' . number_format((float) $v, 2, ',', '.');
+    $pct     = fn ($v) => number_format((float) $v, 1, ',', '.') . '%';
+    $hours   = fn ($h) => number_format((float) $h, 1, ',', '.') . ' h';
+    $days    = fn ($h) => '≈ ' . number_format((float) $h / 24, 1, ',', '.') . ' dias';
+    $spark   = fn (string $k) => ['values' => array_column($snapshot['timeline'], $k), 'labels' => array_map(fn ($r) => \Carbon\Carbon::parse($r['day'])->format('d/m'), $snapshot['timeline'])];
+    $delta   = fn (float $v) => $v > 0 ? 'red' : ($v < 0 ? 'green' : 'muted');
+    $sent    = $spark('submitted');
+    $rejSpark = $spark('rejected');
+    $target  = 'periodFrom,periodTo,finalStatus,rejection,finalizedFrom,finalizedTo,approvedFrom,approvedTo,rejectedFrom,rejectedTo,setPreset,clearFilters,clearDecisionDates,applyListFilters,removeListFilter,clearListFilters';
+    $activePreset = $this->activePreset();
+@endphp
 
-        .oexterno-header {
-            background: linear-gradient(120deg, #0f172a, #0f766e 70%);
-            color: #f8fafc;
-            border-radius: 1rem;
-            padding: 1.5rem 2rem;
-            margin-bottom: 1rem;
-        }
+{{-- Dashboard de Governança da Análise de Projeto. Padrão: docs/PADRAO_DASHBOARDS.md; regras: docs/dashboards/GOVERNANCA_ANALISE_PROJETO.md. --}}
+<div class="closure-dash my-panel ops-list">
 
-        .card-soft {
-            background: var(--oe-surface);
-            border: 1px solid var(--oe-border);
-            border-radius: .8rem;
-            box-shadow: 0 12px 24px rgba(15, 23, 42, .06);
-        }
-
-        .chart-card {
-            height: 100%;
-        }
-
-        .chart-wrap {
-            position: relative;
-            width: 100%;
-            min-height: 260px;
-            height: 260px;
-        }
-
-        .chart-wrap.is-tall {
-            min-height: 340px;
-            height: 340px;
-        }
-
-        .chart-wrap canvas {
-            width: 100% !important;
-            height: 100% !important;
-            display: block;
-        }
-
-        .cost-flow {
-            display: grid;
-            grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr;
-            align-items: center;
-            gap: .75rem;
-        }
-
-        .cost-flow .symbol {
-            font-size: 1.5rem;
-            font-weight: 700;
-            color: #64748b;
-            text-align: center;
-        }
-
-        .cost-box {
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: .7rem;
-            padding: .75rem;
-        }
-
-        @media (max-width: 992px) {
-            .cost-flow {
-                grid-template-columns: 1fr;
-            }
-
-            .cost-flow .symbol {
-                display: none;
-            }
-        }
-    </style>
-
-    <div class="container-fluid">
-        <div class="oexterno-header">
-            <h2 class="mb-0">ANÁLISE PROJETO</h2>
-            <div>Dashboard de Governança</div>
+    <header class="mp-hero">
+        <div class="mp-hero-text">
+            <div class="mp-eyebrow">Análise de projeto · Governança</div>
+            <h1 class="mp-hero-title">Governança da análise de projeto</h1>
+            <p class="mp-hero-sub">Quanto os projetos voltam, por quê, de quem, em quanto tempo e quanto o valor mudou depois da análise.</p>
         </div>
+        <div class="mp-hero-actions">
+            <span class="mp-hero-sub me-2" title="Os números são calculados na hora e guardados por até 2 minutos">Atualizado em {{ $snapshot['updated_at']->format('d/m/Y H:i') }}</span>
+            <a class="btn btn-outline-light btn-sm btn-dash" href="{{ route('project_review.list') }}"><i class="ri-list-check-2" aria-hidden="true"></i> Lista para analisar</a>
+            <button type="button" class="btn btn-light btn-sm btn-dash" wire:click="exportToExcel" wire:loading.attr="disabled" wire:target="exportToExcel" title="Excel com uma aba por bloco e o detalhe por produção, nos filtros atuais">
+                <i class="ri-file-excel-2-line" aria-hidden="true"></i> Exportar Excel
+            </button>
+        </div>
+    </header>
 
-        <div class="card-soft p-3 mb-3">
-            <div class="row g-2">
-                <div class="col-md-2">
-                    <label class="form-label small mb-1">Período envio de análise (de)</label>
-                    <input type="date" class="form-control form-control-sm" wire:model.lazy="period_from">
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label small mb-1">Período envio de análise (até)</label>
-                    <input type="date" class="form-control form-control-sm" wire:model.lazy="period_to">
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label small mb-1">Empresa</label>
-                    <select class="form-select form-select-sm" wire:model="company_id">
-                        <option value="">Todas</option>
-                        @foreach ($companies as $company)
-                            <option value="{{ $company->id }}">{{ $company->name }}</option>
+    <section class="mp-filters filter-bar" aria-label="Filtros do dashboard">
+        <div class="row g-3 align-items-end">
+            <div class="col-12 col-xl">
+                <span class="form-label small d-block mb-1">Período de envio para análise</span>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <div class="mp-presets" role="group" aria-label="Períodos rápidos">
+                        @foreach (\App\Http\Livewire\ProjectReview\GovernanceDashboard::PRESETS as $key => $label)
+                            <button type="button" class="mp-preset {{ $activePreset === $key ? 'is-active' : '' }}" wire:click="setPreset('{{ $key }}')" aria-pressed="{{ $activePreset === $key ? 'true' : 'false' }}">{{ $label }}</button>
                         @endforeach
-                    </select>
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label small mb-1">Usuário</label>
-                    <select class="form-select form-select-sm" wire:model="user_id">
-                        <option value="">Todos</option>
-                        @foreach ($users as $user)
-                            <option value="{{ $user->id }}">{{ $user->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label small mb-1">Status final</label>
-                    <select class="form-select form-select-sm" wire:model="final_status">
-                        <option value="">Todos</option>
-                        @foreach ($statusOptions as $id => $name)
-                            <option value="{{ $id }}">{{ $name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label small mb-1">Com reprovação</label>
-                    <select class="form-select form-select-sm" wire:model="rejection_filter">
-                        <option value="all">Todos</option>
-                        <option value="with">Com reprovação</option>
-                        <option value="without">Sem reprovação</option>
-                    </select>
+                    </div>
+                    <input type="date" class="form-control form-control-sm w-auto" wire:model.lazy="periodFrom" aria-label="Enviado a partir de">
+                    <span class="small text-muted">até</span>
+                    <input type="date" class="form-control form-control-sm w-auto" wire:model.lazy="periodTo" aria-label="Enviado até">
                 </div>
             </div>
-            <div class="row g-2 mt-1">
-                <div class="col-md-2">
-                    <label class="form-label small mb-1">Data finalização (de)</label>
-                    <input type="date" class="form-control form-control-sm" wire:model.lazy="finalized_from">
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label small mb-1">Data finalização (até)</label>
-                    <input type="date" class="form-control form-control-sm" wire:model.lazy="finalized_to">
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label small mb-1">Data aprovação (de)</label>
-                    <input type="date" class="form-control form-control-sm" wire:model.lazy="approved_from">
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label small mb-1">Data aprovação (até)</label>
-                    <input type="date" class="form-control form-control-sm" wire:model.lazy="approved_to">
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label small mb-1">Data reprovação (de)</label>
-                    <input type="date" class="form-control form-control-sm" wire:model.lazy="rejected_from">
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label small mb-1">Data reprovação (até)</label>
-                    <input type="date" class="form-control form-control-sm" wire:model.lazy="rejected_to">
-                </div>
+            <div class="col-12 col-md-auto">
+                <span class="form-label small d-block mb-1">Reprovação</span>
+                <x-ops.segmented name="govRejection" label="Produções com ou sem reprovação" wire:model="rejection" :options="Data::REJECTION_FILTERS" />
             </div>
-            <div class="d-flex justify-content-end mt-2">
-                <button class="btn btn-sm btn-success me-2" wire:click="exportReport">
-                    <i class="ri-file-excel-2-line me-1"></i> Exportar relatório
-                </button>
-                <button class="btn btn-sm btn-outline-secondary" wire:click="clearFilters">Limpar filtros</button>
+            <div class="col-12 col-md-auto">
+                <label class="form-label small d-block mb-1" for="govStatus">Situação final</label>
+                <select id="govStatus" class="form-select form-select-sm" wire:model="finalStatus">
+                    <option value="">Todas</option>
+                    @foreach (Data::statusOptions() as $value => $label)
+                        <option value="{{ $value }}">{{ $label }}</option>
+                    @endforeach
+                </select>
             </div>
+            @if ($this->hasCustomFilters())
+                <div class="col-12 col-md-auto">
+                    <button type="button" class="btn btn-outline-secondary btn-sm btn-dash" wire:click="clearFilters"><i class="ri-filter-off-line" aria-hidden="true"></i> Limpar filtros</button>
+                </div>
+            @endif
         </div>
 
-        <div class="row g-3 mb-3">
-            <div class="col-md-3"><div class="card-soft p-3"><small>Total de productions</small><h4 class="mb-0">{{ $summary['total_productions'] }}</h4></div></div>
-            <div class="col-md-3"><div class="card-soft p-3"><small>Productions com reprovação</small><h4 class="mb-0">{{ $summary['with_rejection'] }}</h4></div></div>
-            <div class="col-md-3"><div class="card-soft p-3"><small>Productions sem reprovação</small><h4 class="mb-0">{{ $summary['without_rejection'] }}</h4></div></div>
-            <div class="col-md-3"><div class="card-soft p-3"><small>% aprovação de primeira</small><h4 class="mb-0">{{ $summary['first_pass_approval_pct'] }}%</h4></div></div>
+        <div class="ops-toolbar-row mt-3">
+            <span class="ops-toolbar-label">Filtros</span>
+            <x-ops.filters :payload="$this->listFilterPayload()" />
         </div>
+        @if ($this->hasListFilters())
+            <div class="ops-toolbar-row" wire:key="gov-chips">
+                <x-ops.chips :chips="$this->listFilterChips()" />
+            </div>
+        @endif
 
-        <div class="row g-3 mb-3">
-            <div class="col-md-2"><div class="card-soft p-3"><small>Enviadas para análise</small><h5 class="mb-0">{{ $summary['cycles_submitted_count'] }}</h5></div></div>
-            <div class="col-md-2"><div class="card-soft p-3"><small>Aguardando análise</small><h5 class="mb-0 text-warning">{{ $summary['cycles_waiting_analysis_count'] }}</h5></div></div>
-            <div class="col-md-2"><div class="card-soft p-3"><small>Reprovadas</small><h5 class="mb-0 text-danger">{{ $summary['cycles_rejected_count'] }}</h5></div></div>
-            <div class="col-md-2"><div class="card-soft p-3"><small>Aprovadas (total)</small><h5 class="mb-0 text-success">{{ $summary['cycles_approved_count'] }}</h5></div></div>
-            <div class="col-md-2"><div class="card-soft p-3"><small>Aprovadas com ressalvas</small><h5 class="mb-0">{{ $summary['cycles_approved_with_remarks_count'] }}</h5></div></div>
-            <div class="col-md-2"><div class="card-soft p-3"><small>Aprovadas sem ressalvas</small><h5 class="mb-0">{{ $summary['cycles_approved_without_remarks_count'] }}</h5></div></div>
-        </div>
-
-        <div class="row g-3 mb-3">
-            <div class="col-md-4"><div class="card-soft p-3"><small>Tempo médio envio > análise (h)</small><h5 class="mb-0">{{ $summary['avg_send_to_decision_hours'] }}</h5></div></div>
-            <div class="col-md-4"><div class="card-soft p-3"><small>Tempo médio reprovação > reenvio (h)</small><h5 class="mb-0">{{ $summary['avg_reject_to_resubmit_hours'] }}</h5></div></div>
-            <div class="col-md-4"><div class="card-soft p-3"><small>Tempo médio total até aprovação final (h)</small><h5 class="mb-0">{{ $summary['avg_total_until_final_approval_hours'] }}</h5></div></div>
-        </div>
-
-        <div class="row g-3 mb-3">
-            <div class="col-12">
-                <div class="card-soft p-3">
-                    <h6 class="mb-2">Composição do valor revisado</h6>
-                    @php
-                        $plannedTotal = (float) $summary['planned_total_cost'];
-                        $netVariation = (float) $summary['net_variation_cost']; // revisado - planejado
-                        $netVariationAbs = abs($netVariation);
-                        $netVariationPct = $plannedTotal > 0 ? ($netVariationAbs / $plannedTotal) * 100 : 0;
-                        $netIsIncrease = $netVariation >= 0;
-
-                        $companyPlanned = (float) $summary['planned_company_total_cost'];
-                        $companyDelta = (float) $summary['company_net_variation_cost']; // revisado - planejado
-                        $companyDeltaAbs = abs($companyDelta);
-                        $companyDeltaPct = $companyPlanned > 0 ? ($companyDeltaAbs / $companyPlanned) * 100 : 0;
-                        $companyIsIncrease = $companyDelta >= 0;
-
-                        $clientPlanned = (float) $summary['planned_client_total_cost'];
-                        $clientDelta = (float) $summary['client_net_variation_cost']; // revisado - planejado
-                        $clientDeltaAbs = abs($clientDelta);
-                        $clientDeltaPct = $clientPlanned > 0 ? ($clientDeltaAbs / $clientPlanned) * 100 : 0;
-                        $clientIsIncrease = $clientDelta >= 0;
-                    @endphp
-                    <div class="cost-flow">
-                        <div class="cost-box">
-                            <small class="text-muted">Valor planejado</small>
-                            <h5 class="mb-0">R$ {{ number_format((float) $summary['planned_total_cost'], 2, ',', '.') }}</h5>
-                        </div>
-                        <div class="symbol">+</div>
-                        <div class="cost-box">
-                            <small class="text-muted">Somatório de acréscimos</small>
-                            <h5 class="mb-0 text-danger">R$ {{ number_format((float) $summary['increase_total_cost'], 2, ',', '.') }}</h5>
-                        </div>
-                        <div class="symbol">-</div>
-                        <div class="cost-box">
-                            <small class="text-muted">Somatório de reduções</small>
-                            <h5 class="mb-0 text-success">R$ {{ number_format((float) $summary['economy_total_cost'], 2, ',', '.') }}</h5>
-                        </div>
-                        <div class="symbol">=</div>
-                        <div class="cost-box">
-                            <small class="text-muted">Valor revisado total</small>
-                            <h5 class="mb-0">R$ {{ number_format((float) $summary['revised_total_cost'], 2, ',', '.') }}</h5>
+        <details class="mp-table-toggle mt-3" @if ($this->hasDecisionDates()) open @endif wire:key="gov-decision-dates">
+            <summary>Recortar por data de finalização, aprovação ou reprovação{{ $this->hasDecisionDates() ? ' (em uso)' : '' }}</summary>
+            <div class="row g-3 mt-1">
+                @foreach (['finalized' => 'Finalizada (produção)', 'approved' => 'Aprovada (rodada)', 'rejected' => 'Reprovada (rodada)'] as $key => $label)
+                    <div class="col-12 col-lg-4">
+                        <span class="form-label small d-block mb-1">{{ $label }}</span>
+                        <div class="d-flex align-items-center gap-2">
+                            <input type="date" class="form-control form-control-sm" wire:model.lazy="{{ $key }}From" aria-label="{{ $label }} a partir de">
+                            <span class="small text-muted">até</span>
+                            <input type="date" class="form-control form-control-sm" wire:model.lazy="{{ $key }}To" aria-label="{{ $label }} até">
                         </div>
                     </div>
-                    <div class="mt-2 d-flex flex-wrap gap-3">
-                        <div>
-                            <small class="text-muted d-block">Diferença líquida (acréscimos - reduções)</small>
-                            <strong class="{{ $netIsIncrease ? 'text-danger' : 'text-success' }}">
-                                <i class="{{ $netIsIncrease ? 'ri-arrow-up-line' : 'ri-arrow-down-line' }}"></i>
-                                R$ {{ number_format($netVariationAbs, 2, ',', '.') }}
-                                ({{ number_format($netVariationPct, 2, ',', '.') }}%)
-                            </strong>
-                        </div>
-                        <div>
-                            <small class="text-muted d-block">Ordens sem alteração de custo</small>
-                            <strong>{{ (int) $summary['maintained_orders_count'] }}</strong>
-                        </div>
-                    </div>
-                    <hr>
-                    <div class="row g-2">
-                        <div class="col-md-3">
-                            <div class="cost-box">
-                                <small class="text-muted d-block">Planejado empresa</small>
-                                <strong>R$ {{ number_format((float) $summary['planned_company_total_cost'], 2, ',', '.') }}</strong>
-                            </div>
-                        </div>
-                        <div class="col-md-3">
-                            <div class="cost-box">
-                                <small class="text-muted d-block">Planejado cliente</small>
-                                <strong>R$ {{ number_format((float) $summary['planned_client_total_cost'], 2, ',', '.') }}</strong>
-                            </div>
-                        </div>
-                        <div class="col-md-3">
-                            <div class="cost-box">
-                                <small class="text-muted d-block">Revisado empresa</small>
-                                <strong>R$ {{ number_format((float) $summary['revised_company_total_cost'], 2, ',', '.') }}</strong>
-                            </div>
-                        </div>
-                        <div class="col-md-3">
-                            <div class="cost-box">
-                                <small class="text-muted d-block">Revisado cliente</small>
-                                <strong>R$ {{ number_format((float) $summary['revised_client_total_cost'], 2, ',', '.') }}</strong>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="mt-2 d-flex flex-wrap gap-3">
-                        <div>
-                            <small class="text-muted d-block">Custo empresa (planejado x revisado)</small>
-                            <strong class="{{ $companyIsIncrease ? 'text-danger' : 'text-success' }}">
-                                <i class="{{ $companyIsIncrease ? 'ri-arrow-up-line' : 'ri-arrow-down-line' }}"></i>
-                                R$ {{ number_format($companyDeltaAbs, 2, ',', '.') }}
-                                ({{ number_format($companyDeltaPct, 2, ',', '.') }}%)
-                            </strong>
-                        </div>
-                        <div>
-                            <small class="text-muted d-block">Custo cliente (planejado x revisado)</small>
-                            <strong class="{{ $clientIsIncrease ? 'text-danger' : 'text-success' }}">
-                                <i class="{{ $clientIsIncrease ? 'ri-arrow-up-line' : 'ri-arrow-down-line' }}"></i>
-                                R$ {{ number_format($clientDeltaAbs, 2, ',', '.') }}
-                                ({{ number_format($clientDeltaPct, 2, ',', '.') }}%)
-                            </strong>
-                        </div>
-                    </div>
-                </div>
+                @endforeach
+            </div>
+            @if ($this->hasDecisionDates())
+                <button type="button" class="btn btn-link btn-sm px-0 mt-2" wire:click="clearDecisionDates">Limpar estas datas</button>
+            @endif
+        </details>
+
+        <div class="mp-period-note" wire:loading.class="is-loading-soft" wire:key="gov-period-note">
+            Produções com projeto <strong>enviado para análise de {{ $period }}</strong>. Rodadas, decisões e tempos contam as rodadas enviadas no período; apontamentos, reprovações por produção e custos olham todas as rodadas dessas produções.
+        </div>
+    </section>
+
+    @unless ($hasData)
+        <section class="mp-panel mb-3" wire:key="gov-empty">
+            <x-closure.empty-state icon="ri-inbox-line" title="Nenhuma produção enviada para análise com estes filtros"
+                text="Amplie o período de envio (ex.: Últimos 90 dias ou Ano) ou limpe os filtros de empresa, desenhista e datas." />
+        </section>
+    @endunless
+
+    <div wire:key="gov-panels" wire:loading.class="is-loading-soft" wire:target="{{ $target }}">
+        <h2 class="mp-section-title">Painel executivo</h2>
+        <div class="row g-3 mb-4">
+            <div class="col-12 col-md-6 col-xl-3">
+                <x-home.hero-card class="h-100" tone="blue" icon="ri-draft-line" label="Produções analisadas" :value="$int($s['total_productions'])"
+                    :note="$int($s['with_rejection']) . ' com reprovação · ' . $int($s['without_rejection']) . ' sem'" :values="$sent['values']" :labels="$sent['labels']" />
+            </div>
+            <div class="col-12 col-md-6 col-xl-3">
+                <x-home.hero-card class="h-100" tone="green" icon="ri-checkbox-circle-line" label="Aprovação de primeira" :value="$pct($s['first_pass_pct'])"
+                    :note="$int($s['first_pass_approved']) . ' de ' . $int($s['first_pass_decided']) . ' decididas na 1ª rodada'" />
+            </div>
+            <div class="col-12 col-md-6 col-xl-3">
+                <x-home.hero-card class="h-100" tone="amber" icon="ri-hourglass-line" label="Aguardando análise" :value="$int($s['waiting'])"
+                    :note="$int($s['submitted']) . ' rodadas enviadas no período'" />
+            </div>
+            <div class="col-12 col-md-6 col-xl-3">
+                <x-home.hero-card class="h-100" tone="red" icon="ri-close-circle-line" label="Rodadas reprovadas" :value="$int($s['rejected'])"
+                    :note="$int($s['approved']) . ' aprovadas · ' . $int($s['approved_with_remarks']) . ' com ressalvas'" :values="$rejSpark['values']" :labels="$rejSpark['labels']" />
             </div>
         </div>
 
-        <div class="row g-3">
-            <div class="col-lg-6">
-                <div class="card-soft p-3 chart-card" wire:ignore><h6>Erros por categoria</h6><div class="chart-wrap"><canvas id="prChartCategories"></canvas></div></div>
+        <h2 class="mp-section-title">Decisões e tempos</h2>
+        <div class="row g-3 mb-4">
+            <div class="col-12 col-xl-8">
+                <section class="mp-panel h-100">
+                    <div class="mp-panel-head">
+                        <div>
+                            <h3 class="mp-panel-title">Decisões no período</h3>
+                            <div class="mp-panel-sub">Enviadas (linha) por dia de envio; reprovadas e aprovadas por dia de decisão{{ $f['from']->diffInDays($f['to']) + 1 > Data::DAILY_MAX_DAYS ? ', agrupadas por mês' : '' }}</div>
+                        </div>
+                    </div>
+                    <div class="mp-chart-wrap">
+                        <div class="mp-chart" wire:ignore>
+                            <canvas data-my-panel-chart="decisions" data-config="{{ json_encode($charts['decisions']) }}" role="img" aria-label="Barras empilhadas de rodadas reprovadas e aprovadas e linha de rodadas enviadas, ao longo do período"></canvas>
+                        </div>
+                        @if ($snapshot['timeline'] === [])<div class="mp-chart-empty">Nenhuma rodada enviada no período</div>@endif
+                    </div>
+                    @if ($snapshot['timeline'] !== [])
+                        <details class="mp-table-toggle mp-panel-body pt-0">
+                            <summary>Ver por dia</summary>
+                            <div class="table-responsive mt-2">
+                                <table class="table table-sm align-middle mb-0 mp-table">
+                                    <colgroup><col class="col-pct-20"><col class="col-pct-20"><col class="col-pct-20"><col class="col-pct-20"><col></colgroup>
+                                    <thead><tr><th scope="col">Dia</th><th scope="col" class="text-end">Enviadas</th><th scope="col" class="text-end">Reprovadas</th><th scope="col" class="text-end">Aprov. c/ ressalvas</th><th scope="col" class="text-end">Aprov. s/ ressalvas</th></tr></thead>
+                                    <tbody>
+                                        @foreach ($snapshot['timeline'] as $row)
+                                            <tr wire:key="gov-day-{{ $row['day'] }}">
+                                                <td>{{ \Carbon\Carbon::parse($row['day'])->format('d/m/Y') }}</td>
+                                                <td class="text-end">{{ $row['submitted'] }}</td>
+                                                <td class="text-end">{{ $row['rejected'] }}</td>
+                                                <td class="text-end">{{ $row['approved_with_remarks'] }}</td>
+                                                <td class="text-end">{{ $row['approved_without_remarks'] }}</td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        </details>
+                    @endif
+                </section>
             </div>
-            <div class="col-lg-6">
-                <div class="card-soft p-3 chart-card" wire:ignore><h6>Erros por subcategoria</h6><div class="chart-wrap"><canvas id="prChartSubcategories"></canvas></div></div>
-            </div>
-            <div class="col-lg-6">
-                <div class="card-soft p-3 chart-card" wire:ignore><h6>Itens mais apontados</h6><div class="chart-wrap is-tall"><canvas id="prChartItems"></canvas></div></div>
-            </div>
-            <div class="col-lg-6">
-                <div class="card-soft p-3 chart-card" wire:ignore><h6>Usuários com mais erros (qtd)</h6><div class="chart-wrap"><canvas id="prChartUsersCount"></canvas></div></div>
-            </div>
-            <div class="col-lg-6">
-                <div class="card-soft p-3 chart-card" wire:ignore><h6>% representatividade por usuário (Top 8 + Outros)</h6><div class="chart-wrap"><canvas id="prChartUsersPct"></canvas></div></div>
-            </div>
-            <div class="col-lg-6">
-                <div class="card-soft p-3 chart-card" wire:ignore><h6>Empresas com mais erros</h6><div class="chart-wrap"><canvas id="prChartCompanies"></canvas></div></div>
-            </div>
-            <div class="col-lg-6">
-                <div class="card-soft p-3 chart-card" wire:ignore><h6>Origem dos erros (volume de itens)</h6><div class="chart-wrap"><canvas id="prChartOrigins"></canvas></div></div>
-            </div>
-            <div class="col-12">
-                <div class="card-soft p-3 chart-card" wire:ignore><h6>Top 15 obras com mais itens errados</h6><div class="chart-wrap"><canvas id="prChartRejections"></canvas></div></div>
-            </div>
-        </div>
-
-        <div class="row g-3 mt-1">
-            <div class="col-lg-6">
-                <div class="card-soft p-3">
-                    <h6>Erros mais recorrentes</h6>
+            <div class="col-12 col-xl-4">
+                <section class="mp-panel h-100">
+                    <div class="mp-panel-head"><div><h3 class="mp-panel-title">Tempos do ciclo</h3><div class="mp-panel-sub">Médias em horas corridas</div></div></div>
                     <div class="table-responsive">
-                        <table class="table table-sm mb-0">
-                            <thead><tr><th>Categoria</th><th>Subcategoria</th><th>Item</th><th>Total</th></tr></thead>
+                        <table class="table table-sm align-middle mb-0 mp-table">
+                            <colgroup><col><col class="col-pct-25"><col class="col-pct-25"></colgroup>
+                            <thead><tr><th scope="col">Etapa</th><th scope="col" class="text-end">Média</th><th scope="col" class="text-end">Em dias</th></tr></thead>
                             <tbody>
-                            @forelse($tables['top_items'] as $row)
-                                <tr><td>{{ $row->category }}</td><td>{{ $row->subcategory }}</td><td>{{ $row->item }}</td><td>{{ $row->total }}</td></tr>
-                            @empty
-                                <tr><td colspan="4" class="text-center text-muted">Sem dados</td></tr>
-                            @endforelse
+                                <tr>
+                                    <th scope="row" class="fw-semibold" title="Do envio da rodada até a decisão do analista (rodadas enviadas no período)">Envio → decisão</th>
+                                    <td class="text-end">{{ $hours($s['avg_send_to_decision_hours']) }}</td>
+                                    <td class="text-end text-muted">{{ $days($s['avg_send_to_decision_hours']) }}</td>
+                                </tr>
+                                <tr>
+                                    <th scope="row" class="fw-semibold" title="Da reprovação até o desenhista reenviar a rodada seguinte">Reprovação → reenvio</th>
+                                    <td class="text-end">{{ $hours($s['avg_reject_to_resubmit_hours']) }}</td>
+                                    <td class="text-end text-muted">{{ $days($s['avg_reject_to_resubmit_hours']) }}</td>
+                                </tr>
+                                <tr>
+                                    <th scope="row" class="fw-semibold" title="Do primeiro envio da produção até a decisão de cada rodada aprovada">1º envio → aprovação</th>
+                                    <td class="text-end">{{ $hours($s['avg_until_approval_hours']) }}</td>
+                                    <td class="text-end text-muted">{{ $days($s['avg_until_approval_hours']) }}</td>
+                                </tr>
                             </tbody>
                         </table>
                     </div>
-                </div>
+                </section>
             </div>
-            <div class="col-lg-6">
-                <div class="card-soft p-3">
-                    <h6>Percentual de erro por usuário</h6>
+        </div>
+
+        <h2 class="mp-section-title">Custo revisado</h2>
+        <div class="row g-3 mb-4">
+            <div class="col-12 col-xl-7">
+                <section class="mp-panel h-100">
+                    <div class="mp-panel-head">
+                        <div><h3 class="mp-panel-title">Planejado × revisado</h3><div class="mp-panel-sub">Valor das ordens na 1ª rodada (planejado) e na última (revisado)</div></div>
+                        <x-ops.badge :tone="$delta($c['net'])" :icon="$c['net'] > 0 ? 'ri-arrow-up-line' : ($c['net'] < 0 ? 'ri-arrow-down-line' : null)" :label="($c['net'] > 0 ? 'Aumento ' : ($c['net'] < 0 ? 'Economia ' : 'Sem variação ')) . $pct($c['net_pct'])" hint="Diferença líquida sobre o valor planejado" />
+                    </div>
                     <div class="table-responsive">
-                        <table class="table table-sm mb-0">
-                            <thead><tr><th>Usuário</th><th>Enviadas</th><th>Analisadas</th><th>Reprovações</th><th>% erro</th><th>Principal tipo de erro</th></tr></thead>
+                        <table class="table table-sm align-middle mb-0 mp-table">
+                            <colgroup><col class="col-pct-16"><col class="col-pct-28"><col class="col-pct-28"><col></colgroup>
+                            <thead><tr><th scope="col">Custo</th><th scope="col" class="text-end">Planejado</th><th scope="col" class="text-end">Revisado</th><th scope="col" class="text-end">Diferença</th></tr></thead>
                             <tbody>
-                            @forelse($tables['user_error_percent'] as $row)
-                                <tr>
-                                    <td>{{ $row->user_name }}</td>
-                                    <td>{{ (int) ($row->submitted_cycles ?? 0) }}</td>
-                                    <td>{{ (int) ($row->analyzed_cycles ?? 0) }}</td>
-                                    <td>{{ $row->rejected_cycles }}</td>
-                                    <td>{{ $row->error_pct }}%</td>
-                                    <td>{{ $row->main_error ?? '---' }}</td>
-                                </tr>
-                            @empty
-                                <tr><td colspan="6" class="text-center text-muted">Sem dados</td></tr>
-                            @endforelse
+                                @foreach ([['Total', 'planned', 'revised', 'net'], ['Empresa', 'planned_company', 'revised_company', 'net_company'], ['Cliente', 'planned_client', 'revised_client', 'net_client']] as [$label, $planned, $revised, $net])
+                                    <tr>
+                                        <th scope="row" class="fw-semibold">{{ $label }}</th>
+                                        <td class="text-end"><x-ops.money :value="$c[$planned]" /></td>
+                                        <td class="text-end"><x-ops.money :value="$c[$revised]" /></td>
+                                        <td class="text-end"><x-ops.money :value="$c[$net]" signed /></td>
+                                    </tr>
+                                @endforeach
                             </tbody>
                         </table>
                     </div>
-                </div>
+                    <div class="mp-panel-body d-flex flex-wrap gap-2">
+                        <x-ops.badge tone="red" icon="ri-arrow-up-line" hint="Soma dos aumentos de valor entre a 1ª e a última rodada">Acréscimos <x-ops.money :value="$c['increase']" /></x-ops.badge>
+                        <x-ops.badge tone="green" icon="ri-arrow-down-line" hint="Soma das reduções de valor entre a 1ª e a última rodada">Reduções <x-ops.money :value="$c['economy']" /></x-ops.badge>
+                        <x-ops.badge tone="muted" icon="ri-equal-line" :label="$int($c['maintained']) . ' ordens sem alteração'" hint="Ordens reenviadas sem mudança de valor" />
+                    </div>
+                </section>
             </div>
+            <div class="col-12 col-xl-5">
+                <section class="mp-panel h-100">
+                    <div class="mp-panel-head"><div><h3 class="mp-panel-title">Planejado e revisado por quem paga</h3><div class="mp-panel-sub">Total, parte da empresa e parte do cliente</div></div></div>
+                    <div class="mp-chart-wrap">
+                        <div class="mp-chart" wire:ignore>
+                            <canvas data-my-panel-chart="costs" data-config="{{ json_encode($charts['costs']) }}" role="img" aria-label="Barras de valor planejado e revisado: total, empresa e cliente"></canvas>
+                        </div>
+                        @if ($c['planned'] == 0 && $c['revised'] == 0)<div class="mp-chart-empty">Nenhuma ordem nas produções do recorte</div>@endif
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <h2 class="mp-section-title">O que mais volta</h2>
+        <div class="row g-3 mb-3">
+            <div class="col-12 col-xl-4">
+                <section class="mp-panel h-100">
+                    <div class="mp-panel-head"><div><h3 class="mp-panel-title">Por categoria</h3><div class="mp-panel-sub">Apontamentos nas rodadas das produções</div></div></div>
+                    <div class="mp-panel-body">
+                        <x-home.bar-list :rows="Charts::bars($snapshot['categories'], 'red', 'apont.')" caption="Apontamentos por categoria" :headers="['Categoria', 'Apontamentos', 'Participação']" empty="Nenhum apontamento no recorte." />
+                    </div>
+                </section>
+            </div>
+            <div class="col-12 col-xl-4">
+                <section class="mp-panel h-100">
+                    <div class="mp-panel-head"><div><h3 class="mp-panel-title">Por subcategoria</h3><div class="mp-panel-sub">As 10 mais apontadas</div></div></div>
+                    <div class="mp-panel-body">
+                        <x-home.bar-list :rows="Charts::bars($snapshot['subcategories'], 'amber', 'apont.')" caption="Apontamentos por subcategoria" :headers="['Subcategoria', 'Apontamentos', 'Participação']" empty="Nenhum apontamento no recorte." />
+                    </div>
+                </section>
+            </div>
+            <div class="col-12 col-xl-4">
+                <section class="mp-panel h-100">
+                    <div class="mp-panel-head"><div><h3 class="mp-panel-title">Origem do erro</h3><div class="mp-panel-sub">Itens apontados (pela quantidade)</div></div></div>
+                    <div class="mp-chart-wrap">
+                        <div class="mp-chart mp-chart-donut" wire:ignore>
+                            <canvas data-my-panel-chart="origins" data-config="{{ json_encode($charts['origins']) }}" role="img" aria-label="Rosca: itens errados por origem (projeto, levantamento, ambos)"></canvas>
+                        </div>
+                        @if ($snapshot['origins'] === [])<div class="mp-chart-empty">Nenhum item apontado</div>@endif
+                    </div>
+                </section>
+            </div>
+        </div>
+        <div class="row g-3 mb-4">
+            <div class="col-12 col-xl-7">
+                <section class="mp-panel h-100">
+                    <div class="mp-panel-head">
+                        <div><h3 class="mp-panel-title">Itens mais apontados</h3><div class="mp-panel-sub">Os 15 primeiros; o Excel traz todos</div></div>
+                        <span class="mp-pill">{{ $int(min(15, count($snapshot['items']))) }} de {{ $int(count($snapshot['items'])) }}</span>
+                    </div>
+                    @if ($snapshot['items'] === [])
+                        <div class="mp-panel-body"><x-closure.empty-state icon="ri-checkbox-circle-line" title="Nenhum item apontado no recorte" /></div>
+                    @else
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle mb-0 mp-table">
+                                <colgroup><col class="col-pct-28"><col class="col-pct-28"><col><col class="col-pct-12"></colgroup>
+                                <thead><tr><th scope="col">Categoria</th><th scope="col">Subcategoria</th><th scope="col">Item</th><th scope="col" class="text-end">Vezes</th></tr></thead>
+                                <tbody>
+                                    @foreach (array_slice($snapshot['items'], 0, 15) as $row)
+                                        <tr wire:key="gov-item-{{ md5($row['category'] . $row['subcategory'] . $row['item']) }}">
+                                            <td class="text-truncate" title="{{ $row['category'] }}">{{ $row['category'] }}</td>
+                                            <td class="text-truncate" title="{{ $row['subcategory'] }}">{{ $row['subcategory'] }}</td>
+                                            <td class="text-truncate fw-semibold" title="{{ $row['item'] }}">{{ $row['item'] }}</td>
+                                            <td class="text-end">{{ $int($row['total']) }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @endif
+                </section>
+            </div>
+            <div class="col-12 col-xl-5">
+                <section class="mp-panel h-100">
+                    <div class="mp-panel-head"><div><h3 class="mp-panel-title">Obras com mais itens errados</h3><div class="mp-panel-sub">Itens nas rodadas reprovadas (15 primeiras)</div></div></div>
+                    <div class="mp-panel-body">
+                        <x-home.bar-list :rows="Charts::bars($snapshot['works'], 'red', 'itens', 15)" caption="Itens errados por obra" :headers="['Nota/OV', 'Itens', 'Participação']" empty="Nenhuma rodada reprovada com itens." />
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <h2 class="mp-section-title">Desenhistas e empresas</h2>
+        <div class="row g-3 mb-3">
+            <div class="col-12 col-xl-7">
+                <section class="mp-panel h-100">
+                    <div class="mp-panel-head"><div><h3 class="mp-panel-title">Desenhistas com mais itens errados</h3><div class="mp-panel-sub">Itens apontados (pela quantidade), os 10 primeiros</div></div></div>
+                    <div class="mp-panel-body">
+                        <x-home.bar-list :rows="Charts::bars($snapshot['user_errors'], 'blue', 'itens')" caption="Itens errados por desenhista" :headers="['Desenhista', 'Itens', 'Participação']" empty="Nenhum item apontado no recorte." />
+                    </div>
+                </section>
+            </div>
+            <div class="col-12 col-xl-5">
+                <section class="mp-panel h-100">
+                    <div class="mp-panel-head"><div><h3 class="mp-panel-title">Representatividade</h3><div class="mp-panel-sub">% dos itens errados por desenhista ({{ Data::SHARE_LIMIT }} primeiros + Outros)</div></div></div>
+                    <div class="mp-chart-wrap">
+                        <div class="mp-chart mp-chart-donut" wire:ignore>
+                            <canvas data-my-panel-chart="share" data-config="{{ json_encode($charts['share']) }}" role="img" aria-label="Rosca: percentual dos itens errados por desenhista"></canvas>
+                        </div>
+                        @if ($snapshot['user_share'] === [])<div class="mp-chart-empty">Nenhum item apontado</div>@endif
+                    </div>
+                </section>
+            </div>
+        </div>
+        <div class="row g-3 mb-3">
             <div class="col-12">
-                <div class="card-soft p-3">
-                    <h6>Empresas no período (erros x análises)</h6>
-                    <div class="table-responsive">
-                        <table class="table table-sm mb-0">
-                            <thead>
-                                <tr>
-                                    <th>Empresa</th>
-                                    <th>Erros</th>
-                                    <th>Análises</th>
-                                    <th>Erros/Análise</th>
-                                    <th>Principal erro</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                            @forelse($tables['company_error_summary'] as $row)
-                                <tr>
-                                    <td>{{ $row->company_name }}</td>
-                                    <td>{{ $row->error_total }}</td>
-                                    <td>{{ $row->analysis_total }}</td>
-                                    <td>{{ $row->errors_per_analysis }}</td>
-                                    <td>{{ $row->main_error }}</td>
-                                </tr>
-                            @empty
-                                <tr><td colspan="5" class="text-center text-muted">Sem dados</td></tr>
-                            @endforelse
-                            </tbody>
-                        </table>
+                <section class="mp-panel">
+                    <div class="mp-panel-head">
+                        <div><h3 class="mp-panel-title">Percentual de erro por desenhista</h3><div class="mp-panel-sub">Rodadas enviadas no período; % de erro = reprovadas ÷ analisadas. Os 15 com maior % de erro; o Excel traz todos.</div></div>
+                        <span class="mp-pill">{{ $int(min(15, count($snapshot['users']))) }} de {{ $int(count($snapshot['users'])) }}</span>
                     </div>
-                </div>
+                    @if ($snapshot['users'] === [])
+                        <div class="mp-panel-body"><x-closure.empty-state icon="ri-user-line" title="Nenhum desenhista no recorte" /></div>
+                    @else
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle mb-0 mp-table">
+                                <colgroup><col class="col-pct-22"><col class="col-pct-9"><col class="col-pct-9"><col class="col-pct-9"><col class="col-pct-9"><col></colgroup>
+                                <thead><tr><th scope="col">Desenhista</th><th scope="col" class="text-end">Enviadas</th><th scope="col" class="text-end">Analisadas</th><th scope="col" class="text-end">Reprovadas</th><th scope="col" class="text-end">% erro</th><th scope="col">Principal erro</th></tr></thead>
+                                <tbody>
+                                    @foreach (array_slice($snapshot['users'], 0, 15) as $row)
+                                        <tr wire:key="gov-user-{{ md5($row['user']) }}">
+                                            <th scope="row" class="fw-semibold text-truncate" title="{{ $row['user'] }}">{{ $row['user'] }}</th>
+                                            <td class="text-end">{{ $int($row['submitted']) }}</td>
+                                            <td class="text-end">{{ $int($row['analyzed']) }}</td>
+                                            <td class="text-end">{{ $int($row['rejected']) }}</td>
+                                            <td class="text-end"><strong>{{ $pct($row['error_pct']) }}</strong></td>
+                                            <td class="text-truncate" title="{{ $row['main_error'] }}">{{ $row['main_error'] ?? '—' }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @endif
+                </section>
             </div>
+        </div>
+        <div class="row g-3 mb-4">
             <div class="col-12">
-                <div class="card-soft p-3">
-                    <h6>Histórico temporal da análise (por dia)</h6>
-                    <div class="table-responsive">
-                        <table class="table table-sm mb-0">
-                            <thead>
-                                <tr>
-                                    <th>Dia</th>
-                                    <th>Enviadas</th>
-                                    <th>Reprovadas</th>
-                                    <th>Aprovadas com ressalvas</th>
-                                    <th>Aprovadas sem ressalvas</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                            @forelse($tables['timeline'] as $row)
-                                <tr>
-                                    <td>{{ \Carbon\Carbon::parse($row->day)->format('d/m/Y') }}</td>
-                                    <td>{{ (int) $row->submitted }}</td>
-                                    <td>{{ (int) $row->rejected }}</td>
-                                    <td>{{ (int) $row->approved_with_remarks }}</td>
-                                    <td>{{ (int) $row->approved_without_remarks }}</td>
-                                </tr>
-                            @empty
-                                <tr><td colspan="5" class="text-center text-muted">Sem dados</td></tr>
-                            @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
+                <section class="mp-panel">
+                    <div class="mp-panel-head"><div><h3 class="mp-panel-title">Empresas: erros × análises</h3><div class="mp-panel-sub">Itens errados (todas as rodadas) e análises decididas no período (aprovadas e reprovadas)</div></div></div>
+                    @if ($snapshot['companies'] === [])
+                        <div class="mp-panel-body"><x-closure.empty-state icon="ri-building-line" title="Nenhum apontamento por empresa no recorte" /></div>
+                    @else
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle mb-0 mp-table">
+                                <colgroup><col class="col-pct-22"><col class="col-pct-10"><col class="col-pct-10"><col class="col-pct-12"><col></colgroup>
+                                <thead><tr><th scope="col">Empresa</th><th scope="col" class="text-end">Itens errados</th><th scope="col" class="text-end">Análises</th><th scope="col" class="text-end">Itens por análise</th><th scope="col">Principal erro</th></tr></thead>
+                                <tbody>
+                                    @foreach ($snapshot['companies'] as $row)
+                                        <tr wire:key="gov-company-{{ md5($row['company']) }}">
+                                            <th scope="row" class="fw-semibold text-truncate" title="{{ $row['company'] }}">{{ $row['company'] }}</th>
+                                            <td class="text-end">{{ $int($row['errors']) }}</td>
+                                            <td class="text-end">{{ $int($row['analyses']) }}</td>
+                                            <td class="text-end">{{ number_format($row['errors_per_analysis'], 2, ',', '.') }}</td>
+                                            <td class="text-truncate" title="{{ $row['main_error'] }}">{{ $row['main_error'] ?? '—' }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @endif
+                </section>
             </div>
         </div>
     </div>
-
-    <script id="projectReviewDashboardPayload" type="application/json">@json($charts)</script>
-
-    <script>
-        (function() {
-            window.projectReviewDashCharts = window.projectReviewDashCharts || {};
-
-            function destroyChart(key) {
-                if (window.projectReviewDashCharts[key]) {
-                    window.projectReviewDashCharts[key].destroy();
-                    delete window.projectReviewDashCharts[key];
-                }
-            }
-
-            function barColorsByKey(key) {
-                const map = {
-                    categories: { bg: 'rgba(15,118,110,.70)', border: 'rgba(15,118,110,1)' },
-                    subcategories: { bg: 'rgba(14,165,233,.70)', border: 'rgba(14,165,233,1)' },
-                    items: { bg: 'rgba(59,130,246,.70)', border: 'rgba(59,130,246,1)' },
-                    users_count: { bg: 'rgba(99,102,241,.70)', border: 'rgba(99,102,241,1)' },
-                    users_pct: { bg: 'rgba(139,92,246,.70)', border: 'rgba(139,92,246,1)' },
-                    companies: { bg: 'rgba(34,197,94,.70)', border: 'rgba(34,197,94,1)' },
-                    rejections: { bg: 'rgba(239,68,68,.70)', border: 'rgba(239,68,68,1)' },
-                };
-
-                return map[key] || { bg: 'rgba(15,118,110,.65)', border: 'rgba(15,118,110,1)' };
-            }
-
-            function doughnutPaletteByKey(key) {
-                const common = ['#0f766e', '#0ea5e9', '#f59e0b', '#ef4444', '#8b5cf6', '#6b7280', '#22c55e', '#f97316'];
-                const map = {
-                    origins: ['#0ea5e9', '#0f766e', '#f59e0b', '#6b7280', '#f97316', '#8b5cf6'],
-                    status: ['#22c55e', '#f59e0b', '#ef4444', '#0ea5e9', '#6b7280', '#8b5cf6'],
-                };
-                return map[key] || common;
-            }
-
-            function upsertBar(id, key, labels, data, horizontal = false) {
-                const canvas = document.getElementById(id);
-                if (!canvas || !window.Chart) return;
-                const color = barColorsByKey(key);
-                const isPercent = key === 'users_pct';
-
-                const wrapper = canvas.closest('.chart-wrap');
-                if (wrapper) {
-                    const base = horizontal ? 250 : 260;
-                    const dynamic = horizontal ? Math.min(680, Math.max(base, ((labels || []).length * 30) + 80)) : base;
-                    wrapper.style.height = dynamic + 'px';
-                }
-
-                destroyChart(key);
-                window.projectReviewDashCharts[key] = new Chart(canvas.getContext('2d'), {
-                    type: 'bar',
-                    data: {
-                        labels: labels || [],
-                        datasets: [{
-                            label: 'Total',
-                            data: data || [],
-                            backgroundColor: color.bg,
-                            borderColor: color.border,
-                            borderWidth: 1
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        indexAxis: horizontal ? 'y' : 'x',
-                        animation: false,
-                        plugins: { legend: { display: false } },
-                        scales: horizontal ? {
-                            x: {
-                                beginAtZero: true,
-                                suggestedMax: isPercent ? 100 : undefined,
-                                ticks: {
-                                    precision: isPercent ? 2 : 0,
-                                    callback: function(value) {
-                                        return isPercent ? value + '%' : value;
-                                    }
-                                }
-                            },
-                            y: {
-                                ticks: {
-                                    autoSkip: false
-                                }
-                            }
-                        } : {
-                            y: {
-                                beginAtZero: true,
-                                ticks: {
-                                    precision: isPercent ? 2 : 0,
-                                    callback: function(value) {
-                                        return isPercent ? value + '%' : value;
-                                    }
-                                }
-                            },
-                            x: {
-                                ticks: {
-                                    autoSkip: true,
-                                    maxRotation: 0,
-                                    minRotation: 0
-                                }
-                            }
-                        }
-                    }
-                });
-            }
-
-            function upsertDoughnut(id, key, labels, data) {
-                const canvas = document.getElementById(id);
-                if (!canvas || !window.Chart) return;
-                const palette = doughnutPaletteByKey(key);
-                const wrapper = canvas.closest('.chart-wrap');
-                if (wrapper) {
-                    wrapper.style.height = '260px';
-                }
-                destroyChart(key);
-                window.projectReviewDashCharts[key] = new Chart(canvas.getContext('2d'), {
-                    type: 'doughnut',
-                    data: {
-                        labels: labels || [],
-                        datasets: [{
-                            data: data || [],
-                            backgroundColor: palette
-                        }]
-                    },
-                    options: { responsive: true, maintainAspectRatio: false, animation: false }
-                });
-            }
-
-            function renderProjectReviewDashboardCharts() {
-                const payloadEl = document.getElementById('projectReviewDashboardPayload');
-                if (!payloadEl) return;
-
-                let payload = {};
-                try { payload = JSON.parse(payloadEl.textContent || '{}'); } catch (e) { payload = {}; }
-
-                upsertBar('prChartCategories', 'categories', payload.categories?.labels, payload.categories?.data, true);
-                upsertBar('prChartSubcategories', 'subcategories', payload.subcategories?.labels, payload.subcategories?.data, true);
-                upsertBar('prChartItems', 'items', payload.items?.labels, payload.items?.data, true);
-                upsertBar('prChartUsersCount', 'users_count', payload.users_error_count?.labels, payload.users_error_count?.data, true);
-                upsertBar('prChartUsersPct', 'users_pct', payload.users_error_pct?.labels, payload.users_error_pct?.data, true);
-                upsertBar('prChartCompanies', 'companies', payload.companies?.labels, payload.companies?.data, true);
-                upsertDoughnut('prChartOrigins', 'origins', payload.origins?.labels, payload.origins?.data);
-                upsertBar('prChartRejections', 'rejections', payload.rejections_per_production?.labels, payload.rejections_per_production?.data, true);
-            }
-
-            document.addEventListener('livewire:load', function() {
-                renderProjectReviewDashboardCharts();
-                Livewire.hook('message.processed', function() {
-                    renderProjectReviewDashboardCharts();
-                });
-            });
-        })();
-    </script>
 </div>
+
+@once
+    @push('script')
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    @endpush
+@endonce

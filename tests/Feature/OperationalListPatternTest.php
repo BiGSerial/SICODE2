@@ -193,6 +193,10 @@ it('as views das listas operacionais não têm cor nem cursor em style inline', 
         'livewire/components/status/show-status.blade.php',
         'livewire/components/modal/priority.blade.php',
         'livewire/engineers/ads/status.blade.php',
+        'livewire/project-review/queue.blade.php',
+        'livewire/project-review/review-modal.blade.php',
+        'livewire/project-review/history.blade.php',
+        'livewire/project-review/history-modal.blade.php',
     ];
 
     foreach ($views as $view) {
