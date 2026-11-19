@@ -51,19 +51,19 @@ class Adsform extends Model
     }
 
     /**
-     * Data da ADS que vale para a medição. Tácita: a data em que a ADS venceu e virou tácita (`tacit_due_at`; sem ela, a criação da
-     * tácita) — a entrega posterior (`tacit_delivered_at`) não muda a data. Normal: a entrega (criação do registro; uma nova entrega,
-     * depois de rejeitada a anterior, é um novo registro).
+     * Data da ADS que vale para a medição: a criação do registro da ADS. Na normal é a entrega (uma nova entrega, depois de rejeitada a
+     * anterior, é um novo registro); na tácita é quando o sistema a gerou, o dia seguinte ao vencimento (`tacit_due_at` é o fim do
+     * último dia do prazo). A entrega posterior da tácita (`tacit_delivered_at`) não muda a data.
      */
     public function measurementBaseAt(): ?\Illuminate\Support\Carbon
     {
-        return $this->tacit ? ($this->tacit_due_at ?? $this->created_at) : $this->created_at;
+        return $this->created_at;
     }
 
     /** O mesmo de `measurementBaseAt()` em SQL, sobre o alias `$alias` de `adsforms`. */
     public static function measurementBaseSql(string $alias = 'adsforms'): string
     {
-        return "(CASE WHEN {$alias}.tacit = 1 THEN COALESCE({$alias}.tacit_due_at, {$alias}.created_at) ELSE {$alias}.created_at END)";
+        return "{$alias}.created_at";
     }
 
     public function workReport()

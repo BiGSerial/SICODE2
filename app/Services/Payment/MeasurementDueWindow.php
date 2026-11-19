@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Vencimento da medição (o mesmo de `PaymentAccompanyRowPresenter::deadline`) no SQL das listas de Pagamento (regra em `DueWindow`).
- * Base: aprovação do engenheiro na Parcial; data da ADS no Final (`Adsform::measurementBaseAt()`: tácita = quando venceu e virou tácita). A nota entra pelo vencimento mais
+ * Base: aprovação do engenheiro na Parcial; data da ADS no Final (`Adsform::measurementBaseAt()`: a criação da ADS; tácita = o dia em que foi gerada). A nota entra pelo vencimento mais
  * urgente dela (a ADS mais antiga entre os informes ativos; sem informe ativo, a última Parcial em medição). Informe em D5 de 2º ciclo
  * não tem prazo de medição e fica de fora.
  */

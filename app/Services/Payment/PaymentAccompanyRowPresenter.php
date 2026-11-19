@@ -16,8 +16,8 @@ use Carbon\Carbon;
  * Prazo de medição, contado em dias inteiros (a hora é ignorada). Quantidade e tipo de dia (úteis ou corridos) vêm da região
  * (`SicodeRules::paymentAccompanyDeadline`, config/sicode.php); hoje 20 dias corridos em ES e 8 dias úteis em SP:
  *  - Parcial: conta da aprovação do engenheiro (`partials.decision_at`);
- *  - Final: conta da data da ADS do informe (`Adsform::measurementBaseAt()`: na tácita, a data em que venceu e virou tácita, que a
- *    entrega posterior não muda; senão a entrega da ADS).
+ *  - Final: conta da data da ADS do informe (`Adsform::measurementBaseAt()`: a criação da ADS; na tácita, o dia em que ela foi gerada,
+ *    seguinte ao vencimento, que a entrega posterior não muda).
  * Vencido, o atraso conta em dias corridos nas duas regiões.
  * Verde com mais de 1 dia, âmbar de 1 a 0 dias (até o dia do vencimento), vermelho vencido (mesma faixa do Controle de Pagamento).
  */
@@ -131,7 +131,7 @@ class PaymentAccompanyRowPresenter
             $basis = 'aprovação do engenheiro';
         } else {
             $base  = $adsAt;
-            $basis = $tacit ? 'ADS tácita (data em que venceu)' : 'entrega da ADS do informe';
+            $basis = $tacit ? 'ADS tácita (data em que foi gerada, dia seguinte ao vencimento)' : 'entrega da ADS do informe';
         }
 
         if (!$base) {

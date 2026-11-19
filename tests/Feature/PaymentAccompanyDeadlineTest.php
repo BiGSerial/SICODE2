@@ -64,22 +64,18 @@ it('o Final vence 8 dias úteis depois da entrega da ADS', function () {
         ->and($row['dueTone'])->toBe('green');
 });
 
-it('na ADS tácita vale a data em que ela venceu e virou tácita; a entrega da empreiteira não muda o prazo', function () {
+it('na ADS tácita vale a criação da tácita (dia seguinte ao vencimento); a entrega da empreiteira não muda o prazo', function () {
     $ads               = new Adsform(['tacit' => true]);
-    $ads->created_at   = '2026-10-20 08:00:00';
-    $ads->tacit_due_at = '2026-10-01 08:00:00';
+    $ads->created_at   = '2026-10-01 01:00:00';   // gerada na madrugada seguinte ao vencimento
+    $ads->tacit_due_at = '2026-09-30 23:59:59';
     $semEntrega        = accompanyRow(null, $ads);
 
     $ads->tacit_delivered_at = '2026-10-30 08:00:00';   // só mede o atraso da empreiteira
     $entregue                = accompanyRow(null, $ads);
 
-    $legado             = new Adsform(['tacit' => true]);   // tácita sem tacit_due_at: a criação da tácita
-    $legado->created_at = '2026-10-01 08:00:00';
-
     expect($semEntrega['dueAt']->toDateString())->toBe('2026-10-13')
         ->and($semEntrega['dueTone'])->toBe('red')
         ->and($entregue['dueAt']->toDateString())->toBe('2026-10-13')
-        ->and(accompanyRow(null, $legado)['dueAt']->toDateString())->toBe('2026-10-13')
         ->and($ads->measurementBaseAt()->toDateString())->toBe('2026-10-01');
 });
 
