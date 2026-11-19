@@ -111,7 +111,8 @@
                                         @if ($row['dblclick']) wire:dblclick="$emitTo('{{ $row['dblclick']['component'] }}', 'show_form', {{ $row['dblclick']['id'] }})" @endif
                                         @class(['ops-row-priority' => $row['priority'], 'ops-row-late' => !$row['priority'] && $row['rejected'], 'ops-row-' . ($row['sap']['state'] ?? '') => !$row['priority'] && !$row['rejected'] && $row['sap']])>
 
-                                        <td>
+                                        {{-- O duplo clique é da linha inteira (abre o informe desta linha, com os anexos); o carimbo só indica. --}}
+                                        <td @if ($row['dblclick']) class="ops-clickable" title="Duplo clique para ver o informe e os anexos" @endif>
                                             @if ($row['isPartial'] ? $row['partialId'] : $row['workReportId'])
                                                 <x-ops.informe-tag compact :id="$row['isPartial'] ? $row['partialId'] : $row['workReportId']" :partial="$row['isPartial']" :scopes="$row['scopes']" />
                                             @else

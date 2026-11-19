@@ -321,6 +321,7 @@ class Main extends Component
                         'Note.Partials:id,note_id',
                         // A Parcial desta produção (vínculo do despacho): a etiqueta e o duplo clique mostram ela, não a última da nota.
                         'partialInforms',
+                        'partialInforms.orders' => fn ($q) => $q->select('orders.id', 'orders.ordem'),
                         'Note.Files.note:id,note',
                         'Note.Files.service:uuid,service',
                         'measurementContext.fiveNote',
@@ -427,7 +428,10 @@ class Main extends Component
 
         $showActions = !$list->block && !$list->block_wpa && !$this->blockWaiting($list->status);
         // A Parcial desta produção (vínculo do despacho), não a última da nota.
-        $partialId = $list->partial ? $list->partialForThis()?->id : null;
+        $partial   = $list->partial ? $list->partialForThis() : null;
+        $partialId = $partial?->id;
+        // Ordens do informe desta linha: a Parcial mostra só as dela, o Final só as do informe (não as de outro informe da nota).
+        $orders = $list->partial ? ($partial?->orders ?? collect()) : ($workForm?->Orders ?? collect());
 
         $status = match (true) {
             $list->transferred && $list->block_wpa => ['tone' => 'amber', 'label' => 'Aguardando despacho', 'hint' => 'Transferida; aguardando o despacho', 'history' => false],
@@ -447,7 +451,7 @@ class Main extends Component
             'workReportId' => $workForm?->id,
             'partialId'    => $partialId,
             'scopes'       => $workForm && !$list->partial ? $workForm->finalScopeTags() : [],
-            'orders'       => $workForm?->Orders ? $workForm->Orders->pluck('ordem')->filter()->values()->all() : [],
+            'orders'       => $orders->pluck('ordem')->filter()->values()->all(),
             'dd'           => $lastWpa?->dd,
             'files'        => $note->Files,
             'mmgd'         => (bool) $note->mmgd,
@@ -474,9 +478,12 @@ class Main extends Component
             'canPlay'      => $showActions && !$list->completed,
             'canReturn'    => $showActions && !$list->completed && $workForm && !$workForm->rejected && !$list->dfive,
             'sap'          => ReportSapPending::badge($list, WorkReportFlowProduction::STAGE_FISCALIZATION),
-            'dblclick'     => $workForm
-                ? ['component' => 'partner.show.show-work-form', 'id' => $workForm->id]
-                : ($partialId ? ['component' => 'partner.show.show-partial-info', 'id' => $partialId] : null),
+            // Duplo clique (linha ou carimbo) abre o informe desta linha: a Parcial na linha parcial, o Final na final.
+            'dblclick' => match (true) {
+                $list->partial && $partialId !== null => ['component' => 'partner.show.show-partial-info', 'id' => $partialId],
+                !$list->partial && $workForm !== null => ['component' => 'partner.show.show-work-form', 'id' => $workForm->id],
+                default                               => null,
+            },
         ];
     }
 

@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Partner\Show;
 
 use App\Http\Livewire\Partner\Concerns\AuthorizesPartnerAccess;
 use App\Models\{File, WorkReport};
+use App\Services\Ads\AdsDeliverySummary;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
@@ -37,6 +38,7 @@ class ShowWorkForm extends Component
             'Note.FiveNote.productions.Service:id,uuid,service',
             'Note.FiveNote.productions.User:id,name,email',
             'Orders',
+            'Adsform.Files.Service',
             'Returnwork' => fn ($query) => $query->orderBy('created_at'),
         ]);
 
@@ -66,9 +68,13 @@ class ShowWorkForm extends Component
     public function render()
     {
         $internal = $this->userCanInspectInternalReports();
+        // ADS tácita: download só para SUPERADM (a mesma regra de FilesController::ensureTacitDownloadPermission).
+        $ads = $this->form ? AdsDeliverySummary::for($this->form, (bool) auth()->user()?->superadm) : null;
 
         return view('livewire.partner.show.show-work-form', [
             'internal'    => $internal,
+            'ads'         => $ads,
+            'blockedIds'  => $ads && $ads['filesBlocked'] ? $ads['files']->pluck('id')->flip()->all() : [],
             'reportFiles' => $this->form
                 ? ($internal ? $this->filesOfReport($this->form) : $this->form->Files()->with(['Service', 'User'])->get())
                 : collect(),

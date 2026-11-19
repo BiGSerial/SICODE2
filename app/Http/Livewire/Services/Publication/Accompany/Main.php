@@ -279,6 +279,11 @@ class Main extends Component
             'Note.RamalForm.Orders',
             'Note.RamalForm.BtzeroEquipment',
             'Note.RamalForm.Company',
+            // Informe do vínculo do despacho de Publicação: ordens e duplo clique são dele, não do último informe da nota.
+            'WorkReportFlowProductions' => fn ($q) => $q
+                ->where('stage', WorkReportFlowProduction::STAGE_PUBLICATION)
+                ->where('is_current', true)
+                ->with(['WorkReport.Orders', 'WorkReport.Equipment', 'WorkReport.Company', 'WorkReport.Note']),
         ]);
 
         return $paginator;
@@ -324,10 +329,12 @@ class Main extends Component
             return;
         }
 
+        $work = PublicationAccompanyRowPresenter::workReport($production);
+
         if ($production->Note->RamalForm) {
             $this->emitTo('btzero.view.compare-form', 'showCompareForm', $production->Note->id);
-        } elseif ($production->Note->WorkForm) {
-            $this->emitTo('partner.show.show-work-form', 'show_form', $production->Note->WorkForm->id);
+        } elseif ($work) {
+            $this->emitTo('partner.show.show-work-form', 'show_form', $work->id);
         }
     }
 
@@ -379,7 +386,7 @@ class Main extends Component
         $query = $this->tab === 'espera' ? $this->waitingQuery() : $this->productionQuery();
 
         $rows = $this->loadRows($query->paginate((int) $this->perPage))->getCollection()->map(function (Production $production) {
-            $form = $production->Note->WorkForm ?? $production->Note->RamalForm;
+            $form = PublicationAccompanyRowPresenter::workReport($production) ?? $production->Note->RamalForm;
 
             return [$production->Note->note, $form ? $form->Orders->pluck('ordem')->all() : []];
         });

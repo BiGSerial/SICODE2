@@ -140,9 +140,10 @@
                         </thead>
                         <tbody>
                             @foreach ($rows as $row)
-                                <tr wire:key="acc-{{ $row['id'] }}" @class(['ops-row-priority' => $row['priority'], 'ops-row-' . ($row['sap']['state'] ?? '') => !$row['priority'] && $row['sap']])>
-                                    <td @if ($row['detail']) class="ops-clickable" title="Duplo clique para ver os detalhes do informe"
-                                        wire:dblclick="$emitTo('{{ $row['detail']['kind'] === 'partial' ? 'partner.show.show-partial-info' : 'partner.show.show-work-form' }}', 'show_form', {{ $row['detail']['id'] }})" @endif>
+                                {{-- Duplo clique na linha (ou no carimbo) abre o informe desta linha, com os anexos. --}}
+                                <tr wire:key="acc-{{ $row['id'] }}" @class(['ops-row-priority' => $row['priority'], 'ops-row-' . ($row['sap']['state'] ?? '') => !$row['priority'] && $row['sap']])
+                                    @if ($row['detail']) wire:dblclick="$emitTo('{{ $row['detail']['kind'] === 'partial' ? 'partner.show.show-partial-info' : 'partner.show.show-work-form' }}', 'show_form', {{ $row['detail']['id'] }})" @endif>
+                                    <td @if ($row['detail']) class="ops-clickable" title="Duplo clique para ver o informe e os anexos" @endif>
                                         @if ($row['informe'])
                                             <x-ops.informe-tag compact :id="$row['informe']['id']" :partial="$row['informe']['partial']" :scopes="$row['informe']['scopes']" :canceled="$row['informe']['canceled']" />
                                         @else
@@ -202,7 +203,7 @@
                                     <td>
                                         <div class="ops-cell-stack is-center">
                                             @forelse ($row['orders'] as $order)
-                                                <span class="ops-clickable" @if ($order['pep']) wire:dblclick="$emit('openPepFinancialModal', '{{ $order['pep'] }}')" title="Duplo clique para consultar o PEP {{ $order['pep'] }}" @endif>
+                                                <span class="ops-clickable" @if ($order['pep']) wire:dblclick.stop="$emit('openPepFinancialModal', '{{ $order['pep'] }}')" title="Duplo clique para consultar o PEP {{ $order['pep'] }}" @endif>
                                                     <x-ops.money :value="$order['saldo']" signed />
                                                 </span>
                                             @empty

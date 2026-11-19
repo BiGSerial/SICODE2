@@ -68,7 +68,9 @@
                         @endforelse
                     </td>
                     @unless ($waiting)
-                        <td>
+                        {{-- Duplo clique no carimbo abre o informe desta linha (dados e anexos); `.stop` para não abrir também o da linha. --}}
+                        <td @if ($row['informeId']) class="ops-clickable" title="Duplo clique para ver o informe e os anexos"
+                            wire:dblclick.stop="$emitTo('partner.show.show-work-form', 'show_form', {{ $row['informeId'] }})" @endif>
                             <x-ops.informe-tag :id="$row['informeId']" :scopes="$row['scopes']" compact />
                         </td>
                     @endunless
