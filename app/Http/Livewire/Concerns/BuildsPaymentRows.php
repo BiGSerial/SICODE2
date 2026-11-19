@@ -64,6 +64,7 @@ trait BuildsPaymentRows
             'Partials' => fn ($q) => $q->select([
                 'id',
                 'note_id',
+                'scope',
                 'company_id',
                 'allow',
                 'deny',

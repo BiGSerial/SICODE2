@@ -78,7 +78,7 @@ class PaymentAccompanyRowPresenter
             'informe' => $partial || $workForm ? [
                 'id'       => (int) ($partial ? $partial->id : $workForm->id),
                 'partial'  => (bool) $partial,
-                'scopes'   => $partial ? [] : $workForm->finalScopeTags(),
+                'scopes'   => $partial ? $partial->scopeTags() : $workForm->finalScopeTags(),
                 'canceled' => $canceled !== null,
             ] : null,
             'd5'          => $this->d5($five),

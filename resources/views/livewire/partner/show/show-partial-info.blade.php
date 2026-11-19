@@ -17,6 +17,8 @@
                         @if ($form)
                             <small class="d-block mt-1">
                                 Nota/OV {{ $form->Note->note }} · {{ mb_strtoupper($form->Note->lexp ?? '') }}
+                                {{-- Escopo da parcial (Rede, Ligação ou Geral), com as cores do escopo do final. --}}
+                                <span class="badge {{ match ($form->scope) { 'network' => 'text-bg-primary', 'connection' => 'text-bg-warning', default => 'text-bg-secondary' } }} ms-1">{{ $form->scopeLabel() }}</span>
                             </small>
                         @endif
                     </div>
@@ -55,6 +57,7 @@
                                         ['label' => 'Município', 'value' => $form->Note->lexp],
                                         ['label' => 'Material', 'value' => $form->Note->material],
                                         ['label' => 'Status SAP', 'value' => $form->Note->type_note == 2 ? $form->Note->nstats : $form->Note->centerjob],
+                                        ['label' => 'Escopo', 'value' => $form->scopeLabel()],
                                         ['label' => 'Ordens', 'value' => $orders->implode(', ')],
                                     ]" />
                                 </x-inform.card>

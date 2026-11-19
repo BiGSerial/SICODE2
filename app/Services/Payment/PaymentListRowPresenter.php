@@ -121,7 +121,7 @@ class PaymentListRowPresenter
                     'text-bg-warning' => 'amber',
                     default           => 'muted',
                 },
-            ])->all() : [],
+            ])->all() : ($partial ? $partial->scopeTags() : []),
             'd5'           => $this->d5($partial ? null : $list->FiveNote),
             'workReportId' => $workReportId ?: null,
             'partialId'    => $partialId ?: ((int) ($partial?->id) ?: null),

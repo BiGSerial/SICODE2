@@ -320,7 +320,7 @@ class Main extends Component
                                 'WorkReport.FiveNote:id,note_id,work_report_id,note_d5,is_completed,is_supervisioned',
                             ]),
                         'Note.Files:id,service_id,note_id,file_name,path,ext',
-                        'Note.Partials:id,note_id',
+                        'Note.Partials:id,note_id,scope',
                         // A Parcial desta produção (vínculo do despacho): a etiqueta e o duplo clique mostram ela, não a última da nota.
                         'partialInforms',
                         'partialInforms.orders' => fn ($q) => $q->select('orders.id', 'orders.ordem'),
@@ -451,7 +451,7 @@ class Main extends Component
             'd5'           => $cycleTwo,
             'workReportId' => $workForm?->id,
             'partialId'    => $partialId,
-            'scopes'       => $workForm && !$list->partial ? $workForm->finalScopeTags() : [],
+            'scopes'       => $list->partial ? ($partial?->scopeTags() ?? []) : ($workForm ? $workForm->finalScopeTags() : []),
             'orders'       => $orders->pluck('ordem')->filter()->values()->all(),
             'dd'           => $lastWpa?->dd,
             'files'        => $note->Files,

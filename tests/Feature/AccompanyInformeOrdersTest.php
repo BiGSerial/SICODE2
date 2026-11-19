@@ -20,6 +20,20 @@ class AccompanyInformeOrdersTest extends TestCase
         $this->assertSame(['component' => 'partner.show.show-partial-info', 'id' => 285], $row['dblclick']);
     }
 
+    public function test_partial_stamp_shows_the_partial_scope(): void
+    {
+        $partial = (new Partial())->forceFill(['id' => 285, 'scope' => 'network'])->setRelation('orders', collect());
+        $row     = $this->supervisionRow(partial: true, partialInform: $partial);
+
+        $this->assertSame([['label' => 'Rede', 'tone' => 'blue', 'hint' => 'Escopo da parcial: Rede']], $row['scopes']);
+
+        $html = \Illuminate\Support\Facades\Blade::render('<x-ops.informe-tag compact :id="285" partial :scopes="$scopes" />', ['scopes' => $row['scopes']]);
+
+        $this->assertStringContainsString('is-partial', $html);
+        $this->assertStringContainsString('is-network', $html);
+        $this->assertSame('Geral', (new Partial())->scopeTags()[0]['label']);
+    }
+
     public function test_supervision_final_row_shows_the_final_orders_and_opens_the_final(): void
     {
         $row = $this->supervisionRow(partial: false);
