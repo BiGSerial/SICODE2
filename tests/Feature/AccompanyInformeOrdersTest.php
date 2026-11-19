@@ -34,6 +34,15 @@ class AccompanyInformeOrdersTest extends TestCase
         $this->assertSame('Geral', (new Partial())->scopeTags()[0]['label']);
     }
 
+    public function test_files_show_the_standardized_name_not_the_original_upload_name(): void
+    {
+        $file = (new \App\Models\File())->forceFill(['file_name' => 'ADS_IPARC_17355954_CONNECTION_N001', 'original_name' => '17355954 - INVENTARIO DCMI PARCIAL.pdf', 'ext' => 'pdf']);
+
+        $this->assertSame('ADS_IPARC_17355954_CONNECTION_N001.pdf', $file->display_name);
+        $this->assertSame('17355954 - INVENTARIO DCMI PARCIAL.pdf', $file->stored_name);   // download/legado continuam com o original onde já usavam
+        $this->assertStringContainsString('display_name', file_get_contents(resource_path('views/components/files/attachments.blade.php')));
+    }
+
     public function test_supervision_final_row_shows_the_final_orders_and_opens_the_final(): void
     {
         $row = $this->supervisionRow(partial: false);

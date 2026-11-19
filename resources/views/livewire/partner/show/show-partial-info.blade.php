@@ -95,7 +95,8 @@
                             <x-inform.card title="Parecer da engenharia">
                                 @if (trim((string) $form->engineer_info))
                                     <div class="inform-text">{!! nl2br(e($form->engineer_info)) !!}</div>
-                                    <small class="text-muted d-block mt-2">Engenheiro: {{ $form->Engineer?->name ?? '—' }}</small>
+                                    {{-- O parecer é gravado junto com a decisão (aprovação ou rejeição): `decision_at` é a data em que foi inserido. --}}
+                                    <small class="text-muted d-block mt-2">Engenheiro: {{ $form->Engineer?->name ?? '—' }} · {{ $form->decision_at?->format('d/m/Y H:i') ?? 'sem data' }}</small>
                                 @else
                                     <x-inform.empty text="Nenhum parecer informado" icon="ri-file-list-3-line" />
                                 @endif

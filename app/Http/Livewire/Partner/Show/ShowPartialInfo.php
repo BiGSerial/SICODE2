@@ -44,7 +44,7 @@ class ShowPartialInfo extends Component
     {
         $this->authorizePartnerAccess('partial_reports.show');
 
-        return app(FileStorageService::class)->download($file, $file->stored_name);
+        return app(FileStorageService::class)->download($file, $file->display_name);
     }
 
     public function render()
