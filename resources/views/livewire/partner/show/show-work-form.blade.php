@@ -10,6 +10,7 @@
                         <h4 class="my-0 fw-bold" id="modalFormWorkLabel">
                             INFORME FINAL
                             @if ($form)
+                                <span class="ms-1">#{{ $form->id }}</span>
                                 <span class="badge {{ $form->rejected ? 'text-bg-danger' : 'text-bg-success' }} ms-2 align-middle">{{ $form->rejected ? 'REJEITADO' : 'INFORMADO' }}</span>
                             @endif
                         </h4>

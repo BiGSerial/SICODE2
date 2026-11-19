@@ -10,6 +10,7 @@
                         <h4 class="my-0 fw-bold" id="modalPartialInfoLabel">
                             INFORME PARCIAL
                             @if ($form)
+                                <span class="ms-1">#{{ $form->id }}</span>
                                 <span class="badge {{ $statusClass }} ms-2 align-middle">{{ $status }}</span>
                             @endif
                         </h4>

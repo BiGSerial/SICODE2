@@ -49,6 +49,22 @@ class AccompanyInformeOrdersTest extends TestCase
         $this->assertSame(20, PublicationAccompanyRowPresenter::workReport($production)->id);
     }
 
+    public function test_partial_view_lists_only_the_orders_of_that_partial(): void
+    {
+        $note = (new Note())->forceFill(['id' => 1, 'note' => '17355954']);
+        $note->setRelation('Orders', collect([$this->order('190000035206'), $this->order('180000004637')]));
+
+        $partial = (new Partial())->forceFill(['id' => 285, 'allow' => true, 'supervision' => false, 'payment' => false, 'deny' => false]);
+        $partial->setRelation('Note', $note);
+        $partial->setRelation('Orders', collect([$this->order('180000004637')]));
+
+        $component       = new \App\Http\Livewire\Partner\Show\ShowPartialInfo();
+        $component->form = $partial;
+
+        $this->assertSame(['180000004637'], $component->render()->getData()['orders']->all());
+        $this->assertStringContainsString('#{{ $form->id }}', file_get_contents(resource_path('views/livewire/partner/show/show-partial-info.blade.php')));
+    }
+
     private function supervisionRow(bool $partial, ?Partial $partialInform = null): array
     {
         $final = (new WorkReport())->forceFill(['id' => 368, 'rejected' => false, 'selected_final_scopes' => null]);
