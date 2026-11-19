@@ -100,7 +100,7 @@ class BlockEvaluator
             }
         }
 
-        // 3b) RI, D5 e status SAP 99: o SAP não vai mudar por causa da atividade, então a finalizada não fica presa a quem fez.
+        // 3b) RI, D5 e status SAP 98, 99 e (temporário) 29: o SAP não vai mudar por causa da atividade, então a finalizada não fica presa a quem fez.
         if ($dtEqual && $statusEqual && $completed && SapUnchanged::exempt($prod, $note)) {
             return $confirmed
                 ? $this->res(self::FREE, true, 'completed_sap_exempt', $prod, $prodCount)
@@ -166,7 +166,7 @@ class BlockEvaluator
 
     /**
      * Comparação por type_note:
-     *  - type_note == 1: n.centerjob  vs p.centroTrab
+     *  - type_note == 1: n.centerjob  vs p.centroTrab no ES; no SP, n.nstats vs p.status_note
      *  - type_note == 2: n.nstats     vs p.status_note
      *  - fallback:       n.nstats     vs p.status_note
      */
@@ -174,7 +174,7 @@ class BlockEvaluator
     {
         $type = (int)($note->type_note ?? 0);
 
-        if ($type === 1) {
+        if ($type === 1 && SapUnchanged::noteComparesCenter()) {
             $noteStatus = $note->centerjob ?? null;
             $prodStatus = $prod->centroTrab ?? null;
         } elseif ($type === 2) {

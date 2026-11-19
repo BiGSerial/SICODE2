@@ -79,23 +79,28 @@ it('ordem encerrada no SAP, informe cancelado e produção aberta não entram co
         ->and([$closed->id, $canceled->id, $open->id])->each->not->toBeIn(sapPendingIds($stage));
 });
 
-it('RI, D5 e status SAP 99 não esperam a operação no SAP', function () {
+it('RI, D5 e status SAP 98, 99 e (temporário) 29 não esperam a operação no SAP', function () {
     $service = Service::create(['service' => 'Medição', 'folder' => 'pagamento']);
     $note    = Note::create(['note' => '4000091004', 'type_note' => 2, 'nstats' => 2]);
     $closed  = Note::create(['note' => '4000091005', 'type_note' => 2, 'nstats' => 99]);
     $stage   = WorkReportFlowProduction::STAGE_PAYMENT;
 
-    $ri       = sapProduction($service, $stage, [sapOrder($note, '1', '0050', 'LIB')], ['d5' => true]);
-    $d5       = sapProduction($service, $stage, [sapOrder($note, '2', '0050', 'LIB')], ['dfive' => true]);
-    $status99 = sapProduction($service, $stage, [sapOrder($note, '3', '0050', 'LIB')], ['status_note' => '99']);
-    $noteAt99 = sapProduction($service, $stage, [sapOrder($closed, '4', '0050', 'LIB')]);
-    $pending  = sapProduction($service, $stage, [sapOrder($note, '5', '0050', 'LIB')], ['status_note' => '2']);
+    $ri        = sapProduction($service, $stage, [sapOrder($note, '1', '0050', 'LIB')], ['d5' => true]);
+    $d5        = sapProduction($service, $stage, [sapOrder($note, '2', '0050', 'LIB')], ['dfive' => true]);
+    $status99  = sapProduction($service, $stage, [sapOrder($note, '3', '0050', 'LIB')], ['status_note' => '99']);
+    $noteAt99  = sapProduction($service, $stage, [sapOrder($closed, '4', '0050', 'LIB')]);
+    $pending   = sapProduction($service, $stage, [sapOrder($note, '5', '0050', 'LIB')], ['status_note' => '2']);
+    $status98  = sapProduction($service, $stage, [sapOrder($note, '6', '0050', 'LIB')], ['status_note' => '98']);
+    $status29  = sapProduction($service, $stage, [sapOrder($note, '7', '0050', 'LIB')], ['status_note' => '29']);   // temporário
+    $status290 = sapProduction($service, $stage, [sapOrder($note, '8', '0050', 'LIB')], ['status_note' => '290']);
 
-    expect(sapPendingIds($stage))->toBe([$pending->id])
-        ->and([$ri->id, $d5->id, $status99->id, $noteAt99->id])->each->not->toBeIn(sapPendingIds($stage));
+    expect(sapPendingIds($stage))->toEqualCanonicalizing([$pending->id, $status290->id])
+        ->and([$ri->id, $d5->id, $status99->id, $noteAt99->id, $status98->id, $status29->id])->each->not->toBeIn(sapPendingIds($stage))
+        ->and(\App\Support\Ops\SapUnchanged::exempt(new Production(['status_note' => '029', 'd5' => false, 'dfive' => false]), new Note(['nstats' => '2'])))->toBeTrue()
+        ->and(\App\Support\Ops\SapUnchanged::exempt(new Production(['status_note' => '28', 'd5' => false, 'dfive' => false]), new Note(['nstats' => '28'])))->toBeFalse();
 });
 
-it('na produção de Parcial, olha as ordens da Parcial vinculada', function () {
+it('produção de Parcial não fica esperando o SAP', function () {
     $service = Service::create(['service' => 'Medição', 'folder' => 'pagamento']);
     $note    = Note::create(['note' => '4000091003', 'type_note' => 2]);
     $order   = sapOrder($note, '1', '0050', null);
@@ -106,11 +111,12 @@ it('na produção de Parcial, olha as ordens da Parcial vinculada', function () 
         'status'                                => 5, 'completed' => true, 'confirmed' => true, 'completed_at' => now()->subDays(2), 'partial' => true]);
     $production->partialInforms()->attach($partial->id);
 
-    expect(sapPendingIds(WorkReportFlowProduction::STAGE_PAYMENT))->toBe([$production->id]);
+    // Mesmo com informe vinculado e a 0050 ainda não confirmada.
+    $withReport = sapProduction($service, WorkReportFlowProduction::STAGE_PAYMENT, [sapOrder($note, '2', '0050', 'LIB')], ['partial' => true]);
 
-    Operation::create(['order_id' => $order->id, 'operacao' => '0050', 'status' => 'CONF']);
-
-    expect(sapPendingIds(WorkReportFlowProduction::STAGE_PAYMENT))->toBe([]);
+    expect(sapPendingIds(WorkReportFlowProduction::STAGE_PAYMENT))->toBe([])
+        ->and(\App\Support\Ops\SapUnchanged::exempt($production, $note))->toBeTrue()
+        ->and($withReport->id)->not->toBeNull();
 });
 
 it('o selo é verde nas primeiras 24 h e vermelho depois; aberta não tem selo', function () {
@@ -159,4 +165,34 @@ it('com regra de pilha cadastrada no serviço, a finalizada com a nota fora dela
     Livewire::test(PaymentAccompany::class, ['service' => $service->uuid])
         ->assertSee($normal->note)
         ->assertDontSee($outside->note);
+});
+
+it('o botão esconde as finalizadas que aguardam o SAP e continua contando quantas são', function () {
+    $screens = [
+        ['pagamento', WorkReportFlowProduction::STAGE_PAYMENT, '0050', PaymentAccompany::class],
+        ['fiscalizacao', WorkReportFlowProduction::STAGE_FISCALIZATION, '0030', SupervisionMain::class],
+        ['publicacao', WorkReportFlowProduction::STAGE_PUBLICATION, '0020', PublicationAccompany::class],
+    ];
+
+    foreach ($screens as $i => [$folder, $stage, $operation, $component]) {
+        $service = Service::create(['service' => ucfirst($folder), 'folder' => $folder]);
+        $late    = Note::create(['note' => '40000940' . $i . '1', 'type_note' => 2, 'dt_status' => now()]);
+        $fresh   = Note::create(['note' => '40000940' . $i . '2', 'type_note' => 2, 'dt_status' => now()]);
+
+        sapProduction($service, $stage, [sapOrder($late, 'L' . $i, $operation, 'LIB')]);
+        sapProduction($service, $stage, [sapOrder($fresh, 'F' . $i, $operation, 'LIB')], ['completed_at' => now()->subHours(2)]);
+
+        Livewire::test($component, ['service' => $service->uuid])
+            ->assertSee('Ocultar finalizadas')
+            ->assertSee($late->note)
+            ->call('toggleSapWaiting')
+            ->assertSet('hideSapWaiting', true)
+            ->assertDontSee($late->note)
+            ->assertDontSee($fresh->note)
+            ->assertSee('Finalizadas ocultas')
+            ->assertSee('1 com SAP pendente')
+            ->assertViewHas('sapWaiting', ['total' => 2, 'late' => 1])
+            ->call('toggleSapWaiting')
+            ->assertSee($late->note);
+    }
 });

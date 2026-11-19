@@ -91,8 +91,9 @@ class MeasurementDeadlinePolicy
         $referenceAt = ($referenceAt ?: now())->copy()->startOfDay();
         $dueAt       = $dueAt->copy()->startOfDay();
 
-        if (!$businessDays) {
-            return $referenceAt->diffInDays($dueAt, false);
+        // Vencido, o atraso conta em dias corridos em qualquer região: dia útil só vale para contar até o vencimento (SP).
+        if (!$businessDays || $referenceAt->gt($dueAt)) {
+            return (int) $referenceAt->diffInDays($dueAt, false);
         }
 
         if ($referenceAt->equalTo($dueAt)) {

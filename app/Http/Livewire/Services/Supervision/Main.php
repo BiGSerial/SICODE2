@@ -10,7 +10,7 @@ use App\Models\{City, File, Production, Service};
 use App\Models\WorkReportFlowProduction;
 use App\Services\Files\FileStorageService;
 use App\Services\Production\CanceledInformeService;
-use App\Support\Ops\{Deadline, SapUnchanged, Tone};
+use App\Support\Ops\{Deadline, Tone};
 use App\Support\Ops\ReportSapPending;
 use App\Support\SicodeRules;
 use Carbon\Carbon;
@@ -20,6 +20,7 @@ use Livewire\{Component, WithPagination};
 
 class Main extends Component
 {
+    use \App\Http\Livewire\Concerns\WithSapWaitingToggle;
     use WithPagination;
     use WithNoteListFilters;
     use BuildsLegalNoteTags;
@@ -48,12 +49,13 @@ class Main extends Component
     public $tab = 'producao';
 
     protected $queryString = [
-        'search'    => ['except' => '', 'as' => 'buscar'],
-        'page'      => ['except' => 1, 'as' => 'p'],
-        'perPage'   => ['as' => 'pp'],
-        'note_type' => ['except' => '', 'as' => 'tipo'],
-        'filters'   => ['except' => [], 'as' => 'f'],
-        'tab'       => ['except' => 'producao', 'as' => 'aba'],
+        'search'         => ['except' => '', 'as' => 'buscar'],
+        'page'           => ['except' => 1, 'as' => 'p'],
+        'perPage'        => ['as' => 'pp'],
+        'note_type'      => ['except' => '', 'as' => 'tipo'],
+        'filters'        => ['except' => [], 'as' => 'f'],
+        'tab'            => ['except' => 'producao', 'as' => 'aba'],
+        'hideSapWaiting' => ['except' => false, 'as' => 'ocultar_finalizadas'],
     ];
 
     protected $listeners = [
@@ -339,8 +341,7 @@ class Main extends Component
                 fn ($q) => $q->where('productions.user_id', auth()->id())
             )
             // Finalizada fica até o SAP confirmar a 0030 em todas as ordens do informe (24 h sem isso = vermelha).
-            ->where(fn ($q) => $q->where('productions.completed', false)
-                ->orWhere(fn ($done) => SapUnchanged::inServicePile($done->whereRaw(ReportSapPending::sql(WorkReportFlowProduction::STAGE_FISCALIZATION)), $this->service)))
+            ->tap(fn ($q) => $this->sapWaitingScope($q, WorkReportFlowProduction::STAGE_FISCALIZATION))
             ->when(auth()->user()?->contract, function ($q) {
                 $companyIds = SicodeRules::visibleCompanyIdsFor(auth()->user());
 
@@ -495,8 +496,9 @@ class Main extends Component
         $canceled = app(CanceledInformeService::class)->forProductions(collect($lists->items())->pluck('id')->all());
 
         return view('livewire.services.supervision.main', [
-            'lists' => $lists,
-            'rows'  => $lists->getCollection()->map(function (Production $list) use ($canceled) {
+            'sapWaiting' => $this->sapWaitingCounts(WorkReportFlowProduction::STAGE_FISCALIZATION, $this->user_s ?: auth()->id()),
+            'lists'      => $lists,
+            'rows'       => $lists->getCollection()->map(function (Production $list) use ($canceled) {
                 $row = $this->presentRow($list);
 
                 if (isset($canceled[$list->id]) && !$list->completed) {

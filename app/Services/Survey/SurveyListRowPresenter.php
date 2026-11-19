@@ -134,7 +134,7 @@ class SurveyListRowPresenter
         return match ($code) {
             'no_production'                             => 'Sem atividade aberta: pode ser atribuída.',
             'different_and_completed_confirmed'         => 'Voltou a ficar disponível depois de uma atividade concluída.',
-            'completed_sap_exempt'                      => 'Concluída (RI, D5 ou status SAP 99): não espera mudança no SAP.',
+            'completed_sap_exempt'                      => 'Concluída (RI, D5, Parcial ou status SAP 98/99/29): não espera mudança no SAP.',
             'same_and_completed_confirmed'              => 'Concluída e confirmada; aguardando o SAP atualizar.',
             'same_completed_not_confirmed'              => 'Concluída há pouco; aguardando confirmação.',
             'production_without_assignment'             => 'Está na pilha da empresa, ainda sem usuário.',

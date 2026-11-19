@@ -7,26 +7,39 @@ use App\Models\{Note, Production, Service};
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * "O SAP continua igual ao da atribuição", em SQL: mesma data de status e mesmo status (OV: `nstats` x `status_note`) ou centro de
- * trabalho (Nota, `type_note = 1`: `centerjob` x `centroTrab`). É a regra do `Design\BlockEvaluator` (comparação numérica quando os dois
+ * "O SAP continua igual ao da atribuição", em SQL: mesma data de status e mesmo status (OV: `nstats` x `status_note`) ou, na Nota
+ * (`type_note = 1`), o centro de trabalho no ES (`centerjob` x `centroTrab`) e o status no SP. É a regra do `Design\BlockEvaluator` (comparação numérica quando os dois
  * lados são números, senão texto sem espaços nas pontas). Uma atividade concluída com o SAP igual ainda não saiu do status da atividade.
  */
 final class SapUnchanged
 {
     public const PENDING_HOURS = 24;
 
-    /** Status SAP da nota que não muda mais: finalizada com ele não espera o SAP. */
-    public const FINAL_SAP_STATUS = 99;
+    /** Status SAP da nota que não muda mais por causa da atividade: finalizada com ele não espera o SAP. */
+    public const FINAL_SAP_STATUSES = [98, 99];
 
     /**
-     * Finalizadas que NÃO ficam na pilha de quem fez esperando o SAP (nem vermelhas): RI (`productions.d5`), D5 (`productions.dfive`) e
-     * status SAP 99 (o gravado na produção ou o atual da nota). O SAP delas não vai mudar por causa da atividade.
+     * TEMPORÁRIO: status que, por problema no SAP, os usuários não conseguem encerrar; enquanto isso não for resolvido, a finalizada
+     * com ele não fica na pilha esperando o SAP. Quando o SAP voltar a encerrar, esvazie esta lista.
+     */
+    public const TEMPORARILY_RELEASED_SAP_STATUSES = [29];
+
+    /** @return array<int, int> */
+    public static function releasedStatuses(): array
+    {
+        return array_values(array_unique([...self::FINAL_SAP_STATUSES, ...self::TEMPORARILY_RELEASED_SAP_STATUSES]));
+    }
+
+    /**
+     * Finalizadas que NÃO ficam na pilha de quem fez esperando o SAP (nem vermelhas): RI (`productions.d5`), D5 (`productions.dfive`),
+     * Parcial (`productions.partial`) e
+     * status SAP de `releasedStatuses()` (98, 99 e, por ora, 29; o gravado na produção ou o atual da nota).
      */
     public static function exemptSql(string $production = 'productions'): string
     {
-        $final = "'^0*" . self::FINAL_SAP_STATUS . "\$'";
+        $final = "'^0*(" . implode('|', self::releasedStatuses()) . ")\$'";
 
-        return "(COALESCE({$production}.d5, 0) = 1 OR COALESCE({$production}.dfive, 0) = 1 OR TRIM(COALESCE({$production}.status_note, '')) REGEXP {$final}
+        return "(COALESCE({$production}.d5, 0) = 1 OR COALESCE({$production}.dfive, 0) = 1 OR COALESCE({$production}.partial, 0) = 1 OR TRIM(COALESCE({$production}.status_note, '')) REGEXP {$final}
             OR EXISTS (SELECT 1 FROM notes sap_n WHERE sap_n.id = {$production}.note_id AND TRIM(COALESCE(sap_n.nstats, '')) REGEXP {$final}))";
     }
 
@@ -44,19 +57,63 @@ final class SapUnchanged
         return $rules->isEmpty() ? $productions : $productions->whereHas('Note', fn ($note) => RuleBuilder::applyRules($note, $rules));
     }
 
+    /**
+     * Atividades "por nota" (Desenho, Análises, Pré-análise, Cadastro, Incorporação, Reverso): finalizada que continua na pilha de quem
+     * fez — o SAP igual ao da atribuição, a nota na condição normal da pilha da atividade e fora das exceções (RI, D5, Parcial,
+     * 98/99/29). Precisa de `notes` ligada à consulta.
+     */
+    public static function applyNoteHold(Builder $productions, Service $service): Builder
+    {
+        // Sem a data do SAP gravada na atribuição (legado), não há com o que comparar: não segura.
+        return self::inServicePile($productions->where('productions.completed', true)->whereNotNull('productions.dt_note')->whereRaw(self::sql('productions', 'notes'))
+            ->whereRaw('NOT ' . self::exemptSql('productions')), $service);
+    }
+
+    /**
+     * Selo da finalizada que aguarda o SAP mudar de status: verde até 24 h, vermelho depois.
+     *
+     * @return array{state: string, label: string, hint: string}|null
+     */
+    public static function badge(Production $production): ?array
+    {
+        if (!$production->completed) {
+            return null;
+        }
+
+        $late = !$production->completed_at || \Carbon\Carbon::parse($production->completed_at)->lte(now()->subHours(self::PENDING_HOURS));
+
+        return $late
+            ? ['state' => RowState::LATE, 'label' => 'SAP pendente', 'hint' => 'Finalizada há ' . self::PENDING_HOURS . ' h ou mais e o SAP continua no status da atividade: mude o status no SAP.']
+            : ['state' => RowState::DONE, 'label' => 'Aguardando SAP', 'hint' => 'Finalizada; sai da sua pilha quando o SAP mudar de status. Se não mudar em ' . self::PENDING_HOURS . ' h, fica vermelha.'];
+    }
+
     /** O mesmo de `exemptSql()` em PHP. */
     public static function exempt(Production $production, ?Note $note = null): bool
     {
-        $final = fn (mixed $status) => is_numeric(trim((string) $status)) && (int) trim((string) $status) === self::FINAL_SAP_STATUS;
+        $final = fn (mixed $status) => ctype_digit(trim((string) $status)) && in_array((int) trim((string) $status), self::releasedStatuses(), true);
 
-        return (bool) $production->d5 || (bool) $production->dfive || $final($production->status_note) || $final(($note ?? $production->Note)?->nstats);
+        return (bool) $production->d5 || (bool) $production->dfive || (bool) $production->partial || $final($production->status_note) || $final(($note ?? $production->Note)?->nstats);
+    }
+
+    /**
+     * Nota (`type_note = 1`) compara o centro de trabalho no ES e o status no SP; OV compara sempre o status.
+     */
+    public static function noteComparesCenter(): bool
+    {
+        return \App\Support\SicodeRules::ruleset() !== 'sp';
     }
 
     /** @param string $production alias da tabela `productions` @param string $note alias da tabela `notes` */
     public static function sql(string $production = 'productions', string $note = 'notes'): string
     {
+        $status = self::eq("{$note}.nstats", "{$production}.status_note");
+
+        if (!self::noteComparesCenter()) {
+            return "(({$production}.dt_note <=> {$note}.dt_status) AND {$status})";
+        }
+
         return "(({$production}.dt_note <=> {$note}.dt_status) AND (CASE WHEN {$note}.type_note = 1 THEN "
-            . self::eq("{$note}.centerjob", "{$production}.centroTrab") . ' ELSE ' . self::eq("{$note}.nstats", "{$production}.status_note") . ' END))';
+            . self::eq("{$note}.centerjob", "{$production}.centroTrab") . " ELSE {$status} END))";
     }
 
     private static function eq(string $a, string $b): string

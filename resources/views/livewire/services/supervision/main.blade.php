@@ -26,6 +26,8 @@
 
             <x-ops.segmented name="servicesSupervisionNoteType" label="Tipo de nota" wire:model="note_type" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
+            <x-ops.sap-wait-toggle :hidden="$hideSapWaiting" :counts="$sapWaiting" />
+
             <span class="ops-toolbar-spacer"></span>
 
             @if ($hasCriteria)

@@ -16,6 +16,7 @@ class Main extends Component
 {
     use WithListFilters;
     use WithPagination;
+    use \App\Http\Livewire\Concerns\WithSapWaitingToggle;
     use BuildsLegalNoteTags;
 
     protected $paginationTheme = 'bootstrap';
@@ -52,11 +53,12 @@ class Main extends Component
     public $tab = 'producao';
 
     protected $queryString = [
-        'search'       => ['except' => '', 'as' => 'buscar'],
-        'note_type'    => ['except' => '', 'as' => 'tipo'],
-        'statusFilter' => ['except' => '', 'as' => 'status'],
-        'filters'      => ['except' => [], 'as' => 'f'],
-        'tab'          => ['except' => 'producao', 'as' => 'aba'],
+        'search'         => ['except' => '', 'as' => 'buscar'],
+        'note_type'      => ['except' => '', 'as' => 'tipo'],
+        'statusFilter'   => ['except' => '', 'as' => 'status'],
+        'filters'        => ['except' => [], 'as' => 'f'],
+        'tab'            => ['except' => 'producao', 'as' => 'aba'],
+        'hideSapWaiting' => ['except' => false, 'as' => 'ocultar_finalizadas'],
     ];
 
     protected $listeners = [
@@ -514,10 +516,12 @@ class Main extends Component
                 })
                     ->orWhere('productions.status', 4)
                     // Finalizada (inclusive em Análise de Projeto, reprovada ou liberada) fica na pilha de quem fez enquanto o SAP continuar
-                    // no status da atividade; mudou o SAP, some. Finalizada (5) há 24 h ou mais sem mudar fica vermelha. RI, D5 e status SAP 99
+                    // no status da atividade; mudou o SAP, some. Finalizada (5) há 24 h ou mais sem mudar fica vermelha. RI, D5 e status SAP 98/99/29 (temporário)
                     // não esperam o SAP: finalizada some na hora (a Análise de Projeto, 30/31/32, segue a regra dela). Nota fora da condição
                     // normal da pilha do Desenho (regras do serviço) também sai.
-                    ->orWhere(fn ($doneQuery) => SapUnchanged::inServicePile($doneQuery->where('productions.completed', true)->whereRaw(SapUnchanged::sql('productions', 'notes')), $this->service)
+                    // "Ocultar finalizadas" esconde só a finalizada (5) que aguarda o SAP; a da Análise de Projeto continua.
+                    ->orWhere(fn ($doneQuery) => SapUnchanged::inServicePile($doneQuery->where('productions.completed', true)->whereNotNull('productions.dt_note')->whereRaw(SapUnchanged::sql('productions', 'notes')), $this->service)
+                        ->when($this->hideSapWaiting, fn ($q) => $q->where('productions.status', '<>', 5))
                         ->where(fn ($hold) => $hold->whereIn('productions.status', [Production::STATUS_IN_PROJECT_REVIEW, Production::STATUS_REJECTED_PROJECT_REVIEW, Production::STATUS_RELEASED_TO_FINISH])
                             ->orWhereRaw('NOT ' . SapUnchanged::exemptSql('productions'))));
             })
@@ -604,6 +608,7 @@ class Main extends Component
             'rows'                => $lists->getCollection()->map(fn (Production $production) => $presenter->mine($production)),
             'legalTagsByNoteId'   => $this->buildLegalTagsByNoteIds(collect($lists->items())->pluck('note_id')->all()),
             'statusFilterOptions' => $this->statusFilterOptions,
+            'sapWaiting'          => $this->sapWaitingCounts(fn ($done) => SapUnchanged::applyNoteHold($done->where('productions.status', 5), $this->service), $this->user_s ?: auth()->id()),
         ]);
     }
 

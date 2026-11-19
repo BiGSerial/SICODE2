@@ -1087,7 +1087,7 @@ class Stack extends Component
             ?->WorkReport ?? $production->Note?->WorkForm;
         $ads   = $workReport?->Adsform ?? $production->Note?->Adsform;
         $tacit = (bool) ($ads?->tacit ?? false);
-        $adsAt = $ads ? ($tacit ? $ads->tacit_delivered_at : $ads->created_at) : null;
+        $adsAt = $ads?->measurementBaseAt();
 
         $deadline = app(PaymentAccompanyRowPresenter::class)->deadline($partial, $adsAt, $tacit);
 

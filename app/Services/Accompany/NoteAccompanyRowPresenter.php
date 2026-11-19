@@ -4,7 +4,7 @@ namespace App\Services\Accompany;
 
 use App\Custom\Notestatus;
 use App\Models\Production;
-use App\Support\Ops\{ControlAge, PrazoReal, RowState, Tone};
+use App\Support\Ops\{ControlAge, PrazoReal, RowState, SapUnchanged, Tone};
 use Carbon\CarbonInterface;
 
 /**
@@ -13,7 +13,7 @@ use Carbon\CarbonInterface;
  * por atividade vem do `ActivityAccompanyProfile` (origem do prazo, colunas).
  *
  * Situação da linha (`RowState`): a fila é toda do usuário, então só se marca o que foge do normal: produção bloqueada (aguardando
- * outra ação) fica azul; as demais, brancas. Prioridade tem a marca própria `ops-row-priority`.
+ * outra ação) fica azul; finalizada aguardando o SAP, verde (vermelha depois de 24 h); as demais, brancas. Prioridade tem a marca própria `ops-row-priority`.
  */
 class NoteAccompanyRowPresenter
 {
@@ -36,6 +36,7 @@ class NoteAccompanyRowPresenter
         $left   = PrazoReal::daysLeft($note?->dt_created ? \Carbon\Carbon::parse($note->dt_created) : null, $note?->days_left, $profile['prazo'], $now);
 
         $started = (bool) $production->completed === false && !$production->block;
+        $sap     = SapUnchanged::badge($production);   // finalizada que aguarda o SAP mudar (fica na fila até mudar)
 
         return [
             'id'           => (int) $production->id,
@@ -69,7 +70,8 @@ class NoteAccompanyRowPresenter
                 self::STATUS_PAUSED      => 'Retomar',
                 default                  => 'Iniciar',
             },
-            'state' => $production->block ? RowState::ASSIGNED : RowState::FREE,
+            'sap'   => $sap,
+            'state' => $sap['state'] ?? ($production->block ? RowState::ASSIGNED : RowState::FREE),
         ];
     }
 }

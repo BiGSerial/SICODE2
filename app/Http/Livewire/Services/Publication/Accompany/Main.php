@@ -8,7 +8,7 @@ use App\Models\{File, Note, Production, Service, User};
 use App\Models\WorkReportFlowProduction;
 use App\Services\Accompany\PublicationAccompanyRowPresenter;
 use App\Services\Files\FileStorageService;
-use App\Support\Ops\{ReportSapPending, SapUnchanged};
+use App\Support\Ops\{ReportSapPending};
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\{Cache, DB, Gate};
 use Livewire\{Component, WithPagination};
@@ -20,6 +20,7 @@ use Livewire\{Component, WithPagination};
  */
 class Main extends Component
 {
+    use \App\Http\Livewire\Concerns\WithSapWaitingToggle;
     use WithPagination;
     use BuildsLegalNoteTags;
     use WithListFilters;
@@ -57,12 +58,13 @@ class Main extends Component
     protected function queryString(): array
     {
         return [
-            'search'   => ['except' => '', 'as' => 'buscar'],
-            'typeNote' => ['except' => '', 'as' => 'tipo'],
-            'filters'  => ['except' => [], 'as' => 'f'],
-            'perPage'  => ['except' => 50, 'as' => 'pp'],
-            'tab'      => ['except' => 'producao', 'as' => 'aba'],
-            'user_s'   => ['except' => '', 'as' => 'usuario'],
+            'search'         => ['except' => '', 'as' => 'buscar'],
+            'typeNote'       => ['except' => '', 'as' => 'tipo'],
+            'filters'        => ['except' => [], 'as' => 'f'],
+            'perPage'        => ['except' => 50, 'as' => 'pp'],
+            'tab'            => ['except' => 'producao', 'as' => 'aba'],
+            'user_s'         => ['except' => '', 'as' => 'usuario'],
+            'hideSapWaiting' => ['except' => false, 'as' => 'ocultar_finalizadas'],
         ];
     }
 
@@ -210,8 +212,7 @@ class Main extends Component
             ->where('productions.service_id', $this->service->uuid)
             ->where('productions.user_id', $this->targetUserId())
             // Finalizada fica até o SAP confirmar a 0020 em todas as ordens do informe (24 h sem isso = vermelha).
-            ->where(fn ($q) => $q->where('productions.completed', false)
-                ->orWhere(fn ($done) => SapUnchanged::inServicePile($done->whereRaw(ReportSapPending::sql(WorkReportFlowProduction::STAGE_PUBLICATION)), $this->service)))
+            ->tap(fn ($q) => $this->sapWaitingScope($q, WorkReportFlowProduction::STAGE_PUBLICATION))
             ->select('productions.*');
 
         $term = trim((string) $this->search);
@@ -403,6 +404,7 @@ class Main extends Component
         $legal = $lists ? $this->buildLegalTagsByNoteIds(collect($lists->items())->pluck('note_id')->all()) : [];
 
         return view('livewire.services.publication.accompany.main', [
+            'sapWaiting'   => $this->sapWaitingCounts(WorkReportFlowProduction::STAGE_PUBLICATION, $this->targetUserId()),
             'lists'        => $lists,
             'tacitFileIds' => $lists ? $this->tacitFileIds($lists) : [],
             'rows'         => $lists ? collect($lists->items())->map(fn (Production $p) => $presenter->present($p, $legal[$p->note_id] ?? [], $this->blockWaiting($p->status)))->values() : collect(),

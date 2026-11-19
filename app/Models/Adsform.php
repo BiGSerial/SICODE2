@@ -26,12 +26,12 @@ class Adsform extends Model
     ];
 
     protected $casts = [
-        'amount' => 'decimal:2',
-        'partial' => 'boolean',
-        'tacit' => 'boolean',
-        'tacit_due_at' => 'datetime',
+        'amount'             => 'decimal:2',
+        'partial'            => 'boolean',
+        'tacit'              => 'boolean',
+        'tacit_due_at'       => 'datetime',
         'tacit_delivered_at' => 'datetime',
-        'user_id' => 'string',
+        'user_id'            => 'string',
     ];
 
     protected static function booted(): void
@@ -48,6 +48,22 @@ class Adsform extends Model
         static::created($refresh);
         static::updated($refresh);
         static::deleted($refresh);
+    }
+
+    /**
+     * Data da ADS que vale para a medição. Tácita: a data em que a ADS venceu e virou tácita (`tacit_due_at`; sem ela, a criação da
+     * tácita) — a entrega posterior (`tacit_delivered_at`) não muda a data. Normal: a entrega (criação do registro; uma nova entrega,
+     * depois de rejeitada a anterior, é um novo registro).
+     */
+    public function measurementBaseAt(): ?\Illuminate\Support\Carbon
+    {
+        return $this->tacit ? ($this->tacit_due_at ?? $this->created_at) : $this->created_at;
+    }
+
+    /** O mesmo de `measurementBaseAt()` em SQL, sobre o alias `$alias` de `adsforms`. */
+    public static function measurementBaseSql(string $alias = 'adsforms'): string
+    {
+        return "(CASE WHEN {$alias}.tacit = 1 THEN COALESCE({$alias}.tacit_due_at, {$alias}.created_at) ELSE {$alias}.created_at END)";
     }
 
     public function workReport()

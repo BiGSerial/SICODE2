@@ -2,7 +2,7 @@
 
 namespace App\Support\Ops;
 
-use App\Models\{Partial, Production, WorkReportFlowProduction};
+use App\Models\{Production, WorkReportFlowProduction};
 use Illuminate\Support\Carbon;
 
 /**
@@ -10,10 +10,10 @@ use Illuminate\Support\Carbon;
  * TODAS as ordens do informe dela; 24 h depois de finalizada sem isso, fica vermelha (o usuário precisa confirmar no SAP).
  *
  *  - Operação de cada atividade: Fiscalização 0030, Medição 0050, Publicação 0020 (`status` começando com CONF).
- *  - Ordens do informe = as do vínculo do despacho (`work_report_flow_productions` da etapa, informe não cancelado); na produção de
- *    Parcial, as ordens da Parcial vinculada (`productionables`). Sem vínculo (legado), não volta para a pilha.
+ *  - Ordens do informe = as do vínculo do despacho (`work_report_flow_productions` da etapa, informe não cancelado). Sem vínculo
+ *    (legado), não volta para a pilha.
  *  - Ordem encerrada no SAP (`statusSist` com ENCE ou ENTE) não espera mais a operação: conta como resolvida.
- *  - RI, D5 e status SAP 99 não entram (`SapUnchanged::exemptSql()`).
+ *  - RI, D5, Parcial e status SAP 98, 99 e (temporário) 29 não entram (`SapUnchanged::exemptSql()`).
  */
 final class ReportSapPending
 {
@@ -30,7 +30,6 @@ final class ReportSapPending
     public static function sql(string $stage, string $production = 'productions'): string
     {
         $operation = self::OPERATIONS[$stage];
-        $partial   = addslashes(Partial::class);
         $pending   = "COALESCE(o.statusSist, '') NOT REGEXP '(^| )(ENCE|ENTE)( |\$)'
             AND NOT EXISTS (SELECT 1 FROM operations x WHERE x.order_id = o.id AND x.operacao = '{$operation}' AND x.status LIKE 'CONF%')";
 
@@ -42,10 +41,6 @@ final class ReportSapPending
                 JOIN order_work_report ow ON ow.work_report_id = f.work_report_id
                 JOIN orders o ON o.id = ow.order_id
                 WHERE f.production_id = {$production}.id AND f.stage = '{$stage}' AND {$pending})
-            OR ({$production}.partial = 1 AND EXISTS (SELECT 1 FROM productionables pa
-                JOIN order_partial op ON op.partial_id = pa.productionable_id
-                JOIN orders o ON o.id = op.order_id
-                WHERE pa.production_id = {$production}.id AND pa.productionable_type = '{$partial}' AND {$pending}))
         ))";
     }
 

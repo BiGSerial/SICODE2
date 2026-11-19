@@ -74,7 +74,7 @@ class PaymentListRowPresenter
 
         // Medição (Despacho e Serviços): o mesmo prazo do Acompanhamento. Parcial: 8 dias úteis da aprovação do engenheiro; Final: da entrega da ADS.
         if ($profile !== 'partner') {
-            $adsAt     = $partial ? $partial->informedAt() : ($ads ? ($tacit ? $ads->tacit_delivered_at : $ads->created_at) : null);
+            $adsAt     = $partial ? $partial->informedAt() : $ads?->measurementBaseAt();
             $adsAge    = $adsAt ? (int) Carbon::parse($adsAt)->startOfDay()->diffInDays(Carbon::today(), true) : null;
             $deadline  = $this->accompany->deadline($partial, $partial ? null : $adsAt, $tacit);
             $dueDate   = $deadline['dueAt'];
