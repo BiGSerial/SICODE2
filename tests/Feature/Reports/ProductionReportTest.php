@@ -373,3 +373,37 @@ it('a tela oferece o layout anterior e dispara o job com o filtro atual', functi
 
     Queue::assertPushed(ProductionLegacyLayoutExportJob::class, fn ($job) => (string) $job->userId === (string) $f['viewer']->id);
 });
+
+it('datas fora do limite da tela (ano digitado pela metade, período longo) não quebram os indicadores já carregados', function () {
+    $f = prodFixture();
+    prodRow($f['alpha'], $f['ana'], $f['analysis'], [], ['note' => '4009990003'], 'ISR - LIBERADO');
+
+    Livewire::actingAs($f['viewer'])->test(Productions::class)
+        ->call('loadNext')->call('loadNext')->call('loadNext')
+        ->set('dt_init', '0002-10-25')   // o campo de data dispara com o ano incompleto
+        ->assertOk()
+        ->set('dt_init', '2025-01-01')->set('dt_end', '2026-11-23')
+        ->assertOk()
+        ->set('dt_init', '2026-10-25')
+        ->assertOk()
+        ->assertSee('Registros no filtro')
+        // As duas datas na mesma requisição: a primeira deixa o período longo (indicadores vazios), a segunda volta ao limite.
+        ->set(['dt_init' => '2020-01-01', 'dt_end' => '2020-02-01'])
+        ->assertOk()
+        ->assertSee('Registros no filtro');
+});
+
+it('trocar a data enquanto o painel ainda carrega (mesma requisição do loadNext) não quebra o resumo', function () {
+    $f = prodFixture();
+    prodRow($f['alpha'], $f['ana'], $f['analysis'], [], ['note' => '4009990004'], 'ISR - LIBERADO');
+    test()->actingAs($f['viewer']);
+
+    // Simula a requisição em lote: atualização da data (calcula o snapshot sem o resumo) e, em seguida, o loadNext.
+    $screen = new Productions();
+    $screen->mount();
+    $screen->dt_init = now()->subDays(10)->toDateString();
+    $screen->updated('dt_init');
+    $screen->loadNext();
+
+    expect($screen->render()->with($screen->getPublicPropertiesDefinedBySubClass())->render())->toContain('Registros no filtro');
+});

@@ -106,6 +106,9 @@ class Productions extends Component
         foreach (ProductionReportAnalytics::PARTS as $part) {
             if (!($this->loaded[$part] ?? false)) {
                 $this->loaded[$part] = true;
+                // O Livewire junta na mesma requisição a troca de filtro (que já calculou o snapshot sem esta parte) e o loadNext:
+                // sem descartar o snapshot guardado, a tela desenharia a parte com os dados vazios ("Undefined array key total").
+                $this->forgetComputed('snapshot');
 
                 return;
             }

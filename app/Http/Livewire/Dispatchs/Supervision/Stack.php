@@ -289,11 +289,13 @@ class Stack extends Component
         $presenter = app(SupervisionControlRowPresenter::class);
 
         return view($this->viewName(), [
-            'lists'        => $lists,
-            'rows'         => $lists->getCollection()->map(fn (Production $item) => $presenter->present($item, $legal)),
-            'statusCounts' => $this->statusCounts,
-            'serviceModel' => $this->serviceModel,
-            'partner'      => $this->partner,
+            'lists' => $lists,
+            'rows'  => $lists->getCollection()->map(fn (Production $item) => $presenter->present($item, $legal)),
+            // Informe cancelado da produção (selo na Nota e carimbo vermelho), numa consulta por página.
+            'canceledByProduction' => app(\App\Services\Production\CanceledInformeService::class)->forProductions($lists->pluck('id')->all()),
+            'statusCounts'         => $this->statusCounts,
+            'serviceModel'         => $this->serviceModel,
+            'partner'              => $this->partner,
         ]);
     }
 }

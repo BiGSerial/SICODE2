@@ -3,7 +3,9 @@
     use App\Services\Reports\Production\{ProductionReportAnalytics as Data, ProductionReportCharts as Charts};
     use Carbon\CarbonInterval;
 
-    $ok       = fn (string ...$parts) => collect($parts)->every(fn (string $p) => $loaded[$p] ?? false);
+    // Parte carregada E período dentro do limite da tela: fora dele (ex.: ano digitado pela metade no campo de data) o snapshot vem
+    // vazio mesmo com a parte já marcada como carregada, e os indicadores não podem ser desenhados.
+    $ok       = fn (string ...$parts) => $allowed && collect($parts)->every(fn (string $p) => $loaded[$p] ?? false);
     $s        = $snapshot['summary'];
     $series   = $snapshot['series'];
     $flags    = $snapshot['flags'];

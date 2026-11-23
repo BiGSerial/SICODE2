@@ -129,7 +129,7 @@
                                 </td>
 
                                 <td>
-                                    <x-ops.informe-tag :id="$row['isPartial'] ? $row['partialId'] : $row['workReportId']" :partial="$row['isPartial']" :scopes="$row['scopes']" compact />
+                                    <x-ops.informe-tag :id="$row['isPartial'] ? $row['partialId'] : ($row['workReportId'] ?? ($canceledByProduction[$row['id']]['id'] ?? null))" :partial="$row['isPartial']" :scopes="$row['scopes']" :canceled="isset($canceledByProduction[$row['id']])" compact />
                                 </td>
 
                                 <td>
@@ -274,6 +274,7 @@
     </div>
 
     @livewire('components.status.show-status', key('show_status_note'))
+    @livewire('components.workform.canceled-info', key('supervision-stack-canceled-info'))
     @livewire('dispatchs.common.dd-changes-create', ['service' => $service->uuid, 'control' => true], key('dd-changes-create'))
     @livewire('dispatchs.common.reclaim-info', key('reclaim_info_production_action'))
     @livewire('production.actions.to-assign', key('to_assign_note'))

@@ -3,7 +3,7 @@
 namespace App\Http\Livewire\Services\Publication\Accompany;
 
 use App\Http\Livewire\Concerns\WithListFilters;
-use App\Http\Livewire\Services\Concerns\BuildsLegalNoteTags;
+use App\Http\Livewire\Services\Concerns\{BuildsLegalNoteTags, FinishesCanceledInforme};
 use App\Models\{File, Note, Production, Service, User};
 use App\Models\WorkReportFlowProduction;
 use App\Services\Accompany\PublicationAccompanyRowPresenter;
@@ -23,6 +23,7 @@ class Main extends Component
     use \App\Http\Livewire\Concerns\WithSapWaitingToggle;
     use WithPagination;
     use BuildsLegalNoteTags;
+    use FinishesCanceledInforme;
     use WithListFilters;
 
     protected $paginationTheme = 'bootstrap';
@@ -69,9 +70,10 @@ class Main extends Component
     }
 
     protected $listeners = [
-        'refresh_accomany' => '$refresh',
-        'refresh_list'     => '$refresh',
-        'getCopy'          => 'copy',
+        'refresh_accomany'        => '$refresh',
+        'refresh_list'            => '$refresh',
+        'getCopy'                 => 'copy',
+        'confirm_finish_canceled' => 'finishCanceled',
     ];
 
     public function mount($service)
@@ -402,12 +404,26 @@ class Main extends Component
 
         $lists = $this->tab === 'transferencias' ? null : $this->loadRows(($waiting ? $this->waitingQuery() : $this->productionQuery())->paginate((int) $this->perPage));
         $legal = $lists ? $this->buildLegalTagsByNoteIds(collect($lists->items())->pluck('note_id')->all()) : [];
+        // Informe cancelado: a atividade não tem o que executar; só Finalizar (por cancelamento), que registra quem cancelou e quando.
+        $canceled = $lists ? app(\App\Services\Production\CanceledInformeService::class)->forProductions(collect($lists->items())->pluck('id')->all()) : [];
 
         return view('livewire.services.publication.accompany.main', [
             'sapWaiting'   => $this->sapWaitingCounts(WorkReportFlowProduction::STAGE_PUBLICATION, $this->targetUserId()),
             'lists'        => $lists,
             'tacitFileIds' => $lists ? $this->tacitFileIds($lists) : [],
-            'rows'         => $lists ? collect($lists->items())->map(fn (Production $p) => $presenter->present($p, $legal[$p->note_id] ?? [], $this->blockWaiting($p->status)))->values() : collect(),
+            'rows'         => $lists ? collect($lists->items())->map(function (Production $p) use ($presenter, $legal, $canceled) {
+                $row             = $presenter->present($p, $legal[$p->note_id] ?? [], $this->blockWaiting($p->status));
+                $row['canceled'] = $canceled[$p->id] ?? null;
+
+                if ($row['canceled']) {
+                    $row['informeId'] ??= $row['canceled']['id'];
+                    $row['canFinish']  = !$p->completed;
+                    $row['canAct']     = false;
+                    $row['returnKind'] = null;
+                }
+
+                return $row;
+            })->values() : collect(),
             'waitingTotal' => $this->waitingQuery()->toBase()->getCountForPagination(),
             'pageSizes'    => self::PAGE_SIZES,
             'hasCriteria'  => $this->hasCriteria(),

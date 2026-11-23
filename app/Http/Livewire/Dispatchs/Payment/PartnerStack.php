@@ -41,7 +41,9 @@ class PartnerStack extends Stack
         return view('livewire.dispatchs.pagamento.partner_stack', [
             'lists'        => $lists,
             'legalNoteIds' => $this->partnerLegalNoteIds($lists->pluck('note_id')->all()),
-            'statusCounts' => $this->statusCounts,
+            // Informe cancelado da produção (selo na Nota e carimbo vermelho), numa consulta por página.
+            'canceledByProduction' => app(\App\Services\Production\CanceledInformeService::class)->forProductions($lists->pluck('id')->all()),
+            'statusCounts'         => $this->statusCounts,
         ]);
     }
 }

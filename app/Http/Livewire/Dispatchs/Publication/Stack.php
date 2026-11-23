@@ -592,8 +592,10 @@ class Stack extends Component
             'lists'        => $lists,
             'rows'         => $rows,
             'legalNoteIds' => $this->legalLinkedNoteIds($rows->pluck('noteId')->unique()->all()),
-            'statusCounts' => $this->statusCounts,
-            'mainRoute'    => route($this->mainRouteName(), ['service' => $this->service->uuid]),
+            // Informe cancelado da produção (selo na Nota e carimbo vermelho), numa consulta por página.
+            'canceledByProduction' => app(\App\Services\Production\CanceledInformeService::class)->forProductions($rows->pluck('id')->all()),
+            'statusCounts'         => $this->statusCounts,
+            'mainRoute'            => route($this->mainRouteName(), ['service' => $this->service->uuid]),
         ]);
     }
 }
