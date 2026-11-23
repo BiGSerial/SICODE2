@@ -18,9 +18,9 @@
             @endforelse
         </div>
         @if ($canReply)
-        <form class="pr-chat-form" wire:submit.prevent="addReply">
+        <form class="pr-chat-form" wire:submit="addReply">
             <label class="visually-hidden" for="prNewReply">Mensagem</label>
-            <textarea id="prNewReply" class="form-control form-control-sm" rows="2" wire:model.defer="newReply" placeholder="Escreva para o desenhista (ele é notificado)"></textarea>
+            <textarea id="prNewReply" class="form-control form-control-sm" rows="2" wire:model="newReply" placeholder="Escreva para o desenhista (ele é notificado)"></textarea>
             <button type="submit" class="btn btn-outline-primary btn-sm align-self-end" wire:loading.attr="disabled" wire:target="addReply">
                 <i class="ri-send-plane-2-line" aria-hidden="true"></i> Enviar
             </button>

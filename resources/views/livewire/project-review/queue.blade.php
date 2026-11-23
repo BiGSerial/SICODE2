@@ -22,14 +22,14 @@
 
     <section class="ops-toolbar" aria-label="Filtros da lista">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota, pedido ou material" label="Buscar nota, pedido ou material">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota, pedido ou material" label="Buscar nota, pedido ou material">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#prQueueMassSearch" title="Buscar várias notas, pedidos ou ordens de uma vez" aria-label="Buscar várias notas de uma vez">
                     <i class="ri-list-check-2" aria-hidden="true"></i>
                 </button>
             </x-ops.search>
 
-            <x-ops.segmented name="prQueueType" label="Tipo de nota" wire:model="type" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
-            <x-ops.segmented name="prQueueKind" label="Análise" wire:model="kind" :options="['inicial' => 'Inicial', 'retorno' => 'Retorno', '' => 'Todas']" />
+            <x-ops.segmented name="prQueueType" label="Tipo de nota" wire:model.live="type" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
+            <x-ops.segmented name="prQueueKind" label="Análise" wire:model.live="kind" :options="['inicial' => 'Inicial', 'retorno' => 'Retorno', '' => 'Todas']" />
 
             <span class="ops-toolbar-spacer"></span>
 
@@ -40,23 +40,23 @@
 
         <div class="ops-toolbar-row">
             <span class="ops-toolbar-label" title="Ordens da última rodada em que o cliente ou a empresa paga 51% ou mais do custo total">Custo 51%+</span>
-            <x-ops.segmented name="prQueueCostShare" label="Quem paga 51% ou mais" wire:model="costShare" :options="\App\Http\Livewire\ProjectReview\Queue::COST_SHARE_OPTIONS" />
+            <x-ops.segmented name="prQueueCostShare" label="Quem paga 51% ou mais" wire:model.live="costShare" :options="\App\Http\Livewire\ProjectReview\Queue::COST_SHARE_OPTIONS" />
 
             <span class="ops-toolbar-label">Valor da ordem</span>
             <label class="visually-hidden" for="prQueueCostMetric">Custo</label>
-            <select id="prQueueCostMetric" class="form-select form-select-sm w-auto" wire:model="costMetric">
+            <select id="prQueueCostMetric" class="form-select form-select-sm w-auto" wire:model.live="costMetric">
                 <option value="">Custo…</option>
                 <option value="total_cost">Total</option>
                 <option value="company_cost">Empresa</option>
                 <option value="client_cost">Cliente</option>
             </select>
             <label class="visually-hidden" for="prQueueCostOperator">Comparação</label>
-            <select id="prQueueCostOperator" class="form-select form-select-sm w-auto" wire:model="costOperator" @disabled($costMetric === '')>
+            <select id="prQueueCostOperator" class="form-select form-select-sm w-auto" wire:model.live="costOperator" @disabled($costMetric === '')>
                 <option value=">">maior que</option>
                 <option value="<">menor que</option>
             </select>
             <label class="visually-hidden" for="prQueueCostValue">Valor em reais</label>
-            <input id="prQueueCostValue" type="number" step="0.01" min="0" class="form-control form-control-sm w-auto" wire:model.debounce.500ms="costValue" placeholder="R$" @disabled($costMetric === '')>
+            <input id="prQueueCostValue" type="number" step="0.01" min="0" class="form-control form-control-sm w-auto" wire:model.live.debounce.500ms="costValue" placeholder="R$" @disabled($costMetric === '')>
 
             <span class="ops-toolbar-label">Enviado</span>
             <label class="visually-hidden" for="prQueueSentFrom">De</label>
@@ -150,7 +150,7 @@
                         @foreach ($rows as $row)
                             <tr wire:key="pr-queue-{{ $row['id'] }}" @class(['ops-row-assigned' => $row['hasDraft']])>
                                 <td>
-                                    <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model.defer="selected" aria-label="Selecionar {{ $row['note'] }}" @change="recount()">
+                                    <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model="selected" aria-label="Selecionar {{ $row['note'] }}" @change="recount()">
                                 </td>
 
                                 <td>
@@ -205,7 +205,7 @@
 
                                 <td>
                                     <button type="button" class="btn btn-primary btn-sm ops-action"
-                                        wire:click.prevent="$emitTo('project-review.review-modal', 'openProjectReview', {{ $row['id'] }})">
+                                        wire:click.prevent="$dispatchTo('project-review.review-modal', 'openProjectReview', [{{ $row['id'] }}])">
                                         <i class="ri-file-search-line" aria-hidden="true"></i> {{ $isHistory ? 'Abrir' : 'Analisar' }}
                                     </button>
                                 </td>
@@ -271,7 +271,7 @@
                 </div>
                 <div class="modal-body">
                     <label class="form-label" for="prQueueMassText">Notas, pedidos ou ordens</label>
-                    <textarea class="form-control" id="prQueueMassText" rows="8" wire:model.defer="massText" placeholder="Cole um código por linha ou separe por espaço, vírgula ou ponto e vírgula."></textarea>
+                    <textarea class="form-control" id="prQueueMassText" rows="8" wire:model="massText" placeholder="Cole um código por linha ou separe por espaço, vírgula ou ponto e vírgula."></textarea>
                     <p class="ops-modal-note mt-2 mb-0">A busca compara o código inteiro (nota, pedido ou ordem da análise).</p>
                 </div>
                 <div class="modal-footer">

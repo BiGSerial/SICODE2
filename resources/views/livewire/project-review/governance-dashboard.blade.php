@@ -54,11 +54,11 @@
             </div>
             <div class="col-12 col-md-auto">
                 <span class="form-label small d-block mb-1">Reprovação</span>
-                <x-ops.segmented name="govRejection" label="Produções com ou sem reprovação" wire:model="rejection" :options="Data::REJECTION_FILTERS" />
+                <x-ops.segmented name="govRejection" label="Produções com ou sem reprovação" wire:model.live="rejection" :options="Data::REJECTION_FILTERS" />
             </div>
             <div class="col-12 col-md-auto">
                 <label class="form-label small d-block mb-1" for="govStatus">Situação final</label>
-                <select id="govStatus" class="form-select form-select-sm" wire:model="finalStatus">
+                <select id="govStatus" class="form-select form-select-sm" wire:model.live="finalStatus">
                     <option value="">Todas</option>
                     @foreach (Data::statusOptions() as $value => $label)
                         <option value="{{ $value }}">{{ $label }}</option>
@@ -141,7 +141,7 @@
                     <div class="mp-panel-head">
                         <div>
                             <h3 class="mp-panel-title">Decisões no período</h3>
-                            <div class="mp-panel-sub">Enviadas (linha) por dia de envio; reprovadas e aprovadas por dia de decisão{{ $f['from']->diffInDays($f['to']) + 1 > Data::DAILY_MAX_DAYS ? ', agrupadas por mês' : '' }}</div>
+                            <div class="mp-panel-sub">Enviadas (linha) por dia de envio; reprovadas e aprovadas por dia de decisão{{ (int) $f['from']->diffInDays($f['to'], true) + 1 > Data::DAILY_MAX_DAYS ? ', agrupadas por mês' : '' }}</div>
                         </div>
                     </div>
                     <div class="mp-chart-wrap">

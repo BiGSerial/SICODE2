@@ -87,7 +87,7 @@ class PreAnalysisListRowPresenter
     {
         $note  = $production->Note;
         $today = Carbon::now()->startOfDay();
-        $days  = fn ($date) => $date ? (int) Carbon::parse($date)->startOfDay()->diffInDays($today) : null;
+        $days  = fn ($date) => $date ? (int) Carbon::parse($date)->startOfDay()->diffInDays($today, true) : null;
 
         return $this->base($note) + [
             'id'             => (int) $production->id,
@@ -139,7 +139,7 @@ class PreAnalysisListRowPresenter
     private function base(Note $note): array
     {
         $createdAt = $note->dt_created ? Carbon::parse($note->dt_created)->startOfDay() : null;
-        $elapsed   = $createdAt ? (int) $createdAt->diffInDays(Carbon::now()->startOfDay()) : null;
+        $elapsed   = $createdAt ? (int) $createdAt->diffInDays(Carbon::now()->startOfDay(), true) : null;
         $remaining = $elapsed === null ? null : self::DEADLINE_DAYS - $elapsed;
         $isCenter  = (int) $note->type_note === 1;
 

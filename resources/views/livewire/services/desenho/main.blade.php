@@ -32,9 +32,9 @@
 
     <section class="ops-toolbar" aria-label="Filtros da lista">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota, pedido ou rubrica" label="Buscar nota, pedido ou rubrica" />
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota, pedido ou rubrica" label="Buscar nota, pedido ou rubrica" />
 
-            <x-ops.segmented name="servicoDesenhoNoteType" label="Tipo de nota" wire:model="note_type" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
+            <x-ops.segmented name="servicoDesenhoNoteType" label="Tipo de nota" wire:model.live="note_type" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
             <x-ops.sap-wait-toggle :hidden="$hideSapWaiting" :counts="$sapWaiting" />
             <x-ops.toggle :label="$showProjectReviewInProgress ? 'Ocultar em análise' : 'Mostrar em análise'" :icon="$showProjectReviewInProgress ? 'ri-eye-off-line' : 'ri-eye-line'"
@@ -129,7 +129,7 @@
                                                 </div>
                                             @elseif ($row['ri'])
                                                 <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null" kind="ri" tone="blue" hint="Retorno Interno – clique para ver"
-                                                    wire:click="$emitTo('services.desenho.actions.responserinfo', 'getInfoResponse', {{ $row['id'] }})">
+                                                    wire:click="$dispatchTo('services.desenho.actions.responserinfo', 'getInfoResponse', [{{ $row['id'] }}])">
                                                     @include('livewire.services.desenho.partials.note-extras', ['row' => $row])
                                                 </x-ops.note>
                                             @else
@@ -182,7 +182,7 @@
                                         <td>
                                             <div class="ops-cell-stack is-center">
                                                 <x-ops.badge class="ops-clickable" :tone="Tone::forProductionStatus($row['status'])" :label="Notestatus::status($row['status'])->status" hint="Clique para ver o histórico de status"
-                                                    wire:click="$emitTo('components.status.show-status', 'showStatus', {{ $row['id'] }}, {{ $row['status'] }})" />
+                                                    wire:click="$dispatchTo('components.status.show-status', 'showStatus', [{{ $row['id'] }}, {{ $row['status'] }}])" />
                                                 <x-ops.sap-wait :sap="$row['sap']" />
                                                 @if ($row['quality'])
                                                     <x-ops.badge sm tone="teal" icon="ri-shield-check-line" :label="'Qualidade · ' . $row['quality']['phase'] . ' · rodada ' . $row['quality']['round']"
@@ -359,7 +359,7 @@
         bindAnaliseModalClean('analise_form');
         bindAnaliseModalClean('analise_review_form');
 
-        document.addEventListener('livewire:load', function() {
+        document.addEventListener('livewire:initialized', function() {
             // Reforço de retomada após refresh completo da página.
             setTimeout(function() {
                 Livewire.emitTo('services.desenho.main', 'force_check_open');

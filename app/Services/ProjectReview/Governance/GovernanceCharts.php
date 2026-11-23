@@ -40,7 +40,7 @@ final class GovernanceCharts
      */
     public static function decisions(array $timeline, array $filters): array
     {
-        $monthly = $filters['from']->diffInDays($filters['to']) + 1 > GovernanceAnalytics::DAILY_MAX_DAYS;
+        $monthly = (int) $filters['from']->diffInDays($filters['to'], true) + 1 > GovernanceAnalytics::DAILY_MAX_DAYS;
         $groups  = [];
 
         foreach ($timeline as $row) {

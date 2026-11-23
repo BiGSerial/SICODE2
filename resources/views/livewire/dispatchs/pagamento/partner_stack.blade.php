@@ -35,16 +35,16 @@
 
     <section class="ops-toolbar" aria-label="Filtros do controle">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota, ordem, rubrica…" label="Buscar no controle">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota, ordem, rubrica…" label="Buscar no controle">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#buscar_multi" title="Buscar várias notas de uma vez" aria-label="Buscar várias notas de uma vez">
                     <i class="ri-list-check-2" aria-hidden="true"></i>
                 </button>
             </x-ops.search>
 
-            <x-ops.segmented name="partnerControlNoteType" label="Tipo de nota" wire:model="note_type" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
+            <x-ops.segmented name="partnerControlNoteType" label="Tipo de nota" wire:model.live="note_type" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
             <span class="ops-toolbar-label">Prazo da medição</span>
-            <x-ops.segmented name="partnerControlDeadline" label="Prazo da medição" wire:model="measurementDeadlineStatus"
+            <x-ops.segmented name="partnerControlDeadline" label="Prazo da medição" wire:model.live="measurementDeadlineStatus"
                 :options="['' => 'Todos', 'no_prazo' => 'No prazo', 'vencendo' => 'Vencendo', 'vencido' => 'Vencido']" />
 
             <span class="ops-toolbar-spacer"></span>
@@ -103,7 +103,7 @@
                     </colgroup>
                     <thead>
                         <tr>
-                            <th><input class="form-check-input" type="checkbox" wire:model="selectAll" wire:click="setSelectAll()" @checked($this->checkAllSelect($lists)) aria-label="Selecionar todas as linhas da página"></th>
+                            <th><input class="form-check-input" type="checkbox" wire:model.live="selectAll" wire:click="setSelectAll()" @checked($this->checkAllSelect($lists)) aria-label="Selecionar todas as linhas da página"></th>
                             <th>Tipo</th>
                             <th>Nota · rubrica</th>
                             <th>Ordem</th>
@@ -141,7 +141,7 @@
                                 $deadlineTone = match ($deadline['status'] ?? null) { 'no_prazo' => 'green', 'vencendo' => 'amber', 'vencido' => 'red', default => 'muted' };
                             @endphp
                             <tr wire:key="line-{{ $list->id }}" @class(['ops-row-priority' => $list->priority])>
-                                <td><input class="form-check-input" type="checkbox" data-ops-row value="{{ $list->id }}" wire:model.defer="selected" aria-label="Selecionar {{ $list->Note->note }}" @change="recount()"></td>
+                                <td><input class="form-check-input" type="checkbox" data-ops-row value="{{ $list->id }}" wire:model="selected" aria-label="Selecionar {{ $list->Note->note }}" @change="recount()"></td>
 
                                 <td>
                                     <x-ops.informe-tag :id="$list->partial ? $partial?->id : $workForm?->id" :partial="(bool) $list->partial" :scopes="$list->partial ? ($partial?->scopeTags() ?? []) : ($workForm ? $workForm->finalScopeTags() : [])" compact />
@@ -151,10 +151,10 @@
                                     <div class="ops-cell-stack is-center">
                                         @if ($list->d5)
                                             <x-ops.badge class="ops-note-badge ops-clickable" tone="blue" hint="Retorno Interno – clique para ver"
-                                                wire:click.prevent="$emitTo('dispatchs.common.reclaim-info', 'getInfoByProduction', {{ $list->id }})"><strong>RI</strong> {{ $list->Note->note }}</x-ops.badge>
+                                                wire:click.prevent="$dispatchTo('dispatchs.common.reclaim-info', 'getInfoByProduction', [{{ $list->id }}])"><strong>RI</strong> {{ $list->Note->note }}</x-ops.badge>
                                         @elseif ($five)
                                             <x-ops.badge class="ops-note-badge ops-clickable" :tone="$d5Tone" :hint="$d5Hint"
-                                                wire:click.prevent="$emitTo('components.d5.d5details', 'openD5Details', {{ $list->note_id }})"><strong>D5</strong> {{ $list->Note->note }}</x-ops.badge>
+                                                wire:click.prevent="$dispatchTo('components.d5.d5details', 'openD5Details', [{{ $list->note_id }}])"><strong>D5</strong> {{ $list->Note->note }}</x-ops.badge>
                                         @else
                                             <span class="ops-note">{{ $list->Note->note }}</span>
                                         @endif
@@ -163,7 +163,7 @@
                                         @endif
                                         @if ($list->priority)
                                             <x-ops.badge sm tone="red" icon="ri-alert-fill" class="ops-clickable" label="Prioridade" hint="Prioritária – clique para ver o motivo"
-                                                wire:click.prevent="$emitTo('components.modal.priority', 'infoPriority', {{ $list->id }})" />
+                                                wire:click.prevent="$dispatchTo('components.modal.priority', 'infoPriority', [{{ $list->id }}])" />
                                         @endif
                                         @if ($adsForm?->tacit)
                                             <span class="d-inline-flex gap-1">
@@ -205,7 +205,7 @@
 
                                 <td>
                                     <x-ops.badge class="ops-clickable" :tone="Tone::forProductionStatus($list->status)" :label="Notestatus::status($list->status)->status" hint="Clique para ver o histórico de status"
-                                        wire:click="$emitTo('components.status.show-status', 'showStatus', {{ $list->id }}, {{ $list->status }})" />
+                                        wire:click="$dispatchTo('components.status.show-status', 'showStatus', [{{ $list->id }}, {{ $list->status }}])" />
                                 </td>
 
                                 <td>
@@ -217,14 +217,14 @@
                                             @elseif (!$list->completed)
                                                 <li><a class="dropdown-item" href="#" wire:click.prevent="to_remove_add({{ $list->id }})"><i class="ri-user-received-2-line text-danger align-middle"></i> Desatribuir</a></li>
                                             @endif
-                                            <li><a class="dropdown-item" href="#" wire:click.prevent="$emitTo('production.actions.new-production', 'editProduction', {{ $list->id }})"><i class="ri-edit-2-line align-middle"></i> Editar</a></li>
+                                            <li><a class="dropdown-item" href="#" wire:click.prevent="$dispatchTo('production.actions.new-production', 'editProduction', [{{ $list->id }}])"><i class="ri-edit-2-line align-middle"></i> Editar</a></li>
                                             @if (($actions ??= app(\App\Services\Production\ProductionActions::class))->canReattribute($list))
                                                 <li><a class="dropdown-item" href="#" wire:click.prevent="askReattribute({{ $list->id }})"><i class="ri-refresh-line text-primary align-middle"></i> Re-atribuir</a></li>
                                             @endif
                                             @if (!$list->priority)
-                                                <li><a class="dropdown-item" href="#" wire:click.prevent="$emit('setPriority', '{{ $list->id }}')"><i class="ri-alert-fill text-danger align-middle"></i> Priorizar</a></li>
+                                                <li><a class="dropdown-item" href="#" wire:click.prevent="$dispatch('setPriority', ['{{ $list->id }}'])"><i class="ri-alert-fill text-danger align-middle"></i> Priorizar</a></li>
                                             @else
-                                                <li><a class="dropdown-item" href="#" wire:click.prevent="$emit('removePriority', '{{ $list->id }}')"><i class="ri-alert-line text-success align-middle"></i> Remover prioridade</a></li>
+                                                <li><a class="dropdown-item" href="#" wire:click.prevent="$dispatch('removePriority', ['{{ $list->id }}'])"><i class="ri-alert-line text-success align-middle"></i> Remover prioridade</a></li>
                                             @endif
                                             @if ($actions->canRemove($list))
                                                 <li><a class="dropdown-item" href="#" wire:click.prevent="askRemove({{ $list->id }})"><i class="ri-delete-bin-2-line text-danger align-middle"></i> Remover despacho</a></li>
@@ -265,7 +265,7 @@
                 </div>
                 <div class="modal-body">
                     <label class="form-label fw-semibold" for="advanceSearch">Notas ou ordens</label>
-                    <textarea class="form-control" name="advanceSearch" id="advanceSearch" rows="8" wire:model.defer="advanceSearch" placeholder="Cole uma nota por linha ou separe por espaço, vírgula ou ponto e vírgula."></textarea>
+                    <textarea class="form-control" name="advanceSearch" id="advanceSearch" rows="8" wire:model="advanceSearch" placeholder="Cole uma nota por linha ou separe por espaço, vírgula ou ponto e vírgula."></textarea>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary btn-dash" data-bs-dismiss="modal">Cancelar</button>

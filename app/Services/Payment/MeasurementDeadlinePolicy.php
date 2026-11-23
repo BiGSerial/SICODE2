@@ -52,7 +52,7 @@ class MeasurementDeadlinePolicy
         $due       = $dueAt->copy()->startOfDay();
 
         if ($due->lt($reference)) {
-            return -1 * (int) $due->diffInDays($reference);
+            return -1 * (int) $due->diffInDays($reference, true);
         }
 
         return $this->countRemaining($dueAt, $referenceAt, $businessDays);

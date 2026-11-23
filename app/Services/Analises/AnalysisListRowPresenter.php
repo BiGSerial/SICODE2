@@ -63,7 +63,7 @@ class AnalysisListRowPresenter
             return ['date' => null, 'tone' => 'muted', 'elapsed' => null, 'remaining' => null, 'sub' => null, 'hint' => 'Sem data de criação. ' . self::DEADLINE_HINT];
         }
 
-        $elapsed   = (int) $createdAt->copy()->startOfDay()->diffInDays(Carbon::now()->startOfDay());
+        $elapsed   = (int) $createdAt->copy()->startOfDay()->diffInDays(Carbon::now()->startOfDay(), true);
         $remaining = self::DEADLINE_DAYS - $elapsed;
 
         return [
@@ -201,9 +201,9 @@ class AnalysisListRowPresenter
             'companyFull'    => $production->Company?->name,
             'user'           => $production->User,
             'dispatchAt'     => $dispatch,
-            'dispatchDays'   => $dispatch ? (int) $dispatch->copy()->startOfDay()->diffInDays(Carbon::now()->startOfDay()) : null,
+            'dispatchDays'   => $dispatch ? (int) $dispatch->copy()->startOfDay()->diffInDays(Carbon::now()->startOfDay(), true) : null,
             'attachedAt'     => $attached,
-            'attachedDays'   => $attached ? (int) $attached->copy()->startOfDay()->diffInDays(Carbon::now()->startOfDay()) : null,
+            'attachedDays'   => $attached ? (int) $attached->copy()->startOfDay()->diffInDays(Carbon::now()->startOfDay(), true) : null,
             'deadline'       => $deadline,
             'status'         => (int) $production->status,
             'statusLabel'    => $status->status,

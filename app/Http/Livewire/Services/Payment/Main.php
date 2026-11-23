@@ -1012,7 +1012,7 @@ class Main extends Component
 
             $deadline_date = Carbon::parse($date_forms)->addDays($days);
 
-            return Carbon::now()->diffInDays($deadline_date, false);
+            return (int) Carbon::now()->diffInDays($deadline_date, false);
         } else {
             return 0;
         }

@@ -344,7 +344,7 @@ class ActivityDashboardAnalytics
 
         foreach ($rows as $p) {
             $since = $p->att_at ?: ($p->dispatch_at ?: $p->created_at);
-            $days  = $since ? max(0, (int) Carbon::parse($since)->startOfDay()->diffInDays($today)) : 0;
+            $days  = $since ? max(0, (int) Carbon::parse($since)->startOfDay()->diffInDays($today, true)) : 0;
             $band  = $days < 5 ? self::AGE_BUCKETS[0] : ($days <= 8 ? self::AGE_BUCKETS[1] : self::AGE_BUCKETS[2]);
 
             $counts[$p->user_name][$band] = ($counts[$p->user_name][$band] ?? 0) + 1;
@@ -440,7 +440,7 @@ class ActivityDashboardAnalytics
                 'deadline_used'  => $daysLeft === null ? null : max(0, 30 - $daysLeft),
                 'deadline_label' => $daysLeft === null ? '—' : max(0, 30 - $daysLeft) . ' ' . (max(0, 30 - $daysLeft) === 1 ? 'dia' : 'dias'),
                 'deadline_tone'  => $daysLeft === null ? 'muted' : ($daysLeft < 6 ? 'red' : ($daysLeft < 10 ? 'amber' : 'green')),
-                'status_days'    => $since ? max(0, (int) $since->copy()->startOfDay()->diffInDays($today)) : null,
+                'status_days'    => $since ? max(0, (int) $since->copy()->startOfDay()->diffInDays($today, true)) : null,
                 'status_at'      => $since,
                 'situation'      => $situation,
                 'assigned'       => $owned,
