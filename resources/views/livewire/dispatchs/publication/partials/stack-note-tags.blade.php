@@ -1,7 +1,7 @@
 {{-- Selos extras da Nota no Controle de Publicação: prioridade, informe cancelado, expressa (45 dias) e transferência. --}}
 @if ($row['priority'])
     <x-ops.badge sm tone="red" icon="ri-alert-fill" class="ops-clickable" label="Prioridade" hint="Prioritária – clique para ver o motivo"
-        wire:click.prevent="$emitTo('components.modal.priority', 'infoPriority', {{ $row['id'] }})" />
+        wire:click.prevent="$dispatchTo('components.modal.priority', 'infoPriority', [{{ $row['id'] }}])" />
 @endif
 <x-work-report.canceled-badge :report="$canceledByProduction[$row['id']] ?? null" />
 @if ($row['is45'])
