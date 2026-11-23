@@ -45,6 +45,8 @@ check "Sintaxe Blade do Livewire 2 (\$emit no Blade, livewire:load): use scripts
       '(?<![\w.>])\$emit(To|Up|Self)?\(|livewire:load|wire:model\.defer|wire:submit\.prevent' 'AJUSTAR' "$NONE"
 check "dispatchBrowserEvent/emit* em PHP (funcionam pela macro do LivewireV2CompatServiceProvider; código novo: \$this->dispatch())" \
       'dispatchBrowserEvent\(|->emit(To|Up|Self)?\(' 'ok-plano' "$NONE"
+check "forgetComputed/getPublicPropertiesDefinedBySubClass do Livewire 2 (funcionam pela macro do LivewireV2CompatServiceProvider; código novo: unset(\$this->x) e \$this->all())" \
+      'forgetComputed\(|getPublicPropertiesDefinedBySubClass\(' 'ok-plano' "$NONE"
 
 # Livewire 4
 check "Endereço /livewire/ fixo (no v4 é /livewire-{hash}/; use url()/Livewire::getUpdateUri())" \

@@ -84,5 +84,24 @@ class LivewireV2CompatServiceProvider extends ServiceProvider
             /** @var Component $this */
             return $this->dispatch($event, ...$params);
         });
+
+        // v2: forgetComputed('x') descarta o valor guardado de getXProperty() nesta requisição; sem argumento,
+        // descarta todos. No v3/v4 é unset($this->x). Veio da develop em 2026-11-23 (Reports\Productions::loadNext).
+        Component::macro('forgetComputed', function (...$names) {
+            /** @var Component $this */
+            $names = $names === [] || $names === [null]
+                ? \Livewire\Features\SupportComputed\SupportLegacyComputedPropertySyntax::getComputedPropertyNames($this)
+                : \Illuminate\Support\Arr::flatten($names);
+
+            foreach ($names as $name) {
+                unset($this->{$name});
+            }
+        });
+
+        // v2: propriedades públicas da subclasse (usado para renderizar a view fora do ciclo). No v3/v4 é $this->all().
+        Component::macro('getPublicPropertiesDefinedBySubClass', function () {
+            /** @var Component $this */
+            return $this->all();
+        });
     }
 }
