@@ -47,7 +47,7 @@ fi
 
 echo "Merge de $NEW commit(s) da develop (convertidos) ..."
 if ! git merge --no-edit "$CONVERTED" -m "Merge branch 'develop' (convertida para Livewire 3) em $(git rev-parse --abbrev-ref HEAD)"; then
-    echo "CONFLITO: resolva mantendo a sintaxe do Livewire 3 e rode scripts/upgrade/check-incoming.sh $BEFORE"
+    echo "CONFLITO: resolva mantendo a sintaxe do Livewire 3, rode scripts/upgrade/check-incoming.sh $BEFORE e, se entrou JS/SCSS, npm run build"
     exit 1
 fi
 
@@ -58,3 +58,10 @@ if [[ -n "$(git status --porcelain -- resources/views)" ]]; then
 fi
 
 scripts/upgrade/check-incoming.sh "$BEFORE" || true
+
+# A stack de provas serve public/build: sem recompilar, as telas rodam com o JS de antes do merge
+# (em 2026-11-23 a fila da Análise de Projeto deu "pageChecked is not defined" por isso).
+if git diff --name-only "$BEFORE" HEAD -- resources/js resources/sass resources/css | grep -q .; then
+    echo "JS/SCSS da develop mudou: npm run build"
+    npm run build >/dev/null && echo "assets recompilados"
+fi
