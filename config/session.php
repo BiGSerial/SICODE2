@@ -198,4 +198,8 @@ return [
 
     'same_site' => env('SESSION_SAME_SITE', 'lax'),
 
+    // Laravel 13: o esqueleto novo usa 'json'. Trocar derruba todas as sessões abertas (todo mundo faz
+    // login de novo); fica 'php', o mesmo de antes. Ver docs/upgrade/LARAVEL13_LIVEWIRE4.md §4.5.
+    'serialization' => 'php',
+
 ];

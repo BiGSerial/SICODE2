@@ -682,7 +682,7 @@ class AnaliseDashboard extends Component
         return $data;
     }
 
-    private function updateData(string $chartId = null, array $labels = [], array $data = [])
+    private function updateData(?string $chartId = null, array $labels = [], array $data = [])
     {
         $this->dispatchBrowserEvent('updateGraph' . Str::studly($chartId), [
             'labels' => $labels,

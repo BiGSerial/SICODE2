@@ -104,4 +104,10 @@ return [
 
     'prefix' => env('CACHE_PREFIX', Str::slug(env('APP_NAME', 'laravel'), '_') . '_cache_'),
 
+    // Laravel 13: o esqueleto novo usa false (o cache só devolve arrays e escalares). Aqui há objetos
+    // em cache (model Bancoupdate nos Payment/Main, Carbon em Reverse/Main, Desenho/Stack, Payment/Main e
+    // GovernanceAnalytics): com false essas telas recebem __PHP_Incomplete_Class. null = comportamento
+    // de antes. Endurecer depois trocando esses valores por array/string (docs/upgrade §4.5).
+    'serializable_classes' => null,
+
 ];

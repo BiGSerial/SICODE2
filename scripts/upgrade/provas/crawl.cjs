@@ -40,7 +40,8 @@ async function settle(page) {
         await page.waitForTimeout(500);
         const s = await page.evaluate(() => {
             const loading = [...document.querySelectorAll('.ops-skeleton, [wire\\:loading], .loading-aurora[aria-busy="true"]')].some((el) => el.offsetParent !== null);
-            return { rows: document.querySelectorAll('table tbody tr').length, loading };
+            // Tabelas do debugbar não contam (a versão 4, do Laravel 13, injeta outro número de linhas que a 3).
+            return { rows: [...document.querySelectorAll('table tbody tr')].filter((tr) => !tr.closest('.phpdebugbar')).length, loading };
         }).catch(() => ({ rows: -2, loading: false }));
         if (!s.loading && s.rows === last) same++;
         else same = 0;

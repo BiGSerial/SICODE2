@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use App\Models\{Note, Operation, Order, WorkReport};
 use App\Repositories\SupervisionRepository;
 use App\Services\Payment\NoteFilter;
@@ -67,7 +68,7 @@ class SicodeSpFiscalizationPaymentRulesTest extends TestCase
         );
     }
 
-    /** @dataProvider esOperation40Statuses */
+    #[DataProvider('esOperation40Statuses')]
     public function test_es_enters_payment_with_confirmed_30_accepted_40_and_released_50(string $operation40Status): void
     {
         config(['sicode.ruleset' => 'es']);

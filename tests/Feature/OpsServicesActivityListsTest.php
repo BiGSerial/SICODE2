@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use App\Http\Livewire\Services\Analisesinc\Main as AnalisesincMain;
 use App\Http\Livewire\Services\Cadastro\Main as CadastroMain;
 use App\Http\Livewire\Services\Incorporation\Main as IncorporationMain;
@@ -41,7 +42,7 @@ class OpsServicesActivityListsTest extends TestCase
         ];
     }
 
-    /** @dataProvider activityLists */
+    #[DataProvider('activityLists')]
     public function test_list_renders_empty_filters_and_clears(string $component, string $name, string $folder): void
     {
         $service = Service::create(['service' => $name, 'folder' => $folder]);
@@ -51,7 +52,7 @@ class OpsServicesActivityListsTest extends TestCase
             ->assertSee('Serviços · ' . $name);
     }
 
-    /** @dataProvider activityLists */
+    #[DataProvider('activityLists')]
     public function test_list_applies_search_and_clear_all(string $component, string $name, string $folder): void
     {
         $service = Service::create(['service' => $name, 'folder' => $folder]);

@@ -55,6 +55,9 @@ check "wire:model com .blur/.change (no v4 atrasa também o estado no cliente; p
       'wire:model(\.(?!live)[a-z0-9]+)*\.(blur|change)\b' 'AJUSTAR' 'wire:model\.live'
 check "wire:transition com modificador (removidos no v4)" 'wire:transition\.' 'AJUSTAR' "$NONE"
 check "HasUuids direto em model (no Laravel 12 gera UUIDv7, que ordena antes dos ids antigos; use HasVersion4Uuids)" 'Concerns\\HasUuids;|^\s*use\s+[^;]*\bHasUuids\b' 'AJUSTAR' "$NONE"
+check "Anotação do PHPUnit em docblock (@test, @dataProvider…): o PHPUnit 12 ignora; use o atributo #[DataProvider('…')]/#[Test]" '/\*\*?\s*@(test|dataProvider|depends|group|covers)\b|^\s*\*\s*@(test|dataProvider|depends)\b' 'AJUSTAR' "$NONE"
+check "VerifyCsrfToken do framework (no Laravel 13 é PreventRequestForgery; no app use App\\Http\\Middleware\\VerifyCsrfToken)" 'Illuminate\\Foundation\\Http\\Middleware\\(VerifyCsrfToken|ValidateCsrfToken)' 'AJUSTAR' "$NONE"
+check "upsert com uniqueBy vazio (exceção no Laravel 13)" 'upsert\([^;]*,\s*(\[\s*\]|null|'"''"')\s*[,)]' 'AJUSTAR' "$NONE"
 
 # Método chamado do front com caixa diferente do método do componente (o v3 compara sensível a caixa).
 # (Colisão propriedade/método NÃO é erro no v3: ver §3.1 item 6 do doc.)

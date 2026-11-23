@@ -387,7 +387,7 @@ Um passo por major, cada um com deploy próprio em QA → produção. Dá para u
 
 - **11:** subir o framework e os pacotes (sanctum 4, collision 8, basset 2, pest 3 / phpunit 11). Revisar o Carbon 3 (§4.1) e as migrations com `->change()` (§4.3). Rodar o sync SQL Server.
 - **12:** SVG em `image`, UUIDv7, disco `local` (§4.4). Executado: ver "Passo 3b".
-- **13:** tinker 3, pest 4 / phpunit 12. CSRF, cache, sessão, `upsert`, `DELETE JOIN` (§4.5). Fixar `CACHE_PREFIX` e `SESSION_COOKIE`.
+- **13:** tinker 3, pest 4 / phpunit 12. CSRF, cache, sessão, `upsert`, `DELETE JOIN` (§4.5). Fixar `CACHE_PREFIX` e `SESSION_COOKIE`. Executado: ver "Passo 3c".
 
 Em cada passo: `composer update` no container com **PHP 8.4** (o mesmo do servidor; o local 8.5 não prova compatibilidade), suíte, smoke, checklist curto, QA e produção.
 
@@ -434,6 +434,30 @@ Em cada passo: `composer update` no container com **PHP 8.4** (o mesmo do servid
 | Navegador, 97 telas | `passo3b` e `passo3b-r2` × `ref-3b` (Laravel 11, mesmo dia, mesmo banco): **0 regressões**; as 2 que já falhavam continuam iguais (dashboard do despacho, `/engineers`). As telas de pagamento deram timeout de 60 s na referência e abriram no 12 (lentidão, não erro). As contagens de linhas das listas de serviço (`/services/{s}` e `to_accompany`) variam até ~15 linhas **entre duas rodadas no próprio 12**, tanto quanto contra o 11: ruído do crawl nessas telas, não mudança de dado (banco parado desde 17/11) |
 
 **Deploy do 12:** o mesmo do 11 (esvaziar a fila, `cache:clear`, `view:clear`, `queue:restart`). Não há migration nem mudança de dado.
+
+#### Passo 3c executado (2026-11-23): Laravel 12.73.0 → 13.43.0
+
+Conferido contra o guia oficial (laravel.com/docs/13.x/upgrade), item por item.
+
+| Item do guia | Situação no SICODE |
+|---|---|
+| Pacotes | `laravel/framework` **13.43.0**, `laravel/tinker` 3.2, **PHPUnit 12.5**, **Pest 4.7**, `barryvdh/laravel-debugbar` 3.16 → 4.4 (a 3.x não aceita o 13; só dev, não é chamado no código), **Symfony 8.1** (exige **PHP 8.4**: o servidor, em 8.4.27, não pode mais descer de versão). Também brick/math 1.0, paratest 7.20. Livewire, Sanctum e Excel não mudaram. Rotas: 396 (eram 397; o debugbar 4 junta as 2 rotas de assets da versão 3 numa só, as do sistema são as mesmas) |
+| CSRF → `PreventRequestForgery` | `App\Http\Middleware\VerifyCsrfToken` passa a herdar de `PreventRequestForgery` (o nome da classe do app não muda: Kernel, `config/sanctum.php` e testes a referenciam). **O que muda:** POST com `Sec-Fetch-Site: same-origin` passa mesmo sem token; qualquer outro continua pela conferência do token, como antes. Não bloqueia nada novo, nem atrás de proxy (o cabeçalho é calculado pelo navegador). `Laravel13BehaviorTest` prova os dois casos com a checagem ligada |
+| Cache `serializable_classes` | O framework, sem a chave, desserializa tudo (igual ao 12). Ficou **explícito `null`** no `config/cache.php`, com a lista dos objetos em cache (§4.5). Endurecer (`false` ou lista de classes) é trabalho da Fase 4, depois de trocar esses valores por array/string |
+| Sessão `serialization` | Explícito `'php'` no `config/session.php` (`json` derrubaria todas as sessões abertas) |
+| Prefixos de cache, Redis e cookie da sessão | Já definidos no config do app (`sicode_cache_`, `REDIS_PREFIX`, `SESSION_COOKIE`): não mudam. Mesmo assim, deixar `CACHE_PREFIX` e `SESSION_COOKIE` fixos no `.env` de QA e produção |
+| `upsert` com `uniqueBy` vazio | Varredura de todas as chamadas: o 2º argumento é sempre array literal preenchido (os 3 casos com variável são o `upsert()` privado do `ManualRecordImportService`, não o do Eloquent). Sem impacto; regra nova no `check-incoming.sh` |
+| `DELETE … JOIN` com `ORDER BY/LIMIT` | Varredura de novo, já com o código da develop: nenhum caso |
+| `Container::call` com classe anulável | Só `UploadEvidence::mount(?FiveNote $five = null, string $type, …)` se encaixaria, e é montado sem `five` pelos formulários de Fiscalização e Pagamento. Conferido no 13: continua recebendo um `FiveNote` vazio, porque o PHP trata o `$five` como obrigatório (vem antes de parâmetros obrigatórios); o componente usa `?->` em tudo |
+| PHPUnit 12 | Ignora anotações em docblock: os 3 `/** @dataProvider */` (`OpsServicesActivityListsTest`, `SicodeSpFiscalizationPaymentRulesTest`) viraram `#[DataProvider]`. Regra no `check-incoming.sh` |
+| Sem uso no SICODE | `JobAttempted`/`QueueBusy`, `extend` de manager, `array_first/array_last` próprios, nomes de view de paginação, rotas com domínio, `Js::from`, fábricas do `Str`, contratos implementados à mão (Store, Queue, Dispatcher), `new static` no boot de model, assunto do e-mail de senha. Pivot polimórfico: os `morphToMany` não usam pivot próprio (`->using`) |
+
+| Prova | Resultado |
+|---|---|
+| Suíte (PHP 8.4, PHPUnit 12) | 2.099 testes: 42 falhas, **todas da baseline** (0 novas). O PHPUnit 12 marcou 362 como "deprecated": todos pelo mesmo aviso do PHP 8.4 em `Engineers\Analises\AnaliseDashboard::updateData()` (`string $chartId = null` sem `?`), já obsoleto no servidor hoje. Corrigido para `?string` |
+| Navegador, 100 telas | CRAWL_3C |
+
+**Deploy do 13:** o mesmo dos anteriores (esvaziar a fila, `cache:clear`, `view:clear`, `config:cache`, `route:cache`, `queue:restart`), mais conferir o sync SQL Server em QA (§4.6) e liberar `/livewire-*` no proxy (Fase 2). O servidor precisa de **PHP 8.4** ou mais novo.
 
 ### Fase 4: limpeza
 
