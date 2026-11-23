@@ -56,6 +56,7 @@
                             @if ($row['awaitingWork'])
                                 <x-ops.badge sm tone="amber" icon="ri-alert-line" label="Sem informe" hint="Só há o formulário do BT Zero; o informe da obra ainda não chegou" />
                             @endif
+                            <x-work-report.canceled-badge :report="$row['canceled'] ?? null" />
                             <x-legal.note-demand-tags :demands="$row['legal']" :row-key="'services-publication-' . $tab . '-' . $row['id']" />
                         </x-ops.note>
                     </td>
@@ -71,7 +72,7 @@
                         {{-- Duplo clique no carimbo abre o informe desta linha (dados e anexos); `.stop` para não abrir também o da linha. --}}
                         <td @if ($row['informeId']) class="ops-clickable" title="Duplo clique para ver o informe e os anexos"
                             wire:dblclick.stop="$dispatchTo('partner.show.show-work-form', 'show_form', [{{ $row['informeId'] }}])" @endif>
-                            <x-ops.informe-tag :id="$row['informeId']" :scopes="$row['scopes']" compact />
+                            <x-ops.informe-tag :id="$row['informeId']" :scopes="$row['scopes']" :canceled="(bool) ($row['canceled'] ?? null)" compact />
                         </td>
                     @endunless
                     <td>
@@ -98,6 +99,11 @@
                     </td>
                     <td>
                         <div class="d-inline-flex gap-1">
+                            @if ($row['canFinish'] ?? false)
+                                <button type="button" class="btn btn-danger btn-sm ops-action" wire:click.prevent="askFinishCanceled({{ $row['id'] }})" title="O informe foi cancelado: finaliza a atividade por cancelamento e registra na análise quem cancelou e quando">
+                                    <i class="ri-checkbox-circle-line" aria-hidden="true"></i> Finalizar
+                                </button>
+                            @endif
                             @if ($row['canAct'])
                                 <button type="button" class="btn btn-primary btn-sm ops-action" wire:click.prevent="$dispatchTo('services.publication.forms.jobform', 'showProduction', [{{ $row['id'] }}])" title="Abrir o formulário da publicação">
                                     <i class="ri-play-circle-line" aria-hidden="true"></i> {{ $row['actionLabel'] }}

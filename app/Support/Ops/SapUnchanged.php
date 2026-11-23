@@ -15,6 +15,9 @@ final class SapUnchanged
 {
     public const PENDING_HOURS = 24;
 
+    /** Conclusão gravada ao finalizar por cancelamento do informe (`CanceledInformeService::CONCLUSION`). */
+    public const CANCELED_CONCLUSION = \App\Services\Production\CanceledInformeService::CONCLUSION;
+
     /** Status SAP da nota que não muda mais por causa da atividade: finalizada com ele não espera o SAP. */
     public const FINAL_SAP_STATUSES = [98, 99];
 
@@ -32,15 +35,16 @@ final class SapUnchanged
 
     /**
      * Finalizadas que NÃO ficam na pilha de quem fez esperando o SAP (nem vermelhas): RI (`productions.d5`), D5 (`productions.dfive`),
-     * Parcial (`productions.partial`) e
-     * status SAP de `releasedStatuses()` (98, 99 e, por ora, 29; o gravado na produção ou o atual da nota).
+     * Parcial (`productions.partial`), finalizada por cancelamento do informe (análise `FINALIZADO POR CANCELAMENTO`: o informe não existe,
+     * o SAP nunca vai confirmar) e status SAP de `releasedStatuses()` (98, 99 e, por ora, 29; o gravado na produção ou o atual da nota).
      */
     public static function exemptSql(string $production = 'productions'): string
     {
         $final = "'^0*(" . implode('|', self::releasedStatuses()) . ")\$'";
 
         return "(COALESCE({$production}.d5, 0) = 1 OR COALESCE({$production}.dfive, 0) = 1 OR COALESCE({$production}.partial, 0) = 1 OR TRIM(COALESCE({$production}.status_note, '')) REGEXP {$final}
-            OR EXISTS (SELECT 1 FROM notes sap_n WHERE sap_n.id = {$production}.note_id AND TRIM(COALESCE(sap_n.nstats, '')) REGEXP {$final}))";
+            OR EXISTS (SELECT 1 FROM notes sap_n WHERE sap_n.id = {$production}.note_id AND TRIM(COALESCE(sap_n.nstats, '')) REGEXP {$final})
+            OR EXISTS (SELECT 1 FROM analises sap_a WHERE sap_a.production_id = {$production}.id AND sap_a.conclusion = '" . self::CANCELED_CONCLUSION . "'))";
     }
 
     /**
@@ -92,7 +96,8 @@ final class SapUnchanged
     {
         $final = fn (mixed $status) => ctype_digit(trim((string) $status)) && in_array((int) trim((string) $status), self::releasedStatuses(), true);
 
-        return (bool) $production->d5 || (bool) $production->dfive || (bool) $production->partial || $final($production->status_note) || $final(($note ?? $production->Note)?->nstats);
+        return (bool) $production->d5 || (bool) $production->dfive || (bool) $production->partial || $final($production->status_note) || $final(($note ?? $production->Note)?->nstats)
+            || ($production->completed && $production->Analise()->where('conclusion', self::CANCELED_CONCLUSION)->exists());
     }
 
     /**

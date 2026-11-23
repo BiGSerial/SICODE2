@@ -116,7 +116,7 @@
                                         {{-- O duplo clique é da linha inteira (abre o informe desta linha, com os anexos); o carimbo só indica. --}}
                                         <td @if ($row['dblclick']) class="ops-clickable" title="Duplo clique para ver o informe e os anexos" @endif>
                                             @if ($row['isPartial'] ? $row['partialId'] : $row['workReportId'])
-                                                <x-ops.informe-tag compact :id="$row['isPartial'] ? $row['partialId'] : $row['workReportId']" :partial="$row['isPartial']" :scopes="$row['scopes']" />
+                                                <x-ops.informe-tag compact :id="$row['isPartial'] ? $row['partialId'] : $row['workReportId']" :partial="$row['isPartial']" :scopes="$row['scopes']" :canceled="isset($canceledByProduction[$row['id']])" />
                                             @else
                                                 <x-ops.badge :tone="$row['isPartial'] ? 'amber' : 'green'" :label="$row['isPartial'] ? 'Parcial' : 'Final'"
                                                     :hint="($row['isPartial'] ? 'Informe parcial' : 'Informe final') . ' (sem informe vinculado)'" />

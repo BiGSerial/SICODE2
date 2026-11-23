@@ -181,6 +181,7 @@
     @livewire('services.publication.forms.jobform', key('production'))
     @livewire('production.return.return-work', key('returnWorkfomr'))
     @livewire('components.status.show-status', key('show_status_note'))
+    @livewire('components.workform.canceled-info', key('publication-accompany-canceled-info'))
     @livewire('btzero.view.compare-form', key('compare_form'))
     @livewire('production.return.return-ramal-work', key('returnRamalWorkfomr'))
 </div>

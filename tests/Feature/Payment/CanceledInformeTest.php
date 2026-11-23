@@ -176,3 +176,55 @@ it('não finaliza a produção de outra pessoa nem uma sem informe cancelado', f
     expect($production->fresh()->completed)->toBeFalse()
         ->and($normal->fresh()->completed)->toBeFalse();
 });
+
+it('produção de Parcial não é dada como cancelada só porque o final da Nota foi cancelado', function () {
+    $f           = canceledFixture();
+    [$note]      = canceledNote($f, 'N-PARCIAL', true, false);
+    $partialProd = Production::query()->create([
+        'note_id' => $note->id, 'service_id' => $f['service']->uuid, 'company_id' => $f['company']->id, 'user_id' => $f['user']->id,
+        'status'  => 2, 'completed' => false, 'rejected' => false, 'd5' => false, 'partial' => true,
+    ]);
+    $finalProd = Production::query()->create([
+        'note_id' => $note->id, 'service_id' => $f['service']->uuid, 'company_id' => $f['company']->id, 'user_id' => $f['user']->id,
+        'status'  => 2, 'completed' => false, 'rejected' => false, 'd5' => false, 'partial' => false,
+    ]);
+
+    $canceled = app(CanceledInformeService::class)->forProductions([$partialProd->id, $finalProd->id]);
+
+    expect($canceled)->toHaveKey($finalProd->id)       // sem vínculo: vale o informe cancelado da Nota
+        ->not->toHaveKey($partialProd->id);             // a Parcial é outro informe e continua valendo
+});
+
+it('finalizada por cancelamento não fica na pilha esperando o SAP (o informe não existe, o SAP nunca confirma)', function () {
+    $f              = canceledFixture();
+    [, $production] = canceledNote($f, 'N-FIM', true, true);
+
+    app(CanceledInformeService::class)->finish($production, $f['user']);
+
+    $exempt = DB::table('productions')->where('id', $production->id)->whereRaw(\App\Support\Ops\SapUnchanged::exemptSql('productions'))->exists();
+
+    expect($exempt)->toBeTrue()
+        ->and(\App\Support\Ops\SapUnchanged::exempt($production->fresh()))->toBeTrue();
+});
+
+it('controles (Pagamento, Fiscalização, Publicação) e o Acompanhamento da Publicação sinalizam o informe cancelado', function () {
+    $views = [
+        'livewire/dispatchs/payment/stack.blade.php',
+        'livewire/dispatchs/pagamento/partner_stack.blade.php',
+        'livewire/dispatchs/supervision/partials/control-note-extras.blade.php',
+        'livewire/dispatchs/publication/partials/stack-note-tags.blade.php',
+        'livewire/services/publication/accompany/table.blade.php',
+    ];
+
+    foreach ($views as $view) {
+        expect(file_get_contents(resource_path('views/' . $view)))->toContain('x-work-report.canceled-badge');
+    }
+
+    foreach (['payment/stack', 'pagamento/partner_stack', 'supervision/stack', 'publication/stack'] as $control) {
+        expect(file_get_contents(resource_path("views/livewire/dispatchs/{$control}.blade.php")))
+            ->toContain('components.workform.canceled-info')
+            ->toContain(':canceled="isset($canceledByProduction');
+    }
+
+    expect(file_get_contents(resource_path('views/livewire/services/publication/accompany/table.blade.php')))->toContain('askFinishCanceled');
+});
