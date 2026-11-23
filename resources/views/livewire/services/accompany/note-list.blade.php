@@ -32,6 +32,8 @@
                 </button>
             </x-ops.search>
 
+            <x-ops.sap-wait-toggle :hidden="$hideSapWaiting" :counts="$sapWaiting" />
+
             @if ($adminUsers)
                 <label class="ops-toolbar-label mb-0" for="acc-user">Ver fila de</label>
                 <select id="acc-user" class="form-select form-select-sm w-auto" wire:model.live="user_s" title="Visão administrativa: a fila de outro usuário">
@@ -201,6 +203,8 @@
                                                     <i class="ri-arrow-left-right-line" aria-hidden="true"></i><span class="visually-hidden">Transferir</span>
                                                 </button>
                                             </div>
+                                        @elseif ($row['sap'])
+                                            <x-ops.sap-wait :sap="$row['sap']" />
                                         @else
                                             <x-ops.badge tone="blue" label="Bloqueada" hint="Esta Nota/OV está bloqueada e não pode ser iniciada agora" />
                                         @endif

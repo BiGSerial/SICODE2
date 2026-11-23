@@ -36,6 +36,7 @@
 
             <x-ops.segmented name="servicoDesenhoNoteType" label="Tipo de nota" wire:model.live="note_type" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
+            <x-ops.sap-wait-toggle :hidden="$hideSapWaiting" :counts="$sapWaiting" />
             <x-ops.toggle :label="$showProjectReviewInProgress ? 'Ocultar em análise' : 'Mostrar em análise'" :icon="$showProjectReviewInProgress ? 'ri-eye-off-line' : 'ri-eye-line'"
                 :on="$showProjectReviewInProgress" :count="$this->projectReviewInProgressCount" wire:click.prevent="toggleProjectReviewInProgress"
                 title="Mostra ou oculta as atividades que estão em análise de projeto" />

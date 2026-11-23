@@ -207,7 +207,8 @@ it('RI, D5 e status SAP 99 finalizados com o SAP igual não ficam com o usuário
         ->and($rows['4000076004']['situation'])->toBe('late');
 });
 
-it('Nota (tipo 1) compara o centro de trabalho com o da atribuição (centroTrab)', function () {
+it('Nota (tipo 1) compara o centro de trabalho com o da atribuição (centroTrab) no ES', function () {
+    config()->set('sicode.ruleset', 'es');   // no SP a Nota compara o status
     $company = Company::create(['name' => 'Empresa de teste', 'email' => 'teste@example.com']);
     $note    = dashNote('4000074001', ['type_note' => 1, 'centerjob' => 'ELETRONV']);
     Production::create(['note_id' => $note->id, 'service_id' => $this->service->uuid, 'company_id' => $company->id, 'user_id' => $this->user->id,

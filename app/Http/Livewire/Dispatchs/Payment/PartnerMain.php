@@ -1144,6 +1144,7 @@ class PartnerMain extends Component
             'Partials' => fn ($q) => $q->select([
                 'id',
                 'note_id',
+                'scope',
                 'company_id',
                 'allow',
                 'deny',

@@ -28,7 +28,7 @@ class ShowPartialInfo extends Component
             $this->applyPartnerBranchScopeToNoteRelation($query);
         }
 
-        $this->form = $query->firstOrFail()->load(['Note.Orders', 'Orders', 'Company', 'User', 'Engineer', 'Supervisor', 'Payer', 'Files.Service']);
+        $this->form = $query->firstOrFail()->load(['Orders', 'Company', 'User', 'Engineer', 'Supervisor', 'Payer', 'Files.Service']);
 
         // dd($this->form);
 
@@ -44,7 +44,7 @@ class ShowPartialInfo extends Component
     {
         $this->authorizePartnerAccess('partial_reports.show');
 
-        return app(FileStorageService::class)->download($file, $file->stored_name);
+        return app(FileStorageService::class)->download($file, $file->display_name);
     }
 
     public function render()
@@ -60,9 +60,8 @@ class ShowPartialInfo extends Component
             default                               => ['EM AVALIAÇÃO', 'text-bg-warning'],
         };
 
-        $orders = $form
-            ? $form->Orders->pluck('ordem')->merge($form->Note?->Orders?->pluck('ordem') ?? collect())->filter()->unique()->values()
-            : collect();
+        // Só as ordens associadas a esta Parcial (order_partial), não as demais ordens da nota (de outros informes).
+        $orders = $form ? $form->Orders->pluck('ordem')->filter()->unique()->values() : collect();
 
         return view('livewire.partner.show.show-partial-info', [
             'status'      => $status,

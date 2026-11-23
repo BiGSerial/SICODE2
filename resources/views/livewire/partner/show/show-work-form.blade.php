@@ -10,6 +10,7 @@
                         <h4 class="my-0 fw-bold" id="modalFormWorkLabel">
                             INFORME FINAL
                             @if ($form)
+                                <span class="ms-1">#{{ $form->id }}</span>
                                 <span class="badge {{ $form->rejected ? 'text-bg-danger' : 'text-bg-success' }} ms-2 align-middle">{{ $form->rejected ? 'REJEITADO' : 'INFORMADO' }}</span>
                             @endif
                         </h4>
@@ -66,6 +67,35 @@
                             ]" />
                         </x-inform.card>
 
+                        {{-- ADS do informe: limite, se venceu tacitamente (e quando), quando a parceira entregou e os arquivos (tácita: download bloqueado). --}}
+                        <x-inform.card title="ADS" :count="$ads['delivery']" :tone="$ads['deliveryTone'] === 'red' ? 'danger' : null">
+                            @if ($ads['exists'])
+                                <x-inform.facts :items="[
+                                    ['label' => 'Tipo', 'value' => $ads['tacit'] ? 'Tácita' : 'Normal'],
+                                    ['label' => 'Limite da ADS', 'value' => $ads['dueAt']?->format('d/m/Y')],
+                                    ['label' => 'Venceu tacitamente', 'value' => $ads['tacit'] ? 'Sim, em ' . $ads['tacitAt']?->format('d/m/Y') : 'Não'],
+                                    ['label' => 'Entregue pela parceira em', 'value' => $ads['deliveredAt']?->format('d/m/Y H:i') ?? 'Ainda não entregue'],
+                                ]" />
+
+                                @if ($ads['files']->isNotEmpty())
+                                    @if ($ads['filesBlocked'])
+                                        <div class="inform-note is-danger mt-3">
+                                            <strong><i class="ri-lock-line" aria-hidden="true"></i> ADS tácita: download bloqueado</strong>
+                                            <small>Os arquivos da ADS tácita só podem ser baixados por SUPERADM.</small>
+                                        </div>
+                                    @endif
+                                    <x-inform.files class="mt-3" :files="$ads['files']" :blocked="$blockedIds" />
+                                @else
+                                    <x-inform.empty text="Nenhum arquivo de ADS anexado" icon="ri-file-forbid-line" />
+                                @endif
+                            @else
+                                <x-inform.facts :items="[
+                                    ['label' => 'Limite da ADS', 'value' => $ads['dueAt']?->format('d/m/Y')],
+                                ]" />
+                                <x-inform.empty text="A parceira ainda não entregou a ADS deste informe" icon="ri-file-forbid-line" />
+                            @endif
+                        </x-inform.card>
+
                         @if ($internal)
                             <x-inform.card title="Vínculos de produção" :count="$flowProductions->count() . ' vínculo(s)'">
                                 @if ($flowProductions->isEmpty())
@@ -98,7 +128,7 @@
 
                         <x-inform.card title="Arquivos anexados" :count="$files->count() . ' arquivo(s)'">
                             @if ($files->isNotEmpty())
-                                <x-inform.files :files="$files" />
+                                <x-inform.files :files="$files" :blocked="$blockedIds" />
                             @else
                                 <x-inform.empty text="Nenhum arquivo anexado" icon="ri-folder-open-line" />
                             @endif

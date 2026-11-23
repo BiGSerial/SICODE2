@@ -50,6 +50,22 @@ class Adsform extends Model
         static::deleted($refresh);
     }
 
+    /**
+     * Data da ADS que vale para a medição: a criação do registro da ADS. Na normal é a entrega (uma nova entrega, depois de rejeitada a
+     * anterior, é um novo registro); na tácita é quando o sistema a gerou, o dia seguinte ao vencimento (`tacit_due_at` é o fim do
+     * último dia do prazo). A entrega posterior da tácita (`tacit_delivered_at`) não muda a data.
+     */
+    public function measurementBaseAt(): ?\Illuminate\Support\Carbon
+    {
+        return $this->created_at;
+    }
+
+    /** O mesmo de `measurementBaseAt()` em SQL, sobre o alias `$alias` de `adsforms`. */
+    public static function measurementBaseSql(string $alias = 'adsforms'): string
+    {
+        return "{$alias}.created_at";
+    }
+
     public function workReport()
     {
         return $this->belongsTo(WorkReport::class);

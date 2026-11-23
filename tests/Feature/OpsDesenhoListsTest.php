@@ -276,11 +276,15 @@ class OpsDesenhoListsTest extends TestCase
         $this->production($this->note('4000088101'), $done + ['dfive' => true]);
         $this->production($this->note('4000088102', ['nstats' => 99]), $done);
         $this->production($this->note('4000088103'), $done);
+        $this->production($this->note('4000088104', ['nstats' => 98]), $done);
+        $this->production($this->note('4000088105', ['nstats' => 29]), $done);   // temporário: o SAP não deixa encerrar o 29
 
         Livewire::test(ServiceMain::class, ['service' => $this->service->uuid])
             ->assertDontSee('4000088100')
             ->assertDontSee('4000088101')
             ->assertDontSee('4000088102')
+            ->assertDontSee('4000088104')
+            ->assertDontSee('4000088105')
             ->assertSee('4000088103')
             ->assertSee('SAP pendente');
     }
@@ -294,7 +298,7 @@ class OpsDesenhoListsTest extends TestCase
 
         $done = ['user_id' => $this->user->id, 'status' => 5, 'completed' => true, 'confirmed' => true, 'completed_at' => now()->subHours(30)];
 
-        $this->production($this->note('4000088110', ['nstats' => 29]), $done);   // condição normal do Desenho e SAP igual: fica (vermelha)
+        $this->production($this->note('4000088110', ['nstats' => 28]), $done);   // condição normal do Desenho e SAP igual: fica (vermelha)
         $this->production($this->note('4000088111', ['nstats' => 70]), $done);   // entrou em 70, fora da pilha do Desenho: sai
         $this->production($this->note('4000088112', ['nstats' => 70]), ['user_id' => $this->user->id, 'status' => 2]);   // aberta: segue com o usuário
 

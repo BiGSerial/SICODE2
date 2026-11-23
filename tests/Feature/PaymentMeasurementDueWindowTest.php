@@ -122,3 +122,22 @@ it('informe em D5 de 2º ciclo não tem prazo de medição: não conta nem filtr
 
     Carbon::setTestNow();
 });
+
+it('ADS tácita: o vencimento no banco conta da criação da tácita (dia seguinte ao vencimento), não da entrega da empreiteira', function () {
+    config()->set('sicode.ruleset', 'es');
+    Carbon::setTestNow('2026-11-18 10:00:00');
+
+    $company = Company::create(['name' => 'Parceira', 'email' => 'p@example.test']);
+    $user    = User::factory()->create(['company_id' => $company->id]);
+    $note    = Note::create(['note' => '9000000201', 'type_note' => 1, 'nstats' => 'NEW']);
+    $report  = WorkReport::create(['note_id' => $note->id, 'company_id' => $company->id, 'user_id' => $user->id, 'date' => '2026-10-01', 'canceled' => false]);
+    $ads     = Adsform::create(['work_report_id' => $report->id, 'note_id' => $note->id, 'user_id' => $user->id, 'tacit' => true,
+        'tacit_due_at'                           => '2026-09-30 23:59:59', 'tacit_delivered_at' => '2026-11-15 09:00:00']);
+    $ads->forceFill(['created_at' => '2026-10-01 01:00:00'])->saveQuietly();
+
+    $window = app(MeasurementDueWindow::class);
+
+    expect($window->filter(Note::query(), ['vencido'])->pluck('notes.id')->all())->toBe([$note->id]);   // 01/10 + 20 dias = venceu 21/10
+
+    Carbon::setTestNow();
+});

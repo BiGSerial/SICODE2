@@ -29,6 +29,8 @@
 
             <x-ops.segmented name="publicationTypeNote" label="Tipo de nota" wire:model.live="typeNote" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
+            <x-ops.sap-wait-toggle :hidden="$hideSapWaiting" :counts="$sapWaiting" />
+
             @if ($adminUsers)
                 <label class="ops-toolbar-label mb-0" for="acc-user">Ver fila de</label>
                 <select id="acc-user" class="form-select form-select-sm w-auto" wire:model.live="user_s" title="Visão administrativa: a fila de outro usuário">

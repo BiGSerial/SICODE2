@@ -2,16 +2,9 @@
 
 namespace App\Exports\ProjectReview;
 
-use Maatwebsite\Excel\Concerns\FromArray;
-use Maatwebsite\Excel\Concerns\ShouldAutoSize;
-use Maatwebsite\Excel\Concerns\WithEvents;
-use Maatwebsite\Excel\Concerns\WithHeadings;
-use Maatwebsite\Excel\Concerns\WithProperties;
-use Maatwebsite\Excel\Concerns\WithTitle;
+use Maatwebsite\Excel\Concerns\{FromArray, ShouldAutoSize, WithEvents, WithHeadings, WithProperties, WithTitle};
 use Maatwebsite\Excel\Events\AfterSheet;
-use PhpOffice\PhpSpreadsheet\Style\Alignment;
-use PhpOffice\PhpSpreadsheet\Style\Border;
-use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Style\{Alignment, Border, Fill};
 
 class QueueListExport implements FromArray, WithHeadings, WithTitle, ShouldAutoSize, WithProperties, WithEvents
 {
@@ -32,6 +25,7 @@ class QueueListExport implements FromArray, WithHeadings, WithTitle, ShouldAutoS
     {
         return [
             'Nota',
+            'Tipo de nota',
             'Desenhista',
             'Empresa',
             'Ordens',
@@ -40,6 +34,9 @@ class QueueListExport implements FromArray, WithHeadings, WithTitle, ShouldAutoS
             'Custo cliente',
             'Status',
             'Tipo da análise',
+            'Status atual da nota',
+            'Status da nota no envio',
+            'Vencimento (prazo real)',
             'Quando foi enviado',
             'Analista',
             'Laudo técnico',
@@ -54,12 +51,12 @@ class QueueListExport implements FromArray, WithHeadings, WithTitle, ShouldAutoS
     public function properties(): array
     {
         return [
-            'creator' => config('app.name', 'SICODE'),
+            'creator'        => config('app.name', 'SICODE'),
             'lastModifiedBy' => config('app.name', 'SICODE'),
-            'title' => 'Exportação - Lista para Analisar',
-            'description' => 'Lista da fila da Análise de Projeto',
-            'subject' => 'Análise de Projeto',
-            'company' => config('app.name', 'SICODE'),
+            'title'          => 'Exportação - Lista para Analisar',
+            'description'    => 'Lista da fila da Análise de Projeto',
+            'subject'        => 'Análise de Projeto',
+            'company'        => config('app.name', 'SICODE'),
         ];
     }
 
@@ -67,15 +64,15 @@ class QueueListExport implements FromArray, WithHeadings, WithTitle, ShouldAutoS
     {
         return [
             AfterSheet::class => function (AfterSheet $event) {
-                $sheet = $event->sheet->getDelegate();
+                $sheet        = $event->sheet->getDelegate();
                 $columnsCount = max(1, count($this->headings()));
-                $lastColumn = $sheet->getCellByColumnAndRow($columnsCount, 1)->getColumn();
-                $lastRow = max(1, count($this->rows) + 1);
+                $lastColumn   = $sheet->getCellByColumnAndRow($columnsCount, 1)->getColumn();
+                $lastRow      = max(1, count($this->rows) + 1);
 
-                $headerRange = "A1:{$lastColumn}1";
-                $allRange = "A1:{$lastColumn}{$lastRow}";
+                $headerRange       = "A1:{$lastColumn}1";
+                $allRange          = "A1:{$lastColumn}{$lastRow}";
                 $statusColumnIndex = array_search('Status', $this->headings(), true);
-                $statusColumn = $statusColumnIndex === false
+                $statusColumn      = $statusColumnIndex === false
                     ? null
                     : $sheet->getCellByColumnAndRow($statusColumnIndex + 1, 1)->getColumn();
 
@@ -85,16 +82,16 @@ class QueueListExport implements FromArray, WithHeadings, WithTitle, ShouldAutoS
 
                 $sheet->getStyle($headerRange)->applyFromArray([
                     'font' => [
-                        'bold' => true,
+                        'bold'  => true,
                         'color' => ['rgb' => 'FFFFFF'],
                     ],
                     'fill' => [
-                        'fillType' => Fill::FILL_SOLID,
+                        'fillType'   => Fill::FILL_SOLID,
                         'startColor' => ['rgb' => '0F4C81'],
                     ],
                     'alignment' => [
                         'horizontal' => Alignment::HORIZONTAL_CENTER,
-                        'vertical' => Alignment::VERTICAL_CENTER,
+                        'vertical'   => Alignment::VERTICAL_CENTER,
                     ],
                 ]);
 
@@ -105,15 +102,16 @@ class QueueListExport implements FromArray, WithHeadings, WithTitle, ShouldAutoS
                     'borders' => [
                         'allBorders' => [
                             'borderStyle' => Border::BORDER_THIN,
-                            'color' => ['rgb' => 'E5E7EB'],
+                            'color'       => ['rgb' => 'E5E7EB'],
                         ],
                     ],
                 ]);
 
                 for ($row = 2; $row <= $lastRow; $row++) {
-                    $rowRange = "A{$row}:{$lastColumn}{$row}";
+                    $rowRange   = "A{$row}:{$lastColumn}{$row}";
                     $statusText = '';
                     $statusCell = null;
+
                     if ($statusColumn) {
                         $statusCell = "{$statusColumn}{$row}";
                         $statusText = mb_strtoupper(trim((string) $sheet->getCell($statusCell)->getValue()));
@@ -129,6 +127,7 @@ class QueueListExport implements FromArray, WithHeadings, WithTitle, ShouldAutoS
                         $sheet->getStyle($rowRange)->getFill()
                             ->setFillType(Fill::FILL_SOLID)
                             ->getStartColor()->setRGB('ECFDF3');
+
                         if ($statusCell) {
                             $sheet->getStyle($statusCell)->getFont()->setBold(true)
                                 ->getColor()->setRGB('166534');
@@ -137,6 +136,7 @@ class QueueListExport implements FromArray, WithHeadings, WithTitle, ShouldAutoS
                         $sheet->getStyle($rowRange)->getFill()
                             ->setFillType(Fill::FILL_SOLID)
                             ->getStartColor()->setRGB('FEF2F2');
+
                         if ($statusCell) {
                             $sheet->getStyle($statusCell)->getFont()->setBold(true)
                                 ->getColor()->setRGB('B91C1C');

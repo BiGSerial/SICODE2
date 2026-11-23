@@ -154,7 +154,7 @@ class SupervisionControlQuery
                     ->where('is_current', true)
                     ->orderByDesc('id'),
                 'WorkReportFlowProductions.WorkReport',
-                'partialInforms:id',
+                'partialInforms:id,scope',
             ])
             ->orderBy('priority', 'desc')
             ->orderBy('d5', 'desc')

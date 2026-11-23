@@ -62,7 +62,7 @@
                                         <tr wire:key="partial-{{ $partial->id }}"
                                             wire:dblclick="$dispatchTo('partner.show.show-partial-info', 'show_form', [{{ $partial->id }}])">
                                             <td>
-                                                <x-ops.informe-tag :id="$partial->id" partial />
+                                                <x-ops.informe-tag :id="$partial->id" partial :scopes="$partial->scopeTags()" />
                                                 </span>
                                             </td>
                                             <td>

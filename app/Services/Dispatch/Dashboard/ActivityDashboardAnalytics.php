@@ -387,7 +387,7 @@ class ActivityDashboardAnalytics
         }
 
         $same   = \App\Support\Ops\SapUnchanged::sql('lp', 'notes');
-        $exempt = \App\Support\Ops\SapUnchanged::exemptSql('lp');   // RI, D5 e status SAP 99 não ficam com o usuário esperando o SAP
+        $exempt = \App\Support\Ops\SapUnchanged::exemptSql('lp');   // RI, D5 e status SAP 98/99/29 (temporário) não ficam com o usuário esperando o SAP
 
         return "CASE
             WHEN lp.id IS NULL THEN 'free'

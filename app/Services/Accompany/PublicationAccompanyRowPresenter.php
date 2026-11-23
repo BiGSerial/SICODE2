@@ -37,7 +37,7 @@ class PublicationAccompanyRowPresenter
     public function present(Production $production, array $legalTags = [], bool $waitingBlocked = false): array
     {
         $note   = $production->Note;
-        $work   = $note?->WorkForm;
+        $work   = self::workReport($production);
         $ramal  = $note?->RamalForm;
         $status = (int) $production->status;
         $days   = $note ? new DaysLeft($note) : null;
@@ -93,6 +93,20 @@ class PublicationAccompanyRowPresenter
                 default            => RowState::FREE,
             },
         ];
+    }
+
+    /**
+     * Informe desta produção: o do vínculo do despacho de Publicação (a linha mostra as ordens e abre só ele); sem vínculo, o informe
+     * atual da nota (produções antigas).
+     */
+    public static function workReport(Production $production): ?\App\Models\WorkReport
+    {
+        $flows = $production->relationLoaded('WorkReportFlowProductions')
+            ? $production->WorkReportFlowProductions
+            : $production->WorkReportFlowProductions()->where('is_current', true)->with('WorkReport')->get();
+
+        return $flows->where('stage', WorkReportFlowProduction::STAGE_PUBLICATION)->sortByDesc('id')->first()?->WorkReport
+            ?? $production->Note?->WorkForm;
     }
 
     /**
