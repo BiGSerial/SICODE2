@@ -39,10 +39,10 @@ class LegalCase extends Model
     ];
 
     protected $casts = [
-        'sources_seen' => 'array',
-        'first_seen_at' => 'datetime',
-        'last_seen_at' => 'datetime',
-        'raw_latest_payload' => 'array',
+        'sources_seen'              => 'array',
+        'first_seen_at'             => 'datetime',
+        'last_seen_at'              => 'datetime',
+        'raw_latest_payload'        => 'array',
         'normalized_latest_payload' => 'array',
     ];
 

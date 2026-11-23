@@ -22,7 +22,7 @@ class Entity extends Model
     ];
 
     protected $casts = [
-        'docs' => 'array',
+        'docs'    => 'array',
         'approve' => 'boolean',
         'eon'     => 'boolean',
         'cad'     => 'boolean',
@@ -38,6 +38,5 @@ class Entity extends Model
     {
         return $this->hasMany(EntityContact::class);
     }
-
 
 }

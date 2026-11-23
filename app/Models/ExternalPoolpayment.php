@@ -103,7 +103,6 @@ class ExternalPoolpayment extends Model
         'aprovado'           => 'boolean',
     ];
 
-
     protected static function boot()
     {
         parent::boot();

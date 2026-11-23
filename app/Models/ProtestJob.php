@@ -2,11 +2,9 @@
 
 namespace App\Models;
 
-use App\Enum\ProtestJobPriority;
-use App\Enum\ProtestJobStatus;
+use App\Enum\{ProtestJobPriority, ProtestJobStatus};
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\{Model, SoftDeletes};
 use Illuminate\Support\Facades\DB;
 
 class ProtestJob extends Model
@@ -42,28 +40,28 @@ class ProtestJob extends Model
     ];
 
     protected $casts = [
-        'status'            => ProtestJobStatus::class,
-        'priority'          => ProtestJobPriority::class,
+        'status'   => ProtestJobStatus::class,
+        'priority' => ProtestJobPriority::class,
 
-        'outcome'           => 'array',
+        'outcome' => 'array',
 
-        'sent_at'           => 'datetime',
-        'accepted_at'       => 'datetime',
-        'started_at'        => 'datetime',
-        'finished_at'       => 'datetime',
-        'closed_at'         => 'datetime',
+        'sent_at'     => 'datetime',
+        'accepted_at' => 'datetime',
+        'started_at'  => 'datetime',
+        'finished_at' => 'datetime',
+        'closed_at'   => 'datetime',
 
-        'sla_due_at'        => 'datetime',
-        'sla_breached_at'   => 'datetime',
+        'sla_due_at'      => 'datetime',
+        'sla_breached_at' => 'datetime',
 
-        'escalated_at'      => 'datetime',
-        'escalation_level'  => 'integer',
+        'escalated_at'     => 'datetime',
+        'escalation_level' => 'integer',
 
-        'need_evidence'     => 'boolean',
-        'is_advance'        => 'boolean',
-        'confirmed'         => 'boolean',
-        'auto'              => 'boolean',
-        'confirmed_at'      => 'datetime',
+        'need_evidence' => 'boolean',
+        'is_advance'    => 'boolean',
+        'confirmed'     => 'boolean',
+        'auto'          => 'boolean',
+        'confirmed_at'  => 'datetime',
     ];
 
     protected static function booted(): void
@@ -81,12 +79,11 @@ class ProtestJob extends Model
 
         static::created(function (self $model) {
 
-
             $user = User::find($model->owner_id);
             $model->events()->create([
-                'type'        => 'job_created',
-                'actor_id'    => $model->created_by ?? optional(auth()->user())->id,
-                'meta'        => [
+                'type'     => 'job_created',
+                'actor_id' => $model->created_by ?? optional(auth()->user())->id,
+                'meta'     => [
                     'message'  => 'Job criado para o usuário ' . ($user?->name ?? 'N/A'),
                     'status'   => $model->status->value,
                     'priority' => $model->priority->value,
@@ -159,20 +156,19 @@ class ProtestJob extends Model
     public function getStatusAgeDaysAttribute(): int
     {
         $since = match ($this->resolveStatusEnum()) {
-            ProtestJobStatus::OPENED => $this->sent_at,
-            ProtestJobStatus::ASSIGNED => $this->accepted_at ?? $this->sent_at,
+            ProtestJobStatus::OPENED      => $this->sent_at,
+            ProtestJobStatus::ASSIGNED    => $this->accepted_at ?? $this->sent_at,
             ProtestJobStatus::IN_PROGRESS => $this->started_at ?? $this->accepted_at ?? $this->sent_at,
-            ProtestJobStatus::WAITING => $this->updated_at ?? $this->started_at ?? $this->accepted_at ?? $this->sent_at,
-            ProtestJobStatus::DONE => $this->finished_at ?? $this->closed_at ?? $this->updated_at,
-            ProtestJobStatus::CANCELED => $this->closed_at ?? $this->updated_at,
-            ProtestJobStatus::REOPENED => $this->updated_at ?? $this->sent_at,
+            ProtestJobStatus::WAITING     => $this->updated_at ?? $this->started_at ?? $this->accepted_at ?? $this->sent_at,
+            ProtestJobStatus::DONE        => $this->finished_at ?? $this->closed_at ?? $this->updated_at,
+            ProtestJobStatus::CANCELED    => $this->closed_at ?? $this->updated_at,
+            ProtestJobStatus::REOPENED    => $this->updated_at ?? $this->sent_at,
         };
 
         $since = $since ?? $this->updated_at ?? $this->created_at;
 
         return $since ? (int) $since->diffInDays(now(), true) : 0;
     }
-
 
     /* ===================== RELAÇÕES ===================== */
 
@@ -200,8 +196,6 @@ class ProtestJob extends Model
     {
         return $this->belongsTo(User::class, 'closed_by');
     }
-
-
 
     public function events()
     {
@@ -257,6 +251,7 @@ class ProtestJob extends Model
     protected function canGo(ProtestJobStatus $to): bool
     {
         $from = $this->status->value;
+
         return in_array($to->value, self::$allowed[$from] ?? [], true);
     }
 
@@ -295,31 +290,30 @@ class ProtestJob extends Model
 
                 ProtestJobStatus::DONE => [
                     'finished_at' => $this->finished_at ?? now(),
-                    'closed_at'   => $this->closed_at   ?? now(),
-                    'closed_by'   => $this->closed_by   ?? optional(auth()->user())->id,
+                    'closed_at'   => $this->closed_at ?? now(),
+                    'closed_by'   => $this->closed_by ?? optional(auth()->user())->id,
 
                 ],
 
                 ProtestJobStatus::CANCELED => [
-                    'confirmed' => true,
+                    'confirmed'    => true,
                     'confirmed_at' => now(),
-                    'closed_at' => $this->closed_at ?? now(),
-                    'closed_by' => $this->closed_by ?? optional(auth()->user())->id,
+                    'closed_at'    => $this->closed_at ?? now(),
+                    'closed_by'    => $this->closed_by ?? optional(auth()->user())->id,
                 ],
 
                 ProtestJobStatus::REOPENED => [
-                    'closed_at'   => null,
-                    'closed_by'   => null,
-                    'finished_at' => null,
-                    'confirmed'     => false,
-                    'confirmed_at'  => null,
-                    'started_at'    => null,
+                    'closed_at'    => null,
+                    'closed_by'    => null,
+                    'finished_at'  => null,
+                    'confirmed'    => false,
+                    'confirmed_at' => null,
+                    'started_at'   => null,
                 ],
             };
 
             // proteção contra corrida de estado concorrente
             $currentInDb = static::whereKey($this->getKey())->value('status');
-
 
             if ($currentInDb->value !== $this->status->value) {
                 throw new \RuntimeException('Status alterado em paralelo. Recarregue e tente novamente.');
@@ -339,9 +333,9 @@ class ProtestJob extends Model
 
             // loga evento
             $this->events()->create([
-                'type'        => 'status_changed',
-                'actor_id'    => $changedByUserId ?? optional(auth()->user())->id,
-                'meta'        => [
+                'type'     => 'status_changed',
+                'actor_id' => $changedByUserId ?? optional(auth()->user())->id,
+                'meta'     => [
                     'from' => $from->value,
                     'to'   => $to->value,
                 ] + $extra,
@@ -350,11 +344,11 @@ class ProtestJob extends Model
         });
     }
 
-
     public function accept(): void
     {
         if ($this->status === ProtestJobStatus::OPENED) {
             $this->transitionTo(ProtestJobStatus::ASSIGNED);
+
             return;
         }
 
@@ -379,7 +373,7 @@ class ProtestJob extends Model
 
     public function finish(array $outcome = [], ?string $reason = null): void
     {
-        $extra = [];
+        $extra                 = [];
         $extra['close_reason'] = $reason;
 
         if ($outcome) {
@@ -392,7 +386,7 @@ class ProtestJob extends Model
     public function cancel(?string $reason = null): void
     {
         $this->transitionTo(ProtestJobStatus::CANCELED, [
-            'reason' => $reason,
+            'reason'       => $reason,
             'close_reason' => $this->close_reason ?? $reason,
         ]);
     }
@@ -411,25 +405,25 @@ class ProtestJob extends Model
     public function reassignTo(string $newOwnerUuid, ?string $actorUuid = null): void
     {
         DB::transaction(function () use ($newOwnerUuid, $actorUuid) {
-            $old = $this->owner_id;
+            $old      = $this->owner_id;
             $oldOwner = $old ? User::find($old) : null;
             $newOwner = User::find($newOwnerUuid);
 
             $this->update([
-            'owner_id'    => $newOwnerUuid,
-            'accepted_at' => null,
+                'owner_id'    => $newOwnerUuid,
+                'accepted_at' => null,
             ]);
 
             $this->events()->create([
-            'type'        => 'reassigned',
-            'actor_id'    => $actorUuid ?? optional(auth()->user())->id,
-            'meta'        => [
-                'from_owner' => $old,
-                'to_owner'   => $newOwnerUuid,
-                'from_owner_name' => $oldOwner?->name ?? 'N/A',
-                'to_owner_name'   => $newOwner?->name ?? 'N/A',
-            ],
-            'occurred_at' => now(),
+                'type'     => 'reassigned',
+                'actor_id' => $actorUuid ?? optional(auth()->user())->id,
+                'meta'     => [
+                    'from_owner'      => $old,
+                    'to_owner'        => $newOwnerUuid,
+                    'from_owner_name' => $oldOwner?->name ?? 'N/A',
+                    'to_owner_name'   => $newOwner?->name ?? 'N/A',
+                ],
+                'occurred_at' => now(),
             ]);
         });
     }
@@ -444,7 +438,7 @@ class ProtestJob extends Model
             }
 
             $this->update([
-                'confirmed' => true,
+                'confirmed'    => true,
                 'confirmed_at' => now(),
             ]);
 
@@ -455,19 +449,17 @@ class ProtestJob extends Model
             }
 
             $this->events()->create([
-                    'type'        => 'confirm_job',
-                    'actor_id'    => $actorUuid ?? optional(auth()->user())->id,
-                    'meta'        => [
-                        'confirmed' => true,
-                        'message' => 'Job confirmado e aceito pelo respons?vel',
-                        'result' => $normalizedResult,
-                    ],
-                    'occurred_at' => now(),
-                ]);
+                'type'     => 'confirm_job',
+                'actor_id' => $actorUuid ?? optional(auth()->user())->id,
+                'meta'     => [
+                    'confirmed' => true,
+                    'message'   => 'Job confirmado e aceito pelo respons?vel',
+                    'result'    => $normalizedResult,
+                ],
+                'occurred_at' => now(),
+            ]);
         });
     }
-
-
 
     public function alreadyWarned(string $code): bool
     {

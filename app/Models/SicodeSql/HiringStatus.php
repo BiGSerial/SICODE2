@@ -14,7 +14,6 @@ class HiringStatus extends Model
     // protected $table = 'dbo.tbl_iw28_anexo';
     protected $table = 'log_tohiring_status';
 
-
     protected $fillable = [
         'note_id',
         'note',
@@ -32,7 +31,7 @@ class HiringStatus extends Model
     protected $casts = [
         'dt_status' => 'datetime',
         'last_date' => 'datetime',
-        'tacit_at' => 'datetime',
-        'tacit' => 'boolean',
+        'tacit_at'  => 'datetime',
+        'tacit'     => 'boolean',
     ];
 }

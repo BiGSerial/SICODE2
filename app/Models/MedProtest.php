@@ -3,9 +3,8 @@
 namespace App\Models;
 
 use App\Enum\ProtestType;
-use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\{Builder, Model};
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -13,7 +12,7 @@ class MedProtest extends Model
 {
     use HasFactory;
 
-    public const RESULT_PROCEDENTE = 'procedente';
+    public const RESULT_PROCEDENTE   = 'procedente';
     public const RESULT_IMPROCEDENTE = 'improcedente';
 
     protected $fillable = [
@@ -36,14 +35,14 @@ class MedProtest extends Model
     ];
 
     protected $casts = [
-        'dtCriacaoMedida' => 'date',
-        'dtFimMedidaDesej' => 'date',
-        'dtFimMedida' => 'date',
-        'completed_at' => 'datetime',
-        'completed' => 'boolean',
-        'needsEvidence' => 'boolean',
+        'dtCriacaoMedida'   => 'date',
+        'dtFimMedidaDesej'  => 'date',
+        'dtFimMedida'       => 'date',
+        'completed_at'      => 'datetime',
+        'completed'         => 'boolean',
+        'needsEvidence'     => 'boolean',
         'needsConfirmation' => 'boolean',
-        'protest_type' => ProtestType::class,
+        'protest_type'      => ProtestType::class,
     ];
 
     protected $appends = ['protest_type_label', 'protest_type_badge_class', 'protest_classification_label'];
@@ -92,7 +91,6 @@ class MedProtest extends Model
         return mb_strtoupper(trim((string) $this->codMedida));
     }
 
-
     public function Notes()
     {
         return $this->morphToMany(
@@ -126,7 +124,6 @@ class MedProtest extends Model
     {
         return $this->hasOne(TechnicalReport::class);
     }
-
 
     public function getAllNotesAttribute(): Collection
     {

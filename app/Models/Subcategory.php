@@ -13,7 +13,7 @@ class Subcategory extends Model
         'name',
         'description',
         'category_id',
-        'needFile'
+        'needFile',
     ];
 
     protected $casts = [

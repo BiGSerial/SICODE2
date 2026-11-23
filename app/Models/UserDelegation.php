@@ -2,17 +2,17 @@
 
 namespace App\Models;
 
-
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 class UserDelegation extends Model
 {
-    use HasUuids;
+    use HasVersion4Uuids;
 
-    protected $table   = 'user_delegations';
+    protected $table = 'user_delegations';
+
     protected $guarded = []; // se preferir, troque por fillable
 
     protected $casts = [
@@ -102,8 +102,8 @@ class UserDelegation extends Model
                 'valid_from'   => $from,
             ],
             [
-                'reason'     => $reason,
-                'valid_to'   => null,
+                'reason'   => $reason,
+                'valid_to' => null,
             ]
         );
     }

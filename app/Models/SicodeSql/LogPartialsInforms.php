@@ -91,12 +91,12 @@ class LogPartialsInforms extends Model
         'updated_at' => 'datetime',
     ];
 
-    public const EVENT_SYNC = 'sync';
-    public const EVENT_CREATED = 'created';
-    public const EVENT_UPDATED = 'updated';
-    public const EVENT_ALLOWED = 'allowed';
-    public const EVENT_DENIED = 'denied';
-    public const EVENT_PAYMENT = 'payment';
+    public const EVENT_SYNC        = 'sync';
+    public const EVENT_CREATED     = 'created';
+    public const EVENT_UPDATED     = 'updated';
+    public const EVENT_ALLOWED     = 'allowed';
+    public const EVENT_DENIED      = 'denied';
+    public const EVENT_PAYMENT     = 'payment';
     public const EVENT_SUPERVISION = 'supervision';
-    public const EVENT_COMPLETED = 'completed';
+    public const EVENT_COMPLETED   = 'completed';
 }

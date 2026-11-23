@@ -24,9 +24,9 @@ class ProjectReviewCycle extends Model
     ];
 
     protected $casts = [
-        'submitted_at' => 'datetime',
-        'decided_at' => 'datetime',
-        'proportionality_ok' => 'boolean',
+        'submitted_at'          => 'datetime',
+        'decided_at'            => 'datetime',
+        'proportionality_ok'    => 'boolean',
         'proportionality_value' => 'decimal:2',
     ];
 

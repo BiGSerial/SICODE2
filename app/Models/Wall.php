@@ -18,7 +18,7 @@ class Wall extends Model
     ];
 
     protected $casts = [
-        'enabled' => 'boolean',
+        'enabled'       => 'boolean',
         'display_order' => 'integer',
     ];
 

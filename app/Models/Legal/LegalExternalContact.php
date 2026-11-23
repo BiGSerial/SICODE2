@@ -22,7 +22,7 @@ class LegalExternalContact extends Model
 
     protected $casts = [
         'last_used_at' => 'datetime',
-        'is_active' => 'boolean',
+        'is_active'    => 'boolean',
     ];
 
     public function creator()
@@ -30,4 +30,3 @@ class LegalExternalContact extends Model
         return $this->belongsTo(User::class, 'created_by')->withTrashed();
     }
 }
-

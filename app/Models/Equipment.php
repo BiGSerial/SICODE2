@@ -15,12 +15,12 @@ class Equipment extends Model
         'patrimony',
         'fases',
         'pole',
-        'installed'
+        'installed',
     ];
 
     protected $casts = [
         'installed' => 'boolean',
-        'type' => 'string',
+        'type'      => 'string',
         'patrimony' => 'string',
     ];
 

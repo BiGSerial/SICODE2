@@ -35,4 +35,3 @@ class ProjectReviewDraft extends Model
         return $this->belongsTo(User::class);
     }
 }
-

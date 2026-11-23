@@ -385,7 +385,7 @@ Passos:
 Um passo por major, cada um com deploy próprio em QA → produção. Dá para usar o Rector (`driftingly/rector-laravel`, `LaravelSetList` do 11, 12 e 13) só como **dry-run** para listar as mudanças, aplicando à mão o que fizer sentido.
 
 - **11:** subir o framework e os pacotes (sanctum 4, collision 8, basset 2, pest 3 / phpunit 11). Revisar o Carbon 3 (§4.1) e as migrations com `->change()` (§4.3). Rodar o sync SQL Server.
-- **12:** SVG em `image`, UUIDv7, disco `local` (§4.4).
+- **12:** SVG em `image`, UUIDv7, disco `local` (§4.4). Executado: ver "Passo 3b".
 - **13:** tinker 3, pest 4 / phpunit 12. CSRF, cache, sessão, `upsert`, `DELETE JOIN` (§4.5). Fixar `CACHE_PREFIX` e `SESSION_COOKIE`.
 
 Em cada passo: `composer update` no container com **PHP 8.4** (o mesmo do servidor; o local 8.5 não prova compatibilidade), suíte, smoke, checklist curto, QA e produção.
@@ -414,6 +414,25 @@ Em cada passo: `composer update` no container com **PHP 8.4** (o mesmo do servid
 - A primeira rodada da suíte deu 1.784 falhas "No route to host": a rede do compose de provas pegou 192.168.0.0/20, que colide com a rede da máquina (192.168.0.x). A sub-rede agora fica fixa em `docker-compose.provas.yml` (10.211.110.0/24).
 
 **Deploy do 11 (além do de sempre):** esvaziar a fila, depois `php artisan cache:clear`, `view:clear`, `config:cache`, `route:cache` e `queue:restart` (§4.7). Jobs serializados com Carbon 2 não podem ficar na tabela `jobs`. Conferir o sync SQL Server em QA (§4.6).
+
+#### Passo 3b executado (2026-11-23): Laravel 11.57.1 → 12.73.0
+
+| Item | O que mudou |
+|---|---|
+| Pacotes | `laravel/framework` → **12.73.0**. Junto, por exigência: `nunomaduro/collision` 8.9 (a 8.5 não aceita o 12), que pede **PHPUnit 11.5** e **Pest 3.8** (antes 10.5 e 2.36); `backpack/basset` 1.3 → 2.0 (a 1.3 não aceita o 12). Atualizei só esses e o que eles arrastam (`composer update <pacotes> -W`): o Livewire ficou em 4.4.8. Vieram ainda o guzzle 7.17, paratest 7.8 e phpdotenv 5.8.1 |
+| `backpack/basset` | **Não é usado** (nenhum `@basset` no código). Candidato a remoção na Fase 4 |
+| UUIDv7 | `HasUuids` passou a gerar UUIDv7. **`User`, `Company`** e mais 8 models (parceira, delegação, observação, auditoria) usam UUID como chave primária: os ids atuais começam com `a3…` (`Str::orderedUuid()`), e os v7 começariam com `01…`. Todo usuário ou empresa novo apareceria como o mais antigo em qualquer ordenação por id. **Os 10 models passaram a usar `HasVersion4Uuids`**, que gera exatamente o formato de antes. `tests/Feature/Upgrade/Laravel12BehaviorTest.php` confere o formato e barra `HasUuids` direto; o `check-incoming.sh` aponta `HasUuids` que vier da develop |
+| Regra `image` | Deixou de aceitar SVG (avatar em `Home/Profile` e fotos em `Admin/Company/Action/Update`). Nenhum SVG gravado (`users.avatar` e `files.path` conferidos). **Fica o comportamento novo**: SVG pode carregar script. O teste registra a decisão |
+| Disco `local` | Sem mudança: o `config/filesystems.php` já define `root => storage_path('app')`, então os exports continuam no mesmo lugar |
+| Sem impacto | `Concurrency`, `mergeIfMissing`, `DatabaseTokenRepository`, grammar/Blueprint próprios e consultas de schema com nome qualificado: nenhum uso |
+| JUnit do Pest 3 | O XML de `--log-junit` pode sair com caractere de controle; quem ler o arquivo precisa limpar antes (`[\x00-\x08\x0b\x0c\x0e-\x1f]`) |
+
+| Prova | Resultado |
+|---|---|
+| Suíte (PHP 8.4, PHPUnit 11) | 2.055 testes: 2.003 ok, 10 pulados, 42 falhas. Fora da baseline só o `SicodeContractDispatchVisibility`, que só falha na suíte inteira (já conhecido) |
+| Navegador, 97 telas | `passo3b` e `passo3b-r2` × `ref-3b` (Laravel 11, mesmo dia, mesmo banco): **0 regressões**; as 2 que já falhavam continuam iguais (dashboard do despacho, `/engineers`). As telas de pagamento deram timeout de 60 s na referência e abriram no 12 (lentidão, não erro). As contagens de linhas das listas de serviço (`/services/{s}` e `to_accompany`) variam até ~15 linhas **entre duas rodadas no próprio 12**, tanto quanto contra o 11: ruído do crawl nessas telas, não mudança de dado (banco parado desde 17/11) |
+
+**Deploy do 12:** o mesmo do 11 (esvaziar a fila, `cache:clear`, `view:clear`, `queue:restart`). Não há migration nem mudança de dado.
 
 ### Fase 4: limpeza
 

@@ -2,21 +2,22 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 class UserObservation extends Model
 {
-    use HasUuids;
+    use HasVersion4Uuids;
 
     protected $table = 'user_observations';
+
     protected $guarded = [];
 
     protected $casts = [
         'valid_from' => 'datetime',
-        'valid_to' => 'datetime',
+        'valid_to'   => 'datetime',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
     ];

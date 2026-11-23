@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany};
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany};
 
 class ApplicationApiToken extends Model
 {
@@ -19,9 +19,9 @@ class ApplicationApiToken extends Model
     ];
 
     protected $casts = [
-        'active' => 'boolean',
+        'active'       => 'boolean',
         'last_used_at' => 'datetime',
-        'revoked_at' => 'datetime',
+        'revoked_at'   => 'datetime',
     ];
 
     protected $hidden = [

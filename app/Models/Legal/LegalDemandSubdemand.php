@@ -34,11 +34,11 @@ class LegalDemandSubdemand extends Model
     ];
 
     protected $casts = [
-        'status' => LegalDemandSubdemandStatus::class,
-        'deadline_at' => 'datetime',
-        'started_at' => 'datetime',
-        'finished_at' => 'datetime',
-        'metadata' => 'array',
+        'status'                     => LegalDemandSubdemandStatus::class,
+        'deadline_at'                => 'datetime',
+        'started_at'                 => 'datetime',
+        'finished_at'                => 'datetime',
+        'metadata'                   => 'array',
         'external_access_expires_at' => 'datetime',
         'external_access_revoked_at' => 'datetime',
     ];

@@ -21,10 +21,10 @@ class ViabilityApproval extends Model
     ];
 
     protected $casts = [
-        'approved' => 'boolean',
-        'tacit' => 'boolean',
+        'approved'    => 'boolean',
+        'tacit'       => 'boolean',
         'approved_at' => 'datetime',
-        'dt_status' => 'datetime',
+        'dt_status'   => 'datetime',
     ];
 
     public function Note()

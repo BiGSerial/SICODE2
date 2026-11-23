@@ -37,8 +37,8 @@ class HiringWaiting extends Model
             })
             ->when(data_get($filters, 'search'), function ($q) use ($filters) {
                 $q->whereHas('Note', function ($sub) use ($filters) {
-                    $sub->where('note', 'like', '%'.$filters['search'].'%')
-                        ->orWhereRelation('Orders', 'ordem', 'like', '%'.$filters['search'].'%');
+                    $sub->where('note', 'like', '%' . $filters['search'] . '%')
+                        ->orWhereRelation('Orders', 'ordem', 'like', '%' . $filters['search'] . '%');
                 });
             })
             ->when(($multi = collect(data_get($filters, 'multiSearch', []))->filter()->values())->count(), function ($q) use ($multi) {
@@ -65,6 +65,5 @@ class HiringWaiting extends Model
     {
         return $this->belongsTo(Reclaim::class);
     }
-
 
 }

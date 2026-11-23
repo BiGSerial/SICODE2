@@ -2,7 +2,6 @@
 
 namespace App\Models\SicodeSql;
 
-use App\Models\Production as ModelsProduction;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -16,9 +15,10 @@ class LogInformsSmc extends Model
     // protected $table = 'dbo.tbl_iw28_anexo';
     protected $table = 'log_informs_smc';
 
-
     protected $primaryKey = 'id';
+
     public $incrementing = true;
+
     protected $keyType = 'int';
 
     protected $fillable = [
@@ -50,6 +50,4 @@ class LogInformsSmc extends Model
         'created_in'  => 'datetime',
         'updated_in'  => 'datetime',
     ];
-
-
 }

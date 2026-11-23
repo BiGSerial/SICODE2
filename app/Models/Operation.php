@@ -15,6 +15,7 @@ class Operation extends Model
     {
         static::saving(function (self $operation) {
             $operation->status = self::normalizeStatus($operation->status);
+
             return true;
         });
     }
@@ -52,9 +53,9 @@ class Operation extends Model
 
     protected $casts = [
         'inicioPlanejado' => 'date',
-        'fimPlanejado' => 'date',
-        'inicioReal' => 'date',
-        'fimReal' => 'date',
+        'fimPlanejado'    => 'date',
+        'inicioReal'      => 'date',
+        'fimReal'         => 'date',
     ];
 
     public function Order()

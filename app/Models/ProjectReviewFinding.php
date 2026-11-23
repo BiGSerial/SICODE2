@@ -21,7 +21,7 @@ class ProjectReviewFinding extends Model
     ];
 
     protected $casts = [
-        'origin' => 'string',
+        'origin'   => 'string',
         'quantity' => 'integer',
     ];
 

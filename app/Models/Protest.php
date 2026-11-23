@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Enum\ProtestType;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -35,7 +34,7 @@ class Protest extends Model
 
     protected $casts = [
 
-        'dtAberturaNota' => 'date',
+        'dtAberturaNota'   => 'date',
         'dtConclusaoDesej' => 'date',
     ];
 
@@ -68,7 +67,6 @@ class Protest extends Model
         return $this->belongsTo(City::class, 'cidade', 'cidade');
     }
 
-
     public function evidenceFiles(): HasManyThrough
     {
         return $this->hasManyThrough(
@@ -83,8 +81,6 @@ class Protest extends Model
         ->whereNull('evidence_files.deleted_at'); // já que EvidenceFile usa SoftDeletes
     }
 
-
-
     //Accessors
     protected function dataFinalValida(): Attribute
     {
@@ -98,7 +94,6 @@ class Protest extends Model
                 if ($isInvalidated) {
                     return null;
                 }
-
 
                 return $this->medProtests()->latest('dtFimMedida')->first()?->dtFimMedida;
             },
@@ -119,6 +114,5 @@ class Protest extends Model
     {
         return $this->hasMany(ProtestJob::class);
     }
-
 
 }

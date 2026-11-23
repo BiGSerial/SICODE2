@@ -7,8 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 class UpdateExecutionLog extends Model
 {
     public const STATUS_RUNNING = 'RUNNING';
-    public const STATUS_DONE = 'DONE';
-    public const STATUS_FAIL = 'FAIL';
+    public const STATUS_DONE    = 'DONE';
+    public const STATUS_FAIL    = 'FAIL';
 
     protected $fillable = [
         'task',
@@ -27,10 +27,10 @@ class UpdateExecutionLog extends Model
     ];
 
     protected $casts = [
-        'options' => 'array',
-        'errosMSGs' => 'array',
+        'options'     => 'array',
+        'errosMSGs'   => 'array',
         'date_inicio' => 'datetime',
-        'date_fim' => 'datetime',
-        'failed_at' => 'datetime',
+        'date_fim'    => 'datetime',
+        'failed_at'   => 'datetime',
     ];
 }

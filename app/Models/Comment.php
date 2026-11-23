@@ -11,8 +11,6 @@ class Comment extends Model
 
     protected $fillable = ['user_id', 'message', 'restrict', 'granted', 'dismissed'];
 
-
-
     public static function boot()
     {
         parent::boot();
@@ -31,7 +29,6 @@ class Comment extends Model
     {
         return $this->belongsTo(User::class)->withTrashed();
     }
-
 
     public function Viabilities()
     {

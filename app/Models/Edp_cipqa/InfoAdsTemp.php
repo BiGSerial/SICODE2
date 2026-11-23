@@ -13,6 +13,7 @@ class InfoAdsTemp extends Model
 
     // protected $table = 'dbo.tbl_iw28_anexo';
     protected $table = 'CIP_QA.dbo.ADS_DIGITAL';
+
     protected $keyType = null;
 
     protected $guarded = ['*'];

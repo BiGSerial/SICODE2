@@ -26,7 +26,7 @@ class Manualnote extends Model
         'finish_at' => 'datetime',
         'confirmed' => 'boolean',
         'completed' => 'boolean',
-        'cancel' => 'boolean',
+        'cancel'    => 'boolean',
     ];
 
     public function Service()

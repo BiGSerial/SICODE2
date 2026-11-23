@@ -22,16 +22,17 @@ class CancellationCategory extends Model
     ];
 
     protected $casts = [
-        'active' => 'boolean',
-        'require_evidence' => 'boolean',
+        'active'             => 'boolean',
+        'require_evidence'   => 'boolean',
         'min_evidence_files' => 'integer',
-        'display_order' => 'integer',
+        'display_order'      => 'integer',
     ];
 
     protected static function booted(): void
     {
         static::creating(function (self $category) {
             $slug = Str::slug((string) $category->name);
+
             if ($slug === '') {
                 throw new RuntimeException('Não foi possível gerar slug para a categoria.');
             }

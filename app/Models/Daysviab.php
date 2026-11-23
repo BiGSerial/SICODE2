@@ -13,7 +13,7 @@ class Daysviab extends Model
         'viability_id',
         'user_id',
         'days',
-        'reason'
+        'reason',
     ];
 
     public function Viability()

@@ -7,9 +7,9 @@ use Illuminate\Support\Facades\Cache;
 
 class ProtestMeasureCodeClassification extends Model
 {
-    public const CLASSIFICATION_CIP = 'cip';
+    public const CLASSIFICATION_CIP          = 'cip';
     public const CLASSIFICATION_CONSTRUCTION = 'construction';
-    private const CONSTRUCTION_CACHE_KEY = 'protest_measure_code_classifications.construction';
+    private const CONSTRUCTION_CACHE_KEY     = 'protest_measure_code_classifications.construction';
 
     protected $fillable = [
         'code',

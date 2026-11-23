@@ -39,26 +39,26 @@ class Viability extends Model
     ];
 
     protected $casts = [
-        'init_at' => 'datetime',
-        'sended_at' => 'datetime',
-        'returned_at' => 'datetime',
-        'tacit_at' => 'datetime',
-        'completed_at' => 'datetime',
-        'engineer_at' => 'datetime',
-        'hired_at' => 'datetime',
-        'tacit' => 'boolean',
-        'completed' => 'boolean',
-        'canceled' => 'boolean',
-        'rejected' => 'boolean',
-        'approved' => 'boolean',
-        'engineer' => 'boolean',
-        'hired' => 'boolean',
-        'replica' => 'boolean',
-        'treplica' => 'boolean',
-        'inActivity' => 'boolean',
+        'init_at'         => 'datetime',
+        'sended_at'       => 'datetime',
+        'returned_at'     => 'datetime',
+        'tacit_at'        => 'datetime',
+        'completed_at'    => 'datetime',
+        'engineer_at'     => 'datetime',
+        'hired_at'        => 'datetime',
+        'tacit'           => 'boolean',
+        'completed'       => 'boolean',
+        'canceled'        => 'boolean',
+        'rejected'        => 'boolean',
+        'approved'        => 'boolean',
+        'engineer'        => 'boolean',
+        'hired'           => 'boolean',
+        'replica'         => 'boolean',
+        'treplica'        => 'boolean',
+        'inActivity'      => 'boolean',
         'visible_partner' => 'boolean',
-        'rehired' => 'boolean',
-        'status' => 'integer',
+        'rehired'         => 'boolean',
+        'status'          => 'integer',
     ];
 
     public function Order()
@@ -121,8 +121,6 @@ class Viability extends Model
         return $this->hasMany(ViabilityRehiringAudit::class);
     }
 
-
-
     // Prazo de Viabilidade
     public function Days()
     {
@@ -148,9 +146,9 @@ class Viability extends Model
         }
 
         return $this->Days()->Create([
-            'days' => $days,
+            'days'    => $days,
             'user_id' => auth()->user()->id,
-            'reason' => $reason
-            ]);
+            'reason'  => $reason,
+        ]);
     }
 }

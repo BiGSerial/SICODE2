@@ -20,7 +20,4 @@ class Protocol extends Model
         return $this->belongsTo(External::class);
     }
 
-
-
-
 }

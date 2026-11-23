@@ -32,9 +32,9 @@ class LegalImportBatch extends Model
 
     protected $casts = [
         'source_type' => LegalDemandSourceType::class,
-        'started_at' => 'datetime',
+        'started_at'  => 'datetime',
         'finished_at' => 'datetime',
-        'metadata' => 'array',
+        'metadata'    => 'array',
     ];
 
     public function sourceSnapshots()

@@ -4,14 +4,14 @@ namespace App\Models;
 
 use App\Services\Files\EntityImageService;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\{Model, SoftDeletes};
 
 class Company extends Model
 {
     use HasFactory;
-    use HasUuids;
+    use HasVersion4Uuids;
     use SoftDeletes;
 
     protected $fillable = [

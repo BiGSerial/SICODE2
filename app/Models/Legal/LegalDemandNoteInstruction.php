@@ -2,8 +2,7 @@
 
 namespace App\Models\Legal;
 
-use App\Models\Note;
-use App\Models\User;
+use App\Models\{Note, User};
 use Illuminate\Database\Eloquent\Model;
 
 class LegalDemandNoteInstruction extends Model
@@ -37,4 +36,3 @@ class LegalDemandNoteInstruction extends Model
         return $this->belongsTo(User::class, 'created_by')->withTrashed();
     }
 }
-

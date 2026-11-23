@@ -10,12 +10,12 @@ class SqlsrvHealthSnapshot extends Model
     protected $guarded = [];
 
     protected $casts = [
-        'collected_at' => 'datetime',
-        'started_at' => 'datetime',
-        'finished_at' => 'datetime',
-        'duration_ms' => 'integer',
-        'job_logs_count' => 'integer',
-        'metrics_count' => 'integer',
+        'collected_at'      => 'datetime',
+        'started_at'        => 'datetime',
+        'finished_at'       => 'datetime',
+        'duration_ms'       => 'integer',
+        'job_logs_count'    => 'integer',
+        'metrics_count'     => 'integer',
         'collection_errors' => 'array',
     ];
 

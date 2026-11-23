@@ -21,7 +21,7 @@ class Reclaim extends Model
     ];
 
     protected $casts = [
-        'completed' => 'boolean',
+        'completed'    => 'boolean',
         'completed_at' => 'datetime',
     ];
 

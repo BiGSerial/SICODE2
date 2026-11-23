@@ -10,9 +10,9 @@ class SqlsrvJobLogSnapshot extends Model
     protected $guarded = [];
 
     protected $casts = [
-        'dt_run' => 'datetime',
+        'dt_run'       => 'datetime',
         'dt_last_date' => 'datetime',
-        'has_error' => 'boolean',
+        'has_error'    => 'boolean',
     ];
 
     public function snapshot(): BelongsTo

@@ -23,10 +23,10 @@ class Holiday extends Model
     ];
 
     protected $casts = [
-        'date' => 'date',
-        'year' => 'integer',
+        'date'               => 'date',
+        'year'               => 'integer',
         'is_banking_holiday' => 'boolean',
-        'source_payload' => 'array',
-        'imported_at' => 'datetime',
+        'source_payload'     => 'array',
+        'imported_at'        => 'datetime',
     ];
 }

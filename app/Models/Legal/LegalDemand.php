@@ -83,30 +83,30 @@ class LegalDemand extends Model
     ];
 
     protected $casts = [
-        'source_type'                => LegalDemandSourceType::class,
-        'source_due_at'              => 'datetime',
-        'operator_sla_due_at'        => 'datetime',
-        'source_status_at'           => 'datetime',
-        'source_decision_at'         => 'datetime',
-        'source_end_at'              => 'datetime',
-        'delegated_at'               => 'datetime',
-        'first_seen_at'              => 'datetime',
-        'last_seen_at'               => 'datetime',
-        'missing_since'              => 'datetime',
-        'missing_count'              => 'integer',
-        'subdemand_open_count'       => 'integer',
-        'subdemand_overdue_count'    => 'integer',
-        'subdemand_completed_count'  => 'integer',
+        'source_type'                      => LegalDemandSourceType::class,
+        'source_due_at'                    => 'datetime',
+        'operator_sla_due_at'              => 'datetime',
+        'source_status_at'                 => 'datetime',
+        'source_decision_at'               => 'datetime',
+        'source_end_at'                    => 'datetime',
+        'delegated_at'                     => 'datetime',
+        'first_seen_at'                    => 'datetime',
+        'last_seen_at'                     => 'datetime',
+        'missing_since'                    => 'datetime',
+        'missing_count'                    => 'integer',
+        'subdemand_open_count'             => 'integer',
+        'subdemand_overdue_count'          => 'integer',
+        'subdemand_completed_count'        => 'integer',
         'subdemand_avg_resolution_seconds' => 'integer',
-        'source_presence_status'     => LegalSourcePresenceStatus::class,
-        'internal_status'            => LegalDemandInternalStatus::class,
-        'closed_at'                  => 'datetime',
-        'external_closed_at'         => 'datetime',
-        'needs_identity_review'      => 'boolean',
-        'needs_status_review'        => 'boolean',
-        'raw_payload'                => 'array',
-        'normalized_payload'         => 'array',
-        'source_specific_payload'    => 'array',
+        'source_presence_status'           => LegalSourcePresenceStatus::class,
+        'internal_status'                  => LegalDemandInternalStatus::class,
+        'closed_at'                        => 'datetime',
+        'external_closed_at'               => 'datetime',
+        'needs_identity_review'            => 'boolean',
+        'needs_status_review'              => 'boolean',
+        'raw_payload'                      => 'array',
+        'normalized_payload'               => 'array',
+        'source_specific_payload'          => 'array',
     ];
 
     public function legalCase()
@@ -254,6 +254,7 @@ class LegalDemand extends Model
     public static function formatProcessNumber(?string $value): ?string
     {
         $digits = preg_replace('/\D+/', '', (string) $value);
+
         if ($digits === '') {
             return null;
         }

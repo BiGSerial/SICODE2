@@ -16,7 +16,7 @@ class LogProtestJobSync extends Model
 
     public $timestamps = false;
 
-   protected $fillable = [
+    protected $fillable = [
         'protest_job_id',
         'complaint_number',
         'protest_tipo_nota',
@@ -62,8 +62,8 @@ class LogProtestJobSync extends Model
         'synced_at'       => 'datetime',
         'updated_at'      => 'datetime',
 
-        'is_advance'      => 'boolean',
-        'confirmed'       => 'boolean',
-        'notes_json'      => 'array',
+        'is_advance' => 'boolean',
+        'confirmed'  => 'boolean',
+        'notes_json' => 'array',
     ];
 }

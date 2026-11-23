@@ -31,8 +31,8 @@ class TimelineEvent extends Model
 
     protected $casts = [
         'occurred_at' => 'datetime',
-        'inferred' => 'boolean',
-        'metadata' => 'array',
+        'inferred'    => 'boolean',
+        'metadata'    => 'array',
     ];
 
     public function fiveNote(): BelongsTo
@@ -65,4 +65,3 @@ class TimelineEvent extends Model
         return $this->belongsTo(Production::class);
     }
 }
-

@@ -11,7 +11,7 @@ class Activeuser extends Model
 
     protected $fillable = [
         'user_id',
-        'watchdog'
+        'watchdog',
     ];
 
     public function User()

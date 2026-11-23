@@ -6,7 +6,7 @@ namespace App\Models;
 
 use App\Services\Files\EntityImageService;
 use Illuminate\Database\Eloquent\{Builder, SoftDeletes};
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, BelongsToMany, HasMany};
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -23,7 +23,7 @@ class User extends Authenticatable
 {
     use HasApiTokens;
     use HasFactory;
-    use HasUuids;
+    use HasVersion4Uuids;
     use Notifiable;
     use SoftDeletes;
 

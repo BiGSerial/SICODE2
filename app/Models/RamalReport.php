@@ -25,9 +25,9 @@ class RamalReport extends Model
 
     protected $casts = [
 
-         'rejected_at' => 'datetime',
-         'informed_at' => 'datetime',
-     ];
+        'rejected_at' => 'datetime',
+        'informed_at' => 'datetime',
+    ];
 
     public function Note()
     {

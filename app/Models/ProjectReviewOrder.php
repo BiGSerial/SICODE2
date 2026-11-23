@@ -19,9 +19,9 @@ class ProjectReviewOrder extends Model
     ];
 
     protected $casts = [
-        'total_cost' => 'decimal:2',
+        'total_cost'   => 'decimal:2',
         'company_cost' => 'decimal:2',
-        'client_cost' => 'decimal:2',
+        'client_cost'  => 'decimal:2',
     ];
 
     public function Cycle()

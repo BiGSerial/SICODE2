@@ -2,8 +2,7 @@
 
 namespace App\Models\SicodeSql\Legal;
 
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\{Builder, Model};
 
 class LegalCaseSummary extends Model
 {

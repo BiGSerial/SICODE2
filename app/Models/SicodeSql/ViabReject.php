@@ -22,6 +22,6 @@ class ViabReject extends Model
         'reason',
         'description',
         'created_at',
-        'updated_at'
+        'updated_at',
     ];
 }

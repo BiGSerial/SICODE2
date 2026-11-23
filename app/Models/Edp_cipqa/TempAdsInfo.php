@@ -19,7 +19,7 @@ class TempAdsInfo extends Model
     ];
 
     protected $casts = [
-        'sended_at'  => 'date',
+        'sended_at' => 'date',
     ];
 
     public function Note()

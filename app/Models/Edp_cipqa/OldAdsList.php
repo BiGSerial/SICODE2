@@ -29,5 +29,4 @@ class OldAdsList extends Model
     ];
 
     public $timestamps = false;
-
 }

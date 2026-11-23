@@ -3,8 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\{Model, SoftDeletes};
 
 class EvidenceFile extends Model
 {
@@ -12,7 +11,7 @@ class EvidenceFile extends Model
     use SoftDeletes;
 
     protected $fillable = [
-        'user_id','original_name','stored_name','disk','path','mime', 'extension','size','sha256','uploaded_at', 'origin'
+        'user_id', 'original_name', 'stored_name', 'disk', 'path', 'mime', 'extension', 'size', 'sha256', 'uploaded_at', 'origin',
     ];
 
     protected $casts = [
@@ -30,4 +29,3 @@ class EvidenceFile extends Model
         return $this->belongsTo(User::class);
     }
 }
-

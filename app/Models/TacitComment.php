@@ -23,9 +23,9 @@ class TacitComment extends Model
 
     protected $casts = [
         'justified_at' => 'datetime',
-        'answered_at' => 'datetime',
-        'granted' => 'boolean',
-        'dismissed' => 'boolean',
+        'answered_at'  => 'datetime',
+        'granted'      => 'boolean',
+        'dismissed'    => 'boolean',
     ];
 
     public function User()

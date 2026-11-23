@@ -2,7 +2,6 @@
 
 namespace App\Models\SicodeSql;
 
-use App\Models\Production as ModelsProduction;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -39,5 +38,4 @@ class InformLog extends Model
         'updated_at',
         'first_at',
     ];
-
 }

@@ -13,8 +13,8 @@ class FileDownloadBatch extends Model
     ];
 
     protected $casts = [
-        'file_ids' => 'array',
-        'expires_at' => 'datetime',
+        'file_ids'     => 'array',
+        'expires_at'   => 'datetime',
         'completed_at' => 'datetime',
     ];
 

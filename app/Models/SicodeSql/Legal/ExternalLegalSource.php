@@ -57,19 +57,19 @@ abstract class ExternalLegalSource extends Model
 
     protected function normalizedBasePayload(string $sourceType, array $payload): array
     {
-        $caseNumber = $this->normalizeText($payload['case_number'] ?? null);
-        $sourceProcessNumber = $this->normalizeText($payload['process_number'] ?? null);
-        $caseNumberNormalized = $this->normalizeCaseNumber($caseNumber);
+        $caseNumber              = $this->normalizeText($payload['case_number'] ?? null);
+        $sourceProcessNumber     = $this->normalizeText($payload['process_number'] ?? null);
+        $caseNumberNormalized    = $this->normalizeCaseNumber($caseNumber);
         $processNumberNormalized = $this->normalizeProcessNumber($sourceProcessNumber);
 
         return [
-            'source_type' => $sourceType,
-            'source_external_id' => $caseNumber,
-            'case_number' => $caseNumber,
-            'case_number_normalized' => $caseNumberNormalized,
-            'source_process_number' => $sourceProcessNumber,
+            'source_type'               => $sourceType,
+            'source_external_id'        => $caseNumber,
+            'case_number'               => $caseNumber,
+            'case_number_normalized'    => $caseNumberNormalized,
+            'source_process_number'     => $sourceProcessNumber,
             'process_number_normalized' => $processNumberNormalized,
-            'process_number_core' => $this->processNumberCore($processNumberNormalized),
+            'process_number_core'       => $this->processNumberCore($processNumberNormalized),
         ];
     }
 }

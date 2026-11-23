@@ -7,7 +7,6 @@ use Illuminate\Database\Eloquent\Model;
 
 class BaseCosts extends Model
 {
-
     use HasFactory;
 
     // conexão com 'edp-depc';
@@ -19,7 +18,4 @@ class BaseCosts extends Model
     protected $keyType = 'string';
 
     protected $guarded = ['*'];
-
-
-    
 }

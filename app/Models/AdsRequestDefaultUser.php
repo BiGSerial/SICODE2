@@ -17,8 +17,8 @@ class AdsRequestDefaultUser extends Model
     ];
 
     protected $casts = [
-        'active' => 'boolean',
-        'user_id' => 'string',
+        'active'     => 'boolean',
+        'user_id'    => 'string',
         'created_by' => 'string',
     ];
 

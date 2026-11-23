@@ -53,7 +53,7 @@ class Production extends Model
         'ma',
         'partial',
         'partial_at',
-        'dfive'
+        'dfive',
     ];
 
     public function Productions()

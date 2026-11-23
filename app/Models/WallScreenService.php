@@ -19,9 +19,9 @@ class WallScreenService extends Model
     ];
 
     protected $casts = [
-        'enabled' => 'boolean',
+        'enabled'          => 'boolean',
         'use_rule_builder' => 'boolean',
-        'display_order' => 'integer',
+        'display_order'    => 'integer',
     ];
 
     public function screen()

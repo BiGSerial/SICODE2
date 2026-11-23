@@ -28,7 +28,7 @@ class LegalDemandEvent extends Model
     ];
 
     protected $casts = [
-        'metadata' => 'array',
+        'metadata'    => 'array',
         'occurred_at' => 'datetime',
     ];
 

@@ -26,12 +26,12 @@ class LegalSourceSnapshot extends Model
     ];
 
     protected $casts = [
-        'source_type' => LegalDemandSourceType::class,
-        'raw_payload' => 'array',
-        'normalized_payload' => 'array',
+        'source_type'             => LegalDemandSourceType::class,
+        'raw_payload'             => 'array',
+        'normalized_payload'      => 'array',
         'source_specific_payload' => 'array',
-        'changed_fields' => 'array',
-        'seen_at' => 'datetime',
+        'changed_fields'          => 'array',
+        'seen_at'                 => 'datetime',
     ];
 
     public function legalDemand()

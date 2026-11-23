@@ -77,10 +77,10 @@ class QualityProcess extends Model
         }
 
         $step = match ($this->state) {
-            QualityProcessState::AWAITING_N1_DISPATCH => 0,
-            QualityProcessState::AWAITING_DESIGNER    => 1,
+            QualityProcessState::AWAITING_N1_DISPATCH                                 => 0,
+            QualityProcessState::AWAITING_DESIGNER                                    => 1,
             QualityProcessState::AWAITING_N1_REVIEW, QualityProcessState::N2_RETURNED => 2,
-            default => 3,
+            default                                                                   => 3,
         };
 
         return $this->phase === QualityStageType::PROJECT ? $step : 3 + $step;

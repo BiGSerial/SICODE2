@@ -9,8 +9,6 @@ class External extends Model
 {
     use HasFactory;
 
-
-
     protected $fillable = [
         'note_id',
         'user_id',

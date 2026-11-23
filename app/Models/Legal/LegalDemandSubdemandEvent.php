@@ -26,7 +26,7 @@ class LegalDemandSubdemandEvent extends Model
     ];
 
     protected $casts = [
-        'payload' => 'array',
+        'payload'     => 'array',
         'occurred_at' => 'datetime',
     ];
 

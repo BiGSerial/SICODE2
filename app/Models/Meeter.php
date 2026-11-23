@@ -13,7 +13,7 @@ class Meeter extends Model
         'work_report_id',
         'number',
         'borne',
-        'fases'
+        'fases',
     ];
 
     public function WorkReport()

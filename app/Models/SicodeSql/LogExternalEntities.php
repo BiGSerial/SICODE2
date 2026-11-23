@@ -12,6 +12,7 @@ class LogExternalEntities extends Model
     protected $connection = 'sqlsrv2';
 
     protected $table = 'log_external_entities';
+
     protected $primaryKey = 'id';
 
     public $timestamps = true;
@@ -37,7 +38,6 @@ class LogExternalEntities extends Model
         'created_at',    // agora mass-assignable
         'updated_at',    // idem
     ];
-
 
     protected $casts = [
         'dt_last_protocol' => 'datetime',

@@ -2,8 +2,7 @@
 
 namespace App\Models\Legal;
 
-use App\Models\Note;
-use App\Models\User;
+use App\Models\{Note, User};
 use Illuminate\Database\Eloquent\Model;
 
 class LegalDemandNoteActivityLink extends Model
@@ -23,9 +22,9 @@ class LegalDemandNoteActivityLink extends Model
     ];
 
     protected $casts = [
-        'linked_at' => 'datetime',
+        'linked_at'   => 'datetime',
         'unlinked_at' => 'datetime',
-        'meta' => 'array',
+        'meta'        => 'array',
     ];
 
     public function demand()
@@ -43,4 +42,3 @@ class LegalDemandNoteActivityLink extends Model
         return $this->belongsTo(User::class, 'linked_by')->withTrashed();
     }
 }
-

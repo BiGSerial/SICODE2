@@ -26,12 +26,12 @@ class Adsform extends Model
     ];
 
     protected $casts = [
-        'amount' => 'decimal:2',
-        'partial' => 'boolean',
-        'tacit' => 'boolean',
-        'tacit_due_at' => 'datetime',
+        'amount'             => 'decimal:2',
+        'partial'            => 'boolean',
+        'tacit'              => 'boolean',
+        'tacit_due_at'       => 'datetime',
         'tacit_delivered_at' => 'datetime',
-        'user_id' => 'string',
+        'user_id'            => 'string',
     ];
 
     protected static function booted(): void

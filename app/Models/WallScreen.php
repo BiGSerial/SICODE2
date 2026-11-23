@@ -23,12 +23,12 @@ class WallScreen extends Model
     ];
 
     protected $casts = [
-        'wall_id' => 'integer',
-        'enabled' => 'boolean',
-        'display_order' => 'integer',
-        'duration_seconds' => 'integer',
+        'wall_id'                  => 'integer',
+        'enabled'                  => 'boolean',
+        'display_order'            => 'integer',
+        'duration_seconds'         => 'integer',
         'service_rotation_seconds' => 'integer',
-        'screen_config' => 'array',
+        'screen_config'            => 'array',
     ];
 
     public function items()

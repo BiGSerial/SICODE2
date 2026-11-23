@@ -32,9 +32,9 @@ class LogAdsInforms extends Model
     ];
 
     protected $casts = [
-        'tacit' => 'boolean',
-        'tacit_due_at' => 'datetime',
+        'tacit'              => 'boolean',
+        'tacit_due_at'       => 'datetime',
         'tacit_delivered_at' => 'datetime',
-        'date' => 'datetime',
+        'date'               => 'datetime',
     ];
 }
