@@ -84,10 +84,9 @@ class PostWorkProcessReportTest extends TestCase
 
         $service = app(PostWorkProcessReportService::class);
         $rows    = $service->rows(['from' => '2020-01-01', 'to' => now()->toDateString()]);
-        $max     = PostWorkProcessReportService::MATRIX_MAX_DAY;
 
         foreach ($rows as $row) {
-            $day    = min($row['age_days'], $max);
+            $day    = $service->matrixColumnFor($row['age_days'])['from'];
             $listed = $service->filterByCell($rows, $row['current_stage'], $day);
             $this->assertTrue($listed->contains('id', $row['id']), "age {$row['age_days']} not listed for cell {$day}");
         }

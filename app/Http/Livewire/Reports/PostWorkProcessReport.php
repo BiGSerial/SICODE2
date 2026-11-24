@@ -32,6 +32,9 @@ class PostWorkProcessReport extends Component
 
     public string $view = 'table';
 
+    /** Ordem do Gantt: `delay` (estourados e mais antigos primeiro) ou `date` (data do informe, como a tabela). */
+    public string $gantt_sort = 'delay';
+
     public ?string $cell_stage = null;
 
     public ?int $cell_day = null;
@@ -96,7 +99,7 @@ class PostWorkProcessReport extends Component
         }
     }
 
-    /** Clique numa célula da matriz: filtra a lista por etapa atual + idade (clicar de novo limpa). */
+    /** Clique numa célula da matriz: filtra a lista por etapa atual + coluna de idade (dia inicial da faixa; clicar de novo limpa). */
     public function pickCell(string $stage, int $day): void
     {
         if ($this->cell_stage === $stage && $this->cell_day === $day) {
@@ -152,6 +155,10 @@ class PostWorkProcessReport extends Component
         $matrix = $service->matrix($all);
         $list   = $service->filterByCell($all, $this->cell_stage, $this->cell_day);
 
+        if ($this->view === 'gantt' && $this->gantt_sort === 'delay') {
+            $list = $service->sortByDelay($list);
+        }
+
         $page = $this->page ?? 1;
         $rows = new \Illuminate\Pagination\LengthAwarePaginator(
             $list->forPage($page, $this->perPage)->values(),
@@ -161,10 +168,7 @@ class PostWorkProcessReport extends Component
             ['path' => request()->url()]
         );
 
-        $ganttMax = max(
-            $service->limits()['total'] + 2,
-            (int) $rows->getCollection()->flatMap(fn ($r) => collect($r['gantt'])->pluck('end'))->max()
-        );
+        $gantt = $service->ganttScale((int) $rows->getCollection()->flatMap(fn ($r) => collect($r['gantt'])->pluck('end'))->max());
 
         return view('livewire.reports.post-work-process-report', [
             'startBasis'  => $service->startBasis(),
@@ -175,7 +179,8 @@ class PostWorkProcessReport extends Component
             'matrix'      => $matrix,
             'limits'      => $service->limits(),
             'stageLabels' => $service->stageLabels(),
-            'ganttMax'    => min($ganttMax, 30),
+            'gantt'       => $gantt + ['planned' => $service->plannedWindows()],
+            'stageNames'  => PostWorkProcessReportService::CURRENT_STAGES,
             'companies'   => Company::query()->orderBy('name')->get(['id', 'name']),
         ]);
     }

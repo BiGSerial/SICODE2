@@ -150,12 +150,12 @@ class PostWorkProcessReportExport implements WithMultipleSheets, WithProperties
     private function matrixSheet(): PostWorkProcessStrictSheet
     {
         $matrix = $this->service->matrix($this->rows);
-        $max    = Service::MATRIX_MAX_DAY;
 
         $headings = ['Etapa atual', 'Prazo até (dias)'];
 
-        foreach ($matrix['days'] as $d) {
-            $headings[] = $d >= $max ? "{$d}+ dias" : "{$d} dias";
+        // As mesmas colunas da tela (dia a dia ou faixas, conforme o prazo total).
+        foreach ($matrix['columns'] as $column) {
+            $headings[] = $column['label'] . ' dias';
         }
         $headings[] = 'Total';
 

@@ -42,8 +42,11 @@ class PostWorkProcessReportService
         'done'                       => 'Concluído',
     ];
 
-    /** Colunas da matriz: 0..MATRIX_MAX_DAY-1 e a última agrupa "MATRIX_MAX_DAY ou mais". */
-    public const MATRIX_MAX_DAY = 12;
+    /** Máximo de colunas regulares da matriz (a de "N ou mais" vem à parte); acima disso os dias são agrupados em faixas. */
+    public const MATRIX_MAX_COLUMNS = 15;
+
+    /** Larguras de faixa aceitas na matriz e passos do eixo do Gantt, do menor para o maior. */
+    private const SCALE_STEPS = [1, 2, 3, 5, 7, 10, 14, 15, 30];
 
     /** @var array<string, true>|null */
     private ?array $holidays = null;
@@ -467,64 +470,198 @@ class PostWorkProcessReportService
     }
 
     /**
-     * Acumulador: quantos informes (Final + Parcial + D5 mesclados) há em cada etapa e idade em dias (na unidade do relatório).
+     * Colunas da matriz, calculadas pelos prazos do relatório (nada fixo por região):
+     *   - vão até o prazo total + folga de 50% (mínimo 4 dias) e a última agrupa "N ou mais";
+     *   - dia a dia enquanto couber em MATRIX_MAX_COLUMNS; senão faixas de 2, 3, 5… dias terminando em múltiplos da largura;
+     *   - o prazo acumulado de cada etapa sempre fecha uma coluna (nunca cai no meio de uma faixa).
+     * Com o padrão de 8 dias o resultado é o de sempre: 0, 1, … 11 e "12+".
      *
-     * @return array{days: array<int, int>, rows: array<string, array<string, mixed>>, col_totals: array<int, int>, total: int}
+     * @return array<int, array{from: int, to: ?int, label: string}>
+     */
+    public function matrixColumns(): array
+    {
+        $total = max(1, $this->limits()['total']);
+        $span  = $total + max(4, (int) ceil($total / 2));
+        $step  = $this->scaleStep($span, self::MATRIX_MAX_COLUMNS);
+
+        // Dia a dia: 0..span-1 e "span+". Em faixas: o dia 0 sozinho e faixas (k-1)·step+1 .. k·step, para os prazos múltiplos da
+        // largura caírem na borda; a coluna aberta começa logo depois da última faixa.
+        $open   = $step === 1 ? $span : (int) ceil($span / $step) * $step + 1;
+        $starts = $step === 1 ? range(0, $open - 1) : [0, ...range(1, $open - 1, $step)];
+
+        foreach (array_map(fn (string $stage) => $this->cumulativeLimit($stage), array_keys(self::CURRENT_STAGES)) as $limit) {
+            if ($limit + 1 < $open) {
+                $starts[] = $limit + 1;
+            }
+        }
+
+        $starts = array_values(array_unique($starts));
+        sort($starts);
+
+        $columns = [];
+
+        foreach ($starts as $i => $from) {
+            $to        = ($starts[$i + 1] ?? $open) - 1;
+            $columns[] = ['from' => $from, 'to' => $to, 'label' => $from === $to ? (string) $from : "{$from}–{$to}"];
+        }
+
+        $columns[] = ['from' => $open, 'to' => null, 'label' => "{$open}+"];
+
+        return $columns;
+    }
+
+    /** Coluna da matriz que contém a idade (em dias) informada; idade além da última faixa cai em "N ou mais". */
+    public function matrixColumnFor(int $age, ?array $columns = null): array
+    {
+        $columns ??= $this->matrixColumns();
+
+        foreach ($columns as $column) {
+            if ($age >= $column['from'] && ($column['to'] === null || $age <= $column['to'])) {
+                return $column;
+            }
+        }
+
+        return $columns[0];
+    }
+
+    /**
+     * Acumulador: quantos informes (Final + Parcial + D5 mesclados) há em cada etapa e faixa de idade (na unidade do relatório).
+     * A cor da célula vem dos informes que estão nela (o pior entre os sujeitos a prazo), não da posição da coluna: uma faixa
+     * pode juntar informe no prazo e estourado, e a última coluna junta tudo o que passou da escala.
+     *
+     * @return array{columns: array<int, array{from: int, to: ?int, label: string}>, rows: array<string, array<string, mixed>>, col_totals: array<int, int>, total: int}
      */
     public function matrix(Collection $rows): array
     {
-        $days = range(0, self::MATRIX_MAX_DAY);
-        $out  = [];
+        $columns = $this->matrixColumns();
+        $out     = [];
 
         foreach (self::CURRENT_STAGES as $key => $label) {
             $limit = $this->cumulativeLimit($key);
             $cells = [];
 
-            foreach ($days as $d) {
-                $cells[$d] = ['count' => 0, 'bound' => 0, 'by_type' => [], 'zone' => $d > $limit ? 'late' : ($d === $limit ? 'limit' : 'ok'), 'status' => 'ok'];
+            foreach ($columns as $column) {
+                $cells[$column['from']] = [
+                    'count'      => 0,
+                    'by_type'    => [],
+                    'by_zone'    => ['ok' => 0, 'limit' => 0, 'late' => 0],
+                    'status'     => 'ok',
+                    'limit_edge' => $column['to'] === $limit,
+                ];
             }
             $out[$key] = ['label' => $label, 'limit' => $limit, 'cells' => $cells, 'total' => 0];
         }
 
+        $rank = ['ok' => 0, 'limit' => 1, 'late' => 2];
+
         foreach ($rows as $row) {
-            $day  = min($row['age_days'], self::MATRIX_MAX_DAY);
-            $cell = &$out[$row['current_stage']]['cells'][$day];
+            $stage = $row['current_stage'];
+            $limit = $out[$stage]['limit'];
+            $cell  = &$out[$stage]['cells'][$this->matrixColumnFor((int) $row['age_days'], $columns)['from']];
             $cell['count']++;
-            // Só informe sujeito a prazo (Final) acende a faixa de limite/atraso; D5 e Parcial ficam neutros.
-            $cell['bound'] += $row['deadline_applies'] ? 1 : 0;
-            $cell['status']                      = $cell['bound'] > 0 ? $cell['zone'] : 'ok';
             $cell['by_type'][$row['type_label']] = ($cell['by_type'][$row['type_label']] ?? 0) + 1;
+
+            // Só informe sujeito a prazo (Final) acende limite/atraso; D5 e Parcial ficam neutros.
+            if ($row['deadline_applies']) {
+                $zone = $row['age_days'] > $limit ? 'late' : ($row['age_days'] === $limit ? 'limit' : 'ok');
+                $cell['by_zone'][$zone]++;
+
+                if ($rank[$zone] > $rank[$cell['status']]) {
+                    $cell['status'] = $zone;
+                }
+            }
             unset($cell);
-            $out[$row['current_stage']]['total']++;
+            $out[$stage]['total']++;
         }
 
         $colTotals = [];
 
-        foreach ($days as $d) {
-            $colTotals[$d] = collect($out)->sum(fn ($r) => $r['cells'][$d]['count']);
+        foreach ($columns as $column) {
+            $colTotals[$column['from']] = collect($out)->sum(fn ($r) => $r['cells'][$column['from']]['count']);
         }
 
-        return ['days' => $days, 'rows' => $out, 'col_totals' => $colTotals, 'total' => $rows->count()];
+        return ['columns' => $columns, 'rows' => $out, 'col_totals' => $colTotals, 'total' => $rows->count()];
     }
 
-    /** Filtra pela célula clicada na matriz (etapa atual + idade; a última coluna agrupa "N ou mais"). */
+    /** Filtra pela célula clicada na matriz (etapa atual + coluna de idade, identificada pelo dia inicial; a última agrupa "N ou mais"). */
     public function filterByCell(Collection $rows, ?string $stage, ?int $day): Collection
     {
         if (!$stage) {
             return $rows;
         }
 
-        return $rows->filter(function (array $row) use ($stage, $day) {
+        $column = $day === null ? null : $this->matrixColumnFor($day);
+
+        return $rows->filter(function (array $row) use ($stage, $column) {
             if ($row['current_stage'] !== $stage) {
                 return false;
             }
 
-            if ($day === null) {
+            if ($column === null) {
                 return true;
             }
 
-            return $day >= self::MATRIX_MAX_DAY ? $row['age_days'] >= self::MATRIX_MAX_DAY : $row['age_days'] === $day;
+            return $row['age_days'] >= $column['from'] && ($column['to'] === null || $row['age_days'] <= $column['to']);
         })->values();
+    }
+
+    /**
+     * Escala do Gantt pelos prazos: o eixo vai até o total + 2 ou o maior informe da página, com teto de 1,5× o total
+     * (mínimo 30 dias, o de sempre); o passo das marcas segue a mesma régua da matriz. Barra além do teto é marcada na tela.
+     *
+     * @return array{max: int, step: int}
+     */
+    public function ganttScale(int $longest): array
+    {
+        $total = max(1, $this->limits()['total']);
+        $max   = min(max($total + 2, $longest), max(30, (int) ceil($total * 1.5)));
+
+        return ['max' => $max, 'step' => $this->scaleStep($max, 15)];
+    }
+
+    /**
+     * Janela planejada de cada etapa no Gantt (dias desde o início), para comparar com o realizado. O despacho da medição não tem
+     * prazo próprio: fica com o que sobra entre a fiscalização e a medição dentro do total.
+     *
+     * @return array<int, array{key: string, start: int, end: int}>
+     */
+    public function plannedWindows(): array
+    {
+        $l = $this->limits();
+
+        $fiscalEnd   = $l['fiscal_dispatch'];
+        $inspectEnd  = $fiscalEnd + $l['fiscalization'];
+        $total       = max($inspectEnd, $l['total']);
+        $measureFrom = max($inspectEnd, $total - $l['measurement']);
+
+        return array_values(array_filter([
+            ['key' => 'fiscal_dispatch', 'start' => 0, 'end' => $fiscalEnd],
+            ['key' => 'fiscalization', 'start' => $fiscalEnd, 'end' => $inspectEnd],
+            ['key' => 'measurement_dispatch', 'start' => $inspectEnd, 'end' => $measureFrom],
+            ['key' => 'measurement', 'start' => $measureFrom, 'end' => $total],
+        ], fn (array $w) => $w['end'] > $w['start']));
+    }
+
+    /** Gantt "mais atrasados primeiro": estourados antes, depois os mais antigos; o início do informe desempata. */
+    public function sortByDelay(Collection $rows): Collection
+    {
+        return $rows->sortBy([
+            fn ($a, $b) => (int) $b['any_late'] <=> (int) $a['any_late'],
+            fn ($a, $b) => (int) $b['age_days'] <=> (int) $a['age_days'],
+            fn ($a, $b) => $b['start_at_raw'] <=> $a['start_at_raw'],
+        ])->values();
+    }
+
+    /** Menor largura da régua (1, 2, 3, 5, 7…) que divide `$span` dias em no máximo `$maxColumns` partes. */
+    private function scaleStep(int $span, int $maxColumns): int
+    {
+        foreach (self::SCALE_STEPS as $step) {
+            if ((int) ceil($span / $step) <= $maxColumns) {
+                return $step;
+            }
+        }
+
+        return (int) ceil($span / $maxColumns);
     }
 
     // ---------------------------------------------------------------------
