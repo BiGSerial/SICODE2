@@ -28,9 +28,14 @@ Route::get('/', function () {
     }
 
     return view('auth.login');
-});
+})->middleware(\App\Http\Middleware\NoStoreCache::class);
 
 Auth::routes();
+
+// Token CSRF novo para o formulário de login que ficou aberto além da sessão (public/assets/js/login-csrf.js): evita "Página expirada".
+Route::get('/csrf-token', fn () => response()->json(['token' => csrf_token()]))
+    ->middleware(\App\Http\Middleware\NoStoreCache::class)
+    ->name('csrf_token');
 
 Route::get('/exports/{user}/{file}', \App\Http\Controllers\ExportDownloadController::class)
     ->where('user', '[A-Za-z0-9-]+')
