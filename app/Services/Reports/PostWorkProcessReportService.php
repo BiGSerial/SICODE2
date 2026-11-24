@@ -142,6 +142,9 @@ class PostWorkProcessReportService
                 'FlowProductions' => fn ($q) => $q->where('is_current', true)
                     ->with(['Production' => fn ($p) => $p->with($this->productionRelations())]),
             ])
+            // Quantas vezes o informe foi rejeitado/devolvido (uma linha em return_works por devolução) para o selo na data do informe.
+            ->withCount('Returnwork as rejections_count')
+            ->withMax('Returnwork as last_rejection_at', 'created_at')
             ->whereNotNull('informed_at')
             // Informe rejeitado sai do processo de medição (não é pendência de despacho).
             ->where(fn ($q) => $q->whereNull('rejected')->orWhere('rejected', false))
@@ -161,6 +164,28 @@ class PostWorkProcessReportService
 
             $start = $this->finalStart($report);
 
+            // O informe é o motivo da fiscalização e da medição: atividade despachada antes da data do informe (ex.: a do ciclo anterior
+            // a uma rejeição/devolução, já que a reentrega atualiza `informed_at`) não pertence a ele e não conta; a etapa fica em aberto
+            // até o novo despacho. Pelo mesmo motivo, uma ADS anterior à última rejeição não inicia a contagem: vale a nova entrega.
+            $lastRejection = $report->last_rejection_at ? Carbon::parse($report->last_rejection_at) : null;
+            $cycleStart    = collect([$report->informed_at, $lastRejection])->filter()->max();
+
+            if ($cycleStart) {
+                $beforeCycle = fn (?array $m) => $m && ($m['dispatch_at'] ?? null) && $m['dispatch_at']->lt($cycleStart);
+
+                if ($beforeCycle($fiscal)) {
+                    $fiscal = null;
+                }
+
+                if ($beforeCycle($payment)) {
+                    $payment = null;
+                }
+            }
+
+            if ($lastRejection && $start && $start->lt($lastRejection) && $report->informed_at) {
+                $start = $report->informed_at;
+            }
+
             if ($start === null) {
                 $syncIssues[] = 'Sem entrega de ADS: início da contagem pela ADS indisponível';
             }
@@ -178,6 +203,8 @@ class PostWorkProcessReportService
                 'ads_amount'  => $report->Adsform?->amount,
                 'has_ads'     => $report->Adsform !== null,
                 'informed_at' => $report->informed_at,
+                'rejections'  => (int) ($report->rejections_count ?? 0),
+                'rejected_at' => $lastRejection,
                 'data_source' => $source,
                 'sync_issues' => $syncIssues,
                 'has_d5'      => $hasD5,
@@ -685,12 +712,17 @@ class PostWorkProcessReportService
         $paymentDispatch  = $payment['dispatch_at'] ?? null;
         $paymentCompleted = $payment['completed_at'] ?? null;
 
+        // A contagem começa sempre na data escolhida nos parâmetros (informe ou entrega da ADS). A fiscalização fica liberada para
+        // despacho assim que a obra é informada e a ADS tem 3 dias úteis para sair, então pela ADS o despacho pode vir antes do
+        // início: aí o Despacho Fiscal vale 0 dia (no prazo) e a Fiscalização conta a partir do início, não do despacho antecipado.
+        $fiscalFrom = $start && $fiscalDispatch && $fiscalDispatch->lt($start) ? $start : $fiscalDispatch;
+
         $stages = [
             // Fiscalização existente sem data de despacho: etapa sem dados (não conta como atraso em aberto).
             'fiscal_dispatch' => $fiscal && !$fiscalDispatch
                 ? $this->stage(null, null, $limits['fiscal_dispatch'])
                 : $this->stage($start, $fiscalDispatch, $limits['fiscal_dispatch']),
-            'fiscalization' => $this->stage($fiscalDispatch, $fiscalCompleted, $limits['fiscalization']),
+            'fiscalization' => $this->stage($fiscalFrom, $fiscalCompleted, $limits['fiscalization']),
             'measurement'   => $this->stage($paymentDispatch, $paymentCompleted, $limits['measurement']),
             'total'         => $this->stage($start, $paymentCompleted, $limits['total']),
         ];
@@ -734,7 +766,7 @@ class PostWorkProcessReportService
             'current_stage'    => $currentStage,
             'age_days'         => $stages['total']['days'] ?? 0,
             'gantt'            => $start ? $this->gantt($start, $fiscal, $payment, $limits, $deadlineApplies) : [],
-            'issues'           => array_merge($this->detectIssues($type, $start, $fiscal, $payment, $limits, $deadlineApplies), $extraIssues),
+            'issues'           => array_merge($this->detectIssues($type, $start, $fiscal, $payment, $limits, $deadlineApplies, $extra['informed_at'] ?? null), $extraIssues),
             'deadline_applies' => $deadlineApplies,
         ], $extra);
     }
@@ -758,9 +790,15 @@ class PostWorkProcessReportService
      * @param array<string, int> $limits
      * @return array<int, string>
      */
-    private function detectIssues(string $type, ?Carbon $start, ?array $fiscal, ?array $payment, array $limits, bool $deadlineApplies = true): array
+    private function detectIssues(string $type, ?Carbon $start, ?array $fiscal, ?array $payment, array $limits, bool $deadlineApplies = true, ?Carbon $informedAt = null): array
     {
         $issues = [];
+
+        // O despacho da fiscalização só é anterior ao informe se vier antes da obra ser informada. Com a contagem pela ADS ele
+        // pode (e costuma) vir antes do início, o que é esperado e não é inconsistência.
+        $dispatchFloor = $type === self::TYPE_FINAL && $informedAt && $this->startBasis() === SicodeRules::POST_WORK_PROCESS_START_ADS
+            ? $informedAt
+            : $start;
 
         if ($fiscal && !$fiscal['dispatch_at'] && empty($fiscal['from_flag'])) {
             $issues[] = 'Fiscalização sem data de despacho';
@@ -770,7 +808,7 @@ class PostWorkProcessReportService
             $issues[] = 'Medição/Pagamento sem data de despacho';
         }
 
-        if ($start && $fiscal && $fiscal['dispatch_at'] && $fiscal['dispatch_at']->lt($start)) {
+        if ($dispatchFloor && $fiscal && $fiscal['dispatch_at'] && $fiscal['dispatch_at']->lt($dispatchFloor)) {
             $issues[] = 'Despacho da fiscalização anterior à data do informe';
         }
 

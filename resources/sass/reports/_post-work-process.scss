@@ -93,6 +93,8 @@
     .ppr-type-final { background: var(--ppr-type-final-bg); color: var(--ppr-type-final-ink); }
     .ppr-type-partial { background: var(--ppr-type-partial-bg); color: var(--ppr-type-partial-ink); }
     .ppr-type-d5 { background: var(--ppr-type-d5-bg); color: var(--ppr-type-d5-ink); }
+    // Selo de rejeições do informe (junto da data do informe)
+    .ppr-reject-tag { display: inline-flex; align-items: center; gap: .2rem; margin-bottom: .15rem; font-size: .66rem; font-weight: 700; padding: .1rem .45rem; border-radius: 99px; background: var(--ppr-cell-late); color: var(--ppr-cell-late-ink); white-space: nowrap; }
     .ppr-id { font-weight: 700; color: var(--ppr-ink); font-size: .95rem; margin-left: .35rem; }
     .ppr-orders { font-size: .72rem; color: var(--ppr-muted); margin-top: .15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .ppr-stage { text-align: center; }
