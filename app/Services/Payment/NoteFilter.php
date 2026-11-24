@@ -65,7 +65,7 @@ class NoteFilter
                 });
             })
 
-            // (B) Partials válidas (sem WorkForm)
+            // (B) Partials válidas: Parcial e Informe Final são escopos diferentes, então a Parcial entra mesmo com Final ainda não pronto
             ->orWhere(function (Builder $q) use ($companyIds) {
                 $q->whereHas('Partials', function (Builder $p) use ($companyIds) {
                     $p->where('deny', false)
@@ -78,8 +78,7 @@ class NoteFilter
                                   ->orWhereNull('company_id');
                           });
                       });
-                })
-                ->whereDoesntHave('WorkForm'); // prioridade: partials só entram sem WF
+                });
             })
 
             // (C) FiveNote pendente para criacao/despacho pela Medicao, ou ja fiscalizada para liberacao final
