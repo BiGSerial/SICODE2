@@ -226,7 +226,8 @@ class HistoryModal extends Component
             return;
         }
 
-        $this->editRows = $this->findings->map(fn ($f) => [
+        // A correção é das pendências; os itens conferidos como conformes ficam gravados como estão.
+        $this->editRows = $this->findings->reject(fn ($f) => (bool) $f->is_conform)->map(fn ($f) => [
             'point_label'      => ProjectReviewFindingsTree::ref($f->point_label),
             'subcategory_id'   => (int) $f->subcategory_id,
             'subcategory_name' => (string) ($f->Subcategory->name ?? 'Sem subcategoria'),
@@ -348,6 +349,20 @@ class HistoryModal extends Component
             }
         }
 
+        // O índice único vale também para os conformes gravados: o mesmo item não pode voltar como pendência na mesma ref.
+        $withRef     = $this->hasPointLabelColumn();
+        $key         = fn ($row) => implode(':', [$row['subcategory_id'], $row['item_id'] ?? 'null', $row['origin'], $row['action_type'], $withRef ? ProjectReviewFindingsTree::ref($row['point_label'] ?? '') : '']);
+        $conformKeys = $this->findings->filter(fn ($f) => (bool) $f->is_conform && $f->item_id)->map(fn ($f) => $key([
+            'subcategory_id' => (int) $f->subcategory_id, 'item_id' => (int) $f->item_id, 'origin' => (string) ($f->origin ?: 'PROJETO'),
+            'action_type'    => (string) $f->action_type, 'point_label' => $f->point_label,
+        ]))->flip();
+
+        foreach ($rows as $i => $row) {
+            if ($row['item_id'] && $conformKeys->has($key($row))) {
+                $this->addError("editRows.{$i}.item_id", 'Este item já está gravado como conforme nesta rodada (mesma ação, origem e ref).');
+            }
+        }
+
         if ($this->getErrorBag()->isNotEmpty()) {
             $this->warn('Não foi possível salvar', (string) collect($this->getErrorBag()->all())->first());
 
@@ -355,7 +370,7 @@ class HistoryModal extends Component
         }
 
         try {
-            DB::transaction(function () use ($rows, $production) {
+            DB::transaction(function () use ($rows, $production, $withRef) {
                 $cycle = ProjectReviewCycle::query()->whereKey($this->cycleId)->lockForUpdate()->first();
 
                 if (!$cycle) {
@@ -366,8 +381,8 @@ class HistoryModal extends Component
                     throw new \RuntimeException('A rodada aprovada não pode ser alterada.');
                 }
 
+                // Só as pendências são substituídas; os conformes gravados na decisão permanecem.
                 $cycle->Findings()->delete();
-                $withRef = $this->hasPointLabelColumn();
 
                 foreach ($rows as $row) {
                     $payload = collect($row)->except($withRef ? [] : ['point_label'])->all();

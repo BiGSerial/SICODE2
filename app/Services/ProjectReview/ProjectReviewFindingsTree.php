@@ -25,7 +25,9 @@ final class ProjectReviewFindingsTree
 
     /**
      * @param iterable $findings `ProjectReviewFinding` com `Subcategory.Category` e `Item`
-     * @return array<int, array{ref: string, count: int, categories: array}>
+     * `count` conta as pendências; `conform` os itens conferidos como conformes (gravados desde a coluna `is_conform`).
+     *
+     * @return array<int, array{ref: string, count: int, conform: int, categories: array}>
      */
     public static function build(iterable $findings, string $refFilter = ''): array
     {
@@ -39,16 +41,18 @@ final class ProjectReviewFindingsTree
                 'quantity'    => $f->quantity,
                 'origin'      => $f->origin ?: 'PROJETO',
                 'note'        => $f->note,
+                'conform'     => (bool) ($f->is_conform ?? false),
             ])
             ->when($refFilter !== '', fn ($rows) => $rows->where('ref', $refFilter))
             ->groupBy('ref')
             ->sortKeys()
             ->map(fn ($refRows, $ref) => [
                 'ref'        => (string) $ref,
-                'count'      => $refRows->count(),
+                'count'      => $refRows->where('conform', false)->count(),
+                'conform'    => $refRows->where('conform', true)->count(),
                 'categories' => $refRows->groupBy('category')->map(fn ($catRows, $cat) => [
                     'name'          => (string) $cat,
-                    'count'         => $catRows->count(),
+                    'count'         => $catRows->where('conform', false)->count(),
                     'subcategories' => $catRows->groupBy('subcategory')->map(fn ($subRows, $sub) => [
                         'name' => (string) $sub,
                         'rows' => $subRows->values()->all(),

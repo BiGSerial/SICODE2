@@ -407,7 +407,7 @@ class ReviewModal extends Component
             ])->findOrFail($productionId);
 
             $this->selectedCycle = ProjectReviewCycle::query()
-                ->with(['Findings.Item'])
+                ->with(['AllFindings.Item'])
                 ->where('production_id', $this->selectedProduction->id)
                 ->orderByRaw("CASE WHEN decision = 'PENDING' THEN 0 ELSE 1 END")
                 ->orderByDesc('round_number')
@@ -428,19 +428,7 @@ class ReviewModal extends Component
             }
 
             if ($this->selectedCycle) {
-                $this->findingRows = $this->selectedCycle->Findings->map(function ($f) {
-                    return [
-                        'point_label'    => $this->normalizePointLabel($f->point_label ?? ''),
-                        'subcategory_id' => (int) $f->subcategory_id,
-                        'item_id'        => $f->item_id ? (int) $f->item_id : null,
-                        'item_name'      => optional($f->Item)->name,
-                        'origin'         => (string) ($f->origin ?: 'PROJETO'),
-                        'action_type'    => $f->action_type,
-                        'quantity'       => $f->quantity,
-                        'note'           => $f->note,
-                        'is_conform'     => false,
-                    ];
-                })->values()->all();
+                $this->findingRows = $this->selectedCycle->AllFindings->map(fn ($f) => $this->findingRowFromModel($f))->values()->all();
 
                 if (
                     $this->selectedCycle->decision === 'PENDING'
@@ -455,25 +443,14 @@ class ReviewModal extends Component
                     if ($previousRejectedCycle) {
                         $previousRejectedCycle = ProjectReviewCycle::query()
                             ->with([
-                                'Findings.Item',
+                                'AllFindings.Item',
                             ])
                             ->find($previousRejectedCycle->id);
                     }
 
                     if ($previousRejectedCycle) {
-                        $this->findingRows = $previousRejectedCycle->Findings->map(function ($f) {
-                            return [
-                                'point_label'    => $this->normalizePointLabel($f->point_label ?? ''),
-                                'subcategory_id' => (int) $f->subcategory_id,
-                                'item_id'        => $f->item_id ? (int) $f->item_id : null,
-                                'item_name'      => optional($f->Item)->name,
-                                'origin'         => (string) ($f->origin ?: 'PROJETO'),
-                                'action_type'    => $f->action_type,
-                                'quantity'       => $f->quantity,
-                                'note'           => $f->note,
-                                'is_conform'     => false,
-                            ];
-                        })->values()->all();
+                        // A nova rodada parte da anterior inteira: pendências e itens já conferidos como conformes.
+                        $this->findingRows = $previousRejectedCycle->AllFindings->map(fn ($f) => $this->findingRowFromModel($f))->values()->all();
                     }
                 }
             }
@@ -940,6 +917,20 @@ class ReviewModal extends Component
         $uniqueByPointLabel = $this->hasPointLabelColumn();
         $seen               = [];
 
+        // Conformes também são gravados (e entram no índice único): o mesmo item não pode ser pendência e conforme na mesma ref.
+        foreach ($this->findingRows as $index => $row) {
+            if (!($row['is_conform'] ?? false) || empty($row['item_id']) || empty($row['subcategory_id'])) {
+                continue;
+            }
+
+            $key = $this->findingKey($row, $uniqueByPointLabel);
+
+            if (isset($seen[$key])) {
+                $this->addError("findingRows.{$index}.item_id", 'Item duplicado entre os conformes desta análise.');
+            }
+            $seen[$key] = 'conform';
+        }
+
         foreach ($pendingRows as $index => $row) {
             $rowIndex   = (int) $index;
             $pointLabel = $this->normalizePointLabel($row['point_label'] ?? '');
@@ -993,25 +984,19 @@ class ReviewModal extends Component
                 $this->addError("findingRows.{$rowIndex}.quantity", 'Informe a quantidade.');
             }
 
-            $key = (string) $row['subcategory_id']
-                . ':' . (string) ($row['item_id'] ?? 'null')
-                . ':' . (string) ($row['origin'] ?? 'PROJETO')
-                . ':' . (string) ($row['action_type'] ?? '');
-
-            if ($uniqueByPointLabel) {
-                // Com ponto de referência habilitado, a unicidade considera também a ref.
-                $key .= ':' . $pointLabel;
-            }
+            $key = $this->findingKey($row, $uniqueByPointLabel);
 
             if (isset($seen[$key]) && !empty($row['item_id'])) {
                 $this->addError(
                     "findingRows.{$rowIndex}.item_id",
-                    $uniqueByPointLabel
-                        ? 'Item duplicado: mesma subcategoria, origem, ação e ref nesta análise.'
-                        : 'Item duplicado: mesma subcategoria, origem e ação nesta análise.'
+                    match (true) {
+                        $seen[$key] === 'conform' => 'O mesmo item está como pendência e como conforme nesta análise (mesma ação, origem e ref).',
+                        $uniqueByPointLabel       => 'Item duplicado: mesma subcategoria, origem, ação e ref nesta análise.',
+                        default                   => 'Item duplicado: mesma subcategoria, origem e ação nesta análise.',
+                    }
                 );
             }
-            $seen[$key] = true;
+            $seen[$key] = 'pending';
         }
 
         if ($this->getErrorBag()->isNotEmpty()) {
@@ -1028,11 +1013,11 @@ class ReviewModal extends Component
         }
 
         DB::transaction(function () {
-            $this->selectedCycle->Findings()->delete();
+            // Grava tudo o que o analista apontou: as pendências e os itens conferidos como conformes (antes descartados na
+            // reprovação, o que fazia a análise parecer menor do que foi). O desenhista e a governança leem só as pendências.
+            $this->selectedCycle->AllFindings()->delete();
 
-            $rowsToPersist = collect($this->normalizeFindingRows($this->findingRows, true))
-                ->reject(fn ($row) => (bool) ($row['is_conform'] ?? false))
-                ->values();
+            $rowsToPersist = collect($this->normalizeFindingRows($this->findingRows, true))->values();
 
             foreach ($rowsToPersist as $row) {
                 $payload = [
@@ -1042,13 +1027,14 @@ class ReviewModal extends Component
                     'action_type'    => $row['action_type'] ?? null,
                     'quantity'       => empty($row['quantity']) ? null : (int) $row['quantity'],
                     'note'           => trim((string) ($row['note'] ?? '')) ?: null,
+                    'is_conform'     => (bool) ($row['is_conform'] ?? false),
                 ];
 
                 if ($this->hasPointLabelColumn()) {
                     $payload['point_label'] = $this->normalizePointLabel($row['point_label'] ?? '');
                 }
 
-                $this->selectedCycle->Findings()->create($payload);
+                $this->selectedCycle->AllFindings()->create($payload);
             }
 
             $this->selectedCycle->update([
@@ -1431,6 +1417,33 @@ class ReviewModal extends Component
             ->where('cycle_id', $this->selectedCycle->id)
             ->where('user_id', auth()->id())
             ->delete();
+    }
+
+    /** Linha editável a partir de um apontamento gravado (a marca de conforme vem do banco). */
+    private function findingRowFromModel($finding): array
+    {
+        return [
+            'point_label'    => $this->normalizePointLabel($finding->point_label ?? ''),
+            'subcategory_id' => (int) $finding->subcategory_id,
+            'item_id'        => $finding->item_id ? (int) $finding->item_id : null,
+            'item_name'      => optional($finding->Item)->name,
+            'origin'         => (string) ($finding->origin ?: 'PROJETO'),
+            'action_type'    => $finding->action_type,
+            'quantity'       => $finding->quantity,
+            'note'           => $finding->note,
+            'is_conform'     => (bool) ($finding->is_conform ?? false),
+        ];
+    }
+
+    /** Chave do índice único dos apontamentos (subcategoria, item, origem, ação e, com ref habilitada, a ref). */
+    private function findingKey(array $row, bool $withPointLabel): string
+    {
+        $key = (string) $row['subcategory_id']
+            . ':' . (string) ($row['item_id'] ?? 'null')
+            . ':' . (string) ($row['origin'] ?? 'PROJETO')
+            . ':' . (string) ($row['action_type'] ?? '');
+
+        return $withPointLabel ? $key . ':' . $this->normalizePointLabel($row['point_label'] ?? '') : $key;
     }
 
     private function normalizeFindingRows(array $rows, bool $dropRowsWithoutSubcategory = false): array

@@ -138,7 +138,8 @@ class ProjectReviewGovernanceExportService
         return DB::table('project_review_findings as f')
             ->join('project_review_cycles as cy', 'cy.id', '=', 'f.cycle_id')
             ->join('productions as p', 'p.id', '=', 'cy.production_id')
-            ->whereIn('p.id', $productionIds);
+            ->whereIn('p.id', $productionIds)
+            ->where('f.is_conform', false);   // só pendências: item conferido como conforme não é erro do projeto
     }
 
     private function sheetProductions(Collection $productionIds): array
