@@ -233,10 +233,10 @@ class PostWorkProcessReportTest extends TestCase
         $this->assertSame(0, $late['rejections']);
 
         Livewire::test(PostWorkProcessReport::class, ['from' => '2026-11-01', 'to' => '2026-11-30'])
-            ->assertSee('Rejeitado 2×')
-            ->assertSee('entrega da ADS (início)')
+            ->assertSee('×2')
+            ->assertSee('início na ADS')
             ->assertSee('02/11/2026 10:00')
-            ->assertSee('ADS 05/11/2026 15:00')
+            ->assertSee('ADS 05/11/2026 15:00 · início')
             ->assertSee('Início: nova entrega');
     }
 
