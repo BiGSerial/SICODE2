@@ -414,41 +414,47 @@ class PostWorkProcessReportTest extends TestCase
         $this->assertSame($own->id, $this->rows('d5')->firstWhere('id', $five->id)['fiscal']['id']);
     }
 
-    public function test_params_panel_renders_and_persists_limits(): void
-    {
-        [, $user] = $this->actor();
-        \Illuminate\Support\Facades\Gate::define('management', fn () => true);
-
-        Livewire::test(PostWorkProcessReport::class)
-            ->set('showParams', true)
-            ->assertSee('Parâmetros do relatório')
-            ->set('params.total', 10)
-            ->set('params.start_basis', 'ads_delivery')
-            ->call('saveParams')
-            ->assertHasNoErrors();
-
-        $this->assertSame(10, app(PostWorkProcessReportService::class)->limits()['total']);
-        $this->assertSame('ads_delivery', SicodeRules::postWorkProcessStartBasis());
-    }
-
-    public function test_params_panel_persists_the_day_unit(): void
+    /** Os prazos saíram do relatório: ficam em Administração → Configurações → Prazos do processo pós-obra. */
+    public function test_report_links_to_the_admin_rules_and_has_no_params_panel(): void
     {
         $this->actor();
-        \Illuminate\Support\Facades\Gate::define('management', fn () => true);
+        \Illuminate\Support\Facades\Gate::define('admin', fn () => true);
+
+        Livewire::test(PostWorkProcessReport::class)
+            ->assertSee(route('config.post_work_process_rules'))
+            ->assertDontSee('Parâmetros do relatório');
+    }
+
+    public function test_admin_rules_page_persists_limits_unit_and_start(): void
+    {
+        $this->actor();
+        \Illuminate\Support\Facades\Gate::define('admin', fn () => true);
 
         $this->assertTrue(SicodeRules::postWorkProcessBusinessDays());   // padrão: dias úteis
 
-        Livewire::test(PostWorkProcessReport::class)
-            ->set('showParams', true)
-            ->assertSee('Contagem dos dias')
+        Livewire::test(\App\Http\Livewire\Config\System\PostWorkProcessRules::class)
+            ->assertSee('Prazos do processo pós-obra')
             ->assertSee('Despacho Fiscal (dias úteis)')
             ->set('params.business_days', '0')
             ->assertSee('Despacho Fiscal (dias corridos)')   // o rótulo acompanha o select antes de salvar
-            ->call('saveParams')
+            ->set('params.total', 20)
+            ->set('params.start_basis', 'ads_delivery')
+            ->call('save')
             ->assertHasNoErrors();
 
+        $this->assertSame(20, app(PostWorkProcessReportService::class)->limits()['total']);
+        $this->assertSame('ads_delivery', SicodeRules::postWorkProcessStartBasis());
         $this->assertFalse(SicodeRules::postWorkProcessBusinessDays());
-        $this->assertSame('dias corridos', SicodeRules::postWorkProcessDayUnit());
+
+        $this->assertTrue(\Illuminate\Support\Facades\Route::has('config.post_work_process_rules'));
+    }
+
+    public function test_admin_rules_page_is_only_for_admins(): void
+    {
+        $this->actor();
+        \Illuminate\Support\Facades\Gate::define('admin', fn () => false);
+
+        $this->get(route('config.post_work_process_rules'))->assertForbidden();
     }
 
     public function test_stages_count_business_or_calendar_days_by_parameter(): void

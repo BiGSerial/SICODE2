@@ -2,7 +2,8 @@
 
 namespace App\Services\Reports;
 
-use App\Models\{FiveNote, Holiday, Partial, Production, WorkReport, WorkReportFlowProduction};
+use App\Models\{FiveNote, Partial, Production, WorkReport, WorkReportFlowProduction};
+use App\Services\Process\ProcessClock;
 use App\Support\SicodeRules;
 use Illuminate\Support\{Carbon, Collection, Str};
 use Illuminate\Support\Facades\DB;
@@ -48,10 +49,7 @@ class PostWorkProcessReportService
     /** Larguras de faixa aceitas na matriz e passos do eixo do Gantt, do menor para o maior. */
     private const SCALE_STEPS = [1, 2, 3, 5, 7, 10, 14, 15, 30];
 
-    /** @var array<string, true>|null */
-    private ?array $holidays = null;
-
-    private ?bool $businessDays = null;
+    private ?ProcessClock $clock = null;
 
     /**
      * @param array{type?: string, from?: ?string, to?: ?string, company_id?: ?string, only_late?: bool|string, only_open?: bool|string, search?: ?string} $filters
@@ -903,53 +901,24 @@ class PostWorkProcessReportService
         ];
     }
 
-    /** Unidade dos prazos (parâmetro do relatório): dias úteis ou corridos. */
+    /** Unidade dos prazos (parâmetro do processo): dias úteis ou corridos. */
     public function businessDays(): bool
     {
-        return $this->businessDays ??= SicodeRules::postWorkProcessBusinessDays();
+        return $this->clock()->businessDays();
     }
 
     /**
-     * Dias decorridos na unidade do relatório: conta cada dia (útil, ou qualquer dia se corridos) após o dia de $from até o dia de
-     * $to (inclusive).
+     * Dias decorridos na unidade do processo: conta cada dia (útil, ou qualquer dia se corridos) após o dia de $from até o dia de
+     * $to (inclusive). Mesmo relógio do Meu painel e do Painel da equipe (ProcessClock).
      */
     public function daysBetween(Carbon $from, Carbon $to): int
     {
-        if (!$this->businessDays()) {
-            return max(0, (int) $from->copy()->startOfDay()->diffInDays($to->copy()->startOfDay(), false));
-        }
-
-        $cursor = $from->copy()->startOfDay()->addDay();
-        $end    = $to->copy()->startOfDay();
-        $days   = 0;
-
-        while ($cursor->lte($end)) {
-            if ($this->isBusinessDay($cursor)) {
-                $days++;
-            }
-            $cursor->addDay();
-        }
-
-        return $days;
+        return $this->clock()->daysBetween($from, $to);
     }
 
-    private function isBusinessDay(Carbon $date): bool
+    private function clock(): ProcessClock
     {
-        if ($date->isWeekend()) {
-            return false;
-        }
-
-        if ($this->holidays === null) {
-            $state = strtoupper((string) config('sicode.ruleset', 'es'));
-
-            $this->holidays = Holiday::query()
-                ->where('state', $state)
-                ->pluck('date')
-                ->mapWithKeys(fn ($d) => [Carbon::parse($d)->toDateString() => true])
-                ->all();
-        }
-
-        return !isset($this->holidays[$date->toDateString()]);
+        return $this->clock ??= app(ProcessClock::class);
     }
 
     /**

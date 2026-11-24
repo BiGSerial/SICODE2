@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\{Cache, DB};
 /**
  * Dados do "Painel da equipe" (Serviços → Relatórios, gerência) e do seu Excel: a mesma leitura do "Meu painel", mas sobre a equipe toda.
  * Tudo o que a tela mostra é calculado aqui e nunca na view. As regras de tempo são as do Meu painel (`MyPanelAnalytics`):
- * aberta conta desde a ATT (pós-obra: desde o informe da Nota); sem prazo/SLA; RI (`d5`) só com "Incluir RI".
+ * aberta conta pelas regras do processo (ProcessClock: ATT; Fiscalização/Medição/Publicação pela parametrização do pós-obra, com o prazo da etapa); RI (`d5`) só com "Incluir RI".
  *
  * Filtros: company (uuid|null), service (uuid|null), user (uuid|null), from/to (datas), include_ri (bool).
  * Média da equipe = notas por pessoa em cada dia trabalhado, dentro do filtro aplicado (empresa/atividade/pessoa).
@@ -207,17 +207,19 @@ final class TeamPanelAnalytics
     /** @return array<string, mixed> */
     private function productionPart(array $f, Carbon $now, bool $cache): array
     {
-        $open     = $this->part('open', $f, $now, $cache)['open'];
-        $totals   = $this->completedTotals($f, $f['from'], $f['to']);
+        $open = $this->part('open', $f, $now, $cache)['open'];
+        // Tempos de cada conclusão do período pelas regras do processo (ProcessClock): base de todas as médias abaixo.
+        $timings  = $this->base->timings($this->completedQuery($f, $f['from'], $f['to']), ['p.user_id', 'p.company_id', 's.uuid as service_id']);
+        $totals   = $this->base->withAverages($this->completedTotals($f, $f['from'], $f['to']), $timings);
         $previous = $this->completedTotals($f, $f['prev_from'], $f['prev_to']);
         $today    = $this->completedToday($f, $now);
-        $users    = $this->userRows($f, $open, $now);
+        $users    = $this->userRows($f, $open, $now, $timings);
         $teamDay  = $this->perPersonDay($totals);
 
         return [
             'users'        => $users,
-            'companies'    => $this->companyRows($f, $open, $teamDay),
-            'activities'   => $this->activityRows($f, $teamDay),
+            'companies'    => $this->companyRows($f, $open, $teamDay, $timings),
+            'activities'   => $this->activityRows($f, $teamDay, $timings),
             'stages'       => $this->base->stageRow($totals),
             'team_per_day' => $teamDay,
             'summary'      => [
@@ -263,35 +265,27 @@ final class TeamPanelAnalytics
      */
     private function openRows(array $f, Carbon $now): array
     {
-        $informedSql = Panel::informedSql();
-
         $rows = $this->scope(DB::table('productions as p'), $f)
             ->join('services as s', 's.uuid', '=', 'p.service_id')
             ->join('notes as n', 'n.id', '=', 'p.note_id')
             ->leftJoin('users as u', 'u.id', '=', 'p.user_id')
             ->leftJoin('companies as c', 'c.id', '=', 'p.company_id')
             ->where('p.completed', false)
-            ->selectRaw("p.id, p.note_id, n.note, s.uuid as service_id, s.service, s.folder, s.project, s.construction, s.post_construction,
+            ->selectRaw("p.id, p.note_id, n.note, s.uuid as service_id, s.service, s.project, s.construction, s.post_construction,
                 p.user_id, u.name as user_name, p.company_id, c.name as company_name,
-                p.status, p.d5, p.priority, p.att_at, p.dispatch_at, {$informedSql} as informed_at")
+                p.status, p.d5, p.priority, " . Panel::timingSelectSql())
             ->get();
 
-        $today = $now->copy()->startOfDay();
-
         return $rows
-            ->map(function ($r) use ($today) {
-                $informed = $r->informed_at ? Carbon::parse($r->informed_at) : null;
-                $att      = $r->att_at ? Carbon::parse($r->att_at) : null;
-                $dispatch = $r->dispatch_at ? Carbon::parse($r->dispatch_at) : null;
-                $since    = $informed ?? $att ?? $dispatch;
-                $status   = Notestatus::status($r->status);
+            ->map(function ($r) use ($now) {
+                $status = Notestatus::status($r->status);
 
-                return [
+                // Desde quando, idade e prazo da etapa: as regras do processo (ProcessClock), as mesmas do Meu painel.
+                return $this->base->openTiming($r, $now) + [
                     'production_id' => (int) $r->id,
                     'note'          => (string) $r->note,
                     'service_id'    => $r->service_id,
                     'service'       => $r->service,
-                    'folder'        => $r->folder,
                     'group'         => Panel::group($r),
                     'user_id'       => $r->user_id,
                     'user'          => $r->user_name ?: self::NO_OWNER,
@@ -302,11 +296,6 @@ final class TeamPanelAnalytics
                     'status_color'  => $status->color,
                     'ri'            => (bool) $r->d5,
                     'priority'      => (bool) $r->priority,
-                    'att_at'        => $att,
-                    'informed_at'   => $informed,
-                    'since'         => $since,
-                    'basis'         => $informed ? 'informe' : ($att ? 'ATT' : ($dispatch ? 'despacho' : null)),
-                    'age_days'      => $since ? max(0, (int) $since->copy()->startOfDay()->diffInDays($today)) : null,
                 ];
             })
             ->sort(fn (array $a, array $b) => [$b['age_days'] ?? -1, $a['note']] <=> [$a['age_days'] ?? -1, $b['note']])
@@ -381,7 +370,7 @@ final class TeamPanelAnalytics
     {
         $row = $this->completedQuery($f, $from, $to)->selectRaw($this->aggregateSql())->first();
 
-        return $row ?? (object) ['notas' => 0, 'postes' => 0, 'dias' => 0, 'pessoas' => 0, 'pessoa_dias' => 0, 'avg_total' => null, 'avg_queue' => null, 'avg_exec' => null, 'avg_stopped' => null];
+        return $row ?? (object) ['notas' => 0, 'postes' => 0, 'dias' => 0, 'pessoas' => 0, 'pessoa_dias' => 0];
     }
 
     /** Notas por pessoa em cada dia trabalhado (a referência da equipe). */
@@ -408,8 +397,10 @@ final class TeamPanelAnalytics
      *
      * @return array<int, array<string, mixed>>
      */
-    private function userRows(array $f, array $open, Carbon $now): array
+    private function userRows(array $f, array $open, Carbon $now, Collection $timings): array
     {
+        $avgBy = $timings->groupBy('user_id')->map(fn (Collection $items) => Panel::averages($items));
+
         $done = $this->completedQuery($f, $f['from'], $f['to'])
             ->whereNotNull('p.user_id')
             ->selectRaw($this->aggregateSql() . ', p.user_id, MAX(p.completed_at) as last_done')
@@ -435,7 +426,7 @@ final class TeamPanelAnalytics
             ->get(['u.id', 'u.name', 'c.name as company'])
             ->keyBy('id');
 
-        return $ids->map(function (string $id) use ($done, $openBy, $names, $totalDone, $teamDay) {
+        return $ids->map(function (string $id) use ($done, $openBy, $names, $totalDone, $teamDay, $avgBy) {
             $d      = $done->get($id);
             $o      = $openBy->get($id);
             $notas  = (int) ($d->notas ?? 0);
@@ -453,8 +444,8 @@ final class TeamPanelAnalytics
                 'per_day'      => $perDay !== null ? round($perDay, 1) : null,
                 'team_per_day' => $teamDay !== null ? round($teamDay, 1) : null,
                 'delta'        => $perDay !== null && $teamDay ? round(($perDay - $teamDay) / $teamDay * 100, 1) : null,
-                'avg_total'    => isset($d->avg_total) ? (float) $d->avg_total : null,
-                'avg_stopped'  => isset($d->avg_stopped) ? (float) $d->avg_stopped : null,
+                'avg_total'    => $avgBy->get($id)['avg_total'] ?? null,
+                'avg_stopped'  => $avgBy->get($id)['avg_stopped'] ?? null,
                 'last_done'    => isset($d->last_done) ? Carbon::parse($d->last_done) : null,
                 'open'         => (int) ($o['total'] ?? 0),
                 'open_ri'      => (int) ($o['ri'] ?? 0),
@@ -473,8 +464,10 @@ final class TeamPanelAnalytics
      *
      * @return array<int, array<string, mixed>>
      */
-    private function companyRows(array $f, array $open, ?float $teamDay): array
+    private function companyRows(array $f, array $open, ?float $teamDay, Collection $timings): array
     {
+        $avgBy = $timings->groupBy('company_id')->map(fn (Collection $items) => Panel::averages($items));
+
         $done = $this->completedQuery($f, $f['from'], $f['to'])
             ->leftJoin('companies as c', 'c.id', '=', 'p.company_id')
             ->selectRaw($this->aggregateSql() . ', p.company_id, c.name as company')
@@ -487,7 +480,7 @@ final class TeamPanelAnalytics
 
         $ids = $rows->keys()->merge($openBy->keys())->unique()->filter()->values();
 
-        return $ids->map(function ($id) use ($rows, $openBy, $total, $teamDay) {
+        return $ids->map(function ($id) use ($rows, $openBy, $total, $teamDay, $avgBy) {
             $d      = $rows->get($id);
             $o      = $openBy->get($id);
             $notas  = (int) ($d->notas ?? 0);
@@ -502,7 +495,7 @@ final class TeamPanelAnalytics
                 'share'        => round($notas / $total * 100, 1),
                 'per_day'      => $perDay !== null ? round($perDay, 1) : null,
                 'delta'        => $perDay !== null && $teamDay ? round(($perDay - $teamDay) / $teamDay * 100, 1) : null,
-                'avg_total'    => isset($d->avg_total) ? (float) $d->avg_total : null,
+                'avg_total'    => $avgBy->get($id)['avg_total'] ?? null,
                 'open'         => (int) ($o['total'] ?? 0),
                 'open_oldest'  => $o['oldest'] ?? null,
                 'open_average' => $o['average'] ?? null,
@@ -518,8 +511,10 @@ final class TeamPanelAnalytics
      *
      * @return array<int, array<string, mixed>>
      */
-    private function activityRows(array $f, ?float $teamDay): array
+    private function activityRows(array $f, ?float $teamDay, Collection $timings): array
     {
+        $avgBy = $timings->groupBy('service_id')->map(fn (Collection $items) => Panel::averages($items));
+
         $rows = $this->completedQuery($f, $f['from'], $f['to'])
             ->selectRaw('s.uuid as service_id, s.service, s.folder, s.project, s.construction, s.post_construction, ' . $this->aggregateSql())
             ->groupBy('s.uuid', 's.service', 's.folder', 's.project', 's.construction', 's.post_construction')
@@ -527,7 +522,7 @@ final class TeamPanelAnalytics
             ->get();
         $total = max(1, (int) $rows->sum('notas'));
 
-        return $rows->map(function ($r) use ($total, $teamDay) {
+        return $rows->map(function ($r) use ($total, $teamDay, $avgBy) {
             $perDay = $r->pessoa_dias > 0 ? $r->notas / $r->pessoa_dias : null;
 
             return [
@@ -541,11 +536,9 @@ final class TeamPanelAnalytics
                 'per_day'      => $perDay !== null ? round($perDay, 1) : null,
                 'team_per_day' => $teamDay !== null ? round($teamDay, 1) : null,
                 'delta'        => $perDay !== null && $teamDay ? round(($perDay - $teamDay) / $teamDay * 100, 1) : null,
-                'avg_total'    => $r->avg_total !== null ? (float) $r->avg_total : null,
-                'avg_queue'    => $r->avg_queue !== null ? (float) $r->avg_queue : null,
-                'avg_exec'     => $r->avg_exec !== null ? (float) $r->avg_exec : null,
-                'avg_stopped'  => $r->avg_stopped !== null ? (float) $r->avg_stopped : null,
-            ];
+                'unit'         => $this->base->clock()->governs($r->folder) ? $this->base->clock()->unit() : 'dias corridos',
+                'limit'        => $this->base->clock()->limitFor($r->folder),
+            ] + ($avgBy->get($r->service_id) ?? Panel::averages(collect()));
         })->values()->all();
     }
 
@@ -578,17 +571,13 @@ final class TeamPanelAnalytics
      */
     private function completedRows(array $f): array
     {
-        $informedSql = Panel::informedSql();
-        $since       = Panel::sinceSql();
-
         return $this->completedQuery($f, $f['from'], $f['to'])
             ->join('notes as n', 'n.id', '=', 'p.note_id')
             ->leftJoin('users as u', 'u.id', '=', 'p.user_id')
             ->leftJoin('companies as c', 'c.id', '=', 'p.company_id')
             ->leftJoin('analises as a', 'a.production_id', '=', 'p.id')
-            ->selectRaw("p.id, n.note, s.service, s.folder, s.project, s.construction, s.post_construction, u.name as user_name, c.name as company_name,
-                p.d5, p.postes_u, p.status, p.dispatch_at, p.att_at, p.completed_at, p.stopped, a.conclusion, {$informedSql} as informed_at,
-                CASE WHEN {$since} IS NOT NULL THEN GREATEST(TIMESTAMPDIFF(SECOND, {$since}, p.completed_at), 0) END as total_seconds")
+            ->selectRaw("p.id, n.note, s.service, s.project, s.construction, s.post_construction, u.name as user_name, c.name as company_name,
+                p.d5, p.postes_u, p.status, a.conclusion, " . Panel::timingSelectSql())
             ->orderBy('p.completed_at')
             ->orderBy('p.id')
             ->limit(self::COMPLETED_LIMIT)
@@ -605,7 +594,7 @@ final class TeamPanelAnalytics
                 'att_at'        => $r->att_at ? Carbon::parse($r->att_at) : null,
                 'informed_at'   => $r->informed_at ? Carbon::parse($r->informed_at) : null,
                 'completed_at'  => Carbon::parse($r->completed_at),
-                'total_seconds' => $r->total_seconds !== null ? (float) $r->total_seconds : null,
+                'total_seconds' => $this->base->completedTiming($r)['total'],
                 'stopped'       => $r->stopped !== null ? (float) $r->stopped : null,
                 'postes'        => (int) $r->postes_u,
                 'status'        => Notestatus::status($r->status)->status,
