@@ -110,6 +110,10 @@ class Kernel extends ConsoleKernel
         $this->scheduleCommand($schedule, 'sicode:upd_baseov --full --prazos', 'upd-baseov-full-prazos')
             ->dailyAt('12:05');
 
+        // Atualização incremental da Base OV no começo do expediente (janela padrão de 7 dias no status).
+        $this->scheduleCommand($schedule, 'sicode:upd_baseov', 'upd-baseov-morning')
+            ->cron('5 7,8 * * *');
+
         $this->scheduleCommand($schedule, 'sicode:sync-peps', 'sync-peps')
             ->cron('0 6,12 * * *');
 
@@ -379,6 +383,7 @@ class Kernel extends ConsoleKernel
             'sync-base-orders-operations'              => 'Base Ordens e Operações',
             'upd-baseov-full'                          => 'Base OV Full (05:05)',
             'upd-baseov-full-prazos'                   => 'Base OV Full Prazos (12:05)',
+            'upd-baseov-morning'                       => 'Base OV (07:05 e 08:05)',
             'closure-sync-closed'                      => 'Encerramento: detectar encerradas SAP',
             'closure-promote-waiting'                  => 'Encerramento: promover aguardando',
             'closure-sync-status-user'                 => 'Encerramento: data do status usuário',
