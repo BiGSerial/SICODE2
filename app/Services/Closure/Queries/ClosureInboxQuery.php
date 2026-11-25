@@ -50,10 +50,12 @@ class ClosureInboxQuery
             'search'      => (string) ($filters['search'] ?? ''),
             'bulk'        => array_values(array_filter($filters['bulk'] ?? [])),
             'types'       => in_array($type, ['P', 'M', 'F'], true) ? [$type] : [],
-            'assigneeId'  => ($filters['holderUserId'] ?? null) ?: null,
-            'assigneeIds' => array_values(array_filter((array) ($filters['holderUserIds'] ?? []))),
-            'companyId'   => ($filters['companyId'] ?? null) ?: null,
-            'companyIds'  => array_values(array_filter((array) ($filters['companyIds'] ?? []))),
+            // Aba "Despachos para retorno": só Ordens que o Encerramento já despachou (têm estado), sem as não despachadas.
+            'onlyDispatched' => !empty($filters['onlyDispatched']),
+            'assigneeId'     => ($filters['holderUserId'] ?? null) ?: null,
+            'assigneeIds'    => array_values(array_filter((array) ($filters['holderUserIds'] ?? []))),
+            'companyId'      => ($filters['companyId'] ?? null) ?: null,
+            'companyIds'     => array_values(array_filter((array) ($filters['companyIds'] ?? []))),
         ];
     }
 
@@ -71,10 +73,11 @@ class ClosureInboxQuery
 
     /**
      * Quantas Ordens elegíveis há em cada status mapeado (cartões-filtro), sem os demais filtros.
+     * Com $dispatchedOnly conta só as já despachadas pelo Encerramento (aba "Despachos para retorno").
      *
      * @return array<string, int> prefixo => quantidade (todos os mapeados, inclusive 0)
      */
-    public function accompanyingCounts(string $area): array
+    public function accompanyingCounts(string $area, bool $dispatchedOnly = false): array
     {
         $mapped = $this->routes->prefixesFor($area);
         $counts = array_fill_keys($mapped, 0);
@@ -83,9 +86,14 @@ class ClosureInboxQuery
             return $counts;
         }
 
-        $facets = $this->eligible->facets()['orders'];
+        $facets     = $this->eligible->facets()['orders'];
+        $dispatched = $dispatchedOnly ? array_flip(ClosureOrderState::query()->pluck('order_id')->all()) : null;
 
         foreach (array_keys($this->eligible->all()) as $id) {
+            if ($dispatched !== null && !isset($dispatched[$id])) {
+                continue;
+            }
+
             $status = (string) ($facets[$id]['s'] ?? '');
 
             if ($status !== '' && isset($counts[$status])) {

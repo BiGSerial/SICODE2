@@ -400,3 +400,22 @@ it('filters the inbox by several statuses, responsibles and companies through th
         ->assertSet('filters', ['responsavel' => [(string) $holder->id]])
         ->assertSee($mine->ordem)->assertDontSee($free->ordem);
 });
+
+it('lists in Despachos para retorno only the orders the Encerramento dispatched, never the undispatched ones of the accompaniment', function () {
+    $free   = inboxOrder('JAND INVE BLOQ');
+    $taken  = inboxOrder('JAND INVE LIBE', '2026-09-10');
+    $admin  = mapActor();
+    $holder = allUserForInbox();
+
+    app(\App\Services\Closure\ClosureDispatchService::class)->dispatchOrders([$taken->id], $holder->Company, $holder, $admin);
+    app(ClosureStatusUserRouteService::class)->sync(ClosureArea::MEASUREMENT, ['JAND INVE'], $admin);
+
+    Livewire::actingAs($admin)->test(InboxIndex::class, ['area' => ClosureArea::MEASUREMENT, 'tab' => 'accompanying'])
+        ->assertSee($free->ordem)
+        ->assertSee($taken->ordem);
+
+    Livewire::actingAs($admin)->test(InboxIndex::class, ['area' => ClosureArea::MEASUREMENT, 'tab' => 'dispatched'])
+        ->assertSee($taken->ordem)
+        ->assertDontSee($free->ordem)
+        ->assertDontSee('Não despachada');
+});

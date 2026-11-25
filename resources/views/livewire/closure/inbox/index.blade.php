@@ -22,15 +22,19 @@
 
     <x-closure.inbox-tabs class="mb-2" :active="$tab" :tabs="[
         ['key' => 'accompanying', 'label' => 'Em acompanhamento', 'count' => $totalWatched, 'tone' => 'blue', 'icon' => 'ri-eye-line'],
-        ['key' => 'dispatched', 'label' => 'Despachos para retorno', 'count' => $dispatched, 'tone' => 'red', 'icon' => 'ri-send-plane-line'],
+        ['key' => 'dispatched', 'label' => 'Despachos para retorno', 'count' => $dispatched, 'tone' => 'blue', 'icon' => 'ri-send-plane-line'],
     ]" />
 
     {{-- Cada aba tem a própria raiz com chave: sem isso o diff do Livewire reaproveita o painel de filtros (wire:ignore) da outra aba. --}}
-    @if ($accompanyingTab)
-    <div wire:key="inbox-tab-accompanying">
+    <div wire:key="inbox-tab-{{ $tab }}">
         <div class="inbox-note my-2">
-            <i class="ri-eye-line" aria-hidden="true"></i>
-            <span><strong>Em acompanhamento: só visão.</strong> São as Ordens do Encerramento que estão em status de {{ $areaLabel }}, despachadas ou não. Nada a responder aqui: a Ordem sai da caixa sozinha quando o status muda.</span>
+            @if ($accompanyingTab)
+                <i class="ri-eye-line" aria-hidden="true"></i>
+                <span><strong>Em acompanhamento: só visão.</strong> São as Ordens do Encerramento que estão em status de {{ $areaLabel }}, despachadas ou não. Nada a responder aqui: a Ordem sai da caixa sozinha quando o status muda.</span>
+            @else
+                <i class="ri-send-plane-line" aria-hidden="true"></i>
+                <span><strong>Despachos para retorno: só as Ordens que o Encerramento despachou</strong> e que estão em status de {{ $areaLabel }}. As não despachadas ficam só em "Em acompanhamento". As pendências que esperam a sua resposta aparecem abaixo.</span>
+            @endif
         </div>
 
         @if (count($mapped) === 0)
@@ -42,7 +46,7 @@
             </section>
         @else
             <section class="ops-stats" aria-label="Ordens por status usuário">
-                <x-ops.stat tone="teal" label="Em acompanhamento" :value="number_format($totalWatched, 0, ',', '.')" icon="ri-stack-line" :active="false" disabled />
+                <x-ops.stat tone="teal" :label="$accompanyingTab ? 'Em acompanhamento' : 'Despachadas'" :value="number_format(array_sum($counts), 0, ',', '.')" icon="ri-stack-line" :active="false" disabled />
                 @foreach ($counts as $prefix => $count)
                     <x-ops.stat tone="blue" :label="$prefix" :value="number_format($count, 0, ',', '.')" icon="ri-flag-line" :active="in_array((string) $prefix, $statusFilter, true)"
                         wire:click.prevent="togglePrefix('{{ $prefix }}')" wire:key="inbox-kpi-{{ $prefix }}" :title="'Filtrar pelo status ' . $prefix" />
@@ -81,7 +85,7 @@
             <section class="mp-panel" aria-label="Ordens em acompanhamento">
                 <div class="mp-panel-head">
                     <div>
-                        <h2 class="mp-panel-title">Ordens em acompanhamento</h2>
+                        <h2 class="mp-panel-title">{{ $accompanyingTab ? 'Ordens em acompanhamento' : 'Ordens despachadas' }}</h2>
                         <div class="mp-panel-sub">{{ number_format($accompanying->total(), 0, ',', '.') }} {{ $accompanying->total() === 1 ? 'Ordem' : 'Ordens' }}@if ($hasCriteria) com os filtros atuais @endif @if (!$paymentView) · o tempo no status só existe para as já despachadas @endif</div>
                     </div>
                     <div class="d-flex align-items-center gap-2">
@@ -258,11 +262,11 @@
             </section>
         @endif
     </div>
-    @else
-    <div wire:key="inbox-tab-dispatched">
+    @if (!$accompanyingTab)
+    <div wire:key="inbox-issues">
         <div class="inbox-note my-2">
             <i class="ri-send-plane-line" aria-hidden="true"></i>
-            <span><strong>Despachos para retorno: exige resposta.</strong> São as pendências que o Encerramento enviou para {{ $areaLabel }} e que esperam o seu retorno. Diferente do acompanhamento, aqui há o que responder.</span>
+            <span><strong>Pendências para retorno: exige resposta.</strong> São as pendências que o Encerramento enviou para {{ $areaLabel }} e que esperam o seu retorno.</span>
         </div>
 
         <section class="ops-toolbar" aria-label="Filtros dos despachos">
