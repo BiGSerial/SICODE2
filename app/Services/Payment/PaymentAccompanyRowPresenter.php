@@ -53,7 +53,9 @@ class PaymentAccompanyRowPresenter
         $five     = $this->fiveNotes->resolve($list);
         $deadline = $this->deadline($partial, $adsAt, $tacit);
         $adsDate  = $partial ? $partial->informedAt() : $adsAt;
-        $adsDays  = $adsDate ? (int) Carbon::parse($adsDate)->startOfDay()->diffInDays(Carbon::today(), true) : null;
+        // Idade da ADS na unidade parametrizada do processo pós-obra (dias úteis ou corridos, ProcessClock).
+        $clock   = app(\App\Services\Process\ProcessClock::class);
+        $adsDays = $adsDate ? $clock->daysBetween(Carbon::parse($adsDate), Carbon::now()) : null;
 
         $informant = trim((string) ($partial ? $partial->responsible : $workForm?->informer));
         $parts     = $informant !== '' ? preg_split('/\s+/', $informant) : [];
@@ -95,7 +97,7 @@ class PaymentAccompanyRowPresenter
             'executedAt'  => $workForm?->date ? Carbon::parse($workForm->date) : null,
             'informedAt'  => $workForm ? $workForm->informed_at : $partial?->supervision_at,
             'adsAt'       => $adsDate,
-            'adsLabel'    => \App\Support\Ops\DateLabel::since($adsDays),
+            'adsLabel'    => \App\Support\Ops\DateLabel::since($adsDays, $clock->businessDays()),
             'dueAt'       => $deadline['dueAt'],
             'dueDays'     => $deadline['days'],
             'dueTone'     => $deadline['tone'],

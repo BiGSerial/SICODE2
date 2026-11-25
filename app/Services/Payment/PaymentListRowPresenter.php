@@ -54,12 +54,14 @@ class PaymentListRowPresenter
         $rowState   = $stack ? RowState::FREE : RowState::fromBlock((int) $eval['block']);
         $reason     = $stack ? 'Disponível na pilha da empresa para atribuição individual.' : ($eval['reason'] ?? null);
 
-        $ads    = $wf?->Adsform;
-        $adsAt  = $ads?->created_at;
-        $tacit  = (bool) ($ads?->tacit ?? false);
-        $adsAge = $adsAt
-            ? (int) $adsAt->diffInDays(Carbon::now(), true)
-            : ($partial ? (int) $partial->informedAt()->diffInDays(Carbon::now(), true) : null);
+        $ads   = $wf?->Adsform;
+        $adsAt = $ads?->created_at;
+        $tacit = (bool) ($ads?->tacit ?? false);
+        // Idade da ADS na unidade parametrizada do processo pós-obra (dias úteis ou corridos, ProcessClock).
+        $clock    = app(\App\Services\Process\ProcessClock::class);
+        $business = $clock->businessDays();
+        $ageOf    = fn ($at) => $at ? $clock->daysBetween(Carbon::parse($at), Carbon::now()) : null;
+        $adsAge   = $ageOf($adsAt ?? ($partial ? $partial->informedAt() : null));
 
         $fiscalAt = $partial ? $partial->supervision_at?->copy()->addDays(self::PARTIAL_SUPERVISION_DAYS) : ($list->fimLancado ? Carbon::parse($list->fimLancado) : null);
 
@@ -69,27 +71,27 @@ class PaymentListRowPresenter
         $dueRemain = $dueDate ? $dueDays->getDaysLeft() : null;
         $dueTone   = Deadline::remaining($dueRemain);
         $dueText   = \App\Support\Ops\DateLabel::left($dueRemain);
-        $adsText   = \App\Support\Ops\DateLabel::since($adsAge);
+        $adsText   = \App\Support\Ops\DateLabel::since($adsAge, $business);
         $dueHint   = Deadline::remainingText($dueRemain) . ' (verde acima de 15 dias, âmbar até 15, vermelho vencido)';
 
         // Medição (Despacho e Serviços): o mesmo prazo do Acompanhamento. Parcial: 8 dias úteis da aprovação do engenheiro; Final: da entrega da ADS.
         if ($profile !== 'partner') {
             $adsAt     = $partial ? $partial->informedAt() : $ads?->measurementBaseAt();
-            $adsAge    = $adsAt ? (int) Carbon::parse($adsAt)->startOfDay()->diffInDays(Carbon::today(), true) : null;
+            $adsAge    = $ageOf($adsAt);
             $deadline  = $this->accompany->deadline($partial, $partial ? null : $adsAt, $tacit);
             $dueDate   = $deadline['dueAt'];
             $dueRemain = $deadline['days'];
             $dueTone   = $deadline['tone'];
             $dueHint   = $deadline['hint'];
             $dueText   = $this->accompany->dueLabel($dueRemain, $deadline['unit']);
-            $adsText   = \App\Support\Ops\DateLabel::since($adsAge);
+            $adsText   = \App\Support\Ops\DateLabel::since($adsAge, $business);
         }
 
         // D5 de 2º ciclo (retorno para liberar a carta): a medição daquele informe já foi feita, então não há prazo a cumprir.
         // Datas em cinza (`secondary`), "D5" no lugar da contagem de dias e fora dos atalhos de prazo (só o 1º ciclo é cobrado).
         $cycleTwo = $profile !== 'partner' && !$partial && $list->FiveNote?->isEligibleForPaymentReturn();
         $adsTone  = $adsAt || $partial ? Deadline::age($adsAge) : 'muted';
-        $adsHint  = 'Entrega da ADS · ' . Deadline::ageText($adsAge) . ' (verde até 14 dias, âmbar até 20, vermelho acima)';
+        $adsHint  = 'Entrega da ADS · ' . Deadline::ageText($adsAge, $business) . ' (' . $clock->unit() . '; verde até 14, âmbar até 20, vermelho acima)';
 
         if ($cycleTwo) {
             $adsTone = $adsAt ? 'secondary' : 'muted';
