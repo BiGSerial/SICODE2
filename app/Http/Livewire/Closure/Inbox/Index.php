@@ -67,10 +67,13 @@ class Index extends Component
 
     public function render()
     {
-        $query  = app(ClosureInboxQuery::class);
-        $counts = $query->accompanyingCounts($this->area);
+        $query        = app(ClosureInboxQuery::class);
+        $onDispatched = $this->tab === 'dispatched';
+        $counts       = $query->accompanyingCounts($this->area, $onDispatched);
+        $allCounts    = $onDispatched ? $query->accompanyingCounts($this->area) : $counts;
 
-        $accompanying = $this->tab === 'accompanying' ? $query->accompanying($this->area, $this->filters(), $this->perPage, $this->page) : null;
+        // As duas abas listam Ordens (a de retorno só as já despachadas); a de retorno ainda traz as pendências que esperam resposta.
+        $accompanying = $query->accompanying($this->area, $this->filters(), $this->perPage, $this->page);
         $issues       = $this->tab === 'dispatched' ? $query->dispatched($this->area, $this->issueStatus)->paginate($this->perPage) : null;
         $stateIds     = $accompanying ? $accompanying->getCollection()->pluck('state_id')->filter()->all() : [];
 
@@ -88,8 +91,8 @@ class Index extends Component
         return view('livewire.closure.inbox.index', [
             'areaLabel'    => ClosureArea::label($this->area),
             'counts'       => $counts,
-            'totalWatched' => array_sum($counts),
-            'dispatched'   => $query->dispatched($this->area, 'open')->count(),
+            'totalWatched' => array_sum($allCounts),
+            'dispatched'   => array_sum($onDispatched ? $counts : $query->accompanyingCounts($this->area, true)),
             'mapped'       => array_keys($counts),
             'accompanying' => $accompanying,
             'rows'         => $rows,
@@ -302,12 +305,13 @@ class Index extends Component
     private function filters(): array
     {
         return [
-            'search'        => $this->search,
-            'type'          => $this->type,
-            'prefixes'      => $this->filterValues('status'),
-            'bulk'          => $this->bulkTerms,
-            'holderUserIds' => $this->filterValues('responsavel'),
-            'companyIds'    => $this->filterValues('empresa'),
+            'search'         => $this->search,
+            'type'           => $this->type,
+            'prefixes'       => $this->filterValues('status'),
+            'bulk'           => $this->bulkTerms,
+            'holderUserIds'  => $this->filterValues('responsavel'),
+            'companyIds'     => $this->filterValues('empresa'),
+            'onlyDispatched' => $this->tab === 'dispatched',
         ];
     }
 }

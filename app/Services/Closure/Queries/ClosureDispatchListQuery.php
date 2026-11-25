@@ -422,6 +422,10 @@ class ClosureDispatchListQuery
             $rows = array_filter($rows, fn ($row) => $row['state_id'] === null);
         }
 
+        if (!empty($filters['onlyDispatched'])) {
+            $rows = array_filter($rows, fn ($row) => $row['state_id'] !== null);
+        }
+
         if (!empty($filters['onlyBlocked'])) {
             $rows = array_filter($rows, fn ($row) => $row['blocked']);
         }

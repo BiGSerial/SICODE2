@@ -193,6 +193,37 @@
     .answer-row:hover {
         box-shadow: 0 4px 14px rgba(16, 32, 51, .08);
     }
+
+    // Item respondido ganha uma borda verde; item que pede justificativa e ainda não tem, âmbar.
+    .answer-row.is-answered { border-left: 4px solid var(--dash-green); }
+    .answer-row.needs-note { border-left-color: var(--dash-amber); }
+
+    .answer-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    // Área de soltar arquivos: realça enquanto o arquivo está sobre ela.
+    .file-drop.is-over { border-color: var(--dash-green); box-shadow: 0 0 0 3px rgba(15, 138, 119, .18); }
+
+    // Barra de envio: fica colada ao rodapé da janela enquanto o formulário está na tela.
+    .pi-submitbar {
+        align-items: center;
+        background: #fff;
+        border: 1px solid var(--dash-line);
+        border-radius: 12px;
+        bottom: 12px;
+        box-shadow: 0 -6px 20px rgba(16, 32, 51, .1);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 16px;
+        justify-content: space-between;
+        padding: 10px 14px;
+        position: sticky;
+        z-index: 5;
+    }
+
+    .pi-submitbar-info { align-items: center; color: var(--dash-muted); display: flex; flex: 1 1 260px; font-size: .86rem; gap: 8px; }
+    .pi-submitbar-info > i { font-size: 1.2rem; }
+    .pi-submitbar.is-ready { border-color: var(--dash-green); }
+    .pi-submitbar.is-ready .pi-submitbar-info { color: var(--dash-green); }
 }
 
 @keyframes pi-pulse {

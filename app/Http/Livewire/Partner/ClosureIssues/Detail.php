@@ -72,6 +72,53 @@ class Detail extends Component
         $this->attachments = array_values($files);
     }
 
+    /** Atalho: marca como "Atendido" todos os itens ainda sem resposta (o que já foi respondido não muda). */
+    public function markAllDone(): void
+    {
+        abort_if($this->observing(), 403);
+
+        foreach (array_keys($this->answers) as $position) {
+            if (($this->answers[$position]['status'] ?? '') === '') {
+                $this->answers[$position]['status'] = ClosureIssueWorkflowService::ANSWER_DONE;
+            }
+        }
+    }
+
+    /**
+     * O que falta para enviar, em linguagem do usuário: itens sem resposta e itens que pedem justificativa.
+     * A regra definitiva continua no service; isto só evita o clique que termina em erro.
+     *
+     * @return array{total: int, answered: int, missing: array<int, string>, ready: bool}
+     */
+    private function readiness(ClosureIssue $issue): array
+    {
+        $requirements = array_values($issue->requirements ?? []);
+        $missing      = [];
+        $answered     = 0;
+
+        foreach ($requirements as $position => $_) {
+            $status = $this->answers[$position]['status'] ?? '';
+            $note   = trim((string) ($this->answers[$position]['note'] ?? ''));
+            $number = $position + 1;
+
+            if ($status === '') {
+                $missing[] = "responder o item {$number}";
+            } else {
+                $answered++;
+
+                if ($status !== ClosureIssueWorkflowService::ANSWER_DONE && $note === '') {
+                    $missing[] = "explicar o item {$number}";
+                }
+            }
+        }
+
+        if ($requirements === [] && trim($this->message) === '') {
+            $missing[] = 'escrever o retorno';
+        }
+
+        return ['total' => count($requirements), 'answered' => $answered, 'missing' => $missing, 'ready' => $missing === []];
+    }
+
     public function submit(): void
     {
         $this->authorizePartnerAccess('closure.issues.respond');
@@ -155,6 +202,7 @@ class Detail extends Component
             'lastReply'  => $lastReply,
             'replyFiles' => $lastReply ? \App\Models\EvidenceFile::query()->where('origin', ClosureIssueWorkflowService::REPLY_ORIGIN_PREFIX . $lastReply->id)->orderBy('id')->get() : collect(),
             'lastReturn' => $lastReturn,
+            'readiness'  => $this->readiness($issue),
         ]);
     }
 

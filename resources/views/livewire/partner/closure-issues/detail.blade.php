@@ -44,6 +44,8 @@
     $steps      = [['ri-inbox-archive-line', 'Pedido recebido'], ['ri-reply-line', $issue->status === 'RETURNED' ? 'Corrigir e reenviar' : 'Seu retorno'], ['ri-shield-check-line', 'Validação do Encerramento'], ['ri-checkbox-circle-line', 'Concluída']];
     $answeredN  = collect($answers)->filter(fn ($a) => ($a['status'] ?? '') !== '')->count();
     $totalReq   = count($requirements);
+    $showForm   = $canRespond || ($observing && $waiting); // o superadm vê o formulário como prévia, sem poder enviar
+    $locked     = !$canRespond;
 @endphp
 <div class="closure-dash partner-issue">
     <x-show-loading />
@@ -130,7 +132,9 @@
                 @endif
 
                 <div class="ctl-label">O que precisa ser feito</div>
-                @if ($requirements !== [])
+                @if ($requirements !== [] && $showForm)
+                    <div class="small text-muted"><i class="ri-arrow-down-line"></i> São {{ $totalReq }} {{ $totalReq === 1 ? 'item' : 'itens' }}. Responda um a um em <a href="#retorno">Seu retorno</a>, logo abaixo.</div>
+                @elseif ($requirements !== [])
                     <ol class="mb-0 ps-3">
                         @foreach ($requirements as $requirement)
                             <li class="mb-1">{{ $requirement }}</li>
@@ -144,43 +148,54 @@
             {{-- Retorno (formulário ou leitura) --}}
             <div class="table-card p-3" id="retorno">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                    <h3 class="chart-title mb-0"><i class="ri-reply-line text-muted"></i> {{ $canRespond ? 'Seu retorno' : 'Retorno enviado' }}</h3>
-                    @if ($canRespond && $totalReq)
-                        <span class="pi-count {{ $answeredN === $totalReq ? 'is-full' : '' }}">{{ $answeredN }} de {{ $totalReq }} item(ns) respondido(s)</span>
+                    <h3 class="chart-title mb-0"><i class="ri-reply-line text-muted"></i> {{ $showForm ? 'Seu retorno' : 'Retorno enviado' }}@if ($showForm && $locked) <span class="pi-count ms-2">Prévia · somente leitura</span>@endif</h3>
+                    @if ($showForm && $totalReq > 1 && !$locked && $readiness['answered'] < $totalReq)
+                        <button type="button" class="btn btn-outline-success btn-sm" wire:click="markAllDone" wire:loading.attr="disabled" wire:target="markAllDone"><i class="ri-check-double-line" aria-hidden="true"></i> Marcar tudo como atendido</button>
                     @endif
                 </div>
 
-                @if ($canRespond)
+                @if ($showForm)
                     <form wire:submit.prevent="submit" class="d-flex flex-column gap-3">
+                        <fieldset class="d-flex flex-column gap-3 border-0 p-0 m-0 min-w-0" @disabled($locked)>
                         @error('form') <div class="alert alert-danger mb-0" role="alert">{{ $message }}</div> @enderror
 
                         @foreach ($requirements as $position => $requirement)
-                            <div class="answer-row" wire:key="answer-{{ $position }}">
+                            @php
+                                $status = $answers[$position]['status'] ?? '';
+                                $note   = trim((string) ($answers[$position]['note'] ?? ''));
+                                $needs  = $status !== '' && $status !== 'DONE' && $note === '';
+                            @endphp
+                            <div class="answer-row {{ $status === '' ? '' : 'is-answered' }} {{ $needs ? 'needs-note' : '' }}" wire:key="answer-{{ $position }}">
                                 <div class="d-flex gap-2 align-items-start mb-2">
                                     <span class="answer-num">{{ $position + 1 }}</span>
                                     <div class="fw-semibold">{{ $requirement }}</div>
                                 </div>
-                                <div class="d-flex flex-wrap gap-2 mb-2" role="radiogroup" aria-label="Situação do item {{ $position + 1 }}">
+                                <div class="answer-choices" role="radiogroup" aria-label="Situação do item {{ $position + 1 }}">
                                     @foreach (ClosureIssueWorkflowService::ANSWER_LABELS as $value => $label)
                                         <input type="radio" class="btn-check" id="ans-{{ $position }}-{{ $value }}" value="{{ $value }}" wire:model="answers.{{ $position }}.status">
-                                        <label class="btn btn-sm {{ $value === 'DONE' ? 'btn-outline-success' : ($value === 'NA' ? 'btn-outline-secondary' : 'btn-outline-danger') }}" for="ans-{{ $position }}-{{ $value }}">{{ $label }}</label>
+                                        <label class="btn btn-sm {{ $value === 'DONE' ? 'btn-outline-success' : ($value === 'NA' ? 'btn-outline-secondary' : 'btn-outline-danger') }}" for="ans-{{ $position }}-{{ $value }}">
+                                            <i class="{{ $value === 'DONE' ? 'ri-check-line' : ($value === 'NA' ? 'ri-subtract-line' : 'ri-close-line') }}" aria-hidden="true"></i> {{ $label }}
+                                        </label>
                                     @endforeach
                                 </div>
-                                @if (($answers[$position]['status'] ?? '') !== '')
-                                    <textarea class="form-control form-control-sm" rows="2" maxlength="1000" wire:model.defer="answers.{{ $position }}.note"
-                                        placeholder="{{ ($answers[$position]['status'] ?? '') === 'DONE' ? 'Observação (opcional)' : 'Explique o motivo (obrigatório)' }}" aria-label="Observação do item {{ $position + 1 }}"></textarea>
+                                @if ($status !== '')
+                                    <textarea class="form-control form-control-sm mt-2 {{ $needs ? 'is-invalid' : '' }}" rows="2" maxlength="1000" wire:model.lazy="answers.{{ $position }}.note"
+                                        placeholder="{{ $status === 'DONE' ? 'Observação (opcional)' : 'Explique o motivo (obrigatório)' }}" aria-label="Observação do item {{ $position + 1 }}"></textarea>
                                 @endif
                             </div>
                         @endforeach
 
-                        <x-closure.form-field label="Mensagem para o Encerramento" name="message" :hint="$requirements === [] ? 'Descreva o que foi feito.' : 'Opcional: complemento geral ao que você respondeu item a item.'" :required="$requirements === []">
-                            <textarea id="message" class="form-control" rows="4" maxlength="5000" wire:model.defer="message" placeholder="Escreva o seu retorno…"></textarea>
+                        <x-closure.form-field label="{{ $requirements === [] ? 'Seu retorno ao Encerramento' : 'Mensagem para o Encerramento' }}" name="message" :hint="$requirements === [] ? 'Conte o que foi feito e anexe as evidências abaixo.' : 'Opcional: complemento geral ao que você respondeu item a item.'" :required="$requirements === []">
+                            <textarea id="message" class="form-control" rows="{{ $requirements === [] ? 5 : 3 }}" maxlength="5000" wire:model.lazy="message" placeholder="Escreva o seu retorno…"></textarea>
                         </x-closure.form-field>
 
-                        <div class="file-drop" x-data="{ up: false, pct: 0 }" x-on:livewire-upload-start="up = true; pct = 0" x-on:livewire-upload-progress="pct = $event.detail.progress" x-on:livewire-upload-finish="up = false" x-on:livewire-upload-error="up = false">
-                            <label for="attachments" class="fw-bold small mb-1 d-block"><i class="ri-attachment-2"></i> Evidências (fotos, PDF, planilhas…)</label>
-                            <input id="attachments" type="file" class="form-control form-control-sm" multiple wire:model="attachments">
-                            <div class="small text-muted mt-1">Até 10 MB por arquivo · PDF, imagens, Excel, Word, CSV, TXT ou ZIP. Os arquivos só são gravados quando você clicar em <strong>Enviar retorno</strong>.</div>
+                        <div class="file-drop" x-data="{ up: false, pct: 0, over: false }" :class="{ 'is-over': over }"
+                             x-on:dragover.prevent="over = true" x-on:dragleave.prevent="over = false"
+                             x-on:drop.prevent="over = false; if ($event.dataTransfer.files.length) { $refs.files.files = $event.dataTransfer.files; $refs.files.dispatchEvent(new Event('change', { bubbles: true })); }"
+                             x-on:livewire-upload-start="up = true; pct = 0" x-on:livewire-upload-progress="pct = $event.detail.progress" x-on:livewire-upload-finish="up = false" x-on:livewire-upload-error="up = false">
+                            <label for="attachments" class="fw-bold small mb-1 d-block"><i class="ri-attachment-2"></i> Evidências (fotos, PDF, planilhas…) <span class="text-muted fw-normal">· arraste os arquivos para cá ou escolha</span></label>
+                            <input id="attachments" x-ref="files" type="file" class="form-control form-control-sm" multiple wire:model="attachments">
+                            <div class="small text-muted mt-1">Até 10 MB por arquivo · PDF, imagens, Excel, Word, CSV, TXT ou ZIP. Os arquivos só são gravados quando você enviar o retorno.</div>
                             <div x-show="up" x-cloak class="mt-2" role="status" aria-live="polite">
                                 <div class="d-flex justify-content-between small text-primary"><span><i class="ri-loader-4-line ri-spin"></i> Carregando arquivo(s)… não feche a página</span><strong x-text="pct + '%'"></strong></div>
                                 <div class="progress" style="height: 6px;"><div class="progress-bar" :style="'width:' + pct + '%'"></div></div>
@@ -199,9 +214,22 @@
                                 </div>
                             @endif
                         </div>
+                        </fieldset>
 
-                        <div class="d-flex justify-content-end">
-                            <button type="submit" class="btn btn-success btn-dash px-4" wire:loading.attr="disabled" wire:target="submit,attachments"><i class="ri-send-plane-line" wire:loading.remove wire:target="submit"></i><i class="ri-loader-4-line ri-spin" wire:loading wire:target="submit"></i> <span wire:loading.remove wire:target="submit">Enviar retorno</span><span wire:loading wire:target="submit">Enviando…</span></button>
+                        {{-- Barra de envio sempre à vista: progresso, o que falta e o botão. --}}
+                        <div class="pi-submitbar {{ $readiness['ready'] ? 'is-ready' : '' }}">
+                            <div class="pi-submitbar-info" role="status" aria-live="polite">
+                                @if ($locked)
+                                    <i class="ri-eye-line" aria-hidden="true"></i> <span>Prévia do formulário: quem responde é a parceira.</span>
+                                @elseif ($readiness['ready'])
+                                    <i class="ri-checkbox-circle-fill" aria-hidden="true"></i> <span><strong>Tudo pronto.</strong> {{ $totalReq ? "Os {$totalReq} item(ns) estão respondidos." : 'Retorno escrito.' }}@if (!empty($attachments)) {{ count($attachments) }} anexo(s).@endif</span>
+                                @else
+                                    <i class="ri-information-line" aria-hidden="true"></i> <span>@if ($totalReq){{ $readiness['answered'] }} de {{ $totalReq }} item(ns) respondido(s). @endif Falta {{ implode(', ', array_slice($readiness['missing'], 0, 3)) }}@if (count($readiness['missing']) > 3) e mais {{ count($readiness['missing']) - 3 }}@endif.</span>
+                                @endif
+                            </div>
+                            @if (!$locked)
+                                <button type="submit" class="btn btn-success btn-dash px-4" wire:loading.attr="disabled" wire:target="submit,attachments"><i class="ri-send-plane-line" wire:loading.remove wire:target="submit"></i><i class="ri-loader-4-line ri-spin" wire:loading wire:target="submit"></i> <span wire:loading.remove wire:target="submit">Enviar retorno</span><span wire:loading wire:target="submit">Enviando…</span></button>
+                            @endif
                         </div>
                     </form>
                 @elseif ($lastReply)
