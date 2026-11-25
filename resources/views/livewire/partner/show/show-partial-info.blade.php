@@ -10,12 +10,15 @@
                         <h4 class="my-0 fw-bold" id="modalPartialInfoLabel">
                             INFORME PARCIAL
                             @if ($form)
+                                <span class="ms-1">#{{ $form->id }}</span>
                                 <span class="badge {{ $statusClass }} ms-2 align-middle">{{ $status }}</span>
                             @endif
                         </h4>
                         @if ($form)
                             <small class="d-block mt-1">
                                 Nota/OV {{ $form->Note->note }} · {{ mb_strtoupper($form->Note->lexp ?? '') }}
+                                {{-- Escopo da parcial (Rede, Ligação ou Geral), com as cores do escopo do final. --}}
+                                <span class="badge {{ match ($form->scope) { 'network' => 'text-bg-primary', 'connection' => 'text-bg-warning', default => 'text-bg-secondary' } }} ms-1">{{ $form->scopeLabel() }}</span>
                             </small>
                         @endif
                     </div>
@@ -54,6 +57,7 @@
                                         ['label' => 'Município', 'value' => $form->Note->lexp],
                                         ['label' => 'Material', 'value' => $form->Note->material],
                                         ['label' => 'Status SAP', 'value' => $form->Note->type_note == 2 ? $form->Note->nstats : $form->Note->centerjob],
+                                        ['label' => 'Escopo', 'value' => $form->scopeLabel()],
                                         ['label' => 'Ordens', 'value' => $orders->implode(', ')],
                                     ]" />
                                 </x-inform.card>
@@ -91,7 +95,8 @@
                             <x-inform.card title="Parecer da engenharia">
                                 @if (trim((string) $form->engineer_info))
                                     <div class="inform-text">{!! nl2br(e($form->engineer_info)) !!}</div>
-                                    <small class="text-muted d-block mt-2">Engenheiro: {{ $form->Engineer?->name ?? '—' }}</small>
+                                    {{-- O parecer é gravado junto com a decisão (aprovação ou rejeição): `decision_at` é a data em que foi inserido. --}}
+                                    <small class="text-muted d-block mt-2">Engenheiro: {{ $form->Engineer?->name ?? '—' }} · {{ $form->decision_at?->format('d/m/Y H:i') ?? 'sem data' }}</small>
                                 @else
                                     <x-inform.empty text="Nenhum parecer informado" icon="ri-file-list-3-line" />
                                 @endif

@@ -122,7 +122,7 @@
                                 <td><input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model.defer="selected" aria-label="Selecionar {{ $row['note'] }}" @change="recount()"></td>
 
                                 <td>
-                                    <x-ops.informe-tag :id="$row['workReportId']" :scopes="collect($row['scopes'])->map(fn ($sc) => $sc + ['hint' => $sc['publishable'] ? 'Escopo publicável' : 'Escopo do informe final'])->all()" compact />
+                                    <x-ops.informe-tag :id="$row['workReportId'] ?? ($canceledByProduction[$row['id']]['id'] ?? null)" :canceled="isset($canceledByProduction[$row['id']])" :scopes="collect($row['scopes'])->map(fn ($sc) => $sc + ['hint' => $sc['publishable'] ? 'Escopo publicável' : 'Escopo do informe final'])->all()" compact />
                                 </td>
 
                                 <td>
@@ -250,6 +250,7 @@
     @stack('modals')
     @livewire('audits.info')
     @livewire('components.status.show-status', key('show_status_note'))
+    @livewire('components.workform.canceled-info', key('publication-stack-canceled-info'))
     @livewire('dispatchs.common.reclaim-info', key('reclaim_info_production_action'))
     @livewire('production.actions.to-assign', key('to_assign_note'))
     @livewire('production.actions.new-production', key('new_production_note'))

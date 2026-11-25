@@ -36,6 +36,7 @@
 
             <x-ops.segmented name="servicoDesenhoNoteType" label="Tipo de nota" wire:model="note_type" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
+            <x-ops.sap-wait-toggle :hidden="$hideSapWaiting" :counts="$sapWaiting" />
             <x-ops.toggle :label="$showProjectReviewInProgress ? 'Ocultar em análise' : 'Mostrar em análise'" :icon="$showProjectReviewInProgress ? 'ri-eye-off-line' : 'ri-eye-line'"
                 :on="$showProjectReviewInProgress" :count="$this->projectReviewInProgressCount" wire:click.prevent="toggleProjectReviewInProgress"
                 title="Mostra ou oculta as atividades que estão em análise de projeto" />
@@ -118,7 +119,7 @@
                             </thead>
                             <tbody>
                                 @foreach ($rows as $row)
-                                    <tr wire:key="mine-{{ $row['id'] }}" @class(['ops-row-priority' => $row['priority']])>
+                                    <tr wire:key="mine-{{ $row['id'] }}" @class(['ops-row-priority' => $row['priority'], 'ops-row-' . ($row['sap']['state'] ?? '') => $row['sap']])>
                                         <td>
                                             @if ($row['reviewTracked'] && in_array($row['status'], [30, 31, 32], true))
                                                 <div class="ops-cell-stack is-center">
@@ -182,6 +183,7 @@
                                             <div class="ops-cell-stack is-center">
                                                 <x-ops.badge class="ops-clickable" :tone="Tone::forProductionStatus($row['status'])" :label="Notestatus::status($row['status'])->status" hint="Clique para ver o histórico de status"
                                                     wire:click="$emitTo('components.status.show-status', 'showStatus', {{ $row['id'] }}, {{ $row['status'] }})" />
+                                                <x-ops.sap-wait :sap="$row['sap']" />
                                                 @if ($row['quality'])
                                                     <x-ops.badge sm tone="teal" icon="ri-shield-check-line" :label="'Qualidade · ' . $row['quality']['phase'] . ' · rodada ' . $row['quality']['round']"
                                                         hint="Atividade originada pela Qualidade: use o formulário da Qualidade para enviar ao N1." />

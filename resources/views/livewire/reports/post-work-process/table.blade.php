@@ -11,7 +11,7 @@
                             <th>Informe</th>
                             <th>Nota</th>
                             <th>Empresa do informe</th>
-                            <th>Data do informe</th>
+                            <th>Data do informe<small>embaixo: ADS · início {{ $startBasis === 'ads_delivery' ? 'na ADS' : 'no informe' }}</small></th>
                             @foreach ($stageDefs as [$label, $limit])
                                 <th class="text-center">{{ $label }}<small>prazo {{ $limit }}d</small></th>
                             @endforeach
@@ -41,7 +41,29 @@
                                 </td>
                                 <td class="fw-semibold">{{ $row['note'] ?? '—' }}</td>
                                 <td>{{ $row['company'] ?? '—' }}</td>
-                                <td>{{ $fmt($row['start_at']) }}</td>
+                                <td>
+                                    {{-- Data/hora do informe (Final: a última entrega) com o selo "×N" de rejeições na mesma linha; embaixo, no Final, a entrega
+                                         da ADS. O marcador "início" aponta qual das duas inicia a contagem (parâmetro); após rejeição com ADS anterior, a nova entrega. --}}
+                                    @php
+                                        $isFinal   = $row['type'] === 'final';
+                                        $restarted = $isFinal && !empty($row['rejected_at']) && $row['start_at'] && $row['informed_at'] && $row['start_at']->eq($row['informed_at']);
+                                        $adsStarts = $isFinal && $startBasis === 'ads_delivery' && !$restarted;
+                                    @endphp
+                                    <div class="ppr-date-line">
+                                        <span>{{ $fmt($isFinal ? ($row['informed_at'] ?? null) : $row['start_at']) }}</span>
+                                        @if (($row['rejections'] ?? 0) > 0)
+                                            <span class="ppr-reject-tag" title="Informe rejeitado/devolvido {{ $row['rejections'] }} {{ $row['rejections'] === 1 ? 'vez' : 'vezes' }} (última em {{ $fmt($row['rejected_at'] ?? null) }}). Cada rejeição abre um ciclo novo: fiscalização e prazos anteriores não contam.">×{{ $row['rejections'] }}</span>
+                                        @endif
+                                    </div>
+                                    @if ($isFinal)
+                                        <div class="ppr-orders" title="{{ $adsStarts ? 'Entrega da ADS: início da contagem dos prazos' : 'Entrega da ADS' }}">
+                                            ADS {{ ($row['has_ads'] ?? false) ? $fmt($row['ads_at'] ?? null) : '—' }}{{ $adsStarts ? ' · início' : '' }}
+                                        </div>
+                                        @if ($restarted && $startBasis === 'ads_delivery')
+                                            <div class="ppr-orders" title="Após a rejeição de {{ $fmt($row['rejected_at']) }} os prazos recomeçam na nova entrega do informe">Início: nova entrega (ADS anterior à rejeição)</div>
+                                        @endif
+                                    @endif
+                                </td>
                                 @foreach ($stageDefs as $stageKey => [$label, $limit])
                                     @php
                                         $st = $row['stages'][$stageKey];

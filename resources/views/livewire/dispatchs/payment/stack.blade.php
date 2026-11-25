@@ -136,8 +136,7 @@
                                 $adsAmount = $partial ? $partial->value : $adsForm?->amount;
                                 $soma += (float) ($adsAmount ?? 0);
                                 $isConnection = !$list->partial && $workForm && collect($workForm->finalScopeBadges())->pluck('scope')->contains('connection');
-                                $adsTacit = (bool) ($adsForm?->tacit ?? false);
-                                $adsDate = $partial ? $partial->created_at : ($adsForm ? ($adsTacit ? $adsForm->tacit_delivered_at : $adsForm->created_at) : null);
+                                $adsDate = $partial ? $partial->created_at : $adsForm?->measurementBaseAt();   // a mesma data do prazo de medição (tácita: quando foi gerada)
                                 $adsDays = $adsDate ? (int) \Carbon\Carbon::parse($adsDate)->startOfDay()->diffInDays(\Carbon\Carbon::today(), true) : null;
                                 $deadline = $this->measurementDeadlineFor($list);
                                 $deadlineTone = match ($deadline['status'] ?? null) { 'no_prazo' => 'green', 'vencendo' => 'amber', 'vencido' => 'red', 'd5' => 'secondary', default => 'muted' };
@@ -146,7 +145,8 @@
                                 <td><input class="form-check-input" type="checkbox" data-ops-row value="{{ $list->id }}" wire:model.defer="selected" aria-label="Selecionar {{ $list->Note->note }}" @change="recount()"></td>
 
                                 <td>
-                                    <x-ops.informe-tag :id="$list->partial ? $partial?->id : $workForm?->id" :partial="(bool) $list->partial" :scopes="$workForm && ! $list->partial ? $workForm->finalScopeTags() : []" compact />
+                                    {{-- Informe cancelado: o carimbo fica vermelho e mostra o número do informe cancelado (a Nota não tem mais informe ativo). --}}
+                                    <x-ops.informe-tag :id="$list->partial ? $partial?->id : ($workForm?->id ?? ($canceledByProduction[$list->id]['id'] ?? null))" :partial="(bool) $list->partial" :scopes="$list->partial ? ($partial?->scopeTags() ?? []) : ($workForm ? $workForm->finalScopeTags() : [])" :canceled="isset($canceledByProduction[$list->id])" compact />
                                 </td>
 
                                 <td class="copy-text" data-value="{{ $list->Note->note }}">
@@ -163,6 +163,7 @@
                                         @if ($list->Note->rubrica)
                                             <span class="ops-sub ops-note-sub">{{ $list->Note->rubrica }}</span>
                                         @endif
+                                        <x-work-report.canceled-badge :report="$canceledByProduction[$list->id] ?? null" />
                                         @if ($list->priority)
                                             <x-ops.badge sm tone="red" icon="ri-alert-fill" class="ops-clickable" label="Prioridade" hint="Prioritária – clique para ver o motivo"
                                                 wire:click.prevent="$emitTo('components.modal.priority', 'infoPriority', {{ $list->id }})" />
@@ -294,6 +295,7 @@
 
     @stack('modals')
     @livewire('audits.info')
+    @livewire('components.workform.canceled-info', key('payment-stack-canceled-info'))
     @livewire('components.status.show-status', key('show_status_note'))
     @livewire('components.d5.d5details', key('view_d5_note_details'))
     @livewire('dispatchs.common.reclaim-info', key('reclaim-info-payment-stack'))

@@ -203,7 +203,7 @@ class SupervisionDispatchListQuery
                     'Company',
                     'WorkReportFlowProductions',
                     'fiveNotes:id,note_d5,work_report_id,note_id,is_completed,is_supervisioned,is_archived,completed_at',
-                    'partialInforms:id',
+                    'partialInforms:id,scope',
                 ]);
             },
             'Wpas',

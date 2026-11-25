@@ -26,6 +26,8 @@
 
             <x-ops.segmented name="servicesSupervisionNoteType" label="Tipo de nota" wire:model="note_type" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
+            <x-ops.sap-wait-toggle :hidden="$hideSapWaiting" :counts="$sapWaiting" />
+
             <span class="ops-toolbar-spacer"></span>
 
             @if ($hasCriteria)
@@ -109,11 +111,12 @@
                                 @foreach ($rows as $row)
                                     <tr wire:key="prod-{{ $row['id'] }}"
                                         @if ($row['dblclick']) wire:dblclick="$emitTo('{{ $row['dblclick']['component'] }}', 'show_form', {{ $row['dblclick']['id'] }})" @endif
-                                        @class(['ops-row-priority' => $row['priority'], 'ops-row-late' => !$row['priority'] && $row['rejected']])>
+                                        @class(['ops-row-priority' => $row['priority'], 'ops-row-late' => !$row['priority'] && $row['rejected'], 'ops-row-' . ($row['sap']['state'] ?? '') => !$row['priority'] && !$row['rejected'] && $row['sap']])>
 
-                                        <td>
+                                        {{-- O duplo clique é da linha inteira (abre o informe desta linha, com os anexos); o carimbo só indica. --}}
+                                        <td @if ($row['dblclick']) class="ops-clickable" title="Duplo clique para ver o informe e os anexos" @endif>
                                             @if ($row['isPartial'] ? $row['partialId'] : $row['workReportId'])
-                                                <x-ops.informe-tag compact :id="$row['isPartial'] ? $row['partialId'] : $row['workReportId']" :partial="$row['isPartial']" :scopes="$row['scopes']" />
+                                                <x-ops.informe-tag compact :id="$row['isPartial'] ? $row['partialId'] : $row['workReportId']" :partial="$row['isPartial']" :scopes="$row['scopes']" :canceled="isset($canceledByProduction[$row['id']])" />
                                             @else
                                                 <x-ops.badge :tone="$row['isPartial'] ? 'amber' : 'green'" :label="$row['isPartial'] ? 'Parcial' : 'Final'"
                                                     :hint="($row['isPartial'] ? 'Informe parcial' : 'Informe final') . ' (sem informe vinculado)'" />
@@ -187,6 +190,7 @@
                                             @else
                                                 <x-ops.badge :tone="$row['status']['tone']" :label="$row['status']['label']" :hint="$row['status']['hint']" />
                                             @endif
+                                            <x-ops.sap-wait :sap="$row['sap']" />
                                         </td>
 
                                         <td>

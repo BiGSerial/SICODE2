@@ -1,4 +1,6 @@
 // import './bootstrap';
+import './livewire/loading-guard';
+import './livewire/page-expired';
 import './closure';
 import './home';
 import './nav';

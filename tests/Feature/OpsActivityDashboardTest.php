@@ -38,7 +38,7 @@ it('o contrato dos gráficos tem datasets fixos e rótulos coerentes', function 
     $charts   = ActivityDashboardCharts::all($snapshot);
 
     expect(array_keys($charts))->toBe(['status', 'deadline', 'users', 'band_satel', 'band_own'])
-        ->and($charts['status']['data']['datasets'])->toHaveCount(2)
+        ->and($charts['status']['data']['datasets'])->toHaveCount(3)
         ->and($charts['deadline']['data']['datasets'])->toHaveCount(count(ActivityDashboardAnalytics::DEADLINE_SERIES))
         ->and($charts['users']['data']['datasets'])->toHaveCount(3)
         ->and($charts['band_satel']['data']['datasets'])->toHaveCount(4)
@@ -91,6 +91,131 @@ it('conta a pilha, a atribuição e o prazo vencido a partir da mesma consulta',
         ->and($s['critical'][0]['deadline_tone'])->toBe('red')
         ->and(collect($s['critical'])->last()['days_left'])->toBeNull()
         ->and(collect($s['critical'])->firstWhere('note', '4000070002')['assigned_user'])->toBe($this->user->name);
+});
+
+it('concluída em análise ou há menos de 24 h não fica na pilha nem com o usuário; concluída há 24 h com o SAP igual é SAP pendente do usuário', function () {
+    $company = Company::create(['name' => 'Empresa de teste', 'email' => 'teste@example.com']);
+    $prod    = function (Note $note, array $extra) use ($company) {
+        return Production::create($extra + ['note_id' => $note->id, 'service_id' => $this->service->uuid, 'company_id' => $company->id, 'user_id' => $this->user->id,
+            'dt_note'                                 => $note->dt_status, 'status_note' => 2, 'dispatch_at' => now()->subDays(6), 'att_at' => now()->subDays(6), 'completed' => true, 'completed_at' => now()->subDays(2)]);
+    };
+
+    $review = dashNote('4000072001');
+    $done   = dashNote('4000072002');
+    $late   = dashNote('4000072003');
+    $moved  = dashNote('4000072004');
+    $back   = dashNote('4000072005');
+    $prod($review, ['status' => Production::STATUS_IN_PROJECT_REVIEW, 'confirmed' => true]);
+    $prod($done, ['status' => 5, 'confirmed' => false, 'completed_at' => now()->subHours(3)]);
+    $prod($late, ['status' => 5, 'confirmed' => true]);
+    $prod($moved, ['status' => 5, 'confirmed' => true, 'status_note' => 9]); // o SAP mudou: pode ser despachada de novo
+    $prod($back, ['status' => Production::STATUS_REJECTED_PROJECT_REVIEW, 'confirmed' => true]);
+
+    $analytics = app(ActivityDashboardAnalytics::class);
+    $s         = $analytics->snapshot($this->service, ['type' => '2']);
+    $rows      = collect($analytics->report($this->service, ['type' => '2'])['critical_all'])->keyBy('note');
+
+    expect($s['summary']['total'])->toBe(5)
+        ->and($s['summary']['assigned'])->toBe(2)
+        ->and($s['summary']['unassigned'])->toBe(1)
+        ->and($s['summary']['waiting'])->toBe(2)
+        ->and(array_sum($s['status_age']['waiting']))->toBe(2)
+        ->and(array_sum($s['users']['buckets']['5 a 8 dias']))->toBe(2)
+        ->and($rows['4000072001']['situation'])->toBe('review')
+        ->and($rows['4000072002']['situation'])->toBe('done')
+        ->and($rows['4000072003']['situation'])->toBe('late')
+        ->and($rows['4000072003']['assigned_user'])->toBe($this->user->name)
+        ->and($rows['4000072004']['situation'])->toBe('free')
+        ->and($rows['4000072005']['situation'])->toBe('assigned')
+        ->and($rows['4000072001']['columns']['user'])->toBe($this->user->name);
+
+    $row    = new ReflectionMethod(\App\Exports\Dispatchs\Dashboard\ActivityDashboardExport::class, 'criticalRow');
+    $export = (new ReflectionClass(\App\Exports\Dispatchs\Dashboard\ActivityDashboardExport::class))->newInstanceWithoutConstructor();
+
+    expect($row->invoke($export, $rows['4000072001'], true)[5])->toBe('Em análise de projeto')
+        ->and($row->invoke($export, $rows['4000072003'], true)[5])->toBe('SAP pendente');
+
+    Cache::flush();
+    Livewire::test(Dashboard::class, ['service' => $this->service->uuid])
+        ->assertSee('Em análise de projeto')
+        ->assertSee($this->user->name . ' · SAP pendente')
+        ->assertSee('Concluída')
+        ->assertSee('2 em análise ou concluídas');
+});
+
+it('atividade sem o avaliador do Desenho segue a própria regra: com Production aberta está com o usuário, concluída volta para a pilha', function () {
+    $service = Service::create(['service' => 'Cadastro', 'folder' => 'cadastro', 'status' => 2]);
+    $company = Company::create(['name' => 'Empresa de teste', 'email' => 'teste@example.com']);
+    $open    = dashNote('4000075001');
+    $closed  = dashNote('4000075002');
+
+    Production::create(['note_id' => $open->id, 'service_id' => $service->uuid, 'company_id' => $company->id, 'user_id' => $this->user->id, 'status' => 2, 'confirmed' => false, 'dt_note' => $open->dt_status, 'status_note' => 2]);
+    Production::create(['note_id' => $closed->id, 'service_id' => $service->uuid, 'company_id' => $company->id, 'user_id' => $this->user->id, 'status' => 5, 'completed' => true, 'confirmed' => true, 'completed_at' => now()->subDays(2), 'dt_note' => $closed->dt_status, 'status_note' => 2]);
+
+    expect(ActivityDashboardAnalytics::usesEvaluator($service))->toBeFalse()
+        ->and(ActivityDashboardAnalytics::usesEvaluator(Service::create(['service' => 'Desenho', 'folder' => 'desenho'])))->toBeTrue();
+
+    $rows = collect(app(ActivityDashboardAnalytics::class)->report($service, ['type' => '2'])['critical_all'])->keyBy('note');
+
+    expect($rows['4000075001']['situation'])->toBe('assigned')
+        ->and($rows['4000075002']['situation'])->toBe('free')
+        ->and($rows['4000075002']['columns']['user'])->toBeNull();
+});
+
+it('na lista do Desenho, em Análise de Projeto é concluída (não SAP pendente) e a devolvida pela análise volta para o usuário', function () {
+    $company = Company::create(['name' => 'Empresa de teste', 'email' => 'teste@example.com']);
+    $make    = function (string $number, int $status) use ($company) {
+        $note = dashNote($number);
+        Production::create(['note_id' => $note->id, 'service_id' => $this->service->uuid, 'company_id' => $company->id, 'user_id' => $this->user->id,
+            'dt_note'                 => $note->dt_status, 'status_note' => 2, 'status' => $status, 'completed' => true, 'confirmed' => true, 'completed_at' => now()->subDays(2)]);
+
+        return app(\App\Services\Design\BlockEvaluator::class)->evaluate($note->fresh(), $this->service);
+    };
+
+    $review = $make('4000073001', Production::STATUS_IN_PROJECT_REVIEW);
+    $back   = $make('4000073002', Production::STATUS_RELEASED_TO_FINISH);
+    $late   = $make('4000073003', 5);
+
+    expect(\App\Services\Dispatchs\DesignListRowPresenter::rowState($review, false))->toBe(\App\Support\Ops\RowState::DONE)
+        ->and($review['reason'])->toBe('in_project_review')
+        ->and(\App\Services\Dispatchs\DesignListRowPresenter::rowState($back, false))->toBe(\App\Support\Ops\RowState::ASSIGNED)
+        ->and(\App\Services\Dispatchs\DesignListRowPresenter::rowState($late, false))->toBe(\App\Support\Ops\RowState::LATE);
+});
+
+it('RI, D5 e status SAP 99 finalizados com o SAP igual não ficam com o usuário (nem no dashboard nem no avaliador)', function () {
+    $company = Company::create(['name' => 'Empresa de teste', 'email' => 'teste@example.com']);
+    $make    = function (string $number, array $extra, array $note = []) use ($company) {
+        $row = dashNote($number, $note);
+        Production::create($extra + ['note_id' => $row->id, 'service_id' => $this->service->uuid, 'company_id' => $company->id, 'user_id' => $this->user->id,
+            'dt_note'                          => $row->dt_status, 'status_note' => $row->nstats, 'status' => 5, 'completed' => true, 'confirmed' => true, 'completed_at' => now()->subDays(2)]);
+
+        return app(\App\Services\Design\BlockEvaluator::class)->evaluate($row->fresh(), $this->service);
+    };
+
+    $ri     = $make('4000076001', ['d5' => true]);
+    $d5     = $make('4000076002', ['dfive' => true]);
+    $closed = $make('4000076003', [], ['nstats' => 99]);
+    $late   = $make('4000076004', []);
+
+    $rows = collect(app(ActivityDashboardAnalytics::class)->report($this->service, ['type' => '2'])['critical_all'])->keyBy('note');
+
+    expect([$ri['reason'], $d5['reason'], $closed['reason']])->each->toBe('completed_sap_exempt')
+        ->and($late['reason'])->toBe('same_and_completed_confirmed')
+        ->and(isset($rows['4000076001']) ? $rows['4000076001']['situation'] : 'free')->toBe('free')
+        ->and(isset($rows['4000076002']) ? $rows['4000076002']['situation'] : 'free')->toBe('free')
+        ->and(isset($rows['4000076003']) ? $rows['4000076003']['situation'] : 'free')->toBe('free')
+        ->and($rows['4000076004']['situation'])->toBe('late');
+});
+
+it('Nota (tipo 1) compara o centro de trabalho com o da atribuição (centroTrab) no ES', function () {
+    config()->set('sicode.ruleset', 'es');   // no SP a Nota compara o status
+    $company = Company::create(['name' => 'Empresa de teste', 'email' => 'teste@example.com']);
+    $note    = dashNote('4000074001', ['type_note' => 1, 'centerjob' => 'ELETRONV']);
+    Production::create(['note_id' => $note->id, 'service_id' => $this->service->uuid, 'company_id' => $company->id, 'user_id' => $this->user->id,
+        'dt_note'                 => $note->dt_status, 'centroTrab' => 'ELETRONV', 'status' => 5, 'completed' => true, 'confirmed' => true, 'completed_at' => now()->subDays(2)]);
+
+    expect(app(\App\Services\Design\BlockEvaluator::class)->evaluate($note->fresh(), $this->service)['reason'])->toBe('same_and_completed_confirmed')
+        ->and(collect(app(ActivityDashboardAnalytics::class)->report($this->service, ['type' => '1'])['critical_all'])->first()['situation'])->toBe('late');
 });
 
 it('o prazo vem da data de vencimento da nota: OV pela dt_vencimento, Nota pela mensalização, e tela e Excel concordam', function () {
@@ -159,6 +284,19 @@ it('o relatório do Excel traz a pilha crítica completa, além das 15 da tela',
 
     expect($a->snapshot($this->service, ['type' => '2'])['critical'])->toHaveCount(15)
         ->and($a->report($this->service, ['type' => '2'])['critical_all'])->toHaveCount(20);
+});
+
+it('no Excel, o PrazoReal da pilha crítica são os dias consumidos do prazo de 30, como a tela', function () {
+    dashNote('4000090001', ['days_left' => 25]);
+    dashNote('4000090002', ['days_left' => -2]);
+
+    $report = app(ActivityDashboardAnalytics::class)->report($this->service, ['type' => '2']);
+    $row    = new ReflectionMethod(\App\Exports\Dispatchs\Dashboard\ActivityDashboardExport::class, 'criticalRow');
+    $export = (new ReflectionClass(\App\Exports\Dispatchs\Dashboard\ActivityDashboardExport::class))->newInstanceWithoutConstructor();
+    $byNote = collect($report['critical_all'])->keyBy('note')->map(fn ($x) => $row->invoke($export, $x, false)[18]);
+
+    expect($byNote['4000090001'])->toBe(5)
+        ->and($byNote['4000090002'])->toBe(32);
 });
 
 it('a view do dashboard não carrega CSS, JS nem cor literal e não usa o gráfico antigo', function () {

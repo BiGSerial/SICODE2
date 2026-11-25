@@ -28,9 +28,14 @@ Route::get('/', function () {
     }
 
     return view('auth.login');
-});
+})->middleware(\App\Http\Middleware\NoStoreCache::class);
 
 Auth::routes();
+
+// Token CSRF novo para o formulário de login que ficou aberto além da sessão (public/assets/js/login-csrf.js): evita "Página expirada".
+Route::get('/csrf-token', fn () => response()->json(['token' => csrf_token()]))
+    ->middleware(\App\Http\Middleware\NoStoreCache::class)
+    ->name('csrf_token');
 
 Route::get('/exports/{user}/{file}', \App\Http\Controllers\ExportDownloadController::class)
     ->where('user', '[A-Za-z0-9-]+')
@@ -107,6 +112,7 @@ Route::prefix('/config')->controller(ConfigController::class)->name('config.')->
     Route::get('/ads-request-recipients', 'adsRequestRecipients')->name('ads_request_recipients');
     Route::get('/acceptance-terms', 'acceptanceTerms')->middleware('can:superadm')->name('acceptance_terms');
     Route::get('/analysis-closure-rules', 'analysisClosureRules')->middleware('can:superadm')->name('analysis_closure_rules');
+    Route::get('/post-work-process-rules', 'postWorkProcessRules')->name('post_work_process_rules');
     Route::get('/partner-dashboard-legal-notes', 'partnerDashboardLegalNotes')->middleware('can:superadm')->name('partner_dashboard_legal_notes');
     Route::prefix('/system')->name('system.')->group(function () {
         Route::get('/jobs_view', 'jobs_view')->name('jobs_view');

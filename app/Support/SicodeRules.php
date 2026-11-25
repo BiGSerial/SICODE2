@@ -61,6 +61,16 @@ class SicodeRules
         return self::boolRule('work_report.requires_files', true);
     }
 
+    /**
+     * Etapa de Validação de Projetos (viability_approvals): fila do Responsável/Engenharia, aprovação tácita e RI automático
+     * (sicode:tacitToApproval e sicode:tacitInApproval) e o filtro da Contratação que exige a aprovação. Desligada, nada disso
+     * acontece e a obra vai direto para a Contratação. Ligada por padrão; SP desliga em config/sicode.php.
+     */
+    public static function projectValidationEnabled(): bool
+    {
+        return self::boolRule('project_validation.enabled', true);
+    }
+
     public static function workReportBlocksByNoteStatus(): bool
     {
         return self::boolRule('work_report.blocks_by_note_status', false);

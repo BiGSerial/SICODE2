@@ -88,8 +88,9 @@ it('gera o Excel só com o que a tela mostra, com as abas do padrão e a auditor
         ->and($sheet->getCell('A3')->getValue())->toEqual(4000001111)
         ->and($sheet->getCell('A4')->getValue())->toBeNull() // o status 3 ficou de fora
         ->and($sheet->getCell('B3')->getValue())->toEqual(1700001111)
-        ->and($sheet->getCell('J3')->getValue())->toBe('Thiago Lucas Silva')
-        ->and($sheet->getCell('H3')->getValue())->toBe('Ana Despachante');
+        ->and($sheet->getCell('D2')->getValue())->toBe('Nº do informe')
+        ->and($sheet->getCell('K3')->getValue())->toBe('Thiago Lucas Silva')
+        ->and($sheet->getCell('I3')->getValue())->toBe('Ana Despachante');
 
     $headings = collect(range(1, count(DispatchSupervisionControlExport::HEADINGS)))->map(fn ($c) => $sheet->getCell([$c, 2])->getValue());
     expect($headings->all())->toBe(DispatchSupervisionControlExport::HEADINGS);

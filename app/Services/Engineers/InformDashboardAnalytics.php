@@ -46,7 +46,7 @@ class InformDashboardAnalytics
         'entregue_atraso'     => 'late',
         'vencida_sem_entrega' => 'overdue',
         'no_prazo'            => 'open',
-        'vencendo_3_dias'     => 'open',
+        'vencendo'            => 'open',
         'a_informar'          => 'open',
         'passivo'             => 'legacy',
     ];
@@ -283,7 +283,7 @@ class InformDashboardAnalytics
                 'status_key'    => $r->current_status_key,
                 'status_label'  => $r->current_status_label ?: 'Sem situação',
                 'days_to_due'   => $ads['days_to_due'] ?? null,
-                'expiring'      => ($ads['status_code'] ?? null) === 'vencendo_3_dias',
+                'expiring'      => ($ads['status_code'] ?? null) === 'vencendo',
             ];
         });
     }

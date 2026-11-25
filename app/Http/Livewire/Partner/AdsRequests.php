@@ -810,6 +810,8 @@ class AdsRequests extends Component
 
     public function exportHistory()
     {
+        // Só dispara o Job e avisa: a lista não muda, não precisa redesenhar (nem refazer as consultas).
+        $this->skipRender();
         $this->authorizePartnerAccess('conclusion_reports.export');
 
         $user = auth()->user();

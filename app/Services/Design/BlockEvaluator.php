@@ -2,25 +2,25 @@
 
 namespace App\Services\Design;
 
-use App\Models\Note;
-use App\Models\Service;
-use App\Models\Production;
+use App\Models\{Note, Production, Service};
+use App\Support\Ops\SapUnchanged;
 use Carbon\Carbon;
 
 class BlockEvaluator
 {
-    public const FREE        = 0;
-    public const HOLD_BLUE   = 1;
-    public const HOLD_YELLOW = 2;
-    public const HOLD_GREEN  = 3;
-    public const HOLD_RED    = 4;
-    public const HOLD_INCONST  = 5;
+    public const FREE         = 0;
+    public const HOLD_BLUE    = 1;
+    public const HOLD_YELLOW  = 2;
+    public const HOLD_GREEN   = 3;
+    public const HOLD_RED     = 4;
+    public const HOLD_INCONST = 5;
 
     private function dateEq(mixed $a, mixed $b): bool
     {
         if ($a === null && $b === null) {
             return true;
         }
+
         if ($a === null || $b === null) {
             return false;
         }
@@ -28,6 +28,7 @@ class BlockEvaluator
         try {
             $ca = $a instanceof Carbon ? $a : Carbon::parse($a);
             $cb = $b instanceof Carbon ? $b : Carbon::parse($b);
+
             return $ca->equalTo($cb);
         } catch (\Throwable $e) {
             // fallback por string (último caso)
@@ -44,6 +45,7 @@ class BlockEvaluator
         if ($a === null && $b === null) {
             return true;
         }
+
         if ($a === null || $b === null) {
             return false;
         }
@@ -58,7 +60,6 @@ class BlockEvaluator
         return trim((string)$a) === trim((string)$b);
     }
 
-
     public function evaluate(Note $note, Service $service): array
     {
         $prod      = $this->latestProductionForService($note, $service->uuid);
@@ -70,13 +71,12 @@ class BlockEvaluator
         }
 
         // 2) Comparações conforme regra
-        $dtEqual      = $this->dateEq($prod->dt_note ?? null, $note->dt_status ?? null);
-        $dtDifferent  = !$dtEqual;
+        $dtEqual     = $this->dateEq($prod->dt_note ?? null, $note->dt_status ?? null);
+        $dtDifferent = !$dtEqual;
 
         [$noteStatus, $prodStatus] = $this->resolveStatuses($note, $prod);
-        $statusEqual     = $this->statusEq($prodStatus, $noteStatus);
-        $statusDifferent = !$statusEqual;
-
+        $statusEqual               = $this->statusEq($prodStatus, $noteStatus);
+        $statusDifferent           = !$statusEqual;
 
         $completed = (bool)($prod->completed ?? false);
         $confirmed = (bool)($prod->confirmed ?? false);
@@ -84,6 +84,27 @@ class BlockEvaluator
         // 3) DIFERENTES + completed + confirmed => FREE
         if (($dtDifferent || $statusDifferent) && $completed && $confirmed) {
             return $this->res(self::FREE, true, 'different_and_completed_confirmed', $prod, $prodCount);
+        }
+
+        // 3a) Desenho na Análise de Projeto (SAP parado de propósito, à espera do analista): concluída, não está com o usuário nem
+        //     é esquecimento de SAP. Reprovada (31) ou liberada para finalizar (32): voltou para o usuário.
+        if ($dtEqual && $statusEqual && $completed) {
+            $status = (int) ($prod->status ?? 0);
+
+            if ($status === Production::STATUS_IN_PROJECT_REVIEW) {
+                return $this->res(self::HOLD_GREEN, false, 'in_project_review', $prod, $prodCount);
+            }
+
+            if (in_array($status, [Production::STATUS_REJECTED_PROJECT_REVIEW, Production::STATUS_RELEASED_TO_FINISH], true)) {
+                return $this->res(self::HOLD_BLUE, false, 'project_review_returned', $prod, $prodCount);
+            }
+        }
+
+        // 3b) RI, D5 e status SAP 98, 99 e (temporário) 29: o SAP não vai mudar por causa da atividade, então a finalizada não fica presa a quem fez.
+        if ($dtEqual && $statusEqual && $completed && SapUnchanged::exempt($prod, $note)) {
+            return $confirmed
+                ? $this->res(self::FREE, true, 'completed_sap_exempt', $prod, $prodCount)
+                : $this->res(self::HOLD_GREEN, false, 'same_completed_not_confirmed', $prod, $prodCount);
         }
 
         // 4) IGUAIS + completed + confirmed => RED
@@ -145,7 +166,7 @@ class BlockEvaluator
 
     /**
      * Comparação por type_note:
-     *  - type_note == 1: n.centerjob  vs p.centerTrab
+     *  - type_note == 1: n.centerjob  vs p.centroTrab no ES; no SP, n.nstats vs p.status_note
      *  - type_note == 2: n.nstats     vs p.status_note
      *  - fallback:       n.nstats     vs p.status_note
      */
@@ -153,14 +174,14 @@ class BlockEvaluator
     {
         $type = (int)($note->type_note ?? 0);
 
-        if ($type === 1) {
-            $noteStatus = $note->centerjob   ?? null;
-            $prodStatus = $prod->centerTrab  ?? null;
+        if ($type === 1 && SapUnchanged::noteComparesCenter()) {
+            $noteStatus = $note->centerjob ?? null;
+            $prodStatus = $prod->centroTrab ?? null;
         } elseif ($type === 2) {
-            $noteStatus = $note->nstats      ?? null;
+            $noteStatus = $note->nstats ?? null;
             $prodStatus = $prod->status_note ?? null;
         } else {
-            $noteStatus = $note->nstats      ?? null;
+            $noteStatus = $note->nstats ?? null;
             $prodStatus = $prod->status_note ?? null;
         }
 
@@ -178,9 +199,11 @@ class BlockEvaluator
         if ($a === null && $b === null) {
             return true;
         }
+
         if ($a === null || $b === null) {
             return false;
         }
+
         return $a === $b;
     }
 
@@ -199,13 +222,13 @@ class BlockEvaluator
     private function colorFor(int $block): string
     {
         return match ($block) {
-            self::FREE        => '',
-            self::HOLD_BLUE   => 'table-primary',
-            self::HOLD_YELLOW => 'table-warning',
-            self::HOLD_GREEN  => 'table-success',
-            self::HOLD_RED    => 'table-danger',
+            self::FREE         => '',
+            self::HOLD_BLUE    => 'table-primary',
+            self::HOLD_YELLOW  => 'table-warning',
+            self::HOLD_GREEN   => 'table-success',
+            self::HOLD_RED     => 'table-danger',
             self::HOLD_INCONST => 'table-secondary',
-            default           => '',
+            default            => '',
         };
     }
 }

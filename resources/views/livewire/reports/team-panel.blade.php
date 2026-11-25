@@ -33,14 +33,16 @@
         'sub'   => Panel::GROUP_LABELS[$r['group']] . ($r['ri'] ? ' · ' . $r['ri'] . ' RI' : ''),
     ])->values()->all();
 
-    // Há quanto tempo: mais antiga por atividade (marcador = idade média)
+    // Há quanto tempo: mais antiga por atividade (marcador = idade média). Fiscalização e Medição seguem a parametrização do processo
+    // pós-obra (unidade e prazo da etapa); a barra fica vermelha quando a mais antiga já passou do prazo.
     $ageRows = collect($snapshot['open_by'])->map(fn ($r) => [
         'label' => $r['service'],
-        'text'  => $days($r['oldest']),
+        'text'  => $days($r['oldest']) . (($r['limit'] ?? null) !== null ? ' · prazo ' . $r['limit'] : ''),
         'pct'   => ($r['oldest'] ?? 0) / $maxAge * 100,
         'mark'  => ($r['average'] ?? 0) / $maxAge * 100,
-        'tone'  => 'blue',
-        'sub'   => 'Média ' . ($r['average'] !== null ? number_format($r['average'], 1, ',', '.') . ' dias' : '—') . ' · ' . $r['total'] . ' abertas',
+        'tone'  => ($r['limit'] ?? null) !== null && ($r['oldest'] ?? 0) > $r['limit'] ? 'red' : 'blue',
+        'sub'   => 'Média ' . ($r['average'] !== null ? number_format($r['average'], 1, ',', '.') . ' dias' : '—') . ' · ' . $r['total'] . ' abertas'
+            . (!empty($r['late']) ? ' · ' . $r['late'] . ' além do prazo' : '') . ' · ' . ($r['unit'] ?? 'dias corridos'),
     ])->all();
 
     // Quanto tempo cada etapa leva
@@ -221,7 +223,7 @@
             <div class="mp-panel-head">
                 <div>
                     <h3 id="tp-oldest-title" class="mp-panel-title">Atividades abertas, da mais antiga para a mais recente</h3>
-                    <div class="mp-panel-sub">Tempo desde a ATT; Fiscalização, Medição e Publicação contam desde o informe da Nota.</div>
+                    <div class="mp-panel-sub">Tempo desde a ATT. Fiscalização: desde o despacho (ou desde o início parametrizado, se despachada antes); Medição e Publicação: desde o próprio despacho, na unidade do processo pós-obra.</div>
                 </div>
                 <span class="mp-pill">{{ $s['open'] }} {{ $s['open'] === 1 ? 'aberta' : 'abertas' }}</span>
             </div>
@@ -268,7 +270,10 @@
                                         <div class="mp-age">
                                             <span class="mp-age-bar" aria-hidden="true"><span style="--pct: {{ max(2, ($row['age_days'] ?? 0) / $maxAge * 100) }}"></span></span>
                                             <strong>{{ $days($row['age_days']) }}</strong>
-                                            @if ($row['basis'] && $row['basis'] !== 'ATT') <small class="text-muted">desde o {{ $row['basis'] }}</small> @endif
+                                            @if ($row['basis'] && $row['basis'] !== 'ATT') <small class="text-muted">desde {{ $row['basis'] === 'ADS' ? 'a' : 'o' }} {{ $row['basis'] }}</small> @endif
+                                            @if (($row['limit'] ?? null) !== null)
+                                                <small class="{{ $row['late'] ? 'text-danger fw-bold' : 'text-muted' }}" title="Prazo da etapa em {{ $row['unit'] }} (parametrização do processo pós-obra)">· prazo {{ $row['limit'] }}{{ $row['late'] ? ' (estourado)' : '' }}</small>
+                                            @endif
                                         </div>
                                     </td>
                                 </tr>
@@ -567,7 +572,12 @@
                                             <td class="text-end">{{ $row['pessoas'] }}</td>
                                             <td class="text-end fw-bold">{{ $dec($row['per_day']) }}</td>
                                             <td class="text-end">{!! $deltaBadge($row['delta']) !!}</td>
-                                            <td class="text-end">{{ Panel::duration($row['avg_total']) }}</td>
+                                            <td class="text-end">
+                                                {{ Panel::duration($row['avg_total']) }}
+                                                @if (($row['limit'] ?? null) !== null)
+                                                    <small class="d-block text-muted" title="Tempo médio contado pelas regras do processo pós-obra">{{ $row['unit'] }} · prazo {{ $row['limit'] }}</small>
+                                                @endif
+                                            </td>
                                         </tr>
                                     @endforeach
                                 </tbody>

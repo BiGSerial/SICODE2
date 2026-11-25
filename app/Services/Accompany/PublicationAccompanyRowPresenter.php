@@ -4,9 +4,9 @@ namespace App\Services\Accompany;
 
 use App\Custom\Notestatus;
 use App\Helpers\DaysLeft;
-use App\Models\Production;
+use App\Models\{Production, WorkReportFlowProduction};
 use App\Services\WorkReports\WorkReportFinalScopeResolver;
-use App\Support\Ops\{ControlAge, Deadline, RowState, Tone};
+use App\Support\Ops\{ControlAge, Deadline, ReportSapPending, RowState, Tone};
 
 /**
  * Linha do ACOMPANHAMENTO de Publicação (Serviços): a Produção do usuário já com situação, tons, selos e ações decididas, para a view só
@@ -37,7 +37,7 @@ class PublicationAccompanyRowPresenter
     public function present(Production $production, array $legalTags = [], bool $waitingBlocked = false): array
     {
         $note   = $production->Note;
-        $work   = $note?->WorkForm;
+        $work   = self::workReport($production);
         $ramal  = $note?->RamalForm;
         $status = (int) $production->status;
         $days   = $note ? new DaysLeft($note) : null;
@@ -47,7 +47,8 @@ class PublicationAccompanyRowPresenter
         $reviewing = (bool) ($work && $work->rejected);
         $ramalOnly = !$work && $ramal;
         $form      = $work ?? $ramal;
-        $started   = !$production->block && !$waitingBlocked && !$reviewing && !($status === self::STATUS_WAITING && !$work);
+        $started   = !$production->completed && !$production->block && !$waitingBlocked && !$reviewing && !($status === self::STATUS_WAITING && !$work);
+        $sap       = ReportSapPending::badge($production, WorkReportFlowProduction::STAGE_PUBLICATION);
 
         return [
             'id'           => (int) $production->id,
@@ -83,13 +84,29 @@ class PublicationAccompanyRowPresenter
                 self::STATUS_PAUSED      => 'Retomar',
                 default                  => 'Iniciar',
             },
-            'returnKind' => $ramalOnly ? 'ramal' : (!$reviewing && $work ? 'work' : null),
+            'returnKind' => $production->completed ? null : ($ramalOnly ? 'ramal' : (!$reviewing && $work ? 'work' : null)),
+            'sap'        => $sap,
             'state'      => match (true) {
+                $sap !== null      => $sap['state'],
                 $production->block => RowState::ASSIGNED,
                 $reviewing         => RowState::LATE,
                 default            => RowState::FREE,
             },
         ];
+    }
+
+    /**
+     * Informe desta produção: o do vínculo do despacho de Publicação (a linha mostra as ordens e abre só ele); sem vínculo, o informe
+     * atual da nota (produções antigas).
+     */
+    public static function workReport(Production $production): ?\App\Models\WorkReport
+    {
+        $flows = $production->relationLoaded('WorkReportFlowProductions')
+            ? $production->WorkReportFlowProductions
+            : $production->WorkReportFlowProductions()->where('is_current', true)->with('WorkReport')->get();
+
+        return $flows->where('stage', WorkReportFlowProduction::STAGE_PUBLICATION)->sortByDesc('id')->first()?->WorkReport
+            ?? $production->Note?->WorkForm;
     }
 
     /**

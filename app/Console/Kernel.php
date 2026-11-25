@@ -32,6 +32,7 @@ class Kernel extends ConsoleKernel
         'log-hiring-and-hired-status',
         'log-hiring-and-hired-status-night',
         'sync-ads-requests',
+        'ads-sync-tacit-costs',
     ];
 
     /**
@@ -108,6 +109,10 @@ class Kernel extends ConsoleKernel
 
         $this->scheduleCommand($schedule, 'sicode:upd_baseov --full --prazos', 'upd-baseov-full-prazos')
             ->dailyAt('12:05');
+
+        // Atualização incremental da Base OV no começo do expediente (janela padrão de 7 dias no status).
+        $this->scheduleCommand($schedule, 'sicode:upd_baseov', 'upd-baseov-morning')
+            ->cron('5 7,8 * * *');
 
         $this->scheduleCommand($schedule, 'sicode:sync-peps', 'sync-peps')
             ->cron('0 6,12 * * *');
@@ -262,6 +267,10 @@ class Kernel extends ConsoleKernel
         $this->scheduleCommand($schedule, 'ads:generate-tacit', 'ads-generate-tacit')
             ->dailyAt('00:05');
 
+        // Custo orçado (base de custos do SAP) das ordens das ADS tácitas ainda sem custo: base da multa na Situação de ADS.
+        $this->scheduleCommand($schedule, 'ads:sync-tacit-costs', 'ads-sync-tacit-costs')
+            ->dailyAt('01:00');
+
         $this->scheduleCommand($schedule, 'sicode:refresh-work-report-statuses', 'refresh-work-report-statuses')
             ->dailyAt('02:00');
 
@@ -374,6 +383,7 @@ class Kernel extends ConsoleKernel
             'sync-base-orders-operations'              => 'Base Ordens e Operações',
             'upd-baseov-full'                          => 'Base OV Full (05:05)',
             'upd-baseov-full-prazos'                   => 'Base OV Full Prazos (12:05)',
+            'upd-baseov-morning'                       => 'Base OV (07:05 e 08:05)',
             'closure-sync-closed'                      => 'Encerramento: detectar encerradas SAP',
             'closure-promote-waiting'                  => 'Encerramento: promover aguardando',
             'closure-sync-status-user'                 => 'Encerramento: data do status usuário',
@@ -410,6 +420,7 @@ class Kernel extends ConsoleKernel
             'tacit-in-approval'                        => 'Tácita em aprovação',
             'tacit-to-approval'                        => 'Tácita para aprovação',
             'ads-generate-tacit'                       => 'Gerar ADS tácita',
+            'ads-sync-tacit-costs'                     => 'Custo das ADS tácitas',
             'fix-operation-order'                      => 'Corrigir operação pedido',
             'sync-ads-requests'                        => 'Sincronizar ADS',
         ][$logName] ?? str($logName)->replace('-', ' ')->headline()->toString();

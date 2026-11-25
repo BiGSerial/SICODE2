@@ -381,7 +381,7 @@ class Search extends Component
                         'Orders:id,ordem',
                         'Company:id,name',
                     ])->select([
-                        'id', 'note_id', 'company_id', 'responsible', 'deny', 'allow', 'supervision', 'payment', 'complete', 'created_at', 'decision_at', 'supervision_at', 'payment_at',
+                        'id', 'note_id', 'scope', 'company_id', 'responsible', 'deny', 'allow', 'supervision', 'payment', 'complete', 'created_at', 'decision_at', 'supervision_at', 'payment_at',
                     ]);
                 },
             ],

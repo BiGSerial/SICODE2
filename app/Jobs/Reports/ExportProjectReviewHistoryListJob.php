@@ -6,6 +6,7 @@ use App\Custom\Notestatus;
 use App\Exports\ProjectReview\HistoryListExport;
 use App\Models\{Production, User};
 use App\Notifications\SystemNotification;
+use App\Services\ProjectReview\ProjectReviewHistoryQuery;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -108,44 +109,31 @@ class ExportProjectReviewHistoryListJob implements ShouldQueue
      */
     private function buildProductions()
     {
-        $search     = trim((string) ($this->filters['search'] ?? ''));
-        $companyId  = (string) ($this->filters['company_id'] ?? '');
-        $companyIds = collect($this->filters['company_ids'] ?? [])->filter()->values();
-        $from       = (string) ($this->filters['from'] ?? '');
-        $to         = (string) ($this->filters['to'] ?? '');
+        // Mesma consulta e ordem da tela (`ProjectReviewHistoryQuery`). Filtros antigos (company_id / company_ids / from / to) ainda são aceitos.
+        $f = $this->filters;
+        $f['companies'] ??= array_filter([(string) ($f['company_id'] ?? '')]);
+        $f['sentFrom'] ??= $f['from'] ?? null;
+        $f['sentTo'] ??= $f['to'] ?? null;
 
-        return Production::query()
+        if (!array_key_exists('scope', $f) && !empty($f['company_ids'])) {
+            $f['scope'] = $f['company_ids'];
+        }
+
+        $ids = ProjectReviewHistoryQuery::ordered($f)->pluck('productions.id')->all();
+
+        $productions = Production::query()
             ->with([
                 'Note',
                 'User',
                 'Company',
-                'ProjectReviewCycles' => function ($q) {
-                    $q->with(['Orders', 'DecidedBy'])->latest('round_number');
-                },
+                'ProjectReviewCycles' => fn ($q) => $q->with(['Orders', 'DecidedBy'])->latest('round_number'),
                 'ProjectReviewMessages.User',
             ])
-            ->whereIn('status', [5, Production::STATUS_REJECTED_PROJECT_REVIEW, Production::STATUS_RELEASED_TO_FINISH])
-            ->whereHas('ProjectReviewCycles', function ($q) {
-                $q->whereIn('decision', ['APPROVED', 'APPROVED_WITH_REMARKS', 'REJECTED', 'FINALIZED']);
-            })
-            ->when($search !== '', function ($q) use ($search) {
-                $term = '%' . $search . '%';
-                $q->whereHas('Note', function ($n) use ($term) {
-                    $n->where('note', 'like', $term)
-                        ->orWhere('numPedido', 'like', $term)
-                        ->orWhere('material', 'like', $term);
-                });
-            })
-            ->when($companyId !== '', fn ($q) => $q->where('company_id', $companyId))
-            ->when($companyIds->isNotEmpty(), fn ($q) => $q->whereIn('company_id', $companyIds->all()))
-            ->when($from !== '', function ($q) use ($from) {
-                $q->whereHas('ProjectReviewCycles', fn ($cq) => $cq->whereDate('submitted_at', '>=', $from));
-            })
-            ->when($to !== '', function ($q) use ($to) {
-                $q->whereHas('ProjectReviewCycles', fn ($cq) => $cq->whereDate('submitted_at', '<=', $to));
-            })
-            ->orderByDesc('id')
-            ->get();
+            ->whereIn('id', $ids)
+            ->get()
+            ->keyBy('id');
+
+        return collect($ids)->map(fn ($id) => $productions->get($id))->filter()->values();
     }
 
     /**

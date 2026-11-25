@@ -1,12 +1,17 @@
-@props(['files'])
+@props(['files', 'blocked' => []])
+
+{{-- `blocked`: ids (chave) dos arquivos sem download (ADS tácita para quem não é SUPERADM): mostram o cadeado no lugar das ações. --}}
 
 @php
     $images = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'];
 @endphp
 
-<div class="inform-files">
+<div {{ $attributes->class(['inform-files']) }}>
     @foreach ($files as $file)
-        @php $isImage = in_array(mb_strtolower((string) $file->ext), $images, true); @endphp
+        @php
+            $isBlocked = isset($blocked[$file->id]);
+            $isImage   = !$isBlocked && in_array(mb_strtolower((string) $file->ext), $images, true);
+        @endphp
         <div class="inform-file">
             <div class="thumb">
                 @if ($isImage)
@@ -21,10 +26,14 @@
                 <small>{{ $file->Service?->service ? mb_strtoupper($file->Service->service) . ' · ' : '' }}{{ mb_strtoupper((string) $file->ext) }}@if ($file->User) · {{ $file->User->name }}@endif</small>
             </div>
             <div class="actions">
+                @if ($isBlocked)
+                    <i class="ri-lock-line" title="ADS tácita: download bloqueado"></i>
+                @else
                 @if ($isImage)
                     <a href="{{ route('files.preview', ['file' => $file->id]) }}" target="_blank" rel="noopener" title="Abrir"><i class="ri-eye-line"></i></a>
                 @endif
                 <a href="{{ route('files.download', ['file' => $file->id]) }}" title="Baixar"><i class="ri-download-2-line"></i></a>
+                @endif
             </div>
         </div>
     @endforeach

@@ -138,7 +138,11 @@ class ProductionReportAnalytics
     {
         return $this->query($f)
             ->select('productions.*')
-            ->with(['User:id,name', 'Company:id,name', 'Service:uuid,service', 'Note:id,note,doe,ma,group2,group5,material', 'Analise:id,production_id,conclusion,ne_reason,ne_cause'])
+            ->with(['User:id,name', 'Company:id,name', 'Service:uuid,service', 'Note:id,note,doe,ma,group2,group5,material',
+                'Analise:id,production_id,conclusion,ne_reason,ne_cause',
+                'WorkReportFlowProductions' => fn ($q) => $q->where('is_current', true)->select('id', 'production_id', 'work_report_id', 'final_scope'),
+                'partialInforms:partials.id,partials.scope',
+            ])
             ->orderByDesc('productions.completed_at')
             ->orderByDesc('productions.id');
     }

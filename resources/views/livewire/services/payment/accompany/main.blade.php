@@ -34,6 +34,8 @@
             <x-ops.toggle label="Vencidos" icon="ri-alarm-warning-line" :on="$prazo === 'vencido'" wire:click.prevent="toggleDeadline('vencido')" title="Mostra só o que já passou do prazo de medição" />
             <x-ops.toggle label="Vencendo" icon="ri-time-line" :on="$prazo === 'vencendo'" wire:click.prevent="toggleDeadline('vencendo')" title="Mostra só o que vence de 1 a 0 dias" />
 
+            <x-ops.sap-wait-toggle :hidden="$hideSapWaiting" :counts="$sapWaiting" />
+
             <span class="ops-toolbar-spacer"></span>
 
             @if ($hasCriteria)
@@ -140,9 +142,10 @@
                         </thead>
                         <tbody>
                             @foreach ($rows as $row)
-                                <tr wire:key="acc-{{ $row['id'] }}" @class(['ops-row-priority' => $row['priority']])>
-                                    <td @if ($row['detail']) class="ops-clickable" title="Duplo clique para ver os detalhes do informe"
-                                        wire:dblclick="$emitTo('{{ $row['detail']['kind'] === 'partial' ? 'partner.show.show-partial-info' : 'partner.show.show-work-form' }}', 'show_form', {{ $row['detail']['id'] }})" @endif>
+                                {{-- Duplo clique na linha (ou no carimbo) abre o informe desta linha, com os anexos. --}}
+                                <tr wire:key="acc-{{ $row['id'] }}" @class(['ops-row-priority' => $row['priority'], 'ops-row-' . ($row['sap']['state'] ?? '') => !$row['priority'] && $row['sap']])
+                                    @if ($row['detail']) wire:dblclick="$emitTo('{{ $row['detail']['kind'] === 'partial' ? 'partner.show.show-partial-info' : 'partner.show.show-work-form' }}', 'show_form', {{ $row['detail']['id'] }})" @endif>
+                                    <td @if ($row['detail']) class="ops-clickable" title="Duplo clique para ver o informe e os anexos" @endif>
                                         @if ($row['informe'])
                                             <x-ops.informe-tag compact :id="$row['informe']['id']" :partial="$row['informe']['partial']" :scopes="$row['informe']['scopes']" :canceled="$row['informe']['canceled']" />
                                         @else
@@ -202,7 +205,7 @@
                                     <td>
                                         <div class="ops-cell-stack is-center">
                                             @forelse ($row['orders'] as $order)
-                                                <span class="ops-clickable" @if ($order['pep']) wire:dblclick="$emit('openPepFinancialModal', '{{ $order['pep'] }}')" title="Duplo clique para consultar o PEP {{ $order['pep'] }}" @endif>
+                                                <span class="ops-clickable" @if ($order['pep']) wire:dblclick.stop="$emit('openPepFinancialModal', '{{ $order['pep'] }}')" title="Duplo clique para consultar o PEP {{ $order['pep'] }}" @endif>
                                                     <x-ops.money :value="$order['saldo']" signed />
                                                 </span>
                                             @empty
@@ -220,6 +223,7 @@
                                     <td>
                                         <x-ops.badge :tone="$row['statusTone']" :label="$row['statusLabel']" class="ops-clickable" hint="Ver o histórico deste status"
                                             wire:click="$emitTo('components.status.show-status', 'showStatus', {{ $row['id'] }}, {{ $row['status'] }})" />
+                                        <x-ops.sap-wait :sap="$row['sap']" />
                                     </td>
 
                                     <td>

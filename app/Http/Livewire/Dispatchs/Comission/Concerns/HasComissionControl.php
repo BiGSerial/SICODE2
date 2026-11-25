@@ -190,6 +190,8 @@ trait HasComissionControl
 
     public function exportToExcel(): void
     {
+        // Só dispara o Job e avisa: a lista não muda, não precisa redesenhar (nem refazer as consultas).
+        $this->skipRender();
         ExportDispatchPaymentJob::dispatch([
             'service_uuid' => $this->service,
             'search'       => $this->search,

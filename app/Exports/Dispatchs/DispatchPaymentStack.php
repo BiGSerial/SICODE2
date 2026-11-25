@@ -3,6 +3,7 @@
 namespace App\Exports\Dispatchs;
 
 use App\Custom\Notestatus;
+use App\Models\WorkReportFlowProduction;
 use Maatwebsite\Excel\Concerns\{
     Exportable,
     FromQuery,
@@ -53,6 +54,12 @@ class DispatchPaymentStack implements
                 'Note.WorkFormAny.Orders.Pep:objeto,disponivel',
                 'Note.Partials.Orders.Operations',
                 'Note.Partials.Orders.Pep:objeto,disponivel',
+                // Informe da Medição desta produção (o mesmo do selo da tela), com o que a linha lê dele.
+                'WorkReportFlowProductions' => fn ($q) => $q->where('stage', WorkReportFlowProduction::STAGE_PAYMENT),
+                'WorkReportFlowProductions.WorkReport.Orders.Operations',
+                'WorkReportFlowProductions.WorkReport.Orders.Pep:objeto,disponivel',
+                'WorkReportFlowProductions.WorkReport.Adsform:id,work_report_id,note_id,amount',
+                'WorkReportFlowProductions.WorkReport.Company',
                 'Company',
                 'User',
                 'Notetimelines',
@@ -66,18 +73,21 @@ class DispatchPaymentStack implements
      */
     public function map($row): array
     {
-        // dd($row);
+        $informeId = null;
 
         if ($row->partial && $row->note->partials->isNotEmpty()) {
+            $informeId   = $row->note->partials->last()->id;
             $orderModels = $row->note->partials?->last()->orders ?? collect();
             $orders      = $orderModels->pluck('ordem')->implode("\n ");
             $soma        = $row->note->partials->last()?->value;
             $company     = $row->note->partials->last()->company->name;
             $lastPaydate = $row->note->partials->last()->supervision_at;
         } else {
-            $workForm = $row->note->WorkForm ?: $row->note->WorkFormAny;
+            $flowWorkForm = $row->WorkReportFlowProductions->firstWhere('stage', WorkReportFlowProduction::STAGE_PAYMENT)?->WorkReport;
+            $workForm     = $flowWorkForm ?: ($row->note->WorkForm ?: $row->note->WorkFormAny);
 
             if ($workForm) {
+                $informeId   = $workForm->id;
                 $orderModels = $workForm->orders ?? collect();
                 $orders      = $orderModels->pluck('ordem')->implode("\n ");
                 $soma        = ($workForm->Adsform ?? $row->note->Adsform)?->amount;
@@ -122,6 +132,7 @@ class DispatchPaymentStack implements
 
         return [
             $row->partial ? "PARCIAL" : "TOTAL",
+            $informeId,
             $row->note->note,
             $orders,
             $pepCodes,
@@ -149,6 +160,7 @@ class DispatchPaymentStack implements
     {
         return [
             'Tipo',
+            'Nº do informe',
             'Nota',
             'Ordem',
             'PEP',
@@ -205,13 +217,13 @@ class DispatchPaymentStack implements
                 ]);
 
                 // formata colunas numéricas
-                $event->sheet->getStyle('F:F')->getNumberFormat()
+                $event->sheet->getStyle('G:G')->getNumberFormat()
                       ->setFormatCode('#,##0.00');
-                $event->sheet->getStyle('B:C')->getNumberFormat()
+                $event->sheet->getStyle('B:D')->getNumberFormat()
                       ->setFormatCode('0');
 
-                // permite quebra de linha na coluna B
-                $event->sheet->getStyle('C:C')->getAlignment()
+                // permite quebra de linha na coluna das ordens
+                $event->sheet->getStyle('D:D')->getAlignment()
                       ->setWrapText(true);
             },
         ];

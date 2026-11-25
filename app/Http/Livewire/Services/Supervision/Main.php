@@ -11,6 +11,7 @@ use App\Models\WorkReportFlowProduction;
 use App\Services\Files\FileStorageService;
 use App\Services\Production\CanceledInformeService;
 use App\Support\Ops\{Deadline, Tone};
+use App\Support\Ops\ReportSapPending;
 use App\Support\SicodeRules;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,6 +20,7 @@ use Livewire\{Component, WithPagination};
 
 class Main extends Component
 {
+    use \App\Http\Livewire\Concerns\WithSapWaitingToggle;
     use WithPagination;
     use WithNoteListFilters;
     use BuildsLegalNoteTags;
@@ -47,12 +49,13 @@ class Main extends Component
     public $tab = 'producao';
 
     protected $queryString = [
-        'search'    => ['except' => '', 'as' => 'buscar'],
-        'page'      => ['except' => 1, 'as' => 'p'],
-        'perPage'   => ['as' => 'pp'],
-        'note_type' => ['except' => '', 'as' => 'tipo'],
-        'filters'   => ['except' => [], 'as' => 'f'],
-        'tab'       => ['except' => 'producao', 'as' => 'aba'],
+        'search'         => ['except' => '', 'as' => 'buscar'],
+        'page'           => ['except' => 1, 'as' => 'p'],
+        'perPage'        => ['as' => 'pp'],
+        'note_type'      => ['except' => '', 'as' => 'tipo'],
+        'filters'        => ['except' => [], 'as' => 'f'],
+        'tab'            => ['except' => 'producao', 'as' => 'aba'],
+        'hideSapWaiting' => ['except' => false, 'as' => 'ocultar_finalizadas'],
     ];
 
     protected $listeners = [
@@ -141,6 +144,8 @@ class Main extends Component
 
     public function exportToExcel()
     {
+        // Só dispara o Job e avisa: a lista não muda, não precisa redesenhar (nem refazer as consultas).
+        $this->skipRender();
         ExportSupervisionProductionListJob::dispatch([
             'service_uuid'    => $this->service->uuid,
             'request_user_id' => auth()->id(),
@@ -315,9 +320,10 @@ class Main extends Component
                                 'WorkReport.FiveNote:id,note_id,work_report_id,note_d5,is_completed,is_supervisioned',
                             ]),
                         'Note.Files:id,service_id,note_id,file_name,path,ext',
-                        'Note.Partials:id,note_id',
+                        'Note.Partials:id,note_id,scope',
                         // A Parcial desta produção (vínculo do despacho): a etiqueta e o duplo clique mostram ela, não a última da nota.
                         'partialInforms',
+                        'partialInforms.orders' => fn ($q) => $q->select('orders.id', 'orders.ordem'),
                         'Note.Files.note:id,note',
                         'Note.Files.service:uuid,service',
                         'measurementContext.fiveNote',
@@ -334,7 +340,8 @@ class Main extends Component
                 fn ($q) => $q->where('productions.user_id', $this->user_s),
                 fn ($q) => $q->where('productions.user_id', auth()->id())
             )
-            ->where('productions.completed', false)
+            // Finalizada fica até o SAP confirmar a 0030 em todas as ordens do informe (24 h sem isso = vermelha).
+            ->tap(fn ($q) => $this->sapWaitingScope($q, WorkReportFlowProduction::STAGE_FISCALIZATION))
             ->when(auth()->user()?->contract, function ($q) {
                 $companyIds = SicodeRules::visibleCompanyIdsFor(auth()->user());
 
@@ -359,6 +366,8 @@ class Main extends Component
             })
 
             ->orderByDesc('priority')
+            // Finalizada com SAP pendente (24 h ou mais) no topo; finalizada há pouco, aguardando o SAP, no fim.
+            ->orderByRaw('CASE WHEN productions.completed = 1 THEN (CASE WHEN productions.completed_at <= ? THEN 0 ELSE 2 END) ELSE 1 END ASC', [now()->subHours(ReportSapPending::PENDING_HOURS)])
             ->orderByDesc('partial')
             ->orderBy('work_dt_created', 'ASC')
             ->orderBy('att_at', 'DESC')
@@ -377,6 +386,7 @@ class Main extends Component
                 'productions.block',
                 'productions.block_wpa',
                 'productions.completed',
+                'productions.completed_at',
                 'productions.att_at',
                 'productions.dispatch_at',
                 'productions.transferred',
@@ -419,7 +429,10 @@ class Main extends Component
 
         $showActions = !$list->block && !$list->block_wpa && !$this->blockWaiting($list->status);
         // A Parcial desta produção (vínculo do despacho), não a última da nota.
-        $partialId = $list->partial ? $list->partialForThis()?->id : null;
+        $partial   = $list->partial ? $list->partialForThis() : null;
+        $partialId = $partial?->id;
+        // Ordens do informe desta linha: a Parcial mostra só as dela, o Final só as do informe (não as de outro informe da nota).
+        $orders = $list->partial ? ($partial?->orders ?? collect()) : ($workForm?->Orders ?? collect());
 
         $status = match (true) {
             $list->transferred && $list->block_wpa => ['tone' => 'amber', 'label' => 'Aguardando despacho', 'hint' => 'Transferida; aguardando o despacho', 'history' => false],
@@ -438,8 +451,8 @@ class Main extends Component
             'd5'           => $cycleTwo,
             'workReportId' => $workForm?->id,
             'partialId'    => $partialId,
-            'scopes'       => $workForm && !$list->partial ? $workForm->finalScopeTags() : [],
-            'orders'       => $workForm?->Orders ? $workForm->Orders->pluck('ordem')->filter()->values()->all() : [],
+            'scopes'       => $list->partial ? ($partial?->scopeTags() ?? []) : ($workForm ? $workForm->finalScopeTags() : []),
+            'orders'       => $orders->pluck('ordem')->filter()->values()->all(),
             'dd'           => $lastWpa?->dd,
             'files'        => $note->Files,
             'mmgd'         => (bool) $note->mmgd,
@@ -464,10 +477,14 @@ class Main extends Component
             'status'       => $status,
             'statusCode'   => (int) $list->status,
             'canPlay'      => $showActions && !$list->completed,
-            'canReturn'    => $showActions && $workForm && !$workForm->rejected && !$list->dfive,
-            'dblclick'     => $workForm
-                ? ['component' => 'partner.show.show-work-form', 'id' => $workForm->id]
-                : ($partialId ? ['component' => 'partner.show.show-partial-info', 'id' => $partialId] : null),
+            'canReturn'    => $showActions && !$list->completed && $workForm && !$workForm->rejected && !$list->dfive,
+            'sap'          => ReportSapPending::badge($list, WorkReportFlowProduction::STAGE_FISCALIZATION),
+            // Duplo clique (linha ou carimbo) abre o informe desta linha: a Parcial na linha parcial, o Final na final.
+            'dblclick' => match (true) {
+                $list->partial && $partialId !== null => ['component' => 'partner.show.show-partial-info', 'id' => $partialId],
+                !$list->partial && $workForm !== null => ['component' => 'partner.show.show-work-form', 'id' => $workForm->id],
+                default                               => null,
+            },
         ];
     }
 
@@ -479,8 +496,9 @@ class Main extends Component
         $canceled = app(CanceledInformeService::class)->forProductions(collect($lists->items())->pluck('id')->all());
 
         return view('livewire.services.supervision.main', [
-            'lists' => $lists,
-            'rows'  => $lists->getCollection()->map(function (Production $list) use ($canceled) {
+            'sapWaiting' => $this->sapWaitingCounts(WorkReportFlowProduction::STAGE_FISCALIZATION, $this->user_s ?: auth()->id()),
+            'lists'      => $lists,
+            'rows'       => $lists->getCollection()->map(function (Production $list) use ($canceled) {
                 $row = $this->presentRow($list);
 
                 if (isset($canceled[$list->id]) && !$list->completed) {

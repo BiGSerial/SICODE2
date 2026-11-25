@@ -134,8 +134,8 @@
                                             <i class="{{ __icon_for_ext($ext) }}"></i>
                                         </div>
                                         <div class="flex-grow-1 min-w-0">
-                                            <div class="text-truncate" title="{{ $f->stored_name }}">
-                                                {{ $f->stored_name }}</div>
+                                            <div class="text-truncate" title="{{ $f->display_name ?? $f->stored_name }}">
+                                                {{ $f->display_name ?? $f->stored_name }}</div>
                                             <small class="text-muted">
                                                 {{ strtoupper($ext) }} &middot; {{ __human_filesize($f->size) }}
                                                 &middot; {{ optional($f->created_at)->format('d/m/Y') }}
@@ -182,10 +182,10 @@
                                                 <img src="{{ $imageUrl }}"
                                                     class="card-img-top attachments-comp-image"
                                                     style="object-fit:cover;cursor:pointer;height:160px"
-                                                    alt="{{ $image->stored_name }}"
+                                                    alt="{{ $image->display_name ?? $image->stored_name }}"
                                                     @click="
                                                         viewingImage = '{{ $imageUrl }}';
-                                                        viewingTitle = '{{ addslashes($image->stored_name) }}';
+                                                        viewingTitle = '{{ addslashes($image->display_name ?? $image->stored_name) }}';
                                                         isLoading = true;
                                                         modalContentWidth = 'auto';
                                                     ">
@@ -216,7 +216,7 @@
                                             </div>
                                             <div class="card-body p-2 text-truncate">
                                                 <small class="d-block"
-                                                    title="{{ $image->stored_name }}">{{ $image->stored_name }}</small>
+                                                    title="{{ $image->display_name ?? $image->stored_name }}">{{ $image->display_name ?? $image->stored_name }}</small>
                                                 <small class="text-muted d-block">
                                                     {{ __human_filesize($image->size) }} &middot;
                                                     {{ optional($image->created_at)->format('d/m/Y') }}

@@ -3,10 +3,12 @@
 namespace App\Http\Livewire\Services\Publication\Accompany;
 
 use App\Http\Livewire\Concerns\WithListFilters;
-use App\Http\Livewire\Services\Concerns\BuildsLegalNoteTags;
+use App\Http\Livewire\Services\Concerns\{BuildsLegalNoteTags, FinishesCanceledInforme};
 use App\Models\{File, Note, Production, Service, User};
+use App\Models\WorkReportFlowProduction;
 use App\Services\Accompany\PublicationAccompanyRowPresenter;
 use App\Services\Files\FileStorageService;
+use App\Support\Ops\{ReportSapPending};
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\{Cache, DB, Gate};
 use Livewire\{Component, WithPagination};
@@ -18,8 +20,10 @@ use Livewire\{Component, WithPagination};
  */
 class Main extends Component
 {
+    use \App\Http\Livewire\Concerns\WithSapWaitingToggle;
     use WithPagination;
     use BuildsLegalNoteTags;
+    use FinishesCanceledInforme;
     use WithListFilters;
 
     protected $paginationTheme = 'bootstrap';
@@ -55,19 +59,21 @@ class Main extends Component
     protected function queryString(): array
     {
         return [
-            'search'   => ['except' => '', 'as' => 'buscar'],
-            'typeNote' => ['except' => '', 'as' => 'tipo'],
-            'filters'  => ['except' => [], 'as' => 'f'],
-            'perPage'  => ['except' => 50, 'as' => 'pp'],
-            'tab'      => ['except' => 'producao', 'as' => 'aba'],
-            'user_s'   => ['except' => '', 'as' => 'usuario'],
+            'search'         => ['except' => '', 'as' => 'buscar'],
+            'typeNote'       => ['except' => '', 'as' => 'tipo'],
+            'filters'        => ['except' => [], 'as' => 'f'],
+            'perPage'        => ['except' => 50, 'as' => 'pp'],
+            'tab'            => ['except' => 'producao', 'as' => 'aba'],
+            'user_s'         => ['except' => '', 'as' => 'usuario'],
+            'hideSapWaiting' => ['except' => false, 'as' => 'ocultar_finalizadas'],
         ];
     }
 
     protected $listeners = [
-        'refresh_accomany' => '$refresh',
-        'refresh_list'     => '$refresh',
-        'getCopy'          => 'copy',
+        'refresh_accomany'        => '$refresh',
+        'refresh_list'            => '$refresh',
+        'getCopy'                 => 'copy',
+        'confirm_finish_canceled' => 'finishCanceled',
     ];
 
     public function mount($service)
@@ -207,7 +213,8 @@ class Main extends Component
             ->join('notes', 'productions.note_id', '=', 'notes.id')
             ->where('productions.service_id', $this->service->uuid)
             ->where('productions.user_id', $this->targetUserId())
-            ->where('productions.completed', false)
+            // Finalizada fica até o SAP confirmar a 0020 em todas as ordens do informe (24 h sem isso = vermelha).
+            ->tap(fn ($q) => $this->sapWaitingScope($q, WorkReportFlowProduction::STAGE_PUBLICATION))
             ->select('productions.*');
 
         $term = trim((string) $this->search);
@@ -244,6 +251,8 @@ class Main extends Component
             ->where(fn ($q) => $q->where('productions.status', '!=', self::STATUS_WAITING)->orWhereHas('Note.WorkForm'))
             ->whereDoesntHave('Note.RamalForm', fn ($q) => $q->where('rejected', true))
             ->orderByDesc('productions.priority')
+            // Finalizada com SAP pendente (24 h ou mais) no topo; finalizada há pouco, aguardando o SAP, no fim.
+            ->orderByRaw('CASE WHEN productions.completed = 1 THEN (CASE WHEN productions.completed_at <= ? THEN 0 ELSE 2 END) ELSE 1 END ASC', [now()->subHours(ReportSapPending::PENDING_HOURS)])
             ->orderByDesc('notes.is45')
             ->orderByDesc('productions.d5')
             ->orderByDesc('forms');
@@ -273,6 +282,11 @@ class Main extends Component
             'Note.RamalForm.Orders',
             'Note.RamalForm.BtzeroEquipment',
             'Note.RamalForm.Company',
+            // Informe do vínculo do despacho de Publicação: ordens e duplo clique são dele, não do último informe da nota.
+            'WorkReportFlowProductions' => fn ($q) => $q
+                ->where('stage', WorkReportFlowProduction::STAGE_PUBLICATION)
+                ->where('is_current', true)
+                ->with(['WorkReport.Orders', 'WorkReport.Equipment', 'WorkReport.Company', 'WorkReport.Note']),
         ]);
 
         return $paginator;
@@ -318,10 +332,12 @@ class Main extends Component
             return;
         }
 
+        $work = PublicationAccompanyRowPresenter::workReport($production);
+
         if ($production->Note->RamalForm) {
             $this->emitTo('btzero.view.compare-form', 'showCompareForm', $production->Note->id);
-        } elseif ($production->Note->WorkForm) {
-            $this->emitTo('partner.show.show-work-form', 'show_form', $production->Note->WorkForm->id);
+        } elseif ($work) {
+            $this->emitTo('partner.show.show-work-form', 'show_form', $work->id);
         }
     }
 
@@ -373,7 +389,7 @@ class Main extends Component
         $query = $this->tab === 'espera' ? $this->waitingQuery() : $this->productionQuery();
 
         $rows = $this->loadRows($query->paginate((int) $this->perPage))->getCollection()->map(function (Production $production) {
-            $form = $production->Note->WorkForm ?? $production->Note->RamalForm;
+            $form = PublicationAccompanyRowPresenter::workReport($production) ?? $production->Note->RamalForm;
 
             return [$production->Note->note, $form ? $form->Orders->pluck('ordem')->all() : []];
         });
@@ -388,11 +404,26 @@ class Main extends Component
 
         $lists = $this->tab === 'transferencias' ? null : $this->loadRows(($waiting ? $this->waitingQuery() : $this->productionQuery())->paginate((int) $this->perPage));
         $legal = $lists ? $this->buildLegalTagsByNoteIds(collect($lists->items())->pluck('note_id')->all()) : [];
+        // Informe cancelado: a atividade não tem o que executar; só Finalizar (por cancelamento), que registra quem cancelou e quando.
+        $canceled = $lists ? app(\App\Services\Production\CanceledInformeService::class)->forProductions(collect($lists->items())->pluck('id')->all()) : [];
 
         return view('livewire.services.publication.accompany.main', [
+            'sapWaiting'   => $this->sapWaitingCounts(WorkReportFlowProduction::STAGE_PUBLICATION, $this->targetUserId()),
             'lists'        => $lists,
             'tacitFileIds' => $lists ? $this->tacitFileIds($lists) : [],
-            'rows'         => $lists ? collect($lists->items())->map(fn (Production $p) => $presenter->present($p, $legal[$p->note_id] ?? [], $this->blockWaiting($p->status)))->values() : collect(),
+            'rows'         => $lists ? collect($lists->items())->map(function (Production $p) use ($presenter, $legal, $canceled) {
+                $row             = $presenter->present($p, $legal[$p->note_id] ?? [], $this->blockWaiting($p->status));
+                $row['canceled'] = $canceled[$p->id] ?? null;
+
+                if ($row['canceled']) {
+                    $row['informeId'] ??= $row['canceled']['id'];
+                    $row['canFinish']  = !$p->completed;
+                    $row['canAct']     = false;
+                    $row['returnKind'] = null;
+                }
+
+                return $row;
+            })->values() : collect(),
             'waitingTotal' => $this->waitingQuery()->toBase()->getCountForPagination(),
             'pageSizes'    => self::PAGE_SIZES,
             'hasCriteria'  => $this->hasCriteria(),

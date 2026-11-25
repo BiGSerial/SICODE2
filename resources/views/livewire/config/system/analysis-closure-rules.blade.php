@@ -94,6 +94,15 @@
                     <div class="rules-help mt-1">Quando ativo, Meio Ambiente não exige IEMA/ICMBIO.</div>
                 </div>
 
+                <div class="col-12 col-md-5 rules-field">
+                    <label class="form-label">Etapa de Validação de Projetos</label>
+                    <select class="form-select" wire:model="projectValidationEnabled">
+                        <option value="1">Ligada</option>
+                        <option value="0">Desligada</option>
+                    </select>
+                    <div class="rules-help mt-1">Desligada: some do menu, não há aprovação tácita nem retorno automático para RI, e a Contratação não exige a validação.</div>
+                </div>
+
                 <div class="col-12">
                     <div class="alert alert-info mb-0">
                         Informe uma opção por linha. Use <strong>valor|rótulo</strong>. Se não houver separador, o valor será usado como rótulo.

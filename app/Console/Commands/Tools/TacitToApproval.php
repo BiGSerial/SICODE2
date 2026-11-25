@@ -3,13 +3,9 @@
 namespace App\Console\Commands\Tools;
 
 use App\Console\Commands\Concerns\ShowsProgress;
-use App\Http\Livewire\Construction\Hiring\Actions\Viability;
-use App\Models\Production;
-use App\Models\Reclaim;
-use App\Models\Service;
-use App\Models\User;
-use App\Models\ViabilityApproval;
+use App\Models\{Production, Reclaim, Service, User, ViabilityApproval};
 use App\Repositories\ApprovalsRepository;
+use App\Support\SicodeRules;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
@@ -19,7 +15,9 @@ class TacitToApproval extends Command
     use ShowsProgress;
 
     private $userId;
+
     private $serviceId;
+
     private $production;
 
     /**
@@ -36,7 +34,6 @@ class TacitToApproval extends Command
      */
     protected $description = 'Libera automáticamente por aprovação tácita da Validação de Projetos para contratação';
 
-
     protected ApprovalsRepository $approvalsRepository;
 
     public function __construct(ApprovalsRepository $approvalsRepository)
@@ -50,18 +47,24 @@ class TacitToApproval extends Command
      */
     public function handle()
     {
+        // Etapa de Validação de Projetos desligada na região (SP): sem aprovação tácita e sem devolver obra para RI.
+        if (!SicodeRules::projectValidationEnabled()) {
+            $this->info('Validação de Projetos desligada nesta região: nada a fazer.');
 
-        $this->userId = User::first()->id;
+            return self::SUCCESS;
+        }
+
+        $this->userId    = User::first()->id;
         $this->serviceId = Service::where('service', 'Desenho')->first()->uuid;
 
-
-        $now = Carbon::now()->startOfDay();
+        $now       = Carbon::now()->startOfDay();
         $limitDate = $now->copy();
 
         $businessDays = 0;
 
         while ($businessDays < $this->option('days')) {
             $limitDate->subDay();
+
             if ($limitDate->isWeekday()) {
                 $businessDays++;
             }
@@ -69,15 +72,10 @@ class TacitToApproval extends Command
 
         $finalLimitDate = $limitDate->copy()->subSecond();
 
-
         $query = clone $this->approvalsRepository->getBaseQuery()
                         ->where('dt_status', '<=', $finalLimitDate);
 
-
-
         $totalSteps = $query->count();
-
-
 
         $bar = $this->createProgressBar($totalSteps);
         $bar->setFormat('%current%/%max% [%bar%] %percent:3s%% %elapsed:6s%/%estimated:-6s% %memory:6s% | %message%');
@@ -87,33 +85,31 @@ class TacitToApproval extends Command
         $bar->setMessage('Iniciando...'); // Mensagem inicial
         $bar->start();
 
-
-
         $query->chunk(500, function ($approvals) use ($bar, $finalLimitDate, &$teste) {
 
             foreach ($approvals as $approval) {
 
                 if ($approval->files()->where('file_name', 'like', 'PROJETO%')->where('service_id', $this->serviceId)->exists()) {
                     ViabilityApproval::create([
-                        'user_id' => $this->userId,
-                        'note_id' => $approval->id,
-                        'approved'  => true,
-                        'tacit' => true,
-                        'status' => $approval->nstats,
-                        'dt_status' => $approval->dt_status,
+                        'user_id'     => $this->userId,
+                        'note_id'     => $approval->id,
+                        'approved'    => true,
+                        'tacit'       => true,
+                        'status'      => $approval->nstats,
+                        'dt_status'   => $approval->dt_status,
                         'approved_at' => now(),
-                        'reason' => "Liberado automáticamente por aprovação tácita após " . $this->option('days') . " dias úteis sem definição \n >> System Admin <<",
+                        'reason'      => "Liberado automáticamente por aprovação tácita após " . $this->option('days') . " dias úteis sem definição \n >> System Admin <<",
                     ]);
                 } else {
-                    $toApproval =  ViabilityApproval::create([
-                        'user_id' => $this->userId,
-                        'note_id' => $approval->id,
-                        'approved'  => false,
-                        'tacit' => true,
-                        'status' => $approval->nstats,
-                        'dt_status' => $approval->dt_status,
+                    $toApproval = ViabilityApproval::create([
+                        'user_id'     => $this->userId,
+                        'note_id'     => $approval->id,
+                        'approved'    => false,
+                        'tacit'       => true,
+                        'status'      => $approval->nstats,
+                        'dt_status'   => $approval->dt_status,
                         'approved_at' => null,
-                        'reason' => "Assumido automáticamente após " . $this->option('days') . " dias úteis sem definição \n >> System Admin <<",
+                        'reason'      => "Assumido automáticamente após " . $this->option('days') . " dias úteis sem definição \n >> System Admin <<",
                     ]);
 
                     if ($toApproval) {
@@ -123,42 +119,37 @@ class TacitToApproval extends Command
 
                         $production = null;
 
-
-
                         $hasProduction = Production::where('service_id', $this->serviceId)
                             ->where('note_id', $toApproval->note_id)
                             ->where('completed', true)
                             ->orderBy('completed_at', 'desc')
                             ->first();
 
-
                         if ($hasProduction) {
                             $production = Production::create([
-                                'note_id' => $approval->id,
-                                'service_id' => $this->serviceId,
-                                'completed' => false,
-                                'd5' => true,
-                                'att_at' => now(),
-                                'att_by' => $this->userId,
+                                'note_id'     => $approval->id,
+                                'service_id'  => $this->serviceId,
+                                'completed'   => false,
+                                'd5'          => true,
+                                'att_at'      => now(),
+                                'att_by'      => $this->userId,
                                 'dispatch_at' => now(),
                                 'dispatch_by' => $this->userId,
-                                'user_id' => $hasProduction->user_id,
-                                'company_id' => $hasProduction->company_id,
-                                'status' => 2,
-                                'dt_note' => $approval->dt_status,
-                                'dhstats' => $approval->dt_status,
+                                'user_id'     => $hasProduction->user_id,
+                                'company_id'  => $hasProduction->company_id,
+                                'status'      => 2,
+                                'dt_note'     => $approval->dt_status,
+                                'dhstats'     => $approval->dt_status,
                                 'status_note' => $approval->nstats,
-                                'centroTrab' => $approval->centerjob,
+                                'centroTrab'  => $approval->centerjob,
                             ]);
                         }
 
-
-
                         $toReclaim = $toApproval->reclaims()->create([
-                            'service_id' => $this->serviceId,
-                            'note_id' => $toApproval->note_id,
+                            'service_id'    => $this->serviceId,
+                            'note_id'       => $toApproval->note_id,
                             'production_id' => $production ? $production->id : null,
-                            'category' => "ANEXAR PDF",
+                            'category'      => "ANEXAR PDF",
 
                         ]);
 
@@ -169,7 +160,6 @@ class TacitToApproval extends Command
                             ]);
                         }
 
-
                     }
                 }
 
@@ -178,11 +168,9 @@ class TacitToApproval extends Command
 
         });
 
-
         $bar->finish();
         $this->info("\n\n");
         $this->info('Aprovações tácitas:');
-
 
         // $this->userId = User::first()->id;
         // $this->serviceId = Service::where('service', 'Desenho')->first()->uuid;

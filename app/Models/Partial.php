@@ -82,6 +82,20 @@ class Partial extends Model
         };
     }
 
+    /** Selo do escopo para o carimbo (<x-ops.informe-tag>), no mesmo formato de `WorkReport::finalScopeTags()`. */
+    public function scopeTags(): array
+    {
+        return [[
+            'label' => $this->scopeLabel(),
+            'tone'  => match ($this->scope) {
+                'network'    => 'blue',
+                'connection' => 'amber',
+                default      => 'muted',
+            },
+            'hint' => 'Escopo da parcial: ' . $this->scopeLabel(),
+        ]];
+    }
+
     public function Note()
     {
         return $this->belongsTo(Note::class);

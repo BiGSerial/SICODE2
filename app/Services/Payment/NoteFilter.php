@@ -65,7 +65,7 @@ class NoteFilter
                 });
             })
 
-            // (B) Partials válidas (sem WorkForm)
+            // (B) Partials válidas: Parcial e Informe Final são escopos diferentes, então a Parcial entra mesmo com Final ainda não pronto
             ->orWhere(function (Builder $q) use ($companyIds) {
                 $q->whereHas('Partials', function (Builder $p) use ($companyIds) {
                     $p->where('deny', false)
@@ -78,8 +78,7 @@ class NoteFilter
                                   ->orWhereNull('company_id');
                           });
                       });
-                })
-                ->whereDoesntHave('WorkForm'); // prioridade: partials só entram sem WF
+                });
             })
 
             // (C) FiveNote pendente para criacao/despacho pela Medicao, ou ja fiscalizada para liberacao final
@@ -148,15 +147,31 @@ class NoteFilter
             });
         });
 
-        $query->when($cityCodes, function (Builder $q) use ($cityCodes) {
-            $q->where(function (Builder $qq) use ($cityCodes) {
-                $qq->whereIn('nexp', $cityCodes)
-                   ->orWhereIn('lexp', $cityCodes)
-                   ->orWhereNull('lexp');
-            });
-        });
+        $this->whereCities($query, $cityCodes);
 
         return $query;
+    }
+
+    /**
+     * Só o filtro geográfico (Região / Regional / Município) sobre uma consulta de notas. A Lista para pagamento aplica à parte,
+     * depois de achar as notas candidatas sem ele: dentro dos whereHas do filtro, o OR sem índice deixava a consulta lenta.
+     */
+    public function applyLocation(Builder $query, array $filters): Builder
+    {
+        $this->filters = $filters;
+
+        return $this->whereCities($query, $this->municipioFilterValues());
+    }
+
+    private function whereCities(Builder $query, array $cityCodes): Builder
+    {
+        return $query->when($cityCodes, function (Builder $q) use ($cityCodes) {
+            $q->where(function (Builder $qq) use ($cityCodes) {
+                $qq->whereIn('notes.nexp', $cityCodes)
+                   ->orWhereIn('notes.lexp', $cityCodes)
+                   ->orWhereNull('notes.lexp');
+            });
+        });
     }
 
     private function wherePaymentReadyOrder(Builder $ord): Builder

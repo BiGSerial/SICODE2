@@ -5,7 +5,7 @@ namespace App\Services\Dispatchs;
 use App\Helpers\DaysLeft;
 use App\Models\{Note, Production};
 use App\Services\Design\BlockEvaluator;
-use App\Support\Ops\{PrazoReal, RowState};
+use App\Support\Ops\{PrazoReal, RowState, SapUnchanged};
 
 /**
  * Monta, para as listas do Desenho (Despacho, Controle e Serviços), tudo o que uma linha mostra, já com tom semântico
@@ -25,6 +25,9 @@ class DesignListRowPresenter
         'different_and_completed_confirmed'         => 'Já concluída e confirmada, mas a nota mudou de status ou de data no SAP. Pode ser atribuída de novo.',
         'same_and_completed_confirmed'              => 'Concluída e confirmada sem mudança no SAP.',
         'same_completed_not_confirmed'              => 'Concluída há pouco; aguardando o SAP atualizar.',
+        'completed_sap_exempt'                      => 'Concluída (RI, D5, Parcial ou status SAP 98/99/29): não espera mudança no SAP.',
+        'in_project_review'                         => 'Concluída e em Análise de Projeto: aguarda o analista, não o usuário.',
+        'project_review_returned'                   => 'Voltou da Análise de Projeto (reprovada ou liberada para finalizar): está com o usuário.',
         'production_without_assignment'             => 'Despachada para a empresa, ainda sem usuário.',
         'production_status_2_not_completed'         => 'Atribuída a um usuário e em andamento.',
         'production_completed_waiting_confirmation' => 'Concluída; aguardando confirmação.',
@@ -260,8 +263,8 @@ class DesignListRowPresenter
             'zone'           => $note->group1,
             'material'       => $note->material,
             'postes'         => $note->postes,
-            'noteStatus'     => $isOv ? $note->nstats : $note->centerjob,
-            'receivedStatus' => $isOv ? $list->status_note : $list->centroTrab,
+            'noteStatus'     => $isOv || !SapUnchanged::noteComparesCenter() ? $note->nstats : $note->centerjob,
+            'receivedStatus' => $isOv || !SapUnchanged::noteComparesCenter() ? $list->status_note : $list->centroTrab,
             'statusAt'       => $note->dt_status,
             'days'           => $days,
             'daysTone'       => self::daysInStatusTone($days, 6),
@@ -280,7 +283,27 @@ class DesignListRowPresenter
             ] : null,
             'completed' => (bool) $list->completed,
             'block'     => (bool) $list->block,
+            'sap'       => $this->sapWaiting($list),
         ];
+    }
+
+    /**
+     * Finalizada que ainda está na pilha do usuário (a consulta só a traz enquanto o SAP continua no status da atividade): verde até 24 h
+     * da finalização, vermelha depois (falta o usuário mudar o status no SAP). Null para o resto.
+     *
+     * @return array{state: string, label: string, hint: string}|null
+     */
+    private function sapWaiting(Production $list): ?array
+    {
+        if (!$list->completed || (int) $list->status !== 5) {
+            return null;
+        }
+
+        $late = !$list->completed_at || \Carbon\Carbon::parse($list->completed_at)->lte(now()->subHours(SapUnchanged::PENDING_HOURS));
+
+        return $late
+            ? ['state' => RowState::LATE, 'label' => 'SAP pendente', 'hint' => 'Finalizada há ' . SapUnchanged::PENDING_HOURS . ' h ou mais e o SAP continua no status da atividade: mude o status no SAP.']
+            : ['state' => RowState::DONE, 'label' => 'Aguardando SAP', 'hint' => 'Finalizada; sai da sua pilha quando o SAP mudar de status. Se não mudar em ' . SapUnchanged::PENDING_HOURS . ' h, fica vermelha.'];
     }
 
     /** Selo da análise de projeto (30 em andamento, 31 rejeitada, 32 liberada). */

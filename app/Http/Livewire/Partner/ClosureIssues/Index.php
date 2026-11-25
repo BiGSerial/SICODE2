@@ -221,6 +221,8 @@ class Index extends Component
 
     public function exportToExcel(): void
     {
+        // Só dispara o Job e avisa: a lista não muda, não precisa redesenhar (nem refazer as consultas).
+        $this->skipRender();
         $this->authorizePartnerAccess('closure.issues.list');
 
         \App\Jobs\Closure\ExportPartnerClosureListJob::dispatch(static::class, [

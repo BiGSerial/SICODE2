@@ -21,6 +21,7 @@ trait IsActivityAccompanyList
 {
     use BuildsLegalNoteTags;
     use ClosesAccompanyInBulk;
+    use \App\Http\Livewire\Concerns\WithSapWaitingToggle;
     use WithListFilters;
 
     public const PAGE_SIZES = [25, 50, 100, 250];
@@ -52,11 +53,12 @@ trait IsActivityAccompanyList
     protected function queryString(): array
     {
         return [
-            'search'  => ['except' => '', 'as' => 'buscar'],
-            'filters' => ['except' => [], 'as' => 'f'],
-            'perPage' => ['except' => 50, 'as' => 'pp'],
-            'tab'     => ['except' => 'producao', 'as' => 'aba'],
-            'user_s'  => ['except' => '', 'as' => 'usuario'],
+            'search'         => ['except' => '', 'as' => 'buscar'],
+            'filters'        => ['except' => [], 'as' => 'f'],
+            'perPage'        => ['except' => 50, 'as' => 'pp'],
+            'tab'            => ['except' => 'producao', 'as' => 'aba'],
+            'user_s'         => ['except' => '', 'as' => 'usuario'],
+            'hideSapWaiting' => ['except' => false, 'as' => 'ocultar_finalizadas'],
         ];
     }
 
@@ -215,7 +217,7 @@ trait IsActivityAccompanyList
 
     protected function listQuery(): Builder
     {
-        return app(NoteAccompanyQuery::class)->query($this->service->uuid, $this->targetUserId(), $this->listCriteria(), $this->profile());
+        return app(NoteAccompanyQuery::class)->query($this->service->uuid, $this->targetUserId(), $this->listCriteria(), $this->profile(), !$this->hideSapWaiting);
     }
 
     /** Busca e filtros da tela, no formato da `NoteAccompanyQuery` (a mesma entrada vai para o Excel). */
@@ -234,6 +236,8 @@ trait IsActivityAccompanyList
     /** Excel da fila na tela (todas as páginas, com busca e filtros), gerado em segundo plano e avisado na Central de Notificação. */
     public function exportExcel(): void
     {
+        // Só dispara o Job e avisa: a lista não muda, não precisa redesenhar (nem refazer as consultas).
+        $this->skipRender();
         ExportNoteAccompanyListJob::dispatch([
             'service_uuid'   => $this->service->uuid,
             'target_user_id' => $this->targetUserId(),
@@ -264,6 +268,7 @@ trait IsActivityAccompanyList
             'profile'     => $profile,
             'pageSizes'   => self::PAGE_SIZES,
             'hasCriteria' => $this->hasCriteria(),
+            'sapWaiting'  => $this->sapWaitingCounts($this->noteSapHold(), $this->targetUserId()),
             'adminUsers'  => $this->adminUserOptions(),
             'viewingName' => $this->user_s && Gate::allows('superadm') ? \App\Models\User::whereKey($this->user_s)->value('name') : null,
         ];

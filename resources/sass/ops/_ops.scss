@@ -848,6 +848,9 @@ html:not(.ops-fit-ready) .ops-list .ops-table {
     &.is-ri { background: var(--ops-tag-ri); color: var(--ops-tag-final-ink); }
     &.is-d5 { background: var(--ops-tag-network); color: var(--ops-tag-network-ink); }
     &.is-general { background: var(--ops-tag-general); color: var(--ops-tag-general-ink); }
+
+    // Parcial de Ligação: o escopo em amarelo claro, para não ficar tudo do mesmo amarelo do PARCIAL.
+    &.is-partial ~ &.is-connection { background: var(--ops-tag-connection-light); }
 }
 
 // Versão compacta das listas: siglas (F, P, R, L, G) e número menor.

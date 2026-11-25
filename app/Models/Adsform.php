@@ -26,12 +26,12 @@ class Adsform extends Model
     ];
 
     protected $casts = [
-        'amount' => 'decimal:2',
-        'partial' => 'boolean',
-        'tacit' => 'boolean',
-        'tacit_due_at' => 'datetime',
+        'amount'             => 'decimal:2',
+        'partial'            => 'boolean',
+        'tacit'              => 'boolean',
+        'tacit_due_at'       => 'datetime',
         'tacit_delivered_at' => 'datetime',
-        'user_id' => 'string',
+        'user_id'            => 'string',
     ];
 
     protected static function booted(): void
@@ -48,6 +48,22 @@ class Adsform extends Model
         static::created($refresh);
         static::updated($refresh);
         static::deleted($refresh);
+    }
+
+    /**
+     * Data da ADS que vale para a medição: a criação do registro da ADS. Na normal é a entrega (uma nova entrega, depois de rejeitada a
+     * anterior, é um novo registro); na tácita é quando o sistema a gerou, o dia seguinte ao vencimento (`tacit_due_at` é o fim do
+     * último dia do prazo). A entrega posterior da tácita (`tacit_delivered_at`) não muda a data.
+     */
+    public function measurementBaseAt(): ?\Illuminate\Support\Carbon
+    {
+        return $this->created_at;
+    }
+
+    /** O mesmo de `measurementBaseAt()` em SQL, sobre o alias `$alias` de `adsforms`. */
+    public static function measurementBaseSql(string $alias = 'adsforms'): string
+    {
+        return "{$alias}.created_at";
     }
 
     public function workReport()

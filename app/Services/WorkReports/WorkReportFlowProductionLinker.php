@@ -238,10 +238,25 @@ class WorkReportFlowProductionLinker
             return null;
         }
 
-        $workReport = $this->resolveCurrentFinalWorkReport((int) $production->note_id, $finalScope);
+        $workReport = $this->contextWorkReport($production, $stage, $finalScope)
+            ?? $this->resolveCurrentFinalWorkReport((int) $production->note_id, $finalScope);
 
         if (!$workReport) {
             return null;
+        }
+
+        // O informe da atividade é o do despacho. Sem informe explícito (atribuir, reatribuir, mover da pilha), um vínculo atual
+        // com OUTRO informe fica como está: o "mais recente da nota" levava a Medição despachada para o informe de Rede ao de
+        // Ligação que chegou depois. No mesmo informe segue valendo (outro escopo do mesmo despacho).
+        $current = WorkReportFlowProduction::query()
+            ->where('production_id', $production->id)
+            ->where('stage', $stage)
+            ->where('is_current', true)
+            ->where('work_report_id', '!=', $workReport->id)
+            ->first();
+
+        if ($current) {
+            return $current;
         }
 
         return DB::transaction(function () use ($production, $workReport, $stage, $source, $metadata, $finalScope): WorkReportFlowProduction {
@@ -344,6 +359,21 @@ class WorkReportFlowProductionLinker
             ->where("is_current", true)
             ->where("work_report_id", "!=", $workReport->id)
             ->update(["is_current" => false, "reversed_at" => now(), "reverse_reason" => "production_reassigned_to_another_work_report"]);
+    }
+
+    /** Medição com contexto gravado no despacho: o informe é o do contexto (se tiver o escopo pedido), não o mais recente da nota. */
+    private function contextWorkReport(Production $production, string $stage, string $finalScope): ?WorkReport
+    {
+        if ($stage !== WorkReportFlowProduction::STAGE_PAYMENT) {
+            return null;
+        }
+
+        $workReportId = (int) ($production->measurementContext?->work_report_id ?? 0);
+        $workReport   = $workReportId > 0
+            ? WorkReport::query()->with(['Note', 'Orders'])->whereKey($workReportId)->where('note_id', $production->note_id)->where('canceled', false)->first()
+            : null;
+
+        return $workReport && collect($workReport->finalScopePayloads())->pluck('scope')->contains($finalScope) ? $workReport : null;
     }
 
     public function resolveCurrentFinalWorkReport(int $noteId, string $finalScope = WorkReportFlowProduction::SCOPE_GENERAL): ?WorkReport

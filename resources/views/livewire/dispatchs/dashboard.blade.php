@@ -73,33 +73,33 @@
             <x-ops.filters :payload="$this->listFilterPayload()" />
         </div>
         @if ($this->hasListFilters())
-            <div class="ops-toolbar-row">
+            <div class="ops-toolbar-row" wire:key="dash-chips">
                 <x-ops.chips :chips="$this->listFilterChips()" />
             </div>
         @endif
-        <div class="mp-period-note" wire:loading.class="is-loading-soft">
+        <div class="mp-period-note" wire:loading.class="is-loading-soft" wire:key="dash-period-note">
             A pilha mostra sempre a situação de agora: {{ $profile['pile'] }} ({{ $typeText }}{{ $f['tracking'] ? '' : ', sem a rubrica Acompanhamento' }}). A aderência usa as conclusões de <strong>{{ $period }}</strong>.@if ($this->hasListFilters()) Grupos, rubrica e localização recortam a pilha e a aderência.@endif
         </div>
     </section>
 
     @if ($snapshot['too_large'])
-        <section class="mp-panel mb-3">
+        <section class="mp-panel mb-3" wire:key="dash-too-large">
             <x-closure.empty-state icon="ri-database-2-line" title="Esta atividade não tem uma pilha própria para o dashboard" text="A pilha passa de {{ number_format(Data::PILE_MAX, 0, ',', '.') }} {{ $unit }}, então os blocos da pilha não se aplicam. A aderência abaixo continua valendo." />
         </section>
     @elseif (!$hasStack)
-        <section class="mp-panel mb-3">
+        <section class="mp-panel mb-3" wire:key="dash-empty">
             <x-closure.empty-state icon="ri-inbox-line" title="Não há notas na pilha com estes filtros" text="Troque o tipo (Nota/OV) ou inclua a rubrica Acompanhamento para ver mais." />
         </section>
     @endif
 
-    <div wire:loading.class="is-loading-soft" wire:target="noteType,includeTrackingRubric,rangeFrom,rangeTo,adherenceDays,setPreset,clearFilters,applyListFilters,removeListFilter,clearListFilters">
+    <div wire:key="dash-panels" wire:loading.class="is-loading-soft" wire:target="noteType,includeTrackingRubric,rangeFrom,rangeTo,adherenceDays,setPreset,clearFilters,applyListFilters,removeListFilter,clearListFilters">
         <h2 class="mp-section-title">Painel executivo</h2>
         <div class="row g-3 mb-4">
             <div class="col-12 col-md-6 col-xl-3">
-                <x-home.hero-card tone="blue" icon="ri-stack-line" label="Total na pilha" :value="$s['total']" :note="$typeText . ' · mais antiga há ' . $days($s['oldest_status_days']) . ($profile['key'] === 'status' ? '' : ' desde o informe')" :values="$ageSpark['values']" :labels="$ageSpark['labels']" />
+                <x-home.hero-card tone="blue" icon="ri-stack-line" label="Total na pilha" :value="$s['total']" :note="$typeText . ' · mais antiga há ' . $days($s['oldest_status_days']) . ($profile['key'] === 'status' ? '' : ' desde o informe') . (($s['waiting'] ?? 0) ? ' · ' . $s['waiting'] . ' em análise ou concluídas' : '')" :values="$ageSpark['values']" :labels="$ageSpark['labels']" />
             </div>
             <div class="col-12 col-md-6 col-xl-3">
-                <x-home.hero-card tone="green" icon="ri-user-follow-line" label="Em atribuição" :value="$s['assigned']" :note="$pct($s['assigned']) . ' da pilha · atividades abertas no serviço'" />
+                <x-home.hero-card tone="green" icon="ri-user-follow-line" label="Em atribuição" :value="$s['assigned']" :note="$pct($s['assigned']) . ' da pilha · com o usuário, inclusive SAP pendente'" />
             </div>
             <div class="col-12 col-md-6 col-xl-3">
                 <x-home.hero-card tone="amber" icon="ri-user-unfollow-line" label="Sem atribuição" :value="$s['unassigned']" :note="$pct($s['unassigned']) . ' da pilha · disponível para despacho'" />
@@ -139,7 +139,7 @@
         <div class="row g-3 mb-4">
             <div class="col-12 col-xl-5">
                 <section class="mp-panel h-100">
-                    <div class="mp-panel-head"><div><h3 class="mp-panel-title">Quantidade por colaborador</h3><div class="mp-panel-sub">Atribuições abertas, por tempo com o colaborador (top {{ Data::USER_LIMIT }})</div></div></div>
+                    <div class="mp-panel-head"><div><h3 class="mp-panel-title">Quantidade por colaborador</h3><div class="mp-panel-sub">Notas com o colaborador (abertas ou com SAP pendente), por tempo com ele (top {{ Data::USER_LIMIT }})</div></div></div>
                     <div class="mp-chart-wrap">
                         <div class="mp-chart mp-chart-tall" wire:ignore>
                             <canvas data-my-panel-chart="users" data-config="{{ json_encode($charts['users']) }}" role="img" aria-label="Barras horizontais empilhadas: atribuições abertas por colaborador e por tempo"></canvas>
@@ -181,11 +181,16 @@
                                                 <x-ops.badge :tone="$row['deadline_tone']" :label="$row['deadline_label']" :hint="$profile['deadline']['rule']" />
                                             </td>
                                             <td>
-                                                @if ($row['assigned'])
-                                                    <x-ops.badge tone="green" icon="ri-user-line" :label="$row['assigned_user'] ?: 'Em atribuição'" />
-                                                @else
-                                                    <x-ops.badge tone="blue" label="Na pilha" />
-                                                @endif
+                                                @php
+                                                    $situation = $row['situation'] ?? ($row['assigned'] ? 'assigned' : 'free');
+                                                    $meta      = Data::SITUATIONS[$situation];
+                                                    $label     = match ($situation) {
+                                                        'assigned' => $row['assigned_user'] ?: 'Em atribuição',
+                                                        'late'     => ($row['assigned_user'] ? $row['assigned_user'] . ' · ' : '') . $meta['label'],
+                                                        default    => $meta['label'],
+                                                    };
+                                                @endphp
+                                                <x-ops.badge :tone="$meta['tone']" :icon="in_array($situation, Data::OWNED, true) ? 'ri-user-line' : null" :label="$label" :hint="$meta['hint'] . ($row['assigned_user'] && in_array($situation, Data::WAITING, true) ? ' Feita por ' . $row['assigned_user'] . '.' : '')" />
                                             </td>
                                         </tr>
                                     @endforeach

@@ -61,27 +61,31 @@ function panelProduction(array $f, User $user, Service $service, array $attrs = 
     ]);
 }
 
-it('lista as abertas da mais antiga para a mais recente, só do usuário, contando do informe nas pós-obra', function () {
+it('lista as abertas da mais antiga para a mais recente, só do usuário, contando a fiscalização pelas regras do processo', function () {
     $f = panelFixture();
 
-    $recent  = panelProduction($f, $f['me'], $f['analysis'], ['att_at' => '2026-10-22 08:00:00']);          // 3 dias
-    $oldAtt  = panelProduction($f, $f['me'], $f['analysis'], ['att_at' => '2026-10-05 08:00:00']);          // 20 dias
-    $postObr = panelProduction($f, $f['me'], $f['fiscal'], ['att_at' => '2026-10-24 08:00:00'], '2026-09-25 10:00:00'); // informe: 30 dias
+    $recent = panelProduction($f, $f['me'], $f['analysis'], ['att_at' => '2026-10-22 08:00:00']);          // 3 dias
+    $oldAtt = panelProduction($f, $f['me'], $f['analysis'], ['att_at' => '2026-10-05 08:00:00']);          // 20 dias
+    // Fiscalização despachada em 01/10, depois do informe de 25/09: conta do despacho, em dias úteis (padrão) = 16.
+    $postObr = panelProduction($f, $f['me'], $f['fiscal'], ['att_at' => '2026-10-24 08:00:00'], '2026-09-25 10:00:00');
     panelProduction($f, $f['other'], $f['analysis'], ['att_at' => '2026-01-01 08:00:00']);                  // de outra pessoa
     panelProduction($f, $f['me'], $f['analysis'], ['att_at' => '2026-10-01 08:00:00', 'rejected' => true]); // rejeitada
     panelProduction($f, $f['me'], $f['analysis'], ['att_at' => '2026-10-01 08:00:00', 'completed' => true, 'completed_at' => '2026-10-20 08:00:00']);
 
     $snapshot = app(MyPanelAnalytics::class)->snapshot($f['me']->id, []);
 
-    expect(collect($snapshot['open'])->pluck('production_id')->all())->toBe([$postObr->id, $oldAtt->id, $recent->id])
-        ->and(collect($snapshot['open'])->pluck('age_days')->all())->toBe([30, 20, 3])
-        ->and($snapshot['open'][0]['basis'])->toBe('informe')
-        ->and($snapshot['open'][0]['att_at']->toDateString())->toBe('2026-10-24')
-        ->and($snapshot['open'][1]['basis'])->toBe('ATT')
+    expect(collect($snapshot['open'])->pluck('production_id')->all())->toBe([$oldAtt->id, $postObr->id, $recent->id])
+        ->and(collect($snapshot['open'])->pluck('age_days')->all())->toBe([20, 16, 3])
+        ->and($snapshot['open'][1]['basis'])->toBe('despacho')
+        ->and($snapshot['open'][1]['att_at']->toDateString())->toBe('2026-10-24')
+        ->and($snapshot['open'][1]['limit'])->toBe(3)                    // prazo padrão da Fiscalização
+        ->and($snapshot['open'][1]['late'])->toBeTrue()
+        ->and($snapshot['open'][0]['basis'])->toBe('ATT')
+        ->and($snapshot['open'][0]['limit'])->toBeNull()
         ->and($snapshot['summary']['open'])->toBe(3)
-        ->and($snapshot['summary']['oldest'])->toBe(30)
-        ->and($snapshot['next']['production_id'])->toBe($postObr->id)
-        ->and(collect($snapshot['open_by'])->pluck('service')->all())->toBe(['Fiscalização', 'Análise']);
+        ->and($snapshot['summary']['oldest'])->toBe(20)
+        ->and($snapshot['next']['production_id'])->toBe($oldAtt->id)
+        ->and(collect($snapshot['open_by'])->pluck('service')->all())->toBe(['Análise', 'Fiscalização']);
 });
 
 it('só conta como aberta o que está nas mãos da pessoa: atribuída, em andamento, em pausa e retorno da análise', function () {
@@ -186,8 +190,10 @@ it('gera o Excel com as abas do painel e as abertas da mais antiga para a mais r
 
     $open = $book->getSheetByName('Abertas')->toArray(null, true, false, false);
     expect($open[3][1])->toBe('Atividade')
-        ->and($open[4][1])->toBe('Fiscalização')   // informe há 30 dias vem antes da Análise (3 dias)
-        ->and($open[4][10])->toEqual(30)
+        ->and($open[4][1])->toBe('Fiscalização')   // 16 dias úteis desde o despacho vem antes da Análise (3 dias)
+        ->and($open[4][10])->toEqual(16)
+        ->and($open[4][12])->toEqual(3)             // prazo da etapa
+        ->and($open[4][13])->toBe('Sim')            // estourado
         ->and($open[5][1])->toBe('Análise');
 
     $done = $book->getSheetByName('Concluídas')->toArray(null, true, false, false);

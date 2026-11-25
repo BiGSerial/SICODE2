@@ -220,11 +220,14 @@ class Main extends Component
 
     public function export_excel()
     {
+        // Uma linha por informe, como a tela (`expandPublicationRows`), com o número do informe.
+        $expand = fn ($notes) => $this->expandPublicationRows($notes);
+
         if (!count($this->selected)) {
-            return (new PublicationExportList($this->getListsProperty(), $this->service))->download(date('YmdHis-') . 'PublicationExportList.xlsx');
+            return (new PublicationExportList($this->getListsProperty(), $this->service, $expand))->download(date('YmdHis-') . 'PublicationExportList.xlsx');
         }
 
-        return (new PublicationExportList($this->getListsProperty()->whereIn('notes.id', $this->selectedNoteIds()), $this->service))->download(date('YmdHis-') . 'PublicationExportListSelected.xlsx');
+        return (new PublicationExportList($this->getListsProperty()->whereIn('notes.id', $this->selectedNoteIds()), $this->service, $expand, $this->selected))->download(date('YmdHis-') . 'PublicationExportListSelected.xlsx');
     }
 
     // ---------- Filtros ----------

@@ -3,12 +3,15 @@
 namespace App\Http\Livewire\Engineers\Ads;
 
 use App\Http\Livewire\Concerns\WithListFilters;
+use App\Jobs\Ads\SyncOrderServiceCostsJob;
 use App\Jobs\Engineers\ExportAdsSituationJob;
 use App\Models\AdsNonWorkingDayAdjustment;
 use App\Models\{Company, WorkReport};
-use App\Services\Ads\AdsDeadlinePolicy;
+use App\Services\Ads\{AdsDeadlinePolicy, OrderServiceCostResolver};
 use App\Services\Engineers\AdsSituationService;
+use Illuminate\Support\Facades\{Cache, Log};
 use Livewire\{Component, WithPagination};
+use Throwable;
 
 class Status extends Component
 {
@@ -31,8 +34,6 @@ class Status extends Component
 
     public ?string $search = null;
 
-    public array $rowFineData = [];
-
     /** @var array<int, string> ids dos informes marcados (checkboxes `data-ops-row`). */
     public array $selected = [];
 
@@ -52,12 +53,18 @@ class Status extends Component
 
     public function mount(): void
     {
-        $this->date_in  = $this->date_in ?: now()->startOfMonth()->format('Y-m-d');
-        $this->date_out = $this->date_out ?: now()->format('Y-m-d');
+        // Período pela data de vencimento da ADS: do 1º dia do mês até o fim do mês seguinte (inclui o que ainda vai vencer).
+        $this->date_in  = $this->date_in ?: self::defaultDateIn();
+        $this->date_out = $this->date_out ?: self::defaultDateOut();
 
         // Links antigos usavam `disabled` (tela vazia até escolher): hoje o padrão é o escopo Atual.
         if (!in_array($this->statusFilter, self::SCOPES, true)) {
             $this->statusFilter = 'atual';
+        }
+
+        // Link antigo do cartão "Vencendo (3 dias)": hoje é "vence hoje/amanhã".
+        if ($this->detailStatusFilter === 'vencendo_3_dias') {
+            $this->detailStatusFilter = 'vencendo';
         }
 
         $this->filters = $this->normalizeFilters($this->filters);
@@ -91,6 +98,16 @@ class Status extends Component
         }
     }
 
+    private static function defaultDateIn(): string
+    {
+        return now()->startOfMonth()->format('Y-m-d');
+    }
+
+    private static function defaultDateOut(): string
+    {
+        return now()->addMonthNoOverflow()->endOfMonth()->format('Y-m-d');
+    }
+
     public function updatedStatusFilter(): void
     {
         if (!in_array($this->statusFilter, self::SCOPES, true)) {
@@ -111,8 +128,8 @@ class Status extends Component
     {
         $this->detailStatusFilter = 'all';
         $this->search             = null;
-        $this->date_in            = now()->startOfMonth()->format('Y-m-d');
-        $this->date_out           = now()->format('Y-m-d');
+        $this->date_in            = self::defaultDateIn();
+        $this->date_out           = self::defaultDateOut();
         $this->clearListFilters();
     }
 
@@ -121,28 +138,46 @@ class Status extends Component
         $this->selected = [];
     }
 
-    public function getRowsProperty()
+    /** Busca de novo, na base de custos, o custo das ordens do informe (orçamento alterado no SAP); a multa da linha é recalculada. */
+    public function refreshCost(int $workReportId): void
     {
-        return app(AdsSituationService::class)
-            ->paginate($this->filters(), $this->perPage);
-    }
+        $orderIds = app(AdsSituationService::class)->countedOrderIds((string) $workReportId);
 
-    public function refreshFine(int $workReportId): void
-    {
-        $result = app(AdsSituationService::class)->refreshSingleWorkReportFine($workReportId);
-
-        if (!$result) {
-            $this->dispatchBrowserEvent('swal', [
-                'position' => 'center',
-                'icon'     => 'warning',
-                'title'    => 'Registro não encontrado.',
-                'timer'    => 2500,
-            ]);
+        if ($orderIds === []) {
+            $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'info', 'title' => 'O informe não tem ordem que entre na base da multa.', 'timer' => 3000]);
 
             return;
         }
 
-        $this->rowFineData[$workReportId] = $result;
+        try {
+            app(OrderServiceCostResolver::class)->refresh($orderIds);
+        } catch (Throwable $e) {
+            Log::warning('Situação de ADS: base de custos indisponível ao atualizar custo', ['work_report_id' => $workReportId, 'error' => $e->getMessage()]);
+            $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'error', 'title' => 'Base de custos indisponível agora. Tente de novo em alguns minutos.', 'timer' => 4000]);
+
+            return;
+        }
+
+        $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'success', 'title' => 'Custo das ordens atualizado.', 'timer' => 2000]);
+    }
+
+    /**
+     * Ordens sem custo gravado vão para um Job (a base de custos fica no SQL Server e não pode travar a tela).
+     * O mesmo conjunto não é reenfileirado por 10 minutos. Retorna quantas ordens estão aguardando o custo.
+     */
+    private function queueMissingCosts(array $orderIds): int
+    {
+        if ($orderIds === []) {
+            return 0;
+        }
+
+        sort($orderIds);
+
+        if (Cache::add('ads-situation:cost-sync:' . md5(implode(',', $orderIds)), true, now()->addMinutes(10))) {
+            SyncOrderServiceCostsJob::dispatch($orderIds);
+        }
+
+        return count($orderIds);
     }
 
     public function addNonWorkingDayAdjustment(): void
@@ -190,7 +225,6 @@ class Status extends Component
             }
         }
 
-        $this->rowFineData      = [];
         $this->selected         = [];
         $this->adjustmentDate   = null;
         $this->adjustmentReason = null;
@@ -217,6 +251,8 @@ class Status extends Component
 
     public function exportReport(): void
     {
+        // Só dispara o Job e avisa: a lista não muda, não precisa redesenhar (nem refazer as consultas).
+        $this->skipRender();
         ExportAdsSituationJob::dispatch($this->filters(), (string) auth()->id());
 
         $this->dispatchBrowserEvent('swal', [
@@ -250,9 +286,14 @@ class Status extends Component
 
     public function render()
     {
+        $service = app(AdsSituationService::class);
+        $rows    = $service->paginate($this->filters(), $this->perPage);
+        $summary = $service->summarize($this->filters());
+
         return view('livewire.engineers.ads.status', [
-            'rows'    => $this->rows,
-            'summary' => app(AdsSituationService::class)->summarize($this->filters()),
+            'rows'         => $rows,
+            'summary'      => $summary,
+            'pendingCosts' => $this->queueMissingCosts($service->ordersMissingCost()),
         ]);
     }
 }

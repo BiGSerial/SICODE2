@@ -245,6 +245,85 @@ class OpsDesenhoListsTest extends TestCase
         $test->call('applyListFilters', ['rubrica' => ['Mercado']])->assertSet('filters', ['rubrica' => ['Mercado']]);
     }
 
+    public function test_finished_activity_stays_in_my_list_until_sap_changes_and_turns_red_after_24h(): void
+    {
+        $done = ['user_id' => $this->user->id, 'status' => 5, 'completed' => true, 'confirmed' => false];
+
+        $this->production($this->note('4000088080'), $done + ['completed_at' => now()->subHours(3)]);
+        $this->production($this->note('4000088081'), $done + ['completed_at' => now()->subHours(30), 'confirmed' => true]);
+        $moved = $this->note('4000088082');
+        $this->production($moved, $done + ['completed_at' => now()->subHours(30)]);
+        $moved->update(['nstats' => 9, 'dt_status' => now()]); // o SAP mudou: sai da pilha
+
+        $test = Livewire::test(ServiceMain::class, ['service' => $this->service->uuid])
+            ->assertSee('4000088080')
+            ->assertSee('4000088081')
+            ->assertDontSee('4000088082')
+            ->assertSee('Aguardando SAP')
+            ->assertSee('SAP pendente')
+            ->assertSeeHtml('ops-row-late')
+            ->assertSeeHtml('ops-row-done')
+            ->assertDontSee('Iniciar')
+            // SAP pendente vem antes da finalizada há pouco.
+            ->assertSeeInOrder(['4000088081', '4000088080']);
+    }
+
+    public function test_finished_ri_d5_and_status_99_do_not_wait_for_sap_in_my_list(): void
+    {
+        $done = ['user_id' => $this->user->id, 'status' => 5, 'completed' => true, 'confirmed' => true, 'completed_at' => now()->subHours(30)];
+
+        $this->production($this->note('4000088100'), $done + ['d5' => true]);
+        $this->production($this->note('4000088101'), $done + ['dfive' => true]);
+        $this->production($this->note('4000088102', ['nstats' => 99]), $done);
+        $this->production($this->note('4000088103'), $done);
+        $this->production($this->note('4000088104', ['nstats' => 98]), $done);
+        $this->production($this->note('4000088105', ['nstats' => 29]), $done);   // temporário: o SAP não deixa encerrar o 29
+
+        Livewire::test(ServiceMain::class, ['service' => $this->service->uuid])
+            ->assertDontSee('4000088100')
+            ->assertDontSee('4000088101')
+            ->assertDontSee('4000088102')
+            ->assertDontSee('4000088104')
+            ->assertDontSee('4000088105')
+            ->assertSee('4000088103')
+            ->assertSee('SAP pendente');
+    }
+
+    public function test_finished_activity_stays_only_while_the_note_is_in_the_normal_pile_condition_of_the_service(): void
+    {
+        foreach (['28', '29', '30'] as $status) {
+            \App\Models\AuxiliarService::create(['service_id' => $this->service->uuid, 'column_search' => 'nstats', 'condition' => 'Exatamente', 'exclusion' => false, 'value' => $status,
+                'column_search2'                              => 'type_note', 'condition2' => 'Exatamente', 'exclusion2' => false, 'value2' => '2']);
+        }
+
+        $done = ['user_id' => $this->user->id, 'status' => 5, 'completed' => true, 'confirmed' => true, 'completed_at' => now()->subHours(30)];
+
+        $this->production($this->note('4000088110', ['nstats' => 28]), $done);   // condição normal do Desenho e SAP igual: fica (vermelha)
+        $this->production($this->note('4000088111', ['nstats' => 70]), $done);   // entrou em 70, fora da pilha do Desenho: sai
+        $this->production($this->note('4000088112', ['nstats' => 70]), ['user_id' => $this->user->id, 'status' => 2]);   // aberta: segue com o usuário
+
+        Livewire::test(ServiceMain::class, ['service' => $this->service->uuid])
+            ->assertSee('4000088110')
+            ->assertDontSee('4000088111')
+            ->assertSee('4000088112')
+            ->assertSee('SAP pendente');
+    }
+
+    public function test_finished_activity_in_project_review_leaves_my_list_when_sap_changes(): void
+    {
+        $review = ['user_id' => $this->user->id, 'completed' => true, 'confirmed' => true, 'completed_at' => now()->subDays(2)];
+
+        $this->production($this->note('4000088090'), $review + ['status' => Production::STATUS_REJECTED_PROJECT_REVIEW]);
+        $moved = $this->note('4000088091');
+        $this->production($moved, $review + ['status' => Production::STATUS_REJECTED_PROJECT_REVIEW]);
+        $moved->update(['nstats' => 9, 'dt_status' => now()]);
+
+        Livewire::test(ServiceMain::class, ['service' => $this->service->uuid])
+            ->assertSee('4000088090')
+            ->assertDontSee('4000088091')
+            ->assertDontSee('SAP pendente'); // a vermelha é só da finalizada (5), não da que está na análise
+    }
+
     public function test_views_have_no_inline_css_literal_colors_or_legacy_classes(): void
     {
         foreach (self::VIEWS as $view) {

@@ -10,8 +10,9 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Vencimento da medição (o mesmo de `PaymentAccompanyRowPresenter::deadline`) no SQL das listas de Pagamento (regra em `DueWindow`).
- * Base: aprovação do engenheiro na Parcial; entrega da ADS no Final (tácita = entrega da tácita). A nota entra pelo vencimento mais
- * urgente dela (a ADS mais antiga entre os informes ativos; sem informe ativo, a última Parcial em medição).
+ * Base: aprovação do engenheiro na Parcial; data da ADS no Final (`Adsform::measurementBaseAt()`: a criação da ADS; tácita = o dia em que foi gerada). A nota entra pelo vencimento mais
+ * urgente dela (a ADS mais antiga entre os informes ativos; sem informe ativo, a última Parcial em medição). Informe em D5 de 2º ciclo
+ * não tem prazo de medição e fica de fora.
  */
 final class MeasurementDueWindow extends DueWindow
 {
@@ -57,8 +58,13 @@ final class MeasurementDueWindow extends DueWindow
         $reports = DB::table('work_reports as wr')
             ->leftJoin('adsforms as a', 'a.work_report_id', '=', 'wr.id')
             ->where('wr.canceled', false)
+            // D5 de 2º ciclo (retorno para liberar a carta): a medição daquele informe já foi feita, então ele não tem prazo — a linha
+            // sai cinza e fora dos atalhos (`PaymentListRowPresenter`, `FiveNote::isEligibleForPaymentReturn()`). Sem isto o cartão
+            // "Vencidos" contava a nota e o filtro não mostrava a linha.
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('five_notes as d5')->whereColumn('d5.work_report_id', 'wr.id')
+                ->where('d5.is_completed', true)->where('d5.is_supervisioned', true)->where('d5.is_archived', false)->where('d5.returned', false))
             ->groupBy('wr.note_id')
-            ->selectRaw('wr.note_id, MIN(DATE(CASE WHEN a.tacit = 1 THEN a.tacit_delivered_at ELSE a.created_at END)) AS base_at');
+            ->selectRaw('wr.note_id, MIN(DATE(' . \App\Models\Adsform::measurementBaseSql('a') . ')) AS base_at');
 
         $partials = DB::query()->fromSub(
             DB::table('partials as p')

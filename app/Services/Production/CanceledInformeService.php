@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\DB;
  * FINALIZAR; o sistema encerra a produção, registra na análise `FINALIZADO POR CANCELAMENTO` e descreve quem cancelou e quando.
  *
  * O informe cancelado de uma produção é o vinculado a ela pelo fluxo (`work_report_flow_productions`, vínculo atual); sem vínculo, é o
- * último informe cancelado da Nota, desde que a Nota não tenha nenhum informe ativo.
+ * último informe cancelado da Nota, desde que a Nota não tenha nenhum informe ativo. Produção de Parcial nunca cai nesse caminho: a
+ * Parcial é outro informe e continua valendo mesmo com o final da Nota cancelado.
  */
 class CanceledInformeService
 {
@@ -44,6 +45,7 @@ class CanceledInformeService
         $byNote = $missing->isEmpty() ? collect() : DB::table('productions as p')
             ->join('work_reports as wr', 'wr.note_id', '=', 'p.note_id')
             ->whereIn('p.id', $missing->all())
+            ->where(fn ($q) => $q->whereNull('p.partial')->orWhere('p.partial', false))
             ->where('wr.canceled', true)
             ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('work_reports as active')
                 ->whereColumn('active.note_id', 'p.note_id')->where('active.canceled', false))

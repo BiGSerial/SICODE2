@@ -207,6 +207,8 @@ class Main extends Component
 
     public function export_excel()
     {
+        // Só dispara o Job e avisa: a lista não muda, não precisa redesenhar (nem refazer as consultas).
+        $this->skipRender();
         ExportDispatchDrawingMainJob::dispatch(
             array_merge($this->listQueryParams(), [
                 'service_uuid' => $this->service->uuid,

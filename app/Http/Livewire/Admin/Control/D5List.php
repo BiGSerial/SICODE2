@@ -4,9 +4,9 @@ namespace App\Http\Livewire\Admin\Control;
 
 use App\Helpers\TextFormatter;
 use App\Models\FiveNote;
+use App\Services\D5\FiveNoteUnlinker;
 use App\Traits\WildcardFormmater;
 use Illuminate\Contracts\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\DB;
 use Livewire\{Component, WithPagination};
 
 class D5List extends Component
@@ -155,7 +155,7 @@ class D5List extends Component
             return;
         }
 
-        $five = FiveNote::with(['productions', 'EvidenceFiles', 'timelineEvents', 'Comments'])->find($this->deleteId);
+        $five = FiveNote::find($this->deleteId);
 
         if (!$five) {
             $this->deleteId = null;
@@ -170,27 +170,17 @@ class D5List extends Component
         }
 
         try {
-            DB::transaction(function () use ($five) {
-                foreach ($five->productions as $production) {
-                    $production->forceFill([
-                        'dfive' => false,
-                        'd5'    => false,
-                    ])->save();
-                }
-
-                $five->productions()->detach();
-                \App\Jobs\ResyncNoteInformFlowsJob::dispatchForNotes([$five->note_id]);
-                $five->EvidenceFiles()->delete();
-                $five->timelineEvents()->delete();
-                $five->Comments()->delete();
-                $five->delete();
-            });
-        } catch (\Throwable) {
+            app(FiveNoteUnlinker::class)->delete($five);
+        } catch (\Throwable $exception) {
+            report($exception);
+            $this->deleteId = null;
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'Nao foi possivel remover a D5',
-                'text'     => 'Verifique dependencias vinculadas e tente novamente.',
+                'text'     => $exception instanceof \RuntimeException && !$exception instanceof \Illuminate\Database\QueryException
+                    ? $exception->getMessage()
+                    : 'Erro ao remover: ' . mb_substr($exception->getMessage(), 0, 200),
             ]);
 
             return;

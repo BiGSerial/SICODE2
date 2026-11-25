@@ -14,6 +14,6 @@
     @endforeach
     @if (($counts['sem_prazo'] ?? 0) > 0)
         <x-ops.stat tone="muted" label="Sem prazo" :value="number_format((int) $counts['sem_prazo'], 0, ',', '.')" icon="ri-subtract-line" disabled
-            title="Sem data de início da contagem (ex.: ADS tácita ainda não entregue, D5 de 2º ciclo)" />
+            title="Sem data de início da contagem (ex.: sem ADS, D5 de 2º ciclo)" />
     @endif
 </section>

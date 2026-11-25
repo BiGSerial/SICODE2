@@ -84,10 +84,9 @@ class PostWorkProcessReportTest extends TestCase
 
         $service = app(PostWorkProcessReportService::class);
         $rows    = $service->rows(['from' => '2020-01-01', 'to' => now()->toDateString()]);
-        $max     = PostWorkProcessReportService::MATRIX_MAX_DAY;
 
         foreach ($rows as $row) {
-            $day    = min($row['age_days'], $max);
+            $day    = $service->matrixColumnFor($row['age_days'])['from'];
             $listed = $service->filterByCell($rows, $row['current_stage'], $day);
             $this->assertTrue($listed->contains('id', $row['id']), "age {$row['age_days']} not listed for cell {$day}");
         }
@@ -159,6 +158,119 @@ class PostWorkProcessReportTest extends TestCase
         // Pagamento marcado na própria D5 não tem despacho: não vira "inconsistência" nem atraso de despacho.
         $this->assertSame([], $row['issues']);
         $this->assertNull($row['dispatch_gap']);
+    }
+
+    /**
+     * Contagem pela ADS (ES): a fiscalização fica liberada desde o informe e pode ser despachada antes da entrega da ADS. O Despacho
+     * Fiscal vale 0 dia (no prazo, sem alerta) e a Fiscalização conta a partir da ADS.
+     */
+    public function test_fiscal_dispatch_before_the_ads_counts_as_zero_and_fiscalization_counts_from_the_ads(): void
+    {
+        [$company, $user] = $this->actor();
+        SystemSetting::setValue(SicodeRules::databaseRuleKey('post_work_process.start_basis'), SicodeRules::POST_WORK_PROCESS_START_ADS);
+        SystemSetting::setValue(SicodeRules::databaseRuleKey('post_work_process.business_days'), '0');
+        SystemSetting::setValue(SicodeRules::databaseRuleKey('post_work_process.limits.fiscalization'), '6');
+
+        $fiscal = Service::create(['service' => 'Fiscalização']);
+
+        $final = function (string $fiscalDone) use ($company, $user, $fiscal) {
+            $note   = Note::create(['note' => uniqid('4'), 'dt_status' => '2026-01-10 08:00:00', 'nstats' => 'NEW']);
+            $report = WorkReport::create([
+                'note_id' => $note->id, 'company_id' => $company->id, 'user_id' => $user->id,
+                'date'    => '2026-11-02', 'informed_at' => '2026-11-02 10:00:00', 'rejected' => false, 'canceled' => false,
+            ]);
+            $ads = Adsform::create(['work_report_id' => $report->id, 'note_id' => $note->id, 'user_id' => $user->id, 'amount' => 10, 'partial' => false]);
+            DB::table('adsforms')->where('id', $ads->id)->update(['created_at' => '2026-11-05 15:00:00']);   // ADS 3 dias depois
+
+            // Despacho da fiscalização no dia seguinte ao informe, antes da ADS.
+            $production = Production::create([
+                'note_id' => $note->id, 'service_id' => $fiscal->uuid, 'company_id' => $company->id, 'user_id' => $user->id,
+                'att_at'  => '2026-11-03 09:00:00', 'dispatch_at' => '2026-11-03 09:00:00', 'completed' => true, 'completed_at' => $fiscalDone, 'partial' => false,
+            ]);
+            DB::table('note_inform_flows')->insert([
+                'note_id' => $note->id, 'flow_type' => 'final', 'work_report_id' => $report->id, 'flow_key' => "final:{$report->id}:general",
+                'active'  => 1, 'fiscalization_production_id' => $production->id, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+
+            return $this->rows('final')->firstWhere('id', $report->id);
+        };
+
+        // Fiscalização entregue 8 dias após o despacho, mas 6 após a ADS: no prazo.
+        $onTime = $final('2026-11-11 16:00:00');
+        $this->assertSame(0, $onTime['stages']['fiscal_dispatch']['days']);
+        $this->assertSame('on_time', $onTime['stages']['fiscal_dispatch']['status']);
+        $this->assertSame(6, $onTime['stages']['fiscalization']['days']);
+        $this->assertSame('on_time', $onTime['stages']['fiscalization']['status']);
+        $this->assertNotContains('Despacho da fiscalização anterior à data do informe', $onTime['issues']);
+        $this->assertSame('2026-11-02 10:00', $onTime['informed_at']->format('Y-m-d H:i'));
+
+        // Entregue 8 dias após a ADS: estoura 2 dias (contados da ADS, não do despacho antecipado).
+        $late = $final('2026-11-13 16:00:00');
+        $this->assertSame(8, $late['stages']['fiscalization']['days']);
+        $this->assertSame(2, $late['stages']['fiscalization']['late_days']);
+
+        // Pela data do informe o início é o próprio informe (antes do despacho): a Fiscalização conta do despacho (03/11 → 11/11 = 8 dias, estourada).
+        SystemSetting::setValue(SicodeRules::databaseRuleKey('post_work_process.start_basis'), SicodeRules::POST_WORK_PROCESS_START_INFORM);
+        $byInform = $this->rows('final')->firstWhere('id', $onTime['id']);
+        $this->assertSame(8, $byInform['stages']['fiscalization']['days']);
+        $this->assertSame(1, $byInform['stages']['fiscal_dispatch']['days']);
+        $this->assertSame('late', $byInform['stages']['fiscalization']['status']);
+        SystemSetting::setValue(SicodeRules::databaseRuleKey('post_work_process.start_basis'), SicodeRules::POST_WORK_PROCESS_START_ADS);
+
+        // Informe rejeitado/devolvido duas vezes depois da fiscalização e entregue de novo em 14/11: ciclo novo. A fiscalização
+        // antiga não conta (aguardando novo despacho) e a ADS antiga não inicia a contagem (vale a nova entrega).
+        foreach (['2026-11-12 08:00:00', '2026-11-13 08:00:00'] as $at) {
+            DB::table('return_works')->insert(['work_report_id' => $onTime['id'], 'service_id' => $fiscal->uuid, 'user_id' => $user->id, 'category' => 'OBRA NÃO EXECUTADA', 'created_at' => $at, 'updated_at' => $at]);
+        }
+        WorkReport::whereKey($onTime['id'])->update(['informed_at' => '2026-11-14 09:00:00']);
+
+        $redelivered = $this->rows('final')->firstWhere('id', $onTime['id']);
+        $this->assertSame(2, $redelivered['rejections']);
+        $this->assertSame('2026-11-13 08:00', $redelivered['rejected_at']->format('Y-m-d H:i'));
+        $this->assertNull($redelivered['fiscal']);
+        $this->assertSame('await_fiscal_dispatch', $redelivered['current_stage']);
+        $this->assertSame('2026-11-14 09:00', $redelivered['start_at']->format('Y-m-d H:i'));
+        $this->assertSame(0, $late['rejections']);
+
+        Livewire::test(PostWorkProcessReport::class, ['from' => '2026-11-01', 'to' => '2026-11-30'])
+            ->assertSee('×2')
+            ->assertSee('início na ADS')
+            ->assertSee('02/11/2026 10:00')
+            ->assertSee('ADS 05/11/2026 15:00 · início')
+            ->assertSee('Início: nova entrega');
+    }
+
+    /** O informe é o motivo da fiscalização e da medição: atividade despachada antes da data do informe não conta para ele. */
+    public function test_fiscalization_and_measurement_dispatched_before_the_informe_do_not_count(): void
+    {
+        [$company, $user] = $this->actor();
+
+        $note   = Note::create(['note' => uniqid('4'), 'dt_status' => '2026-01-10 08:00:00', 'nstats' => 'NEW']);
+        $report = WorkReport::create([
+            'note_id' => $note->id, 'company_id' => $company->id, 'user_id' => $user->id,
+            'date'    => '2026-11-10', 'informed_at' => '2026-11-10 10:00:00', 'rejected' => false, 'canceled' => false,
+        ]);
+        $fiscal  = Service::create(['service' => 'Fiscalização']);
+        $payment = Service::create(['service' => 'Pagamento']);
+        $make    = fn (Service $service, string $dispatch, string $done) => Production::create([
+            'note_id' => $note->id, 'service_id' => $service->uuid, 'company_id' => $company->id, 'user_id' => $user->id,
+            'att_at'  => $dispatch, 'dispatch_at' => $dispatch, 'completed' => true, 'completed_at' => $done, 'partial' => false,
+        ]);
+        // Ciclo anterior (antes da data atual do informe).
+        $oldFiscal  = $make($fiscal, '2026-11-01 09:00:00', '2026-11-03 09:00:00');
+        $oldPayment = $make($payment, '2026-11-04 09:00:00', '2026-11-05 09:00:00');
+        DB::table('note_inform_flows')->insert([
+            'note_id'    => $note->id, 'flow_type' => 'final', 'work_report_id' => $report->id, 'flow_key' => "final:{$report->id}:general",
+            'active'     => 1, 'fiscalization_production_id' => $oldFiscal->id, 'measurement_production_id' => $oldPayment->id,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $row = $this->rows('final')->firstWhere('id', $report->id);
+
+        $this->assertNull($row['fiscal']);
+        $this->assertNull($row['payment']);
+        $this->assertSame('await_fiscal_dispatch', $row['current_stage']);
+        $this->assertNotContains('Despacho da fiscalização anterior à data do informe', $row['issues']);
     }
 
     public function test_final_uses_the_note_inform_flows_productions(): void
@@ -302,41 +414,47 @@ class PostWorkProcessReportTest extends TestCase
         $this->assertSame($own->id, $this->rows('d5')->firstWhere('id', $five->id)['fiscal']['id']);
     }
 
-    public function test_params_panel_renders_and_persists_limits(): void
-    {
-        [, $user] = $this->actor();
-        \Illuminate\Support\Facades\Gate::define('management', fn () => true);
-
-        Livewire::test(PostWorkProcessReport::class)
-            ->set('showParams', true)
-            ->assertSee('Parâmetros do relatório')
-            ->set('params.total', 10)
-            ->set('params.start_basis', 'ads_delivery')
-            ->call('saveParams')
-            ->assertHasNoErrors();
-
-        $this->assertSame(10, app(PostWorkProcessReportService::class)->limits()['total']);
-        $this->assertSame('ads_delivery', SicodeRules::postWorkProcessStartBasis());
-    }
-
-    public function test_params_panel_persists_the_day_unit(): void
+    /** Os prazos saíram do relatório: ficam em Administração → Configurações → Prazos do processo pós-obra. */
+    public function test_report_links_to_the_admin_rules_and_has_no_params_panel(): void
     {
         $this->actor();
-        \Illuminate\Support\Facades\Gate::define('management', fn () => true);
+        \Illuminate\Support\Facades\Gate::define('admin', fn () => true);
+
+        Livewire::test(PostWorkProcessReport::class)
+            ->assertSee(route('config.post_work_process_rules'))
+            ->assertDontSee('Parâmetros do relatório');
+    }
+
+    public function test_admin_rules_page_persists_limits_unit_and_start(): void
+    {
+        $this->actor();
+        \Illuminate\Support\Facades\Gate::define('admin', fn () => true);
 
         $this->assertTrue(SicodeRules::postWorkProcessBusinessDays());   // padrão: dias úteis
 
-        Livewire::test(PostWorkProcessReport::class)
-            ->set('showParams', true)
-            ->assertSee('Contagem dos dias')
+        Livewire::test(\App\Http\Livewire\Config\System\PostWorkProcessRules::class)
+            ->assertSee('Prazos do processo pós-obra')
             ->assertSee('Despacho Fiscal (dias úteis)')
             ->set('params.business_days', '0')
             ->assertSee('Despacho Fiscal (dias corridos)')   // o rótulo acompanha o select antes de salvar
-            ->call('saveParams')
+            ->set('params.total', 20)
+            ->set('params.start_basis', 'ads_delivery')
+            ->call('save')
             ->assertHasNoErrors();
 
+        $this->assertSame(20, app(PostWorkProcessReportService::class)->limits()['total']);
+        $this->assertSame('ads_delivery', SicodeRules::postWorkProcessStartBasis());
         $this->assertFalse(SicodeRules::postWorkProcessBusinessDays());
-        $this->assertSame('dias corridos', SicodeRules::postWorkProcessDayUnit());
+
+        $this->assertTrue(\Illuminate\Support\Facades\Route::has('config.post_work_process_rules'));
+    }
+
+    public function test_admin_rules_page_is_only_for_admins(): void
+    {
+        $this->actor();
+        \Illuminate\Support\Facades\Gate::define('admin', fn () => false);
+
+        $this->get(route('config.post_work_process_rules'))->assertForbidden();
     }
 
     public function test_stages_count_business_or_calendar_days_by_parameter(): void

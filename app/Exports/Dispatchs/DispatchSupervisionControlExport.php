@@ -13,7 +13,7 @@ use Maatwebsite\Excel\Concerns\{WithMultipleSheets, WithProperties};
 class DispatchSupervisionControlExport implements WithMultipleSheets, WithProperties
 {
     public const HEADINGS = [
-        'Nota', 'Ordens', 'Tipo', 'Rubrica', 'Município', 'Grupo 2', 'Postes',
+        'Nota', 'Ordens', 'Tipo', 'Nº do informe', 'Rubrica', 'Município', 'Grupo 2', 'Postes',
         'Despachante', 'Empresa do despachante', 'Responsável', 'Empresa do responsável',
         'DD', 'Situação da DD', 'Data ADS', 'Valor ADS', 'ADS',
         'Data do informe', 'Dias desde o informe', 'Data do despacho', 'Dias desde o despacho', 'Data da atribuição', 'Dias desde a atribuição',

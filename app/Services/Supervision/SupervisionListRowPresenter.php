@@ -101,14 +101,14 @@ class SupervisionListRowPresenter
             'noteId'    => (int) $list->id,
             'note'      => $list->note,
             'isPartial' => $partial,
-            'scopes'    => (!$partial && $workForm) ? collect($workForm->finalScopeBadges())->map(fn ($b) => [
+            'scopes'    => $partial && $latestPartial ? $latestPartial->scopeTags() : ((!$partial && $workForm) ? collect($workForm->finalScopeBadges())->map(fn ($b) => [
                 'label' => $b['label'],
                 'tone'  => match ($b['class']) {
                     'text-bg-primary' => 'blue',
                     'text-bg-warning' => 'amber',
                     default           => 'muted',
                 },
-            ])->all() : [],
+            ])->all() : []),
             'd5' => ($five?->is_completed && !$five?->is_supervisioned)
                 ? ['tone' => 'green', 'hint' => 'D5 concluída – aguardando fiscalização']
                 : null,

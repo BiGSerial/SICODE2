@@ -4,10 +4,10 @@
     $stats       = [
         'a_informar'          => ['tone' => 'blue',  'label' => 'A informar',          'icon' => 'ri-edit-box-line'],
         'no_prazo'            => ['tone' => 'green', 'label' => 'No prazo',            'icon' => 'ri-time-line'],
-        'vencendo_3_dias'     => ['tone' => 'amber', 'label' => 'Vencendo (3 dias)',   'icon' => 'ri-alarm-warning-line'],
-        'vencida_sem_entrega' => ['tone' => 'red',   'label' => 'Vencida sem entrega', 'icon' => 'ri-error-warning-line'],
-        'com_entrega'         => ['tone' => 'teal',  'label' => 'Com entrega',         'icon' => 'ri-check-double-line'],
-        'entregue_atraso'     => ['tone' => 'muted', 'label' => 'Entregue em atraso',  'icon' => 'ri-history-line'],
+        'vencendo'            => ['tone' => 'amber', 'label' => 'Vence hoje/amanhã',   'icon' => 'ri-alarm-warning-line'],
+        'vencida_sem_entrega' => ['tone' => 'red',   'label' => 'Em atraso',           'icon' => 'ri-error-warning-line'],
+        'com_entrega'         => ['tone' => 'green', 'label' => 'Entregue no prazo',   'icon' => 'ri-check-double-line'],
+        'entregue_atraso'     => ['tone' => 'red',   'label' => 'Entregue em atraso',  'icon' => 'ri-history-line'],
     ];
     $topOverdue  = collect($summary['top_companies_overdue'])->map(fn ($company) => [
         'label' => $company['name'],
@@ -36,6 +36,8 @@
 
     <section class="ops-stats" aria-label="Situação dos informes">
         <x-ops.stat tone="teal" label="Total de informes" :value="number_format($summary['total'], 0, ',', '.')" icon="ri-file-list-3-line" :active="false" disabled />
+        <x-ops.stat tone="red" label="Multa prevista" :value="'R$ ' . number_format($summary['fine_total'], 2, ',', '.')" icon="ri-money-dollar-circle-line" :active="false" disabled
+            :title="$summary['fine_reports'] . ' informe(s) com atraso na entrega da ADS, nos filtros atuais'" />
         @if ($isCurrent)
             @foreach ($stats as $code => $stat)
                 <x-ops.stat :tone="$stat['tone']" :label="$stat['label']" :value="number_format($summary[$code] ?? 0, 0, ',', '.')" :icon="$stat['icon']"
@@ -51,10 +53,10 @@
 
             <x-ops.segmented name="adsScope" label="Escopo" wire:model="statusFilter" :options="['atual' => 'Atual', 'passivo' => 'Passivo']" />
 
-            <label class="ops-toolbar-label" for="ads-date-in">Informe de</label>
-            <input id="ads-date-in" type="date" class="form-control form-control-sm ops-date-input" wire:model.lazy="date_in" max="{{ now()->toDateString() }}" aria-label="Data inicial do informe">
+            <label class="ops-toolbar-label" for="ads-date-in" title="Data limite para entregar a ADS (coluna Limite ADS)">Vencimento de</label>
+            <input id="ads-date-in" type="date" class="form-control form-control-sm ops-date-input" wire:model.lazy="date_in" aria-label="Vencimento da ADS a partir de">
             <label class="ops-toolbar-label" for="ads-date-out">até</label>
-            <input id="ads-date-out" type="date" class="form-control form-control-sm ops-date-input" wire:model.lazy="date_out" max="{{ now()->toDateString() }}" aria-label="Data final do informe">
+            <input id="ads-date-out" type="date" class="form-control form-control-sm ops-date-input" wire:model.lazy="date_out" aria-label="Vencimento da ADS até">
 
             <span class="ops-toolbar-spacer"></span>
 
@@ -95,6 +97,10 @@
                 <h2 class="mp-panel-title">Informes · {{ $isCurrent ? 'ADS atual' : 'Passivo' }}</h2>
                 <div class="mp-panel-sub">
                     {{ number_format($rows->total(), 0, ',', '.') }} {{ $rows->total() === 1 ? 'registro' : 'registros' }}
+                    · multa prevista de R$ {{ number_format($summary['fine_total'], 2, ',', '.') }} em {{ $summary['fine_reports'] }} {{ $summary['fine_reports'] === 1 ? 'informe' : 'informes' }}
+                    @if ($pendingCosts)
+                        · buscando na base de custos o valor de {{ $pendingCosts }} {{ $pendingCosts === 1 ? 'ordem' : 'ordens' }} (atualize em alguns minutos)
+                    @endif
                 </div>
             </div>
             <span class="mp-pill" wire:loading.delay>Atualizando…</span>
@@ -105,8 +111,8 @@
         @if ($rows->isEmpty())
             <div class="mp-panel-body">
                 <x-closure.empty-state
-                    :title="$hasCriteria ? 'Nenhum resultado para os filtros escolhidos' : 'Nenhum informe no período'"
-                    :text="$hasCriteria ? 'Ajuste ou limpe os filtros para ver mais informes.' : 'Amplie o período do informe para ver mais registros.'"
+                    :title="$hasCriteria ? 'Nenhum resultado para os filtros escolhidos' : 'Nenhuma ADS vencendo no período'"
+                    :text="$hasCriteria ? 'Ajuste ou limpe os filtros para ver mais informes.' : 'Amplie o período de vencimento para ver mais registros.'"
                     icon="ri-inbox-line" />
                 @if ($hasCriteria)
                     <div class="text-center mt-2"><button type="button" class="btn btn-outline-primary btn-sm btn-dash" wire:click="clearAllCriteria">Limpar filtros</button></div>
@@ -129,7 +135,7 @@
                         <col style="width: 100px">
                         <col style="width: 100px">
                         <col style="width: 112px">
-                        <col style="width: 104px">
+                        <col style="width: 56px">
                     </colgroup>
                     <thead>
                         <tr>
@@ -151,7 +157,6 @@
                     </thead>
                     <tbody>
                         @foreach ($rows as $row)
-                            @php $fine = $rowFineData[$row['work_report_id']] ?? null; @endphp
                             <tr wire:key="ads-status-{{ $row['work_report_id'] }}">
                                 <td>
                                     <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['work_report_id'] }}" wire:model.defer="selected" aria-label="Selecionar {{ $row['note_number'] }}" @change="recount()">
@@ -160,7 +165,7 @@
                                 <td class="is-left">{{ $row['company_name'] }}</td>
                                 <td>{{ $row['state'] ?: '—' }}</td>
                                 <td><x-ops.date :date="$row['informed_at']" time hint="Data e hora do informe" /></td>
-                                <td><x-ops.date :date="$row['due_at']" :tone="$row['due_tone']" time hint="Limite para entregar a ADS. Aviso em 3 dias; vermelho se venceu ou foi entregue depois" /></td>
+                                <td><x-ops.date :date="$row['due_at']" :tone="$row['due_tone']" time hint="Limite para entregar a ADS. Verde: no prazo ou entregue até o dia do vencimento; amarelo: vence hoje ou amanhã; vermelho: passou do prazo" /></td>
                                 <td><x-ops.date :date="$row['delivered_at']" time hint="Quando a ADS foi entregue" /></td>
                                 <td><x-ops.badge :tone="$row['status_tone']" :label="$row['status_label']" :hint="'Situação do prazo tácito: ' . $row['status_label']" /></td>
                                 <td>
@@ -177,13 +182,22 @@
                                         <span class="ops-empty" aria-label="Sem multa">—</span>
                                     @endif
                                 </td>
-                                <td><x-ops.money :value="$fine['base_amount'] ?? null" /></td>
-                                <td><x-ops.money :value="$fine['daily_fine_amount'] ?? null" /></td>
-                                <td><x-ops.money :value="$fine['total_fine_amount'] ?? null" /></td>
                                 <td>
-                                    <button type="button" class="btn btn-primary btn-sm ops-action" wire:click="refreshFine({{ $row['work_report_id'] }})" wire:loading.attr="disabled" wire:target="refreshFine({{ $row['work_report_id'] }})">
-                                        <i class="ri-calculator-line" aria-hidden="true"></i> Calcular multa
-                                    </button>
+                                    @if ($row['cost_pending'])
+                                        <x-ops.badge tone="muted" label="Custo pendente" hint="Ordem ainda sem custo gravado: o valor está sendo buscado na base de custos" />
+                                    @else
+                                        <x-ops.money :value="$row['base_amount']" title="Custo orçado das ordens que entram na base (sem as canceladas)" />
+                                    @endif
+                                </td>
+                                <td><x-ops.money :value="$row['daily_fine_amount']" /></td>
+                                <td><x-ops.money :value="$row['total_fine_amount'] > 0 ? $row['total_fine_amount'] : null" /></td>
+                                <td>
+                                    <div class="dropdown ops-row-actions">
+                                        <button class="btn btn-outline-secondary btn-sm ops-row-menu dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Ações da linha"><i class="ri-more-2-fill" aria-hidden="true"></i></button>
+                                        <ul class="dropdown-menu dropdown-menu-end">
+                                            <li><a class="dropdown-item" href="#" wire:click.prevent="refreshCost({{ $row['work_report_id'] }})"><i class="ri-refresh-line align-middle"></i> Atualizar custo das ordens</a></li>
+                                        </ul>
+                                    </div>
                                 </td>
                             </tr>
                         @endforeach

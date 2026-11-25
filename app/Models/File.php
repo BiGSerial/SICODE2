@@ -134,6 +134,23 @@ class File extends Model
         return $name;
     }
 
+    /**
+     * Nome padronizado do arquivo no sistema (`file_name`, ex.: ADS_IPARC_<nota>_<ESCOPO>_N001) com a extensão. É o que as telas mostram;
+     * `stored_name` prefere o nome original do upload. Sem `file_name`, cai no `stored_name`.
+     */
+    public function getDisplayNameAttribute(): string
+    {
+        $name = trim((string) $this->file_name);
+
+        if ($name === '') {
+            return $this->stored_name;
+        }
+
+        $extension = $this->extension;
+
+        return $extension !== '' && !str_ends_with(strtolower($name), '.' . strtolower($extension)) ? $name . '.' . $extension : $name;
+    }
+
     public function getSizeAttribute(): int
     {
         $storedSize = $this->attributes['size'] ?? null;

@@ -9,7 +9,7 @@ use App\Models\{Analise, Company, Note, Notetimeline, Production, Service, User,
 use App\Models\{City, FiveNote, WorkReportFlowProduction};
 use App\Models\Company as CompanyModel;
 use App\Services\D5\D5WorkflowService;
-use App\Services\Payment\{MeasurementDeadlinePolicy, PaymentAccompanyRowPresenter};
+use App\Services\Payment\{MeasurementDeadlinePolicy, PaymentAccompanyRowPresenter, PaymentInformCompany};
 use App\Services\Production\ProductionActions;
 use App\Services\WorkReports\{WorkReportFinalScopeOptions, WorkReportFlowProductionLinker};
 use Carbon\Carbon;
@@ -787,7 +787,7 @@ class Stack extends Component
         $defs = [];
 
         if (!Auth()->User()->usesContractDispatch()) {
-            $defs['company'] = ['label' => 'Empresa'];
+            $defs['company'] = ['label' => 'Empresa do informe'];
         }
 
         return $defs + [
@@ -832,8 +832,17 @@ class Stack extends Component
             ->pluck('status');
 
         return [
-            'company' => $this->rememberFilterOptions('company', fn () => CompanyModel::query()
-                ->whereHas('toUsers', fn ($q) => $q->whereRelation('ToServices', fn ($s) => $s->where('service_id', $uuid)->where('service', true)))
+            // Empresas que aparecem como empresa do informe nesta lista (não as empresas dos usuários do serviço).
+            'company' => $this->rememberFilterOptions('inform_company', fn () => CompanyModel::query()
+                ->whereIn('id', Production::query()
+                    ->where('productions.service_id', $uuid)
+                    ->where('productions.confirmed', false)
+                    ->selectRaw(PaymentInformCompany::expression() . ' as inform_company_id')
+                    ->toBase()
+                    ->distinct()
+                    ->pluck('inform_company_id')
+                    ->filter()
+                    ->all())
                 ->orderBy('name')->get(['id', 'name'])
                 ->map(fn ($c) => ['v' => (string) $c->id, 'l' => (string) $c->name])->all()),
             'user' => User::withTrashed()->whereIn('id', $users)->orderBy('name')->get(['id', 'name', 'deleted_at'])
@@ -885,7 +894,8 @@ class Stack extends Component
             ->where('productions.confirmed', false)
             ->where('productions.service_id', $this->service->uuid)
             ->when($user->usesContractDispatch(), fn ($q) => $q->whereIn('productions.company_id', \App\Support\SicodeRules::visibleCompanyIdsFor($user)))
-            ->when($company, fn ($q) => $q->whereIn('productions.company_id', $company))
+            // Empresa = a do informe (mesma regra da coluna "Empresa do informe"), não a do usuário que recebeu.
+            ->when($company, fn ($q) => PaymentInformCompany::whereIn($q, $company))
             ->when($users, fn ($q) => $q->whereIn('productions.user_id', $users))
             ->when($withStatus && $status, fn ($q) => $q->whereIn('productions.status', $status))
             ->when($rubrica, fn ($q) => $q->whereHas('Note', fn ($n) => $n->whereIn('rubrica', $rubrica)))
@@ -1087,7 +1097,7 @@ class Stack extends Component
             ?->WorkReport ?? $production->Note?->WorkForm;
         $ads   = $workReport?->Adsform ?? $production->Note?->Adsform;
         $tacit = (bool) ($ads?->tacit ?? false);
-        $adsAt = $ads ? ($tacit ? $ads->tacit_delivered_at : $ads->created_at) : null;
+        $adsAt = $ads?->measurementBaseAt();
 
         $deadline = app(PaymentAccompanyRowPresenter::class)->deadline($partial, $adsAt, $tacit);
 
@@ -1154,7 +1164,9 @@ class Stack extends Component
         return view('livewire.dispatchs.payment.stack', [
             'lists'        => $lists,
             'legalNoteIds' => $this->legalLinkedNoteIds($lists->pluck('note_id')->all()),
-            'statusCounts' => $this->statusCounts,
+            // Informe cancelado da produção (selo na Nota e carimbo vermelho), numa consulta por página.
+            'canceledByProduction' => app(\App\Services\Production\CanceledInformeService::class)->forProductions($lists->pluck('id')->all()),
+            'statusCounts'         => $this->statusCounts,
         ]);
     }
 }

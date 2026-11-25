@@ -29,6 +29,8 @@
 
             <x-ops.segmented name="publicationTypeNote" label="Tipo de nota" wire:model="typeNote" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
+            <x-ops.sap-wait-toggle :hidden="$hideSapWaiting" :counts="$sapWaiting" />
+
             @if ($adminUsers)
                 <label class="ops-toolbar-label mb-0" for="acc-user">Ver fila de</label>
                 <select id="acc-user" class="form-select form-select-sm w-auto" wire:model="user_s" title="Visão administrativa: a fila de outro usuário">
@@ -179,6 +181,7 @@
     @livewire('services.publication.forms.jobform', key('production'))
     @livewire('production.return.return-work', key('returnWorkfomr'))
     @livewire('components.status.show-status', key('show_status_note'))
+    @livewire('components.workform.canceled-info', key('publication-accompany-canceled-info'))
     @livewire('btzero.view.compare-form', key('compare_form'))
     @livewire('production.return.return-ramal-work', key('returnRamalWorkfomr'))
 </div>

@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Http\Livewire\Admin\Control\WorkReportEdit;
 use App\Jobs\ResyncNoteInformFlowsJob;
-use App\Models\{Company, Note, Order, Production, Service, User, WorkReport, WorkReportFlowProduction};
+use App\Models\{Company, MeasurementProductionContext, Note, Order, Production, Service, User, WorkReport, WorkReportFlowProduction};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Str;
@@ -73,7 +73,7 @@ class AdminWorkReportEditTest extends TestCase
         $target = $make('2026-10-28 08:00:00');
 
         $production = Production::create([
-            'note_id' => $note->id, 'company_id' => $company->id, 'service_id' => $service->uuid,
+            'note_id'   => $note->id, 'company_id' => $company->id, 'service_id' => $service->uuid,
             'completed' => false, 'confirmed' => false, 'status' => 2,
         ]);
 
@@ -111,6 +111,59 @@ class AdminWorkReportEditTest extends TestCase
         Bus::assertDispatchedTimes(ResyncNoteInformFlowsJob::class, 3);
 
         $this->assertSame(0, WorkReportFlowProduction::query()->where('production_id', $production->id)->where('is_current', true)->count());
+    }
+
+    /** @return array{0: WorkReport, 1: WorkReport, 2: callable} dois informes da mesma nota e um criador de Medição */
+    private function measurementPair(): array
+    {
+        $company = Company::create(['name' => 'Empresa de teste', 'email' => 'medicao@example.test']);
+        $user    = User::factory()->create(['company_id' => $company->id]);
+        $note    = Note::create(['note' => '500000' . random_int(1000, 9999), 'dt_status' => now(), 'nstats' => 'NEW']);
+        $service = Service::create(['uuid' => (string) Str::uuid(), 'service' => 'Medição', 'folder' => 'pagamento']);
+        $make    = fn (string $at) => WorkReport::create(['note_id' => $note->id, 'company_id' => $company->id, 'user_id' => $user->id, 'date' => now()->toDateString(), 'informed_at' => $at, 'canceled' => false]);
+        $prod    = fn () => Production::create(['note_id' => $note->id, 'company_id' => $company->id, 'service_id' => $service->uuid, 'completed' => false, 'confirmed' => false, 'status' => 2]);
+
+        return [$make('2026-10-27 08:00:00'), $make('2026-11-06 08:00:00'), $prod];
+    }
+
+    /** Caso real (ES QA): a Medição trocada de informe no editor deixava o contexto no informe antigo e travava o próximo despacho. */
+    public function test_associating_a_measurement_moves_its_cycle_one_context_with_it(): void
+    {
+        [$network, $connection, $prod] = $this->measurementPair();
+        $measurement                   = $prod();
+        MeasurementProductionContext::create(['production_id' => $measurement->id, 'work_report_id' => $network->id, 'cycle' => MeasurementProductionContext::CYCLE_ONE]);
+        WorkReportFlowProduction::create(['work_report_id' => $network->id, 'production_id' => $measurement->id, 'stage' => WorkReportFlowProduction::STAGE_PAYMENT, 'final_scope' => 'general', 'is_current' => true, 'source' => 'test']);
+        Bus::fake([ResyncNoteInformFlowsJob::class]);
+
+        Livewire::test(WorkReportEdit::class)
+            ->call('getInfoResponse', $connection)
+            ->set("productionTargetWorkReportIds.{$measurement->id}", $connection->id)
+            ->call('requestAssociateProduction', $measurement->id)
+            ->call('associateProduction');
+
+        $this->assertSame($connection->id, (int) MeasurementProductionContext::where('production_id', $measurement->id)->value('work_report_id'));
+        $this->assertSame([$connection->id], WorkReportFlowProduction::where('production_id', $measurement->id)->where('is_current', true)->pluck('work_report_id')->map(fn ($id) => (int) $id)->all());
+    }
+
+    public function test_it_refuses_to_associate_a_measurement_to_a_report_that_already_has_its_own(): void
+    {
+        [$network, $connection, $prod] = $this->measurementPair();
+        $measurement                   = $prod();
+        $other                         = $prod();
+        MeasurementProductionContext::create(['production_id' => $measurement->id, 'work_report_id' => $network->id, 'cycle' => MeasurementProductionContext::CYCLE_ONE]);
+        MeasurementProductionContext::create(['production_id' => $other->id, 'work_report_id' => $connection->id, 'cycle' => MeasurementProductionContext::CYCLE_ONE]);
+        WorkReportFlowProduction::create(['work_report_id' => $network->id, 'production_id' => $measurement->id, 'stage' => WorkReportFlowProduction::STAGE_PAYMENT, 'final_scope' => 'general', 'is_current' => true, 'source' => 'test']);
+        Bus::fake([ResyncNoteInformFlowsJob::class]);
+
+        Livewire::test(WorkReportEdit::class)
+            ->call('getInfoResponse', $connection)
+            ->set("productionTargetWorkReportIds.{$measurement->id}", $connection->id)
+            ->call('requestAssociateProduction', $measurement->id)
+            ->call('associateProduction')
+            ->assertDispatchedBrowserEvent('swal', fn ($name, $data) => ($data['title'] ?? null) === 'Associação não feita');
+
+        $this->assertSame($network->id, (int) MeasurementProductionContext::where('production_id', $measurement->id)->value('work_report_id'));
+        $this->assertSame([$network->id], WorkReportFlowProduction::where('production_id', $measurement->id)->where('is_current', true)->pluck('work_report_id')->map(fn ($id) => (int) $id)->all());
     }
 
     /** @return array{0: WorkReport, 1: Note} informe final EP no SP (split ligado) com uma ordem de Rede (150) e uma de Ligação */
