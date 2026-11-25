@@ -192,7 +192,7 @@ class ClosureSpecializedNavigationTest extends TestCase
             route('dispatch.dashboard', ['service' => $uuid])                    => 'Painel analítico',
             route('services.main', ['service' => $uuid])                         => 'Lista Encerramento',
             route('services.main', ['service' => $uuid, 'aba' => 'minhas'])      => 'Minha atividade',
-            route('services.transfers', ['service' => $uuid])                    => 'Transferências de atividade',
+            route('services.transfers', ['service' => $uuid])                    => 'Transferência de Encerramento',
             route('services.main', ['service' => $uuid, 'aba' => 'disponiveis']) => 'Atividade Encerramento',
             route('services.accompany', ['service' => $uuid])                    => 'Aguardando outras pessoas',
             route('services.historic', ['service' => $uuid])                     => 'Meu histórico',

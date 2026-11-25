@@ -4,6 +4,7 @@ namespace App\Services\Closure;
 
 use App\Models\Closure\{ClosureOrderState, ClosureTransferRequest, ClosureTransferRequestItem};
 use App\Models\{Company, User};
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\{DB, Gate};
 use Illuminate\Support\Str;
 
@@ -34,6 +35,77 @@ class ClosureTransferService
     public function canReceive(User $user): bool
     {
         return $user->company_id !== null && Gate::forUser($user)->allows('closure.work');
+    }
+
+    /**
+     * Usuários que podem receber Ordens (Encerramento, com empresa), exceto quem envia. A regra definitiva continua em canReceive().
+     *
+     * @return EloquentCollection<int, User>
+     */
+    public function destinationUsers(?string $term = null, ?string $excludeUserId = null, int $limit = 30): EloquentCollection
+    {
+        $term = trim((string) $term);
+
+        return User::query()
+            ->whereNotNull('company_id')
+            ->when($excludeUserId, fn ($q) => $q->whereKeyNot($excludeUserId))
+            ->where(function ($q) {
+                $q->where('closure_operator', true)->orWhere('closure_manager', true)->orWhere('admin', true)->orWhere('superadm', true)
+                    ->orWhereHas('ToServices', fn ($s) => $s->whereHas('Service', fn ($service) => $service->where('folder', ClosureServiceLocator::FOLDER)));
+            })
+            ->when($term !== '', fn ($q) => $q->where('name', 'like', '%' . addcslashes($term, '%_\\') . '%'))
+            ->orderBy('name')
+            ->limit($limit)
+            ->get(['id', 'name', 'company_id']);
+    }
+
+    /**
+     * Reatribuição direta da gestão: move as Ordens para o usuário sem pedir aceite (mesma transição `transfer` do workflow).
+     * Quem chama garante a permissão (closure.dispatch). Devolve o recibo por Ordem.
+     *
+     * @param array<int, int|string> $stateIds
+     * @return array{moved: array<int, string>, skipped: array<int, array{ordem: string, reason: string}>}
+     */
+    public function reassign(User $actor, User $to, array $stateIds, string $reason): array
+    {
+        $reason   = trim($reason);
+        $stateIds = array_values(array_unique(array_filter(array_map('intval', $stateIds))));
+
+        if ($stateIds === []) {
+            throw new ClosureTransferException('Selecione ao menos uma Ordem para transferir.');
+        }
+
+        if ($reason === '') {
+            throw new ClosureTransferException('Informe o motivo da transferência.');
+        }
+
+        if (!$this->canReceive($to)) {
+            throw new ClosureTransferException('O usuário de destino precisa ser do Encerramento e ter empresa.');
+        }
+
+        $labels  = ClosureOrderState::query()->whereIn('id', $stateIds)->with('Order:id,ordem')->get()->mapWithKeys(fn ($state) => [$state->id => (string) ($state->Order?->ordem ?? "#{$state->id}")]);
+        $receipt = ['moved' => [], 'skipped' => []];
+        $batch   = app(ClosureOrderBatchWorkflowService::class);
+
+        foreach (array_chunk($stateIds, ClosureOrderBatchWorkflowService::MAX_ITEMS) as $chunk) {
+            $result = $batch->execute($chunk, ClosureOrderBatchWorkflowService::ACTION_TRANSFER, [
+                'company_id'  => $to->company_id,
+                'assignee_id' => $to->id,
+                'reason'      => $reason,
+            ], $actor);
+
+            foreach ($result->items as $item) {
+                $label = $labels->get($item->stateId, "#{$item->stateId}");
+
+                if ($item->isSuccessful()) {
+                    $receipt['moved'][] = $label;
+                } else {
+                    $receipt['skipped'][] = ['ordem' => $label, 'reason' => (string) $item->reason];
+                }
+            }
+        }
+
+        return $receipt;
     }
 
     /** @param array<int, int> $stateIds */

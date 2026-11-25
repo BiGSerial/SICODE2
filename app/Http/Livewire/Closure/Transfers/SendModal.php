@@ -4,7 +4,7 @@ namespace App\Http\Livewire\Closure\Transfers;
 
 use App\Models\Closure\ClosureOrderState;
 use App\Models\User;
-use App\Services\Closure\{ClosureServiceLocator, ClosureTransferException, ClosureTransferService};
+use App\Services\Closure\{ClosureTransferException, ClosureTransferService};
 use Livewire\Component;
 
 /** Modal "Transferir para outro usuário": escolhe o destinatário do Encerramento e o motivo; ele aceita ou rejeita. */
@@ -85,18 +85,6 @@ class SendModal extends Component
     /** Usuários do Encerramento (com empresa), exceto quem envia. A regra definitiva é do service. */
     private function destinationUsers()
     {
-        $term = trim($this->userSearch);
-
-        return User::query()
-            ->whereNotNull('company_id')
-            ->whereKeyNot(auth()->id())
-            ->where(function ($q) {
-                $q->where('closure_operator', true)->orWhere('closure_manager', true)->orWhere('admin', true)->orWhere('superadm', true)
-                    ->orWhereHas('ToServices', fn ($s) => $s->whereHas('Service', fn ($service) => $service->where('folder', ClosureServiceLocator::FOLDER)));
-            })
-            ->when($term !== '', fn ($q) => $q->where('name', 'like', '%' . addcslashes($term, '%_\\') . '%'))
-            ->orderBy('name')
-            ->limit(30)
-            ->get(['id', 'name']);
+        return app(ClosureTransferService::class)->destinationUsers($this->userSearch, (string) auth()->id());
     }
 }

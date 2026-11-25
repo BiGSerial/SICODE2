@@ -741,6 +741,10 @@
 
     .ops-buttons { align-items: center; display: inline-flex; gap: 6px; }
 
+    // Lista de selos (Ordens de uma transferência, Ordens marcadas) e linha de detalhe que se abre sob a linha da tabela.
+    .ops-chip-list { align-items: center; display: flex; flex-wrap: wrap; gap: 6px; }
+    .ops-table tr.ops-row-detail > td { background: var(--ops-notice-bg); }
+
     .ops-drawer-backdrop { background: var(--ops-overlay); inset: 0; position: fixed; z-index: 1040; }
 
     .ops-drawer {
