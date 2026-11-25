@@ -98,7 +98,6 @@ final class EngineerNav extends SidebarNav
                         'items' => [
                             self::item('ads-solic', 'Solicitações', 'engineers.ads.requests', 'ri-file-add-line'),
                             self::item('ads-sit', 'Situação', 'engineers.ads.situation', 'ri-alarm-warning-line'),
-                            self::item('ads-cal', 'Calendário', 'engineers.ads.calendar', 'ri-calendar-check-line'),
                         ],
                     ],
                     [

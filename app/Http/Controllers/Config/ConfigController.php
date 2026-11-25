@@ -56,6 +56,11 @@ class ConfigController extends Controller
         return view('config.acceptance_terms');
     }
 
+    public function holidayCalendar()
+    {
+        return view('config.holiday_calendar');
+    }
+
     public function postWorkProcessRules()
     {
         return view('config.post_work_process_rules');

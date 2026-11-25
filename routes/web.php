@@ -113,6 +113,7 @@ Route::prefix('/config')->controller(ConfigController::class)->name('config.')->
     Route::get('/acceptance-terms', 'acceptanceTerms')->middleware('can:superadm')->name('acceptance_terms');
     Route::get('/analysis-closure-rules', 'analysisClosureRules')->middleware('can:superadm')->name('analysis_closure_rules');
     Route::get('/post-work-process-rules', 'postWorkProcessRules')->name('post_work_process_rules');
+    Route::get('/holiday-calendar', 'holidayCalendar')->name('holiday_calendar');
     Route::get('/partner-dashboard-legal-notes', 'partnerDashboardLegalNotes')->middleware('can:superadm')->name('partner_dashboard_legal_notes');
     Route::prefix('/system')->name('system.')->group(function () {
         Route::get('/jobs_view', 'jobs_view')->name('jobs_view');
@@ -365,7 +366,8 @@ Route::prefix('/engineers')->controller(EngineerController::class)->middleware([
     Route::get('/waitingDfive', 'waiting_dfive')->name('dfive.waiting');
     Route::get('/ads_requests', 'adsRequests')->name('ads.requests');
     Route::get('/ads_situation', 'adsSituation')->name('ads.situation');
-    Route::get('/ads_calendar', 'adsCalendar')->name('ads.calendar');
+    // Calendário de feriados mudou para Administração → Configurações → Integrações; o endereço antigo leva para lá.
+    Route::get('/ads_calendar', fn () => redirect()->route('config.holiday_calendar'));
     Route::get('/cancelamentos/aprovacoes', 'cancellationApprovals')->name('cancellations.index');
     Route::get('/cancelamentos/aprovacoes/historico', 'cancellationApprovalsHistory')->name('cancellations.history');
     Route::get('/cancelamentos/aprovacoes/{request}', 'cancellationApprovalShow')->whereNumber('request')->name('cancellations.show');

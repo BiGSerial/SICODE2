@@ -71,6 +71,7 @@ final class AdminNav extends SidebarNav
                     self::group('integracoes', 'Integrações', 'ri-mail-send-line', [
                         self::item('ads-destinatarios', 'Destinatários das requisições ADS', 'config.ads_request_recipients', 'ri-mail-send-line'),
                         self::item('ads-monitor', 'Monitor de requisições ADS', 'admin.control.ads_requests', 'ri-survey-line', [], [], [], ['can' => 'superadm']),
+                        self::item('feriados', 'Calendário de feriados', 'config.holiday_calendar', 'ri-calendar-check-line'),
                         self::item('tokens', 'Tokens de API', 'config.system.api_tokens', 'ri-key-2-line'),
                     ]),
                 ],

@@ -445,7 +445,6 @@ it('a navegação da Engenharia localiza módulo, grupo e item pela rota, inclus
     'alias da validação'      => ['engineers.validation', 'projetos', 'val-pilha'],
     'parcial (alias)'         => ['engineers.parciais', 'informes', 'par-aguardando'],
     'lançar informe (alias)'  => ['engineers.informes', 'informes', 'fin-lancar'],
-    'calendário de ADS'       => ['engineers.ads.calendar', 'informes', 'ads-cal'],
     'D5 (alias)'              => ['engineers.d5', 'informes', 'd5-resolucao'],
     'PEP'                     => ['engineers.pep_alerts', 'informes', 'pep-sem-saldo'],
     'detalhe de cancelamento' => ['engineers.cancellations.show', 'cancelamentos', 'can-aprovacao'],
