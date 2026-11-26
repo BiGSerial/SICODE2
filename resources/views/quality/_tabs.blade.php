@@ -7,7 +7,7 @@
     $roundCards = $process->Stages->groupBy(fn ($stage) => $stage->type->value . '-' . $stage->round_number);
     $checklistCount = $process->ChecklistRuns()->count();
 @endphp
-<div class="table-card" id="q-tabs" style="overflow: visible;">
+<div class="mp-panel" id="q-tabs" style="overflow: visible;">
     <ul class="nav q-tabs" role="tablist">
         <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#q-hist" type="button"><i class="ri-history-line"></i> Histórico</button></li>
         <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#q-discussao" type="button"><i class="ri-chat-3-line"></i> Discussão @if ($chatCount)<span class="badge text-bg-primary">{{ $chatCount }}</span>@endif</button></li>

@@ -112,10 +112,10 @@ class QualityScreensFeatureTest extends TestCase
         $this->actingAs($this->manager)->get(route('quality.index'))->assertRedirect(route('quality.dashboard'));
         $this->actingAs($this->n1)->get(route('quality.dashboard'))->assertRedirect(route('quality.index'));
 
-        $n1 = $this->ok($this->actingAs($this->n1)->get(route('quality.n1')))->assertSee('1 · DESPACHAR')->assertSee('MEUS USUÁRIOS')->assertSee('Minhas obras')
-            ->assertDontSee('POOL')->assertDontSee('1 · DECIDIR')->assertDontSee('CONFIGURAÇÃO')->assertDontSee('EQUIPE N1 / N2')->assertDontSee('SAP');
-        $this->ok($this->actingAs($this->n2)->get(route('quality.n2')))->assertSee('1 · DECIDIR')->assertSee('Decisões')
-            ->assertDontSee('POOL')->assertDontSee('1 · DESPACHAR')->assertDontSee('CONFIGURAÇÃO');
+        $n1 = $this->ok($this->actingAs($this->n1)->get(route('quality.n1')))->assertSee('1 · Despachar')->assertSee('Meus usuários')->assertSee('Minhas obras')
+            ->assertDontSee('Pool (despachar ao N1)')->assertDontSee('1 · Decidir')->assertDontSee('Critérios e atividades')->assertDontSee('Equipe N1 / N2')->assertDontSee('SAP');
+        $this->ok($this->actingAs($this->n2)->get(route('quality.n2')))->assertSee('1 · Decidir')->assertSee('Decisões')
+            ->assertDontSee('Pool (despachar ao N1)')->assertDontSee('1 · Despachar')->assertDontSee('Critérios e atividades');
 
         $this->actingAs($this->n1)->get(route('quality.n2'))->assertForbidden();
         $this->actingAs($this->n2)->get(route('quality.n1'))->assertForbidden();
@@ -159,12 +159,12 @@ class QualityScreensFeatureTest extends TestCase
         // cada etapa é uma página própria, com contagem nas abas
         $html = $this->ok($this->actingAs($this->n1)->get(route('quality.n1', 'despachar')))->getContent();
         $this->assertStringContainsString('31', $html);
-        $this->assertMatchesRegularExpression('/Exibindo\\s*<span[^>]*>1<\\/span>\\s*a\\s*<span[^>]*>20<\\/span>\\s*de\\s*<span[^>]*>31<\\/span>/', $html);
+        $this->assertMatchesRegularExpression('/Exibindo\\s*<strong>1–20<\\/strong>\\s*de\\s*<strong>31<\\/strong>/u', $html);
         $this->ok($this->actingAs($this->n1)->get(route('quality.n1', 'analisar')))->assertSee('Nada nesta etapa');
 
         // busca e filtros por dados da Nota
-        $this->ok($this->actingAs($this->n1)->get(route('quality.n1', ['tab' => 'despachar', 'q' => 'LOTE-007'])))->assertSee('LOTE-007')->assertDontSee('LOTE-008');
-        $this->ok($this->actingAs($this->n1)->get(route('quality.n1', ['tab' => 'despachar', 'rubrica' => ['R-OUTRA']])))->assertSee('LOTE-030')->assertDontSee('LOTE-001');
+        $this->ok($this->actingAs($this->n1)->get(route('quality.n1', ['tab' => 'despachar', 'busca' => 'LOTE-007'])))->assertSee('LOTE-007')->assertDontSee('LOTE-008');
+        $this->ok($this->actingAs($this->n1)->get(route('quality.n1', ['tab' => 'despachar', 'f' => ['rubrica' => ['R-OUTRA']]])))->assertSee('LOTE-030')->assertDontSee('LOTE-001');
 
         // "selecionar todas do filtro" despacha as 24 obras da rubrica, não só as 20 da página
         $this->actingAs($this->n1)->post(route('quality.n1.dispatch'), [
@@ -192,7 +192,7 @@ class QualityScreensFeatureTest extends TestCase
 
         // Reatribuir: agrupado por ciclo, cada grupo com os habilitados naquela atividade
         app(QualityWorkflowService::class)->assignDesigner($this->process, $this->n1, $this->designer->id);
-        $html = $this->ok($this->actingAs($this->n1)->get(route('quality.n1', ['tab' => 'com-usuarios', 'phase' => 'PROJECT'])))->getContent();
+        $html = $this->ok($this->actingAs($this->n1)->get(route('quality.n1', ['tab' => 'com-usuarios', 'f' => ['phase' => ['PROJECT']]])))->getContent();
         $this->assertStringContainsString($this->designer->name, $html);
         $bar = substr($html, strpos($html, 'id="wk-bulkbar"'));
         $this->assertStringNotContainsString('Somente Desenho', $bar);
@@ -321,7 +321,7 @@ class QualityScreensFeatureTest extends TestCase
 
         $this->withSession(['impersonate' => true])->actingAs($dual)->get(route('quality.index'))->assertRedirect(route('quality.n1'));
         $this->ok($this->withSession(['impersonate' => true])->actingAs($dual)->get(route('quality.n1')))
-            ->assertSee('1 · DESPACHAR')->assertDontSee('POOL')->assertDontSee('CONFIGURAÇÃO')->assertDontSee('Atuar como')->assertDontSee('EQUIPE N1 / N2');
+            ->assertSee('1 · Despachar')->assertDontSee('Pool (despachar ao N1)')->assertDontSee('Critérios e atividades')->assertDontSee('Atuar como')->assertDontSee('Equipe N1 / N2');
         $this->withSession(['impersonate' => true])->actingAs($dual)->get(route('quality.pool'))->assertForbidden();
         $this->withSession(['impersonate' => true])->actingAs($dual)->get(route('quality.settings'))->assertForbidden();
     }
@@ -566,11 +566,10 @@ class QualityScreensFeatureTest extends TestCase
         }
         $html = $this->ok($this->actingAs($this->manager)->get(route('quality.pool')))->getContent();
         $this->assertStringContainsString('Exibindo', $html);
-        $this->assertStringContainsString('resultado(s)', $html);
-        $this->assertStringContainsString('Próxima', $html);
+        $this->assertMatchesRegularExpression('/Exibindo\\s*<strong>1–20<\\/strong>\\s*de\\s*<strong>\\d+<\\/strong>/u', $html);
         $this->assertStringNotContainsString('Showing', $html);
         $this->assertStringNotContainsString('Next', $html);
-        $this->assertStringContainsString('pagination pagination-sm', $html);
+        $this->assertStringContainsString('ops-pager', $html);
     }
 
     public function test_timeline_is_paginated_filterable_and_hides_closing_events_from_n1(): void
@@ -640,8 +639,13 @@ class QualityScreensFeatureTest extends TestCase
 
     public function test_sidebar_badges_and_stage_strip_poll_and_update_with_livewire(): void
     {
-        $sidebar = Livewire::actingAs($this->n1)->test(\App\Http\Livewire\Quality\Sidebar::class, ['route' => 'quality.n1', 'tab' => 'despachar']);
-        $sidebar->assertSeeHtml('wire:poll.15s')->assertSee('DESPACHAR')->assertSeeHtml('text-bg-warning ms-auto');
+        // o menu lateral (padrão SidebarNav) mostra as etapas; os contadores são componentes próprios que fazem poll
+        Livewire::actingAs($this->n1)->test(\App\Http\Livewire\Quality\Sidebar::class, ['route' => 'quality.n1', 'tab' => 'despachar'])
+            ->assertSee('1 · Despachar')->assertSee('3 · Analisar');
+        $dispatchCount = Livewire::actingAs($this->n1)->test(\App\Http\Livewire\Quality\MenuCount::class, ['scope' => 'n1', 'tab' => 'despachar']);
+        $dispatchCount->assertSeeHtml('wire:poll.15s')->assertSeeHtml('badge rounded-pill');
+        $analyzeCount = Livewire::actingAs($this->n1)->test(\App\Http\Livewire\Quality\MenuCount::class, ['scope' => 'n1', 'tab' => 'analisar']);
+        $analyzeCount->assertDontSeeHtml('badge rounded-pill');
         $strip = Livewire::actingAs($this->n1)->test(\App\Http\Livewire\Quality\StageStrip::class, ['level' => 'n1', 'tab' => 'despachar']);
         $strip->assertSeeHtml('wire:poll.15s')->assertSee('Despachar');
 
@@ -650,14 +654,14 @@ class QualityScreensFeatureTest extends TestCase
         $process  = $workflow->assignDesigner($this->process, $this->n1, $this->designer->id);
         $workflow->submitExecution($process, $this->designer, [], null, ['survey' => ['conclusion' => 'EM CONTATO COM CLIENTE', 'postes' => 1, 'doe' => 'NAO', 'ma' => 'NAO', 'ne' => 'NAO']]);
 
-        $html = $sidebar->call('$refresh')->lastRenderedDom;
-        $this->assertMatchesRegularExpression('/ANALISAR<\/span>\s*<span class="badge[^>]*>1<\/span>/', $html);
-        $this->assertDoesNotMatchRegularExpression('/DESPACHAR<\/span>\s*<span class="badge/', $html);
+        \Illuminate\Support\Facades\Cache::flush(); // o contador guarda 10 s em cache; o poll seguinte já traz o novo estado
+        $analyzeCount->call('$refresh')->assertSeeHtml('badge rounded-pill');
+        $dispatchCount->call('$refresh')->assertDontSeeHtml('badge rounded-pill');
         $strip->call('$refresh')->assertSee('mais antiga');
 
-        // o N2 também tem badges próprios
-        $n2 = Livewire::actingAs($this->n2)->test(\App\Http\Livewire\Quality\Sidebar::class, ['route' => 'quality.n2', 'tab' => 'decidir']);
-        $n2->assertSee('DECIDIR')->assertDontSee('ANALISAR');
+        // o N2 também tem as etapas próprias
+        Livewire::actingAs($this->n2)->test(\App\Http\Livewire\Quality\Sidebar::class, ['route' => 'quality.n2', 'tab' => 'decidir'])
+            ->assertSee('1 · Decidir')->assertDontSee('3 · Analisar');
     }
 
     public function test_decision_panel_offers_approve_or_reject_and_shows_one_form_at_a_time(): void

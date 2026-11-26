@@ -416,7 +416,7 @@ class QualityWorkflowFeatureTest extends TestCase
         // o usuário vê só o apontamento, com a observação do N1, e responde
         $html = $this->actingAs($this->designerA)->get(route('quality.process.checklist', $process))->assertOk()->getContent();
         $this->assertStringContainsString('Quantidade divergente', $html);
-        $this->assertSame(1, substr_count($html, 'class="qc-item checklist-entry"'), 'só o que compete ao usuário');
+        $this->assertSame(1, substr_count($html, 'qc-item checklist-entry'), 'só o que compete ao usuário');
         $this->actingAs($this->designerA)->post(route('quality.process.checklist.resolve', [$process, $entry]), ['resolution' => 'Ajustado'])->assertSessionHasNoErrors();
         $this->assertSame('RESOLVED', $entry->fresh()->status);
 

@@ -20,24 +20,19 @@
         $isBudget = $process->phase === QualityStageType::BUDGET;
         $elapsed  = ($process->completed_at ?? now())->diffForHumans($process->dispatched_at, \Carbon\CarbonInterface::DIFF_ABSOLUTE, true, 2);
     @endphp
-    <div class="closure-dash">
+    <div class="closure-dash my-panel ops-list">
         @php
             $svc       = $activityNames[$process->phase->value] ?? null;
             $seesN2    = auth()->user()->can('quality.n2');
             $rejCount  = $process->Rejections->count();
             $initials  = fn (?string $name) => $name ? collect(preg_split('/\s+/', trim($name)))->filter(fn ($w) => mb_strlen($w) > 2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->take(2)->implode('') : '?';
         @endphp
-        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
-            <div>
-                <div class="small text-muted text-uppercase fw-bold">Processo de Qualidade</div>
-                <h1 class="h2 fw-bold mb-0" style="color: var(--dash-ink)">Nota {{ $process->Note?->note }}</h1>
-                <div class="text-muted">{{ \Illuminate\Support\Str::limit($process->Note?->material, 90) }}</div>
-            </div>
+        <x-ops.hero eyebrow="Processo de Qualidade" :title="'Nota ' . $process->Note?->note" :subtitle="\Illuminate\Support\Str::limit($process->Note?->material, 90)">
             <div class="text-end">
-                <span class="badge fs-6 text-bg-{{ $process->state->badge() }}"><i class="ri-record-circle-line"></i> {{ $process->state->labelFor($seesN2) }}</span>
-                <div class="small text-muted mt-1">{{ $process->phase->label() }} · rodada {{ $process->round_number }}</div>
+                <x-ops.badge :tone="['primary' => 'blue', 'info' => 'teal', 'warning' => 'amber', 'secondary' => 'muted', 'dark' => 'muted', 'danger' => 'red', 'success' => 'green'][$process->state->badge()] ?? 'muted'" icon="ri-record-circle-line" :label="$process->state->labelFor($seesN2)" hint="Etapa atual do processo" />
+                <div class="small mt-1 ops-hero-updated">{{ $process->phase->label() }} · rodada {{ $process->round_number }}</div>
             </div>
-        </div>
+        </x-ops.hero>
 
         @include('quality._feedback')
         @include('quality._turn')
@@ -48,26 +43,29 @@
             <div class="col-6 col-lg-4 col-xl-2"><div class="kpi"><div class="kpi-ico"><i class="ri-user-settings-line"></i></div><div><div class="kpi-label">Usuário atual</div><div class="kpi-value">{{ $process->CurrentDesigner?->name ?? 'a definir' }}</div></div></div></div>
             <div class="col-6 col-lg-4 col-xl-2"><div class="kpi"><div class="kpi-ico"><i class="ri-timer-line"></i></div><div><div class="kpi-label">Nesta etapa</div><div class="kpi-value">@include('quality._age', ['since' => $process->state_changed_at])</div></div></div></div>
             <div class="col-6 col-lg-4 col-xl-2"><div class="kpi"><div class="kpi-ico"><i class="ri-hourglass-line"></i></div><div><div class="kpi-label">Tempo total</div><div class="kpi-value">{{ $elapsed }}</div><div class="kpi-sub">desde {{ optional($process->dispatched_at)->format('d/m/Y') }}</div></div></div></div>
-            <div class="col-6 col-lg-4 col-xl-2"><div class="kpi"><div class="kpi-ico" style="background:#fff3cd;color:#8a6d00"><i class="ri-arrow-go-back-line"></i></div><div><div class="kpi-label">Devoluções</div><div class="kpi-value">{{ $rejCount }}</div><div class="kpi-sub">rodada atual: {{ $process->round_number }}</div></div></div></div>
+            <div class="col-6 col-lg-4 col-xl-2"><div class="kpi"><div class="kpi-ico"><i class="ri-arrow-go-back-line"></i></div><div><div class="kpi-label">Devoluções</div><div class="kpi-value">{{ $rejCount }}</div><div class="kpi-sub">rodada atual: {{ $process->round_number }}</div></div></div></div>
         </div>
 
-        <div class="table-card p-3 mb-3">
-            <div class="d-flex justify-content-between align-items-center mb-2"><span class="metric-label">Jornada da obra</span><span class="small text-muted">✓ concluída · destaque = etapa atual · ↺ rodadas</span></div>
-            @include('quality._journey')
-        </div>
+        <section class="mp-panel mb-3" aria-labelledby="q-journey-title">
+            <div class="mp-panel-head">
+                <h2 id="q-journey-title" class="mp-panel-title">Jornada da obra</h2>
+                <span class="mp-panel-sub">✓ concluída · destaque = etapa atual · ↺ rodadas</span>
+            </div>
+            <div class="mp-panel-body">@include('quality._journey')</div>
+        </section>
 
         <div class="row g-3">
             <div class="col-xl-4 order-xl-2"><div class="action-panel" id="q-action">
                 {{-- ===== AÇÕES ===== --}}
                 @if ($process->status === QualityProcessStatus::COMPLETED)
-                    <div class="table-card p-3 mb-3 border-success">
+                    <div class="mp-panel mp-panel-body mb-3 border-success">
                         <div class="chart-title text-success"><i class="ri-checkbox-circle-line"></i> Processo concluído</div>
                         <div class="small mt-1">Aprovado por {{ $process->CompletedBy?->name }} em {{ $process->completed_at?->format('d/m/Y H:i') }}. Atividade encerrada.</div>
                     </div>
                 @endif
 
                 @if ($can['retry'])
-                    <div class="table-card p-3 mb-3 border-warning" id="q-retry">
+                    <div class="mp-panel mp-panel-body mb-3 border-warning" id="q-retry">
                         <div class="chart-title text-warning"><i class="ri-error-warning-line"></i> Encerramento pendente</div>
                         <div class="small mt-1 mb-2">A aprovação final foi registrada, mas o encerramento não foi concluído. Conclua agora: a atividade é encerrada e a Qualidade concluída.</div>
                         <form method="post" action="{{ route('quality.process.retry-closing', $process) }}">@csrf
@@ -77,7 +75,7 @@
                 @endif
 
                 @if ($can['assign'])
-                    <div class="table-card p-3 mb-3">
+                    <div class="mp-panel mp-panel-body mb-3">
                         <div class="chart-title">{{ $process->state === S::N2_RETURNED ? 'Encaminhar devolução do N2 ao usuário' : 'Despachar ao usuário da atividade' }}</div>
                         <div class="chart-subtitle mb-2">Somente usuários da empresa {{ $process->Company?->name }} habilitados em {{ $svc ?? 'a atividade do ciclo' }}. Só o N1 pode trocar o usuário.</div>
                         @if ($designers->isEmpty())
@@ -85,7 +83,8 @@
                         @else
                             <form method="post" action="{{ route('quality.process.assign', $process) }}">@csrf
                                 <label class="form-label small mb-1">Usuário</label>
-                                <select name="designer_id" class="form-select form-select-sm mb-2" required>
+                                <div class="q-select-search mb-1"><i class="ri-search-line" aria-hidden="true"></i><input type="search" class="form-control form-control-sm" placeholder="Buscar usuário pelo nome" aria-label="Buscar usuário" data-select-filter="q-designer-1" autocomplete="off"></div>
+                                <select id="q-designer-1" name="designer_id" class="form-select form-select-sm mb-2" required>
                                     <option value="">Selecione</option>
                                     @foreach ($designers as $designer)
                                         <option value="{{ $designer->id }}" @selected($designer->id === $process->current_designer_id)>{{ $designer->name }}{{ $designer->id === $process->current_designer_id ? ' (último usuário)' : '' }}</option>
@@ -100,7 +99,7 @@
                 @endif
 
                 @if ($can['contest'])
-                    <div class="table-card p-3 mb-3">
+                    <div class="mp-panel mp-panel-body mb-3">
                         <div class="chart-title">Questionar o N2</div>
                         <div class="chart-subtitle mb-2">Discorda da devolução? Justifique e devolva a decisão ao N2, sem acionar o usuário.</div>
                         <form method="post" action="{{ route('quality.process.contest', $process) }}">@csrf
@@ -111,12 +110,13 @@
                 @endif
 
                 @if ($can['reassign'])
-                    <div class="table-card p-3 mb-3">
+                    <div class="mp-panel mp-panel-body mb-3">
                         <div class="chart-title"><i class="ri-exchange-line"></i> Trocar o usuário</div>
                         <div class="chart-subtitle mb-2">Só o N1 pode trocar. A atividade sai da pilha de {{ $process->CurrentDesigner?->name }} e vai para o novo usuário (habilitado em {{ $svc ?? 'a atividade' }}).</div>
                         <form method="post" action="{{ route('quality.n1.reassign') }}">@csrf
                             <input type="hidden" name="process_ids[]" value="{{ $process->id }}">
-                            <select name="designer_id" class="form-select form-select-sm mb-2" required>
+                            <div class="q-select-search mb-1"><i class="ri-search-line" aria-hidden="true"></i><input type="search" class="form-control form-control-sm" placeholder="Buscar usuário pelo nome" aria-label="Buscar usuário" data-select-filter="q-designer-2" autocomplete="off"></div>
+                            <select id="q-designer-2" name="designer_id" class="form-select form-select-sm mb-2" required>
                                 <option value="">Escolha o novo usuário</option>
                                 @foreach ($designers->where('id', '!=', $process->current_designer_id) as $designer)<option value="{{ $designer->id }}">{{ $designer->name }}</option>@endforeach
                             </select>
@@ -130,12 +130,12 @@
                     @php $isN2Review = $can['review2']; @endphp
                     @if (!$isN2Review)
                         @php $latestChecklist = $process->ChecklistRuns()->withCount(['Entries as checklist_open_count' => fn ($q) => $q->whereIn('status', ['ISSUE', 'RESOLVED'])])->orderByRaw('sent_at is null')->latest('id')->first(); @endphp
-                        <div class="table-card p-3 mb-3 border-primary" id="q-checklist-cta">
+                        <div class="mp-panel mp-panel-body mb-3 border-primary" id="q-checklist-cta">
                             <div class="d-flex align-items-center gap-2 mb-2"><div class="kpi-ico"><i class="ri-list-check-2"></i></div><div><div class="chart-title mb-0">Checklist de Qualidade</div><div class="small text-muted">Faça a conferência antes de decidir.</div></div></div>
                             <a href="{{ route('quality.process.checklist', $process) }}" class="btn btn-primary btn-dash w-100"><i class="ri-list-check-2"></i> Abrir checklist{{ $latestChecklist ? ' · ' . $latestChecklist->checklist_open_count . ' apontamento(s)' : '' }}</a>
                         </div>
                     @endif
-                    <div class="table-card p-3 mb-3" id="q-decision">
+                    <div class="mp-panel mp-panel-body mb-3" id="q-decision">
                         <div class="chart-title">{{ $isN2Review ? 'Sua decisão (N2)' : 'Sua análise (N1)' }}</div>
                         <div class="chart-subtitle mb-3">{{ $process->phase->label() }} · rodada {{ $process->round_number }}. Escolha o que fazer:</div>
 

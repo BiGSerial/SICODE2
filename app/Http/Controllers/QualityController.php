@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Enum\{QualityProcessState, QualityProcessStatus, QualityStageType};
 use App\Jobs\Quality\ExportN1DispatchListJob;
 use App\Models\{Company, Note, QualityChecklistEntry, QualityChecklistItem, QualityChecklistRun, QualityChecklistTemplate, QualityMember, QualityPoolRule, QualityProcess, QualityRejectionCategory, QualitySetting, Service, User};
-use App\Services\Quality\{QualityActivities, QualityBoard, QualityBulkSearch, QualityChecklistService, QualityDesignerResolver, QualityEligibilityService, QualityNoteFilters, QualityQueues, QualityRoles, QualityWorkflowException, QualityWorkflowService};
+use App\Services\Quality\{QualityActivities, QualityBoard, QualityBulkSearch, QualityChecklistService, QualityDashboardAnalytics, QualityDesignerResolver, QualityEligibilityService, QualityNoteFilters, QualityQueues, QualityRoles, QualityWorkflowException, QualityWorkflowService};
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
@@ -34,7 +34,7 @@ class QualityController extends Controller
     // ------------------------------------------------------------------ Páginas de trabalho por nível
 
     /** Espaço de trabalho do N1: uma página (aba) por etapa, com busca, filtros, paginação e ações em massa. */
-    public function n1(Request $request, QualityBoard $board, QualityBulkSearch $bulk, ?string $tab = null)
+    public function n1(Request $request, QualityBoard $board, ?string $tab = null)
     {
         $user = $request->user();
         abort_unless($this->roles->isN1($user), 403);
@@ -44,17 +44,7 @@ class QualityController extends Controller
         $tab  = $tab ?: $board->defaultTab($tabs);
         $request->route()?->setParameter('tab', $tab);
 
-        $scope = 'n1.' . $tab;
-        $notes = $bulk->get($scope);
-        $query = $board->listQuery($user, QualityBoard::N1_TABS, $tab, $request->all() + ['notes' => $notes]);
-
-        return view('quality.n1.tab', [
-            'bulkScope'         => $scope, 'bulkNotes' => $notes,
-            'bulkReport'        => $notes ? $bulk->missingReport($notes, $this->foundNotes($query), $user) : [],
-            'tabs'              => $tabs, 'tab' => $tab, 'current' => $tabs[$tab],
-            'rows'              => $query->paginate(20)->withQueryString(),
-            'noteFilterOptions' => app(QualityNoteFilters::class)->options(),
-        ] + $board->n1Context($user));
+        return view('quality.board', ['level' => 'n1', 'tab' => $tab, 'label' => $tabs[$tab]['label']]);
     }
 
     public function n1Users(Request $request, QualityBoard $board)
@@ -109,7 +99,7 @@ class QualityController extends Controller
     }
 
     /** Espaço de trabalho do N2: abas por etapa e uma visão por empresa. */
-    public function n2(Request $request, QualityBoard $board, QualityBulkSearch $bulk, ?string $tab = null)
+    public function n2(Request $request, QualityBoard $board, ?string $tab = null)
     {
         $user = $request->user();
         abort_unless($this->roles->isN2($user), 403);
@@ -123,18 +113,7 @@ class QualityController extends Controller
             return view('quality.n2.companies', ['tabs' => $tabs, 'tab' => $tab] + $board->n2($user));
         }
 
-        $scope = 'n2.' . $tab;
-        $notes = $bulk->get($scope);
-        $query = $board->listQuery($user, QualityBoard::N2_TABS, $tab, $request->all() + ['notes' => $notes]);
-
-        return view('quality.n2.tab', [
-            'bulkScope'         => $scope, 'bulkNotes' => $notes,
-            'bulkReport'        => $notes ? $bulk->missingReport($notes, $this->foundNotes($query), $user) : [],
-            'tabs'              => $tabs, 'tab' => $tab, 'current' => $tabs[$tab],
-            'rows'              => $query->paginate(20)->withQueryString(),
-            'noteFilterOptions' => app(QualityNoteFilters::class)->options(),
-            'companies'         => $this->companiesFor($request),
-        ]);
+        return view('quality.board', ['level' => 'n2', 'tab' => $tab, 'label' => $tabs[$tab]['label']]);
     }
 
     /** Ids marcados ou, em "selecionar todas do filtro", todas as obras da aba com os filtros atuais (limite de 500). */
@@ -200,107 +179,39 @@ class QualityController extends Controller
 
     // ------------------------------------------------------------------ Consultas
 
-    public function dashboard(Request $request, QualityQueues $queues, QualityEligibilityService $eligibility)
+    public function dashboard(Request $request, QualityDashboardAnalytics $analytics)
     {
         if (!$this->roles->canManage($request->user())) {
             return redirect()->route('quality.index');
         }
 
-        $user    = $request->user();
-        $visible = QualityProcess::query()->visibleTo($user)
-            ->when($request->filled('company_id'), fn ($q) => $q->where('company_id', $request->company_id))
-            ->when($request->filled('phase'), fn ($q) => $q->where('phase', $request->phase))
-            ->when($request->filled('from'), fn ($q) => $q->whereDate('dispatched_at', '>=', $request->from))
-            ->when($request->filled('to'), fn ($q) => $q->whereDate('dispatched_at', '<=', $request->to));
-
-        $active = fn (array $states, ?QualityStageType $phase = null) => (clone $visible)->active()
-            ->whereIn('state', array_map(fn ($s) => $s->value, $states))
-            ->when($phase, fn ($q) => $q->where('phase', $phase->value))->count();
-
-        $counts = [
-            'pool'          => $this->roles->canDispatch($user) ? $eligibility->query()->count() : null,
-            'n1_dispatch'   => $active([QualityProcessState::AWAITING_N1_DISPATCH, QualityProcessState::N2_RETURNED]),
-            'n1_review'     => $active([QualityProcessState::AWAITING_N1_REVIEW]),
-            'designer'      => $active([QualityProcessState::AWAITING_DESIGNER]),
-            'n2_review'     => !$this->roles->isN2($user) ? null : $active([QualityProcessState::AWAITING_N2_REVIEW, QualityProcessState::CLOSING, QualityProcessState::SAP_FAILED]),
-            'pending_close' => !$this->roles->isN2($user) ? null : $active([QualityProcessState::SAP_FAILED]),
-            'phase_project' => (clone $visible)->active()->where('phase', QualityStageType::PROJECT->value)->count(),
-            'phase_budget'  => (clone $visible)->active()->where('phase', QualityStageType::BUDGET->value)->count(),
-            'rejected'      => (clone $visible)->whereHas('Rejections')->count(),
-            'completed'     => (clone $visible)->where('status', QualityProcessStatus::COMPLETED->value)->count(),
-        ];
-
-        $completed = (clone $visible)->whereNotNull('completed_at')->get(['company_id', 'dispatched_at', 'completed_at']);
-        $metrics   = [
-            'average_hours'     => $completed->isEmpty() ? null : round($completed->avg(fn ($item) => $item->dispatched_at->diffInMinutes($item->completed_at)) / 60, 1),
-            'volume_by_company' => $completed->groupBy('company_id')->map->count(),
-        ];
-        $with   = ['Note', 'Company', 'CurrentDesigner', 'N1User', 'Rejections'];
-        $recent = (clone $visible)->with($with)->latest('updated_at')->limit(8)->get();
-        // obras paradas há mais tempo (atenção da Gestão): ativas, mais antigas no estado atual
-        $stalled      = (clone $visible)->active()->with($with)->where('state_changed_at', '<', now()->subDays(2))->orderBy('state_changed_at')->limit(8)->get();
-        $stalledTotal = (clone $visible)->active()->where('state_changed_at', '<', now()->subDays(5))->count();
-        $byCompany    = (clone $visible)->active()->get(['company_id', 'state', 'state_changed_at'])->groupBy('company_id')->map(fn ($group) => [
-            'total'     => $group->count(),
-            'withUsers' => $group->where('state', QualityProcessState::AWAITING_DESIGNER)->count(),
-            'atN1'      => $group->whereIn('state', [QualityProcessState::AWAITING_N1_DISPATCH, QualityProcessState::AWAITING_N1_REVIEW, QualityProcessState::N2_RETURNED])->count(),
-            'atN2'      => $group->whereIn('state', [QualityProcessState::AWAITING_N2_REVIEW, QualityProcessState::CLOSING, QualityProcessState::SAP_FAILED])->count(),
-            'late'      => $group->filter(fn ($p) => $p->state_changed_at && $p->state_changed_at->lt(now()->subDays(5)))->count(),
-        ]);
+        $filters = $request->only(['from', 'to', 'company_id', 'phase']);
 
         return view('quality.dashboard', [
-            'stalled'   => $stalled, 'stalledTotal' => $stalledTotal, 'byCompany' => $byCompany,
-            'counts'    => $counts, 'metrics' => $metrics, 'recent' => $recent,
-            'companies' => $this->companiesFor($request), 'queues' => $queues->counts($user), 'phases' => QualityStageType::cases(),
+            'snapshot'  => $analytics->snapshot($request->user(), $filters),
+            'filters'   => $filters,
+            'companies' => $this->companiesFor($request),
+            'phases'    => QualityStageType::cases(),
+            'roleLabel' => $this->roles->roleLabel($request->user()),
         ]);
     }
 
-    public function pool(Request $request, QualityEligibilityService $eligibility, QualityActivities $activities, QualityNoteFilters $filters, QualityBulkSearch $bulk)
+    public function pool()
     {
-        $bulkNotes = $bulk->get('pool');
-        $query     = $filters->apply($eligibility->query($request->only(['note']) + ['notes' => $bulkNotes]), $request->all());
-        $report    = $bulkNotes ? $bulk->missingReport($bulkNotes, (clone $query)->reorder()->toBase()->get(['note', 'numPedido'])->flatMap(fn ($n) => [$n->note, $n->numPedido]), null, true) : [];
-
-        return view('quality.pool', [
-            'bulkNotes'         => $bulkNotes, 'bulkReport' => $report,
-            'pool'              => $query->with('City:rdMunicipio,municipio,cidade')->select(['id', 'nexp', 'note', 'numPedido', 'material', 'nstats', 'rubrica', 'lexp', 'group1', 'days_left', 'dt_status'])->paginate(20)->withQueryString(),
-            'noteFilterOptions' => $filters->options(),
-            'companies'         => Company::query()->whereIn('id', QualityMember::query()->where('role', QualityMember::N1)->where('active', true)->pluck('company_id'))->orderBy('name')->get(),
-            'rules'             => $eligibility->rules(),
-            'fixedRules'        => QualityEligibilityService::FIXED_RULES,
-            'missingActivities' => $activities->missing(),
-        ]);
+        return view('quality.pool');
     }
 
-    public function queue(Request $request, QualityQueues $queues, QualityNoteFilters $filters)
+    public function queue(Request $request, QualityQueues $queues)
     {
-        $user               = $request->user();
-        $query              = QualityProcess::query()->visibleTo($user)->with(['Note', 'Company', 'CurrentDesigner', 'N1User']);
-        [$key, $definition] = $queues->apply($query, $user, $request->get('fila'));
+        $definitions = $queues->definitions($request->user());
+        $fila        = isset($definitions[$request->get('fila')]) ? $request->get('fila') : 'minha-fila';
 
-        $query->when($request->filled('note'), fn ($q) => $q->whereHas('Note', fn ($n) => $n->where('note', 'like', '%' . $request->note . '%')->orWhere('numPedido', 'like', '%' . $request->note . '%')))
-            ->when($request->filled('company_id'), fn ($q) => $q->where('company_id', $request->company_id))
-            ->when($filters->active($request->all()), fn ($q) => $q->whereHas('Note', fn ($n) => $filters->apply($n, $request->all())));
-
-        return view('quality.queue', [
-            'noteFilterOptions' => $filters->options(),
-            'processes'         => $query->latest('updated_at')->paginate(25)->withQueryString(),
-            'key'               => $key, 'definition' => $definition, 'queues' => $queues->counts($user), 'definitions' => $queues->definitions($user),
-            'companies'         => $this->companiesFor($request),
-        ]);
+        return view('quality.queue', ['fila' => $fila, 'label' => $definitions[$fila]['label']]);
     }
 
-    public function history(Request $request, QualityNoteFilters $filters)
+    public function history()
     {
-        $processes = QualityProcess::query()->visibleTo($request->user())->with(['Note', 'Company', 'CurrentDesigner', 'N1User'])
-            ->when($request->filled('note'), fn ($q) => $q->whereHas('Note', fn ($n) => $n->where('note', 'like', '%' . $request->note . '%')->orWhere('numPedido', 'like', '%' . $request->note . '%')))
-            ->when($request->filled('company_id'), fn ($q) => $q->where('company_id', $request->company_id))
-            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->status))
-            ->when($request->filled('phase'), fn ($q) => $q->where('phase', $request->phase))
-            ->when($filters->active($request->all()), fn ($q) => $q->whereHas('Note', fn ($n) => $filters->apply($n, $request->all())))
-            ->latest('updated_at')->paginate(25)->withQueryString();
-
-        return view('quality.history', ['processes' => $processes, 'companies' => $this->companiesFor($request), 'noteFilterOptions' => $filters->options()]);
+        return view('quality.history');
     }
 
     public function show(Request $request, QualityProcess $qualityProcess, QualityDesignerResolver $designers)
@@ -366,6 +277,8 @@ class QualityController extends Controller
         $resolutions = $canEdit ? QualityChecklistEntry::query()->where('status', 'RESOLVED')->whereHas('Run', fn ($q) => $q->where('quality_process_id', $process->id))->with('ResolvedBy')->orderBy('updated_at')->get() : collect();
 
         $showQaSeverity = !$canEdit && $this->roles->canActAsN2($user, $process) && session('quality.active_level') !== 'N1';
+
+        $run->loadMissing('Entries.ResolvedBy');
 
         return view('quality.checklist', compact('process', 'run', 'canEdit', 'canResolve', 'resolutions', 'showQaSeverity', 'returnOnly'));
     }

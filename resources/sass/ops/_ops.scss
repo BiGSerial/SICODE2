@@ -95,10 +95,40 @@
 
     .ops-segmented-item:hover { color: var(--ops-ink); }
 
+    // Item como link ou botão (navegação entre filas, situação): sem cara de botão do navegador; ativo por `.is-active`.
+    a.ops-segmented-item,
+    button.ops-segmented-item {
+        align-items: center;
+        background: none;
+        border: 0;
+        display: inline-flex;
+        gap: 6px;
+        text-decoration: none;
+    }
+
+    .ops-segmented-item.is-active,
     .ops-segmented .btn-check:checked + .ops-segmented-item {
         background: var(--ops-accent-gradient);
         box-shadow: 0 4px 10px var(--ops-accent-glow);
         color: var(--ops-surface);
+    }
+
+    // Contador dentro do item do segmentado (ex.: obras por fila): neutro; claro sobre o item ativo.
+    .ops-segmented-count {
+        background: var(--ops-surface);
+        border-radius: 999px;
+        color: var(--ops-ink);
+        font-size: .7rem;
+        font-weight: 800;
+        line-height: 1.5;
+        min-width: 22px;
+        padding: 0 7px;
+        text-align: center;
+    }
+
+    .ops-segmented-item.is-active .ops-segmented-count {
+        background: var(--ops-on-accent-soft);
+        color: inherit;
     }
 
     .ops-segmented .btn-check:focus-visible + .ops-segmented-item { outline: 2px solid var(--ops-accent); outline-offset: 2px; }
