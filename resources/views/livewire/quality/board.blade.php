@@ -134,7 +134,7 @@
                 <x-ops.selection-bar clear="$root.querySelectorAll('input[data-ops-row]').forEach((b) => b.checked = false); allFiltered = false; recount()">
                     <span class="small" x-show="allFiltered" x-cloak>todas as {{ $pickable }} do filtro</span>
                     @if ($tab === 'devolvidos')
-                        <button class="btn btn-sm btn-success btn-dash" onclick="return confirm('Reencaminhar as obras marcadas ao mesmo usuário de antes?')"><i class="ri-send-plane-line"></i> Reencaminhar ao mesmo usuário</button>
+                        <button class="btn btn-sm btn-success btn-dash" data-confirm="Reencaminhar as obras marcadas ao mesmo usuário de antes?"><i class="ri-send-plane-line"></i> Reencaminhar ao mesmo usuário</button>
                     @else
                         <select name="designer_id" class="form-select form-select-sm w-auto" required>
                             <option value="">{{ $tab === 'com-usuarios' ? 'Reatribuir para…' : 'Despachar para…' }}</option>
@@ -149,7 +149,7 @@
                             @endforeach
                         </select>
                         <input name="{{ $tab === 'com-usuarios' ? 'reason' : 'observation' }}" class="form-control form-control-sm w-auto" maxlength="500" placeholder="{{ $tab === 'com-usuarios' ? 'Motivo (opcional)' : 'Orientação ao usuário (opcional)' }}">
-                        <button class="btn btn-sm {{ $tab === 'com-usuarios' ? 'btn-warning' : 'btn-success' }} btn-dash" onclick="return confirm('{{ $tab === 'com-usuarios' ? 'Trocar o usuário das atividades marcadas?' : 'Despachar as obras marcadas ao usuário escolhido?' }}')">
+                        <button class="btn btn-sm {{ $tab === 'com-usuarios' ? 'btn-warning' : 'btn-success' }} btn-dash" data-confirm="{{ $tab === 'com-usuarios' ? 'Trocar o usuário das atividades marcadas?' : 'Despachar as obras marcadas ao usuário escolhido?' }}">
                             <i class="ri-{{ $tab === 'com-usuarios' ? 'exchange-line' : 'send-plane-line' }}"></i> {{ $tab === 'com-usuarios' ? 'Reatribuir' : 'Despachar' }}
                         </button>
                     @endif

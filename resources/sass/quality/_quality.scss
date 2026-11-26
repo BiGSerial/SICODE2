@@ -233,3 +233,13 @@
 .closure-dash .q-select-search { position: relative; }
 .closure-dash .q-select-search i { color: var(--dash-muted); left: .6rem; position: absolute; top: 50%; transform: translateY(-50%); }
 .closure-dash .q-select-search input { padding-left: 1.8rem; }
+
+// Progresso das listas: a etapa atual pulsa (azul no prazo, vermelho quando parada)
+.closure-dash .flow-dot.is-now { animation: flow-now-pulse 1.8s ease-out infinite; }
+.closure-dash .flow-dot.is-now.is-late { animation-name: flow-now-pulse-late; }
+@keyframes flow-now-pulse { 0% { box-shadow: 0 0 0 0 rgba(38, 60, 200, .45); } 70% { box-shadow: 0 0 0 8px rgba(38, 60, 200, 0); } 100% { box-shadow: 0 0 0 0 rgba(38, 60, 200, 0); } }
+@keyframes flow-now-pulse-late { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, .55); } 70% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+@media (prefers-reduced-motion: reduce) { .closure-dash .flow-dot.is-now { animation: none; } }
+
+// Motivo de devolução (seletor reaproveitado na Nota e no checklist)
+.quality-reason { border: 1px solid var(--dash-line); border-radius: 8px; margin-bottom: .5rem; padding: .5rem; }

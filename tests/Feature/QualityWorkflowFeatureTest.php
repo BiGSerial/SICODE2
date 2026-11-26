@@ -564,6 +564,175 @@ class QualityWorkflowFeatureTest extends TestCase
         \Illuminate\Support\Carbon::setTestNow();
     }
 
+    public function test_designer_opens_the_issues_window_from_the_list_and_answers_item_by_item(): void
+    {
+        $this->withoutVite();
+        $this->withoutMiddleware(\App\Http\Middleware\VerifyCsrfToken::class);
+        \App\Models\Bancoupdate::unguarded(fn () => \App\Models\Bancoupdate::create(['inserts' => 0, 'updates' => 0]));
+
+        $process = $this->workflow->assignDesigner($this->dispatchToN1(), $this->n1, $this->designerA->id);
+        $process = $this->submit($process, $this->designerA, [$this->file('a.pdf')->id]);
+        $this->actingAs($this->n1)->get(route('quality.process.checklist', $process))->assertOk();
+        $run     = \App\Models\QualityChecklistRun::query()->where('quality_process_id', $process->id)->firstOrFail();
+        [$a, $b] = $run->Entries()->orderBy('sort_order')->take(2)->get()->all();
+        $this->actingAs($this->n1)->put(route('quality.process.checklist.save', [$process, $run]), ['entries' => [
+            $a->id => ['status' => 'ISSUE', 'observation' => 'Corrigir vão A-B'],
+            $b->id => ['status' => 'ISSUE', 'observation' => 'Falta a folha 2'],
+        ]])->assertSessionHasNoErrors();
+        $process = $this->workflow->reject($process, $this->n1, [$this->reason('Croqui')]);
+
+        // a lista do Levantamento destaca a devolução (selo e barra vermelha), não só a contagem no botão
+        $this->assertSame('N1', $process->fresh()->designerReturn()['level']);
+        \Livewire\Livewire::actingAs($this->designerA)->test(\App\Http\Livewire\Services\Levantamento\Main::class, ['service' => $this->service->uuid])
+            ->assertSee('Devolvido pelo N1 · rodada 2')->assertSeeHtml('ops-row-late');
+
+        // resumo que a lista usa no botão "Ver apontamentos"
+        $this->assertSame(['total' => 2, 'open' => 2, 'answered' => 0, 'awaiting' => 0], app(\App\Services\Quality\QualityChecklistService::class)->designerSummary($process));
+
+        $window = \Livewire\Livewire::actingAs($this->designerA)->test(\App\Http\Livewire\Quality\DesignerIssues::class)
+            ->call('openQualityIssues', $process->production_id)
+            ->assertSee('Corrigir vão A-B')->assertSee('Falta a folha 2')->assertSee('Dar baixa')->assertSet('filter', 'open');
+
+        $window->call('answerEntry', $a->id)->assertHasErrors('answers.' . $a->id); // sem texto não dá baixa
+        $window->set('answers.' . $a->id, 'Vão ajustado no croqui')->call('answerEntry', $a->id)->assertHasNoErrors();
+        $this->assertSame('RESOLVED', $a->fresh()->status);
+        $this->assertSame(1, app(\App\Services\Quality\QualityChecklistService::class)->designerSummary($process)['open']);
+
+        // ainda há item aberto: não segue para o envio; depois de responder tudo, segue para o formulário da atividade
+        $window->assertDontSee('Enviar ao N1')->call('proceedToSubmit')->assertNotEmitted('openQualityClosing');
+        $window->set('answers.' . $b->id, 'Folha 2 incluída')->call('answerEntry', $b->id)
+            ->assertSee('Enviar ao N1')
+            ->call('proceedToSubmit')->assertEmitted('openQualityClosing');
+        $this->assertSame('RESOLVED', $b->fresh()->status);
+
+        // quem não está na rodada só lê
+        \Livewire\Livewire::actingAs($this->designerB)->test(\App\Http\Livewire\Quality\DesignerIssues::class)
+            ->call('openQualityIssues', $process->production_id)->assertDontSee('Dar baixa')
+            ->call('reopenEntry', $b->id);
+        $this->assertSame('RESOLVED', $b->fresh()->status, 'quem não está na rodada não mexe nas respostas');
+    }
+
+    public function test_n1_returns_to_the_designer_straight_from_the_checklist(): void
+    {
+        $this->withoutVite();
+        $this->withoutMiddleware(\App\Http\Middleware\VerifyCsrfToken::class);
+        \App\Models\Bancoupdate::unguarded(fn () => \App\Models\Bancoupdate::create(['inserts' => 0, 'updates' => 0]));
+
+        $process = $this->workflow->assignDesigner($this->dispatchToN1(), $this->n1, $this->designerA->id);
+        $process = $this->submit($process, $this->designerA, [$this->file('a.pdf')->id]);
+        $this->actingAs($this->n1)->withSession(['quality.active_level' => 'N1'])->get(route('quality.process.checklist', $process))->assertOk()->assertSee('Devolver ao usuário');
+        $run   = \App\Models\QualityChecklistRun::query()->where('quality_process_id', $process->id)->firstOrFail();
+        $entry = $run->Entries()->orderBy('sort_order')->first();
+
+        // sem motivo não devolve (e nada muda)
+        $this->actingAs($this->n1)->put(route('quality.process.checklist.return', [$process, $run]), ['entries' => [$entry->id => ['status' => 'ISSUE', 'observation' => 'Corrigir vão']]])
+            ->assertSessionHasErrors('reasons');
+        $this->assertSame(QualityProcessState::AWAITING_N1_REVIEW, $process->fresh()->state);
+
+        // com motivo: salva o checklist, registra a rejeição e a obra volta ao usuário com o apontamento enviado
+        $this->actingAs($this->n1)->put(route('quality.process.checklist.return', [$process, $run]), [
+            'entries' => [$entry->id => ['status' => 'ISSUE', 'observation' => 'Corrigir vão']],
+            'reasons' => [$this->reason('Croqui')], 'observation' => 'Ajustar e reenviar.',
+        ])->assertRedirect(route('quality.process', $process))->assertSessionHas('success');
+
+        $this->assertSame(QualityProcessState::AWAITING_DESIGNER, $process->fresh()->state);
+        $this->assertSame('ISSUE', $entry->fresh()->status);
+        $this->assertNotNull($run->fresh()->sent_at, 'o checklist foi enviado ao usuário');
+        $this->assertSame(1, $process->fresh()->Rejections()->count());
+    }
+
+    public function test_designer_resends_to_n1_straight_from_the_issues_window(): void
+    {
+        $this->withoutVite();
+        $this->withoutMiddleware(\App\Http\Middleware\VerifyCsrfToken::class);
+        \App\Models\Bancoupdate::unguarded(fn () => \App\Models\Bancoupdate::create(['inserts' => 0, 'updates' => 0]));
+
+        $process = $this->workflow->assignDesigner($this->dispatchToN1(), $this->n1, $this->designerA->id);
+        $process = $this->submit($process, $this->designerA, [$this->file('a.pdf')->id]);
+        $this->actingAs($this->n1)->get(route('quality.process.checklist', $process))->assertOk();
+        $run   = \App\Models\QualityChecklistRun::query()->where('quality_process_id', $process->id)->firstOrFail();
+        $entry = $run->Entries()->orderBy('sort_order')->first();
+        $this->actingAs($this->n1)->put(route('quality.process.checklist.save', [$process, $run]), ['entries' => [$entry->id => ['status' => 'ISSUE', 'observation' => 'Corrigir']]]);
+        $process = $this->workflow->reject($process, $this->n1, [$this->reason('Croqui')]);
+
+        $window = \Livewire\Livewire::actingAs($this->designerA)->test(\App\Http\Livewire\Quality\DesignerIssues::class)
+            ->call('openQualityIssues', $process->production_id)->assertDontSee('Enviar ao N1')
+            ->call('submitToN1')->assertHasErrors('submit');
+        $this->assertSame(QualityProcessState::AWAITING_DESIGNER, $process->fresh()->state);
+
+        $window->set('answers.' . $entry->id, 'Corrigido')->call('answerEntry', $entry->id)->assertSee('Enviar ao N1')
+            ->set('observation', 'Apontamento corrigido.')->call('submitToN1')->assertHasNoErrors()->assertDispatchedBrowserEvent('hideModal');
+
+        $process = $process->fresh();
+        $this->assertSame(QualityProcessState::AWAITING_N1_REVIEW, $process->state, 'reenviado ao N1 com o informe do envio anterior');
+        $last = $process->Stages()->where('kind', QualityStageKind::EXECUTION->value)->where('status', 'COMPLETED')->reorder('id', 'desc')->first();
+        $this->assertSame('Apontamento corrigido.', $last->observation);
+        $this->assertNotEmpty($last->submission_data['survey'] ?? null);
+    }
+
+    public function test_resend_from_the_window_asks_ne_when_the_previous_inform_did_not_have_it(): void
+    {
+        $this->withoutVite();
+        $this->withoutMiddleware(\App\Http\Middleware\VerifyCsrfToken::class);
+        \App\Models\Bancoupdate::unguarded(fn () => \App\Models\Bancoupdate::create(['inserts' => 0, 'updates' => 0]));
+
+        $process = $this->workflow->assignDesigner($this->dispatchToN1(), $this->n1, $this->designerA->id);
+        $process = $this->submit($process, $this->designerA, [$this->file('a.pdf')->id]);
+        // envio gravado antes da pergunta de NE existir
+        $sent = $process->Stages()->where('kind', QualityStageKind::EXECUTION->value)->where('status', 'COMPLETED')->firstOrFail();
+        $sent->update(['submission_data' => ['survey' => \Illuminate\Support\Arr::except($sent->submission_data['survey'], ['ne', 'ne_reason_id', 'ne_cause_id', 'ne_reason', 'ne_cause'])]]);
+        $this->actingAs($this->n1)->get(route('quality.process.checklist', $process))->assertOk();
+        $run   = \App\Models\QualityChecklistRun::query()->where('quality_process_id', $process->id)->firstOrFail();
+        $entry = $run->Entries()->orderBy('sort_order')->first();
+        $this->actingAs($this->n1)->put(route('quality.process.checklist.save', [$process, $run]), ['entries' => [$entry->id => ['status' => 'ISSUE', 'observation' => 'Corrigir']]]);
+        $process = $this->workflow->reject($process, $this->n1, [$this->reason('Croqui')]);
+
+        $window = \Livewire\Livewire::actingAs($this->designerA)->test(\App\Http\Livewire\Quality\DesignerIssues::class)
+            ->call('openQualityIssues', $process->production_id)
+            ->set('answers.' . $entry->id, 'Corrigido')->call('answerEntry', $entry->id)
+            ->assertSee('Este Levantamento foi Não executado (NE)?')
+            ->call('submitToN1')->assertHasErrors('submit');
+        $window->set('neAnswer', 'SIM')->call('submitToN1')->assertHasErrors('submit');
+        $this->assertSame(QualityProcessState::AWAITING_DESIGNER, $process->fresh()->state);
+
+        $window->set('neAnswer', 'NAO')->call('submitToN1')->assertHasNoErrors();
+        $this->assertSame(QualityProcessState::AWAITING_N1_REVIEW, $process->fresh()->state);
+    }
+
+    public function test_note_checklist_tab_shows_only_active_items_and_n1_accepts_or_rejects_there(): void
+    {
+        $this->withoutVite();
+        $this->withoutMiddleware(\App\Http\Middleware\VerifyCsrfToken::class);
+        \App\Models\Bancoupdate::unguarded(fn () => \App\Models\Bancoupdate::create(['inserts' => 0, 'updates' => 0]));
+
+        $process = $this->workflow->assignDesigner($this->dispatchToN1(), $this->n1, $this->designerA->id);
+        $process = $this->submit($process, $this->designerA, [$this->file('a.pdf')->id]);
+        $this->actingAs($this->n1)->get(route('quality.process.checklist', $process))->assertOk();
+        $run          = \App\Models\QualityChecklistRun::query()->where('quality_process_id', $process->id)->firstOrFail();
+        [$a, $b, $ok] = $run->Entries()->orderBy('sort_order')->take(3)->get()->all();
+        $this->actingAs($this->n1)->put(route('quality.process.checklist.save', [$process, $run]), ['entries' => [
+            $a->id => ['status' => 'ISSUE', 'observation' => 'Pedido A'], $b->id => ['status' => 'ISSUE', 'observation' => 'Pedido B'], $ok->id => ['status' => 'OK'],
+        ]]);
+        $process = $this->workflow->reject($process, $this->n1, [$this->reason('Croqui')]);
+        $this->actingAs($this->designerA)->post(route('quality.process.checklist.resolve', [$process, $a]), ['resolution' => 'Retorno A']);
+        $this->actingAs($this->designerA)->post(route('quality.process.checklist.resolve', [$process, $b]), ['resolution' => 'Retorno B']);
+        $process = $this->submit($process, $this->designerA, [$this->file('b.pdf')->id]);
+
+        // aba Checklist da Nota: só os ativos, com pedido e retorno, e os botões do N1
+        $html = $this->actingAs($this->n1)->withSession(['quality.active_level' => 'N1'])->get(route('quality.process', $process))->assertOk()->getContent();
+        $this->assertStringContainsString('Pedido A', $html);
+        $this->assertStringContainsString('Retorno B', $html);
+        $this->assertStringContainsString('Aceitar retorno', $html);
+        $this->assertStringNotContainsString($ok->question, $html, 'item conforme não aparece');
+
+        $this->actingAs($this->n1)->from(route('quality.process', $process))
+            ->post(route('quality.process.checklist.validate', [$process, $a]), ['accepted' => 1, 'back_to' => 'q-checklist'])
+            ->assertRedirect(route('quality.process', $process) . '#q-checklist');
+        $this->actingAs($this->n1)->post(route('quality.process.checklist.validate', [$process, $b]), ['accepted' => 0, 'back_to' => 'q-checklist']);
+        $this->assertSame('VALIDATED', $a->fresh()->status);
+        $this->assertSame('ISSUE', $b->fresh()->status);
+    }
+
     public function test_n1_rejection_requires_a_reason_and_reason_must_apply_to_the_pass(): void
     {
         $process = $this->workflow->assignDesigner($this->dispatchToN1(), $this->n1, $this->designerA->id);

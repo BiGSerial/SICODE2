@@ -111,7 +111,20 @@ class QualityChecklistService
     /** Apontamentos enviados ao usuário (somente o que compete a ele): abertos, respondidos e validados. */
     public function entriesForDesigner(QualityProcess $process)
     {
-        return $this->latestForDesigner($process)?->Entries->whereIn('status', ['ISSUE', 'RESOLVED', 'VALIDATED'])->sortBy('sort_order')->values() ?? collect();
+        return $this->latestForDesigner($process)?->Entries->whereIn('status', ['ISSUE', 'RESOLVED', 'VALIDATED'])->sortBy('sort_order')->values() ?? new \Illuminate\Database\Eloquent\Collection();
+    }
+
+    /** Resumo para a lista de atividades: quantos apontamentos o usuário tem, quantos ainda sem resposta. */
+    public function designerSummary(QualityProcess $process): ?array
+    {
+        $entries = $this->entriesForDesigner($process);
+
+        return $entries->isEmpty() ? null : [
+            'total'    => $entries->count(),
+            'open'     => $entries->where('status', 'ISSUE')->count(),
+            'answered' => $entries->whereIn('status', ['RESOLVED', 'VALIDATED'])->count(),
+            'awaiting' => $entries->where('status', 'RESOLVED')->count(),
+        ];
     }
 
     public function validate(QualityChecklistEntry $entry, User $user, bool $accepted): void

@@ -8,6 +8,7 @@ use App\Models\{Company, Note, QualityChecklistEntry, QualityChecklistItem, Qual
 use App\Services\Quality\{QualityActivities, QualityBoard, QualityBulkSearch, QualityChecklistService, QualityDashboardAnalytics, QualityDesignerResolver, QualityEligibilityService, QualityNoteFilters, QualityQueues, QualityRoles, QualityWorkflowException, QualityWorkflowService};
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class QualityController extends Controller
@@ -241,7 +242,7 @@ class QualityController extends Controller
             ->orderBy('sort_order')->orderBy('name')->get();
 
         return view('quality.show', [
-            'process'       => $process, 'can' => $can, 'categories' => $categories,
+            'process'       => $process, 'can' => $can, 'categories' => $categories, 'reasonOptions' => $this->reasonOptions($process),
             'activityNames' => collect(QualityStageType::cases())->mapWithKeys(fn ($phase) => [$phase->value => app(QualityActivities::class)->serviceFor($phase)?->service])->all(),
             'discussion'    => $process->Events->where('type', \App\Enum\QualityEventType::COMMENT_ADDED)->values(),
             'designers'     => ($can['assign'] || $can['reassign']) ? $designers->eligible($process) : collect(),
@@ -280,7 +281,9 @@ class QualityController extends Controller
 
         $run->loadMissing('Entries.ResolvedBy');
 
-        return view('quality.checklist', compact('process', 'run', 'canEdit', 'canResolve', 'resolutions', 'showQaSeverity', 'returnOnly'));
+        $reasonOptions = $canEdit ? $this->reasonOptions($process) : [];
+
+        return view('quality.checklist', compact('reasonOptions', 'process', 'run', 'canEdit', 'canResolve', 'resolutions', 'showQaSeverity', 'returnOnly'));
     }
 
     public function saveChecklist(Request $request, QualityProcess $qualityProcess, QualityChecklistRun $run, QualityChecklistService $checklists)
@@ -290,6 +293,37 @@ class QualityController extends Controller
         $data = $request->validate(['entries' => ['required', 'array'], 'entries.*.status' => ['required', 'in:PENDING,OK,NA,ISSUE'], 'entries.*.observation' => ['nullable', 'string', 'max:3000']]);
 
         return $this->run(fn () => $checklists->save($run, $data['entries']), 'Checklist salvo.');
+    }
+
+    /** N1, no próprio checklist: salva o que marcou e devolve ao usuário (mesma regra da rejeição na Nota). */
+    public function returnFromChecklist(Request $request, QualityProcess $qualityProcess, QualityChecklistRun $run, QualityChecklistService $checklists)
+    {
+        $this->authorize('actAsN1', $qualityProcess);
+        $this->ensureActiveLevel('N1');
+        abort_unless($qualityProcess->state === QualityProcessState::AWAITING_N1_REVIEW && $run->quality_process_id === $qualityProcess->id, 403);
+        $data = $request->validate([
+            'entries'                  => ['nullable', 'array'],
+            'entries.*.status'         => ['required', 'in:PENDING,OK,NA,ISSUE'],
+            'entries.*.observation'    => ['nullable', 'string', 'max:3000'],
+            'reasons'                  => ['required', 'array', 'min:1'],
+            'reasons.*.category_id'    => ['required', 'integer', 'exists:quality_rejection_categories,id'],
+            'reasons.*.subcategory_id' => ['nullable', 'integer', 'exists:quality_rejection_categories,id'],
+            'reasons.*.observation'    => ['nullable', 'string', 'max:2000'],
+            'observation'              => ['nullable', 'string', 'max:5000'],
+        ], $this->messages());
+
+        try {
+            DB::transaction(function () use ($data, $run, $checklists, $qualityProcess, $request) {
+                if (!empty($data['entries'])) {
+                    $checklists->save($run, $data['entries']);
+                }
+                $this->workflow->reject($qualityProcess, $request->user(), array_values($data['reasons']), $data['observation'] ?? null);
+            });
+        } catch (QualityWorkflowException $e) {
+            return back()->withInput()->withErrors(['workflow' => $e->getMessage()]);
+        }
+
+        return redirect()->route('quality.process', $qualityProcess)->with('success', 'Checklist salvo e obra devolvida ao usuário.');
     }
 
     public function resolveChecklist(Request $request, QualityProcess $qualityProcess, QualityChecklistEntry $entry, QualityChecklistService $checklists)
@@ -308,7 +342,10 @@ class QualityController extends Controller
         abort_unless($qualityProcess->state === QualityProcessState::AWAITING_N1_REVIEW && $entry->Run->quality_process_id === $qualityProcess->id, 403);
         $data = $request->validate(['accepted' => ['required', 'boolean']]);
 
-        return $this->run(fn () => $checklists->validate($entry, $request->user(), (bool) $data['accepted']), $data['accepted'] ? 'Correção validada.' : 'Apontamento reaberto.');
+        $response = $this->run(fn () => $checklists->validate($entry, $request->user(), (bool) $data['accepted']), $data['accepted'] ? 'Correção validada.' : 'Apontamento reaberto.');
+
+        // Validado pela aba Checklist da Nota: volta para a mesma aba, para seguir com o próximo item.
+        return $request->input('back_to') === 'q-checklist' ? $response->setTargetUrl(strtok(url()->previous(), '#') . '#q-checklist') : $response;
     }
 
     // ------------------------------------------------------------------ Ações do fluxo
@@ -565,6 +602,16 @@ class QualityController extends Controller
         $active = session('quality.active_level');
 
         abort_unless(!$active || !$expected || $active === $expected, 403);
+    }
+
+    /** Catálogo de motivos ativos do ciclo, no formato do seletor de motivos (resources/js/quality/reasons.js). */
+    private function reasonOptions(QualityProcess $process): array
+    {
+        return QualityRejectionCategory::query()->parents()->where('active', true)->forType($process->phase->value)
+            ->with(['Children' => fn ($q) => $q->where('active', true)->forType($process->phase->value)->orderBy('sort_order')->orderBy('name')])
+            ->orderBy('sort_order')->orderBy('name')->get()
+            ->map(fn ($category) => ['id' => $category->id, 'name' => $category->name, 'children' => $category->Children->map(fn ($sub) => ['id' => $sub->id, 'name' => $sub->name])->values()->all()])
+            ->values()->all();
     }
 
     private function run(callable $action, string|callable $success): RedirectResponse

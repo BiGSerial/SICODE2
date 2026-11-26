@@ -365,7 +365,7 @@
                                             <button class="btn btn-sm btn-outline-danger" title="Remover Associação"
                                                 data-bs-toggle="tooltip"
                                                 wire:click.prevent="removeNoteFromProtest({{ $note->id }})"
-                                                onclick="return confirm('Remover esta associação?')">
+                                                data-confirm="Remover esta associação?" data-confirm-danger>
                                                 <i class="ri-delete-bin-line"></i>
                                             </button>
                                         @endif --}}
@@ -744,7 +744,7 @@
                                                     <button class="btn btn-sm btn-outline-danger p-1"
                                                         wire:click="deleteComment({{ $comment->id }})"
                                                         title="Excluir comentário"
-                                                        onclick="return confirm('Tem certeza que deseja excluir este comentário?')">
+                                                        data-confirm="Tem certeza que deseja excluir este comentário?" data-confirm-danger>
                                                         <i class="ri-delete-bin-line fs-6"></i>
                                                     </button>
                                                 @endif --}}

@@ -156,7 +156,7 @@
                     <option value="">Despachar ao N1 da empresa…</option>
                     @foreach ($companies as $company)<option value="{{ $company->id }}">{{ $company->name }}</option>@endforeach
                 </select>
-                <button class="btn btn-sm btn-success btn-dash" onclick="return confirm('Despachar as Notas selecionadas ao N1 da empresa escolhida?')"><i class="ri-send-plane-line"></i> Despachar ao N1</button>
+                <button class="btn btn-sm btn-success btn-dash" data-confirm="Despachar as Notas selecionadas ao N1 da empresa escolhida?"><i class="ri-send-plane-line"></i> Despachar ao N1</button>
                 @if ($companies->isEmpty())<span class="small">Nenhuma empresa tem N1 cadastrado (Configuração › Equipe).</span>@endif
             </x-ops.selection-bar>
         </div>

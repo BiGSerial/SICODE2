@@ -92,3 +92,34 @@
 .qc .qc-sec-bar{background:#e2e8f0;border-radius:999px;display:inline-block;height:6px;overflow:hidden;width:70px}
 .qc .qc-sec-bar span{background:linear-gradient(90deg,#0f766e,#22c55e);display:block;height:100%;width:calc(var(--pct, 0) * 1%)}
 @media(max-width:900px){.qc .qc-item.is-compact .qc-side{align-items:flex-start}.qc .qc-seg{flex-wrap:wrap}}
+
+// ---------- Janela "Ver apontamentos" (usuário da atividade) ----------
+.qc.qc-issues .qc-issues-head{align-items:flex-end;display:flex;flex-wrap:wrap;gap:.8rem 1.2rem;justify-content:space-between;margin-bottom:.9rem}
+.qc.qc-issues .qc-issues-note{color:var(--qc-muted);font-size:.78rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase}
+.qc.qc-issues .qc-issues-title{color:var(--qc-ink);font-size:1.05rem;font-weight:700;margin:.15rem 0 .4rem}
+.qc.qc-issues .qc-issues-bar{height:8px;width:260px}
+.qc.qc-issues .qc-seg .qc-choice b{background:#fff;border-radius:999px;font-size:.72rem;padding:0 .4rem}
+.qc.qc-issues .qc-seg .qc-choice.is-on{background:var(--qc-brand);color:#fff}
+.qc.qc-issues .qc-seg .qc-choice.is-on b{background:#ffffff33}
+.qc.qc-issues .qc-issues-readonly{background:var(--qc-soft);border:1px solid var(--qc-line);border-radius:10px;color:var(--qc-muted);font-size:.85rem;margin-bottom:.8rem;padding:.55rem .8rem}
+.qc.qc-issues .qc-issues-list{background:#fff;border:1px solid var(--qc-line);border-radius:14px;overflow:hidden}
+.qc.qc-issues .qc-item{grid-template-columns:84px minmax(0,1fr)}
+
+// Devolver ao usuário direto do checklist
+.qc .qc-return{background:#fff;border:1px solid #fecaca;border-left:5px solid var(--qc-danger);border-radius:14px;padding:1rem 1.1rem}
+.qc .qc-return-head{align-items:flex-start;display:flex;gap:1rem;justify-content:space-between;margin-bottom:.8rem}
+.qc .qc-return-title{color:#991b1b;font-size:1.02rem;font-weight:800;margin:0}
+.qc .qc-return-sub{color:var(--qc-muted);font-size:.84rem;margin-top:.2rem}
+
+.qc.qc-issues .qc-issues-next{align-items:center;background:#ecfdf5;border:1px solid #86efac;border-radius:12px;color:#14532d;display:flex;flex-wrap:wrap;gap:.6rem 1rem;justify-content:space-between;margin-bottom:.8rem;padding:.7rem .9rem}
+.qc.qc-issues .qc-issues-next i{color:#16a34a}
+.qc.qc-issues .qc-issues-hint{color:var(--qc-muted);font-size:.84rem;margin-bottom:.7rem}
+.qc.qc-issues .qc-issues-next-text{flex:1 1 320px}
+.qc.qc-issues .qc-issues-send{align-items:stretch;display:flex;flex:1 1 380px;gap:.5rem}
+.qc.qc-issues .qc-issues-send textarea{flex:1 1 auto}
+.qc.qc-issues .qc-issues-ne{align-items:center;display:flex;flex:1 1 100%;flex-wrap:wrap;gap:.4rem 1rem}
+.qc.qc-issues .qc-issues-ne label{align-items:center;display:inline-flex;gap:.3rem;margin:0}
+
+// Par apontamento × resposta (aba Checklist da Nota): resposta que ainda falta fica tracejada
+.qc .qc-pair{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.qc .qc-msg.is-waiting{background:#f8fafc;border-color:#cbd5e1;border-style:dashed;color:var(--qc-muted);font-style:italic}

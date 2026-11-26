@@ -1,11 +1,13 @@
-{{-- Abas do processo: Histórico, Discussão, Arquivos, Rodadas, Rejeições. --}}
+{{-- Abas do processo: Histórico, Discussão, Arquivos, Checklist (apontamentos ativos), Rodadas, Rejeições. --}}
 @php
     use App\Support\QualityUi;
 
     $fileCount  = \App\Models\File::query()->where('note_id', $process->note_id)->count();
     $chatCount  = $process->Events->where('type', \App\Enum\QualityEventType::COMMENT_ADDED)->count();
     $roundCards = $process->Stages->groupBy(fn ($stage) => $stage->type->value . '-' . $stage->round_number);
-    $checklistCount = $process->ChecklistRuns()->count();
+    // Aba Checklist: só os apontamentos ativos (a responder ou aguardando validação), como o usuário vê.
+    $activeEntries = app(\App\Services\Quality\QualityChecklistService::class)->entriesForDesigner($process)->whereIn('status', ['ISSUE', 'RESOLVED'])->values()->load('ResolvedBy');
+    $canValidate   = ($can['review1'] ?? false);
 @endphp
 <div class="mp-panel" id="q-tabs" style="overflow: visible;">
     <ul class="nav q-tabs" role="tablist">
@@ -14,13 +16,15 @@
         <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#q-arquivos" type="button"><i class="ri-gallery-line"></i> Arquivos <span class="badge text-bg-secondary">{{ $fileCount }}</span></button></li>
         <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#q-rodadas" type="button"><i class="ri-loop-right-line"></i> Rodadas <span class="badge text-bg-secondary">{{ $roundCards->count() }}</span></button></li>
         <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#q-rej" type="button"><i class="ri-arrow-go-back-line"></i> Rejeições @if ($process->Rejections->count())<span class="badge text-bg-danger">{{ $process->Rejections->count() }}</span>@endif</button></li>
-        <li class="nav-item"><a class="nav-link" href="{{ route('quality.process.checklist', $process) }}"><i class="ri-list-check-2"></i> Checklist @if($checklistCount)<span class="badge text-bg-primary">{{ $checklistCount }}</span>@endif</a></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#q-checklist" type="button"><i class="ri-list-check-2"></i> Checklist @if ($activeEntries->count())<span class="badge text-bg-danger">{{ $activeEntries->count() }}</span>@endif</button></li>
     </ul>
 
     <div class="tab-content p-3">
         <div class="tab-pane fade show active" id="q-hist">@livewire('quality.process-timeline', ['processId' => $process->id], key('tl-' . $process->id))</div>
         <div class="tab-pane fade" id="q-discussao">@livewire('quality.process-chat', ['processId' => $process->id], key('chat-' . $process->id))</div>
         <div class="tab-pane fade" id="q-arquivos">@livewire('quality.process-files', ['processId' => $process->id], key('files-' . $process->id))</div>
+
+        <div class="tab-pane fade" id="q-checklist">@include('quality._checklist-active', ['activeEntries' => $activeEntries, 'canValidate' => $canValidate])</div>
 
         {{-- Rodadas --}}
         <div class="tab-pane fade" id="q-rodadas">

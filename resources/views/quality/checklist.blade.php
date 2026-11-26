@@ -195,6 +195,33 @@
     @endforelse
     </div>
 
+
+    @if ($canEdit)
+        {{-- Devolver ao usuário sem sair do checklist: salva o que foi marcado e registra a rejeição (motivos obrigatórios) --}}
+        <section class="qc-return mt-3" id="qc-return">
+            <div class="qc-return-head">
+                <div>
+                    <h2 class="qc-return-title"><i class="ri-arrow-go-back-line"></i> Devolver ao usuário</h2>
+                    <div class="qc-return-sub">Salva o checklist e devolve a obra ao usuário com os apontamentos marcados. Informe ao menos um motivo (categoria e, quando houver, subcategoria).</div>
+                </div>
+                <span class="badge text-bg-danger" title="Itens apontados neste checklist">{{ $counts['ISSUE'] ?? 0 }} apontado(s)</span>
+            </div>
+            @unless ($n1Mode)
+                <form method="post" id="qc-return-form" action="{{ route('quality.process.checklist.return', [$process, $run]) }}">@csrf
+            @endunless
+            <div id="qc-reasons" data-quality-reasons @if ($n1Mode) data-optional="1" @endif data-categories='@json($reasonOptions)'></div>
+            <button type="button" class="btn btn-outline-secondary btn-sm mb-2" data-quality-add-reason="qc-reasons"><i class="ri-add-line"></i> Adicionar outro motivo</button>
+            <label class="form-label small fw-bold mb-1" for="qc-return-obs">Observação geral ao usuário (opcional)</label>
+            <textarea id="qc-return-obs" name="observation" rows="2" maxlength="5000" class="form-control form-control-sm mb-2" placeholder="Orientação geral para a próxima rodada."></textarea>
+            <div class="d-flex justify-content-end">
+                <button class="btn btn-danger btn-dash" {!! $n1Mode ? 'formaction="' . route('quality.process.checklist.return', [$process, $run]) . '"' : '' !!}
+                    data-confirm="Salvar o checklist e devolver a obra ao usuário?"><i class="ri-arrow-go-back-line"></i> Salvar e devolver ao usuário</button>
+            </div>
+            @unless ($n1Mode)
+                </form>
+            @endunless
+        </section>
+    @endif
     @if ($n1Mode)
         <div class="qc-footer">
             <a href="{{ route('quality.process', $process) }}" class="btn btn-outline-secondary">Voltar</a>

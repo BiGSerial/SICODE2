@@ -536,8 +536,9 @@ class QualityScreensFeatureTest extends TestCase
         app(QualityWorkflowService::class)->assignDesigner($this->process, $this->n1, $this->designer->id);
         $service = Service::where('service', 'Levantamento')->first();
 
+        // a lista não tem "Ver detalhes": os detalhes aparecem no formulário ao Iniciar; apontamentos só quando houver
         Livewire::actingAs($this->designer)->test(\App\Http\Livewire\Services\Levantamento\Main::class, ['service' => $service->uuid])
-            ->assertSee('QUALIDADE')->assertSee('1º ciclo')->assertSee('Ver detalhes')
+            ->assertSee('QUALIDADE')->assertSee('1º ciclo')->assertDontSee('Ver detalhes')->assertDontSeeHtml('ops-split')->assertSee('Iniciar')
             ->call('getQualityDetails', $this->process->fresh()->production_id)
             ->assertDispatchedBrowserEvent('showModal', ['id' => 'quality_closing_form'])
             ->call('getAnalise', $this->process->fresh()->production_id, $this->note->id)

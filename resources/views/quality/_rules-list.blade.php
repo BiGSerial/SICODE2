@@ -18,7 +18,7 @@
             @endif
         </div>
         @if ($deletable)
-            <form method="post" action="{{ route('quality.rules.destroy', $rule) }}" onsubmit="return confirm('Remover este critério?')">@csrf @method('DELETE')
+            <form method="post" action="{{ route('quality.rules.destroy', $rule) }}" data-confirm="Remover este critério?" data-confirm-danger>@csrf @method('DELETE')
                 <button class="btn btn-sm btn-outline-danger"><i class="ri-delete-bin-line"></i> Remover</button>
             </form>
         @endif

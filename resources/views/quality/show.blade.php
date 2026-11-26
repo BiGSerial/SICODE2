@@ -104,7 +104,7 @@
                         <div class="chart-subtitle mb-2">Discorda da devolução? Justifique e devolva a decisão ao N2, sem acionar o usuário.</div>
                         <form method="post" action="{{ route('quality.process.contest', $process) }}">@csrf
                             <textarea name="justification" rows="3" class="form-control form-control-sm mb-2" required placeholder="Justificativa para o N2"></textarea>
-                            <button class="btn btn-outline-warning btn-sm btn-dash w-100" onclick="return confirm('Devolver a decisão ao N2 com esta justificativa?')"><i class="ri-question-answer-line"></i> Questionar e devolver ao N2</button>
+                            <button class="btn btn-outline-warning btn-sm btn-dash w-100" data-confirm="Devolver a decisão ao N2 com esta justificativa?"><i class="ri-question-answer-line"></i> Questionar e devolver ao N2</button>
                         </form>
                     </div>
                 @endif
@@ -121,7 +121,7 @@
                                 @foreach ($designers->where('id', '!=', $process->current_designer_id) as $designer)<option value="{{ $designer->id }}">{{ $designer->name }}</option>@endforeach
                             </select>
                             <input name="reason" class="form-control form-control-sm mb-2" maxlength="500" placeholder="Motivo (opcional)">
-                            <button class="btn btn-warning btn-sm btn-dash w-100" onclick="return confirm('Trocar o usuário desta atividade?')"><i class="ri-exchange-line"></i> Reatribuir</button>
+                            <button class="btn btn-warning btn-sm btn-dash w-100" data-confirm="Trocar o usuário desta atividade?"><i class="ri-exchange-line"></i> Reatribuir</button>
                         </form>
                     </div>
                 @endif
@@ -148,15 +148,15 @@
                             <form method="post" action="{{ route('quality.process.approve', $process) }}">@csrf
                                 <label class="form-label small fw-bold mb-1">Comentário da aprovação (opcional)</label>
                                 <textarea name="observation" rows="2" class="form-control form-control-sm mb-2"></textarea>
-                                <button class="btn btn-success w-100 btn-dash" onclick="return confirm('{{ $isN2Review && $isBudget ? 'Aprovar e encerrar? A atividade será encerrada e a Qualidade concluída, sem volta.' : 'Confirmar a aprovação?' }}')"><i class="ri-check-double-line"></i> {{ !$isN2Review ? 'Aprovar e encaminhar ao N2' : ($isBudget ? 'Aprovar e encerrar (conclui a Qualidade)' : 'Aprovar o 1º ciclo e abrir o 2º ciclo') }}</button>
+                                <button class="btn btn-success w-100 btn-dash" data-confirm="{{ $isN2Review && $isBudget ? 'Aprovar e encerrar? A atividade será encerrada e a Qualidade concluída, sem volta.' : 'Confirmar a aprovação?' }}"><i class="ri-check-double-line"></i> {{ !$isN2Review ? 'Aprovar e encaminhar ao N2' : ($isBudget ? 'Aprovar e encerrar (conclui a Qualidade)' : 'Aprovar o 1º ciclo e abrir o 2º ciclo') }}</button>
                             </form>
                         </div>
 
                         <div id="q-reject" class="decision-pane d-none">
                             <form method="post" action="{{ route('quality.process.reject', $process) }}" id="quality-reject-form">@csrf
                                 <div class="fw-bold small mb-1">Motivo (categoria e subcategoria)</div>
-                                <div id="quality-reasons" class="mb-2"></div>
-                                <button type="button" class="btn btn-outline-secondary btn-sm mb-2" id="quality-add-reason"><i class="ri-add-line"></i> Adicionar outro motivo</button>
+                                <div id="quality-reasons" class="mb-2" data-quality-reasons data-categories='@json($reasonOptions)'></div>
+                                <button type="button" class="btn btn-outline-secondary btn-sm mb-2" id="quality-add-reason" data-quality-add-reason="quality-reasons"><i class="ri-add-line"></i> Adicionar outro motivo</button>
                                 <label class="form-label small fw-bold mb-1">{{ $isN2Review ? 'Comentário para o N1 (opcional)' : 'Observação geral da rejeição (opcional)' }}</label>
                                 <textarea name="observation" rows="3" class="form-control form-control-sm mb-2"></textarea>
                                 <button class="btn btn-danger w-100 btn-dash"><i class="ri-arrow-go-back-line"></i> {{ $isN2Review ? 'Devolver ao N1' : 'Rejeitar e devolver ao usuário' }}</button>
@@ -175,53 +175,3 @@
     </div>
 @endsection
 
-@push('script')
-    @if ($can['review1'] || $can['review2'])
-        @php
-            $reasonOptions = $categories->map(function ($category) {
-                return ['id' => $category->id, 'name' => $category->name, 'children' => $category->Children->map(function ($sub) {
-                    return ['id' => $sub->id, 'name' => $sub->name];
-                })->values()];
-            })->values();
-        @endphp
-        <script>
-            (function () {
-                const categories = @json($reasonOptions);
-                const holder = document.getElementById('quality-reasons');
-                let index = 0;
-
-                function addReason() {
-                    const i = index++;
-                    const row = document.createElement('div');
-                    row.className = 'border rounded p-2 mb-2';
-                    row.innerHTML = `
-                        <div class="d-flex gap-1 mb-1">
-                            <select class="form-select form-select-sm" name="reasons[${i}][category_id]" required>
-                                <option value="">Categoria do motivo</option>${categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('')}
-                            </select>
-                            <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Remover motivo"><i class="ri-delete-bin-line"></i></button>
-                        </div>
-                        <select class="form-select form-select-sm mb-1" name="reasons[${i}][subcategory_id]"><option value="">Subcategoria</option></select>
-                        <input class="form-control form-control-sm" name="reasons[${i}][observation]" placeholder="Observação deste motivo (opcional)">`;
-                    const [category, sub] = row.querySelectorAll('select');
-                    category.addEventListener('change', () => {
-                        const found = categories.find(c => String(c.id) === category.value);
-                        sub.innerHTML = '<option value="">Subcategoria</option>' + (found ? found.children.map(s => `<option value="${s.id}">${s.name}</option>`).join('') : '');
-                        sub.required = !!(found && found.children.length);
-                    });
-                    row.querySelector('button').addEventListener('click', () => row.remove());
-                    holder.appendChild(row);
-                }
-
-                document.getElementById('quality-add-reason').addEventListener('click', addReason);
-                addReason();
-                document.querySelectorAll('#q-decision .decision-btn').forEach(function (button) {
-                    button.addEventListener('click', function () {
-                        document.querySelectorAll('#q-decision .decision-btn').forEach(function (b) { b.classList.toggle('is-active', b === button); });
-                        document.querySelectorAll('#q-decision .decision-pane').forEach(function (pane) { pane.classList.toggle('d-none', '#' + pane.id !== button.dataset.pane); });
-                    });
-                });
-            })();
-        </script>
-    @endif
-@endpush

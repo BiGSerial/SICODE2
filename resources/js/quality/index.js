@@ -1,4 +1,5 @@
 import './checklist';
+import './reasons';
 
 // Qualidade: linha clicável das listas de obras e visualizador de imagem/PDF (antes em <script> dentro de quality/_styles.blade.php).
 document.addEventListener('click', (e) => {
@@ -65,3 +66,10 @@ document.addEventListener('input', (e) => {
         select.value = '';
     }
 });
+
+// Abas da Nota: abre a aba indicada no endereço (ex.: #q-checklist depois de aceitar/rejeitar um retorno).
+const tabFromHash = document.querySelector(`#q-tabs [data-bs-target="${window.location.hash}"]`);
+
+if (window.location.hash && tabFromHash && window.bootstrap) {
+    window.bootstrap.Tab.getOrCreateInstance(tabFromHash).show();
+}
