@@ -5,6 +5,7 @@ namespace App\Services\Reports;
 use App\Models\{FiveNote, Partial, Production, WorkReport, WorkReportFlowProduction};
 use App\Services\Process\ProcessClock;
 use App\Support\SicodeRules;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\{Carbon, Collection, Str};
 use Illuminate\Support\Facades\DB;
 
@@ -158,28 +159,11 @@ class PostWorkProcessReportService
         return $reports->map(function (WorkReport $report) use ($flows) {
             $hasD5 = $report->FiveNote !== null;
 
-            ['fiscal' => $fiscal, 'payment' => $payment, 'source' => $source, 'issues' => $syncIssues] = $this->informeMilestones($report, $flows, $hasD5);
+            ['fiscal' => $fiscal, 'payment' => $payment, 'source' => $source, 'issues' => $syncIssues, 'lastRejection' => $lastRejection] = $this->cycleMilestones($report, $flows);
 
             $start = $this->finalStart($report);
 
-            // O informe é o motivo da fiscalização e da medição: atividade despachada antes da data do informe (ex.: a do ciclo anterior
-            // a uma rejeição/devolução, já que a reentrega atualiza `informed_at`) não pertence a ele e não conta; a etapa fica em aberto
-            // até o novo despacho. Pelo mesmo motivo, uma ADS anterior à última rejeição não inicia a contagem: vale a nova entrega.
-            $lastRejection = $report->last_rejection_at ? Carbon::parse($report->last_rejection_at) : null;
-            $cycleStart    = collect([$report->informed_at, $lastRejection])->filter()->max();
-
-            if ($cycleStart) {
-                $beforeCycle = fn (?array $m) => $m && ($m['dispatch_at'] ?? null) && $m['dispatch_at']->lt($cycleStart);
-
-                if ($beforeCycle($fiscal)) {
-                    $fiscal = null;
-                }
-
-                if ($beforeCycle($payment)) {
-                    $payment = null;
-                }
-            }
-
+            // Uma ADS anterior à última rejeição não inicia a contagem: vale a nova entrega.
             if ($lastRejection && $start && $start->lt($lastRejection) && $report->informed_at) {
                 $start = $report->informed_at;
             }
@@ -208,6 +192,69 @@ class PostWorkProcessReportService
                 'has_d5'      => $hasD5,
             ]);
         });
+    }
+
+    /**
+     * Despacho e conclusão da fiscalização e conclusão da medição/pagamento de cada informe final, com a mesma regra do relatório
+     * (consolidado `note_inform_flows`, vínculos do informe enquanto não sincronizado, D5 e ciclo da última rejeição). Só o que existe:
+     * etapa sem atividade do ciclo atual, ou atividade ainda não concluída, fica nula. Usado na lista "Obras informadas" da parceira.
+     *
+     * @param EloquentCollection<int, WorkReport> $reports
+     * @return array<int, array{fiscal_dispatch_at: ?Carbon, fiscal_done_at: ?Carbon, payment_done_at: ?Carbon}>
+     */
+    public function finalMilestonesFor(EloquentCollection $reports): array
+    {
+        if ($reports->isEmpty()) {
+            return [];
+        }
+
+        $reports->loadMissing([
+            'FiveNote:id,work_report_id',
+            'FlowProductions' => fn ($q) => $q->where('is_current', true)->with(['Production' => fn ($p) => $p->with($this->productionRelations())]),
+        ]);
+        $reports->loadMax('Returnwork as last_rejection_at', 'created_at');
+
+        $flows = $this->loadFinalFlowMilestones($reports->pluck('id')->all());
+
+        return $reports->mapWithKeys(function (WorkReport $report) use ($flows) {
+            ['fiscal' => $fiscal, 'payment' => $payment] = $this->cycleMilestones($report, $flows);
+            $done                                        = fn (?array $m) => $m && ($m['completed'] ?? false) ? $m['completed_at'] : null;
+
+            return [$report->id => [
+                'fiscal_dispatch_at' => $fiscal['dispatch_at'] ?? null,
+                'fiscal_done_at'     => $done($fiscal),
+                'payment_done_at'    => $done($payment),
+            ]];
+        })->all();
+    }
+
+    /**
+     * Marcos do informe no ciclo atual. O informe é o motivo da fiscalização e da medição: atividade despachada antes da data do informe
+     * ou da última rejeição/devolução (a reentrega atualiza `informed_at`) não pertence a ele e não conta; a etapa fica em aberto até o
+     * novo despacho.
+     *
+     * @return array{fiscal: ?array<string, mixed>, payment: ?array<string, mixed>, source: string, issues: array<int, string>, lastRejection: ?Carbon}
+     */
+    private function cycleMilestones(WorkReport $report, Collection $flows): array
+    {
+        ['fiscal' => $fiscal, 'payment' => $payment, 'source' => $source, 'issues' => $issues] = $this->informeMilestones($report, $flows, $report->FiveNote !== null);
+
+        $lastRejection = $report->last_rejection_at ? Carbon::parse($report->last_rejection_at) : null;
+        $cycleStart    = collect([$report->informed_at, $lastRejection])->filter()->max();
+
+        if ($cycleStart) {
+            $beforeCycle = fn (?array $m) => $m && ($m['dispatch_at'] ?? null) && $m['dispatch_at']->lt($cycleStart);
+
+            if ($beforeCycle($fiscal)) {
+                $fiscal = null;
+            }
+
+            if ($beforeCycle($payment)) {
+                $payment = null;
+            }
+        }
+
+        return compact('fiscal', 'payment', 'source', 'issues', 'lastRejection');
     }
 
     /**
@@ -979,6 +1026,7 @@ class PostWorkProcessReportService
             'dispatch_at'  => $production->dispatch_at,
             'att_at'       => $production->att_at,
             'completed_at' => $production->completed_at,
+            'completed'    => (bool) $production->completed,
             'user'         => $production->User?->name,
             'company'      => $production->User?->Company?->name,
             'att_user'     => $production->Att?->name,
