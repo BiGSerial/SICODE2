@@ -95,10 +95,40 @@
 
     .ops-segmented-item:hover { color: var(--ops-ink); }
 
+    // Item como link ou botão (navegação entre filas, situação): sem cara de botão do navegador; ativo por `.is-active`.
+    a.ops-segmented-item,
+    button.ops-segmented-item {
+        align-items: center;
+        background: none;
+        border: 0;
+        display: inline-flex;
+        gap: 6px;
+        text-decoration: none;
+    }
+
+    .ops-segmented-item.is-active,
     .ops-segmented .btn-check:checked + .ops-segmented-item {
         background: var(--ops-accent-gradient);
         box-shadow: 0 4px 10px var(--ops-accent-glow);
         color: var(--ops-surface);
+    }
+
+    // Contador dentro do item do segmentado (ex.: obras por fila): neutro; claro sobre o item ativo.
+    .ops-segmented-count {
+        background: var(--ops-surface);
+        border-radius: 999px;
+        color: var(--ops-ink);
+        font-size: .7rem;
+        font-weight: 800;
+        line-height: 1.5;
+        min-width: 22px;
+        padding: 0 7px;
+        text-align: center;
+    }
+
+    .ops-segmented-item.is-active .ops-segmented-count {
+        background: var(--ops-on-accent-soft);
+        color: inherit;
     }
 
     .ops-segmented .btn-check:focus-visible + .ops-segmented-item { outline: 2px solid var(--ops-accent); outline-offset: 2px; }
@@ -498,6 +528,79 @@
         gap: 4px;
         padding: 4px 12px;
         white-space: nowrap;
+    }
+
+    // ---------- Grupo de ações que se expande no hover (<div class="ops-actions"> + <x-ops.act>) ----------
+    // Padrão: a principal com ícone + nome, as demais só ícone. Hover/foco num botão: ele abre o nome, os outros recolhem.
+    // Grupo unido (button group): botões colados, só as pontas de fora arredondadas.
+    .ops-actions {
+        align-items: stretch;
+        border-radius: 999px;
+        display: inline-flex;
+        gap: 0;
+
+        > .ops-act { border-radius: 0; position: relative; }
+        > .ops-act + .ops-act { margin-left: -1px; }
+        > .ops-act:first-child { border-bottom-left-radius: 999px; border-top-left-radius: 999px; }
+        > .ops-act:last-child { border-bottom-right-radius: 999px; border-top-right-radius: 999px; }
+        > .ops-act:hover,
+        > .ops-act:focus-visible { z-index: 1; }
+    }
+
+    .ops-act {
+        align-items: center;
+        display: inline-flex;
+        font-size: .76rem;
+        font-weight: 800;
+        gap: 0;
+        justify-content: center;
+        min-height: 30px;
+        min-width: 30px;
+        padding: 4px 9px;
+        transition: padding .2s ease, gap .2s ease;
+        white-space: nowrap;
+    }
+
+    .ops-act-label {
+        display: inline-block;
+        max-width: 0;
+        opacity: 0;
+        overflow: hidden;
+        transition: max-width .22s ease, opacity .18s ease;
+        vertical-align: middle;
+    }
+
+    .ops-act-badge {
+        border-radius: 999px;
+        font-size: .68rem;
+        line-height: 1.3;
+        margin-left: 4px;
+        padding: 0 5px;
+        background: var(--ops-on-accent-soft);
+    }
+
+    // Estado aberto: a principal sem hover no grupo; ou o botão sob o mouse/foco.
+    .ops-act.is-primary,
+    .ops-actions:hover .ops-act:hover,
+    .ops-actions .ops-act:focus-visible {
+        gap: 5px;
+        padding: 4px 12px;
+
+        .ops-act-label { max-width: 12rem; opacity: 1; }
+    }
+
+    // Com o mouse no grupo, quem não está sob o cursor recolhe (inclusive a principal).
+    .ops-actions:hover .ops-act:not(:hover),
+    .ops-actions:has(.ops-act:focus-visible):not(:hover) .ops-act:not(:focus-visible) {
+        gap: 0;
+        padding: 4px 9px;
+
+        .ops-act-label { max-width: 0; opacity: 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .ops-act,
+        .ops-act-label { transition: none; }
     }
 
     // ---------- Paginação ----------

@@ -77,7 +77,7 @@
                                             @unless ($member->active)<span class="chip">inativo</span>@endunless
                                             <span class="ms-auto d-flex gap-1">
                                                 <form method="post" action="{{ route('quality.team.toggle', $member) }}">@csrf @method('PATCH')<button class="btn btn-sm btn-outline-{{ $member->active ? 'warning' : 'success' }}" title="{{ $member->active ? 'Desativar' : 'Reativar' }}"><i class="ri-{{ $member->active ? 'pause-circle-line' : 'play-circle-line' }}"></i></button></form>
-                                                <form method="post" action="{{ route('quality.team.destroy', $member) }}" onsubmit="return confirm('Remover este vínculo?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger" aria-label="Remover"><i class="ri-delete-bin-line"></i></button></form>
+                                                <form method="post" action="{{ route('quality.team.destroy', $member) }}" data-confirm="Remover este vínculo?" data-confirm-danger>@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger" aria-label="Remover"><i class="ri-delete-bin-line"></i></button></form>
                                             </span>
                                         </div>
                                     @empty

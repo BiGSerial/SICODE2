@@ -84,9 +84,9 @@ class QualityBoard
 
         $query->when(!empty($input['notes']), fn ($q) => $q->whereHas('Note', fn ($n) => $n->where(fn ($w) => $w->whereIn('note', $input['notes'])->orWhereIn('numPedido', $input['notes']))))
             ->when($term !== '', fn ($q) => $q->whereHas('Note', fn ($n) => $n->where(fn ($w) => $w->where('note', 'like', "%{$term}%")->orWhere('numPedido', 'like', "%{$term}%")->orWhere('material', 'like', "%{$term}%"))))
-            ->when(!empty($input['company_id']), fn ($q) => $q->where('company_id', $input['company_id']))
-            ->when(!empty($input['designer_id']), fn ($q) => $q->where('current_designer_id', $input['designer_id']))
-            ->when(!empty($input['phase']), fn ($q) => $q->where('phase', $input['phase']))
+            ->when(!empty($input['company_id']), fn ($q) => $q->whereIn('company_id', (array) $input['company_id']))
+            ->when(!empty($input['designer_id']), fn ($q) => $q->whereIn('current_designer_id', (array) $input['designer_id']))
+            ->when(!empty($input['phase']), fn ($q) => $q->whereIn('phase', (array) $input['phase']))
             ->when($filters->active($input), fn ($q) => $q->whereHas('Note', fn ($n) => $filters->apply($n, $input)));
 
         return match ($input['ordem'] ?? 'antigas') {

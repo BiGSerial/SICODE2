@@ -982,7 +982,7 @@
                                             <button class="btn btn-sm btn-outline-danger" title="Remover Associação"
                                                 data-bs-toggle="tooltip"
                                                 wire:click.prevent="removeNoteFromProtest({{ $note->pivot->id }})"
-                                                onclick="return confirm('Remover esta associação?')">
+                                                data-confirm="Remover esta associação?" data-confirm-danger>
                                                 <i class="ri-delete-bin-line"></i>
                                             </button>
                                         </td>
@@ -1549,7 +1549,7 @@
                                                                             <button class="btn btn-outline-danger job-action-btn"
                                                                                 title="Deletar atividade"
                                                                                 wire:click.prevent="deleteJob({{ $job->id }})"
-                                                                                onclick="return confirm('Tem certeza que deseja deletar esta atividade?')">
+                                                                                data-confirm="Tem certeza que deseja deletar esta atividade?" data-confirm-danger>
                                                                                 <i class="ri-delete-bin-line"></i>
                                                                             </button>
                                                                         @endcan
@@ -1684,7 +1684,7 @@
                                                     <button class="btn btn-sm btn-outline-danger p-1"
                                                         wire:click="deleteComment({{ $comment->id }})"
                                                         title="Excluir comentário"
-                                                        onclick="return confirm('Excluir este comentário?')">
+                                                        data-confirm="Excluir este comentário?" data-confirm-danger>
                                                         <i class="ri-delete-bin-line fs-6"></i>
                                                     </button>
                                                 @endif

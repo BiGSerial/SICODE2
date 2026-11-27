@@ -412,6 +412,7 @@ Route::prefix('/quality')->controller(\App\Http\Controllers\QualityController::c
     Route::get('/processes/{qualityProcess}', 'show')->name('process');
     Route::get('/processes/{qualityProcess}/checklist', 'checklist')->name('process.checklist');
     Route::put('/processes/{qualityProcess}/checklist/{run}', 'saveChecklist')->name('process.checklist.save');
+    Route::match(['post', 'put'], '/processes/{qualityProcess}/checklist/{run}/devolver', 'returnFromChecklist')->name('process.checklist.return');
     Route::post('/processes/{qualityProcess}/checklist/entries/{entry}/resolver', 'resolveChecklist')->name('process.checklist.resolve');
     Route::post('/processes/{qualityProcess}/checklist/entries/{entry}/validar', 'validateChecklist')->name('process.checklist.validate');
     Route::get('/processes/{qualityProcess}/arquivos.zip', [\App\Http\Controllers\QualityFilesController::class, 'zip'])->name('process.files.zip');

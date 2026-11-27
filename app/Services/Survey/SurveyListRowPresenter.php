@@ -235,7 +235,9 @@ class SurveyListRowPresenter
             'status'          => (int) $item->status,
             'statusLabel'     => Notestatus::status($item->status)->status,
             'statusTone'      => Tone::forProductionStatus($item->status),
-            'quality'         => $quality ? 'QUALIDADE · ' . $quality->phase->short() . ' · rodada ' . $quality->round_number : null,
+            'qualityReturn'   => $quality ? $quality->designerReturn() : null,
+            'qualityIssues'   => $quality ? app(\App\Services\Quality\QualityChecklistService::class)->designerSummary($quality) : null,
+            'quality'         => $quality ? 'QUALIDADE · ' . $quality->phase->short() : null,
             'canAct'          => !$item->block && !$item->block_wpa && !$item->completed,
         ];
     }

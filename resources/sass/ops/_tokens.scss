@@ -35,6 +35,7 @@
     --ops-accent-border: rgba(8, 145, 178, .25);
     --ops-accent-note-ink: #0e5f73;
     --ops-accent-glow: rgba(8, 145, 178, .35);
+    --ops-on-accent-soft: rgba(255, 255, 255, .24); // fundo de contador sobre o item ativo (degradê)
     --ops-accent-gradient: linear-gradient(135deg, var(--ops-accent-strong), var(--ops-accent));
 
     // ---------- Hero e barras escuras ----------

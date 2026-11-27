@@ -95,7 +95,7 @@
                             </thead>
                             <tbody>
                                 @foreach ($rows as $row)
-                                    <tr wire:key="svc-{{ $row['id'] }}">
+                                    <tr wire:key="svc-{{ $row['id'] }}" @class(['ops-row-late' => $row['qualityReturn'] ?? null])>
                                         <td>
                                             <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null">
                                                 @if ($row['priority'])
@@ -141,24 +141,28 @@
                                                 @if ($row['quality'])
                                                     <x-ops.badge sm tone="teal" icon="ri-shield-check-line" :label="$row['quality']" hint="Atividade originada pela Qualidade: finalize pelo formulário da Qualidade." />
                                                 @endif
+                                                @if ($row['qualityReturn'] ?? null)
+                                                    @php $qr = $row['qualityReturn']; @endphp
+                                                    <x-ops.badge sm tone="red" icon="ri-arrow-go-back-line" :label="'Devolvido pelo ' . $qr['level'] . ' · rodada ' . $qr['round']"
+                                                        :hint="'Devolvido' . ($qr['author'] ? ' por ' . $qr['author'] : '') . ($qr['at'] ? ' em ' . $qr['at']->format('d/m/Y H:i') : '') . ($qr['reasons'] ? '. Motivos: ' . $qr['reasons'] : '') . '. Corrija e reenvie ao N1.'" />
+                                                @endif
                                             </div>
                                         </td>
 
                                         <td>
                                             @if ($row['canAct'])
-                                                <div class="d-inline-flex flex-wrap gap-1 justify-content-center">
-                                                    @if ($row['quality'])
-                                                        <button type="button" class="btn btn-outline-secondary btn-sm ops-action" wire:click.prevent="getQualityDetails({{ $row['id'] }})" title="Ver detalhes (somente leitura)">
-                                                            <i class="ri-eye-line" aria-hidden="true"></i> Ver detalhes
-                                                        </button>
+                                                <div class="ops-actions" role="group" aria-label="Ações da atividade">
+                                                    @php $qi = $row['qualityIssues'] ?? null; @endphp
+                                                    <x-ops.act primary class="btn-primary" icon="ri-play-circle-line" label="Iniciar" wire:click.prevent="getAnalise({{ $row['id'] }}, {{ $row['noteId'] }})" />
+                                                    {{-- Apontamentos do checklist do N1: só com item a responder ou resposta aguardando o N1 --}}
+                                                    @if ($qi && ($qi['open'] > 0 || $qi['awaiting'] > 0))
+                                                        <x-ops.act :class="$qi['open'] > 0 ? 'btn-danger' : 'btn-success'" icon="ri-list-check-2"
+                                                            :label="$qi['open'] > 0 ? ($qi['open'] === 1 ? 'Ver 1 apontamento' : 'Ver ' . $qi['open'] . ' apontamentos') : 'Apontamentos · aguardando o N1'"
+                                                            :badge="$qi['open'] > 0 ? $qi['open'] : null"
+                                                            data-bs-toggle="modal" data-bs-target="#quality_issues_modal" wire:click="openQualityIssues({{ $row['id'] }})" />
                                                     @endif
-                                                    <button type="button" class="btn btn-primary btn-sm ops-action" wire:click.prevent="getAnalise({{ $row['id'] }}, {{ $row['noteId'] }})" title="Iniciar a análise desta nota">
-                                                        <i class="ri-play-circle-line" aria-hidden="true"></i> Iniciar
-                                                    </button>
                                                     @if (!$row['quality'])
-                                                        <button type="button" class="btn btn-outline-secondary btn-sm ops-action" wire:click.prevent="goTransferProd({{ $row['id'] }})" title="Transferir para outro usuário">
-                                                            <i class="ri-exchange-fill" aria-hidden="true"></i> Transferir
-                                                        </button>
+                                                        <x-ops.act class="btn-outline-secondary" icon="ri-exchange-fill" label="Transferir" wire:click.prevent="goTransferProd({{ $row['id'] }})" />
                                                     @endif
                                                 </div>
                                             @endif
@@ -281,6 +285,24 @@
                 </div>
                 <div class="modal-body">
                     @livewire('services.desenho.forms.quality-closing', key('quality-closing-form'))
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Apontamentos do checklist do N1: o usuário lê e dá baixa item a item antes de reenviar --}}
+    <div wire:ignore.self class="modal fade ops-modal" id="quality_issues_modal" tabindex="-1" aria-labelledby="qualityIssuesLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div>
+                        <span class="modal-eyebrow">Qualidade</span>
+                        <h5 class="modal-title" id="qualityIssuesLabel">Apontamentos do checklist</h5>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body">
+                    @livewire('quality.designer-issues', key('quality-designer-issues'))
                 </div>
             </div>
         </div>
