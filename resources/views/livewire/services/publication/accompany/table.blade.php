@@ -17,7 +17,7 @@
             <col style="width: 100px">
             <col style="width: 110px">
             <col style="width: 130px">
-            <col style="width: 190px">
+            <col style="width: 230px">
         </colgroup>
         <thead>
             <tr>
@@ -98,30 +98,21 @@
                         <x-ops.sap-wait :sap="$row['sap']" />
                     </td>
                     <td>
-                        <div class="d-inline-flex gap-1">
+                        <x-ops.actions>
                             @if ($row['canFinish'] ?? false)
-                                <button type="button" class="btn btn-danger btn-sm ops-action" wire:click.prevent="askFinishCanceled({{ $row['id'] }})" title="O informe foi cancelado: finaliza a atividade por cancelamento e registra na análise quem cancelou e quando">
-                                    <i class="ri-checkbox-circle-line" aria-hidden="true"></i> Finalizar
-                                </button>
+                                <x-ops.action kind="finish" wire:click.prevent="askFinishCanceled({{ $row['id'] }})" title="O informe foi cancelado: finaliza a atividade por cancelamento e registra na análise quem cancelou e quando" />
                             @endif
                             @if ($row['canAct'])
-                                <button type="button" class="btn btn-primary btn-sm ops-action" wire:click.prevent="$emitTo('services.publication.forms.jobform', 'showProduction', {{ $row['id'] }})" title="Abrir o formulário da publicação">
-                                    <i class="ri-play-circle-line" aria-hidden="true"></i> {{ $row['actionLabel'] }}
-                                </button>
-                                <button type="button" class="btn btn-outline-secondary btn-sm ops-action" wire:click.prevent="goTransferProd({{ $row['id'] }})" title="Transferir esta Nota/OV para outro usuário">
-                                    <i class="ri-arrow-left-right-line" aria-hidden="true"></i><span class="visually-hidden">Transferir</span>
-                                </button>
+                                <x-ops.action kind="start" :label="$row['actionLabel']" wire:click.prevent="$emitTo('services.publication.forms.jobform', 'showProduction', {{ $row['id'] }})" title="Abrir o formulário da publicação" />
+                                <x-ops.action kind="transfer" wire:click.prevent="goTransferProd({{ $row['id'] }})" title="Transferir esta Nota/OV para outro usuário" />
                             @elseif ($row['block'])
                                 <x-ops.badge tone="blue" label="Bloqueada" hint="Esta Nota/OV está bloqueada e não pode ser iniciada agora" />
                             @endif
 
                             @if ($row['returnKind'] === 'work' || (!$waiting && $row['returnKind'] === 'ramal'))
-                                <button type="button" class="btn btn-outline-danger btn-sm ops-action"
-                                    wire:click.prevent="$emitTo('production.return.return-{{ $row['returnKind'] === 'ramal' ? 'ramal-work' : 'work' }}', 'toReturn', {{ $row['id'] }})" title="Devolver o informe para a empreiteira">
-                                    <i class="ri-delete-back-2-line" aria-hidden="true"></i> Devolver
-                                </button>
+                                <x-ops.action kind="return" wire:click.prevent="$emitTo('production.return.return-{{ $row['returnKind'] === 'ramal' ? 'ramal-work' : 'work' }}', 'toReturn', {{ $row['id'] }})" title="Devolver o informe para a empreiteira" />
                             @endif
-                        </div>
+                        </x-ops.actions>
                     </td>
                 </tr>
             @endforeach

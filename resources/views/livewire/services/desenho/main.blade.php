@@ -97,7 +97,7 @@
                     <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                         <table class="table ops-table">
                             <colgroup>
-                                @foreach ([154, 70, 52, 130, 150, 70, 96, 96, 144, 120, 150, 150] as $w)
+                                @foreach ([154, 70, 52, 130, 150, 70, 96, 96, 144, 120, 150, 210] as $w)
                                     <col style="width: {{ $w }}px">
                                 @endforeach
                             </colgroup>
@@ -193,15 +193,15 @@
 
                                         <td>
                                             @if (!$row['block'] && (!$row['completed'] || $row['reviewTracked']) && !($row['reviewTracked'] && $row['status'] === 30))
-                                                <div class="d-inline-flex flex-wrap gap-1 justify-content-center">
+                                                <x-ops.actions>
                                                     @if ($row['quality'])
-                                                        <button type="button" class="btn btn-outline-secondary btn-sm ops-action" title="Ver detalhes (somente leitura)" wire:click.prevent="getQualityDetails({{ $row['id'] }})"><i class="ri-eye-line" aria-hidden="true"></i> Detalhes</button>
+                                                        <x-ops.action kind="details" wire:click.prevent="getQualityDetails({{ $row['id'] }})" title="Ver detalhes (somente leitura)" />
                                                     @endif
-                                                    <button type="button" class="btn btn-primary btn-sm ops-action" title="Iniciar a atividade" wire:click.prevent="getAnalise({{ $row['id'] }}, {{ $row['noteId'] }})"><i class="ri-play-circle-line" aria-hidden="true"></i> Iniciar</button>
+                                                    <x-ops.action kind="start" wire:click.prevent="getAnalise({{ $row['id'] }}, {{ $row['noteId'] }})" title="Iniciar a atividade" />
                                                     @if (!$row['reviewTracked'] && !$row['quality'])
-                                                        <button type="button" class="btn btn-outline-primary btn-sm ops-action" title="Transferir para outro usuário" wire:click.prevent="goTransferProd({{ $row['id'] }})"><i class="ri-exchange-fill" aria-hidden="true"></i> Transferir</button>
+                                                        <x-ops.action kind="transfer" wire:click.prevent="goTransferProd({{ $row['id'] }})" title="Transferir para outro usuário" />
                                                     @endif
-                                                </div>
+                                                </x-ops.actions>
                                             @endif
                                         </td>
                                     </tr>
