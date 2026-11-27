@@ -146,15 +146,21 @@
 
                                         <td>
                                             @if ($row['canAct'])
-                                                <x-ops.actions>
+                                                <div class="d-inline-flex flex-wrap gap-1 justify-content-center">
                                                     @if ($row['quality'])
-                                                        <x-ops.action kind="details" wire:click.prevent="getQualityDetails({{ $row['id'] }})" title="Ver detalhes (somente leitura)" />
+                                                        <button type="button" class="btn btn-outline-secondary btn-sm ops-action" wire:click.prevent="getQualityDetails({{ $row['id'] }})" title="Ver detalhes (somente leitura)">
+                                                            <i class="ri-eye-line" aria-hidden="true"></i> Ver detalhes
+                                                        </button>
                                                     @endif
-                                                    <x-ops.action kind="start" wire:click.prevent="getAnalise({{ $row['id'] }}, {{ $row['noteId'] }})" title="Iniciar a análise desta nota" />
+                                                    <button type="button" class="btn btn-primary btn-sm ops-action" wire:click.prevent="getAnalise({{ $row['id'] }}, {{ $row['noteId'] }})" title="Iniciar a análise desta nota">
+                                                        <i class="ri-play-circle-line" aria-hidden="true"></i> Iniciar
+                                                    </button>
                                                     @if (!$row['quality'])
-                                                        <x-ops.action kind="transfer" wire:click.prevent="goTransferProd({{ $row['id'] }})" title="Transferir para outro usuário" />
+                                                        <button type="button" class="btn btn-outline-secondary btn-sm ops-action" wire:click.prevent="goTransferProd({{ $row['id'] }})" title="Transferir para outro usuário">
+                                                            <i class="ri-exchange-fill" aria-hidden="true"></i> Transferir
+                                                        </button>
                                                     @endif
-                                                </x-ops.actions>
+                                                </div>
                                             @endif
                                         </td>
                                     </tr>

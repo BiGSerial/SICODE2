@@ -120,7 +120,7 @@
                             <col style="width: 92px">
                             <col style="width: 124px">
                             <col style="width: 96px">
-                            <col style="width: 220px">
+                            <col style="width: 140px">
                         </colgroup>
                         <thead>
                             <tr>
@@ -227,19 +227,27 @@
                                     </td>
 
                                     <td>
-                                        <x-ops.actions>
+                                        <div class="d-inline-flex gap-1">
                                             @if ($row['canFinish'])
-                                                <x-ops.action kind="finish" wire:click.prevent="askFinishCanceled({{ $row['id'] }})" title="O informe foi cancelado: finaliza a atividade por cancelamento e registra na análise quem cancelou e quando" />
+                                                <button type="button" class="btn btn-danger btn-sm ops-action" wire:click.prevent="askFinishCanceled({{ $row['id'] }})" title="O informe foi cancelado: finaliza a atividade por cancelamento e registra na análise quem cancelou e quando">
+                                                    <i class="ri-checkbox-circle-line" aria-hidden="true"></i> Finalizar
+                                                </button>
                                             @elseif ($row['canAct'])
-                                                <x-ops.action kind="start" wire:click.prevent="$emitTo('services.payment.forms.jobform', 'showProduction', {{ $row['id'] }})" title="Abrir o formulário de pagamento desta Nota/OV" />
-                                                <x-ops.action kind="transfer" wire:click.prevent="goTransferProd({{ $row['id'] }})" title="Transferir esta Nota/OV para outro usuário" />
+                                                <button type="button" class="btn btn-primary btn-sm ops-action" wire:click.prevent="$emitTo('services.payment.forms.jobform', 'showProduction', {{ $row['id'] }})" title="Abrir o formulário de pagamento desta Nota/OV">
+                                                    <i class="ri-play-circle-line" aria-hidden="true"></i> Iniciar
+                                                </button>
+                                                <button type="button" class="btn btn-outline-secondary btn-sm ops-action" wire:click.prevent="goTransferProd({{ $row['id'] }})" title="Transferir esta Nota/OV para outro usuário">
+                                                    <i class="ri-arrow-left-right-line" aria-hidden="true"></i><span class="visually-hidden">Transferir</span>
+                                                </button>
                                             @elseif ($row['blocked'])
                                                 <x-ops.badge tone="blue" label="Bloqueada" hint="Esta Nota/OV está bloqueada e não pode ser iniciada agora" />
                                             @endif
                                             @if ($row['canReturn'])
-                                                <x-ops.action kind="return" wire:click.prevent="$emitTo('production.return.reject-inform-partial', 'toReturn', {{ $row['id'] }})" title="Devolver o informe parcial para a empreiteira" />
+                                                <button type="button" class="btn btn-outline-danger btn-sm ops-action" wire:click.prevent="$emitTo('production.return.reject-inform-partial', 'toReturn', {{ $row['id'] }})" title="Devolver o informe parcial para a empreiteira">
+                                                    <i class="ri-delete-back-2-line" aria-hidden="true"></i><span class="visually-hidden">Devolver informe</span>
+                                                </button>
                                             @endif
-                                        </x-ops.actions>
+                                        </div>
                                     </td>
                                 </tr>
                             @endforeach

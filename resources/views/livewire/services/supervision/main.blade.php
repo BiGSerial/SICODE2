@@ -84,7 +84,7 @@
                     <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                         <table class="table ops-table">
                             <colgroup>
-                                @foreach ([96, 156, 100, 90, 60, 64, 56, 92, 130, 90, 90, 100, 104, 100, 200] as $w)
+                                @foreach ([96, 156, 100, 90, 60, 64, 56, 92, 130, 90, 90, 100, 104, 100, 100] as $w)
                                     <col style="width: {{ $w }}px">
                                 @endforeach
                             </colgroup>
@@ -194,18 +194,29 @@
                                         </td>
 
                                         <td>
-                                            <x-ops.actions>
+                                            <div class="d-inline-flex gap-1">
                                                 @if ($row['canFinish'] ?? false)
-                                                    <x-ops.action kind="finish" wire:click.prevent="askFinishCanceled({{ $row['id'] }})" title="O informe foi cancelado: finaliza a atividade por cancelamento e registra na análise quem cancelou e quando" />
+                                                    <button type="button" class="btn btn-danger btn-sm ops-action" wire:click.prevent="askFinishCanceled({{ $row['id'] }})" title="O informe foi cancelado: finaliza a atividade por cancelamento e registra na análise quem cancelou e quando">
+                                                        <i class="ri-checkbox-circle-line" aria-hidden="true"></i> Finalizar
+                                                    </button>
                                                 @endif
                                                 @if ($row['canPlay'])
-                                                    <x-ops.action kind="start" wire:click="$emitTo('services.supervision.forms.jobform', 'showProduction', {{ $row['id'] }})" title="Abrir a fiscalização desta Nota/OV" />
-                                                    <x-ops.action kind="transfer" wire:click.prevent="goTransferProd({{ $row['id'] }})" title="Transferir para outro usuário" />
+                                                    <button type="button" class="btn btn-primary btn-sm ops-action" title="Abrir a atividade"
+                                                        wire:click="$emitTo('services.supervision.forms.jobform', 'showProduction', {{ $row['id'] }})">
+                                                        <i class="ri-play-circle-line" aria-hidden="true"></i> Abrir
+                                                    </button>
+                                                    <button type="button" class="btn btn-outline-secondary btn-sm" title="Transferir para outro usuário" aria-label="Transferir"
+                                                        wire:click.prevent="goTransferProd({{ $row['id'] }})">
+                                                        <i class="ri-exchange-fill" aria-hidden="true"></i>
+                                                    </button>
                                                 @endif
                                                 @if ($row['canReturn'])
-                                                    <x-ops.action kind="return" wire:click.prevent="$emitTo('production.return.return-work', 'toReturn', {{ $row['id'] }})" title="Devolver o informe para a empreiteira" />
+                                                    <button type="button" class="btn btn-outline-danger btn-sm" title="Devolver o informe para a empreiteira" aria-label="Devolver o informe"
+                                                        wire:click.prevent="$emitTo('production.return.return-work', 'toReturn', {{ $row['id'] }})">
+                                                        <i class="ri-delete-back-2-fill" aria-hidden="true"></i>
+                                                    </button>
                                                 @endif
-                                            </x-ops.actions>
+                                            </div>
                                         </td>
                                     </tr>
                                 @endforeach
