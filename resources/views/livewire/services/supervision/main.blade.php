@@ -84,7 +84,7 @@
                     <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                         <table class="table ops-table">
                             <colgroup>
-                                @foreach ([96, 156, 100, 90, 60, 64, 56, 92, 130, 90, 90, 100, 104, 100, 100] as $w)
+                                @foreach ([96, 156, 100, 90, 68, 60, 52, 92, 130, 86, 86, 100, 104, 92, 210] as $w)
                                     <col style="width: {{ $w }}px">
                                 @endforeach
                             </colgroup>
@@ -194,29 +194,22 @@
                                         </td>
 
                                         <td>
-                                            <div class="d-inline-flex gap-1">
-                                                @if ($row['canFinish'] ?? false)
-                                                    <button type="button" class="btn btn-danger btn-sm ops-action" wire:click.prevent="askFinishCanceled({{ $row['id'] }})" title="O informe foi cancelado: finaliza a atividade por cancelamento e registra na análise quem cancelou e quando">
-                                                        <i class="ri-checkbox-circle-line" aria-hidden="true"></i> Finalizar
-                                                    </button>
-                                                @endif
-                                                @if ($row['canPlay'])
-                                                    <button type="button" class="btn btn-primary btn-sm ops-action" title="Abrir a atividade"
-                                                        wire:click="$emitTo('services.supervision.forms.jobform', 'showProduction', {{ $row['id'] }})">
-                                                        <i class="ri-play-circle-line" aria-hidden="true"></i> Abrir
-                                                    </button>
-                                                    <button type="button" class="btn btn-outline-secondary btn-sm" title="Transferir para outro usuário" aria-label="Transferir"
-                                                        wire:click.prevent="goTransferProd({{ $row['id'] }})">
-                                                        <i class="ri-exchange-fill" aria-hidden="true"></i>
-                                                    </button>
-                                                @endif
-                                                @if ($row['canReturn'])
-                                                    <button type="button" class="btn btn-outline-danger btn-sm" title="Devolver o informe para a empreiteira" aria-label="Devolver o informe"
-                                                        wire:click.prevent="$emitTo('production.return.return-work', 'toReturn', {{ $row['id'] }})">
-                                                        <i class="ri-delete-back-2-fill" aria-hidden="true"></i>
-                                                    </button>
-                                                @endif
-                                            </div>
+                                            @php $canFinish = $row['canFinish'] ?? false; @endphp
+                                            @if ($canFinish || $row['canPlay'] || $row['canReturn'])
+                                                <div class="ops-actions" role="group" aria-label="Ações da atividade">
+                                                    @if ($canFinish)
+                                                        {{-- Informe cancelado: finaliza a atividade por cancelamento e registra na análise quem cancelou e quando --}}
+                                                        <x-ops.act primary class="btn-danger" icon="ri-checkbox-circle-line" label="Finalizar" wire:click.prevent="askFinishCanceled({{ $row['id'] }})" />
+                                                    @endif
+                                                    @if ($row['canPlay'])
+                                                        <x-ops.act :primary="!$canFinish" class="btn-primary" icon="ri-play-circle-line" label="Iniciar" wire:click="$emitTo('services.supervision.forms.jobform', 'showProduction', {{ $row['id'] }})" />
+                                                        <x-ops.act class="btn-outline-secondary" icon="ri-exchange-fill" label="Transferir" wire:click.prevent="goTransferProd({{ $row['id'] }})" />
+                                                    @endif
+                                                    @if ($row['canReturn'])
+                                                        <x-ops.act class="btn-outline-danger" icon="ri-delete-back-2-line" label="Devolver" wire:click.prevent="$emitTo('production.return.return-work', 'toReturn', {{ $row['id'] }})" />
+                                                    @endif
+                                                </div>
+                                            @endif
                                         </td>
                                     </tr>
                                 @endforeach

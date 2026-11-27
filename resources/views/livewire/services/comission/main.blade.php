@@ -87,7 +87,7 @@
                     <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                         <table class="table ops-table">
                             <colgroup>
-                                @foreach ([144, 100, 70, 84, 130, 84, 200, 90, 110, 120, 170] as $w)
+                                @foreach ([144, 100, 70, 84, 130, 84, 200, 90, 110, 120, 180] as $w)
                                     <col style="width: {{ $w }}px">
                                 @endforeach
                             </colgroup>
@@ -153,13 +153,9 @@
 
                                         <td>
                                             @if ($row['canAct'])
-                                                <div class="d-inline-flex gap-1">
-                                                    <button type="button" class="btn btn-primary btn-sm ops-action" wire:click.prevent="getAnalise({{ $row['id'] }}, {{ $row['noteId'] }})" title="Iniciar a atividade desta Nota/OV">
-                                                        <i class="ri-play-circle-line" aria-hidden="true"></i> Iniciar
-                                                    </button>
-                                                    <button type="button" class="btn btn-outline-secondary btn-sm ops-action" wire:click.prevent="goTransferProd({{ $row['id'] }})" title="Transferir esta Nota/OV para outra pessoa">
-                                                        <i class="ri-exchange-fill" aria-hidden="true"></i> Transferir
-                                                    </button>
+                                                <div class="ops-actions" role="group" aria-label="Ações da atividade">
+                                                    <x-ops.act primary class="btn-primary" icon="ri-play-circle-line" label="Iniciar" wire:click.prevent="getAnalise({{ $row['id'] }}, {{ $row['noteId'] }})" />
+                                                    <x-ops.act class="btn-outline-secondary" icon="ri-exchange-fill" label="Transferir" wire:click.prevent="goTransferProd({{ $row['id'] }})" />
                                                 </div>
                                             @endif
                                         </td>

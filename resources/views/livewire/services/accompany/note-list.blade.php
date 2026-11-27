@@ -132,7 +132,7 @@
                             <col style="width: 90px">
                             @if ($pauseCol)<col style="width: 110px">@endif
                             <col style="width: 116px">
-                            <col style="width: 176px">
+                            <col style="width: 180px">
                         </colgroup>
                         <thead>
                             <tr>
@@ -195,13 +195,9 @@
                                     </td>
                                     <td>
                                         @if ($row['canAct'])
-                                            <div class="d-inline-flex gap-1">
-                                                <button type="button" class="btn btn-primary btn-sm ops-action" wire:click.prevent="getAnalise({{ $row['id'] }}, {{ $row['noteId'] }})" title="Abrir o formulário da atividade">
-                                                    <i class="ri-play-circle-line" aria-hidden="true"></i> {{ $row['actionLabel'] }}
-                                                </button>
-                                                <button type="button" class="btn btn-outline-secondary btn-sm ops-action" wire:click.prevent="goTransferProd({{ $row['id'] }})" title="Transferir esta Nota/OV para outro usuário">
-                                                    <i class="ri-arrow-left-right-line" aria-hidden="true"></i><span class="visually-hidden">Transferir</span>
-                                                </button>
+                                            <div class="ops-actions" role="group" aria-label="Ações da atividade">
+                                                <x-ops.act primary class="btn-primary" icon="ri-play-circle-line" :label="$row['actionLabel']" wire:click.prevent="getAnalise({{ $row['id'] }}, {{ $row['noteId'] }})" />
+                                                <x-ops.act class="btn-outline-secondary" icon="ri-exchange-fill" label="Transferir" wire:click.prevent="goTransferProd({{ $row['id'] }})" />
                                             </div>
                                         @elseif ($row['sap'])
                                             <x-ops.sap-wait :sap="$row['sap']" />

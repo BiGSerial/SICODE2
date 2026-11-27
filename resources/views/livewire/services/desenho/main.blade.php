@@ -97,7 +97,7 @@
                     <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                         <table class="table ops-table">
                             <colgroup>
-                                @foreach ([154, 70, 52, 130, 150, 70, 96, 96, 144, 120, 150, 150] as $w)
+                                @foreach ([154, 70, 52, 130, 150, 70, 96, 96, 144, 120, 150, 220] as $w)
                                     <col style="width: {{ $w }}px">
                                 @endforeach
                             </colgroup>
@@ -209,7 +209,7 @@
                                                             data-bs-toggle="modal" data-bs-target="#quality_issues_modal" wire:click="openQualityIssues({{ $row['id'] }})" />
                                                     @endif
                                                     @if (!$row['reviewTracked'] && !$row['quality'])
-                                                        <x-ops.act class="btn-outline-primary" icon="ri-exchange-fill" label="Transferir" wire:click.prevent="goTransferProd({{ $row['id'] }})" />
+                                                        <x-ops.act class="btn-outline-secondary" icon="ri-exchange-fill" label="Transferir" wire:click.prevent="goTransferProd({{ $row['id'] }})" />
                                                     @endif
                                                 </div>
                                             @endif
