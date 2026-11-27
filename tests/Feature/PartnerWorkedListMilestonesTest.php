@@ -83,3 +83,26 @@ it('mostra as novas colunas na lista e tira Equip., Alteração e Equipe WPA', f
         ->and($view)->not->toContain('<th>Alteração</th>')
         ->and($view)->not->toContain('<th>Equipe WPA</th>');
 });
+
+it('leva as mesmas datas para o Excel, em colunas separadas, junto com o que saiu da tela', function () {
+    $report = workedReport('2026-10-01 10:00:00');
+    workedFlow(
+        $report,
+        workedProduction($report, $this->fiscal, '2026-10-02 09:00:00', '2026-10-05 09:30:00'),
+        workedProduction($report, $this->payment, '2026-10-05 10:00:00', '2026-10-07 10:15:00')
+    );
+
+    $export = new \App\Exports\Partner\WorkInformsExport(WorkReport::query());
+    $rows   = $export->prepareRows($export->query()->get());
+    $line   = array_combine($export->headings(), $export->map($rows->first()));
+
+    expect(count($export->headings()))->toBe(count($export->map($rows->first())))
+        ->and($line['Situação'])->toBe('INFORMADO')
+        ->and($line['Despacho Fiscalização (Data)'])->toBe('02/10/2026')
+        ->and($line['Despacho Fiscalização (Hora)'])->toBe('09:00')
+        ->and($line['Conclusão Fiscalização (Data)'])->toBe('05/10/2026')
+        ->and($line['Conclusão Fiscalização (Hora)'])->toBe('09:30')
+        ->and($line['Conclusão Pagamento (Data)'])->toBe('07/10/2026')
+        ->and($line['Conclusão Pagamento (Hora)'])->toBe('10:15')
+        ->and($export->headings())->toContain('Rubrica', 'Equipamentos', 'Mudanças', 'Equipe');
+});
