@@ -26,14 +26,32 @@
                         aria-label="Fechar"></button>
                 </div>
 
+                {{-- Abas no padrão dos modais de informe (engineers/inform-detail): visão geral e os arquivos de cada lado. --}}
+                @if ($form)
+                    <div class="inform-tabs" role="tablist">
+                        @foreach (\App\Http\Livewire\Partner\Show\ShowPartialInfo::TABS as $key => $label)
+                            <button type="button" role="tab" class="{{ $tab === $key ? 'is-active' : '' }}" wire:click="setTab('{{ $key }}')" aria-selected="{{ $tab === $key ? 'true' : 'false' }}">
+                                {{ $label }}
+                                @if ($key !== 'overview')
+                                    <span class="badge text-bg-light">{{ $fileGroups[$key]->count() }}</span>
+                                @endif
+                            </button>
+                        @endforeach
+                    </div>
+                @endif
+
                 <div class="modal-body">
                     @if ($form)
+                        <div wire:loading.class="opacity-50" wire:target="setTab">
                         <x-inform.kpis :items="[
                             ['label' => 'Nota/OV', 'value' => $form->Note->note],
                             ['label' => 'Empreiteira', 'value' => mb_strtoupper($form->Company->name ?? 'Desconhecido')],
                             ['label' => 'Valor ADS', 'value' => 'R$ ' . number_format((float) $form->value, 2, ',', '.')],
                             ['label' => 'Enviado em', 'value' => $form->created_at?->format('d/m/Y H:i')],
                         ]" />
+
+                        {{-- ============ VISÃO GERAL ============ --}}
+                        @if ($tab === 'overview')
 
                         @if ($form->deny)
                             <x-inform.card title="Motivo da rejeição" tone="danger">
@@ -74,28 +92,6 @@
                             </div>
                         </div>
 
-                        {{-- Arquivos separados por quem anexou: a empreiteira no informe e o fiscal ao encerrar a fiscalização (ShowPartialInfo::fileGroups). --}}
-                        <div class="row g-3">
-                            <div class="col-lg-6">
-                                <x-inform.card title="Arquivos da empresa" class="h-100" :count="$fileGroups['company']->count() . ' arquivo(s)'">
-                                    @if ($fileGroups['company']->isNotEmpty())
-                                        <x-files.attachments :files="$fileGroups['company']" downloadAction="downloadFile" :showHeader="false" :card="false" />
-                                    @else
-                                        <x-inform.empty text="A empreiteira não anexou arquivos" icon="ri-folder-open-line" />
-                                    @endif
-                                </x-inform.card>
-                            </div>
-                            <div class="col-lg-6">
-                                <x-inform.card title="Arquivos da fiscalização" class="h-100" :count="$fileGroups['fiscal']->count() . ' arquivo(s)'">
-                                    @if ($fileGroups['fiscal']->isNotEmpty())
-                                        <x-files.attachments :files="$fileGroups['fiscal']" downloadAction="downloadFile" :showHeader="false" :card="false" />
-                                    @else
-                                        <x-inform.empty :text="$form->supervision ? 'O fiscal não anexou arquivos' : 'A fiscalização ainda não foi concluída'" icon="ri-shield-check-line" />
-                                    @endif
-                                </x-inform.card>
-                            </div>
-                        </div>
-
                         <x-inform.card title="Observação da empreiteira">
                             @if (trim((string) $form->observation))
                                 <div class="inform-text">{!! nl2br(e($form->observation)) !!}</div>
@@ -116,6 +112,30 @@
                                 @endif
                             </x-inform.card>
                         @endif
+                        @endif
+
+                        {{-- ============ ARQUIVOS DA EMPRESA ============ --}}
+                        @if ($tab === 'company')
+                            <x-inform.card title="Arquivos da empresa" :count="$fileGroups['company']->count() . ' arquivo(s)'">
+                                @if ($fileGroups['company']->isNotEmpty())
+                                    <x-inform.files :files="$fileGroups['company']" />
+                                @else
+                                    <x-inform.empty text="A empreiteira não anexou arquivos" icon="ri-folder-open-line" />
+                                @endif
+                            </x-inform.card>
+                        @endif
+
+                        {{-- ============ ARQUIVOS DA FISCALIZAÇÃO ============ --}}
+                        @if ($tab === 'fiscal')
+                            <x-inform.card title="Arquivos da fiscalização" :count="$fileGroups['fiscal']->count() . ' arquivo(s)'">
+                                @if ($fileGroups['fiscal']->isNotEmpty())
+                                    <x-inform.files :files="$fileGroups['fiscal']" />
+                                @else
+                                    <x-inform.empty :text="$form->supervision ? 'O fiscal não anexou arquivos' : 'A fiscalização ainda não foi concluída'" icon="ri-shield-check-line" />
+                                @endif
+                            </x-inform.card>
+                        @endif
+                        </div>
                     @endif
                 </div>
             </div>

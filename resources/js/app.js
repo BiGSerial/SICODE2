@@ -5,6 +5,7 @@ import './closure';
 import './home';
 import './nav';
 import './ops';
+import './inform/gallery';
 import './hierarchy';
 import './quality';
 

@@ -12,7 +12,12 @@ class ShowPartialInfo extends Component
 {
     use AuthorizesPartnerAccess;
 
+    /** Abas do modal (padrão dos modais de informe). */
+    public const TABS = ['overview' => 'Visão geral', 'company' => 'Arquivos da empresa', 'fiscal' => 'Arquivos da fiscalização'];
+
     public ?Partial $form = null;
+
+    public string $tab = 'overview';
 
     protected $listeners = [
         'show_form',
@@ -20,6 +25,8 @@ class ShowPartialInfo extends Component
 
     public function show_form(Partial $form)
     {
+        $this->tab = 'overview';
+
         $query = Partial::query()->whereKey($form->id);
 
         if (!$this->userCanInspectInternalReports()) {
@@ -37,6 +44,13 @@ class ShowPartialInfo extends Component
             $this->dispatchBrowserEvent('showModal', [
                 'id' => 'modal_partial_info',
             ]);
+        }
+    }
+
+    public function setTab(string $tab): void
+    {
+        if (array_key_exists($tab, self::TABS)) {
+            $this->tab = $tab;
         }
     }
 
@@ -104,6 +118,7 @@ class ShowPartialInfo extends Component
             'orders'      => $orders,
             'internal'    => $this->userCanInspectInternalReports(),
             'fileGroups'  => $this->fileGroups(),
+            'tab'         => $this->tab,
         ]);
     }
 

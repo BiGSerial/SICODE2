@@ -73,9 +73,18 @@ it('a tela do parcial separa os arquivos da empresa e os da fiscalização (incl
     $partial->files()->attach([$company->id, $linked->id]);
     $production->morphFiles()->attach($old->id);
 
+    // Abas no padrão dos modais de informe: visão geral primeiro; os arquivos de cada lado em sua aba, no <x-inform.files> (carrossel).
     $test = Livewire::test(ShowPartialInfo::class)->call('show_form', $partial->id)
+        ->assertSet('tab', 'overview')
         ->assertSee('Arquivos da empresa')
-        ->assertSee('Arquivos da fiscalização');
+        ->assertSee('Arquivos da fiscalização')
+        ->assertDontSee('ADS_IPARC_17045822_NETWORK_N001.xlsx')
+        ->call('setTab', 'company')
+        ->assertSee('ADS_IPARC_17045822_NETWORK_N001.xlsx')
+        ->assertDontSee('FOTO_ANTIGA_Rev0.jpg')
+        ->call('setTab', 'fiscal')
+        ->assertSee('FOTO_ANTIGA_Rev0.jpg')
+        ->assertSee('data-inform-gallery=', false);
 
     $groups = $test->instance()->fileGroups();
 
