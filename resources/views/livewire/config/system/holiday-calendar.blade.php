@@ -74,7 +74,7 @@
                 <x-closure.empty-state icon="ri-calendar-close-line" :title="'Sem calendário de ' . $state . ' para ' . $year"
                     text="Use “Sincronizar com a Feriados API” para carregar os feriados deste ano. Enquanto isso, só fins de semana deixam de contar como dia útil." />
             @else
-                <div class="table-responsive">
+                <div class="ops-table-wrap">
                     <table class="table mp-table ops-table align-middle mb-0">
                         <colgroup>
                             <col style="width: 130px"><col style="width: 130px"><col><col style="width: 140px"><col style="width: 110px"><col style="width: 150px">
@@ -133,7 +133,7 @@
                 </div>
 
                 <div class="table-responsive">
-                    <table class="table mp-table ops-table align-middle mb-0">
+                    <table class="table mp-table align-middle mb-0">
                         <colgroup><col style="width: 120px"><col><col style="width: 120px"><col style="width: 120px"></colgroup>
                         <thead><tr><th>Data</th><th class="is-left">Feriado (API)</th><th>Tipo</th><th>Situação</th></tr></thead>
                         <tbody>
