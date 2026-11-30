@@ -14,6 +14,11 @@ class ServiceUser extends Model
         'service_id',
         'service',
         'dispatch',
+        'self_assign',
+    ];
+
+    protected $casts = [
+        'self_assign' => 'boolean',
     ];
 
     public function User()

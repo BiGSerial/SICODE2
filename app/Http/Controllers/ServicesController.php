@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\SelfAssign\SelfAssignPolicy;
 use App\Models\{Production, Service};
 use Illuminate\Http\Request;
 
@@ -10,6 +11,11 @@ class ServicesController extends Controller
     public function main(Request $request)
     {
         $service = Service::where('uuid', $request->route('service'))->first();
+
+        // Auto-atribuição bloqueada para o usuário: a lista da atividade não aparece, a Nota/OV chega pelo despacho.
+        if (app(SelfAssignPolicy::class)->hidesList($request->user(), $service) && view()->exists('services.' . $service->folder . '.accompany')) {
+            return redirect()->route('services.accompany', ['service' => $service->uuid]);
+        }
 
         return view('services.' . $service->folder . '.main', [
             'service' => $service,

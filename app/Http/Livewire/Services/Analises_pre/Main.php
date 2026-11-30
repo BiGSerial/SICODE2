@@ -2,6 +2,7 @@
 
 namespace App\Http\Livewire\Services\Analises_pre;
 
+use App\Http\Livewire\Concerns\Services\GuardsSelfAssign;
 use App\Custom\{Notestatus, RuleBuilder};
 use App\Http\Livewire\Concerns\WithListFilters;
 use App\Models\{Bancoupdate, Note, Notetimeline, Production, Service, User};
@@ -16,6 +17,7 @@ use Livewire\{Component, WithPagination};
  */
 class Main extends Component
 {
+    use GuardsSelfAssign;
     use WithListFilters;
     use WithPagination;
 
@@ -139,6 +141,10 @@ class Main extends Component
 
     public function to_accompany(Note $note)
     {
+        if ($this->selfAssignDenied()) {
+            return;
+        }
+
         $this->note = $note;
 
         $this->dispatchBrowserEvent('alertar', [
@@ -164,6 +170,10 @@ class Main extends Component
 
     public function add_to_accompany()
     {
+        if ($this->selfAssignDenied()) {
+            return;
+        }
+
         $user   = User::find(Auth()->User()->id);
         $result = $this->assignNoteToCurrentUser($this->note, $user);
 
@@ -186,6 +196,10 @@ class Main extends Component
 
     public function go_att_mass()
     {
+        if ($this->selfAssignDenied()) {
+            return;
+        }
+
         if (!count($this->selected)) {
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
@@ -212,6 +226,10 @@ class Main extends Component
 
     public function add_to_accompany_mass()
     {
+        if ($this->selfAssignDenied()) {
+            return;
+        }
+
         $user  = User::find(Auth()->User()->id);
         $notes = Note::whereIn('id', $this->selected)->get();
 

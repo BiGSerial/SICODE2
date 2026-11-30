@@ -21,6 +21,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(SurveyRepository::class, function ($app) {
             return new SurveyRepository();
         });
+
+        // Uma instância por requisição: a regra de auto-atribuição é consultada a cada render da lista (memo da liberação individual).
+        $this->app->scoped(\App\Services\SelfAssign\SelfAssignPolicy::class);
     }
 
     /**

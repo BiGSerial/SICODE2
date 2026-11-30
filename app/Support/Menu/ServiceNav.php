@@ -2,7 +2,9 @@
 
 namespace App\Support\Menu;
 
+use App\Models\Service;
 use App\Services\Closure\{ClosureServiceLocator, ClosureSettings};
+use App\Services\SelfAssign\SelfAssignPolicy;
 use App\Support\Menu\Concerns\ActivityNavHelpers;
 
 /**
@@ -44,12 +46,15 @@ final class ServiceNav extends SidebarNav
         $params = ['service' => $service->uuid];
         $notes  = [['components.count.countnotes', ['service' => $service->uuid]]];
 
-        $list      = self::item('lista', "Lista de {$name}", 'services.main', 'ri-list-check-2', [], [], $params);
+        // Auto-atribuição bloqueada para o usuário: a lista some do menu (a rota leva ao Acompanhamento; SelfAssignPolicy).
+        $list      = app(SelfAssignPolicy::class)->hidesList(auth()->user(), $service instanceof Service ? $service : null)
+            ? null
+            : self::item('lista', "Lista de {$name}", 'services.main', 'ri-list-check-2', [], [], $params);
         $activity  = self::item('atividade', "Atividade {$name}", 'services.main', 'ri-list-check-2', [], $notes, $params);
         $accompany = self::item('acompanhamento', 'Acompanhamento', 'services.accompany', 'ri-eye-line', [], $notes, $params);
         $historic  = self::item('historico', 'Meu histórico', 'services.historic', 'ri-history-line', [], [], $params);
 
-        $follow = fn (array $items) => self::group('acompanhamento', 'Acompanhamento', 'ri-list-check-2', $items);
+        $follow = fn (array $items) => self::group('acompanhamento', 'Acompanhamento', 'ri-list-check-2', array_values(array_filter($items)));
 
         $groups = match ($variant) {
             'analises', 'analises_inc', 'analises_pre', 'cadastro', 'fluxo_reverso' => [$follow([$list, $accompany, $historic])],
