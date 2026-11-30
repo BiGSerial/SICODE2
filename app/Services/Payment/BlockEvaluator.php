@@ -61,11 +61,8 @@ class BlockEvaluator
             ? $this->productionForPartial($note, $service->uuid, $scopedPartial)
             : $this->latestProductionForService($note, $service->uuid, $fiveNote);
 
+        // Informe Final rejeitado não bloqueia a Medição: se a Nota está na lista (atende os critérios), segue a regra da Production.
         if (!$production) {
-            if ($workReport?->rejected) {
-                return $this->res(self::HOLD_RED, false, 'work_report_rejected');
-            }
-
             return $this->res(self::FREE, true, $partial ? 'partial_without_production' : 'without_production');
         }
 
@@ -75,10 +72,6 @@ class BlockEvaluator
             return empty($production->user_id)
                 ? $this->res(self::HOLD_YELLOW, false, 'production_in_company_stack', $production)
                 : $this->res(self::HOLD_BLUE, false, 'production_assigned_to_user', $production);
-        }
-
-        if ($workReport?->rejected) {
-            return $this->res(self::HOLD_RED, false, 'work_report_rejected', $production);
         }
 
         // Finalizada com a condição de Medição ainda presente no SAP: verde até
