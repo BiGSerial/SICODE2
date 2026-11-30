@@ -27,7 +27,7 @@ class Returned extends Component
             if ($storage->exists($file)) {
 
 
-                return $storage->download($file, $file->file_name);
+                return $storage->download($file);
 
             }
         }

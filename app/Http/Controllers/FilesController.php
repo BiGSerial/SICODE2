@@ -247,9 +247,10 @@ class FilesController extends Controller
                     abort(409, 'Checksum divergente para o arquivo ' . ($file->original_name ?: $file->file_name) . '.');
                 }
 
-                $baseName = pathinfo($file->file_name, PATHINFO_FILENAME);
-                $ext      = $file->ext ? '.' . $file->ext : '';
-                $name     = $baseName . $ext;
+                // Nome do arquivo no sistema (file_name + extensão), como no download individual.
+                $name     = FileStorageService::safeDownloadName($file->display_name);
+                $ext      = pathinfo($name, PATHINFO_EXTENSION) !== '' ? '.' . pathinfo($name, PATHINFO_EXTENSION) : '';
+                $baseName = $ext !== '' ? substr($name, 0, -strlen($ext)) : $name;
 
                 // Evita sobrescrever arquivos com o mesmo nome dentro do ZIP.
                 if (isset($usedNames[$name])) {

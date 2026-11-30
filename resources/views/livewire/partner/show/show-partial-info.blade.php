@@ -74,13 +74,27 @@
                             </div>
                         </div>
 
-                        <x-inform.card title="Arquivos anexados" :count="$form->Files->count() . ' arquivo(s)'">
-                            @if ($form->Files->isNotEmpty())
-                                <x-files.attachments :files="$form->Files" downloadAction="downloadFile" :showHeader="false" :card="false" />
-                            @else
-                                <x-inform.empty text="Nenhum arquivo anexado" icon="ri-folder-open-line" />
-                            @endif
-                        </x-inform.card>
+                        {{-- Arquivos separados por quem anexou: a empreiteira no informe e o fiscal ao encerrar a fiscalização (ShowPartialInfo::fileGroups). --}}
+                        <div class="row g-3">
+                            <div class="col-lg-6">
+                                <x-inform.card title="Arquivos da empresa" class="h-100" :count="$fileGroups['company']->count() . ' arquivo(s)'">
+                                    @if ($fileGroups['company']->isNotEmpty())
+                                        <x-files.attachments :files="$fileGroups['company']" downloadAction="downloadFile" :showHeader="false" :card="false" />
+                                    @else
+                                        <x-inform.empty text="A empreiteira não anexou arquivos" icon="ri-folder-open-line" />
+                                    @endif
+                                </x-inform.card>
+                            </div>
+                            <div class="col-lg-6">
+                                <x-inform.card title="Arquivos da fiscalização" class="h-100" :count="$fileGroups['fiscal']->count() . ' arquivo(s)'">
+                                    @if ($fileGroups['fiscal']->isNotEmpty())
+                                        <x-files.attachments :files="$fileGroups['fiscal']" downloadAction="downloadFile" :showHeader="false" :card="false" />
+                                    @else
+                                        <x-inform.empty :text="$form->supervision ? 'O fiscal não anexou arquivos' : 'A fiscalização ainda não foi concluída'" icon="ri-shield-check-line" />
+                                    @endif
+                                </x-inform.card>
+                            </div>
+                        </div>
 
                         <x-inform.card title="Observação da empreiteira">
                             @if (trim((string) $form->observation))

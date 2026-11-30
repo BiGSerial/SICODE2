@@ -257,7 +257,7 @@ class Jobform extends Component
         $storage = app(FileStorageService::class);
 
         if ($storage->exists($file)) {
-            return $storage->download($file, $file->stored_name);
+            return $storage->download($file);
         }
 
         $this->dispatchBrowserEvent('swal', [

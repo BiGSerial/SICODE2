@@ -278,6 +278,11 @@ class CreateProdFiles extends Component
         }
 
         $this->production->morphFiles()->syncWithoutDetaching([$file->id]);
+
+        // Fiscalização de Informe Parcial: o anexo do fiscal também fica no parcial que ele está encerrando (aparece no informe parcial).
+        if ($this->production->partial && $this->production->Service?->folder === 'fiscalizacao') {
+            $this->production->partialForThis()?->files()->syncWithoutDetaching([$file->id]);
+        }
     }
 
     public function getFilesTypeOptions(): array

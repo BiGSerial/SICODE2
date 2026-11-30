@@ -365,7 +365,7 @@ class Main extends Component
             return;
         }
 
-        return $storage->download($file, $file->file_name);
+        return $storage->download($file);
     }
 
     /** =====================

@@ -42,9 +42,44 @@ class ShowPartialInfo extends Component
 
     public function downloadFile(File $file)
     {
-        $this->authorizePartnerAccess('partial_reports.show');
+        if (!$this->userCanInspectInternalReports()) {
+            $this->authorizePartnerAccess('partial_reports.show');
+        }
 
-        return app(FileStorageService::class)->download($file, $file->display_name);
+        // Só os arquivos deste informe parcial (da empresa ou da fiscalização).
+        abort_unless($this->form && $this->fileGroups()->flatten()->contains('id', $file->id), 403);
+
+        return app(FileStorageService::class)->download($file);
+    }
+
+    /**
+     * Arquivos do informe parcial separados por quem anexou: `company` = enviados pela empreiteira no informe (sem atividade);
+     * `fiscal` = anexados pelo fiscal ao encerrar a fiscalização (ligados ao parcial ou, nos antigos, só à atividade de Fiscalização
+     * vinculada a este parcial).
+     *
+     * @return \Illuminate\Support\Collection{company: \Illuminate\Support\Collection, fiscal: \Illuminate\Support\Collection}
+     */
+    public function fileGroups(): \Illuminate\Support\Collection
+    {
+        if (!$this->form) {
+            return collect(['company' => collect(), 'fiscal' => collect()]);
+        }
+
+        $linked = $this->form->Files;
+
+        $fiscalActivities = $this->form->productions()
+            ->whereHas('Service', fn ($q) => $q->where('folder', 'fiscalizacao'))
+            ->with('morphFiles.Service')
+            ->get();
+
+        $fiscal = $linked->filter(fn (File $f) => $f->service_id !== null)
+            ->merge($fiscalActivities->flatMap(fn ($production) => $production->morphFiles))
+            ->unique('id')->sortBy('created_at')->values();
+
+        return collect([
+            'company' => $linked->filter(fn (File $f) => $f->service_id === null)->reject(fn (File $f) => $fiscal->contains('id', $f->id))->values(),
+            'fiscal'  => $fiscal,
+        ]);
     }
 
     public function render()
@@ -68,6 +103,7 @@ class ShowPartialInfo extends Component
             'statusClass' => $statusClass,
             'orders'      => $orders,
             'internal'    => $this->userCanInspectInternalReports(),
+            'fileGroups'  => $this->fileGroups(),
         ]);
     }
 
