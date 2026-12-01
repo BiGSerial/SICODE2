@@ -566,6 +566,8 @@ Route::prefix('/files')->controller(FilesController::class)->name('files.')->mid
     Route::get('/files/{file}/download', 'download')->name('download');
     Route::get('/files/zip', 'zipSelected')->name('zip');
     Route::get('/batches/{batch}/download', 'downloadBatch')->middleware(['signed', 'throttle:30,1'])->name('batch.download');
+    // Arquivo do Azure Blob lido pelo servidor (url()/temporaryUrl() no modo proxy): assinada, com validade e logada.
+    Route::get('/blob/{disk}/{path}', 'blob')->where('path', '.*')->middleware(['signed', 'throttle:240,1'])->name('blob');
 });
 
 Route::get('/info', function () {

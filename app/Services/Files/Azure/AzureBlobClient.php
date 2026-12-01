@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Services\Files\Azure;
 
+use App\Services\Files\Azure\Auth\{AzureAuthException, AzureBlobAuth, SharedKeyAuth};
 use Closure;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
@@ -32,7 +33,7 @@ final class AzureBlobClient
 
     private readonly string $base;
 
-    private readonly string $binaryKey;
+    private readonly AzureBlobAuth $auth;
 
     private readonly bool $https;
 
@@ -40,16 +41,18 @@ final class AzureBlobClient
     private readonly Closure $sleep;
 
     /**
+     * @param  string|AzureBlobAuth  $credential  chave da conta (string = Shared Key) ou a estratégia de autenticação
      * @param  ?Closure(int): void  $sleep  espera em microssegundos entre tentativas (injetavel nos testes)
      */
     public function __construct(
         private readonly string $account,
-        #[SensitiveParameter] string $accountKey,
+        #[SensitiveParameter] string|AzureBlobAuth $credential,
         private readonly string $container,
         string $endpoint,
         private readonly Client $http = new Client(['http_errors' => false, 'timeout' => 120, 'connect_timeout' => 10, 'verify' => true]),
         private readonly int $maxRetries = 3,
         ?Closure $sleep = null,
+        private readonly UserDelegationKeys $delegationKeys = new UserDelegationKeys(),
     ) {
         if (preg_match('/^[a-z0-9]{3,24}$/', $account) !== 1) {
             throw new InvalidArgumentException('Azure: nome de conta invalido (3-24 letras minusculas/numeros).');
@@ -59,12 +62,7 @@ final class AzureBlobClient
         if (preg_match('/^[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){2,62}$/', $container) !== 1) {
             throw new InvalidArgumentException('Azure: nome de container invalido (3-63, minusculas/numeros/hifen, sem hifens consecutivos).');
         }
-        $key = base64_decode($accountKey, true);
-
-        if ($key === false || $key === '') {
-            throw new InvalidArgumentException('Azure: a chave da conta ausente ou nao e base64.');
-        }
-        $this->binaryKey = $key;
+        $this->auth = $credential instanceof AzureBlobAuth ? $credential : new SharedKeyAuth($account, $credential);
 
         // Producao: https://<conta>.blob.core.windows.net (ou nuvens soberanas) ; Azurite: http://127.0.0.1:10000/<conta>
         $this->base  = rtrim($endpoint, '/');
@@ -88,6 +86,16 @@ final class AzureBlobClient
     public function container(): string
     {
         return $this->container;
+    }
+
+    public function auth(): AzureBlobAuth
+    {
+        return $this->auth;
+    }
+
+    public function endpoint(): string
+    {
+        return $this->base;
     }
 
     public function blobUrl(string $key): string
@@ -243,26 +251,29 @@ final class AzureBlobClient
      * SAS de servico para o blob (versao 2021-08-06): permissoes `r` (leitura) ou `cw` (criar/escrever).
      * `spr=https` quando o endpoint e https (so o emulador local aceita `https,http`).
      */
+    /**
+     * SAS do blob (versão 2021-08-06), permissões mínimas: `r` (leitura) ou `cw` (criar/escrever).
+     * Shared Key: SAS de serviço (chave da conta). Entra ID: SAS de DELEGAÇÃO DE USUÁRIO (User Delegation Key,
+     * exige o papel Storage Blob Delegator ou um papel de dados de Blob). `spr=https` quando o endpoint é https.
+     */
     public function sas(string $key, string $permissions, int $ttlSeconds, ?string $disposition = null, ?string $contentType = null, ?int $now = null): string
     {
         $now ??= time();
         $expiry   = gmdate('Y-m-d\TH:i:s\Z', $now + $ttlSeconds);
         $start    = gmdate('Y-m-d\TH:i:s\Z', $now - 60); // tolerancia a relogio
         $protocol = $this->https ? 'https' : 'https,http';
-        $toSign   = AzureSas::stringToSign(
-            $permissions,
-            $start,
-            $expiry,
-            AzureSas::canonicalizedBlob($this->account, $this->container, $key),
-            $protocol,
-            self::VERSION,
-            contentDisposition: $disposition ?? '',
-            contentType: $contentType ?? '',
-        );
-        $params = [
-            'sv'  => self::VERSION, 'spr' => $protocol, 'st' => $start, 'se' => $expiry, 'sr' => 'b', 'sp' => $permissions,
-            'sig' => AzureSharedKey::sign($toSign, $this->binaryKey),
-        ];
+        $resource = AzureSas::canonicalizedBlob($this->account, $this->container, $key);
+        $params   = ['sv' => self::VERSION, 'spr' => $protocol, 'st' => $start, 'se' => $expiry, 'sr' => 'b', 'sp' => $permissions];
+
+        if ($this->auth instanceof SharedKeyAuth) {
+            $toSign        = AzureSas::stringToSign($permissions, $start, $expiry, $resource, $protocol, self::VERSION, contentDisposition: $disposition ?? '', contentType: $contentType ?? '');
+            $params['sig'] = AzureSharedKey::sign($toSign, $this->auth->binaryKey());
+        } else {
+            $udk    = $this->delegationKeys->get($this->account . '|' . $this->base . '|' . $this->auth->mode(), $now + $ttlSeconds, fn (int $from, int $to) => $this->userDelegationKey($from, $to));
+            $toSign = AzureSas::userDelegationStringToSign($permissions, $start, $expiry, $resource, $udk, $protocol, self::VERSION, contentDisposition: $disposition ?? '', contentType: $contentType ?? '');
+            $params += ['skoid' => $udk['oid'], 'sktid' => $udk['tid'], 'skt' => $udk['start'], 'ske' => $udk['expiry'], 'sks' => $udk['service'], 'skv' => $udk['version']];
+            $params['sig'] = AzureSharedKey::sign($toSign, (string) base64_decode($udk['value'], true));
+        }
 
         if ($disposition !== null) {
             $params['rscd'] = $disposition;
@@ -273,6 +284,38 @@ final class AzureBlobClient
         }
 
         return http_build_query($params, '', '&', PHP_QUERY_RFC3986);
+    }
+
+    /**
+     * Get User Delegation Key (só com Entra ID). Início/fim em epoch; o Azure aceita até 7 dias.
+     *
+     * @return array{oid: string, tid: string, start: string, expiry: string, service: string, version: string, value: string}
+     */
+    public function userDelegationKey(int $start, int $expiry): array
+    {
+        if ($this->auth instanceof SharedKeyAuth) {
+            throw new AzureBlobException('Azure: User Delegation Key exige autenticação Entra ID (não Shared Key).');
+        }
+        $xml      = '<?xml version="1.0" encoding="utf-8"?><KeyInfo><Start>' . gmdate('Y-m-d\TH:i:s\Z', $start) . '</Start><Expiry>' . gmdate('Y-m-d\TH:i:s\Z', $expiry) . '</Expiry></KeyInfo>';
+        $response = $this->request('POST', $this->base . '/?restype=service&comp=userdelegationkey', ['Content-Type' => 'application/xml'], $xml, 'user_delegation_key');
+        $this->expect($response, [200], 'user_delegation_key');
+
+        $doc = simplexml_load_string((string) $response->getBody(), \SimpleXMLElement::class, LIBXML_NONET);
+        $key = $doc === false ? [] : [
+            'oid'     => (string) $doc->SignedOid,
+            'tid'     => (string) $doc->SignedTid,
+            'start'   => (string) $doc->SignedStart,
+            'expiry'  => (string) $doc->SignedExpiry,
+            'service' => (string) $doc->SignedService,
+            'version' => (string) $doc->SignedVersion,
+            'value'   => (string) $doc->Value,
+        ];
+
+        if (in_array('', $key, true) || $key === []) {
+            throw new AzureBlobException('Azure: resposta inválida do Get User Delegation Key.');
+        }
+
+        return $key;
     }
 
     /**
@@ -287,14 +330,17 @@ final class AzureBlobClient
         $headers['x-ms-client-request-id'] = $clientRequestId;
         $headers['x-ms-version']           = self::VERSION;
 
-        $attempt = 0;
+        $attempt      = 0;
+        $reAuthorized = false;
         while (true) {
-            $signed                  = $headers;
-            $signed['x-ms-date']     = gmdate('D, d M Y H:i:s \G\M\T');
-            $signed['Authorization'] = 'SharedKey ' . $this->account . ':' . AzureSharedKey::sign(
-                AzureSharedKey::stringToSign($this->account, $method, $url, $signed, strlen($body)),
-                $this->binaryKey,
-            );
+            $signed              = $headers;
+            $signed['x-ms-date'] = gmdate('D, d M Y H:i:s \G\M\T');
+
+            try {
+                $signed += $this->auth->authorize($method, $url, $signed, strlen($body));
+            } catch (AzureAuthException $e) {
+                throw new AzureBlobException($e->getMessage(), $e->status, $e->errorCode, null, $clientRequestId, $e);
+            }
 
             if ($body !== '' || in_array($method, ['PUT', 'POST'], true)) {
                 $signed['Content-Length'] = (string) strlen($body);
@@ -307,6 +353,13 @@ final class AzureBlobClient
                     throw new AzureBlobException("Azure: erro de transporte em {$operation} (client-request-id={$clientRequestId}).", 0, null, null, $clientRequestId, $e);
                 }
                 ($this->sleep)($this->backoff($attempt++, null));
+
+                continue;
+            }
+
+            // 401 com token (vencido/revogado antes do previsto): descarta o token e tenta UMA vez com um novo.
+            if ($response->getStatusCode() === 401 && !$reAuthorized && $this->auth->invalidate()) {
+                $reAuthorized = true;
 
                 continue;
             }
@@ -352,14 +405,30 @@ final class AzureBlobClient
         $code   = $this->errorCode($response);
         $server = $response->getHeaderLine('x-ms-request-id') ?: null;
         $client = $response->getHeaderLine('x-ms-client-request-id') ?: null;
+        $hint   = self::hint($response->getStatusCode(), $code);
 
         return new AzureBlobException(
-            "Azure: {$operation} falhou (HTTP {$response->getStatusCode()}" . ($code === null ? '' : ", {$code}") . ($server === null ? '' : ", x-ms-request-id={$server}") . ($client === null ? '' : ", client-request-id={$client}") . ').',
+            "Azure: {$operation} falhou (HTTP {$response->getStatusCode()}" . ($code === null ? '' : ", {$code}") . ($server === null ? '' : ", x-ms-request-id={$server}") . ($client === null ? '' : ", client-request-id={$client}") . ').' . ($hint ? " {$hint}" : ''),
             $response->getStatusCode(),
             $code,
             $server,
             $client,
         );
+    }
+
+    /** Causa provável, para o diagnóstico (sem nada da resposta além do código). */
+    private static function hint(int $status, ?string $code): ?string
+    {
+        return match (true) {
+            $code === 'AuthorizationPermissionMismatch'    => 'A identidade autenticou, mas não tem o papel RBAC no container (Storage Blob Data Reader/Contributor; para SAS, também Storage Blob Delegator).',
+            $code === 'AuthorizationFailure'               => 'Pedido barrado pela rede da conta (firewall/Private Endpoint) ou Shared Key desabilitado.',
+            $code === 'KeyBasedAuthenticationNotPermitted' => 'A conta não aceita Shared Key: use AZURE_STORAGE_AUTH_MODE=service_principal_certificate ou managed_identity.',
+            $code === 'InvalidAuthenticationInfo'          => 'Token inválido, vencido ou de outro recurso/tenant.',
+            $code === 'AuthenticationFailed'               => 'Assinatura recusada: chave errada ou relógio do servidor fora de hora (máx. 15 min).',
+            $code === 'ContainerNotFound'                  => 'Container inexistente: confira AZURE_STORAGE_CONTAINER.',
+            $status === 429                                => 'Limite de requisições da conta (throttling).',
+            default                                        => null,
+        };
     }
 
     /** @param  list<int>  $ok */

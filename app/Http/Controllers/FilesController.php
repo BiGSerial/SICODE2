@@ -26,6 +26,23 @@ class FilesController extends Controller
         return view('files.managerfiles');
     }
 
+    /**
+     * Arquivo do Azure Blob servido pelo SICODE (modo proxy de url()/temporaryUrl()): o navegador não precisa alcançar
+     * o Storage (Private Endpoint). A URL é assinada e com validade (rota `signed`) e só abre para usuário logado.
+     */
+    public function blob(Request $request, string $disk, string $path)
+    {
+        abort_unless(config("filesystems.disks.{$disk}.driver") === 'azure-blob', 404);
+        abort_if($path === '' || str_contains('/' . $path . '/', '/../'), 404);
+
+        $storage = Storage::disk($disk);
+        abort_unless($storage->exists($path), 404, 'Arquivo não encontrado.');
+
+        $name = FileStorageService::safeDownloadName($request->query('name') ?: basename($path));
+
+        return $storage->response($path, $name, ['Cache-Control' => 'private, max-age=300', 'X-Content-Type-Options' => 'nosniff'], $request->boolean('dl') ? 'attachment' : 'inline');
+    }
+
     public function download(File $file, FileStorageService $storage)
     {
         // Autorização (ajuste Gate/policy conforme seu app)

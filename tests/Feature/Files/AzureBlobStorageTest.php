@@ -1,10 +1,14 @@
 <?php
 
-use App\Models\File;
+use App\Models\{File, User};
 use App\Services\Files\Azure\AzureBlobAdapter;
 use App\Services\Files\FileStorageService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\{Http, URL};
 use Illuminate\Support\Facades\Storage;
+
+uses(RefreshDatabase::class);
 
 /*
  * Azure Blob (docs/storage/AZURE_BLOB.md).
@@ -75,6 +79,29 @@ it('upload novo com o apelido ligado vai para o Blob e grava o disco real no reg
         ->and(Storage::disk('local')->exists('es/arquivos/T/x.pdf'))->toBeFalse();
 });
 
+it('com o fallback desligado e sem apelido, documento de negócio não vai para o disco local em silêncio', function () {
+    config(['sicode.storage.disk_aliases' => [], 'sicode.storage.local_fallback' => false]);
+    Storage::fake('local');
+    Storage::disk('local')->put('sp/arquivos/a.pdf', 'local');
+
+    $storage = app(FileStorageService::class);
+
+    expect(fn () => $storage->exists(new File(['path' => 'sp/arquivos/a.pdf', 'disk' => 'local'])))->toThrow(RuntimeException::class, 'SICODE_STORAGE_LOCAL_FALLBACK=false')
+        ->and(fn () => $storage->putUploadedAs(UploadedFile::fake()->create('x.pdf', 1), 'sp/arquivos', 'x.pdf', 'local'))->toThrow(RuntimeException::class)
+        // disco remoto explícito continua valendo
+        ->and($storage->diskName('azure'))->toBe('azure');
+});
+
+it('com o fallback desligado, o que só existe no disco local não é achado (vem do Blob ou não vem)', function () {
+    aliasToBlob(false);
+    Storage::disk('local')->put('sp/arquivos/so-local.pdf', 'local');
+    Storage::disk('azure_local')->put('sp/arquivos/no-blob.pdf', 'blob');
+    $storage = app(FileStorageService::class);
+
+    expect($storage->exists(new File(['path' => 'sp/arquivos/so-local.pdf', 'disk' => 'local'])))->toBeFalse()
+        ->and($storage->get(new File(['path' => 'sp/arquivos/no-blob.pdf', 'disk' => 'local'])))->toBe('blob');
+});
+
 describe('disco azure-blob contra o Azurite', function () {
     beforeEach(function () {
         $endpoint = env('AZURE_TEST_ENDPOINT');
@@ -87,6 +114,8 @@ describe('disco azure-blob contra o Azurite', function () {
             'driver'    => 'azure-blob',
             'account'   => env('AZURE_TEST_ACCOUNT', 'devstoreaccount1'),
             'key'       => env('AZURE_TEST_KEY', 'Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw=='),
+            'name'      => 'azure_test',
+            'url_mode'  => 'sas',
             'container' => 'sicode-test',
             'endpoint'  => $endpoint,
             'prefix'    => 'run-' . bin2hex(random_bytes(4)),
@@ -149,5 +178,30 @@ describe('disco azure-blob contra o Azurite', function () {
         expect(Http::get($url)->body())->toBe('segredo')
             ->and(Http::get(strtok($url, '?'))->successful())->toBeFalse()
             ->and($this->disk->url('sas/arquivo.txt'))->toContain('sig=');
+    });
+
+    it('modo proxy: a URL é uma rota assinada do SICODE que só abre para usuário logado', function () {
+        config(['filesystems.disks.azure_test.url_mode' => 'proxy']);
+        Storage::forgetDisk('azure_test');
+        $disk = Storage::disk('azure_test');
+        $disk->put('sp/arquivos/Relatório 1.pdf', '%PDF proxy');
+
+        $url = $disk->temporaryUrl('sp/arquivos/Relatório 1.pdf', now()->addMinutes(5), ['ResponseContentDisposition' => 'attachment; filename="Relatorio.pdf"']);
+        expect($url)->toContain('/files/blob/azure_test/')->toContain('signature=')->not->toContain('blob.core')->not->toContain('sig=');
+
+        $this->get($url)->assertRedirect(); // sem login: vai para o login
+
+        $user = User::factory()->create();
+        $this->actingAs($user)->get($url)
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('Content-Disposition', 'attachment; filename=Relatorio.pdf')
+            ->assertStreamedContent('%PDF proxy');
+
+        // sem assinatura, com assinatura adulterada e com disco que não é do Blob: recusado
+        $this->actingAs($user)->get(strtok($url, '?'))->assertForbidden();
+        $this->actingAs($user)->get(str_replace('Relat', 'Outro', $url))->assertForbidden();
+        $this->actingAs($user)->get(URL::temporarySignedRoute('files.blob', now()->addMinute(), ['disk' => 'local', 'path' => '.env']))->assertNotFound();
+        $this->actingAs($user)->get(URL::temporarySignedRoute('files.blob', now()->addMinute(), ['disk' => 'azure_test', 'path' => 'nao/existe.pdf']))->assertNotFound();
     });
 });

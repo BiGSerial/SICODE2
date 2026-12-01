@@ -24,7 +24,7 @@ return [
     'component_placeholder' => null,
 
     'temporary_file_upload' => [
-        'disk'          => null,
+        'disk'          => env('LIVEWIRE_TEMPORARY_FILE_UPLOAD_DISK', 'local'), // temporário do upload: sempre local (operacional); o documento vai ao Blob pelo FileStorageService
         'rules'         => ['required', 'file', 'max:30720'], // 30 MB (AttachmentPolicy::MAX_FILE_MB)
         'directory'     => null,
         'middleware'    => null,

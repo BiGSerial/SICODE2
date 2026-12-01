@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Services\Files\Azure;
 
+use Closure;
 use DateTimeInterface;
 use League\Flysystem\{Config, DirectoryAttributes, FileAttributes, FilesystemAdapter, UnableToCheckFileExistence, UnableToCopyFile, UnableToDeleteDirectory, UnableToDeleteFile, UnableToReadFile, UnableToRetrieveMetadata, UnableToWriteFile, Visibility};
 use League\MimeTypeDetection\{FinfoMimeTypeDetector, MimeTypeDetector};
@@ -27,6 +28,7 @@ final class AzureBlobAdapter implements FilesystemAdapter
         string $prefix = '',
         private readonly int $urlTtl = 3600,
         private readonly MimeTypeDetector $mime = new FinfoMimeTypeDetector(),
+        private readonly ?Closure $proxyUrl = null,
     ) {
         $prefix       = trim($prefix, '/');
         $this->prefix = $prefix === '' ? '' : $prefix . '/';
@@ -203,16 +205,32 @@ final class AzureBlobAdapter implements FilesystemAdapter
         $this->delete($source);
     }
 
-    /** `Storage::disk(...)->url()`: SAS de leitura com validade `url_ttl` (o container é privado; não há URL pública fixa). */
+    /**
+     * `Storage::disk(...)->url()`: o container é privado, então não há URL pública fixa. Validade `url_ttl`.
+     *  - modo `proxy` (padrão): rota autenticada e assinada do SICODE, que lê o Blob pelo servidor (funciona com
+     *    Private Endpoint, quando o navegador do usuário não alcança o Storage);
+     *  - modo `sas`: URL direta do Blob com SAS só de leitura (`sp=r`).
+     */
     public function getUrl(string $path): string
     {
-        return $this->signedUrl($path, $this->urlTtl, []);
+        return $this->urlFor($path, $this->urlTtl, []);
     }
 
     /** `Storage::disk(...)->temporaryUrl($path, $expira, ['ResponseContentDisposition' => ..., 'ResponseContentType' => ...])`. */
     public function getTemporaryUrl(string $path, DateTimeInterface $expiration, array $options = []): string
     {
-        return $this->signedUrl($path, max(60, $expiration->getTimestamp() - time()), $options);
+        return $this->urlFor($path, max(60, $expiration->getTimestamp() - time()), $options);
+    }
+
+    private function urlFor(string $path, int $ttl, array $options): string
+    {
+        return $this->proxyUrl ? ($this->proxyUrl)(ltrim($path, '/'), $ttl, $options) : $this->signedUrl($path, $ttl, $options);
+    }
+
+    /** SAS direta (só leitura), mesmo com o modo `proxy`: para quem precisa da URL do Blob (ex.: diagnóstico). */
+    public function sasUrl(string $path, int $ttl = 300, array $options = []): string
+    {
+        return $this->signedUrl($path, $ttl, $options);
     }
 
     private function signedUrl(string $path, int $ttl, array $options): string

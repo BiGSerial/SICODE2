@@ -17,8 +17,14 @@ class FileStorageService
     public function diskName(?string $disk = null): string
     {
         $disk = $disk ?: 'local';
+        $real = (string) (config("sicode.storage.disk_aliases.{$disk}") ?: $disk);
 
-        return (string) (config("sicode.storage.disk_aliases.{$disk}") ?: $disk);
+        // SICODE_STORAGE_LOCAL_FALLBACK=false: documento de negócio nunca é lido nem gravado no disco local do servidor.
+        if (config('sicode.storage.local_fallback', true) === false && config("filesystems.disks.{$real}.driver") === 'local') {
+            throw new \RuntimeException("Armazenamento local desativado para documentos (SICODE_STORAGE_LOCAL_FALLBACK=false), mas o disco '{$disk}' resolve para o disco local '{$real}'. Configure SICODE_STORAGE_ALIAS_LOCAL/SICODE_STORAGE_ALIAS_PUBLIC (azure_local/azure_public) e SICODE_FILES_DISK.");
+        }
+
+        return $real;
     }
 
     /**
