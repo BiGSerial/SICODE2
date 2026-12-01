@@ -76,8 +76,7 @@ Mantém os últimos 10 pacotes por ambiente.
 
 `scripts/deploy/deploy-sicode2-sftp` é a cópia versionada do `/home/will/bin/deploy-sicode2-sftp` (lftp). O perfil
 `deploy` envia **exatamente o conteúdo do repositório** no commit atual (todo arquivo versionado, inclusive
-`.env.example`; sem `vendor/`, `node_modules/` e `public/build`), sobrescrevendo, e recusa se houver alteração não
-commitada. Sem `--apply` só simula. Nada é apagado no servidor.
+`.env.example`; sem `vendor/`, `node_modules/` e `public/build`), sobrescrevendo. Alteração não commitada não vai (só é listada). Sem `--apply` só simula. Nada é apagado no servidor.
 
 ```bash
 deploy-sicode2-sftp sp deploy           # simula

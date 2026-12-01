@@ -24,7 +24,7 @@ Uso: $0 <pasta-remota> [fast|full|fast full|deploy] [--apply] [--force] [--from 
   fast full  TODOS os arquivos das pastas app, resources, routes, database (+ appver.json), comparados um a
              um com o servidor, como no modelo antigo (sem olhar o git)
   deploy     deploy do zero: EXATAMENTE o que está no repositório no commit atual (todo arquivo versionado: tudo o que
-             o .gitignore não ignora, inclusive .env.example), sobrescrevendo. Sem vendor/ nem public/build:
+             o .gitignore não ignora, inclusive .env.example), sobrescrevendo; o que não foi commitado não vai. Sem vendor/ nem public/build:
              no servidor, configurar o .env e rodar composer install e npm run build. Ex.: $0 sp deploy --apply
   --apply    envia de verdade (sem isso, apenas simula)
   --force    não exige "mais novo": envia o que diferir em tamanho ou data
@@ -79,8 +79,9 @@ trap 'rm -rf "$LIST" "$DELS" "$CNT" "${STAGE:-}" "${MK:-}" "${SCRIPT:-}"' EXIT
 
 # --- DEPLOY: exatamente o que está no repositório (todos os arquivos versionados do HEAD) ---
 if [[ "$PROFILE" == "deploy" ]]; then
-  [[ -n "$(git status --porcelain --untracked-files=no)" ]] && {
-    echo -e "${RED}Há alterações não commitadas. O deploy sai do commit (HEAD), igual ao repositório; commite antes.${NC}"; exit 1; }
+  # O conteúdo sai do commit (HEAD), não da pasta: alteração não commitada não vai e não impede o deploy.
+  DIRTY=$(git status --porcelain --untracked-files=no | cut -c4-)
+  [[ -n "$DIRTY" ]] && echo -e "${YELLOW}Alterações não commitadas NÃO serão enviadas (vai o commit ${HEAD_SHORT}):${NC}\n$(sed 's/^/  /' <<< "$DIRTY")"
   STAGE=$(mktemp -d); IDX=$(mktemp -u)
   # read-tree + checkout-index: todos os arquivos versionados do HEAD (o git archive pularia os export-ignore, ex. .github)
   GIT_INDEX_FILE="$IDX" git read-tree HEAD && GIT_INDEX_FILE="$IDX" git checkout-index -a -f --prefix="$STAGE/"; rm -f "$IDX"
@@ -206,7 +207,7 @@ fi
 if [[ "$PROFILE" == "fastfull" ]]; then SCOPE_PATHS=("${SCOPE[@]}"); else SCOPE_PATHS=(.); fi
 # deploy já exigiu árvore limpa
 MARKER_OK=true
-git diff --quiet HEAD -- "${SCOPE_PATHS[@]}" 2>/dev/null || MARKER_OK=false
+[[ "$PROFILE" != "deploy" ]] && { git diff --quiet HEAD -- "${SCOPE_PATHS[@]}" 2>/dev/null || MARKER_OK=false; }
 
 if [[ "$PROFILE" == "fast" && "$N" -le 1 && ! -s "$DELS" && "$OLD_MAIN" == "$HEAD_SHA" ]]; then
   echo -e "${GREEN}✅ O servidor já está no HEAD (${HEAD_SHORT}); nada a enviar.${NC} (verificado em $(date '+%d/%m/%Y %H:%M:%S'))"; exit 0
