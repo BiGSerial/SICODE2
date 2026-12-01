@@ -48,6 +48,11 @@
         @endif
     </section>
 
+    @php $selfAssign = $this->selfAssignAllowed; @endphp
+    @unless ($selfAssign)
+        <x-ops.self-assign-blocked :service="$service" />
+    @endunless
+
     <section class="mp-panel" aria-label="Lista para {{ $service->service }}">
         <div class="mp-panel-head">
             <div>
@@ -92,7 +97,7 @@
                     </colgroup>
                     <thead>
                         <tr>
-                            <th><input class="form-check-input" type="checkbox" wire:model.live="selectAll" wire:click="setSelectAllFiltered" @checked($this->checkAllSelect()) aria-label="Selecionar todas as notas do filtro"></th>
+                            <th>@if ($selfAssign)<input class="form-check-input" type="checkbox" wire:model.live="selectAll" wire:click="setSelectAllFiltered" @checked($this->checkAllSelect()) aria-label="Selecionar todas as notas do filtro">@endif</th>
                             <th>Nota · rubrica</th>
                             <th>Criado em</th>
                             <th class="is-left">{{ $canManage ? 'Pedido · material' : 'Pedido' }}</th>
@@ -112,7 +117,7 @@
                         @foreach ($rows as $row)
                             <tr wire:key="note-{{ $row['key'] }}" @class(['ops-row-' . $row['state'] => $row['state'] !== 'free'])>
                                 <td>
-                                    <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['key'] }}" wire:model="selected" aria-label="Selecionar {{ $row['note'] }}" @change="recount()">
+                                    @if ($selfAssign)<input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['key'] }}" wire:model="selected" aria-label="Selecionar {{ $row['note'] }}" @change="recount()">@endif
                                 </td>
 
                                 <td>
@@ -136,11 +141,13 @@
                                 <td><x-ops.badge :tone="$row['sap']['tone']" :label="$row['sap']['label']" :hint="$row['sap']['hint']" /></td>
 
                                 <td>
-                                    @if ($row['canAssign'])
+                                    @if (($row['canAssign']) && $selfAssign)
                                         <button type="button" class="btn btn-primary btn-sm ops-action" wire:click.prevent="to_accompany({{ $row['noteId'] }})"
                                             title="Enviar para Acompanhamento: a Nota/OV passa a ser sua tarefa">
                                             <i class="ri-user-add-line" aria-hidden="true"></i> Assumir
                                         </button>
+                                    @elseif ($row['canAssign'])
+                                        <x-ops.badge tone="muted" icon="ri-lock-line" label="Pelo despacho" hint="Auto-atribuição bloqueada nesta atividade: a Nota/OV chega pelo despacho" />
                                     @else
                                         <x-ops.badge :tone="\App\Support\Ops\RowState::tone($row['state'])" :label="$row['assignee'] ?? \App\Support\Ops\RowState::label($row['state'])" :hint="\App\Support\Ops\RowState::all()[$row['state']]['hint']" icon="ri-user-line" />
                                     @endif
@@ -156,9 +163,11 @@
     </section>
 
     <div wire:ignore>
+        @if ($selfAssign)
         <x-ops.selection-bar>
             <button type="button" class="btn btn-light btn-sm btn-dash" wire:click.prevent="go_att_mass"><i class="ri-user-add-line" aria-hidden="true"></i> Assumir selecionadas</button>
         </x-ops.selection-bar>
+        @endif
     </div>
 
     {{-- MODAIS --}}

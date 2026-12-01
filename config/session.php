@@ -126,10 +126,10 @@ return [
     |
     */
 
-    'cookie' => env(
-        'SESSION_COOKIE',
-        Str::slug(env('APP_NAME', 'laravel'), '_') . '_session'
-    ),
+    // ES e SP rodam no mesmo host (edpbr1204/es e /sp): cada deployment precisa do próprio cookie, senão o login em um derruba a sessão
+    // do outro ("Página expirada" depois do logon). Sem SESSION_COOKIE no .env, o nome leva a região (ex.: sicode_es_session).
+    'cookie' => env('SESSION_COOKIE')
+        ?: Str::slug(env('APP_NAME', 'laravel'), '_') . '_' . Str::slug((string) env('SICODE_RULESET', 'es'), '_') . '_session',
 
     /*
     |--------------------------------------------------------------------------
@@ -142,7 +142,8 @@ return [
     |
     */
 
-    'path' => env('SESSION_PATH', '/'),
+    // Sem SESSION_PATH no .env, o caminho do APP_URL (ex.: /es) — o cookie (e o XSRF-TOKEN) não vaza para a outra região no mesmo host.
+    'path' => env('SESSION_PATH') ?: (rtrim((string) (parse_url((string) env('APP_URL', ''), PHP_URL_PATH) ?: ''), '/') ?: '/'),
 
     /*
     |--------------------------------------------------------------------------

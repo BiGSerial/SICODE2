@@ -181,7 +181,7 @@ class Show extends Component
         }
 
         // O Encerramento precisa de todos os arquivos da obra, inclusive os de ADS tácita (no gerenciador geral eles são só do superadm).
-        return $storage->download($file, $file->file_name);
+        return $storage->download($file);
     }
 
     public function downloadZip(): void

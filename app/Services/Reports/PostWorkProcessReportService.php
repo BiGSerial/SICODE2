@@ -2,8 +2,10 @@
 
 namespace App\Services\Reports;
 
-use App\Models\{FiveNote, Holiday, Partial, Production, WorkReport, WorkReportFlowProduction};
+use App\Models\{FiveNote, Partial, Production, WorkReport, WorkReportFlowProduction};
+use App\Services\Process\ProcessClock;
 use App\Support\SicodeRules;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\{Carbon, Collection, Str};
 use Illuminate\Support\Facades\DB;
 
@@ -42,13 +44,13 @@ class PostWorkProcessReportService
         'done'                       => 'Concluído',
     ];
 
-    /** Colunas da matriz: 0..MATRIX_MAX_DAY-1 e a última agrupa "MATRIX_MAX_DAY ou mais". */
-    public const MATRIX_MAX_DAY = 12;
+    /** Máximo de colunas regulares da matriz (a de "N ou mais" vem à parte); acima disso os dias são agrupados em faixas. */
+    public const MATRIX_MAX_COLUMNS = 15;
 
-    /** @var array<string, true>|null */
-    private ?array $holidays = null;
+    /** Larguras de faixa aceitas na matriz e passos do eixo do Gantt, do menor para o maior. */
+    private const SCALE_STEPS = [1, 2, 3, 5, 7, 10, 14, 15, 30];
 
-    private ?bool $businessDays = null;
+    private ?ProcessClock $clock = null;
 
     /**
      * @param array{type?: string, from?: ?string, to?: ?string, company_id?: ?string, only_late?: bool|string, only_open?: bool|string, search?: ?string} $filters
@@ -139,6 +141,9 @@ class PostWorkProcessReportService
                 'FlowProductions' => fn ($q) => $q->where('is_current', true)
                     ->with(['Production' => fn ($p) => $p->with($this->productionRelations())]),
             ])
+            // Quantas vezes o informe foi rejeitado/devolvido (uma linha em return_works por devolução) para o selo na data do informe.
+            ->withCount('Returnwork as rejections_count')
+            ->withMax('Returnwork as last_rejection_at', 'created_at')
             ->whereNotNull('informed_at')
             // Informe rejeitado sai do processo de medição (não é pendência de despacho).
             ->where(fn ($q) => $q->whereNull('rejected')->orWhere('rejected', false))
@@ -154,9 +159,14 @@ class PostWorkProcessReportService
         return $reports->map(function (WorkReport $report) use ($flows) {
             $hasD5 = $report->FiveNote !== null;
 
-            ['fiscal' => $fiscal, 'payment' => $payment, 'source' => $source, 'issues' => $syncIssues] = $this->informeMilestones($report, $flows, $hasD5);
+            ['fiscal' => $fiscal, 'payment' => $payment, 'source' => $source, 'issues' => $syncIssues, 'lastRejection' => $lastRejection] = $this->cycleMilestones($report, $flows);
 
             $start = $this->finalStart($report);
+
+            // Uma ADS anterior à última rejeição não inicia a contagem: vale a nova entrega.
+            if ($lastRejection && $start && $start->lt($lastRejection) && $report->informed_at) {
+                $start = $report->informed_at;
+            }
 
             if ($start === null) {
                 $syncIssues[] = 'Sem entrega de ADS: início da contagem pela ADS indisponível';
@@ -175,11 +185,76 @@ class PostWorkProcessReportService
                 'ads_amount'  => $report->Adsform?->amount,
                 'has_ads'     => $report->Adsform !== null,
                 'informed_at' => $report->informed_at,
+                'rejections'  => (int) ($report->rejections_count ?? 0),
+                'rejected_at' => $lastRejection,
                 'data_source' => $source,
                 'sync_issues' => $syncIssues,
                 'has_d5'      => $hasD5,
             ]);
         });
+    }
+
+    /**
+     * Despacho e conclusão da fiscalização e conclusão da medição/pagamento de cada informe final, com a mesma regra do relatório
+     * (consolidado `note_inform_flows`, vínculos do informe enquanto não sincronizado, D5 e ciclo da última rejeição). Só o que existe:
+     * etapa sem atividade do ciclo atual, ou atividade ainda não concluída, fica nula. Usado na lista "Obras informadas" da parceira.
+     *
+     * @param EloquentCollection<int, WorkReport> $reports
+     * @return array<int, array{fiscal_dispatch_at: ?Carbon, fiscal_done_at: ?Carbon, payment_done_at: ?Carbon}>
+     */
+    public function finalMilestonesFor(EloquentCollection $reports): array
+    {
+        if ($reports->isEmpty()) {
+            return [];
+        }
+
+        $reports->loadMissing([
+            'FiveNote:id,work_report_id',
+            'FlowProductions' => fn ($q) => $q->where('is_current', true)->with(['Production' => fn ($p) => $p->with($this->productionRelations())]),
+        ]);
+        $reports->loadMax('Returnwork as last_rejection_at', 'created_at');
+
+        $flows = $this->loadFinalFlowMilestones($reports->pluck('id')->all());
+
+        return $reports->mapWithKeys(function (WorkReport $report) use ($flows) {
+            ['fiscal' => $fiscal, 'payment' => $payment] = $this->cycleMilestones($report, $flows);
+            $done                                        = fn (?array $m) => $m && ($m['completed'] ?? false) ? $m['completed_at'] : null;
+
+            return [$report->id => [
+                'fiscal_dispatch_at' => $fiscal['dispatch_at'] ?? null,
+                'fiscal_done_at'     => $done($fiscal),
+                'payment_done_at'    => $done($payment),
+            ]];
+        })->all();
+    }
+
+    /**
+     * Marcos do informe no ciclo atual. O informe é o motivo da fiscalização e da medição: atividade despachada antes da data do informe
+     * ou da última rejeição/devolução (a reentrega atualiza `informed_at`) não pertence a ele e não conta; a etapa fica em aberto até o
+     * novo despacho.
+     *
+     * @return array{fiscal: ?array<string, mixed>, payment: ?array<string, mixed>, source: string, issues: array<int, string>, lastRejection: ?Carbon}
+     */
+    private function cycleMilestones(WorkReport $report, Collection $flows): array
+    {
+        ['fiscal' => $fiscal, 'payment' => $payment, 'source' => $source, 'issues' => $issues] = $this->informeMilestones($report, $flows, $report->FiveNote !== null);
+
+        $lastRejection = $report->last_rejection_at ? Carbon::parse($report->last_rejection_at) : null;
+        $cycleStart    = collect([$report->informed_at, $lastRejection])->filter()->max();
+
+        if ($cycleStart) {
+            $beforeCycle = fn (?array $m) => $m && ($m['dispatch_at'] ?? null) && $m['dispatch_at']->lt($cycleStart);
+
+            if ($beforeCycle($fiscal)) {
+                $fiscal = null;
+            }
+
+            if ($beforeCycle($payment)) {
+                $payment = null;
+            }
+        }
+
+        return compact('fiscal', 'payment', 'source', 'issues', 'lastRejection');
     }
 
     /**
@@ -467,64 +542,198 @@ class PostWorkProcessReportService
     }
 
     /**
-     * Acumulador: quantos informes (Final + Parcial + D5 mesclados) há em cada etapa e idade em dias (na unidade do relatório).
+     * Colunas da matriz, calculadas pelos prazos do relatório (nada fixo por região):
+     *   - vão até o prazo total + folga de 50% (mínimo 4 dias) e a última agrupa "N ou mais";
+     *   - dia a dia enquanto couber em MATRIX_MAX_COLUMNS; senão faixas de 2, 3, 5… dias terminando em múltiplos da largura;
+     *   - o prazo acumulado de cada etapa sempre fecha uma coluna (nunca cai no meio de uma faixa).
+     * Com o padrão de 8 dias o resultado é o de sempre: 0, 1, … 11 e "12+".
      *
-     * @return array{days: array<int, int>, rows: array<string, array<string, mixed>>, col_totals: array<int, int>, total: int}
+     * @return array<int, array{from: int, to: ?int, label: string}>
+     */
+    public function matrixColumns(): array
+    {
+        $total = max(1, $this->limits()['total']);
+        $span  = $total + max(4, (int) ceil($total / 2));
+        $step  = $this->scaleStep($span, self::MATRIX_MAX_COLUMNS);
+
+        // Dia a dia: 0..span-1 e "span+". Em faixas: o dia 0 sozinho e faixas (k-1)·step+1 .. k·step, para os prazos múltiplos da
+        // largura caírem na borda; a coluna aberta começa logo depois da última faixa.
+        $open   = $step === 1 ? $span : (int) ceil($span / $step) * $step + 1;
+        $starts = $step === 1 ? range(0, $open - 1) : [0, ...range(1, $open - 1, $step)];
+
+        foreach (array_map(fn (string $stage) => $this->cumulativeLimit($stage), array_keys(self::CURRENT_STAGES)) as $limit) {
+            if ($limit + 1 < $open) {
+                $starts[] = $limit + 1;
+            }
+        }
+
+        $starts = array_values(array_unique($starts));
+        sort($starts);
+
+        $columns = [];
+
+        foreach ($starts as $i => $from) {
+            $to        = ($starts[$i + 1] ?? $open) - 1;
+            $columns[] = ['from' => $from, 'to' => $to, 'label' => $from === $to ? (string) $from : "{$from}–{$to}"];
+        }
+
+        $columns[] = ['from' => $open, 'to' => null, 'label' => "{$open}+"];
+
+        return $columns;
+    }
+
+    /** Coluna da matriz que contém a idade (em dias) informada; idade além da última faixa cai em "N ou mais". */
+    public function matrixColumnFor(int $age, ?array $columns = null): array
+    {
+        $columns ??= $this->matrixColumns();
+
+        foreach ($columns as $column) {
+            if ($age >= $column['from'] && ($column['to'] === null || $age <= $column['to'])) {
+                return $column;
+            }
+        }
+
+        return $columns[0];
+    }
+
+    /**
+     * Acumulador: quantos informes (Final + Parcial + D5 mesclados) há em cada etapa e faixa de idade (na unidade do relatório).
+     * A cor da célula vem dos informes que estão nela (o pior entre os sujeitos a prazo), não da posição da coluna: uma faixa
+     * pode juntar informe no prazo e estourado, e a última coluna junta tudo o que passou da escala.
+     *
+     * @return array{columns: array<int, array{from: int, to: ?int, label: string}>, rows: array<string, array<string, mixed>>, col_totals: array<int, int>, total: int}
      */
     public function matrix(Collection $rows): array
     {
-        $days = range(0, self::MATRIX_MAX_DAY);
-        $out  = [];
+        $columns = $this->matrixColumns();
+        $out     = [];
 
         foreach (self::CURRENT_STAGES as $key => $label) {
             $limit = $this->cumulativeLimit($key);
             $cells = [];
 
-            foreach ($days as $d) {
-                $cells[$d] = ['count' => 0, 'bound' => 0, 'by_type' => [], 'zone' => $d > $limit ? 'late' : ($d === $limit ? 'limit' : 'ok'), 'status' => 'ok'];
+            foreach ($columns as $column) {
+                $cells[$column['from']] = [
+                    'count'      => 0,
+                    'by_type'    => [],
+                    'by_zone'    => ['ok' => 0, 'limit' => 0, 'late' => 0],
+                    'status'     => 'ok',
+                    'limit_edge' => $column['to'] === $limit,
+                ];
             }
             $out[$key] = ['label' => $label, 'limit' => $limit, 'cells' => $cells, 'total' => 0];
         }
 
+        $rank = ['ok' => 0, 'limit' => 1, 'late' => 2];
+
         foreach ($rows as $row) {
-            $day  = min($row['age_days'], self::MATRIX_MAX_DAY);
-            $cell = &$out[$row['current_stage']]['cells'][$day];
+            $stage = $row['current_stage'];
+            $limit = $out[$stage]['limit'];
+            $cell  = &$out[$stage]['cells'][$this->matrixColumnFor((int) $row['age_days'], $columns)['from']];
             $cell['count']++;
-            // Só informe sujeito a prazo (Final) acende a faixa de limite/atraso; D5 e Parcial ficam neutros.
-            $cell['bound'] += $row['deadline_applies'] ? 1 : 0;
-            $cell['status']                      = $cell['bound'] > 0 ? $cell['zone'] : 'ok';
             $cell['by_type'][$row['type_label']] = ($cell['by_type'][$row['type_label']] ?? 0) + 1;
+
+            // Só informe sujeito a prazo (Final) acende limite/atraso; D5 e Parcial ficam neutros.
+            if ($row['deadline_applies']) {
+                $zone = $row['age_days'] > $limit ? 'late' : ($row['age_days'] === $limit ? 'limit' : 'ok');
+                $cell['by_zone'][$zone]++;
+
+                if ($rank[$zone] > $rank[$cell['status']]) {
+                    $cell['status'] = $zone;
+                }
+            }
             unset($cell);
-            $out[$row['current_stage']]['total']++;
+            $out[$stage]['total']++;
         }
 
         $colTotals = [];
 
-        foreach ($days as $d) {
-            $colTotals[$d] = collect($out)->sum(fn ($r) => $r['cells'][$d]['count']);
+        foreach ($columns as $column) {
+            $colTotals[$column['from']] = collect($out)->sum(fn ($r) => $r['cells'][$column['from']]['count']);
         }
 
-        return ['days' => $days, 'rows' => $out, 'col_totals' => $colTotals, 'total' => $rows->count()];
+        return ['columns' => $columns, 'rows' => $out, 'col_totals' => $colTotals, 'total' => $rows->count()];
     }
 
-    /** Filtra pela célula clicada na matriz (etapa atual + idade; a última coluna agrupa "N ou mais"). */
+    /** Filtra pela célula clicada na matriz (etapa atual + coluna de idade, identificada pelo dia inicial; a última agrupa "N ou mais"). */
     public function filterByCell(Collection $rows, ?string $stage, ?int $day): Collection
     {
         if (!$stage) {
             return $rows;
         }
 
-        return $rows->filter(function (array $row) use ($stage, $day) {
+        $column = $day === null ? null : $this->matrixColumnFor($day);
+
+        return $rows->filter(function (array $row) use ($stage, $column) {
             if ($row['current_stage'] !== $stage) {
                 return false;
             }
 
-            if ($day === null) {
+            if ($column === null) {
                 return true;
             }
 
-            return $day >= self::MATRIX_MAX_DAY ? $row['age_days'] >= self::MATRIX_MAX_DAY : $row['age_days'] === $day;
+            return $row['age_days'] >= $column['from'] && ($column['to'] === null || $row['age_days'] <= $column['to']);
         })->values();
+    }
+
+    /**
+     * Escala do Gantt pelos prazos: o eixo vai até o total + 2 ou o maior informe da página, com teto de 1,5× o total
+     * (mínimo 30 dias, o de sempre); o passo das marcas segue a mesma régua da matriz. Barra além do teto é marcada na tela.
+     *
+     * @return array{max: int, step: int}
+     */
+    public function ganttScale(int $longest): array
+    {
+        $total = max(1, $this->limits()['total']);
+        $max   = min(max($total + 2, $longest), max(30, (int) ceil($total * 1.5)));
+
+        return ['max' => $max, 'step' => $this->scaleStep($max, 15)];
+    }
+
+    /**
+     * Janela planejada de cada etapa no Gantt (dias desde o início), para comparar com o realizado. O despacho da medição não tem
+     * prazo próprio: fica com o que sobra entre a fiscalização e a medição dentro do total.
+     *
+     * @return array<int, array{key: string, start: int, end: int}>
+     */
+    public function plannedWindows(): array
+    {
+        $l = $this->limits();
+
+        $fiscalEnd   = $l['fiscal_dispatch'];
+        $inspectEnd  = $fiscalEnd + $l['fiscalization'];
+        $total       = max($inspectEnd, $l['total']);
+        $measureFrom = max($inspectEnd, $total - $l['measurement']);
+
+        return array_values(array_filter([
+            ['key' => 'fiscal_dispatch', 'start' => 0, 'end' => $fiscalEnd],
+            ['key' => 'fiscalization', 'start' => $fiscalEnd, 'end' => $inspectEnd],
+            ['key' => 'measurement_dispatch', 'start' => $inspectEnd, 'end' => $measureFrom],
+            ['key' => 'measurement', 'start' => $measureFrom, 'end' => $total],
+        ], fn (array $w) => $w['end'] > $w['start']));
+    }
+
+    /** Gantt "mais atrasados primeiro": estourados antes, depois os mais antigos; o início do informe desempata. */
+    public function sortByDelay(Collection $rows): Collection
+    {
+        return $rows->sortBy([
+            fn ($a, $b) => (int) $b['any_late'] <=> (int) $a['any_late'],
+            fn ($a, $b) => (int) $b['age_days'] <=> (int) $a['age_days'],
+            fn ($a, $b) => $b['start_at_raw'] <=> $a['start_at_raw'],
+        ])->values();
+    }
+
+    /** Menor largura da régua (1, 2, 3, 5, 7…) que divide `$span` dias em no máximo `$maxColumns` partes. */
+    private function scaleStep(int $span, int $maxColumns): int
+    {
+        foreach (self::SCALE_STEPS as $step) {
+            if ((int) ceil($span / $step) <= $maxColumns) {
+                return $step;
+            }
+        }
+
+        return (int) ceil($span / $maxColumns);
     }
 
     // ---------------------------------------------------------------------
@@ -548,12 +757,17 @@ class PostWorkProcessReportService
         $paymentDispatch  = $payment['dispatch_at'] ?? null;
         $paymentCompleted = $payment['completed_at'] ?? null;
 
+        // A contagem começa sempre na data escolhida nos parâmetros (informe ou entrega da ADS). A fiscalização fica liberada para
+        // despacho assim que a obra é informada e a ADS tem 3 dias úteis para sair, então pela ADS o despacho pode vir antes do
+        // início: aí o Despacho Fiscal vale 0 dia (no prazo) e a Fiscalização conta a partir do início, não do despacho antecipado.
+        $fiscalFrom = $start && $fiscalDispatch && $fiscalDispatch->lt($start) ? $start : $fiscalDispatch;
+
         $stages = [
             // Fiscalização existente sem data de despacho: etapa sem dados (não conta como atraso em aberto).
             'fiscal_dispatch' => $fiscal && !$fiscalDispatch
                 ? $this->stage(null, null, $limits['fiscal_dispatch'])
                 : $this->stage($start, $fiscalDispatch, $limits['fiscal_dispatch']),
-            'fiscalization' => $this->stage($fiscalDispatch, $fiscalCompleted, $limits['fiscalization']),
+            'fiscalization' => $this->stage($fiscalFrom, $fiscalCompleted, $limits['fiscalization']),
             'measurement'   => $this->stage($paymentDispatch, $paymentCompleted, $limits['measurement']),
             'total'         => $this->stage($start, $paymentCompleted, $limits['total']),
         ];
@@ -597,7 +811,7 @@ class PostWorkProcessReportService
             'current_stage'    => $currentStage,
             'age_days'         => $stages['total']['days'] ?? 0,
             'gantt'            => $start ? $this->gantt($start, $fiscal, $payment, $limits, $deadlineApplies) : [],
-            'issues'           => array_merge($this->detectIssues($type, $start, $fiscal, $payment, $limits, $deadlineApplies), $extraIssues),
+            'issues'           => array_merge($this->detectIssues($type, $start, $fiscal, $payment, $limits, $deadlineApplies, $extra['informed_at'] ?? null), $extraIssues),
             'deadline_applies' => $deadlineApplies,
         ], $extra);
     }
@@ -621,9 +835,15 @@ class PostWorkProcessReportService
      * @param array<string, int> $limits
      * @return array<int, string>
      */
-    private function detectIssues(string $type, ?Carbon $start, ?array $fiscal, ?array $payment, array $limits, bool $deadlineApplies = true): array
+    private function detectIssues(string $type, ?Carbon $start, ?array $fiscal, ?array $payment, array $limits, bool $deadlineApplies = true, ?Carbon $informedAt = null): array
     {
         $issues = [];
+
+        // O despacho da fiscalização só é anterior ao informe se vier antes da obra ser informada. Com a contagem pela ADS ele
+        // pode (e costuma) vir antes do início, o que é esperado e não é inconsistência.
+        $dispatchFloor = $type === self::TYPE_FINAL && $informedAt && $this->startBasis() === SicodeRules::POST_WORK_PROCESS_START_ADS
+            ? $informedAt
+            : $start;
 
         if ($fiscal && !$fiscal['dispatch_at'] && empty($fiscal['from_flag'])) {
             $issues[] = 'Fiscalização sem data de despacho';
@@ -633,7 +853,7 @@ class PostWorkProcessReportService
             $issues[] = 'Medição/Pagamento sem data de despacho';
         }
 
-        if ($start && $fiscal && $fiscal['dispatch_at'] && $fiscal['dispatch_at']->lt($start)) {
+        if ($dispatchFloor && $fiscal && $fiscal['dispatch_at'] && $fiscal['dispatch_at']->lt($dispatchFloor)) {
             $issues[] = 'Despacho da fiscalização anterior à data do informe';
         }
 
@@ -728,53 +948,24 @@ class PostWorkProcessReportService
         ];
     }
 
-    /** Unidade dos prazos (parâmetro do relatório): dias úteis ou corridos. */
+    /** Unidade dos prazos (parâmetro do processo): dias úteis ou corridos. */
     public function businessDays(): bool
     {
-        return $this->businessDays ??= SicodeRules::postWorkProcessBusinessDays();
+        return $this->clock()->businessDays();
     }
 
     /**
-     * Dias decorridos na unidade do relatório: conta cada dia (útil, ou qualquer dia se corridos) após o dia de $from até o dia de
-     * $to (inclusive).
+     * Dias decorridos na unidade do processo: conta cada dia (útil, ou qualquer dia se corridos) após o dia de $from até o dia de
+     * $to (inclusive). Mesmo relógio do Meu painel e do Painel da equipe (ProcessClock).
      */
     public function daysBetween(Carbon $from, Carbon $to): int
     {
-        if (!$this->businessDays()) {
-            return max(0, (int) $from->copy()->startOfDay()->diffInDays($to->copy()->startOfDay(), false));
-        }
-
-        $cursor = $from->copy()->startOfDay()->addDay();
-        $end    = $to->copy()->startOfDay();
-        $days   = 0;
-
-        while ($cursor->lte($end)) {
-            if ($this->isBusinessDay($cursor)) {
-                $days++;
-            }
-            $cursor->addDay();
-        }
-
-        return $days;
+        return $this->clock()->daysBetween($from, $to);
     }
 
-    private function isBusinessDay(Carbon $date): bool
+    private function clock(): ProcessClock
     {
-        if ($date->isWeekend()) {
-            return false;
-        }
-
-        if ($this->holidays === null) {
-            $state = strtoupper((string) config('sicode.ruleset', 'es'));
-
-            $this->holidays = Holiday::query()
-                ->where('state', $state)
-                ->pluck('date')
-                ->mapWithKeys(fn ($d) => [Carbon::parse($d)->toDateString() => true])
-                ->all();
-        }
-
-        return !isset($this->holidays[$date->toDateString()]);
+        return $this->clock ??= app(ProcessClock::class);
     }
 
     /**
@@ -835,6 +1026,7 @@ class PostWorkProcessReportService
             'dispatch_at'  => $production->dispatch_at,
             'att_at'       => $production->att_at,
             'completed_at' => $production->completed_at,
+            'completed'    => (bool) $production->completed,
             'user'         => $production->User?->name,
             'company'      => $production->User?->Company?->name,
             'att_user'     => $production->Att?->name,

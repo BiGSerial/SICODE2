@@ -2,17 +2,11 @@
 
 namespace App\Exports\Partner;
 
-use App\Custom\Viabilitiesstatus;
-use App\Models\WorkReport;
+use App\Services\Reports\PostWorkProcessReportService;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\Auth;
-use Maatwebsite\Excel\Concerns\Exportable;
-use Maatwebsite\Excel\Concerns\FromQuery;
-use Maatwebsite\Excel\Concerns\WithChunkReading;
-use Maatwebsite\Excel\Concerns\WithEvents;
-use Maatwebsite\Excel\Concerns\WithHeadings;
-use Maatwebsite\Excel\Concerns\WithMapping;
-use Maatwebsite\Excel\Concerns\WithProperties;
+use Maatwebsite\Excel\Concerns\{Exportable, FromQuery, WithChunkReading, WithEvents, WithHeadings, WithMapping, WithProperties};
 use Maatwebsite\Excel\Events\AfterSheet;
 
 class WorkInformsExport implements FromQuery, WithMapping, WithHeadings, WithProperties, WithEvents, WithChunkReading, ShouldQueue
@@ -24,6 +18,9 @@ class WorkInformsExport implements FromQuery, WithMapping, WithHeadings, WithPro
      * basta injetar um Builder no construtor.
      */
     protected $baseQuery;
+
+    /** Marcos do Pós Obra (despacho/conclusão da fiscalização e conclusão do pagamento) do chunk em montagem, por id do informe. */
+    private array $milestones = [];
 
     public function __construct($baseQuery = null)
     {
@@ -48,12 +45,22 @@ class WorkInformsExport implements FromQuery, WithMapping, WithHeadings, WithPro
     }
 
     /**
+     * Antes de mapear cada chunk: carrega de uma vez os marcos dos informes do chunk (mesma regra da tela e do relatório Pós Obra).
+     */
+    public function prepareRows($rows)
+    {
+        $reports          = $rows instanceof EloquentCollection ? $rows : new EloquentCollection(collect($rows)->all());
+        $this->milestones = app(PostWorkProcessReportService::class)->finalMilestonesFor($reports);
+
+        return $rows;
+    }
+
+    /**
      * WithMapping: define como cada modelo vira linha simples de array.
      */
     public function map($row): array
     {
-
-
+        $milestone = $this->milestones[$row->id] ?? ['fiscal_dispatch_at' => null, 'fiscal_done_at' => null, 'payment_done_at' => null];
 
         return [
             $row->Note->note,
@@ -82,7 +89,15 @@ class WorkInformsExport implements FromQuery, WithMapping, WithHeadings, WithPro
             $row->rejected ? $row->Returnwork?->last()->text_obs : '',
             $row->rejected ? $row->Returnwork?->last()->created_at?->format('d/m/Y') : '',
             $row->rejected ? $row->Returnwork?->last()->created_at?->format('H:i') : '',
-
+            // Mesmos dados da tela "Obras informadas", em colunas separadas.
+            $row->canceled ? 'CANCELADO' : ($row->rejected ? 'REJEITADO' : 'INFORMADO'),
+            collect($row->finalScopeBadges())->pluck('label')->implode(', '),
+            $milestone['fiscal_dispatch_at']?->format('d/m/Y'),
+            $milestone['fiscal_dispatch_at']?->format('H:i'),
+            $milestone['fiscal_done_at']?->format('d/m/Y'),
+            $milestone['fiscal_done_at']?->format('H:i'),
+            $milestone['payment_done_at']?->format('d/m/Y'),
+            $milestone['payment_done_at']?->format('H:i'),
         ];
     }
 
@@ -117,6 +132,14 @@ class WorkInformsExport implements FromQuery, WithMapping, WithHeadings, WithPro
             'Observação Rejeitada',
             'Data da Rejeição',
             'Hora da Rejeição',
+            'Situação',
+            'Escopo',
+            'Despacho Fiscalização (Data)',
+            'Despacho Fiscalização (Hora)',
+            'Conclusão Fiscalização (Data)',
+            'Conclusão Fiscalização (Hora)',
+            'Conclusão Pagamento (Data)',
+            'Conclusão Pagamento (Hora)',
         ];
     }
 
@@ -184,7 +207,6 @@ class WorkInformsExport implements FromQuery, WithMapping, WithHeadings, WithPro
                 $sheet->getColumnDimension("G")->setWidth(50);
                 $sheet->getStyle("F1:G{$lastRow}")->getAlignment()->setWrapText(true);
 
-
                 $sheet->getStyle("C1:C{$lastRow}")->getAlignment()->setWrapText(true);
 
                 // alinhamento e autosize
@@ -192,11 +214,12 @@ class WorkInformsExport implements FromQuery, WithMapping, WithHeadings, WithPro
                       ->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER)
                       ->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
 
-                foreach (range('A', $lastColumn) as $col) {
+                $lastIndex = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::columnIndexFromString($lastColumn);
+
+                foreach (array_map([\PhpOffice\PhpSpreadsheet\Cell\Coordinate::class, 'stringFromColumnIndex'], range(1, $lastIndex)) as $col) {
                     $sheet->getColumnDimension($col)->setAutoSize(true);
                 }
 
-             
             },
         ];
     }

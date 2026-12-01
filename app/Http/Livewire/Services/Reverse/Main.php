@@ -2,6 +2,7 @@
 
 namespace App\Http\Livewire\Services\Reverse;
 
+use App\Http\Livewire\Concerns\Services\GuardsSelfAssign;
 use App\Custom\{Notestatus, RuleBuilder};
 use App\Http\Livewire\Concerns\WithListFilters;
 use App\Models\{Note, Notetimeline, Production, Service, User};
@@ -15,6 +16,7 @@ use Livewire\{Component, WithPagination};
  */
 class Main extends Component
 {
+    use GuardsSelfAssign;
     use WithPagination;
     use WithListFilters;
 
@@ -113,6 +115,10 @@ class Main extends Component
 
     public function to_accompany(Note $note)
     {
+        if ($this->selfAssignDenied()) {
+            return;
+        }
+
         $this->note = $note;
 
         $this->dispatchBrowserEvent('alertar', [
@@ -138,6 +144,10 @@ class Main extends Component
 
     public function add_to_accompany()
     {
+        if ($this->selfAssignDenied()) {
+            return;
+        }
+
         $user = User::find(Auth()->User()->id);
 
         $check = Production::where('note_id', $this->note->id)

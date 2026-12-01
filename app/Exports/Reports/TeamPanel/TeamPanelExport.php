@@ -73,7 +73,7 @@ class TeamPanelExport implements WithMultipleSheets, WithProperties
             'Período (concluídas)' => $f['from']->format('d/m/Y') . ' a ' . $f['to']->format('d/m/Y') . ' (' . $f['days'] . ' dias)',
             'Período anterior'     => $f['prev_from']->format('d/m/Y') . ' a ' . $f['prev_to']->format('d/m/Y'),
             'Incluir RI'           => $f['include_ri'] ? 'Sim' : 'Não',
-            'Tempo das abertas'    => 'Desde a ATT; Fiscalização, Medição e Publicação contam desde o informe da Nota',
+            'Tempo das abertas'    => 'Desde a ATT; Fiscalização desde o despacho (ou o início parametrizado, se despachada antes), Medição e Publicação desde o próprio despacho, na unidade e com o prazo do processo pós-obra',
             'Média da equipe'      => 'Notas por pessoa em cada dia trabalhado, dentro dos filtros acima',
         ];
     }
@@ -221,17 +221,18 @@ class TeamPanelExport implements WithMultipleSheets, WithProperties
 
         $add(
             'Abertas',
-            count($open) . ' atividade(s) aberta(s), da mais antiga para a mais recente. O tempo conta desde a ATT; pós-obra (Fiscalização, Medição, Publicação) desde o informe.',
-            ['#', 'Atividade', 'Grupo', 'Nota', 'Responsável', 'Empresa', 'Situação', 'RI', 'ATT', 'Informe', 'Contado desde', 'Início da contagem', 'Dias em aberto'],
+            count($open) . ' atividade(s) aberta(s), da mais antiga para a mais recente. O tempo conta desde a ATT; Fiscalização desde o despacho (ou o início parametrizado, se despachada antes), Medição e Publicação desde o próprio despacho, na unidade do processo pós-obra.',
+            ['#', 'Atividade', 'Grupo', 'Nota', 'Responsável', 'Empresa', 'Situação', 'RI', 'ATT', 'Informe', 'Contado desde', 'Início da contagem', 'Dias em aberto', 'Unidade', 'Prazo da etapa', 'Estourado'],
             array_map(fn (array $o, int $i) => [
                 $i + 1, $o['service'], Panel::GROUP_LABELS[$o['group']], $o['note'], $o['user'], $o['company'], $o['status'], $o['ri'] ? 'RI' : '',
                 $this->date($o['att_at']), $this->date($o['informed_at']), $o['basis'] ?? '', $this->date($o['since']), $o['age_days'],
+                $o['unit'] ?? '', $o['limit'] ?? '', ($o['limit'] ?? null) === null ? '' : (($o['late'] ?? false) ? 'Sim' : 'Não'),
             ], $open, array_keys($open)),
             [
-                'tab'      => DashboardTheme::RED, 'center' => ['A', 'D', 'H', 'I', 'J', 'K', 'L', 'M'],
+                'tab'      => DashboardTheme::RED, 'center' => ['A', 'D', 'H', 'I', 'J', 'K', 'L', 'M', 'O', 'P'],
                 'formats'  => ['I' => self::DATETIME, 'J' => self::DATETIME, 'L' => self::DATETIME, 'M' => self::DAYS_INT],
                 'dataBars' => ['M' => DashboardTheme::RED],
-                'widths'   => ['A' => 6, 'B' => 22, 'C' => 13, 'D' => 16, 'E' => 26, 'F' => 24, 'G' => 20, 'H' => 6, 'I' => 17, 'J' => 17, 'K' => 14, 'L' => 17, 'M' => 14],
+                'widths'   => ['A' => 6, 'B' => 22, 'C' => 13, 'D' => 16, 'E' => 26, 'F' => 24, 'G' => 20, 'H' => 6, 'I' => 17, 'J' => 17, 'K' => 14, 'L' => 17, 'M' => 14, 'N' => 14, 'O' => 14, 'P' => 11],
             ],
         );
 

@@ -75,7 +75,7 @@ class ViabList extends Component
             $storage = app(FileStorageService::class);
 
             if ($storage->exists($file)) {
-                return $storage->download($file, $file->file_name);
+                return $storage->download($file);
             } else {
                 $this->dispatchBrowserEvent('swal', [
                     'position' => 'center',
@@ -141,7 +141,7 @@ class ViabList extends Component
                         return;
                     }
 
-                    $zip->addFile($tempCopy, $file->file_name . '.' . $file->ext);
+                    $zip->addFile($tempCopy, FileStorageService::safeDownloadName($file->display_name));
                     $tempCopies[] = $tempCopy;
                 }
 

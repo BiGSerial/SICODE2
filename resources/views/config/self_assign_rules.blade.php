@@ -5,18 +5,19 @@
         <ol class="breadcrumb bg-light px-3 pt-3 rounded-3">
             <ol class="breadcrumb">
                 <li class="breadcrumb-item"><a href="{{ route('home') }}">Home</a></li>
-                <li class="breadcrumb-item">Engenharia</li>
-                <li class="breadcrumb-item">Informes de Conclusão</li>
-                <li class="breadcrumb-item active" aria-current="page">Calendário ADS</li>
+                <li class="breadcrumb-item"><a href="{{ route('config.main') }}">Configurações</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Auto-atribuição</li>
             </ol>
         </ol>
     </nav>
 @endsection
 
 @section('menu')
-    @livewire('engineers.menu', key('engineers-menu'))
+    @include('config.settings-menu')
 @endsection
 
 @section('content')
-    @livewire('engineers.ads.calendar', key('engineers-ads-calendar'))
+    <div class="container-fluid mt-4">
+        @livewire('config.system.self-assign-rules', key('config_self_assign_rules'))
+    </div>
 @endsection

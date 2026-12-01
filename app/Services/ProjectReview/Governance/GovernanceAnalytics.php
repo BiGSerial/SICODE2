@@ -395,10 +395,12 @@ class GovernanceAnalytics
             return $empty;
         }
 
+        // Só pendências: item conferido como conforme não é erro do projeto.
         $rows = DB::table('project_review_findings as f')
             ->join('project_review_cycles as cy', 'cy.id', '=', 'f.cycle_id')
             ->join('productions as p', 'p.id', '=', 'cy.production_id')
             ->whereIn('cy.production_id', $ids)
+            ->where('f.is_conform', false)
             ->selectRaw('p.user_id, p.company_id, f.subcategory_id, f.item_id, f.origin, COUNT(*) as n, SUM(' . self::WEIGHT . ') as w')
             ->groupBy('p.user_id', 'p.company_id', 'f.subcategory_id', 'f.item_id', 'f.origin')
             ->get();
@@ -500,6 +502,7 @@ class GovernanceAnalytics
             ->leftJoin('notes as n', 'n.id', '=', 'p.note_id')
             ->whereIn('cy.production_id', $ids)
             ->where('cy.decision', 'REJECTED')
+            ->where('f.is_conform', false)
             ->selectRaw("COALESCE(n.note, CONCAT('PROD #', p.id)) as label, SUM(" . self::WEIGHT . ') as total')
             ->groupBy('p.id', 'n.note')
             ->havingRaw('SUM(' . self::WEIGHT . ') > 0')

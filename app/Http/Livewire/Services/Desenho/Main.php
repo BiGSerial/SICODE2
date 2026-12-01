@@ -140,7 +140,7 @@ class Main extends Component
             $storage = app(FileStorageService::class);
 
             if ($storage->exists($file)) {
-                return $storage->download($file, $file->file_name);
+                return $storage->download($file);
             } else {
                 $this->dispatchBrowserEvent('swal', [
                     'position' => 'center',
@@ -216,6 +216,12 @@ class Main extends Component
     }
 
     /** Consulta somente leitura de uma atividade da Qualidade (sem iniciar nem finalizar). */
+    /** Abre a janela de apontamentos do checklist do N1 (Quality\\DesignerIssues) para a atividade. */
+    public function openQualityIssues(int $production): void
+    {
+        $this->emitTo('quality.designer-issues', 'openQualityIssues', $production);
+    }
+
     public function getQualityDetails($production)
     {
         $this->emitTo('services.desenho.forms.quality-closing', 'openQualityDetails', (int) $production);

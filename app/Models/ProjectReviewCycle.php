@@ -40,7 +40,14 @@ class ProjectReviewCycle extends Model
         return $this->hasMany(ProjectReviewOrder::class, 'cycle_id')->orderBy('sort_order');
     }
 
+    /** Pendências da rodada (Conforme = Não): o que conta como erro, vai para o desenhista e para a governança. */
     public function Findings()
+    {
+        return $this->hasMany(ProjectReviewFinding::class, 'cycle_id')->where('is_conform', false);
+    }
+
+    /** Tudo o que o analista apontou na rodada, inclusive os itens conferidos como conformes. */
+    public function AllFindings()
     {
         return $this->hasMany(ProjectReviewFinding::class, 'cycle_id');
     }

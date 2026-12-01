@@ -50,7 +50,7 @@
                                 @endforeach
                             </select>
                             <input name="reason" class="form-control form-control-sm" style="max-width: 220px;" maxlength="500" placeholder="Motivo (opcional)">
-                            <button class="btn btn-sm btn-warning btn-dash" onclick="return confirm('Trocar o usuário das atividades marcadas? O usuário anterior deixa de vê-las.')"><i class="ri-exchange-line"></i> Reatribuir</button>
+                            <button class="btn btn-sm btn-warning btn-dash" data-confirm="Trocar o usuário das atividades marcadas? O usuário anterior deixa de vê-las."><i class="ri-exchange-line"></i> Reatribuir</button>
                         </div>
                     @endif
                 </div>

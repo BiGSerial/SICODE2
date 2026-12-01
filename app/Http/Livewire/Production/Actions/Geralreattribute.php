@@ -25,11 +25,11 @@ class Geralreattribute extends Component
     public function ask_reatt()
     {
         $context = $this->getProjectReviewReturnContext();
-        $note = $this->production->load('Note')->Note->note ?? '---';
-        $user = $this->production->load('User')->User->name ?? '---';
+        $note    = $this->production->load('Note')->Note->note ?? '---';
+        $user    = $this->production->load('User')->User->name ?? '---';
 
         $extraWarning = '';
-        $confirmText = 'Sim, Re-atribua!';
+        $confirmText  = 'Sim, Re-atribua!';
 
         if ($context['isDrawingInPendingReview']) {
             if ($context['hasDraft']) {
@@ -66,7 +66,7 @@ class Geralreattribute extends Component
     {
         if ($this->chave === $chave) {
             $analysisRemoved = false;
-            $updated = false;
+            $updated         = false;
 
             DB::transaction(function () use (&$analysisRemoved, &$updated) {
                 $this->production->refresh();
@@ -80,7 +80,7 @@ class Geralreattribute extends Component
                 ) {
                     $pendingCycle = $context['pendingCycle'];
                     $pendingCycle->Orders()->delete();
-                    $pendingCycle->Findings()->delete();
+                    $pendingCycle->AllFindings()->delete();
                     $pendingCycle->Messages()->delete();
 
                     ProjectReviewDraft::query()
@@ -93,9 +93,9 @@ class Geralreattribute extends Component
                 }
 
                 $updated = $this->production->update([
-                    'status' => 2,
-                    'completed' => false,
-                    'confirmed' => false,
+                    'status'       => 2,
+                    'completed'    => false,
+                    'confirmed'    => false,
                     'completed_at' => null,
                     'confirmed_at' => null,
                 ]);
@@ -110,21 +110,21 @@ class Geralreattribute extends Component
                     'title'    => $analysisRemoved
                         ? 'Nota/Ov reatribuída e análise pendente removida!'
                         : 'Nota/Ov reatribuída com sucesso!',
-                    'html'     => $analysisRemoved
+                    'html' => $analysisRemoved
                         ? 'A análise de projeto pendente (sem interação do analista) foi removida antes do retorno.'
                         : null,
-                    'timer'    => 2800,
+                    'timer' => 2800,
                 ]);
 
                 $production = $this->production;
 
                 if ($production) {
                     Notetimeline::Create([
-                        'note_id'      => $production->note_id,
-                        'service_id'   => $production->service_id,
-                        'user_id'      => Auth()->User()->id,
-                        'info'         => 'A nota foi reatribuída.',
-                        'status'       => 26,
+                        'note_id'       => $production->note_id,
+                        'service_id'    => $production->service_id,
+                        'user_id'       => Auth()->User()->id,
+                        'info'          => 'A nota foi reatribuída.',
+                        'status'        => 26,
                         'production_id' => $production->id,
                     ]);
                 }
@@ -154,19 +154,20 @@ class Geralreattribute extends Component
             'ProjectReviewCycles' => function ($q) {
                 $q->where('decision', 'PENDING')
                     ->latest('round_number')
-                    ->withCount(['Findings', 'Messages'])
+                    ->withCount(['AllFindings as findings_count', 'Messages'])   // conformes também contam como análise iniciada
                     ->limit(1);
             },
         ]);
 
-        $serviceName = mb_strtolower((string) ($production->Service->service ?? ''));
+        $serviceName      = mb_strtolower((string) ($production->Service->service ?? ''));
         $isDrawingService = str_contains($serviceName, 'desenho');
-        $isPendingReview = (int) ($production->status ?? 0) === Production::STATUS_IN_PROJECT_REVIEW;
+        $isPendingReview  = (int) ($production->status ?? 0) === Production::STATUS_IN_PROJECT_REVIEW;
 
-        $pendingCycle = $production->ProjectReviewCycles->first();
+        $pendingCycle   = $production->ProjectReviewCycles->first();
         $pendingCycleId = $pendingCycle?->id;
 
         $hasDraft = false;
+
         if ($pendingCycleId) {
             $hasDraft = ProjectReviewDraft::query()
                 ->where('production_id', $production->id)
@@ -175,9 +176,9 @@ class Geralreattribute extends Component
         }
 
         $analystStarted = false;
+
         if ($pendingCycle) {
-            $analystStarted =
-                (int) ($pendingCycle->findings_count ?? 0) > 0
+            $analystStarted = (int) ($pendingCycle->findings_count ?? 0) > 0
                 || (int) ($pendingCycle->messages_count ?? 0) > 0
                 || !empty($pendingCycle->analyst_note)
                 || !is_null($pendingCycle->decided_at)
@@ -186,10 +187,10 @@ class Geralreattribute extends Component
 
         return [
             'isDrawingInPendingReview' => $isDrawingService && $isPendingReview,
-            'pendingCycle' => $pendingCycle,
-            'pendingCycleId' => $pendingCycleId,
-            'hasDraft' => $hasDraft,
-            'analystStarted' => $analystStarted,
+            'pendingCycle'             => $pendingCycle,
+            'pendingCycleId'           => $pendingCycleId,
+            'hasDraft'                 => $hasDraft,
+            'analystStarted'           => $analystStarted,
         ];
     }
 }

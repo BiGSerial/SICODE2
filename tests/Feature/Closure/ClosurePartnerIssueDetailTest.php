@@ -275,3 +275,47 @@ it('discards a forbidden attachment right away and says why', function () {
         ->set('attachments', [UploadedFile::fake()->create('virus.exe', 10, 'application/x-msdownload'), \Tests\Support\LivewireV2Testing::fakePdf('ok.pdf', 10)])
         ->assertSee('formato não permitido')->assertSee('1 arquivo(s) pronto(s) para enviar');
 });
+
+it('marks every unanswered item as done with one click and keeps what was already answered', function () {
+    $f     = closureScreenFixture();
+    $issue = detailIssue($f);
+
+    Livewire::actingAs($f['partnerUser'])->test(Detail::class, ['issueId' => $issue->id])
+        ->assertSee('Marcar tudo como atendido')
+        ->set('answers.0.status', 'NA')
+        ->call('markAllDone')
+        ->assertSet('answers.0.status', 'NA')
+        ->assertSet('answers.1.status', 'DONE')
+        ->assertSee('2 de 2 item(ns) respondido(s)')
+        ->assertDontSee('Marcar tudo como atendido');
+});
+
+it('tells the partner exactly what is still missing before sending', function () {
+    $f     = closureScreenFixture();
+    $issue = detailIssue($f);
+
+    $component = Livewire::actingAs($f['partnerUser'])->test(Detail::class, ['issueId' => $issue->id])
+        ->assertSee('Falta responder o item 1, responder o item 2')
+        ->set('answers.0.status', 'DONE')
+        ->set('answers.1.status', 'UNABLE')
+        ->assertSee('Falta explicar o item 2')
+        ->set('answers.1.note', 'Sem acesso ao local.')
+        ->assertSee('Tudo pronto.');
+
+    $component->call('submit')->assertHasNoErrors();
+    expect($issue->fresh()->status)->toBe('RESPONDED');
+});
+
+it('keeps the observer preview disabled: no mark-all button and no way to reply', function () {
+    $f     = closureScreenFixture();
+    $issue = detailIssue($f);
+    $super = User::factory()->create(['superadm' => true, 'admin' => false]);
+
+    $component = Livewire::actingAs($super)->test(Detail::class, ['issueId' => $issue->id])
+        ->assertSee('Prévia · somente leitura')
+        ->assertSee('Prévia do formulário')
+        ->assertDontSee('Marcar tudo como atendido')
+        ->assertDontSee('Enviar retorno');
+
+    $component->call('markAllDone')->assertForbidden();
+});

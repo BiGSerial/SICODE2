@@ -50,6 +50,27 @@ class QualityProcess extends Model
     {
         return $this->belongsTo(User::class, 'completed_by')->withTrashed();
     }
+    /**
+     * A atividade voltou ao usuário depois de uma devolução (N1, ou N2 encaminhada pelo N1)? Para destacar na lista:
+     * rodada, quem devolveu, quando e os motivos. Null quando é a 1ª rodada ou a obra não está com o usuário.
+     */
+    public function designerReturn(): ?array
+    {
+        if ($this->state !== QualityProcessState::AWAITING_DESIGNER || $this->round_number < 2) {
+            return null;
+        }
+
+        $rejection = $this->Rejections()->with(['Author:id,name', 'Items.Category:id,name'])->first();
+
+        return $rejection ? [
+            'round'   => (int) $this->round_number,
+            'level'   => $rejection->level?->value === QualityStageLevel::N2->value ? 'N2' : 'N1',
+            'author'  => $rejection->Author?->name,
+            'at'      => $rejection->created_at,
+            'reasons' => $rejection->Items->pluck('Category.name')->filter()->unique()->implode(', '),
+        ] : null;
+    }
+
     public function Stages()
     {
         return $this->hasMany(QualityStage::class)->orderBy('round_number')->orderBy('id');

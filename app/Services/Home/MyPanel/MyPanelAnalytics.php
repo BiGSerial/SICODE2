@@ -4,6 +4,7 @@ namespace App\Services\Home\MyPanel;
 
 use App\Custom\Notestatus;
 use App\Models\Production;
+use App\Services\Process\ProcessClock;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -11,17 +12,22 @@ use Illuminate\Support\Facades\DB;
 /**
  * Dados do "Meu painel" (home do usuário) e do seu Excel: tudo o que a tela mostra, calculado aqui e nunca na view.
  *
- * Regras de tempo (sem prazo/SLA: o painel só mede e ordena, do maior para o menor):
- *  - Atividade em aberto: tempo desde a data de ATT (atribuição) — `productions.att_at`, ou o despacho se ainda não houver ATT.
- *  - Pós-obra com informe (Fiscalização, Medição/Pagamento e Publicação): o tempo parte do `informed_at` do informe da Nota.
+ * Regras de tempo (ProcessClock, as mesmas do relatório Processo de Medição – Pós Obra e da sua parametrização):
+ *  - Fiscalização: do despacho, ou do início parametrizado (data do informe ou entrega da ADS) se o despacho veio antes; o informe
+ *    é o da própria atividade. Medição/Pagamento e Publicação: do próprio despacho. Na unidade parametrizada (dias úteis ou corridos),
+ *    com o prazo da etapa como referência (Fiscalização e Medição).
+ *  - Demais atividades: desde a ATT (ou o despacho se ainda não houver ATT), em dias corridos, sem prazo.
+ *  - Tempos médios das concluídas: calculados por conclusão com as mesmas regras (não em SQL, por causa dos dias úteis).
  *  - RI (`d5`) só entra quando o filtro "Incluir RI" está ligado.
  *
  * Filtros: service (uuid|null), from/to (datas), include_ri (bool). O período anterior tem a mesma duração e termina no dia anterior.
  */
 final class MyPanelAnalytics
 {
-    /** Atividades cujo tempo parte da data do informe associado à produção. */
+    /** Atividades do processo pós-obra (o informe da atividade entra no cálculo do tempo). */
     public const INFORM_FOLDERS = ['fiscalizacao', 'pagamento', 'publicacao'];
+
+    private ?ProcessClock $clock = null;
 
     public const GROUP_LABELS = ['project' => 'Projeto', 'construction' => 'Construção', 'post_construction' => 'Pós-obra', 'other' => 'Outras'];
 
@@ -85,11 +91,12 @@ final class MyPanelAnalytics
         $f = $this->normalize($filters, $now);
 
         $open      = $this->openRows($userId, $f, $now);
+        $timings   = $this->timings($this->completedQuery($userId, $f, $f['from'], $f['to']), ['s.uuid as service_id']);
         $byService = $this->completedByActivity($userId, $f, $f['from'], $f['to']);
-        $totals    = $this->completedTotals($userId, $f, $f['from'], $f['to']);
+        $totals    = $this->withAverages($this->completedTotals($userId, $f, $f['from'], $f['to']), $timings);
         $previous  = $this->completedTotals($userId, $f, $f['prev_from'], $f['prev_to']);
 
-        $activities = $this->activityRows($byService);
+        $activities = $this->activityRows($byService, $timings);
 
         return [
             'generated_at' => $now,
@@ -150,8 +157,6 @@ final class MyPanelAnalytics
      */
     private function openRows(string $userId, array $f, Carbon $now): array
     {
-        $informedSql = $this->informedSql();
-
         $rows = DB::table('productions as p')
             ->join('services as s', 's.uuid', '=', 'p.service_id')
             ->join('notes as n', 'n.id', '=', 'p.note_id')
@@ -163,22 +168,15 @@ final class MyPanelAnalytics
             ->whereIn('p.status', Production::OWNED_OPEN_STATUSES)
             ->when(!$f['include_ri'], fn ($q) => $q->where('p.d5', false))
             ->when($f['service'], fn ($q, $service) => $q->where('p.service_id', $service))
-            ->selectRaw("p.id, p.note_id, n.note, s.uuid as service_id, s.service, s.folder, s.project, s.construction, s.post_construction,
-                p.status, p.d5, p.priority, p.att_at, p.dispatch_at, {$informedSql} as informed_at")
+            ->selectRaw("p.id, p.note_id, n.note, s.uuid as service_id, s.service, s.project, s.construction, s.post_construction,
+                p.status, p.d5, p.priority, " . self::timingSelectSql())
             ->get();
 
-        $today = $now->copy()->startOfDay();
-
         return $rows
-            ->map(function ($r) use ($today) {
-                $informed = $r->informed_at ? Carbon::parse($r->informed_at) : null;
-                $att      = $r->att_at ? Carbon::parse($r->att_at) : null;
-                $dispatch = $r->dispatch_at ? Carbon::parse($r->dispatch_at) : null;
-                $since    = $informed ?? $att ?? $dispatch;
-                $basis    = $informed ? 'informe' : ($att ? 'ATT' : ($dispatch ? 'despacho' : null));
-                $status   = Notestatus::status($r->status);
+            ->map(function ($r) use ($now) {
+                $status = Notestatus::status($r->status);
 
-                return [
+                return $this->openTiming($r, $now) + [
                     'production_id' => (int) $r->id,
                     'note'          => (string) $r->note,
                     'service_id'    => $r->service_id,
@@ -190,11 +188,6 @@ final class MyPanelAnalytics
                     'status_color'  => $status->color,
                     'ri'            => (bool) $r->d5,
                     'priority'      => (bool) $r->priority,
-                    'att_at'        => $att,
-                    'informed_at'   => $informed,
-                    'since'         => $since,
-                    'basis'         => $basis,
-                    'age_days'      => $since ? max(0, (int) $since->copy()->startOfDay()->diffInDays($today, true)) : null,
                 ];
             })
             ->sort(fn (array $a, array $b) => [$b['age_days'] ?? -1, $a['note']] <=> [$a['age_days'] ?? -1, $b['note']])
@@ -224,6 +217,10 @@ final class MyPanelAnalytics
                     'ri'         => $items->where('ri', true)->count(),
                     'oldest'     => $ages->max(),
                     'average'    => $ages->isEmpty() ? null : round($ages->avg(), 1),
+                    // Prazo da etapa (Fiscalização e Medição) na unidade parametrizada; null = sem prazo.
+                    'limit' => $items->first()['limit'] ?? null,
+                    'unit'  => $items->first()['unit'] ?? 'dias',
+                    'late'  => $items->where('late', true)->count(),
                 ];
             })
             ->sortByDesc(fn (array $row) => [$row['oldest'] ?? -1, $row['total']])
@@ -278,18 +275,12 @@ final class MyPanelAnalytics
             ->whereBetween('p.completed_at', [$from, $to]);
     }
 
-    /** Agregados de uma conclusão: volume e tempos médios (em segundos). */
+    /** Agregados de volume de uma conclusão. Os tempos médios vêm de `timings()` + `averages()` (regras do ProcessClock). */
     public static function aggregateSql(): string
     {
-        $since = self::sinceSql();
-
         return "COUNT(*) as notas,
             COALESCE(SUM(p.postes_u), 0) as postes,
-            COUNT(DISTINCT DATE(p.completed_at)) as dias,
-            AVG(CASE WHEN {$since} IS NOT NULL THEN GREATEST(TIMESTAMPDIFF(SECOND, {$since}, p.completed_at), 0) END) as avg_total,
-            AVG(CASE WHEN p.dispatch_at IS NOT NULL AND p.att_at IS NOT NULL THEN GREATEST(TIMESTAMPDIFF(SECOND, p.dispatch_at, p.att_at), 0) END) as avg_queue,
-            AVG(CASE WHEN p.att_at IS NOT NULL THEN GREATEST(TIMESTAMPDIFF(SECOND, p.att_at, p.completed_at) - COALESCE(p.stopped, 0), 0) END) as avg_exec,
-            AVG(COALESCE(p.stopped, 0)) as avg_stopped";
+            COUNT(DISTINCT DATE(p.completed_at)) as dias";
     }
 
     private function completedByActivity(string $userId, array $f, Carbon $from, Carbon $to): Collection
@@ -305,7 +296,17 @@ final class MyPanelAnalytics
     {
         $row = $this->completedQuery($userId, $f, $from, $to)->selectRaw($this->aggregateSql())->first();
 
-        return $row ?? (object) ['notas' => 0, 'postes' => 0, 'dias' => 0, 'avg_total' => null, 'avg_queue' => null, 'avg_exec' => null, 'avg_stopped' => null];
+        return $row ?? (object) ['notas' => 0, 'postes' => 0, 'dias' => 0];
+    }
+
+    /** Junta os tempos médios (das conclusões em `$timings`) aos agregados de volume. */
+    public function withAverages(object $totals, Collection $timings): object
+    {
+        foreach (self::averages($timings) as $key => $value) {
+            $totals->{$key} = $value;
+        }
+
+        return $totals;
     }
 
     /** @return array{notas: int, postes: int} */
@@ -321,27 +322,27 @@ final class MyPanelAnalytics
     /**
      * @return array<int, array<string, mixed>>
      */
-    private function activityRows(Collection $byService): array
+    private function activityRows(Collection $byService, Collection $timings): array
     {
         $totalNotas = max(1, (int) $byService->sum('notas'));
+        $byTimings  = $timings->groupBy('service_id');
 
-        return $byService->map(function ($r) use ($totalNotas) {
+        return $byService->map(function ($r) use ($totalNotas, $byTimings) {
             $perDay = $r->dias > 0 ? $r->notas / $r->dias : 0;
+            $avg    = self::averages($byTimings->get($r->service_id, collect()));
 
             return [
-                'service_id'  => $r->service_id,
-                'service'     => $r->service,
-                'group'       => $this->group($r),
-                'notas'       => (int) $r->notas,
-                'postes'      => (int) $r->postes,
-                'dias'        => (int) $r->dias,
-                'share'       => round($r->notas / $totalNotas * 100, 1),
-                'per_day'     => round($perDay, 1),
-                'avg_total'   => $r->avg_total !== null ? (float) $r->avg_total : null,
-                'avg_queue'   => $r->avg_queue !== null ? (float) $r->avg_queue : null,
-                'avg_exec'    => $r->avg_exec !== null ? (float) $r->avg_exec : null,
-                'avg_stopped' => $r->avg_stopped !== null ? (float) $r->avg_stopped : null,
-            ];
+                'service_id' => $r->service_id,
+                'service'    => $r->service,
+                'group'      => $this->group($r),
+                'notas'      => (int) $r->notas,
+                'postes'     => (int) $r->postes,
+                'dias'       => (int) $r->dias,
+                'share'      => round($r->notas / $totalNotas * 100, 1),
+                'per_day'    => round($perDay, 1),
+                'unit'       => $this->clock()->governs($r->folder) ? $this->clock()->unit() : 'dias corridos',
+                'limit'      => $this->clock()->limitFor($r->folder),
+            ] + $avg;
         })->values()->all();
     }
 
@@ -352,11 +353,13 @@ final class MyPanelAnalytics
      */
     public function stageRow(object $totals): array
     {
+        $avg = fn (string $key) => isset($totals->{$key}) ? (float) $totals->{$key} : null;
+
         return [
-            ['key' => 'queue', 'label' => 'Na fila (despacho até a ATT)', 'seconds' => $totals->avg_queue !== null ? (float) $totals->avg_queue : null],
-            ['key' => 'exec', 'label' => 'Em execução (sem as pausas)', 'seconds' => $totals->avg_exec !== null ? (float) $totals->avg_exec : null],
-            ['key' => 'stopped', 'label' => 'Parada (pausas)', 'seconds' => $totals->avg_stopped !== null ? (float) $totals->avg_stopped : null],
-            ['key' => 'total', 'label' => 'Do início até concluir', 'seconds' => $totals->avg_total !== null ? (float) $totals->avg_total : null],
+            ['key' => 'queue', 'label' => 'Na fila (despacho até a ATT)', 'seconds' => $avg('avg_queue')],
+            ['key' => 'exec', 'label' => 'Em execução (sem as pausas)', 'seconds' => $avg('avg_exec')],
+            ['key' => 'stopped', 'label' => 'Parada (pausas)', 'seconds' => $avg('avg_stopped')],
+            ['key' => 'total', 'label' => 'Do início até concluir', 'seconds' => $avg('avg_total')],
         ];
     }
 
@@ -365,15 +368,11 @@ final class MyPanelAnalytics
      */
     private function completedRows(string $userId, array $f): array
     {
-        $informedSql = $this->informedSql();
-        $since       = $this->sinceSql();
-
         return $this->completedQuery($userId, $f, $f['from'], $f['to'])
             ->join('notes as n', 'n.id', '=', 'p.note_id')
             ->leftJoin('analises as a', 'a.production_id', '=', 'p.id')
-            ->selectRaw("p.id, n.note, s.service, s.folder, s.project, s.construction, s.post_construction, p.d5, p.postes_u, p.status,
-                p.dispatch_at, p.att_at, p.completed_at, p.stopped, a.conclusion, {$informedSql} as informed_at,
-                CASE WHEN {$since} IS NOT NULL THEN GREATEST(TIMESTAMPDIFF(SECOND, {$since}, p.completed_at), 0) END as total_seconds")
+            ->selectRaw("p.id, n.note, s.service, s.project, s.construction, s.post_construction, p.d5, p.postes_u, p.status,
+                a.conclusion, " . self::timingSelectSql())
             ->orderBy('p.completed_at')
             ->orderBy('p.id')
             ->get()
@@ -387,7 +386,7 @@ final class MyPanelAnalytics
                 'att_at'        => $r->att_at ? Carbon::parse($r->att_at) : null,
                 'informed_at'   => $r->informed_at ? Carbon::parse($r->informed_at) : null,
                 'completed_at'  => Carbon::parse($r->completed_at),
-                'total_seconds' => $r->total_seconds !== null ? (float) $r->total_seconds : null,
+                'total_seconds' => $this->completedTiming($r)['total'],
                 'stopped'       => $r->stopped !== null ? (float) $r->stopped : null,
                 'postes'        => (int) $r->postes_u,
                 'status'        => Notestatus::status($r->status)->status,
@@ -538,18 +537,127 @@ final class MyPanelAnalytics
 
     // ───────────────────────────── Apoio ─────────────────────────────
 
-    /** Subconsulta do informe (data mais recente, não cancelado) — só avaliada nas atividades pós-obra. */
+    /** Informe da própria atividade (vínculo atual informe × atividade); sem vínculo, o informe mais recente da Nota. */
+    private static function informeIdSql(): string
+    {
+        return '(COALESCE(
+            (SELECT wrfp.work_report_id FROM work_report_flow_productions wrfp WHERE wrfp.production_id = p.id AND wrfp.is_current = 1 ORDER BY wrfp.id DESC LIMIT 1),
+            (SELECT w0.id FROM work_reports w0 WHERE w0.note_id = p.note_id AND w0.canceled = 0 ORDER BY w0.informed_at DESC, w0.id DESC LIMIT 1)
+        ))';
+    }
+
+    /** Data do informe da atividade — só avaliada nas atividades pós-obra. */
     public static function informedSql(): string
     {
         $folders = "'" . implode("','", self::INFORM_FOLDERS) . "'";
 
-        return "CASE WHEN s.folder IN ({$folders}) THEN (SELECT MAX(w.informed_at) FROM work_reports w WHERE w.note_id = p.note_id AND w.canceled = 0) END";
+        return "CASE WHEN s.folder IN ({$folders}) THEN (SELECT w.informed_at FROM work_reports w WHERE w.id = " . self::informeIdSql() . ') END';
     }
 
-    /** Onde o tempo começa: informe (pós-obra) → ATT → despacho. */
-    public static function sinceSql(): string
+    /** Entrega da ADS do informe da atividade — só na Fiscalização (início pela ADS, quando parametrizado). */
+    public static function adsSql(): string
     {
-        return 'COALESCE(' . self::informedSql() . ', p.att_at, p.dispatch_at)';
+        return "CASE WHEN s.folder = 'fiscalizacao' THEN (SELECT MAX(ad.created_at) FROM adsforms ad WHERE ad.work_report_id = " . self::informeIdSql() . ') END';
+    }
+
+    /** Colunas que o cálculo de tempo usa (pasta do serviço, marcos e o informe/ADS da atividade). */
+    public static function timingSelectSql(): string
+    {
+        return 's.folder, p.dispatch_at, p.att_at, p.completed_at, p.stopped, ' . self::informedSql() . ' as informed_at, ' . self::adsSql() . ' as ads_at';
+    }
+
+    public function clock(): ProcessClock
+    {
+        return $this->clock ??= app(ProcessClock::class);
+    }
+
+    /**
+     * Tempo de uma atividade aberta pelas regras do processo: desde quando, por quê, idade e prazo da etapa.
+     *
+     * @return array<string, mixed>
+     */
+    public function openTiming(object $r, Carbon $now): array
+    {
+        $at    = fn ($v) => $v ? Carbon::parse($v) : null;
+        $start = $this->clock()->startFor($r->folder, $at($r->dispatch_at), $at($r->att_at), $at($r->informed_at ?? null), $at($r->ads_at ?? null));
+        $age   = $this->clock()->ageDays($r->folder, $start['at'], $now);
+        $limit = $this->clock()->limitFor($r->folder);
+
+        return [
+            'folder'      => $r->folder,
+            'att_at'      => $at($r->att_at),
+            'informed_at' => $at($r->informed_at ?? null),
+            'since'       => $start['at'] ? Carbon::parse($start['at']) : null,
+            'basis'       => $start['basis'],
+            'age_days'    => $age,
+            'unit'        => $this->clock()->governs($r->folder) ? $this->clock()->unit() : 'dias corridos',
+            'limit'       => $limit,
+            'late'        => $limit !== null && $age !== null && $age > $limit,
+        ];
+    }
+
+    /**
+     * Tempos (segundos) de uma conclusão pelas regras do processo: total (do início da atividade até concluir), fila (despacho até a
+     * ATT), execução (ATT até concluir, sem as pausas) e pausas.
+     *
+     * @return array{total: ?float, queue: ?float, exec: ?float, stopped: float}
+     */
+    public function completedTiming(object $r): array
+    {
+        $at       = fn ($v) => $v ? Carbon::parse($v) : null;
+        $clock    = $this->clock();
+        $dispatch = $at($r->dispatch_at);
+        $att      = $at($r->att_at);
+        $done     = $at($r->completed_at);
+        $stopped  = (float) ($r->stopped ?? 0);
+        $start    = $clock->startFor($r->folder, $dispatch, $att, $at($r->informed_at ?? null), $at($r->ads_at ?? null))['at'];
+
+        return [
+            'total'   => $clock->elapsedSeconds($r->folder, $start, $done),
+            'queue'   => $dispatch && $att ? $clock->elapsedSeconds($r->folder, $dispatch, $att) : null,
+            'exec'    => $att ? max(($clock->elapsedSeconds($r->folder, $att, $done) ?? 0) - $stopped, 0) : null,
+            'stopped' => $stopped,
+        ];
+    }
+
+    /**
+     * Tempos de cada conclusão da consulta, com as colunas de agrupamento pedidas (ex.: `s.uuid as service_id`, `p.user_id`).
+     *
+     * @param array<int, string> $groupColumns
+     */
+    public function timings($completedQuery, array $groupColumns = []): Collection
+    {
+        $keys = array_map(fn (string $c) => str_contains($c, ' as ') ? trim(substr($c, strrpos($c, ' as ') + 4)) : substr($c, strrpos($c, '.') + 1), $groupColumns);
+
+        return (clone $completedQuery)
+            ->selectRaw(implode(', ', array_merge(['p.id'], $groupColumns, [self::timingSelectSql()])))
+            ->get()
+            ->map(function ($r) use ($keys) {
+                $row = $this->completedTiming($r);
+
+                foreach ($keys as $key) {
+                    $row[$key] = $r->{$key};
+                }
+
+                return $row;
+            });
+    }
+
+    /** @return array{avg_total: ?float, avg_queue: ?float, avg_exec: ?float, avg_stopped: ?float} */
+    public static function averages(Collection $timings): array
+    {
+        $avg = function (string $key) use ($timings) {
+            $values = $timings->pluck($key)->filter(fn ($v) => $v !== null);
+
+            return $values->isEmpty() ? null : (float) $values->avg();
+        };
+
+        return [
+            'avg_total'   => $avg('total'),
+            'avg_queue'   => $avg('queue'),
+            'avg_exec'    => $avg('exec'),
+            'avg_stopped' => $timings->isEmpty() ? null : (float) $timings->avg('stopped'),
+        ];
     }
 
     public static function group(object $row): string

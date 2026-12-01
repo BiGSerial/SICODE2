@@ -2,6 +2,7 @@
 
 namespace App\Http\Livewire\Services\Publication;
 
+use App\Http\Livewire\Concerns\Services\GuardsSelfAssign;
 use App\Http\Livewire\Concerns\WithNoteListFilters;
 use App\Models\{Bancoupdate, Company, Note, Notetimeline, Production, Service, User, WorkReportFlowProduction};
 use App\Services\Publication\{NoteFilter, PublicationListRowPresenter};
@@ -14,6 +15,7 @@ use Livewire\{Component, WithPagination};
  */
 class Main extends Component
 {
+    use GuardsSelfAssign;
     use WithPagination;
     use WithNoteListFilters {
         listFilterDefinitions as protected noteListFilterDefinitions;
@@ -133,6 +135,10 @@ class Main extends Component
 
     public function to_accompany(Note $note)
     {
+        if ($this->selfAssignDenied()) {
+            return;
+        }
+
         // $qtd = Production::where('service_id', $this->service->uuid)->where('user_id', Auth()->User()->id)->where('completed', false)->count();
 
         // // dd($this->notes_limits >= $qtd);
@@ -231,6 +237,10 @@ class Main extends Component
 
     public function add_to_accompany()
     {
+        if ($this->selfAssignDenied()) {
+            return;
+        }
+
         $user = User::find(Auth()->User()->id);
 
         $check = Production::where('note_id', $this->note->id)->where(function ($q) {

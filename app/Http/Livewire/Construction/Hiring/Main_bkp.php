@@ -2,6 +2,7 @@
 
 namespace App\Http\Livewire\Construction\Hiring;
 
+use App\Services\Files\FileStorageService;
 use App\Exports\HiringListExport;
 use App\Models\{Company, File, HiringWaiting, Note, Order, Production, Reclaim, Service, User, Viability};
 use Carbon\Carbon;
@@ -559,7 +560,7 @@ class Main_bkp extends Component
 
                 foreach ($files as $file) {
                     $content = Storage::get($file->path);
-                    $zip->addFromString($file->file_name . '.' . $file->ext, $content);
+                    $zip->addFromString(FileStorageService::safeDownloadName($file->display_name), $content);
                 }
 
                 $zip->close();

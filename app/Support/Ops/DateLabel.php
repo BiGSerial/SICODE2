@@ -14,13 +14,13 @@ use Carbon\CarbonInterface;
  */
 final class DateLabel
 {
-    public static function since(?int $days): ?string
+    public static function since(?int $days, bool $business = false): ?string
     {
         return match (true) {
             $days === null => null,
             $days <= 0     => 'hoje',
-            $days === 1    => '1 dia',
-            default        => $days . ' dias',
+            $days === 1    => $business ? '1 dia útil' : '1 dia',
+            default        => $days . ($business ? ' dias úteis' : ' dias'),
         };
     }
 

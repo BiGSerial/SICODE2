@@ -476,7 +476,10 @@
     }
 
     .mp-bar-fill,
-    .mp-dot {
+    .mp-dot,
+    .mp-flow-seg,
+    .mp-flow-step {
+        &.tone-violet { --fill: #6d28d9; --fill-2: #a78bfa; }
         &.tone-blue { --fill: #1d4ed8; --fill-2: #38bdf8; }
         &.tone-teal { --fill: #0f766e; --fill-2: #2dd4bf; }
         &.tone-green { --fill: #15803d; --fill-2: #4ade80; }
@@ -487,6 +490,156 @@
         &.tone-group-construction { --fill: #0f766e; --fill-2: #2dd4bf; }
         &.tone-group-post { --fill: #7c3aed; --fill-2: #c4b5fd; }
         &.tone-group-other { --fill: #64748b; --fill-2: #cbd5e1; }
+    }
+
+    // ---------- Fluxo por etapa (Qualidade › Visão geral) ----------
+    // Barra proporcional sem texto (a leitura fica nos cartões de etapa logo abaixo, todos da mesma largura).
+    .mp-flow-bar {
+        background: var(--mp-track);
+        border-radius: 999px;
+        display: flex;
+        gap: 3px;
+        height: 16px;
+        overflow: hidden;
+
+        &.is-thin {
+            height: 10px;
+        }
+    }
+
+    .mp-flow-seg {
+        background: linear-gradient(90deg, var(--fill), var(--fill-2, var(--fill)));
+        flex: var(--pct) 1 0;
+        min-width: 8px;
+        transition: filter .15s;
+
+        &:hover {
+            filter: brightness(1.1);
+        }
+    }
+
+    .mp-flow-steps {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        margin-top: 16px;
+    }
+
+    .mp-flow-step {
+        background: #fff;
+        border: 1px solid var(--mp-line);
+        border-radius: 12px;
+        border-top: 4px solid var(--fill);
+        color: var(--mp-ink);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 12px 14px;
+        text-decoration: none;
+        transition: box-shadow .15s, transform .15s;
+
+        &:hover {
+            box-shadow: var(--mp-shadow);
+            color: var(--mp-ink);
+            transform: translateY(-1px);
+        }
+    }
+
+    .mp-flow-step-head {
+        align-items: center;
+        color: var(--mp-muted);
+        display: flex;
+        font-size: .8rem;
+        font-weight: 800;
+        gap: 7px;
+        letter-spacing: .02em;
+
+        .mp-dot {
+            background: linear-gradient(135deg, var(--fill), var(--fill-2, var(--fill)));
+        }
+    }
+
+    .mp-flow-step-value {
+        font-size: 1.9rem;
+        font-weight: 800;
+        line-height: 1.1;
+    }
+
+    .mp-flow-step-note {
+        color: var(--mp-muted);
+        font-size: .8rem;
+    }
+
+    // Por empresa: nome, total, barra proporcional fina e a contagem de cada etapa por extenso
+    .mp-company {
+        padding: 12px 0;
+
+        & + & {
+            border-top: 1px solid var(--mp-line);
+        }
+    }
+
+    .mp-company-head {
+        align-items: baseline;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+        justify-content: space-between;
+        margin-bottom: 8px;
+    }
+
+    .mp-company-name {
+        color: var(--mp-ink);
+        font-size: .98rem;
+        font-weight: 800;
+    }
+
+    .mp-company-meta {
+        color: var(--mp-muted);
+        font-size: .84rem;
+    }
+
+    .mp-company-parts {
+        color: var(--mp-muted);
+        display: flex;
+        flex-wrap: wrap;
+        font-size: .84rem;
+        gap: 4px 18px;
+        margin-top: 8px;
+
+        span {
+            align-items: center;
+            display: inline-flex;
+            gap: 6px;
+        }
+
+        strong {
+            color: var(--mp-ink);
+        }
+    }
+
+    // Aviso clicável no topo da tela (ex.: encerramento pendente). Tom via `.tone-amber`.
+    .mp-alert {
+        align-items: center;
+        background: #fffbeb;
+        border: 1px solid #fcd34d;
+        border-left: 5px solid #d97706;
+        border-radius: 12px;
+        color: #78350f;
+        display: flex;
+        font-size: .9rem;
+        gap: 10px;
+        padding: 12px var(--mp-edge);
+        text-decoration: none;
+
+        i {
+            font-size: 1.4rem;
+        }
+
+        &:hover {
+            color: #78350f;
+            filter: brightness(.98);
+        }
     }
 
     .mp-legend {

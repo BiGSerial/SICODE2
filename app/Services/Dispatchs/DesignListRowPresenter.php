@@ -277,6 +277,8 @@ class DesignListRowPresenter
             'status'         => $status,
             'reviewTracked'  => $tracked,
             'reviewBadge'    => $this->reviewBadge($status),
+            'qualityReturn'  => $quality ? $quality->designerReturn() : null,
+            'qualityIssues'  => $quality ? app(\App\Services\Quality\QualityChecklistService::class)->designerSummary($quality) : null,
             'quality'        => $quality ? [
                 'phase' => $quality->phase->short(),
                 'round' => $quality->round_number,

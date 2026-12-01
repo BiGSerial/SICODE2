@@ -44,11 +44,24 @@ class FileStorageService
         return $this->disk($disk)->readStream($path);
     }
 
+    /**
+     * Download com o nome do arquivo no sistema: registro da tabela `files` sai sempre como `display_name` (`file_name` + extensão), nunca
+     * o caminho físico nem o nome original do upload (gerava arquivo sem extensão ou com nome trocado na máquina do usuário). `$name` só vale
+     * para arquivo fora da tabela `files` (instância transitória, ex.: Jurídico).
+     */
     public function download(File $file, ?string $name = null): StreamedResponse
     {
         [$disk, $path] = $this->requireLocation($file);
 
-        return $this->disk($disk)->download($path, $name ?: $file->stored_name);
+        return $this->disk($disk)->download($path, self::safeDownloadName($file->exists ? $file->display_name : ($name ?: $file->stored_name)));
+    }
+
+    /** Nome válido para salvar em qualquer sistema (sem \ / : * ? " < > | nem controle); vazio vira "arquivo". */
+    public static function safeDownloadName(?string $name): string
+    {
+        $clean = trim((string) preg_replace('/[\\\\\/:*?"<>|\x00-\x1F]+/u', '-', (string) $name), " .-\t");
+
+        return $clean !== '' ? $clean : 'arquivo';
     }
 
     public function delete(File $file): bool

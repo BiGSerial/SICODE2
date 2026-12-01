@@ -78,7 +78,7 @@ class Ramallist extends Component
             $storage = app(FileStorageService::class);
 
             if ($storage->exists($file)) {
-                return $storage->download($file, $file->file_name);
+                return $storage->download($file);
             } else {
                 $this->dispatchBrowserEvent('swal', [
                     'position' => 'center',

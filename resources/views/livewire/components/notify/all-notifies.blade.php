@@ -107,7 +107,7 @@
                                 <i class="bi bi-check2-all"></i> Marcar todas como lidas
                             </button>
                             <button type="button" class="nm-link nm-link--danger" wire:click.stop="delete_all" @disabled(!$notifies->total())
-                                    onclick="return confirm('Apagar TODAS as notificações?') || event.stopImmediatePropagation()">
+                                    data-confirm="Apagar TODAS as notificações?" data-confirm-danger>
                                 <i class="bi bi-trash"></i> Apagar todas
                             </button>
                         </div>
@@ -144,7 +144,7 @@
                                             </button>
                                             <button type="button" class="nm-btn nm-btn--ghost ms-auto" title="Apagar" aria-label="Apagar notificação"
                                                     wire:click.stop="delete('{{ $notify->id }}')"
-                                                    onclick="return confirm('Apagar esta notificação?') || event.stopImmediatePropagation()">
+                                                    data-confirm="Apagar esta notificação?" data-confirm-danger>
                                                 <i class="bi bi-trash"></i>
                                             </button>
                                         </div>

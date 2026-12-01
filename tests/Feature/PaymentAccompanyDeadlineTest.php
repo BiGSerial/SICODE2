@@ -167,3 +167,15 @@ it('o ES usa 20 dias corridos: Parcial da aprovação do engenheiro e Final da e
         'final'   => ['days' => 20, 'business_days' => false],
     ]);
 });
+
+it('o selo da ADS conta a idade na unidade dos parâmetros do processo pós-obra (dias úteis ou corridos)', function () {
+    $ads             = new Adsform(['tacit' => false, 'amount' => 100]);
+    $ads->created_at = '2026-10-30 08:00:00';   // sexta; hoje é quarta 04/11
+
+    // Padrão: dias úteis (segunda, terça, quarta).
+    expect(accompanyRow(null, $ads)['adsLabel'])->toBe('3 dias úteis');
+
+    \App\Models\SystemSetting::setValue(\App\Support\SicodeRules::databaseRuleKey('post_work_process.business_days'), '0');
+
+    expect(accompanyRow(null, $ads)['adsLabel'])->toBe('5 dias');
+});

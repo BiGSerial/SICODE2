@@ -5,6 +5,7 @@ $version = (object) json_decode(file_get_contents(base_path('appver.json')));
 ?>
 
 @section('content')
+    <script src="{{ asset('assets/js/login-csrf.js') }}?v={{ filemtime(public_path('assets/js/login-csrf.js')) }}" defer></script>
     <div class="container h-100">
         <div class="row h-100 justify-content-center align-items-center">
             <div class=" col-md-5 col-lg-5">
@@ -22,7 +23,10 @@ $version = (object) json_decode(file_get_contents(base_path('appver.json')));
 
                         <div wire:loading.remove wire:target="login">
                             <h3 class="card-title text-center mb-3 fw-bold">LOGIN</h3>
-                            <form method="POST" action="{{ route('login') }}">
+                            @if (session('warning'))
+                                <div class="alert alert-warning py-2 small" role="alert">{{ session('warning') }}</div>
+                            @endif
+                            <form method="POST" action="{{ route('login') }}" data-login-form data-csrf-url="{{ route('csrf_token') }}">
                                 @csrf
 
 

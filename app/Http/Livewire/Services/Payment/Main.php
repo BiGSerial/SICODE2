@@ -318,6 +318,10 @@ class Main extends Component
 
     public function to_accompany($noteId, ?int $workReportId = null, ?int $partialId = null)
     {
+        if ($this->selfAssignDenied()) {
+            return;
+        }
+
         $this->paymentTargetWorkReportId = $workReportId ?: null;
         $this->paymentTargetPartialId    = $partialId ?: null;
         $note                            = Note::findOrFail($noteId);
@@ -378,6 +382,10 @@ class Main extends Component
 
     public function add_to_accompany()
     {
+        if ($this->selfAssignDenied()) {
+            return;
+        }
+
         $workReportId = (int) ($this->paymentTargetWorkReportId ?: $this->note->getAttribute('payment_target_work_report_id'));
         $result       = $this->assignNoteToSelf(
             $this->note,
@@ -411,6 +419,10 @@ class Main extends Component
      */
     public function go_att_mass(): void
     {
+        if ($this->selfAssignDenied()) {
+            return;
+        }
+
         if (!count($this->selected)) {
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',

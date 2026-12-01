@@ -18,12 +18,20 @@ class ProjectReviewFinding extends Model
         'action_type',
         'quantity',
         'note',
+        'is_conform',
     ];
 
     protected $casts = [
-        'origin'   => 'string',
-        'quantity' => 'integer',
+        'origin'     => 'string',
+        'quantity'   => 'integer',
+        'is_conform' => 'boolean',
     ];
+
+    /** Pendência da rodada (o que o desenhista precisa corrigir); o item conferido como conforme fica gravado à parte. */
+    public function scopePending($query)
+    {
+        return $query->where('is_conform', false);
+    }
 
     public function Cycle()
     {

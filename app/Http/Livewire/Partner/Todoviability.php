@@ -96,7 +96,7 @@ class Todoviability extends Component
         $storage = app(FileStorageService::class);
 
         if ($storage->exists($file)) {
-            return $storage->download($file, $file->file_name);
+            return $storage->download($file);
         }
 
         $this->dispatchBrowserEvent('swal', [
@@ -182,7 +182,7 @@ class Todoviability extends Component
                 }
 
                 // usa nome.ext pra ficar igual à visualização
-                $zip->addFile($tempCopy, $file->file_name . '.' . $file->ext);
+                $zip->addFile($tempCopy, FileStorageService::safeDownloadName($file->display_name));
                 $tempCopies[] = $tempCopy;
             }
         }

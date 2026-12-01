@@ -12,7 +12,12 @@ class ShowPartialInfo extends Component
 {
     use AuthorizesPartnerAccess;
 
+    /** Abas do modal (padrão dos modais de informe). */
+    public const TABS = ['overview' => 'Visão geral', 'company' => 'Arquivos da empresa', 'fiscal' => 'Arquivos da fiscalização'];
+
     public ?Partial $form = null;
+
+    public string $tab = 'overview';
 
     protected $listeners = [
         'show_form',
@@ -20,6 +25,8 @@ class ShowPartialInfo extends Component
 
     public function show_form(Partial $form)
     {
+        $this->tab = 'overview';
+
         $query = Partial::query()->whereKey($form->id);
 
         if (!$this->userCanInspectInternalReports()) {
@@ -40,11 +47,53 @@ class ShowPartialInfo extends Component
         }
     }
 
+    public function setTab(string $tab): void
+    {
+        if (array_key_exists($tab, self::TABS)) {
+            $this->tab = $tab;
+        }
+    }
+
     public function downloadFile(File $file)
     {
-        $this->authorizePartnerAccess('partial_reports.show');
+        if (!$this->userCanInspectInternalReports()) {
+            $this->authorizePartnerAccess('partial_reports.show');
+        }
 
-        return app(FileStorageService::class)->download($file, $file->display_name);
+        // Só os arquivos deste informe parcial (da empresa ou da fiscalização).
+        abort_unless($this->form && $this->fileGroups()->flatten()->contains('id', $file->id), 403);
+
+        return app(FileStorageService::class)->download($file);
+    }
+
+    /**
+     * Arquivos do informe parcial separados por quem anexou: `company` = enviados pela empreiteira no informe (sem atividade);
+     * `fiscal` = anexados pelo fiscal ao encerrar a fiscalização (ligados ao parcial ou, nos antigos, só à atividade de Fiscalização
+     * vinculada a este parcial).
+     *
+     * @return \Illuminate\Support\Collection{company: \Illuminate\Support\Collection, fiscal: \Illuminate\Support\Collection}
+     */
+    public function fileGroups(): \Illuminate\Support\Collection
+    {
+        if (!$this->form) {
+            return collect(['company' => collect(), 'fiscal' => collect()]);
+        }
+
+        $linked = $this->form->Files;
+
+        $fiscalActivities = $this->form->productions()
+            ->whereHas('Service', fn ($q) => $q->where('folder', 'fiscalizacao'))
+            ->with('morphFiles.Service')
+            ->get();
+
+        $fiscal = $linked->filter(fn (File $f) => $f->service_id !== null)
+            ->merge($fiscalActivities->flatMap(fn ($production) => $production->morphFiles))
+            ->unique('id')->sortBy('created_at')->values();
+
+        return collect([
+            'company' => $linked->filter(fn (File $f) => $f->service_id === null)->reject(fn (File $f) => $fiscal->contains('id', $f->id))->values(),
+            'fiscal'  => $fiscal,
+        ]);
     }
 
     public function render()
@@ -68,6 +117,8 @@ class ShowPartialInfo extends Component
             'statusClass' => $statusClass,
             'orders'      => $orders,
             'internal'    => $this->userCanInspectInternalReports(),
+            'fileGroups'  => $this->fileGroups(),
+            'tab'         => $this->tab,
         ]);
     }
 

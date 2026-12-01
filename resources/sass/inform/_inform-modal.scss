@@ -207,6 +207,8 @@
 
     .thumb {
         height: 100px;
+        flex: 0 0 auto;
+        overflow: hidden;
         display: grid;
         place-items: center;
         background: #f1f5f9;
@@ -216,8 +218,137 @@
         img { width: 100%; height: 100%; object-fit: cover; }
     }
 
+    // Miniatura de imagem: abre o carrossel (resources/js/inform/gallery.js).
+    // A miniatura corta a foto (em pé ou deitada) no quadro fixo; nunca cresce sobre o nome e as ações.
+    .thumb.is-image {
+        border: 0;
+        cursor: zoom-in;
+        display: block;
+        flex: 0 0 auto;
+        overflow: hidden;
+        padding: 0;
+        position: relative;
+        width: 100%;
+
+        img { height: 100%; inset: 0; object-fit: cover; position: absolute; transition: transform .2s ease; width: 100%; }
+        &:hover img { transform: scale(1.04); }
+    }
+
     .meta { padding: .4rem .55rem; font-size: .74rem; overflow-wrap: anywhere; small { display: block; color: #64748b; } }
-    .actions { display: flex; border-top: 1px solid #f1f3f5; a { flex: 1; text-align: center; padding: .3rem; font-size: .78rem; text-decoration: none; } }
+
+    .actions {
+        display: flex;
+        border-top: 1px solid #f1f3f5;
+
+        a,
+        button { background: none; border: 0; color: var(--bs-link-color, #0d6efd); flex: 1; text-align: center; padding: .3rem; font-size: .78rem; text-decoration: none; }
+        a + a, button + a { border-left: 1px solid #f1f3f5; }
+    }
+}
+
+// Carrossel das imagens do informe, por cima do modal (resources/js/inform/gallery.js).
+body.inform-gallery-lock { overflow: hidden; }
+
+.inform-gallery {
+    background: rgba(2, 6, 23, .96);
+    backdrop-filter: blur(3px);
+    display: none;
+    flex-direction: column;
+    inset: 0;
+    position: fixed;
+    z-index: 1090;
+
+    &.is-open { display: flex; }
+
+    .inform-gallery-bar {
+        align-items: center;
+        color: #f8fafc;
+        display: flex;
+        gap: .75rem;
+        padding: .75rem 1rem;
+    }
+
+    .inform-gallery-title { flex: 1; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .inform-gallery-count { color: rgba(248, 250, 252, .7); font-size: .85rem; white-space: nowrap; }
+
+    .inform-gallery-btn {
+        align-items: center;
+        background: rgba(248, 250, 252, .12);
+        border: 0;
+        border-radius: 999px;
+        color: #f8fafc;
+        display: inline-flex;
+        font-size: 1.15rem;
+        height: 36px;
+        justify-content: center;
+        text-decoration: none;
+        width: 36px;
+
+        &:hover { background: rgba(248, 250, 252, .24); color: #fff; }
+    }
+
+    .inform-gallery-stage {
+        align-items: center;
+        display: flex;
+        flex: 1;
+        justify-content: center;
+        min-height: 0;
+        padding: 0 4.5rem;
+        position: relative;
+    }
+
+    .inform-gallery-img { border-radius: 6px; box-shadow: 0 10px 40px rgba(0, 0, 0, .45); max-height: 100%; max-width: 100%; object-fit: contain; }
+
+    .inform-gallery-nav {
+        background: rgba(248, 250, 252, .12);
+        border: 0;
+        border-radius: 999px;
+        color: #f8fafc;
+        font-size: 2rem;
+        height: 52px;
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 52px;
+
+        &:hover { background: rgba(248, 250, 252, .26); }
+        &.is-prev { left: 1rem; }
+        &.is-next { right: 1rem; }
+    }
+
+    .inform-gallery-strip {
+        display: flex;
+        gap: .4rem;
+        justify-content: center;
+        overflow-x: auto;
+        padding: .75rem 1rem 1rem;
+    }
+
+    .inform-gallery-thumb {
+        background: none;
+        border: 2px solid transparent;
+        border-radius: 6px;
+        flex: 0 0 auto;
+        height: 56px;
+        opacity: .55;
+        overflow: hidden;
+        padding: 0;
+        width: 76px;
+
+        img { height: 100%; object-fit: cover; width: 100%; }
+        &:hover { opacity: .85; }
+        &.is-active { border-color: #2dd4bf; opacity: 1; }
+    }
+
+    &.is-single {
+        .inform-gallery-nav,
+        .inform-gallery-strip { display: none; }
+    }
+
+    @media (max-width: 576px) {
+        .inform-gallery-stage { padding: 0 .5rem; }
+        .inform-gallery-nav { height: 40px; width: 40px; font-size: 1.5rem; }
+    }
 }
 
 @media (max-width: 992px) {

@@ -35,7 +35,7 @@ return [
     // post_work_process (relatório Processo de Medição – Pós Obra): só declare aqui o que fugir do padrão.
     // Padrão: limits = fiscal_dispatch 2 · fiscalization 3 · measurement 3 · total 8; business_days = true (dias úteis;
     // false = dias corridos, vale também para o vencimento da Lista para Fiscalização);
-    // measurement_label = "Medição/Pagamento". Tudo também é editável na tela do relatório (Parâmetros). Exemplo de exceção:
+    // measurement_label = "Medição/Pagamento". Prazos, unidade e início também são editáveis em Administração → Configurações → Prazos do processo pós-obra. Exemplo de exceção:
     //   'post_work_process' => [
     //       'limits'             => ['fiscal_dispatch' => 1, 'fiscalization' => 4, 'measurement' => 3, 'total' => 8],
     //       'measurement_label'  => 'Pagamento',

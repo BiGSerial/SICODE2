@@ -46,6 +46,7 @@ h6,
 @import 'ops/project-review';
 @import 'hierarchy/org';
 @import 'reports/search';
+@import 'reports/post-work-process';
 
 // Modal de informe (Engenharia e empreiteira)
 @import 'inform/inform-modal';
@@ -57,6 +58,7 @@ h6,
 @import 'partner/partner';
 
 // Menu superior (topbar): docs/MenuSuperior.md
+@import 'quality/quality';
 @import 'nav/topbar';
 @import 'nav/impersonation';
 @import 'nav/tech-stack';

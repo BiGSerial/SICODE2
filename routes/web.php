@@ -28,9 +28,14 @@ Route::get('/', function () {
     }
 
     return view('auth.login');
-});
+})->middleware(\App\Http\Middleware\NoStoreCache::class);
 
 Auth::routes();
+
+// Token CSRF novo para o formulário de login que ficou aberto além da sessão (public/assets/js/login-csrf.js): evita "Página expirada".
+Route::get('/csrf-token', fn () => response()->json(['token' => csrf_token()]))
+    ->middleware(\App\Http\Middleware\NoStoreCache::class)
+    ->name('csrf_token');
 
 Route::get('/exports/{user}/{file}', \App\Http\Controllers\ExportDownloadController::class)
     ->where('user', '[A-Za-z0-9-]+')
@@ -107,6 +112,9 @@ Route::prefix('/config')->controller(ConfigController::class)->name('config.')->
     Route::get('/ads-request-recipients', 'adsRequestRecipients')->name('ads_request_recipients');
     Route::get('/acceptance-terms', 'acceptanceTerms')->middleware('can:superadm')->name('acceptance_terms');
     Route::get('/analysis-closure-rules', 'analysisClosureRules')->middleware('can:superadm')->name('analysis_closure_rules');
+    Route::get('/post-work-process-rules', 'postWorkProcessRules')->name('post_work_process_rules');
+    Route::get('/self-assign-rules', 'selfAssignRules')->name('self_assign_rules');
+    Route::get('/holiday-calendar', 'holidayCalendar')->name('holiday_calendar');
     Route::get('/partner-dashboard-legal-notes', 'partnerDashboardLegalNotes')->middleware('can:superadm')->name('partner_dashboard_legal_notes');
     Route::prefix('/system')->name('system.')->group(function () {
         Route::get('/jobs_view', 'jobs_view')->name('jobs_view');
@@ -359,7 +367,8 @@ Route::prefix('/engineers')->controller(EngineerController::class)->middleware([
     Route::get('/waitingDfive', 'waiting_dfive')->name('dfive.waiting');
     Route::get('/ads_requests', 'adsRequests')->name('ads.requests');
     Route::get('/ads_situation', 'adsSituation')->name('ads.situation');
-    Route::get('/ads_calendar', 'adsCalendar')->name('ads.calendar');
+    // Calendário de feriados mudou para Administração → Configurações → Integrações; o endereço antigo leva para lá.
+    Route::get('/ads_calendar', fn () => redirect()->route('config.holiday_calendar'));
     Route::get('/cancelamentos/aprovacoes', 'cancellationApprovals')->name('cancellations.index');
     Route::get('/cancelamentos/aprovacoes/historico', 'cancellationApprovalsHistory')->name('cancellations.history');
     Route::get('/cancelamentos/aprovacoes/{request}', 'cancellationApprovalShow')->whereNumber('request')->name('cancellations.show');
@@ -404,6 +413,7 @@ Route::prefix('/quality')->controller(\App\Http\Controllers\QualityController::c
     Route::get('/processes/{qualityProcess}', 'show')->name('process');
     Route::get('/processes/{qualityProcess}/checklist', 'checklist')->name('process.checklist');
     Route::put('/processes/{qualityProcess}/checklist/{run}', 'saveChecklist')->name('process.checklist.save');
+    Route::match(['post', 'put'], '/processes/{qualityProcess}/checklist/{run}/devolver', 'returnFromChecklist')->name('process.checklist.return');
     Route::post('/processes/{qualityProcess}/checklist/entries/{entry}/resolver', 'resolveChecklist')->name('process.checklist.resolve');
     Route::post('/processes/{qualityProcess}/checklist/entries/{entry}/validar', 'validateChecklist')->name('process.checklist.validate');
     Route::get('/processes/{qualityProcess}/arquivos.zip', [\App\Http\Controllers\QualityFilesController::class, 'zip'])->name('process.files.zip');

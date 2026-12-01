@@ -141,12 +141,8 @@ trait LoadsReturnInternDetails
             return null;
         }
 
-        $extension = $file->ext ?: pathinfo($file->file_name, PATHINFO_EXTENSION);
-        $downloadName = pathinfo($file->file_name, PATHINFO_EXTENSION)
-            ? $file->file_name
-            : $file->file_name.($extension ? '.'.$extension : '');
 
-        return $storage->download($file, $downloadName);
+        return $storage->download($file);
     }
 
     protected function returnInternDetailOrigin(Reclaim $reclaim): string

@@ -118,6 +118,8 @@ it('ranqueia apontamentos: contagem por categoria e item, soma ponderada por des
     ProjectReviewFinding::create(['cycle_id' => $cycle->id, 'subcategory_id' => $this->sub->id, 'item_id' => $this->itemA->id, 'origin' => 'PROJETO', 'action_type' => 'FALTA', 'quantity' => 3]);
     ProjectReviewFinding::create(['cycle_id' => $cycle->id, 'subcategory_id' => $this->sub->id, 'item_id' => $this->itemB->id, 'origin' => 'LEVANTAMENTO', 'action_type' => 'REMOVER', 'quantity' => null]);
     ProjectReviewFinding::create(['cycle_id' => $cycle->id, 'subcategory_id' => $this->sub->id, 'item_id' => null, 'origin' => 'PROJETO', 'point_label' => 'P2']);
+    // Item conferido como conforme fica gravado, mas não é erro: não entra em nenhum ranking.
+    ProjectReviewFinding::create(['cycle_id' => $cycle->id, 'subcategory_id' => $this->sub->id, 'item_id' => $this->itemA->id, 'origin' => 'PROJETO', 'action_type' => 'ADICIONAR', 'quantity' => 5, 'point_label' => 'P3', 'is_conform' => true]);
 
     $s = app(GovernanceAnalytics::class)->snapshot(govFilters(), false);
 

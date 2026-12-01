@@ -720,10 +720,10 @@
                 });
 
                 el.wallList.querySelectorAll('[data-delete-wall-id]').forEach((btn) => {
-                    btn.addEventListener('click', (ev) => {
+                    btn.addEventListener('click', async (ev) => {
                         ev.stopPropagation();
                         const id = Number(btn.dataset.deleteWallId);
-                        if (!confirm('Confirma excluir este wall e todas as telas?')) return;
+                        if (!(await window.opsConfirm('Confirma excluir este wall e todas as telas?', { danger: true }))) return;
                         const form = document.getElementById(`delete-wall-form-${id}`);
                         if (form) {
                             persistUiState();
@@ -822,10 +822,10 @@
                 });
 
                 el.screenList.querySelectorAll('[data-delete-screen-id]').forEach((btn) => {
-                    btn.addEventListener('click', (ev) => {
+                    btn.addEventListener('click', async (ev) => {
                         ev.stopPropagation();
                         const id = Number(btn.dataset.deleteScreenId);
-                        if (!confirm('Confirma excluir esta tela?')) return;
+                        if (!(await window.opsConfirm('Confirma excluir esta tela?', { danger: true }))) return;
                         const form = document.getElementById(`delete-screen-form-${id}`);
                         if (form) {
                             persistUiState();
@@ -1197,9 +1197,9 @@
                 });
 
                 el.itemList.querySelectorAll('[data-delete-item-id]').forEach((btn) => {
-                    btn.addEventListener('click', () => {
+                    btn.addEventListener('click', async () => {
                         const id = Number(btn.dataset.deleteItemId);
-                        if (!confirm('Confirma excluir este serviço da tela?')) return;
+                        if (!(await window.opsConfirm('Confirma excluir este serviço da tela?', { danger: true }))) return;
                         const form = document.getElementById(`delete-item-form-${id}`);
                         if (form) {
                             persistUiState();

@@ -26,9 +26,6 @@ class LoginController extends Controller
      *
      * @var string
      */
-
-
-
     protected $redirectTo = RouteServiceProvider::HOME;
 
     /**
@@ -39,5 +36,7 @@ class LoginController extends Controller
     public function __construct()
     {
         $this->middleware('guest')->except('logout');
+        // Login sem cache: o "voltar" do navegador não reaproveita um formulário com token de sessão vencida.
+        $this->middleware(\App\Http\Middleware\NoStoreCache::class)->only('showLoginForm');
     }
 }

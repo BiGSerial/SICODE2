@@ -59,6 +59,7 @@ final class AdminNav extends SidebarNav
                 'groups' => [
                     self::group('atividades', 'Atividades e painéis', 'ri-stack-line', [
                         self::item('servicos', 'Configurar serviços', 'config.services', 'ri-settings-3-line', ['config.main']),
+                        self::item('auto-atribuicao', 'Auto-atribuição', 'config.self_assign_rules', 'ri-user-shared-line'),
                         self::item('wall', 'Wall de produção', 'config.wall.index', 'ri-tv-2-line', ['config.wall.'], [], [], ['can' => 'superadm']),
                         self::item('wall-v2', 'Abrir o Wall (V2)', 'reports.wall.production_v2', 'ri-external-link-line', [], [], ['wall' => 1], ['can' => 'superadm', 'target' => '_blank']),
                     ]),
@@ -66,10 +67,12 @@ final class AdminNav extends SidebarNav
                         self::item('termo', 'Termo de aceite do informe', 'config.acceptance_terms', 'ri-file-text-line', [], [], [], ['can' => 'superadm']),
                         self::item('avisos', 'Avisos legais do painel do parceiro', 'config.partner_dashboard_legal_notes', 'ri-shield-user-line', [], [], [], ['can' => 'superadm']),
                         self::item('encerramento-analise', 'Encerramento de análise', 'config.analysis_closure_rules', 'ri-checkbox-circle-line', [], [], [], ['can' => 'superadm']),
+                        self::item('prazos-pos-obra', 'Prazos do processo pós-obra', 'config.post_work_process_rules', 'ri-timer-2-line'),
                     ]),
                     self::group('integracoes', 'Integrações', 'ri-mail-send-line', [
                         self::item('ads-destinatarios', 'Destinatários das requisições ADS', 'config.ads_request_recipients', 'ri-mail-send-line'),
                         self::item('ads-monitor', 'Monitor de requisições ADS', 'admin.control.ads_requests', 'ri-survey-line', [], [], [], ['can' => 'superadm']),
+                        self::item('feriados', 'Calendário de feriados', 'config.holiday_calendar', 'ri-calendar-check-line'),
                         self::item('tokens', 'Tokens de API', 'config.system.api_tokens', 'ri-key-2-line'),
                     ]),
                 ],

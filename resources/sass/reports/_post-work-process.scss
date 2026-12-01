@@ -1,0 +1,200 @@
+// Relatório "Processo de Medição – Pós Obra" (Livewire Reports\PostWorkProcessReport).
+// Cores só aqui, como tokens --ppr-*; as views usam classes (posição/largura das barras é a única coisa calculada na view).
+
+.ppr-page {
+    --ppr-ink: #1e293b;
+    --ppr-muted: #64748b;
+    --ppr-border: #e2e8f0;
+    --ppr-surface: #fff;
+    --ppr-dark: #0f172a;
+    --ppr-dark-ink: #f8fafc;
+    --ppr-dark-muted: #cbd5e1;
+    --ppr-brand: #0f766e;
+    --ppr-soft: #f1f5f9;
+    --ppr-track: #f8fafc;
+
+    // Estados
+    --ppr-ok: #22c55e;
+    --ppr-ok-ink: #166534;
+    --ppr-ok-strong: #16a34a;
+    --ppr-late: #ef4444;
+    --ppr-late-ink: #b91c1c;
+    --ppr-late-strong: #dc2626;
+    --ppr-warn: #f59e0b;
+    --ppr-warn-ink: #b45309;
+    --ppr-open: #60a5fa;
+    --ppr-open-ink: #1d4ed8;
+    --ppr-none: #cbd5e1;
+    --ppr-none-ink: #94a3b8;
+
+    // Matriz
+    --ppr-cell-ok: #bbf7d0;
+    --ppr-cell-ok-ink: #14532d;
+    --ppr-cell-limit: #fde68a;
+    --ppr-cell-limit-ink: #78350f;
+    --ppr-cell-late: #fca5a5;
+    --ppr-cell-late-ink: #7f1d1d;
+    --ppr-cell-edge: #b45309;
+
+    // Etapas (Gantt)
+    --ppr-seg-fiscal-dispatch: #94a3b8;
+    --ppr-seg-fiscalization: #14b8a6;
+    --ppr-seg-measurement-dispatch: #cbd5e1;
+    --ppr-seg-measurement-dispatch-alt: #e2e8f0;
+    --ppr-seg-measurement: #3b82f6;
+    --ppr-stage-line: #94a3b8;
+
+    // Tipos de informe
+    --ppr-type-final-bg: #dbeafe;
+    --ppr-type-final-ink: #1e40af;
+    --ppr-type-partial-bg: #ede9fe;
+    --ppr-type-partial-ink: #5b21b6;
+    --ppr-type-d5-bg: #ccfbf1;
+    --ppr-type-d5-ink: #115e59;
+
+    background: radial-gradient(circle at 10% 0%, #eef2ff, transparent 40%), radial-gradient(circle at 90% 10%, #ecfeff, transparent 35%), #f6f7fb;
+    padding: 1.5rem 0;
+
+    .ppr-header {
+        background: linear-gradient(120deg, var(--ppr-dark), var(--ppr-brand) 70%);
+        color: var(--ppr-dark-ink);
+        border-radius: 1rem;
+        padding: 1.4rem 2rem;
+        box-shadow: 0 16px 40px rgba(15, 23, 42, .2);
+        margin-bottom: 1.25rem;
+    }
+
+    .ppr-card { background: var(--ppr-surface); border: 1px solid var(--ppr-border); border-radius: .9rem; box-shadow: 0 10px 24px rgba(15, 23, 42, .05); }
+
+    // Indicadores
+    .ppr-kpi { padding: .85rem 1.1rem; height: 100%; border-left: 4px solid var(--ppr-accent, var(--ppr-stage-line)); }
+    .ppr-kpi .label { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--ppr-muted); }
+    .ppr-kpi .value { font-size: 1.6rem; font-weight: 700; line-height: 1.15; color: var(--ppr-ink); }
+    .ppr-kpi .hint { font-size: .75rem; color: var(--ppr-muted); }
+    .ppr-kpi-total { --ppr-accent: var(--ppr-dark); }
+    .ppr-kpi-ok { --ppr-accent: var(--ppr-ok-strong); }
+    .ppr-kpi-late { --ppr-accent: var(--ppr-late-strong); }
+    .ppr-kpi-open { --ppr-accent: var(--ppr-warn); }
+    .ppr-kpi-issues { --ppr-accent: var(--ppr-muted); }
+
+    .ppr-chip { border: 1px solid var(--ppr-border); background: var(--ppr-surface); border-radius: 999px; padding: .3rem .85rem; font-size: .82rem; color: var(--ppr-ink); }
+    .ppr-chip.active { background: var(--ppr-brand); border-color: var(--ppr-brand); color: #fff; }
+    .ppr-chip .n { opacity: .75; margin-left: .3rem; font-weight: 600; }
+
+    // Tabela
+    .ppr-table { table-layout: fixed; margin: 0; }
+    .ppr-table thead th { background: var(--ppr-dark); color: var(--ppr-dark-ink); font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; vertical-align: middle; border: 0; padding: .7rem .6rem; }
+    .ppr-table thead th small { display: block; font-weight: 500; opacity: .7; text-transform: none; letter-spacing: 0; }
+    .ppr-table td { vertical-align: middle; font-size: .85rem; padding: .6rem; border-color: var(--ppr-border); }
+    .ppr-row-late { box-shadow: inset 4px 0 0 var(--ppr-late-strong); }
+    .ppr-row-on_time { box-shadow: inset 4px 0 0 var(--ppr-ok-strong); }
+    .ppr-row-open { box-shadow: inset 4px 0 0 var(--ppr-seg-measurement); }
+    .ppr-type { display: inline-block; font-size: .68rem; font-weight: 700; letter-spacing: .05em; padding: .2rem .55rem; border-radius: .4rem; text-transform: uppercase; }
+    .ppr-type-final { background: var(--ppr-type-final-bg); color: var(--ppr-type-final-ink); }
+    .ppr-type-partial { background: var(--ppr-type-partial-bg); color: var(--ppr-type-partial-ink); }
+    .ppr-type-d5 { background: var(--ppr-type-d5-bg); color: var(--ppr-type-d5-ink); }
+    // Selo de rejeições do informe (junto da data do informe)
+    .ppr-date-line { display: flex; align-items: center; gap: .35rem; white-space: nowrap; }
+    .ppr-reject-tag { font-size: .62rem; font-weight: 800; line-height: 1; padding: .12rem .35rem; border-radius: 99px; background: var(--ppr-cell-late); color: var(--ppr-cell-late-ink); cursor: help; }
+    .ppr-id { font-weight: 700; color: var(--ppr-ink); font-size: .95rem; margin-left: .35rem; }
+    .ppr-orders { font-size: .72rem; color: var(--ppr-muted); margin-top: .15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ppr-stage { text-align: center; }
+    .ppr-stage .days { font-weight: 700; font-size: .95rem; }
+    .ppr-stage .lim { font-size: .72rem; color: var(--ppr-muted); }
+    .ppr-bar { height: 5px; border-radius: 99px; background: var(--ppr-border); overflow: hidden; margin-top: .3rem; }
+    .ppr-bar > span { display: block; height: 100%; border-radius: 99px; }
+    .ppr-on_time .days { color: var(--ppr-ok-ink); }
+    .ppr-on_time .ppr-bar > span { background: var(--ppr-ok); }
+    .ppr-late .days { color: var(--ppr-late-ink); }
+    .ppr-late .ppr-bar > span { background: var(--ppr-late); }
+    .ppr-open_late .days { color: var(--ppr-warn-ink); }
+    .ppr-open_late .ppr-bar > span { background: var(--ppr-warn); }
+    .ppr-open .days { color: var(--ppr-open-ink); }
+    .ppr-open .ppr-bar > span { background: var(--ppr-open); }
+    .ppr-pending .days { color: var(--ppr-none-ink); }
+    .ppr-late-tag { font-size: .68rem; font-weight: 700; color: var(--ppr-late-ink); }
+    .ppr-user { line-height: 1.25; }
+    .ppr-user small { display: block; color: var(--ppr-muted); font-size: .72rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ppr-detail { background: var(--ppr-track); }
+    .ppr-detail h6 { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--ppr-muted); margin-bottom: .5rem; }
+    .ppr-detail dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: .15rem .9rem; font-size: .82rem; }
+    .ppr-detail dt { color: var(--ppr-muted); font-weight: 500; }
+    .ppr-detail dd { margin: 0; color: var(--ppr-ink); }
+
+    // Legendas: a cor do marcador vem da classe
+    .ppr-legend span { display: inline-flex; align-items: center; gap: .35rem; margin-right: 1rem; font-size: .78rem; color: var(--ppr-muted); }
+    .ppr-legend i { width: .7rem; height: .7rem; border-radius: 99px; display: inline-block; }
+    .ppr-legend i.is-ok { background: var(--ppr-ok); }
+    .ppr-legend i.is-late { background: var(--ppr-late); }
+    .ppr-legend i.is-open-late { background: var(--ppr-warn); }
+    .ppr-legend i.is-open { background: var(--ppr-open); }
+    .ppr-legend i.is-none { background: var(--ppr-none); }
+    .ppr-legend i.is-cell-ok { background: var(--ppr-cell-ok); }
+    .ppr-legend i.is-cell-limit { background: var(--ppr-cell-limit); }
+    .ppr-legend i.is-cell-late { background: var(--ppr-cell-late); }
+    .ppr-legend i.is-cell-edge { border-radius: 0; width: 0; height: .9rem; border-right: 2px dashed var(--ppr-cell-edge); }
+    .ppr-legend i.is-seg-fiscal_dispatch { background: var(--ppr-seg-fiscal-dispatch); }
+    .ppr-legend i.is-seg-fiscalization { background: var(--ppr-seg-fiscalization); }
+    .ppr-legend i.is-seg-measurement_dispatch { background: var(--ppr-seg-measurement-dispatch); }
+    .ppr-legend i.is-seg-measurement { background: var(--ppr-seg-measurement); }
+    .ppr-legend i.is-planned { border-radius: 99px; width: 1.2rem; height: .3rem; background: var(--ppr-seg-fiscalization); opacity: .6; }
+    .ppr-legend i.is-open-seg { border: 2px solid var(--ppr-warn); background: var(--ppr-surface); }
+    .ppr-legend i.is-stage-line { border-radius: 0; width: 0; height: .8rem; border-left: 1px dashed var(--ppr-stage-line); }
+    .ppr-legend i.is-total-line { border-radius: 0; width: 0; height: .8rem; border-left: 2px dashed var(--ppr-late-strong); }
+
+    // Abas
+    .ppr-tab { border: 0; background: transparent; padding: .55rem 1rem; font-weight: 600; font-size: .88rem; color: var(--ppr-muted); border-bottom: 3px solid transparent; }
+    .ppr-tab.active { color: var(--ppr-brand); border-bottom-color: var(--ppr-brand); }
+    .ppr-tabs { border-bottom: 1px solid var(--ppr-border); }
+
+    // Matriz
+    .ppr-matrix { border-collapse: separate; border-spacing: 3px; width: 100%; }
+    .ppr-matrix th { font-size: .72rem; color: var(--ppr-muted); text-align: center; font-weight: 600; padding: .25rem; white-space: nowrap; }
+    .ppr-matrix th.stage { text-align: left; color: var(--ppr-ink); font-size: .82rem; padding-right: 1rem; }
+    .ppr-matrix td { text-align: center; border-radius: .4rem; height: 2.4rem; font-weight: 700; font-size: .88rem; min-width: 2.6rem; position: relative; }
+    .ppr-matrix td.empty { background: var(--ppr-soft); color: transparent; }
+    .ppr-matrix td.cell { cursor: pointer; transition: transform .08s; border: 2px solid transparent; }
+    .ppr-matrix td.cell:hover { transform: scale(1.08); }
+    .ppr-matrix td.cell.selected { border-color: var(--ppr-dark); }
+    .ppr-matrix td.ok { background: var(--ppr-cell-ok); color: var(--ppr-cell-ok-ink); }
+    .ppr-matrix td.limit { background: var(--ppr-cell-limit); color: var(--ppr-cell-limit-ink); }
+    .ppr-matrix td.late { background: var(--ppr-cell-late); color: var(--ppr-cell-late-ink); }
+    // Coluna em que termina o prazo da etapa da linha: tracejado à direita (o que vem depois já é atraso).
+    .ppr-matrix td.limit-edge::after { content: ''; position: absolute; top: -3px; bottom: -3px; right: -3px; border-right: 2px dashed var(--ppr-cell-edge); }
+    .ppr-matrix td.total, .ppr-matrix th.total { background: var(--ppr-border); color: var(--ppr-ink); font-weight: 700; }
+    .ppr-matrix tr.grand td { background: var(--ppr-dark); color: #fff; }
+    .ppr-matrix tr.grand th.stage { color: #fff; background: var(--ppr-dark); border-radius: .4rem; padding: .4rem .6rem; }
+
+    // Gantt
+    .ppr-gantt-row { display: grid; grid-template-columns: 230px 1fr; gap: 1rem; align-items: center; padding: .55rem 1rem; border-bottom: 1px solid var(--ppr-border); }
+    .ppr-gantt-head { background: var(--ppr-dark); color: var(--ppr-dark-ink); }
+    .ppr-gantt-axis { position: relative; height: 1.4rem; }
+    .ppr-gantt-tick { position: absolute; top: 0; font-size: .68rem; color: var(--ppr-dark-muted); transform: translateX(-50%); }
+    .ppr-gantt-tick.is-stage { color: var(--ppr-cell-limit); font-weight: 700; }
+    .ppr-gantt-track {
+        position: relative;
+        height: 1.9rem;
+        background-image: linear-gradient(to right, var(--ppr-border) 1px, transparent 1px);
+        background-size: var(--ppr-col) 100%;
+        background-color: var(--ppr-track);
+        border-radius: .35rem;
+    }
+    // Barra realizada em cima e, logo abaixo, a faixa fina da janela planejada de cada etapa (só Informe Final)
+    .ppr-gantt-seg { position: absolute; top: .2rem; bottom: .6rem; border-radius: .3rem; overflow: hidden; }
+    .ppr-gantt-plan { position: absolute; bottom: .15rem; height: .3rem; opacity: .6; border-radius: 99px; }
+    .ppr-seg-fiscal_dispatch { background: var(--ppr-seg-fiscal-dispatch); }
+    .ppr-seg-fiscalization { background: var(--ppr-seg-fiscalization); }
+    .ppr-seg-measurement_dispatch { background: repeating-linear-gradient(45deg, var(--ppr-seg-measurement-dispatch), var(--ppr-seg-measurement-dispatch) 4px, var(--ppr-seg-measurement-dispatch-alt) 4px, var(--ppr-seg-measurement-dispatch-alt) 8px); }
+    .ppr-seg-measurement { background: var(--ppr-seg-measurement); }
+    .ppr-gantt-plan.ppr-seg-measurement_dispatch { background: var(--ppr-seg-fiscal-dispatch); }
+    .ppr-gantt-seg .over { position: absolute; top: 0; bottom: 0; right: 0; background: var(--ppr-late); }
+    .ppr-gantt-seg.open { box-shadow: 0 0 0 2px rgba(245, 158, 11, .7); }
+    .ppr-gantt-limit { position: absolute; top: -.2rem; bottom: -.2rem; width: 0; border-left: 2px dashed var(--ppr-late-strong); z-index: 1; }
+    .ppr-gantt-stage-line { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed var(--ppr-stage-line); }
+    // Rótulo no fim da barra (idade e etapa atual); perto da borda direita vai para dentro do trilho
+    .ppr-gantt-label { position: absolute; top: .55rem; transform: translateY(-50%); margin-left: .4rem; padding: 0 .35rem; border-radius: 99px; background: rgba(255, 255, 255, .9); font-size: .7rem; color: var(--ppr-ink); white-space: nowrap; z-index: 2; }
+    .ppr-gantt-label.is-end { transform: translate(-100%, -50%); margin-left: -.4rem; }
+    .ppr-gantt-label .late { color: var(--ppr-late-ink); font-weight: 700; }
+    .ppr-gantt-more { position: absolute; right: .3rem; top: .55rem; transform: translateY(-50%); padding: 0 .4rem; border-radius: 99px; background: rgba(255, 255, 255, .92); font-size: .68rem; font-weight: 700; color: var(--ppr-late-ink); white-space: nowrap; z-index: 2; }
+    .ppr-gantt-sort { font-size: .78rem; }
+}

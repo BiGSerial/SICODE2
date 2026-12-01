@@ -48,12 +48,12 @@ final class Deadline
         };
     }
 
-    public static function ageText(?int $days): string
+    public static function ageText(?int $days, bool $business = false): string
     {
         return match (true) {
             $days === null => 'Sem data',
             $days === 0    => 'Hoje',
-            default        => 'Há ' . $days . ($days === 1 ? ' dia' : ' dias'),
+            default        => 'Há ' . $days . ($days === 1 ? ($business ? ' dia útil' : ' dia') : ($business ? ' dias úteis' : ' dias')),
         };
     }
 }

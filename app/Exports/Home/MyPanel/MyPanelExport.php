@@ -68,7 +68,7 @@ class MyPanelExport implements WithMultipleSheets, WithProperties
             'Período (concluídas)' => $f['from']->format('d/m/Y') . ' a ' . $f['to']->format('d/m/Y') . ' (' . $f['days'] . ' dias)',
             'Período anterior'     => $f['prev_from']->format('d/m/Y') . ' a ' . $f['prev_to']->format('d/m/Y'),
             'Incluir RI'           => $f['include_ri'] ? 'Sim' : 'Não',
-            'Tempo das abertas'    => 'Desde a ATT; Fiscalização, Medição e Publicação contam desde o informe da Nota',
+            'Tempo das abertas'    => 'Desde a ATT; Fiscalização desde o despacho (ou o início parametrizado, se despachada antes), Medição e Publicação desde o próprio despacho, na unidade e com o prazo do processo pós-obra',
         ];
     }
 
@@ -115,17 +115,18 @@ class MyPanelExport implements WithMultipleSheets, WithProperties
 
         $add(
             'Abertas',
-            count($open) . ' atividade(s) aberta(s), da mais antiga para a mais recente. O tempo conta desde a ATT; pós-obra (Fiscalização, Medição, Publicação) desde o informe.',
-            ['#', 'Atividade', 'Grupo', 'Nota', 'Situação', 'RI', 'ATT', 'Informe', 'Contado desde', 'Início da contagem', 'Dias em aberto'],
+            count($open) . ' atividade(s) aberta(s), da mais antiga para a mais recente. O tempo conta desde a ATT; Fiscalização desde o despacho (ou o início parametrizado, se despachada antes), Medição e Publicação desde o próprio despacho, na unidade do processo pós-obra.',
+            ['#', 'Atividade', 'Grupo', 'Nota', 'Situação', 'RI', 'ATT', 'Informe', 'Contado desde', 'Início da contagem', 'Dias em aberto', 'Unidade', 'Prazo da etapa', 'Estourado'],
             array_map(fn (array $o, int $i) => [
                 $i + 1, $o['service'], Panel::GROUP_LABELS[$o['group']], $o['note'], $o['status'], $o['ri'] ? 'RI' : '',
                 $this->date($o['att_at']), $this->date($o['informed_at']), $o['basis'] ?? '', $this->date($o['since']), $o['age_days'],
+                $o['unit'] ?? '', $o['limit'] ?? '', ($o['limit'] ?? null) === null ? '' : (($o['late'] ?? false) ? 'Sim' : 'Não'),
             ], $open, array_keys($open)),
             [
-                'tab'      => DashboardTheme::RED, 'center' => ['A', 'D', 'F', 'G', 'H', 'I', 'J', 'K'],
+                'tab'      => DashboardTheme::RED, 'center' => ['A', 'D', 'F', 'G', 'H', 'I', 'J', 'K', 'M', 'N'],
                 'formats'  => ['G' => self::DATETIME, 'H' => self::DATETIME, 'J' => self::DATETIME, 'K' => self::DAYS_INT],
                 'dataBars' => ['K' => DashboardTheme::RED],
-                'widths'   => ['A' => 6, 'B' => 22, 'C' => 13, 'D' => 16, 'E' => 20, 'F' => 6, 'G' => 17, 'H' => 17, 'I' => 14, 'J' => 17, 'K' => 14],
+                'widths'   => ['A' => 6, 'B' => 22, 'C' => 13, 'D' => 16, 'E' => 20, 'F' => 6, 'G' => 17, 'H' => 17, 'I' => 14, 'J' => 17, 'K' => 14, 'L' => 14, 'M' => 14, 'N' => 11],
             ],
         );
 

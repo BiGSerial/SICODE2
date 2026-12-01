@@ -110,7 +110,7 @@
                                     </div>
                                     <div class="pr-card-body">
                                         @if ($editing)
-                                            <p class="ops-modal-note">Correção dos apontamentos gravados desta rodada. Ao salvar, os apontamentos são substituídos e a alteração fica na timeline da nota.</p>
+                                            <p class="ops-modal-note">Correção das pendências gravadas desta rodada. Ao salvar, as pendências são substituídas e a alteração fica na timeline da nota; os itens conferidos como conformes continuam gravados.</p>
 
                                             <div class="pr-add">
                                                 <div>
@@ -226,7 +226,9 @@
                                                     <div class="pr-ref-head">
                                                         <x-ops.badge sm tone="blue" label="Ref" />
                                                         <span class="pr-ref-name">{{ $refGroup['ref'] }}</span>
-                                                        <span class="ops-sub ms-auto">{{ $refGroup['count'] }} {{ $refGroup['count'] === 1 ? 'apontamento' : 'apontamentos' }}</span>
+                                                        <span class="ops-sub ms-auto">
+                                                            {{ $refGroup['count'] }} {{ $refGroup['count'] === 1 ? 'pendência' : 'pendências' }}@if ($refGroup['conform']) · {{ $refGroup['conform'] }} {{ $refGroup['conform'] === 1 ? 'conforme' : 'conformes' }}@endif
+                                                        </span>
                                                     </div>
                                                     <div class="pr-ref-body">
                                                         @foreach ($refGroup['categories'] as $category)
@@ -243,9 +245,10 @@
                                                                         <tbody>
                                                                             @foreach ($subcategory['rows'] as $f)
                                                                                 @php $action = $actions[$f['action'] ?? ''] ?? null; $origin = $origins[$f['origin']] ?? $origins['PROJETO']; @endphp
-                                                                                <tr>
+                                                                                <tr @class(['is-conform' => $f['conform']])>
                                                                                     <td>
                                                                                         <div class="pr-finding-item">
+                                                                                            @if ($f['conform'])<x-ops.badge sm tone="green" icon="ri-check-line" label="Conforme" hint="Item conferido pelo analista e considerado conforme (não é pendência)" />@endif
                                                                                             @if ($f['item'])
                                                                                                 @if ($action)<x-ops.badge sm :tone="$action['tone']" :label="$action['label']" hint="Movimento do item" />@endif
                                                                                                 <span>{{ $f['item'] }}</span>

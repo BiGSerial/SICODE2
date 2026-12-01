@@ -43,7 +43,7 @@ Preservadas da tela anterior (comparadas número a número na mesma base em 19/1
 - Aprovação de primeira = rodadas 1 aprovadas (com ou sem ressalvas) ÷ rodadas 1 aprovadas ou reprovadas.
 - Reprovação → reenvio (h) = da decisão da rodada reprovada ao envio da rodada seguinte.
 - 1º envio → aprovação (h) = do primeiro envio da produção à decisão de cada rodada aprovada.
-- Apontamentos: categorias, subcategorias e itens contam **apontamentos** (item: só com item cadastrado; categoria e item exigem subcategoria e categoria existentes). Desenhistas, empresas, origens e obras somam **itens errados**: o item pela quantidade (1 se vazia); "estrutura sem item" vale 0. Obras = só rodadas reprovadas.
+- Apontamentos: categorias, subcategorias e itens contam **apontamentos** (item: só com item cadastrado; categoria e item exigem subcategoria e categoria existentes). Desenhistas, empresas, origens e obras somam **itens errados**: o item pela quantidade (1 se vazia); "estrutura sem item" vale 0. Obras = só rodadas reprovadas. Só pendências contam: o item que o analista marcou "Conforme = Sim" fica gravado na rodada (`project_review_findings.is_conform`, desde 24/11/2026; antes era descartado na reprovação) e aparece no histórico, mas não é erro e não entra em nenhum ranking nem no Excel.
 - Principal erro: do desenhista, a categoria/subcategoria/item mais apontado (contagem); da empresa, o de maior soma de itens.
 - Custo por produção: em cada rodada vale uma ordem por prefixo de ordem de obra (170, 190, 150, 200; a última da rodada). Planejado = primeira rodada em que o prefixo aparece; revisado = a última. Sem nenhum desses prefixos, soma as ordens da 1ª e da última rodada. Com 2 rodadas ou mais, a diferença vira acréscimo, redução ou "ordem sem alteração".
 

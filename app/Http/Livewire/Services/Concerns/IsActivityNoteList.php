@@ -2,6 +2,7 @@
 
 namespace App\Http\Livewire\Services\Concerns;
 
+use App\Http\Livewire\Concerns\Services\GuardsSelfAssign;
 use App\Custom\RuleBuilder;
 use App\Http\Livewire\Concerns\WithListFilters;
 use App\Models\{Bancoupdate, Note, Notetimeline, Production, Service, User};
@@ -19,6 +20,7 @@ use Illuminate\Support\Facades\Cache;
  */
 trait IsActivityNoteList
 {
+    use GuardsSelfAssign;
     use WithListFilters;
 
     public $service;
@@ -185,6 +187,10 @@ trait IsActivityNoteList
 
     public function to_accompany(Note $note)
     {
+        if ($this->selfAssignDenied()) {
+            return;
+        }
+
         $this->note = $note;
 
         $this->dispatchBrowserEvent('alertar', [
@@ -209,6 +215,10 @@ trait IsActivityNoteList
 
     public function add_to_accompany()
     {
+        if ($this->selfAssignDenied()) {
+            return;
+        }
+
         $user = User::find(Auth()->User()->id);
 
         $check = Production::where('note_id', $this->note->id)->where(function ($q) {
