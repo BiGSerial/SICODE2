@@ -30,7 +30,7 @@
             </div>
         @endif
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar por Nota, OV ou material" label="Buscar obras" />
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar por Nota, OV ou material" label="Buscar obras" />
             @unless ($isQueue)
                 <div class="ops-segmented" role="group" aria-label="Situação">
                     <button type="button" class="ops-segmented-item {{ $status === '' ? 'is-active' : '' }}" wire:click="setStatus('')">Todas</button>

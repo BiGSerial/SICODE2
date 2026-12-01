@@ -59,7 +59,7 @@
                 </div>
                 <div class="col-12 col-md-3">
                     <label class="form-label small mb-1">Empresa do informe</label>
-                    <select class="form-select form-select-sm" wire:model="company_id">
+                    <select class="form-select form-select-sm" wire:model.live="company_id">
                         <option value="">Todas</option>
                         @foreach ($companies as $company)
                             <option value="{{ $company->id }}">{{ $company->name }}</option>
@@ -68,15 +68,15 @@
                 </div>
                 <div class="col-12 col-md-3">
                     <label class="form-label small mb-1">Nota</label>
-                    <input type="text" class="form-control form-control-sm" placeholder="Número da nota" wire:model.debounce.500ms="search">
+                    <input type="text" class="form-control form-control-sm" placeholder="Número da nota" wire:model.live.debounce.500ms="search">
                 </div>
                 <div class="col-12 col-md-2">
                     <div class="form-check form-switch">
-                        <input class="form-check-input" type="checkbox" id="ppr_only_late" wire:model="only_late">
+                        <input class="form-check-input" type="checkbox" id="ppr_only_late" wire:model.live="only_late">
                         <label class="form-check-label small" for="ppr_only_late">Somente estourados</label>
                     </div>
                     <div class="form-check form-switch">
-                        <input class="form-check-input" type="checkbox" id="ppr_only_open" wire:model="only_open">
+                        <input class="form-check-input" type="checkbox" id="ppr_only_open" wire:model.live="only_open">
                         <label class="form-check-label small" for="ppr_only_open">Somente em aberto</label>
                     </div>
                 </div>

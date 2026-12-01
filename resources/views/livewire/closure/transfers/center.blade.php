@@ -37,11 +37,11 @@
     @if ($tab === 'send')
         <section class="ops-toolbar" aria-label="Filtros das Ordens">
             <div class="ops-toolbar-row">
-                <x-ops.search wire:model.debounce.500ms="search" id="closure-transfer-search" placeholder="Ordem ou nota" label="Buscar por Ordem ou Nota" />
+                <x-ops.search wire:model.live.debounce.500ms="search" id="closure-transfer-search" placeholder="Ordem ou nota" label="Buscar por Ordem ou Nota" />
                 <x-closure.bulk-search :terms="$bulkTerms" :open="$bulkOpen" />
-                <x-ops.segmented name="closureTransferType" label="Tipo de Ordem" wire:model="type" :options="['all' => 'Todos', 'P' => 'Passivo', 'M' => 'Meta atual', 'F' => 'Meta futura']" />
+                <x-ops.segmented name="closureTransferType" label="Tipo de Ordem" wire:model.live="type" :options="['all' => 'Todos', 'P' => 'Passivo', 'M' => 'Meta atual', 'F' => 'Meta futura']" />
                 @if ($isManager)
-                    <x-ops.segmented name="closureTransferScope" label="De quem são as Ordens" wire:model="scope" :options="['mine' => 'Minhas', 'all' => 'De todos']" />
+                    <x-ops.segmented name="closureTransferScope" label="De quem são as Ordens" wire:model.live="scope" :options="['mine' => 'Minhas', 'all' => 'De todos']" />
                 @endif
 
                 <span class="ops-toolbar-spacer"></span>
@@ -275,8 +275,8 @@
             </div>
 
             <label for="transfer-user-search" class="form-label fw-semibold">Quem vai receber *</label>
-            <input id="transfer-user-search" type="search" class="form-control form-control-sm mb-2" wire:model.debounce.300ms="userSearch" placeholder="Buscar usuário do Encerramento…" autocomplete="off">
-            <select class="form-select mb-1" wire:model="toUserId" aria-label="Destinatário" size="{{ min(max($users->count(), 2), 6) }}">
+            <input id="transfer-user-search" type="search" class="form-control form-control-sm mb-2" wire:model.live.debounce.300ms="userSearch" placeholder="Buscar usuário do Encerramento…" autocomplete="off">
+            <select class="form-select mb-1" wire:model.live="toUserId" aria-label="Destinatário" size="{{ min(max($users->count(), 2), 6) }}">
                 @foreach ($users as $user)
                     <option value="{{ $user->id }}" wire:key="transfer-user-{{ $user->id }}">{{ $user->name }}</option>
                 @endforeach
@@ -285,7 +285,7 @@
 
             @if ($isManager)
                 <div class="form-check form-switch mt-3">
-                    <input class="form-check-input" type="checkbox" role="switch" id="transfer-direct" wire:model="direct" @disabled(!$allMine)>
+                    <input class="form-check-input" type="checkbox" role="switch" id="transfer-direct" wire:model.live="direct" @disabled(!$allMine)>
                     <label class="form-check-label" for="transfer-direct">Reatribuir direto, sem aceite (gestão)</label>
                 </div>
                 <div class="ops-sub mb-1">
@@ -300,7 +300,7 @@
             @endif
 
             <label for="transfer-reason" class="form-label fw-semibold mt-3">Motivo *</label>
-            <textarea id="transfer-reason" class="form-control" rows="3" wire:model.defer="reason" placeholder="Por que está passando estas Ordens?"></textarea>
+            <textarea id="transfer-reason" class="form-control" rows="3" wire:model="reason" placeholder="Por que está passando estas Ordens?"></textarea>
             @error('reason') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
             @error('send') <div class="alert alert-warning mt-3 mb-0 py-2 small">{{ $message }}</div> @enderror
 
@@ -338,7 +338,7 @@
     @if ($rejectingId)
         <x-ops.modal title="Rejeitar transferência" close="cancelReject" eyebrow="As Ordens continuam com quem enviou">
             <label for="transfer-reject-note" class="form-label fw-semibold">Motivo (opcional)</label>
-            <textarea id="transfer-reject-note" class="form-control" rows="3" wire:model.defer="rejectNote" placeholder="Explique para quem enviou"></textarea>
+            <textarea id="transfer-reject-note" class="form-control" rows="3" wire:model="rejectNote" placeholder="Explique para quem enviou"></textarea>
             <x-slot name="footer">
                 <button type="button" class="btn btn-outline-secondary" wire:click="cancelReject">Voltar</button>
                 <button type="button" class="btn btn-danger fw-semibold" wire:click="reject" wire:loading.attr="disabled" wire:target="reject">Confirmar rejeição</button>

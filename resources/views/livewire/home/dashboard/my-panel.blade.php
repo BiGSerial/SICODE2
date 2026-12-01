@@ -78,7 +78,7 @@
         <div class="row g-3 align-items-end">
             <div class="col-12 col-md-4 col-xl-3">
                 <label class="form-label small mb-1" for="mp-service">Atividade</label>
-                <select id="mp-service" class="form-select form-select-sm" wire:model="selectedService">
+                <select id="mp-service" class="form-select form-select-sm" wire:model.live="selectedService">
                     <option value="">Todas as atividades</option>
                     @foreach ($activities as $activity)
                         <option value="{{ $activity->uuid }}">{{ $activity->service }}</option>
@@ -103,7 +103,7 @@
             </div>
             <div class="col-12 col-xl-1">
                 <div class="form-check form-switch mb-0">
-                    <input id="mp-ri" class="form-check-input" type="checkbox" role="switch" wire:model="includeRi">
+                    <input id="mp-ri" class="form-check-input" type="checkbox" role="switch" wire:model.live="includeRi">
                     <label class="form-check-label small" for="mp-ri">Incluir RI</label>
                 </div>
             </div>

@@ -148,7 +148,7 @@ class QualityBoard
                         'user'      => $u,
                         'open'      => $open->get($u->id, collect()),
                         'rounds'    => $done->count(),
-                        'avg_hours' => $done->isEmpty() ? null : round($done->avg(fn ($st) => $st->dispatched_at->diffInMinutes($st->completed_at)) / 60, 1),
+                        'avg_hours' => $done->isEmpty() ? null : round($done->avg(fn ($st) => (int) $st->dispatched_at->diffInMinutes($st->completed_at, true)) / 60, 1),
                     ];
                 }),
             ];

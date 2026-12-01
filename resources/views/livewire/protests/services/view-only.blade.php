@@ -165,7 +165,7 @@
                     $now = now();
                     $dtConclusao = $medProtest->dtFimMedida ?? $now;
                     $dtConclusaoDesej = $medProtest->dtFimMedidaDesej;
-                    $daysDiff = $dtConclusaoDesej ? $dtConclusao->diffInDays($dtConclusaoDesej, false) : 0;
+                    $daysDiff = $dtConclusaoDesej ? (int) $dtConclusao->diffInDays($dtConclusaoDesej, false) : 0;
 
                     if ($dtConclusaoDesej && $dtConclusao->startOfDay()->gt($dtConclusaoDesej->startOfDay())) {
                         $status = ['color' => 'danger', 'text' => 'Vencida', 'icon' => 'ri-close-circle-line'];
@@ -217,7 +217,7 @@
                     $now = now();
                     $dtConclusao = $medProtest->dtFimMedida ?? $now;
                     $dtConclusaoDesej = $medProtest->protest->dtConclusaoDesej;
-                    $daysDiff = $dtConclusaoDesej ? $dtConclusao->diffInDays($dtConclusaoDesej, false) : 0;
+                    $daysDiff = $dtConclusaoDesej ? (int) $dtConclusao->diffInDays($dtConclusaoDesej, false) : 0;
 
                     if ($dtConclusaoDesej && $dtConclusao->startOfDay()->gt($dtConclusaoDesej->startOfDay())) {
                         $status = ['color' => 'danger', 'text' => 'Vencida', 'icon' => 'ri-close-circle-line'];
@@ -266,7 +266,7 @@
                     $now = now();
                     $dtFimMedida = $medProtest->dtFimMedida ?? $now;
                     $dtFimMedidaDesej = $medProtest->dtFimMedidaDesej;
-                    $daysDiffMedida = $dtFimMedidaDesej ? $dtFimMedida->diffInDays($dtFimMedidaDesej, false) : 0;
+                    $daysDiffMedida = $dtFimMedidaDesej ? (int) $dtFimMedida->diffInDays($dtFimMedidaDesej, false) : 0;
                     $assignment = $medProtest->assignments?->where('user', true)->last();
 
                     if ($dtFimMedidaDesej && $dtFimMedida->startOfDay()->gt($dtFimMedidaDesej->startOfDay())) {
@@ -325,7 +325,7 @@
             <div class="d-flex justify-content-between align-items-center mb-2">
                 <span class="modern-card-title"><i class="ri-building-line me-1"></i>Obras Associadas</span>
                 {{-- <button class="btn btn-sm btn-warning"
-                    wire:click.defer="$emitTo('protests.services.actions.add-notes-relation', 'openAddNotesRelation', {{ $medProtest->id }})"
+                    wire:click.defer="$dispatchTo('protests.services.actions.add-notes-relation', 'openAddNotesRelation', [{{ $medProtest->id }}])"
                     @disabled($medProtest->completed)>
                     <i class="ri-add-box-fill me-1"></i>Associar
                 </button> --}}
@@ -437,7 +437,7 @@
                                 <input type="file"
                                     class="form-control d-none @error('files.*') is-invalid @enderror" id="fileInput"
                                     x-ref="fileInput" multiple
-                                    accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.txt" wire:model="files">
+                                    accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.txt" wire:model.live="files">
                                 <button type="button" class="btn btn-primary btn-lg px-4"
                                     onclick="event.stopPropagation(); document.getElementById('fileInput').click()">
                                     <i class="ri-folder-open-line me-2"></i>
@@ -689,7 +689,7 @@
                     <div class="modern-card-title"><i class="ri-chat-3-line me-2"></i>Adicionar Comentário</div>
                     <div class="form-floating mb-3">
                         <textarea class="form-control @error('comment') is-invalid @enderror" placeholder="Digite seu comentário..."
-                            id="floatingTextarea" style="height: 120px" wire:model.defer="comment"></textarea>
+                            id="floatingTextarea" style="height: 120px" wire:model="comment"></textarea>
                         <label for="floatingTextarea">Seu comentário</label>
                     </div>
                     @error('comment')
@@ -740,7 +740,7 @@
                                                     <i class="ri-time-line me-1"></i>
                                                     {{ $comment->created_at->diffForHumans() }}
                                                 </small>
-                                                {{-- @if (($comment->created_at->diffInHours() < 1 && $comment->id === $medProtest->protest->comments->max('id')) || auth()->user()->admin || auth()->user()->superadm)
+                                                {{-- @if (((int) $comment->created_at->diffInHours(null, true) < 1 && $comment->id === $medProtest->protest->comments->max('id')) || auth()->user()->admin || auth()->user()->superadm)
                                                     <button class="btn btn-sm btn-outline-danger p-1"
                                                         wire:click="deleteComment({{ $comment->id }})"
                                                         title="Excluir comentário"

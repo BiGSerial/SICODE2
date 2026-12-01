@@ -114,7 +114,7 @@ class QualityProcess extends Model
             return 'ok';
         }
 
-        $days = $this->state_changed_at->diffInDays(now());
+        $days = (int) $this->state_changed_at->diffInDays(now(), true);
 
         return $days >= 5 ? 'late' : ($days >= 2 ? 'warn' : 'ok');
     }

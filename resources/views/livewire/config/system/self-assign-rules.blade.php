@@ -94,7 +94,7 @@
                 Só aparecem os usuários com permissão de serviço na atividade.
             </div>
 
-            <x-ops.search wire:model.debounce.400ms="userSearch" placeholder="Buscar usuário pelo nome…" label="Buscar usuário" />
+            <x-ops.search wire:model.live.debounce.400ms="userSearch" placeholder="Buscar usuário pelo nome…" label="Buscar usuário" />
 
             <div class="table-responsive mt-3">
                 @if ($users->isEmpty())

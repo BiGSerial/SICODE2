@@ -23,7 +23,7 @@
     <section class="ops-toolbar" aria-label="UF e ano">
         <div class="ops-toolbar-row">
             <label class="ops-toolbar-label" for="holidayState">UF</label>
-            <select id="holidayState" class="form-select form-select-sm w-auto" wire:model="state">
+            <select id="holidayState" class="form-select form-select-sm w-auto" wire:model.live="state">
                 @foreach (\App\Http\Livewire\Config\System\HolidayCalendar::STATES as $uf)
                     <option value="{{ $uf }}" @selected($uf === $state)>{{ $uf }}</option>
                 @endforeach

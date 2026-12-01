@@ -21,7 +21,7 @@
 
     <section class="ops-toolbar" aria-label="Filtros da lista">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota ou grupo" label="Buscar nota ou grupo">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota ou grupo" label="Buscar nota ou grupo">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#buscar_multi" title="Buscar várias notas de uma vez" aria-label="Buscar várias notas de uma vez">
                     <i class="ri-list-check-2" aria-hidden="true"></i>
                 </button>
@@ -97,7 +97,7 @@
                     </colgroup>
                     <thead>
                         <tr>
-                            <th>@if ($selfAssign)<input class="form-check-input" type="checkbox" wire:model="selectAll" wire:click="setSelectAllFiltered" @checked($this->checkAllSelect()) aria-label="Selecionar todas as notas do filtro">@endif</th>
+                            <th>@if ($selfAssign)<input class="form-check-input" type="checkbox" wire:model.live="selectAll" wire:click="setSelectAllFiltered" @checked($this->checkAllSelect()) aria-label="Selecionar todas as notas do filtro">@endif</th>
                             <th>Nota · rubrica</th>
                             <th>Criado em</th>
                             <th class="is-left">{{ $canManage ? 'Pedido · material' : 'Pedido' }}</th>
@@ -117,7 +117,7 @@
                         @foreach ($rows as $row)
                             <tr wire:key="note-{{ $row['key'] }}" @class(['ops-row-' . $row['state'] => $row['state'] !== 'free'])>
                                 <td>
-                                    @if ($selfAssign)<input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['key'] }}" wire:model.defer="selected" aria-label="Selecionar {{ $row['note'] }}" @change="recount()">@endif
+                                    @if ($selfAssign)<input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['key'] }}" wire:model="selected" aria-label="Selecionar {{ $row['note'] }}" @change="recount()">@endif
                                 </td>
 
                                 <td>
@@ -184,7 +184,7 @@
                 <div class="modal-body">
                     <p class="ops-modal-note">Cole uma nota ou pedido por linha, ou separe por espaço, vírgula ou ponto e vírgula.</p>
                     <label class="form-label text-uppercase" for="advanceSearch">Notas ou pedidos</label>
-                    <textarea class="form-control" name="advanceSearch" id="advanceSearch" rows="8" wire:model.defer="advanceSearch"></textarea>
+                    <textarea class="form-control" name="advanceSearch" id="advanceSearch" rows="8" wire:model="advanceSearch"></textarea>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary btn-dash" data-bs-dismiss="modal">Fechar</button>

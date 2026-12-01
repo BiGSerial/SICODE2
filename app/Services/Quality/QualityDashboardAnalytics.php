@@ -53,7 +53,7 @@ class QualityDashboardAnalytics
                 'rejected'      => (clone $visible)->whereHas('Rejections')->count(),
                 'active'        => (clone $visible)->active()->count(),
                 'pending_close' => $isN2 ? $active([QualityProcessState::SAP_FAILED]) : 0,
-                'average_hours' => $completed->isEmpty() ? null : round($completed->avg(fn ($item) => $item->dispatched_at->diffInMinutes($item->completed_at)) / 60, 1),
+                'average_hours' => $completed->isEmpty() ? null : round($completed->avg(fn ($item) => (int) $item->dispatched_at->diffInMinutes($item->completed_at, true)) / 60, 1),
                 'completed'     => $completed->count(),
                 'by_phase'      => [
                     QualityStageType::PROJECT->value => (clone $visible)->active()->where('phase', QualityStageType::PROJECT->value)->count(),

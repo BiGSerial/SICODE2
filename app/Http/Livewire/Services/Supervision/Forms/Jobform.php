@@ -673,7 +673,7 @@ class Jobform extends Component
             $time = 0;
 
             if ($hist) {
-                $time = (Carbon::parse($hist->created_at))->diffInSeconds(Carbon::now());
+                $time = (int) (Carbon::parse($hist->created_at))->diffInSeconds(Carbon::now(), true);
                 $hist->update(['return_stop' => date('Y-m-d H:i:s')]);
             }
 

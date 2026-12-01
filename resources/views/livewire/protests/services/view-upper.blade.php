@@ -269,11 +269,11 @@
         ];
 
         if ($baseStart && $dueAt) {
-            $totalSec = max($dueAt->diffInSeconds($baseStart), 1);
-            $elapsedRaw = $now->diffInSeconds($baseStart, false);
+            $totalSec = max((int) $dueAt->diffInSeconds($baseStart, true), 1);
+            $elapsedRaw = (int) $now->diffInSeconds($baseStart, false);
             $elapsedSec = min(max($elapsedRaw, 0), $totalSec);
             $percent = intval(($elapsedSec / $totalSec) * 100);
-            $secondsToDue = $now->diffInSeconds($dueAt, false);
+            $secondsToDue = (int) $now->diffInSeconds($dueAt, false);
 
             if ($secondsToDue < 0) {
                 $slaStatus['color'] = 'danger';
@@ -572,7 +572,7 @@
                         <div class="form-floating">
                             <textarea class="form-control @error('closeReason') is-invalid @enderror" id="closeReason"
                                 placeholder="Descreva o parecer técnico final / motivo do encerramento." style="height: 130px"
-                                wire:model.defer="closeReason"></textarea>
+                                wire:model="closeReason"></textarea>
                             <label for="closeReason">Parecer técnico final / motivo do encerramento</label>
                         </div>
                         @error('closeReason')
@@ -629,7 +629,7 @@
                     <div class="col-md-6">
                         <label class="form-label small fw-semibold">Prioridade do Job</label>
                         <div class="d-flex gap-2">
-                            <select class="form-select form-select-sm" wire:model="priority">
+                            <select class="form-select form-select-sm" wire:model.live="priority">
                                 <option value="">Selecione...</option>
                                 @foreach ($priorityOptions as $value => $label)
                                     <option value="{{ $value }}">{{ $label }}</option>
@@ -646,7 +646,7 @@
                     <div class="col-md-6">
                         <label class="form-label small fw-semibold">Reatribuir responsável</label>
                         <div class="d-flex gap-2">
-                            <select class="form-select form-select-sm" wire:model="newOwnerId">
+                            <select class="form-select form-select-sm" wire:model.live="newOwnerId">
                                 <option value="">Selecione um responsável da sua equipe...</option>
                                 @foreach ($availableUsers as $user)
                                     <option value="{{ $user->id }}">
@@ -684,7 +684,7 @@
                     </span>
                     @if ($medProtest)
                         <button class="btn btn-sm btn-warning"
-                            wire:click.defer="$emitTo('protests.services.actions.add-notes-relation', 'openAddNotesRelation', {{ $medProtest->id }})"
+                            wire:click.defer="$dispatchTo('protests.services.actions.add-notes-relation', 'openAddNotesRelation', [{{ $medProtest->id }}])"
                             @disabled($jobFinished)>
                             <i class="ri-add-box-fill me-1"></i>Associar notas
                         </button>
@@ -808,7 +808,7 @@
                                                 class="form-control d-none @error('files.*') is-invalid @enderror"
                                                 id="fileInput" x-ref="fileInput" multiple
                                                 accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.txt"
-                                                wire:model="files">
+                                                wire:model.live="files">
 
                                             <button type="button" class="btn btn-primary btn-lg px-4"
                                                 onclick="event.stopPropagation(); document.getElementById('fileInput').click()">
@@ -952,7 +952,7 @@
                             <div class="col-12 col-lg-5">
                                 <div class="form-floating mb-3">
                                     <textarea class="form-control @error('comment') is-invalid @enderror" placeholder="Digite seu comentário..."
-                                        id="floatingTextarea" style="height: 140px" wire:model.defer="comment"></textarea>
+                                        id="floatingTextarea" style="height: 140px" wire:model="comment"></textarea>
                                     <label for="floatingTextarea">Seu comentário</label>
                                 </div>
                                 @error('comment')

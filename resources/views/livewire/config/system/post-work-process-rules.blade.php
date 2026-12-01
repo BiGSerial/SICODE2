@@ -14,20 +14,20 @@
                 @foreach (\App\Http\Livewire\Config\System\PostWorkProcessRules::STAGES as $stage)
                     <div class="col-6 col-md-3">
                         <label class="form-label small fw-semibold mb-1" for="pwr-{{ $stage }}">{{ $stageLabels[$stage] }} ({{ $unit }})</label>
-                        <input id="pwr-{{ $stage }}" type="number" min="1" class="form-control form-control-sm @error('params.' . $stage) is-invalid @enderror" wire:model.defer="params.{{ $stage }}">
+                        <input id="pwr-{{ $stage }}" type="number" min="1" class="form-control form-control-sm @error('params.' . $stage) is-invalid @enderror" wire:model="params.{{ $stage }}">
                         @error('params.' . $stage) <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
                 @endforeach
                 <div class="col-12 col-md-4">
                     <label class="form-label small fw-semibold mb-1" for="pwr-unit">Contagem dos dias</label>
-                    <select id="pwr-unit" class="form-select form-select-sm" wire:model="params.business_days">
+                    <select id="pwr-unit" class="form-select form-select-sm" wire:model.live="params.business_days">
                         <option value="1">Dias úteis</option>
                         <option value="0">Dias corridos</option>
                     </select>
                 </div>
                 <div class="col-12 col-md-5">
                     <label class="form-label small fw-semibold mb-1" for="pwr-start">Início da contagem</label>
-                    <select id="pwr-start" class="form-select form-select-sm" wire:model.defer="params.start_basis">
+                    <select id="pwr-start" class="form-select form-select-sm" wire:model="params.start_basis">
                         <option value="inform">Data do informe</option>
                         <option value="ads_delivery">Data de entrega da ADS (tácita ou não)</option>
                     </select>

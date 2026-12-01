@@ -25,7 +25,7 @@
 
     <section class="ops-toolbar" aria-label="Busca da lista">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota ou material" label="Buscar nota ou material" />
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota ou material" label="Buscar nota ou material" />
 
             <span class="ops-toolbar-spacer"></span>
 
@@ -100,7 +100,7 @@
                                             <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null">
                                                 @if ($row['priority'])
                                                     <x-ops.badge sm tone="red" icon="ri-alert-fill" class="ops-clickable" label="Prioridade" hint="Nota com prioridade – clique para ver o motivo"
-                                                        wire:click="$emit('infoPriority', '{{ $row['id'] }}')" />
+                                                        wire:click="$dispatch('infoPriority', ['{{ $row['id'] }}'])" />
                                                 @endif
                                             </x-ops.note>
                                         </td>
@@ -136,7 +136,7 @@
                                                     <x-ops.badge tone="amber" label="Aguardando despacho" hint="Transferida e aguardando o despacho da DD" />
                                                 @else
                                                     <x-ops.badge class="ops-clickable" :tone="$row['statusTone']" :label="$row['statusLabel']" hint="Clique para ver o histórico de status"
-                                                        wire:click="$emitTo('components.status.show-status', 'showStatus', {{ $row['id'] }}, {{ $row['status'] }})" />
+                                                        wire:click="$dispatchTo('components.status.show-status', 'showStatus', [{{ $row['id'] }}, {{ $row['status'] }}])" />
                                                 @endif
                                                 @if ($row['quality'])
                                                     <x-ops.badge sm tone="teal" icon="ri-shield-check-line" :label="$row['quality']" hint="Atividade originada pela Qualidade: finalize pelo formulário da Qualidade." />
@@ -193,7 +193,7 @@
                     <p class="ops-modal-note">Consulte as notas da fila de despacho N1 e assuma apenas as que deseja executar. Ao assumir, a obra sai da fila N1 e entra na sua produção com todos os registros de Qualidade. Itens já atribuídos ficam bloqueados.</p>
 
                     <label for="quality_notes" class="form-label">Notas ou pedidos</label>
-                    <textarea id="quality_notes" wire:model.defer="qualityNotes" class="form-control" rows="5" placeholder="Cole uma nota por linha, ou separe por vírgula e ponto e vírgula"></textarea>
+                    <textarea id="quality_notes" wire:model="qualityNotes" class="form-control" rows="5" placeholder="Cole uma nota por linha, ou separe por vírgula e ponto e vírgula"></textarea>
                     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
                         <span class="ops-sub">Busca em massa de até 2.000 itens</span>
                         <button type="button" class="btn btn-primary btn-dash" wire:click="searchQualityAvailable" wire:loading.attr="disabled" wire:target="searchQualityAvailable">
@@ -227,7 +227,7 @@
                                 <tbody>
                                     @foreach ($qualityCandidates as $item)
                                         <tr wire:key="quality-candidate-{{ $loop->index }}">
-                                            <td><input class="form-check-input" type="checkbox" value="{{ $item['process_id'] }}" wire:model="selectedQualityProcessIds" @disabled(!$item['available']) aria-label="Selecionar nota {{ $item['note'] }}"></td>
+                                            <td><input class="form-check-input" type="checkbox" value="{{ $item['process_id'] }}" wire:model.live="selectedQualityProcessIds" @disabled(!$item['available']) aria-label="Selecionar nota {{ $item['note'] }}"></td>
                                             <td><span class="ops-note">{{ $item['note'] }}</span></td>
                                             <td class="is-left"><span class="d-block text-truncate" title="{{ $item['material'] }}">{{ $item['material'] ?: '—' }}</span></td>
                                             <td class="is-left">{{ $item['company'] ?: '—' }}</td>

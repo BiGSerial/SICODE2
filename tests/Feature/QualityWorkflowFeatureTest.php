@@ -540,7 +540,7 @@ class QualityWorkflowFeatureTest extends TestCase
                 \Illuminate\Http\UploadedFile::fake()->create("{$note}_orc1.pdf", 40, 'application/pdf'),
                 \Illuminate\Http\UploadedFile::fake()->create("{$note}_orc2.pdf", 40, 'application/pdf'),
             ])
-            ->call('saveFiles')->assertEmitted('savedFiles');
+            ->call('saveFiles')->assertDispatched('savedFiles');
 
         $this->assertSame(2, $production->fresh()->morphFiles()->count(), 'os dois arquivos ficam associados à atividade do Desenho');
 
@@ -599,10 +599,10 @@ class QualityWorkflowFeatureTest extends TestCase
         $this->assertSame(1, app(\App\Services\Quality\QualityChecklistService::class)->designerSummary($process)['open']);
 
         // ainda há item aberto: não segue para o envio; depois de responder tudo, segue para o formulário da atividade
-        $window->assertDontSee('Enviar ao N1')->call('proceedToSubmit')->assertNotEmitted('openQualityClosing');
+        $window->assertDontSee('Enviar ao N1')->call('proceedToSubmit')->assertNotDispatched('openQualityClosing');
         $window->set('answers.' . $b->id, 'Folha 2 incluída')->call('answerEntry', $b->id)
             ->assertSee('Enviar ao N1')
-            ->call('proceedToSubmit')->assertEmitted('openQualityClosing');
+            ->call('proceedToSubmit')->assertDispatched('openQualityClosing');
         $this->assertSame('RESOLVED', $b->fresh()->status);
 
         // quem não está na rodada só lê

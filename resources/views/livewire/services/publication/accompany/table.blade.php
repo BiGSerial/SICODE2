@@ -40,7 +40,7 @@
             @foreach ($rows as $row)
                 <tr wire:key="pub-{{ $tab }}-{{ $row['id'] }}"
                     @if ($waiting)
-                        wire:dblclick="$emitTo('btzero.view.compare-form', 'showCompareForm', {{ $row['noteId'] }})"
+                        wire:dblclick="$dispatchTo('btzero.view.compare-form', 'showCompareForm', [{{ $row['noteId'] }}])"
                     @else
                         wire:dblclick="showForm({{ $row['id'] }})"
                     @endif
@@ -48,7 +48,7 @@
                     <td>
                         <x-ops.note :note="$row['note']">
                             @if ($row['priority'])
-                                <x-ops.badge sm tone="red" icon="ri-alert-fill" label="Prioridade" class="ops-clickable" hint="Clique para ver a informação da prioridade desta Nota/OV" wire:click.prevent="$emit('infoPriority', '{{ $row['id'] }}')" />
+                                <x-ops.badge sm tone="red" icon="ri-alert-fill" label="Prioridade" class="ops-clickable" hint="Clique para ver a informação da prioridade desta Nota/OV" wire:click.prevent="$dispatch('infoPriority', ['{{ $row['id'] }}'])" />
                             @endif
                             @if ($row['express'])
                                 <x-ops.badge sm tone="teal" icon="ri-fire-line" label="Expressa" hint="Nota expressa: prazo de execução de 45 dias" />
@@ -71,7 +71,7 @@
                     @unless ($waiting)
                         {{-- Duplo clique no carimbo abre o informe desta linha (dados e anexos); `.stop` para não abrir também o da linha. --}}
                         <td @if ($row['informeId']) class="ops-clickable" title="Duplo clique para ver o informe e os anexos"
-                            wire:dblclick.stop="$emitTo('partner.show.show-work-form', 'show_form', {{ $row['informeId'] }})" @endif>
+                            wire:dblclick.stop="$dispatchTo('partner.show.show-work-form', 'show_form', [{{ $row['informeId'] }}])" @endif>
                             <x-ops.informe-tag :id="$row['informeId']" :scopes="$row['scopes']" :canceled="(bool) ($row['canceled'] ?? null)" compact />
                         </td>
                     @endunless
@@ -93,7 +93,7 @@
                             <x-ops.badge :tone="$row['statusTone']" :label="$row['statusLabel']" hint="O informe foi devolvido e está em revisão" />
                         @else
                             <x-ops.badge :tone="$row['statusTone']" :label="$row['statusLabel']" class="ops-clickable" hint="Ver o histórico deste status"
-                                wire:click="$emitTo('components.status.show-status', 'showStatus', {{ $row['id'] }}, {{ $row['status'] }})" />
+                                wire:click="$dispatchTo('components.status.show-status', 'showStatus', [{{ $row['id'] }}, {{ $row['status'] }}])" />
                         @endif
                         <x-ops.sap-wait :sap="$row['sap']" />
                     </td>
@@ -109,12 +109,12 @@
                                     <x-ops.act primary class="btn-danger" icon="ri-checkbox-circle-line" label="Finalizar" wire:click.prevent="askFinishCanceled({{ $row['id'] }})" />
                                 @endif
                                 @if ($row['canAct'])
-                                    <x-ops.act :primary="!$canFinish" class="btn-primary" icon="ri-play-circle-line" :label="$row['actionLabel']" wire:click.prevent="$emitTo('services.publication.forms.jobform', 'showProduction', {{ $row['id'] }})" />
+                                    <x-ops.act :primary="!$canFinish" class="btn-primary" icon="ri-play-circle-line" :label="$row['actionLabel']" wire:click.prevent="$dispatchTo('services.publication.forms.jobform', 'showProduction', [{{ $row['id'] }}])" />
                                     <x-ops.act class="btn-outline-secondary" icon="ri-exchange-fill" label="Transferir" wire:click.prevent="goTransferProd({{ $row['id'] }})" />
                                 @endif
                                 @if ($canReturn)
                                     <x-ops.act class="btn-outline-danger" icon="ri-delete-back-2-line" label="Devolver"
-                                        wire:click.prevent="$emitTo('production.return.return-{{ $row['returnKind'] === 'ramal' ? 'ramal-work' : 'work' }}', 'toReturn', {{ $row['id'] }})" />
+                                        wire:click.prevent="$dispatchTo('production.return.return-{{ $row['returnKind'] === 'ramal' ? 'ramal-work' : 'work' }}', 'toReturn', [{{ $row['id'] }}])" />
                                 @endif
                             </div>
                         @endif

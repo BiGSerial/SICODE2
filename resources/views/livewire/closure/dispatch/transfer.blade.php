@@ -38,7 +38,7 @@
                                 <td>
                                     <div class="ops-buttons">
                                         <a class="btn btn-outline-secondary btn-sm ops-action" href="{{ route('closure.work.show', ['note' => $work['note_id'], 'ctx' => 'dispatch']) }}"><i class="ri-external-link-line" aria-hidden="true"></i> Abrir obra</a>
-                                        <button type="button" class="btn btn-primary btn-sm ops-action" wire:click="$emit('closureTransferFocusNote', '{{ $work['note'] }}')"><i class="ri-exchange-line" aria-hidden="true"></i> Transferir Ordens</button>
+                                        <button type="button" class="btn btn-primary btn-sm ops-action" wire:click="$dispatch('closureTransferFocusNote', ['{{ $work['note'] }}'])"><i class="ri-exchange-line" aria-hidden="true"></i> Transferir Ordens</button>
                                     </div>
                                 </td>
                             </tr>

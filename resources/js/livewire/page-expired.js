@@ -3,7 +3,7 @@
 // Acontece quando a sessão desta aba já não é a do servidor: ficou parada além do tempo de sessão, o usuário saiu e entrou de novo em
 // outra aba, ou foi feito logout em outra aba. O padrão do Livewire é um `confirm()` em inglês; aqui a página é recarregada com um
 // aviso em português (com sessão válida ela volta igual; sem sessão, o servidor leva ao login guardando o destino).
-document.addEventListener('livewire:load', () => {
+document.addEventListener('livewire:initialized', () => {
     if (!window.Livewire || typeof window.Livewire.onPageExpired !== 'function') { return; }
 
     let reloading = false;

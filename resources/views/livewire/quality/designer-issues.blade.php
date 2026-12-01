@@ -50,13 +50,13 @@
                     @if ($askNe)
                         <div class="qc-issues-ne" role="group" aria-labelledby="issues-ne-label">
                             <span id="issues-ne-label" class="small fw-bold">Este Levantamento foi Não executado (NE)?</span>
-                            <label class="small"><input type="radio" class="form-check-input" name="issues-ne" value="NAO" wire:model="neAnswer"> Não</label>
-                            <label class="small"><input type="radio" class="form-check-input" name="issues-ne" value="SIM" wire:model="neAnswer"> Sim (informar motivo e causa no formulário)</label>
+                            <label class="small"><input type="radio" class="form-check-input" name="issues-ne" value="NAO" wire:model.live="neAnswer"> Não</label>
+                            <label class="small"><input type="radio" class="form-check-input" name="issues-ne" value="SIM" wire:model.live="neAnswer"> Sim (informar motivo e causa no formulário)</label>
                         </div>
                     @endif
                     <div class="qc-issues-send">
                         <label class="visually-hidden" for="issues-obs">Observação ao N1</label>
-                        <textarea id="issues-obs" rows="2" maxlength="10000" class="form-control form-control-sm" wire:model.defer="observation" placeholder="Observação para o N1 (opcional)"></textarea>
+                        <textarea id="issues-obs" rows="2" maxlength="10000" class="form-control form-control-sm" wire:model="observation" placeholder="Observação para o N1 (opcional)"></textarea>
                         <button type="button" class="btn btn-success btn-dash" wire:click="submitToN1" wire:loading.attr="disabled" wire:target="submitToN1"
                             data-confirm="Enviar a rodada ao N1 agora?">
                             <i class="ri-send-plane-fill"></i> Enviar ao N1
@@ -94,7 +94,7 @@
                         @if ($entry->status === 'ISSUE' && $canAnswer)
                             <div class="qc-reply">
                                 <label class="qc-reply-label" for="issue-reply-{{ $entry->id }}"><i class="ri-edit-2-line"></i> Seu retorno sobre este apontamento</label>
-                                <textarea id="issue-reply-{{ $entry->id }}" rows="2" class="form-control @error('answers.' . $entry->id) is-invalid @enderror" wire:model.defer="answers.{{ $entry->id }}"
+                                <textarea id="issue-reply-{{ $entry->id }}" rows="2" class="form-control @error('answers.' . $entry->id) is-invalid @enderror" wire:model="answers.{{ $entry->id }}"
                                     placeholder="Descreva o que foi corrigido (ex.: medidas do vão A-B ajustadas no croqui, folha 2)."></textarea>
                                 @error('answers.' . $entry->id)<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                                 <div class="qc-reply-foot">

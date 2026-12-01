@@ -55,11 +55,11 @@
 
             <section class="ops-toolbar" aria-label="Filtros da caixa">
                 <div class="ops-toolbar-row">
-                    <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar ordem ou nota" label="Buscar ordem ou nota" />
+                    <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar ordem ou nota" label="Buscar ordem ou nota" />
 
                     <x-closure.bulk-search :terms="$bulkTerms" :open="$bulkOpen" />
 
-                    <x-ops.segmented name="inboxOrderType" label="Tipo de ordem" wire:model="type" :options="['all' => 'Todos', 'P' => 'P · Passivo', 'M' => 'M · Meta atual', 'F' => 'F · Meta futura']" />
+                    <x-ops.segmented name="inboxOrderType" label="Tipo de ordem" wire:model.live="type" :options="['all' => 'Todos', 'P' => 'P · Passivo', 'M' => 'M · Meta atual', 'F' => 'F · Meta futura']" />
 
                     <span class="ops-toolbar-spacer"></span>
 
@@ -272,7 +272,7 @@
         <section class="ops-toolbar" aria-label="Filtros dos despachos">
             <div class="ops-toolbar-row">
                 <span class="ops-toolbar-label">Situação</span>
-                <x-ops.segmented name="inboxIssueStatus" label="Situação do despacho" wire:model="issueStatus" :options="['open' => 'Em aberto', 'done' => 'Concluídos', 'all' => 'Todos']" />
+                <x-ops.segmented name="inboxIssueStatus" label="Situação do despacho" wire:model.live="issueStatus" :options="['open' => 'Em aberto', 'done' => 'Concluídos', 'all' => 'Todos']" />
             </div>
         </section>
 
@@ -418,7 +418,7 @@
             @endif
             @if ($issueDetail['canFinalize'] && $canRespond)
                 <label class="form-label fw-semibold mt-3" for="inbox-issue-reply">Seu retorno <span class="text-danger">*</span></label>
-                <textarea id="inbox-issue-reply" class="form-control @error('issueReply') is-invalid @enderror" rows="4" wire:model.defer="issueReply" placeholder="Conte o que foi feito para atender a solicitação"></textarea>
+                <textarea id="inbox-issue-reply" class="form-control @error('issueReply') is-invalid @enderror" rows="4" wire:model="issueReply" placeholder="Conte o que foi feito para atender a solicitação"></textarea>
                 @error('issueReply')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
             @endif
             <x-slot name="footer">

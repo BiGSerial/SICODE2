@@ -45,9 +45,9 @@
     {{-- Ferramentas --}}
     <section class="ops-toolbar" aria-label="Busca e filtros">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar por Nota, OV ou material" label="Buscar obras" />
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar por Nota, OV ou material" label="Buscar obras" />
             <label class="visually-hidden" for="qb-order">Ordenar</label>
-            <select id="qb-order" class="form-select form-select-sm w-auto" wire:model="ordem">
+            <select id="qb-order" class="form-select form-select-sm w-auto" wire:model.live="ordem">
                 @foreach (\App\Http\Livewire\Quality\Board::ORDERS as $value => $text)
                     <option value="{{ $value }}">{{ $text }}</option>
                 @endforeach

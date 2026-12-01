@@ -115,11 +115,11 @@
                                             <div class="pr-add">
                                                 <div>
                                                     <label class="form-label" for="prHistRef">Ref</label>
-                                                    <input id="prHistRef" type="text" class="form-control form-control-sm" wire:model.defer="selectedPointLabel" placeholder="P1, Poste 10-15…">
+                                                    <input id="prHistRef" type="text" class="form-control form-control-sm" wire:model="selectedPointLabel" placeholder="P1, Poste 10-15…">
                                                 </div>
                                                 <div>
                                                     <label class="form-label" for="prHistCategory">Categoria</label>
-                                                    <select id="prHistCategory" class="form-select form-select-sm" wire:model="selectedCategoryId">
+                                                    <select id="prHistCategory" class="form-select form-select-sm" wire:model.live="selectedCategoryId">
                                                         <option value="">Selecione…</option>
                                                         @foreach ($this->categories as $cat)
                                                             <option value="{{ $cat->id }}">{{ $cat->name }}</option>
@@ -128,7 +128,7 @@
                                                 </div>
                                                 <div>
                                                     <label class="form-label" for="prHistSubcategory">Subcategoria</label>
-                                                    <select id="prHistSubcategory" class="form-select form-select-sm" wire:model="selectedSubcategoryId" @disabled(!$selectedCategoryId)>
+                                                    <select id="prHistSubcategory" class="form-select form-select-sm" wire:model.live="selectedSubcategoryId" @disabled(!$selectedCategoryId)>
                                                         <option value="">{{ $selectedCategoryId ? 'Selecione…' : 'Escolha a categoria' }}</option>
                                                         @foreach ($this->availableSubcategories as $sub)
                                                             <option value="{{ $sub->id }}">{{ $sub->name }}</option>
@@ -137,7 +137,7 @@
                                                 </div>
                                                 <div>
                                                     <label class="form-label" for="prHistAction">Movimento</label>
-                                                    <select id="prHistAction" class="form-select form-select-sm" wire:model.defer="selectedActionType">
+                                                    <select id="prHistAction" class="form-select form-select-sm" wire:model="selectedActionType">
                                                         @foreach ($actions as $value => $action)
                                                             <option value="{{ $value }}">{{ $action['label'] }}</option>
                                                         @endforeach
@@ -145,7 +145,7 @@
                                                 </div>
                                                 <div>
                                                     <label class="form-label" for="prHistOrigin">Origem</label>
-                                                    <select id="prHistOrigin" class="form-select form-select-sm" wire:model.defer="selectedOrigin">
+                                                    <select id="prHistOrigin" class="form-select form-select-sm" wire:model="selectedOrigin">
                                                         @foreach ($origins as $value => $origin)
                                                             <option value="{{ $value }}">{{ $origin['label'] }}</option>
                                                         @endforeach
@@ -180,24 +180,24 @@
                                                     <tbody>
                                                         @forelse ($editRows as $idx => $row)
                                                             <tr wire:key="pr-hist-edit-{{ $idx }}-{{ md5(json_encode([$row['subcategory_id'], $row['item_id']])) }}">
-                                                                <td><input type="text" class="form-control form-control-sm" wire:model.defer="editRows.{{ $idx }}.point_label" aria-label="Ref"></td>
+                                                                <td><input type="text" class="form-control form-control-sm" wire:model="editRows.{{ $idx }}.point_label" aria-label="Ref"></td>
                                                                 <td><div class="pr-finding-item"><span class="fw-semibold">{{ $row['subcategory_name'] }}</span>@if ($row['item_name'])<span class="ops-sub">{{ $row['item_name'] }}</span>@endif</div></td>
                                                                 <td>
-                                                                    <select class="form-select form-select-sm" wire:model.defer="editRows.{{ $idx }}.action_type" aria-label="Movimento">
+                                                                    <select class="form-select form-select-sm" wire:model="editRows.{{ $idx }}.action_type" aria-label="Movimento">
                                                                         @foreach ($actions as $value => $action)
                                                                             <option value="{{ $value }}">{{ $action['label'] }}</option>
                                                                         @endforeach
                                                                     </select>
                                                                 </td>
-                                                                <td><input type="number" min="1" class="form-control form-control-sm" wire:model.defer="editRows.{{ $idx }}.quantity" aria-label="Quantidade"></td>
+                                                                <td><input type="number" min="1" class="form-control form-control-sm" wire:model="editRows.{{ $idx }}.quantity" aria-label="Quantidade"></td>
                                                                 <td>
-                                                                    <select class="form-select form-select-sm" wire:model.defer="editRows.{{ $idx }}.origin" aria-label="Origem">
+                                                                    <select class="form-select form-select-sm" wire:model="editRows.{{ $idx }}.origin" aria-label="Origem">
                                                                         @foreach ($origins as $value => $origin)
                                                                             <option value="{{ $value }}">{{ $origin['label'] }}</option>
                                                                         @endforeach
                                                                     </select>
                                                                 </td>
-                                                                <td><textarea class="form-control form-control-sm" rows="1" wire:model.defer="editRows.{{ $idx }}.note" aria-label="Observação"></textarea></td>
+                                                                <td><textarea class="form-control form-control-sm" rows="1" wire:model="editRows.{{ $idx }}.note" aria-label="Observação"></textarea></td>
                                                                 <td>
                                                                     <button type="button" class="btn btn-outline-danger btn-sm pr-icon-btn" wire:click="removeRow({{ $idx }})" title="Remover o apontamento" aria-label="Remover apontamento"><i class="ri-delete-bin-line" aria-hidden="true"></i></button>
                                                                 </td>
@@ -212,7 +212,7 @@
                                             @if (count($refs) > 1)
                                                 <div class="pr-toolbar mt-0">
                                                     <label class="form-label m-0" for="prHistRefFilter">Mostrar ref</label>
-                                                    <select id="prHistRefFilter" class="form-select form-select-sm" wire:model="refFilter">
+                                                    <select id="prHistRefFilter" class="form-select form-select-sm" wire:model.live="refFilter">
                                                         <option value="">Todas</option>
                                                         @foreach ($refs as $ref)
                                                             <option value="{{ $ref }}">{{ $ref }}</option>
