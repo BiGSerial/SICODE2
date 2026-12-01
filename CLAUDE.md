@@ -35,6 +35,7 @@ php artisan queue:restart          # Restart workers after code changes
 deploy-sicode2 qa fast             # QA deploy rápido (sem DB)
 deploy-sicode2 qa fast database    # QA deploy + migrations
 deploy-sicode2 prod full           # Produção completo
+deploy-sicode2-sftp sp deploy --apply   # Deploy do zero: exatamente o repositório (commit atual); no servidor: .env, composer install, npm run build (scripts/deploy/deploy-sicode2-sftp)
 ```
 
 ### Setup de novo dev

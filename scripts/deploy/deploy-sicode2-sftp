@@ -1,0 +1,277 @@
+#!/usr/bin/env bash
+# Deploy SFTP nativo (lftp). Grava no servidor o commit implantado (.deploy-head) e, no próximo
+# deploy, envia tudo o que difere entre esse commit e o HEAD local. Por padrão só simula.
+set -euo pipefail
+
+HOST="edpbr1204.edp.pt"
+SFTP_USER="deploy_sicode"
+CFG="${XDG_CONFIG_HOME:-$HOME/.config}/sicode-deploy"
+PARALLEL="${SICODE_SFTP_PARALLEL:-auto}"  # auto: 1 conexão até 20 arquivos, 4 acima (cada conexão extra custa ~2-8s de login)
+MARKER=".deploy-head"
+EXCLUDE_RE='(^|/)(\.git|node_modules|vendor|storage|tests|\.idea|\.vscode)/|(^|/)\.env|(^|/)\.deploy'
+
+GREEN='\033[0;32m'; YELLOW='\033[1;33m'; RED='\033[0;31m'; BLUE='\033[0;34m'; NC='\033[0m'
+LINE="${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+
+usage() {
+  cat <<U
+Uso: $0 <pasta-remota> [fast|full|fast full|deploy] [--apply] [--force] [--from REF] [--mark REF]
+
+  fast       TODOS os arquivos modificados entre o commit gravado no servidor (.deploy-head) e o HEAD
+             local, em qualquer pasta (incluindo database), exceto .env, vendor, node_modules, storage,
+             tests; mais o appver.json  [padrão]
+  full       a aplicação inteira, comparada com o servidor, com as mesmas exclusões
+  fast full  TODOS os arquivos das pastas app, resources, routes, database (+ appver.json), comparados um a
+             um com o servidor, como no modelo antigo (sem olhar o git)
+  deploy     deploy do zero: EXATAMENTE o que está no repositório no commit atual (todo arquivo versionado: tudo o que
+             o .gitignore não ignora, inclusive .env.example), sobrescrevendo. Sem vendor/ nem public/build:
+             no servidor, configurar o .env e rodar composer install e npm run build. Ex.: $0 sp deploy --apply
+  --apply    envia de verdade (sem isso, apenas simula)
+  --force    não exige "mais novo": envia o que diferir em tamanho ou data
+  --from     usa este commit como base no lugar do marcador do servidor (só no fast)
+  --mark REF grava no servidor que REF está implantado, sem enviar arquivos (com --apply)
+
+Senha: sempre digitada na hora (trava contra deploy acidental); Enter vazio cancela.
+U
+  exit 1
+}
+
+TARGET="" HAS_FAST=false HAS_FULL=false HAS_DEPLOY=false APPLY=false FORCE=false FROM="" MARK=""
+POS=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --apply) APPLY=true ;;
+    --force) FORCE=true ;;
+    --from)  FROM="${2:?--from exige um commit}"; shift ;;
+    --mark)  MARK="${2:?--mark exige um commit}"; shift ;;
+    -h|--help) usage ;;
+    *) POS+=("$(echo "$1" | tr '[:upper:]' '[:lower:]')") ;;
+  esac
+  shift
+done
+for a in "${POS[@]}"; do
+  case "$a" in
+    fast) HAS_FAST=true ;;
+    full) HAS_FULL=true ;;
+    deploy) HAS_DEPLOY=true ;;
+    database) ;;   # aceito por compatibilidade: database sempre entra
+    *) [[ -z "$TARGET" ]] && TARGET="$a" || usage ;;
+  esac
+done
+[[ -z "$TARGET" ]] && usage
+PROFILE="fast"
+if [[ "$HAS_DEPLOY" == true ]]; then
+  [[ "$HAS_FAST" == true || "$HAS_FULL" == true ]] && { echo -e "${RED}deploy não combina com fast/full${NC}"; exit 1; }
+  [[ -n "$FROM" || -n "$MARK" ]] && { echo -e "${RED}deploy não usa --from/--mark${NC}"; exit 1; }
+  PROFILE="deploy"
+elif [[ "$HAS_FAST" == true && "$HAS_FULL" == true ]]; then PROFILE="fastfull"
+elif [[ "$HAS_FULL" == true ]]; then PROFILE="full"; fi
+if [[ ! "$TARGET" =~ ^[a-z0-9._-]+$ || "$TARGET" == "." || "$TARGET" == ".." ]]; then
+  echo -e "${RED}Pasta remota inválida: ${TARGET}${NC}"; exit 1
+fi
+
+ROOT=$(git rev-parse --show-toplevel); cd "$ROOT"
+[[ -f "$CFG/ssh_config" && -f "$CFG/known_hosts" ]] || { echo -e "${RED}Faltam $CFG/ssh_config e known_hosts${NC}"; exit 1; }
+HEAD_SHA=$(git rev-parse HEAD); HEAD_SHORT=$(git rev-parse --short=8 HEAD)
+
+LIST=$(mktemp); DELS=$(mktemp); CNT=$(mktemp)
+trap 'rm -rf "$LIST" "$DELS" "$CNT" "${STAGE:-}" "${MK:-}" "${SCRIPT:-}"' EXIT
+
+# --- DEPLOY: exatamente o que está no repositório (todos os arquivos versionados do HEAD) ---
+if [[ "$PROFILE" == "deploy" ]]; then
+  [[ -n "$(git status --porcelain --untracked-files=no)" ]] && {
+    echo -e "${RED}Há alterações não commitadas. O deploy sai do commit (HEAD), igual ao repositório; commite antes.${NC}"; exit 1; }
+  STAGE=$(mktemp -d); IDX=$(mktemp -u)
+  # read-tree + checkout-index: todos os arquivos versionados do HEAD (o git archive pularia os export-ignore, ex. .github)
+  GIT_INDEX_FILE="$IDX" git read-tree HEAD && GIT_INDEX_FILE="$IDX" git checkout-index -a -f --prefix="$STAGE/"; rm -f "$IDX"
+  echo -e "${BLUE}▸${NC} Commit ${HEAD_SHORT}: $(find "$STAGE" -type f | wc -l) arquivos, $(du -sh "$STAGE" | cut -f1) (sem vendor/ e node_modules/: rodar composer install e npm run build no servidor)"
+fi
+
+# --- SENHA (sempre digitada: é a trava contra deploy acidental) ---
+if [[ "$APPLY" == true ]]; then echo -e "${RED}⚠  ENVIO REAL para /${TARGET}${NC}"; fi
+read -rsp "🔑 Senha de ${SFTP_USER} (Enter vazio cancela): " PASS; echo
+[[ -z "$PASS" ]] && { echo -e "${YELLOW}Cancelado. Nada foi enviado.${NC}"; exit 1; }
+ESC=${PASS//\\/\\\\}; ESC=${ESC//\"/\\\"}; unset PASS
+
+mask() { sed -u -E 's#(sftp://[^:@/]+):[^@]*@#\1:***@#'; }
+lftp_script() { # $1 = comandos lftp; imprime o caminho do script
+  local s; s=$(umask 077; mktemp)
+  cat > "$s" <<L
+set cmd:fail-exit yes
+set net:max-retries 2
+set net:timeout 20
+set net:reconnect-interval-base 3
+set xfer:use-temp-file yes
+set xfer:temp-file-name ".in.*"
+set sftp:connect-program "ssh -a -x -F $CFG/ssh_config"
+open -u "$SFTP_USER","$ESC" sftp://$HOST
+cd "/$TARGET"
+$1
+bye
+L
+  echo "$s"
+}
+
+# --- MARCADOR NO SERVIDOR ---
+echo -e "${BLUE}▸${NC} Lendo ${MARKER} em /${TARGET} ..."
+MKR=$(mktemp -d); S=$(lftp_script "get $MARKER -o $MKR/m"); set +e; OUT=$(lftp -f "$S" 2>&1 | mask); rc=$?; set -e; rm -f "$S"
+[[ $rc -eq 0 && -f "$MKR/m" ]] && OUT=$(<"$MKR/m"); rm -rf "$MKR"
+OLD_MAIN=""
+if [[ $rc -eq 0 ]]; then
+  OLD_MAIN=$(sed -n 's/^main=//p' <<< "$OUT" | head -1)
+  echo -e "  servidor em ${YELLOW}${OLD_MAIN:0:8}${NC} — $(sed -n 's/^at=//p;s/^by=/ por /p' <<< "$OUT" | tr -d '\n')"
+elif grep -qi 'no such file' <<< "$OUT" && ! grep -qiE 'cd:|login' <<< "$OUT"; then
+  echo -e "  ${YELLOW}servidor sem marcador${NC} (primeiro deploy com este modo)"
+else
+  echo "$OUT" | sed 's/^/  /'; echo -e "${RED}❌ Falha ao conectar/ler o servidor (código $rc)${NC}"; exit 1
+fi
+have_commit() { [[ -n "$1" ]] && git cat-file -e "$1^{commit}" 2>/dev/null; }
+
+new_marker() { # $1=commit
+  printf 'main=%s\nat=%s\nby=%s@%s\nbranch=%s\n' "$1" "$(date -Iseconds)" "$USER" "$(hostname -s)" "$(git branch --show-current)"
+}
+progress() { # lê a saída do lftp e mostra uma linha por arquivo
+  local sent=0 pre="" line f
+  local verb="→ enviaria "; [[ "$APPLY" == true ]] && verb="↑ enviado "
+  while IFS= read -r line; do
+    case "$line" in
+      "@@DIR"*) pre="${line#@@DIR}"; pre="${pre# }"; continue ;;
+      "Transferring file \`"*)
+        f="${line#*\`}"; f="${f%\'}"
+        if [[ "$f" == "$MARKER" ]]; then printf '  %b📌 marcador gravado%b\n' "$GREEN" "$NC"; continue; fi
+        sent=$((sent + 1)); printf '  %b%s%b [%d/%d] %s\n' "$GREEN" "$verb" "$NC" "$sent" "$N" "$pre$f" ;;
+      get\ -O*|Removing*|"") ;;
+      *) printf '  %s\n' "$line" ;;
+    esac
+  done
+  echo "$sent" > "$CNT"
+}
+run_upload() { # $1 = comandos; define SENT/SECS/rc
+  local S START; S=$(lftp_script "$1"); START=$(date +%s); T_START=$(date '+%d/%m/%Y %H:%M:%S')
+  echo -e "${BLUE}▸${NC} Conectando a ${HOST} e comparando com /${TARGET} ..."
+  set +e; lftp -f "$S" 2>&1 | mask | progress; rc=${PIPESTATUS[0]}; set -e
+  rm -f "$S"; SENT=$(<"$CNT"); SECS=$(( $(date +%s) - START )); T_END=$(date '+%H:%M:%S')
+}
+marker_put_cmd() { # $1=commit
+  MK=$(mktemp -d); new_marker "$1" > "$MK/$MARKER"; printf 'put -O . "%s/%s"' "$MK" "$MARKER"
+}
+
+# --- MODO --mark: só grava o marcador ---
+if [[ -n "$MARK" ]]; then
+  have_commit "$MARK" || { echo -e "${RED}Commit inválido: $MARK${NC}"; exit 1; }
+  M=$(git rev-parse "$MARK")
+  echo -e "Marcar ${YELLOW}${M:0:8}${NC} ($(git log -1 --format=%s "$M" | cut -c1-60)) como implantado em /${TARGET}"
+  if [[ "$APPLY" != true ]]; then echo -e "${GREEN}Simulação: nada gravado.${NC} Use --apply."; exit 0; fi
+  N=0; run_upload "$(marker_put_cmd "$M")"
+  [[ $rc -eq 0 ]] && echo -e "${GREEN}✅ marcador gravado${NC} (${T_START} → ${T_END})" || { echo -e "${RED}❌ falhou (código $rc)${NC}"; exit "$rc"; }
+  exit 0
+fi
+
+# --- SELEÇÃO DE ARQUIVOS ---
+want() { [[ ! "$1" =~ $EXCLUDE_RE ]]; }
+PRUNE=(\( -name .git -o -name node_modules -o -name vendor -o -name storage -o -name tests -o -name .idea -o -name .vscode \) -prune -o -type f ! -name '.env*' ! -name '.deploy*' -print)
+DIRS=(); SCOPE=(app resources routes database)
+BASE="" BASE_DESC=""
+if [[ "$PROFILE" == "deploy" ]]; then
+  N=$(find "$STAGE" -type f | wc -l)
+elif [[ "$PROFILE" == "full" ]]; then
+  DIRS=(.); N=$(find . "${PRUNE[@]}" | wc -l)
+elif [[ "$PROFILE" == "fastfull" ]]; then
+  for d in "${SCOPE[@]}"; do [[ -d "$d" ]] && DIRS+=("$d"); done
+  N=$(find "${DIRS[@]}" "${PRUNE[@]}" | wc -l); [[ -f appver.json ]] && N=$((N + 1))
+else
+  if [[ -n "$FROM" ]]; then
+    have_commit "$FROM" || { echo -e "${RED}Commit inválido: $FROM${NC}"; exit 1; }
+    BASE=$(git rev-parse "$FROM^{commit}"); BASE_DESC="--from"
+  elif have_commit "$OLD_MAIN"; then
+    BASE="$OLD_MAIN"; BASE_DESC="servidor (.deploy-head)"
+  else
+    [[ -n "$OLD_MAIN" ]] && echo -e "  ${YELLOW}commit do servidor (${OLD_MAIN:0:8}) não existe neste clone; usando o último merge${NC}"
+    MERGE=$(git log --merges -1 --format=%H HEAD)
+    [[ -z "$MERGE" ]] && { echo -e "${RED}Nenhum merge em HEAD; use --from REF ou --mark REF${NC}"; exit 1; }
+    BASE=$(git rev-parse "${MERGE}^1"); BASE_DESC="último merge (servidor sem marcador)"
+  fi
+  echo -e "Base:  ${YELLOW}${BASE:0:8}${NC} ← ${BASE_DESC}   |   HEAD: ${YELLOW}${HEAD_SHORT}${NC} ($(git rev-list --count "$BASE..HEAD") commit(s) à frente)"
+  while IFS= read -r -d '' f; do want "$f" && printf '%s\0' "$f" >> "$LIST"; done \
+    < <(git diff --name-only -z --no-renames --diff-filter=ACMT "$BASE" HEAD)
+  while IFS= read -r -d '' f; do want "$f" && printf '%s\n' "$f" >> "$DELS"; done \
+    < <(git diff --name-only -z --no-renames --diff-filter=D "$BASE" HEAD)
+  [[ -f appver.json ]] && printf 'appver.json\0' >> "$LIST"
+  N=$(tr -cd '\0' < "$LIST" | wc -c)
+  DIRTY=$(git status --porcelain -z --untracked-files=no | tr '\0' '\n' | cut -c4- | grep -Fxf <(tr '\0' '\n' < "$LIST") || true)
+  [[ -n "$DIRTY" ]] && echo -e "${YELLOW}Atenção: alterações não commitadas serão enviadas:${NC}\n$DIRTY"
+fi
+
+# --- MARCADOR NOVO (só se a árvore estiver limpa no escopo enviado) ---
+if [[ "$PROFILE" == "fastfull" ]]; then SCOPE_PATHS=("${SCOPE[@]}"); else SCOPE_PATHS=(.); fi
+# deploy já exigiu árvore limpa
+MARKER_OK=true
+git diff --quiet HEAD -- "${SCOPE_PATHS[@]}" 2>/dev/null || MARKER_OK=false
+
+if [[ "$PROFILE" == "fast" && "$N" -le 1 && ! -s "$DELS" && "$OLD_MAIN" == "$HEAD_SHA" ]]; then
+  echo -e "${GREEN}✅ O servidor já está no HEAD (${HEAD_SHORT}); nada a enviar.${NC} (verificado em $(date '+%d/%m/%Y %H:%M:%S'))"; exit 0
+fi
+[[ "$PARALLEL" == "auto" ]] && { [[ "$N" -le 20 ]] && PARALLEL=1 || { [[ "$PROFILE" == "deploy" ]] && PARALLEL=8 || PARALLEL=4; }; }
+
+# --- ORIGEM E COMANDOS ---
+OPTS=(-R --no-perms --verbose --parallel="$PARALLEL")
+[[ "$FORCE" != true ]] && OPTS+=(--only-newer)
+[[ "$APPLY" != true ]] && OPTS+=(--script=/dev/stdout)
+EXC='-x "(^|/)([.]git|node_modules|vendor|storage|tests|[.]idea|[.]vscode)/" -x "(^|/)[.]env" -x "(^|/)[.]deploy"'
+if [[ "$PROFILE" == "deploy" ]]; then
+  # do zero: envia tudo, sem "só se mais novo" (a cópia é recém-montada; o que estiver no servidor é sobrescrito)
+  DOPTS=(-R --no-perms --verbose --parallel="$PARALLEL"); [[ "$APPLY" != true ]] && DOPTS+=(--script=/dev/stdout)
+  CMDS="mirror ${DOPTS[*]} \"$STAGE\" ."
+elif [[ "$PROFILE" == "full" ]]; then
+  CMDS="mirror ${OPTS[*]} $EXC \"$ROOT\" ."
+elif [[ "$PROFILE" == "fastfull" ]]; then
+  STAGE=$(mktemp -d); [[ -f appver.json ]] && cp -p appver.json "$STAGE"/
+  CMDS=""; for d in "${DIRS[@]}"; do CMDS+="echo @@DIR $d/"$'\n'"mirror ${OPTS[*]} $EXC \"$ROOT/$d\" \"$d\""$'\n'; done
+  [[ -f appver.json ]] && CMDS+="echo @@DIR"$'\n'"mirror ${OPTS[*]} \"$STAGE\" ."
+else
+  [[ "$N" -eq 0 ]] && { echo -e "${GREEN}Nenhum arquivo a enviar.${NC}"; exit 0; }
+  STAGE=$(mktemp -d); rsync -a --from0 --files-from="$LIST" "$ROOT"/ "$STAGE"/   # preserva mtime p/ --only-newer
+  CMDS="mirror ${OPTS[*]} \"$STAGE\" ."
+fi
+if [[ "$APPLY" == true ]]; then
+  if [[ "$MARKER_OK" == true ]]; then CMDS+=$'\n'"$(marker_put_cmd "$HEAD_SHA")"
+  else echo -e "${YELLOW}Árvore com alterações não commitadas no escopo: o marcador NÃO será atualizado.${NC}"; fi
+fi
+
+echo -e "${BLUE}==========================================================${NC}"
+echo -e "🚀 SFTP nativo: ${GREEN}/${TARGET}${NC} | ${YELLOW}${PROFILE}${NC}$([[ $PROFILE == deploy ]] && echo ' (conteúdo do repositório no commit)')$([[ $PROFILE == full ]] && echo ' (aplicação inteira)')$([[ $PROFILE == fastfull ]] && echo " (pastas inteiras: ${DIRS[*]})") | ${N} arquivo(s) | paralelo=${PARALLEL}"
+echo -e "Modo: $([[ $APPLY == true ]] && echo -e "${RED}ENVIO REAL${NC}" || echo -e "${GREEN}SIMULAÇÃO (use --apply)${NC}") | $([[ $FORCE == true || $PROFILE == deploy ]] && echo 'sobrescreve sempre' || echo 'só se mais novo')"
+echo -e "${BLUE}==========================================================${NC}"
+if [[ -s "$DELS" ]]; then echo -e "${YELLOW}Removidos no git (NÃO apagados no servidor):${NC}"; sed 's/^/  - /' "$DELS"; fi
+
+run_upload "$CMDS"
+
+echo -e "$LINE"
+echo -e "  Destino:   /${TARGET}   |   Modo: $([[ $APPLY == true ]] && echo 'envio real' || echo 'simulação')   |   HEAD ${HEAD_SHORT}"
+if [[ $rc -ne 0 ]]; then
+  echo -e "  Início:    ${T_START}   |   Fim: ${T_END}   |   Duração: ${SECS}s"
+  echo -e "  Resultado: ${RED}❌ FALHOU (código ${rc}). Arquivos já enviados: ${SENT}. O marcador NÃO foi atualizado.${NC}"
+  echo -e "$LINE"; printf '\a'; exit "$rc"
+fi
+echo -e "  Arquivos:  $([[ $APPLY == true ]] && echo enviados || echo 'a enviar') ${GREEN}${SENT}${NC}  |  já atualizados no servidor $((N - SENT))  |  candidatos ${N}"
+echo -e "  Início:    ${T_START}   |   Fim: ${T_END}   |   Duração: ${SECS}s"
+if [[ "$APPLY" == true && "$MARKER_OK" == true ]]; then echo -e "  Marcador:  servidor agora em ${YELLOW}${HEAD_SHORT}${NC}"; fi
+[[ "$SENT" -eq 0 ]] && echo -e "  Resultado: ${GREEN}✅ nada a enviar — servidor já está com as versões mais novas${NC}" \
+                   || echo -e "  Resultado: ${GREEN}✅ concluído${NC}"
+if [[ "$PROFILE" == "deploy" ]]; then
+  echo -e "  ${YELLOW}Instalação no servidor (SSH, na pasta da aplicação de /${TARGET}, PHP 8.4):${NC}"
+  cat <<'EOS'
+    cp .env.example .env                         # só na 1ª instalação; preencher APP_URL, DB_*, SESSION_*, SICODE_*, AZURE_STORAGE_*...
+    composer install --no-dev --optimize-autoloader
+    npm ci && npm run build
+    php artisan key:generate                     # só na 1ª instalação
+    php artisan storage:link                     # só na 1ª instalação
+    php artisan migrate --force
+    php artisan optimize:clear && php artisan optimize
+    php artisan queue:restart
+    php artisan about --only=environment
+EOS
+  echo -e "  ${YELLOW}Arquivos que existiam no servidor e não estão no commit NÃO são apagados.${NC}"
+fi
+echo -e "$LINE"
+printf '\a'

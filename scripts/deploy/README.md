@@ -71,3 +71,18 @@ Mantém os últimos 10 pacotes por ambiente.
 - Sem reload do `php84-php-fpm`: o opcache usa `validate_timestamps` (padrão `revalidate_freq=2`); confira no
   `php.ini` efetivo do FPM. O aplicador só roda `artisan queue:restart` (PHP 8.4). Migrations não são executadas.
 - Nomes de arquivo com quebra de linha não são suportados.
+
+## Deploy do zero por SFTP (`deploy-sicode2-sftp ... deploy`)
+
+`scripts/deploy/deploy-sicode2-sftp` é a cópia versionada do `/home/will/bin/deploy-sicode2-sftp` (lftp). O perfil
+`deploy` envia **exatamente o conteúdo do repositório** no commit atual (todo arquivo versionado, inclusive
+`.env.example`; sem `vendor/`, `node_modules/` e `public/build`), sobrescrevendo, e recusa se houver alteração não
+commitada. Sem `--apply` só simula. Nada é apagado no servidor.
+
+```bash
+deploy-sicode2-sftp sp deploy           # simula
+deploy-sicode2-sftp sp deploy --apply   # envia para /sp
+```
+No servidor, depois: `cp .env.example .env` (1ª vez, e preencher), `composer install --no-dev --optimize-autoloader`,
+`npm ci && npm run build`, `php artisan key:generate` e `storage:link` (1ª vez), `migrate --force`, `optimize`,
+`queue:restart`. Exige PHP 8.4, Composer e Node no servidor, com acesso aos pacotes.
