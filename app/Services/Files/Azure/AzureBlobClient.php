@@ -1,0 +1,412 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Services\Files\Azure;
+
+use Closure;
+use GuzzleHttp\Client;
+use GuzzleHttp\Exception\GuzzleException;
+use GuzzleHttp\Psr7\{StreamWrapper, Utils};
+use InvalidArgumentException;
+use Psr\Http\Message\ResponseInterface;
+use SensitiveParameter;
+
+/**
+ * Cliente mínimo da API REST do Azure Blob (Shared Key), sem SDK: o adaptador oficial do Flysystem depende de
+ * `microsoft/azure-storage-blob`, abandonado. Portado do módulo FIL do SICODE2027 (revisado contra a documentação da
+ * Microsoft e o SDK oficial; vetores em tests/Unit/Files/AzureRestAuthTest.php), com metadados (HEAD) e listagem a mais.
+ * Operações: put (bloco único ou blocos), get, head, delete, list, container e SAS. Identidade gerenciada (Entra ID) não
+ * está implementada: exige Shared Key habilitado na conta. Ver docs/storage/AZURE_BLOB.md.
+ */
+final class AzureBlobClient
+{
+    public const string VERSION = '2021-08-06';
+
+    private const int BLOCK_SIZE = 4 * 1024 * 1024;
+
+    private const int MAX_BLOCKS = 50_000;
+
+    /** Statuses transitorios (docs: 500/503 ServerBusy/OperationTimedOut; 408/429/502/504 por proxies e throttling). */
+    private const array RETRYABLE = [408, 429, 500, 502, 503, 504];
+
+    private readonly string $base;
+
+    private readonly string $binaryKey;
+
+    private readonly bool $https;
+
+    /** @var Closure(int): void */
+    private readonly Closure $sleep;
+
+    /**
+     * @param  ?Closure(int): void  $sleep  espera em microssegundos entre tentativas (injetavel nos testes)
+     */
+    public function __construct(
+        private readonly string $account,
+        #[SensitiveParameter] string $accountKey,
+        private readonly string $container,
+        string $endpoint,
+        private readonly Client $http = new Client(['http_errors' => false, 'timeout' => 120, 'connect_timeout' => 10, 'verify' => true]),
+        private readonly int $maxRetries = 3,
+        ?Closure $sleep = null,
+    ) {
+        if (preg_match('/^[a-z0-9]{3,24}$/', $account) !== 1) {
+            throw new InvalidArgumentException('Azure: nome de conta invalido (3-24 letras minusculas/numeros).');
+        }
+
+        // https://learn.microsoft.com/en-us/rest/api/storageservices/naming-and-referencing-containers--blobs--and-metadata
+        if (preg_match('/^[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){2,62}$/', $container) !== 1) {
+            throw new InvalidArgumentException('Azure: nome de container invalido (3-63, minusculas/numeros/hifen, sem hifens consecutivos).');
+        }
+        $key = base64_decode($accountKey, true);
+
+        if ($key === false || $key === '') {
+            throw new InvalidArgumentException('Azure: a chave da conta ausente ou nao e base64.');
+        }
+        $this->binaryKey = $key;
+
+        // Producao: https://<conta>.blob.core.windows.net (ou nuvens soberanas) ; Azurite: http://127.0.0.1:10000/<conta>
+        $this->base  = rtrim($endpoint, '/');
+        $parts       = parse_url($this->base);
+        $scheme      = strtolower((string) ($parts['scheme'] ?? ''));
+        $this->https = $scheme === 'https';
+
+        if (!$this->https && !($scheme === 'http' && self::isLocalHost((string) ($parts['host'] ?? '')))) {
+            throw new InvalidArgumentException('Azure: o endpoint deve ser https (http so para emulador local/rede privada).');
+        }
+        $this->sleep = $sleep ?? static function (int $micros): void {
+            usleep($micros);
+        };
+    }
+
+    public function account(): string
+    {
+        return $this->account;
+    }
+
+    public function container(): string
+    {
+        return $this->container;
+    }
+
+    public function blobUrl(string $key): string
+    {
+        return $this->base . '/' . $this->container . '/' . $this->encodePath($key);
+    }
+
+    public function ensureContainer(): void
+    {
+        $response = $this->request('PUT', $this->base . '/' . $this->container . '?restype=container', [], '', 'create_container');
+
+        // 409 so e sucesso quando e ContainerAlreadyExists (ContainerBeingDeleted tambem e 409).
+        if ($response->getStatusCode() === 201 || ($response->getStatusCode() === 409 && $this->errorCode($response) === 'ContainerAlreadyExists')) {
+            return;
+        }
+
+        throw $this->failure($response, 'create_container');
+    }
+
+    /** @param  resource  $stream */
+    public function put(string $key, mixed $stream, string $contentType): void
+    {
+        $first = $this->readChunk($stream);
+
+        if (strlen($first) < self::BLOCK_SIZE || feof($stream)) {
+            $this->expect($this->request('PUT', $this->blobUrl($key), [
+                'x-ms-blob-type'         => 'BlockBlob',
+                'x-ms-blob-content-type' => $contentType,
+                'Content-MD5'            => base64_encode(md5($first, true)),
+            ], $first, 'put'), [201], 'put');
+
+            return;
+        }
+
+        // IDs de bloco unicos por upload: dois uploads simultaneos da mesma chave nao misturam blocos (Put Block sobrescreve
+        // bloco nao commitado de mesmo ID). Todos com o mesmo comprimento (17 bytes antes do base64).
+        $nonce = bin2hex(random_bytes(4));
+        $md5   = hash_init('md5');
+        $ids   = [];
+        $chunk = $first;
+        while ($chunk !== '') {
+            if (count($ids) >= self::MAX_BLOCKS) {
+                throw new AzureBlobException('Azure: o objeto excede 50.000 blocos.');
+            }
+            $id = base64_encode(sprintf('%s-%08d', $nonce, count($ids)));
+            hash_update($md5, $chunk);
+            $this->expect($this->request('PUT', $this->blobUrl($key) . '?comp=block&blockid=' . rawurlencode($id), ['Content-MD5' => base64_encode(md5($chunk, true))], $chunk, 'put_block'), [201], 'put_block');
+            $ids[] = $id;
+            $chunk = $this->readChunk($stream);
+        }
+        $xml = '<?xml version="1.0" encoding="utf-8"?><BlockList>' . implode('', array_map(static fn (string $i): string => "<Latest>{$i}</Latest>", $ids)) . '</BlockList>';
+        $this->expect($this->request('PUT', $this->blobUrl($key) . '?comp=blocklist', [
+            'x-ms-blob-content-type' => $contentType,
+            'x-ms-blob-content-md5'  => base64_encode(hash_final($md5, true)),
+            'Content-Type'           => 'application/xml',
+        ], $xml, 'put_block_list'), [201], 'put_block_list');
+    }
+
+    /** @return resource|null null = inexistente */
+    public function get(string $key): mixed
+    {
+        $response = $this->request('GET', $this->blobUrl($key), [], '', 'get', true);
+
+        if ($this->blobMissing($response)) {
+            return null;
+        }
+        $this->expect($response, [200], 'get');
+
+        return StreamWrapper::getResource($response->getBody());
+    }
+
+    public function size(string $key): ?int
+    {
+        return $this->properties($key)['size'] ?? null;
+    }
+
+    /**
+     * Get Blob Properties (HEAD). null = inexistente.
+     *
+     * @return array{size: int, mime: ?string, last_modified: ?int}|null
+     */
+    public function properties(string $key): ?array
+    {
+        $response = $this->request('HEAD', $this->blobUrl($key), [], '', 'head');
+
+        if ($this->blobMissing($response)) {
+            return null;
+        }
+        $this->expect($response, [200], 'head');
+
+        $modified = $response->getHeaderLine('Last-Modified');
+
+        return [
+            'size'          => (int) $response->getHeaderLine('Content-Length'),
+            'mime'          => $response->getHeaderLine('Content-Type') ?: null,
+            'last_modified' => $modified !== '' ? (strtotime($modified) ?: null) : null,
+        ];
+    }
+
+    /**
+     * List Blobs com paginação pelo `NextMarker`. Com `$delimiter` ('/') devolve também os "diretórios" (BlobPrefix).
+     *
+     * @return \Generator<int, array{type: 'file'|'dir', name: string, size?: int, mime?: ?string, last_modified?: ?int}>
+     */
+    public function list(string $prefix = '', ?string $delimiter = null, int $pageSize = 5000): \Generator
+    {
+        $marker = '';
+
+        do {
+            $query = 'restype=container&comp=list&maxresults=' . $pageSize
+                . ($prefix !== '' ? '&prefix=' . rawurlencode($prefix) : '')
+                . ($delimiter !== null ? '&delimiter=' . rawurlencode($delimiter) : '')
+                . ($marker !== '' ? '&marker=' . rawurlencode($marker) : '');
+            $response = $this->request('GET', $this->base . '/' . $this->container . '?' . $query, [], '', 'list');
+            $this->expect($response, [200], 'list');
+
+            $xml = simplexml_load_string((string) $response->getBody(), \SimpleXMLElement::class, LIBXML_NONET);
+
+            if ($xml === false) {
+                throw new AzureBlobException('Azure: resposta de listagem inválida.');
+            }
+
+            foreach ($xml->Blobs->BlobPrefix ?? [] as $dir) {
+                yield ['type' => 'dir', 'name' => rtrim((string) $dir->Name, '/')];
+            }
+
+            foreach ($xml->Blobs->Blob ?? [] as $blob) {
+                $modified = (string) $blob->Properties->{'Last-Modified'};
+                yield [
+                    'type'          => 'file',
+                    'name'          => (string) $blob->Name,
+                    'size'          => (int) $blob->Properties->{'Content-Length'},
+                    'mime'          => ((string) $blob->Properties->{'Content-Type'}) ?: null,
+                    'last_modified' => $modified !== '' ? (strtotime($modified) ?: null) : null,
+                ];
+            }
+            $marker = (string) ($xml->NextMarker ?? '');
+        } while ($marker !== '');
+    }
+
+    public function delete(string $key): void
+    {
+        // `include` apaga tambem snapshots; sem o cabecalho, blob com snapshot responde 409 (SnapshotsPresent).
+        $response = $this->request('DELETE', $this->blobUrl($key), ['x-ms-delete-snapshots' => 'include'], '', 'delete');
+
+        if ($this->blobMissing($response)) {
+            return;
+        }
+        $this->expect($response, [202], 'delete');
+    }
+
+    /**
+     * SAS de servico para o blob (versao 2021-08-06): permissoes `r` (leitura) ou `cw` (criar/escrever).
+     * `spr=https` quando o endpoint e https (so o emulador local aceita `https,http`).
+     */
+    public function sas(string $key, string $permissions, int $ttlSeconds, ?string $disposition = null, ?string $contentType = null, ?int $now = null): string
+    {
+        $now ??= time();
+        $expiry   = gmdate('Y-m-d\TH:i:s\Z', $now + $ttlSeconds);
+        $start    = gmdate('Y-m-d\TH:i:s\Z', $now - 60); // tolerancia a relogio
+        $protocol = $this->https ? 'https' : 'https,http';
+        $toSign   = AzureSas::stringToSign(
+            $permissions,
+            $start,
+            $expiry,
+            AzureSas::canonicalizedBlob($this->account, $this->container, $key),
+            $protocol,
+            self::VERSION,
+            contentDisposition: $disposition ?? '',
+            contentType: $contentType ?? '',
+        );
+        $params = [
+            'sv'  => self::VERSION, 'spr' => $protocol, 'st' => $start, 'se' => $expiry, 'sr' => 'b', 'sp' => $permissions,
+            'sig' => AzureSharedKey::sign($toSign, $this->binaryKey),
+        ];
+
+        if ($disposition !== null) {
+            $params['rscd'] = $disposition;
+        }
+
+        if ($contentType !== null) {
+            $params['rsct'] = $contentType;
+        }
+
+        return http_build_query($params, '', '&', PHP_QUERY_RFC3986);
+    }
+
+    /**
+     * Envia assinando a CADA tentativa (x-ms-date novo; o skew maximo do servico e 15 min). Repete em falha transitoria
+     * com backoff exponencial + jitter, respeitando Retry-After; todas as operacoes usadas sao idempotentes.
+     *
+     * @param  array<string, string>  $headers
+     */
+    private function request(string $method, string $url, array $headers, string $body, string $operation, bool $stream = false): ResponseInterface
+    {
+        $clientRequestId                   = $this->uuid();
+        $headers['x-ms-client-request-id'] = $clientRequestId;
+        $headers['x-ms-version']           = self::VERSION;
+
+        $attempt = 0;
+        while (true) {
+            $signed                  = $headers;
+            $signed['x-ms-date']     = gmdate('D, d M Y H:i:s \G\M\T');
+            $signed['Authorization'] = 'SharedKey ' . $this->account . ':' . AzureSharedKey::sign(
+                AzureSharedKey::stringToSign($this->account, $method, $url, $signed, strlen($body)),
+                $this->binaryKey,
+            );
+
+            if ($body !== '' || in_array($method, ['PUT', 'POST'], true)) {
+                $signed['Content-Length'] = (string) strlen($body);
+            }
+
+            try {
+                $response = $this->http->request($method, $url, ['headers' => $signed, 'body' => $body === '' ? null : Utils::streamFor($body), 'stream' => $stream]);
+            } catch (GuzzleException $e) {
+                if ($attempt >= $this->maxRetries) {
+                    throw new AzureBlobException("Azure: erro de transporte em {$operation} (client-request-id={$clientRequestId}).", 0, null, null, $clientRequestId, $e);
+                }
+                ($this->sleep)($this->backoff($attempt++, null));
+
+                continue;
+            }
+
+            if (!in_array($response->getStatusCode(), self::RETRYABLE, true) || $attempt >= $this->maxRetries) {
+                return $response;
+            }
+            ($this->sleep)($this->backoff($attempt++, $response->getHeaderLine('Retry-After')));
+        }
+    }
+
+    private function backoff(int $attempt, ?string $retryAfter): int
+    {
+        if ($retryAfter !== null && ctype_digit($retryAfter)) {
+            return min((int) $retryAfter, 60) * 1_000_000;
+        }
+
+        return (int) (500_000 * (2 ** $attempt)) + random_int(0, 250_000);
+    }
+
+    /** `x-ms-error-code` (x-ms-version >= 2017-07-29; unico meio em HEAD) ou o `<Code>` do XML de erro. */
+    private function errorCode(ResponseInterface $response): ?string
+    {
+        $code = $response->getHeaderLine('x-ms-error-code');
+
+        if ($code === '' && $response->getStatusCode() >= 400 && $response->getHeaderLine('Content-Type') !== '' && str_contains($response->getHeaderLine('Content-Type'), 'xml')) {
+            $body = $response->getBody();
+            $xml  = $body->isSeekable() ? (string) $body : $body->read(4096);
+            $code = preg_match('#<Code>([A-Za-z0-9]{1,64})</Code>#', $xml, $m) === 1 ? $m[1] : '';
+        }
+
+        return $code === '' ? null : $code;
+    }
+
+    /** 404 de blob inexistente; ContainerNotFound e erro de configuracao e NAO vira "ausente". */
+    private function blobMissing(ResponseInterface $response): bool
+    {
+        return $response->getStatusCode() === 404 && $this->errorCode($response) !== 'ContainerNotFound';
+    }
+
+    private function failure(ResponseInterface $response, string $operation): AzureBlobException
+    {
+        $code   = $this->errorCode($response);
+        $server = $response->getHeaderLine('x-ms-request-id') ?: null;
+        $client = $response->getHeaderLine('x-ms-client-request-id') ?: null;
+
+        return new AzureBlobException(
+            "Azure: {$operation} falhou (HTTP {$response->getStatusCode()}" . ($code === null ? '' : ", {$code}") . ($server === null ? '' : ", x-ms-request-id={$server}") . ($client === null ? '' : ", client-request-id={$client}") . ').',
+            $response->getStatusCode(),
+            $code,
+            $server,
+            $client,
+        );
+    }
+
+    /** @param  list<int>  $ok */
+    private function expect(ResponseInterface $response, array $ok, string $operation): void
+    {
+        if (!in_array($response->getStatusCode(), $ok, true)) {
+            throw $this->failure($response, $operation);
+        }
+    }
+
+    /** @param  resource  $stream */
+    private function readChunk(mixed $stream): string
+    {
+        $chunk = stream_get_contents($stream, self::BLOCK_SIZE);
+
+        if ($chunk === false) {
+            throw new AzureBlobException('Azure: falha ao ler o fluxo de origem (upload abortado para nao gravar objeto truncado).');
+        }
+
+        return $chunk;
+    }
+
+    private function encodePath(string $key): string
+    {
+        return implode('/', array_map('rawurlencode', explode('/', $key)));
+    }
+
+    private function uuid(): string
+    {
+        $b    = random_bytes(16);
+        $b[6] = chr((ord($b[6]) & 0x0F) | 0x40);
+        $b[8] = chr((ord($b[8]) & 0x3F) | 0x80);
+        $h    = bin2hex($b);
+
+        return substr($h, 0, 8) . '-' . substr($h, 8, 4) . '-' . substr($h, 12, 4) . '-' . substr($h, 16, 4) . '-' . substr($h, 20);
+    }
+
+    /** Loopback, `localhost`, nome sem ponto (servico do compose) ou IP privado/reservado: unicos destinos em que http e aceito. */
+    private static function isLocalHost(string $host): bool
+    {
+        $host = trim($host, '[]');
+
+        if ($host === 'localhost' || !str_contains($host, '.') && !str_contains($host, ':')) {
+            return true;
+        }
+
+        return filter_var($host, FILTER_VALIDATE_IP) !== false
+            && filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
+    }
+}

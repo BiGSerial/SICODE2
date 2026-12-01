@@ -33,7 +33,7 @@ class FileThumbnailService
             return $file->thumbnail;
         }
 
-        if ($file->thumbnail && $this->storage->disk($file->thumbnail->disk)->exists($file->thumbnail->path)) {
+        if ($file->thumbnail && $this->storage->disk($this->storage->diskName($file->thumbnail->disk))->exists($file->thumbnail->path)) {
             return $file->thumbnail;
         }
 
@@ -132,11 +132,11 @@ class FileThumbnailService
     {
         return match ($extension) {
             'jpg', 'jpeg' => @imagecreatefromjpeg($path),
-            'png'   => @imagecreatefrompng($path),
-            'gif'   => @imagecreatefromgif($path),
-            'bmp'   => function_exists('imagecreatefrombmp') ? @imagecreatefrombmp($path) : false,
-            'webp'  => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($path) : false,
-            default => false,
+            'png'         => @imagecreatefrompng($path),
+            'gif'         => @imagecreatefromgif($path),
+            'bmp'         => function_exists('imagecreatefrombmp') ? @imagecreatefrombmp($path) : false,
+            'webp'        => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($path) : false,
+            default       => false,
         };
     }
 

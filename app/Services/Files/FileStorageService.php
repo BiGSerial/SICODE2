@@ -10,14 +10,24 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class FileStorageService
 {
+    /**
+     * Disco real para o nome gravado no banco. `null` = `local` (compatibilidade); `local`/`public` viram o disco do Blob
+     * quando `sicode.storage.disk_aliases` aponta (arquivos migrados para o Azure). Ver docs/storage/AZURE_BLOB.md.
+     */
     public function diskName(?string $disk = null): string
     {
-        return $disk ?: 'local';
+        $disk = $disk ?: 'local';
+
+        return (string) (config("sicode.storage.disk_aliases.{$disk}") ?: $disk);
     }
 
+    /**
+     * Disco pelo nome REAL (o que `resolvedDiskName()`/`putUploadedAs()` devolvem). Nome vindo do banco passa antes
+     * por `diskName()`, que aplica o apelido; sem nome = disco padrão dos arquivos (`diskName(null)`).
+     */
     public function disk(?string $disk = null): FilesystemAdapter
     {
-        return Storage::disk($this->diskName($disk));
+        return Storage::disk($disk ?: $this->diskName(null));
     }
 
     public function fileDisk(File $file): FilesystemAdapter
@@ -80,7 +90,7 @@ class FileStorageService
     public function move(File $file, string $newPath): bool
     {
         [$diskName, $path] = $this->requireLocation($file);
-        $disk = $this->disk($diskName);
+        $disk              = $this->disk($diskName);
 
         return $path === $newPath || $disk->move($path, $newPath);
     }
@@ -125,11 +135,11 @@ class FileStorageService
             return true;
         }
 
-        $path = $localPath;
+        $path       = $localPath;
         $removeTemp = false;
 
         if (!$path) {
-            $path = $this->temporaryLocalCopy($file);
+            $path       = $this->temporaryLocalCopy($file);
             $removeTemp = true;
         }
 
@@ -242,10 +252,15 @@ class FileStorageService
         ])));
 
         $disks = array_values(array_unique(array_filter([
-            $file->disk ?: null,
-            'local',
-            'public',
+            $file->disk ? $this->diskName($file->disk) : null,
+            $this->diskName('local'),
+            $this->diskName('public'),
         ])));
+
+        // Migração para o Blob: o que ainda não foi copiado continua sendo achado no disco local de verdade.
+        if (config('sicode.storage.disk_aliases') && config('sicode.storage.local_fallback', true)) {
+            $disks = array_values(array_unique([...$disks, 'local', 'public']));
+        }
 
         $candidates = [];
 

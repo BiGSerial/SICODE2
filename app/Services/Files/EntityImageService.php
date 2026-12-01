@@ -42,7 +42,9 @@ class EntityImageService
             return null;
         }
 
-        return $this->storage->disk($disk)->url($path);
+        $file = $this->toStorageFile($path, $disk);
+
+        return $this->storage->disk($this->storage->resolvedDiskName($file))->url((string) $this->storage->resolvedPath($file));
     }
 
     private function toStorageFile(string $path, string $disk): File

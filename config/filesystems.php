@@ -28,7 +28,7 @@ return [
     | may even configure multiple disks of the same driver. Defaults have
     | been set up for each driver as an example of the required values.
     |
-    | Supported Drivers: "local", "ftp", "sftp", "s3"
+    | Supported Drivers: "local", "ftp", "sftp", "s3", "azure-blob" (próprio)
     |
     */
 
@@ -63,6 +63,43 @@ return [
             'url'        => env('APP_URL') . '/storage',
             'visibility' => 'public',
             'throw'      => false,
+        ],
+
+        // Azure Blob pela API REST (driver próprio: App\Providers\AzureBlobStorageServiceProvider; docs/storage/AZURE_BLOB.md).
+        // `azure`: arquivos novos (SICODE_FILES_DISK=azure). `azure_local`/`azure_public`: onde foram parar os arquivos que
+        // estavam em storage/app e storage/app/public; o FileStorageService usa estes no lugar de `local`/`public` quando
+        // SICODE_STORAGE_ALIAS_LOCAL/PUBLIC apontam para eles. O prefixo é a pasta dentro do container.
+        'azure' => [
+            'driver'    => 'azure-blob',
+            'account'   => env('AZURE_STORAGE_ACCOUNT'),
+            'key'       => env('AZURE_STORAGE_KEY'),
+            'container' => env('AZURE_STORAGE_CONTAINER'),
+            'endpoint'  => env('AZURE_STORAGE_ENDPOINT'),
+            'prefix'    => env('AZURE_STORAGE_PREFIX', ''),
+            'url_ttl'   => (int) env('AZURE_STORAGE_URL_TTL', 3600),
+            'throw'     => false,
+        ],
+
+        'azure_local' => [
+            'driver'    => 'azure-blob',
+            'account'   => env('AZURE_STORAGE_ACCOUNT'),
+            'key'       => env('AZURE_STORAGE_KEY'),
+            'container' => env('AZURE_STORAGE_CONTAINER'),
+            'endpoint'  => env('AZURE_STORAGE_ENDPOINT'),
+            'prefix'    => env('AZURE_STORAGE_LOCAL_PREFIX', ''),
+            'url_ttl'   => (int) env('AZURE_STORAGE_URL_TTL', 3600),
+            'throw'     => false,
+        ],
+
+        'azure_public' => [
+            'driver'    => 'azure-blob',
+            'account'   => env('AZURE_STORAGE_ACCOUNT'),
+            'key'       => env('AZURE_STORAGE_KEY'),
+            'container' => env('AZURE_STORAGE_CONTAINER'),
+            'endpoint'  => env('AZURE_STORAGE_ENDPOINT'),
+            'prefix'    => env('AZURE_STORAGE_PUBLIC_PREFIX', 'public'),
+            'url_ttl'   => (int) env('AZURE_STORAGE_URL_TTL', 3600),
+            'throw'     => false,
         ],
 
         's3' => [

@@ -147,12 +147,17 @@ class EvidenceFileService
             str_starts_with($rawPath, 'public/') ? substr($rawPath, strlen('public/')) : null,
         ])));
 
+        // Mesmos apelidos do FileStorageService (local/public => Blob quando os arquivos foram migrados).
         $disks = array_values(array_unique(array_filter([
-            $file->disk ?: null,
-            $this->context->evidenceDisk(),
-            'public',
-            'local',
+            $file->disk ? $this->storage->diskName($file->disk) : null,
+            $this->storage->diskName($this->context->evidenceDisk()),
+            $this->storage->diskName('public'),
+            $this->storage->diskName('local'),
         ])));
+
+        if (config('sicode.storage.disk_aliases') && config('sicode.storage.local_fallback', true)) {
+            $disks = array_values(array_unique([...$disks, 'public', 'local']));
+        }
 
         $candidates = [];
 

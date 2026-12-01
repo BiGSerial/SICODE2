@@ -102,6 +102,7 @@ Não usar o construtor legado com 5 parâmetros soltos.
 Toda operação física de storage (gravação, leitura, download/stream, delete, move, URL/preview) é centralizada em `app/Services/Files/`, para funcionar igualmente em disco local, Azure Blob e S3:
 - `FileStorageService` — camada base física; opera sobre um model (`File`, ou uma instância transitória `new File(['path' => ..., 'disk' => ...])` para arquivos fora da tabela `files`). Métodos: `exists`, `get`, `stream`, `download`, `delete`, `move`, `mimeType`, `putUploadedAs`, `temporaryLocalCopy` (copia o conteúdo para um arquivo local temporário quando uma lib externa exige caminho físico, ex. `ZipArchive::addFile`; o chamador remove o temporário depois).
 - `StorageContextResolver` — resolve disco e contexto SP/ES para novos arquivos (prefixos `sp/...` / `es/...`). Nunca hardcode esse prefixo em componentes.
+- Azure Blob: driver próprio `azure-blob` (REST, sem SDK) em `app/Services/Files/Azure/`; arquivos antigos (`disk` local/public) são lidos do Blob pelos apelidos `SICODE_STORAGE_ALIAS_*` do `FileStorageService` (`diskName()` traduz o nome do banco, `disk()` recebe o nome real). Configuração, teste (`php artisan sicode:storage-probe`) e o que falta migrar: `docs/storage/AZURE_BLOB.md`.
 - Services de domínio usam os dois acima e cuidam de banco/modelo: `FileUploadService` (tabela `files`), `EvidenceFileService` (`EvidenceFile`, usado por protestos/cancelamentos), `App\Services\Legal\LegalDemandUploadService` (`legal_demand_files`).
 
 #### Regras obrigatórias

@@ -166,6 +166,7 @@ return [
          * Application Service Providers...
          */
         App\Providers\AppServiceProvider::class,
+        App\Providers\AzureBlobStorageServiceProvider::class,
         App\Providers\LivewireV2CompatServiceProvider::class,
         App\Providers\AuthServiceProvider::class,
         // App\Providers\BroadcastServiceProvider::class,

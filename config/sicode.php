@@ -19,6 +19,17 @@ return [
             'es' => env('SICODE_EVIDENCE_DISK_ES', env('SICODE_EVIDENCE_DISK', env('SICODE_FILES_DISK_ES', env('SICODE_FILES_DISK', 'local')))),
             'sp' => env('SICODE_EVIDENCE_DISK_SP', env('SICODE_EVIDENCE_DISK', env('SICODE_FILES_DISK_SP', env('SICODE_FILES_DISK', 'local')))),
         ],
+
+        // Disco real dos nomes antigos gravados no banco (`files.disk` = null/'local'/'public', idem evidências e Jurídico).
+        // Com os arquivos movidos para o Blob: SICODE_STORAGE_ALIAS_LOCAL=azure_local e SICODE_STORAGE_ALIAS_PUBLIC=azure_public.
+        // Vazio = sem troca. Só o App\Services\Files\FileStorageService usa (exportações e temporários seguem no disco local).
+        'disk_aliases' => array_filter([
+            'local'  => env('SICODE_STORAGE_ALIAS_LOCAL'),
+            'public' => env('SICODE_STORAGE_ALIAS_PUBLIC'),
+        ]),
+
+        // Durante a migração: arquivo que não está no Blob ainda é procurado no disco local/public de verdade.
+        'local_fallback' => (bool) env('SICODE_STORAGE_LOCAL_FALLBACK', true),
     ],
 
     // Cada valor lido via SicodeRules já tem um default (o comportamento padrão/histórico).

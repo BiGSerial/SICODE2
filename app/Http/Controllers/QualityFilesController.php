@@ -44,8 +44,8 @@ class QualityFilesController extends Controller
         if ($request->boolean('thumbnail')) {
             $thumbnail = $thumbnails->ensure($file);
 
-            if ($thumbnail && $this->storage->disk($thumbnail->disk)->exists($thumbnail->path)) {
-                return response($this->storage->disk($thumbnail->disk)->get($thumbnail->path), 200, [
+            if ($thumbnail && $this->storage->disk($this->storage->diskName($thumbnail->disk))->exists($thumbnail->path)) {
+                return response($this->storage->disk($this->storage->diskName($thumbnail->disk))->get($thumbnail->path), 200, [
                     'Content-Type'        => $thumbnail->mime ?: 'image/webp', 'Cache-Control' => 'private, max-age=86400',
                     'Content-Disposition' => 'inline; filename="' . addslashes(pathinfo($name, PATHINFO_FILENAME) . '.webp') . '"',
                 ]);
