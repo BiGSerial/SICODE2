@@ -1,14 +1,15 @@
-// "Página expirada" (419) numa ação do Livewire 2.
+// "Página expirada" (419) numa ação do Livewire.
 //
 // Acontece quando a sessão desta aba já não é a do servidor: ficou parada além do tempo de sessão, o usuário saiu e entrou de novo em
 // outra aba, ou foi feito logout em outra aba. O padrão do Livewire é um `confirm()` em inglês; aqui a página é recarregada com um
 // aviso em português (com sessão válida ela volta igual; sem sessão, o servidor leva ao login guardando o destino).
-document.addEventListener('livewire:initialized', () => {
-    if (!window.Livewire || typeof window.Livewire.onPageExpired !== 'function') { return; }
+// Livewire 4: o gancho de página expirada do v2 não existe mais; o 419 é interceptado por `Livewire.interceptRequest` (onError).
+const install = () => {
+    if (!window.Livewire || typeof window.Livewire.interceptRequest !== 'function') { return; }
 
     let reloading = false;
 
-    window.Livewire.onPageExpired(() => {
+    const expired = () => {
         if (reloading) { return; }
         reloading = true;
 
@@ -27,5 +28,16 @@ document.addEventListener('livewire:initialized', () => {
         }
 
         reload();
+    };
+
+    window.Livewire.interceptRequest(({ onError }) => {
+        onError(({ response, preventDefault }) => {
+            if (!response || response.status !== 419) { return; }
+            preventDefault();
+            expired();
+        });
     });
-});
+};
+
+// Módulos do Vite rodam antes do Livewire.start() (DOMContentLoaded): com o livewire.js já carregado, registra na hora.
+if (window.Livewire) { install(); } else { document.addEventListener('livewire:init', install, { once: true }); }

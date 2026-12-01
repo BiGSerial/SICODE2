@@ -227,7 +227,7 @@
                                                         <x-ops.badge sm tone="blue" label="Ref" />
                                                         <span class="pr-ref-name">{{ $refGroup['ref'] }}</span>
                                                         <span class="ops-sub ms-auto">
-                                                            {{ $refGroup['count'] }} {{ $refGroup['count'] === 1 ? 'pendência' : 'pendências' }}@if ($refGroup['conform']) · {{ $refGroup['conform'] }} {{ $refGroup['conform'] === 1 ? 'conforme' : 'conformes' }}@endif
+                                                            {{ $refGroup['count'] }} {{ $refGroup['count'] === 1 ? 'pendência' : 'pendências' }}{{ $refGroup['conform'] ? ' · ' . $refGroup['conform'] . ' ' . ($refGroup['conform'] === 1 ? 'conforme' : 'conformes') : '' }}
                                                         </span>
                                                     </div>
                                                     <div class="pr-ref-body">
