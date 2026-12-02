@@ -5,8 +5,7 @@
 
 return [
     // Código morto: a view não existe.
-    'App\Http\Livewire\ChangePass'           => 'View [livewire.change-pass] não existe',
-    'App\Http\Livewire\Partner\RejectedList' => 'View [Livewire.partner.rejectedlist] não existe',
+    'App\Http\Livewire\ChangePass' => 'View [livewire.change-pass] não existe',
 
     // Dependem de registro/contexto que o banco de teste vazio não tem.
     'App\Http\Livewire\Production\Actions\Noteinfo'            => 'Undefined variable $production na view',

@@ -68,4 +68,4 @@ Nada foi enviado.
 | `app/Console/Commands/Fix/ViabilityValues.php` | `App\Console\Commands\fix\ViabilityValues` |
 | `app/Console/Commands/Tools/uploadExcelTool.php` | `...\Tools\UploadExcelTool` |
 
-A correção é mover ou renomear o arquivo para a caixa do namespace. É código da develop, então fica registrado aqui, sem mexer.
+**Corrigido em 2026-12-02** (com `git mv`, sem `exclude-from-classmap`): classe `RejectedList` (e a view chamada com `Livewire.` maiúsculo), namespace `App\Console\Commands\Fix`, arquivo `UploadExcelTool.php`, e `app/Exports/oexterno/` consolidado em `app/Exports/Oexterno/` (com o `ProtocolsList`, que estava em `App\Exports\oexterno`). A auditoria `scripts/upgrade/case-audit.php` (teste `tests/Unit/Upgrade/CaseAuditTest.php` e `check-incoming.sh`) achou ainda: `use App\Models\edp_cipqa\…` em 2 comandos (pasta real `Edp_cipqa`), a classe `BulkResult` dentro de `LegalDemandBulkService.php` e uma classe auxiliar de teste no mesmo arquivo do teste; também corrigidos. Os caminhos antigos estão em `scripts/deploy/removidos.txt` (apagar no servidor).

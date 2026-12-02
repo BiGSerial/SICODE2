@@ -5,11 +5,7 @@ namespace App\Exports\Oexterno;
 use Carbon\Carbon;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
-use Maatwebsite\Excel\Concerns\Exportable;
-use Maatwebsite\Excel\Concerns\FromQuery;
-use Maatwebsite\Excel\Concerns\WithChunkReading;
-use Maatwebsite\Excel\Concerns\WithHeadings;
-use Maatwebsite\Excel\Concerns\WithMapping;
+use Maatwebsite\Excel\Concerns\{Exportable, FromQuery, WithChunkReading, WithHeadings, WithMapping};
 
 class ExternalReclaimsExport implements FromQuery, WithMapping, WithHeadings, WithChunkReading
 {

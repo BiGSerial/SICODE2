@@ -2,7 +2,7 @@
 
 namespace App\Http\Livewire\Services\Oexterno;
 
-use App\Exports\oexterno\ProtocolsList;
+use App\Exports\Oexterno\ProtocolsList;
 use App\Helpers\TextFormatter;
 use App\Http\Livewire\Concerns\WithListFilters;
 use App\Models\{Bancoupdate, City, Entity, EntityType, File, Note, Notetimeline, Production, Service, User};

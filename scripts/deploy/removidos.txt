@@ -8,3 +8,12 @@ docker-compose.octane.yml
 docker/octane/Dockerfile
 docker/octane/start.sh
 docker/octane/php.ini
+
+# Correção de caixa/PSR-4 (2026-12-02): arquivos movidos ou renomeados. No Linux o antigo continua ao lado do novo
+# (o uploadExcelTool.php antigo declara a mesma classe do UploadExcelTool.php: classe ambígua no composer).
+app/Console/Commands/Tools/uploadExcelTool.php
+app/Exports/oexterno/ExternalReclaimsExport.php
+app/Exports/oexterno/ProtocolsList.php
+
+# Componente do rodapé removido (tecnologias e versões foram para Administração → Sistema)
+resources/views/components/layout/tech-stack.blade.php

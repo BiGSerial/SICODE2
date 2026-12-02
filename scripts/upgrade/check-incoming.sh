@@ -65,6 +65,9 @@ check "upsert com uniqueBy vazio (exceção no Laravel 13)" 'upsert\([^;]*,\s*(\
 
 # Método chamado do front com caixa diferente do método do componente (o v3 compara sensível a caixa).
 # (Colisão propriedade/método NÃO é erro no v3: ver §3.1 item 6 do doc.)
+# Caixa de classes/namespaces/caminhos/views (o Linux do servidor diferencia; o Windows não). Ver scripts/upgrade/case-audit.php.
+CASEAUDIT=$(php "$(dirname "$0")/case-audit.php" 2>&1) || printf '\n[AJUSTAR] Inconsistência de caixa (PSR-4/caminho/view; quebra no servidor Linux). Corrija com git mv, nunca exclude-from-classmap:\n%s\n' "$(sed 's/^/    /' <<<"$CASEAUDIT")"
+
 CASE=$(php "$(dirname "$0")/livewire-method-case.php" | /usr/bin/grep '^CAIXA' || true)
 [ -n "$CASE" ] && printf '\n[AJUSTAR] Chamada do front com caixa diferente do método (quebra no Livewire 3)\n%s\n' "$(sed 's/^/    /' <<<"$CASE")"
 

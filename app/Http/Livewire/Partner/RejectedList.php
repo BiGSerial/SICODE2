@@ -3,10 +3,9 @@
 namespace App\Http\Livewire\Partner;
 
 use App\Models\Viability;
-use Livewire\Component;
-use Livewire\WithPagination;
+use Livewire\{Component, WithPagination};
 
-class Rejectedlist extends Component
+class RejectedList extends Component
 {
     use \App\Http\Livewire\Partner\Concerns\AuthorizesPartnerAccess;
     use WithPagination;
@@ -19,12 +18,12 @@ class Rejectedlist extends Component
 
     // Filters
     private $filter_group = 'partner';
+
     private $filter;
 
     protected $listeners = [
         'refresh' => '$refresh',
     ];
-
 
     protected $queryString = [
         'search'  => ['except' => '', 'as' => 'buscar'],
@@ -41,7 +40,9 @@ class Rejectedlist extends Component
     public function getListsProperty()
     {
         if (!(session_status() == PHP_SESSION_ACTIVE)) {
-            if (!session()->isStarted()) { session()->start(); }
+            if (!session()->isStarted()) {
+                session()->start();
+            }
         }
 
         if (isset($_SESSION['filter'][$this->filter_group])) {
@@ -63,15 +64,15 @@ class Rejectedlist extends Component
 
         $this->applyPartnerBranchScopeToNoteRelation($query);
 
-
         return $query->orderBy('updated_at');
     }
-
 
     public function getMyListsProperty()
     {
         if (!(session_status() == PHP_SESSION_ACTIVE)) {
-            if (!session()->isStarted()) { session()->start(); }
+            if (!session()->isStarted()) {
+                session()->start();
+            }
         }
 
         if (isset($_SESSION['filter'][$this->filter_group])) {
@@ -96,11 +97,10 @@ class Rejectedlist extends Component
         return $query->orderBy('updated_at');
     }
 
-
     public function render()
     {
-        return view('Livewire.partner.rejectedlist', [
-            'lists' => $this->lists->paginate($this->perPage, ['*'], 'listsPage'),
+        return view('livewire.partner.rejectedlist', [
+            'lists'   => $this->lists->paginate($this->perPage, ['*'], 'listsPage'),
             'myLists' => $this->my_lists->paginate($this->perPage, ['*'], 'myListsPage'),
         ]);
 

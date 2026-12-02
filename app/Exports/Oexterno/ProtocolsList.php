@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Exports\oexterno;
+namespace App\Exports\Oexterno;
 
 use Carbon\Carbon;
 use Maatwebsite\Excel\Concerns\Exportable;

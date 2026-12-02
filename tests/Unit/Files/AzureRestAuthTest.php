@@ -1,22 +1,17 @@
 <?php
 
-declare(strict_types=1);
+declare(strict_types = 1);
 
 namespace Tests\Unit\Files;
 
-use GuzzleHttp\Client;
+use App\Services\Files\Azure\{AzureBlobClient, AzureBlobException, AzureSas, AzureSharedKey};
+use GuzzleHttp\{Client, HandlerStack, Middleware};
 use GuzzleHttp\Handler\MockHandler;
-use GuzzleHttp\HandlerStack;
-use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestInterface;
-use App\Services\Files\Azure\AzureBlobClient;
-use App\Services\Files\Azure\AzureBlobException;
-use App\Services\Files\Azure\AzureSas;
-use App\Services\Files\Azure\AzureSharedKey;
 
 /**
  * Portado do módulo FIL do SICODE2027 (modules/fil/tests/Unit/AzureRestAuthTest.php) junto com o cliente.
@@ -41,7 +36,7 @@ final class AzureRestAuthTest extends TestCase
 
     public function test_doc_example_get_container_metadata_string_to_sign(): void
     {
-        $toSign = AzureSharedKey::stringToSign('myaccount', 'GET', self::HOST.'/mycontainer?restype=container&comp=metadata&timeout=20', $this->h('2015-02-21'), 0);
+        $toSign = AzureSharedKey::stringToSign('myaccount', 'GET', self::HOST . '/mycontainer?restype=container&comp=metadata&timeout=20', $this->h('2015-02-21'), 0);
 
         // "Where there is no header value, the new-line character only is specified." (doc: Blob, Queue, and File Services)
         self::assertSame(
@@ -52,7 +47,7 @@ final class AzureRestAuthTest extends TestCase
 
     public function test_doc_example_put_container_has_empty_content_length_when_zero(): void
     {
-        $toSign = AzureSharedKey::stringToSign('myaccount', 'PUT', self::HOST.'/mycontainer?restype=container&timeout=30', $this->h('2015-02-21'), 0);
+        $toSign = AzureSharedKey::stringToSign('myaccount', 'PUT', self::HOST . '/mycontainer?restype=container&timeout=30', $this->h('2015-02-21'), 0);
 
         // "Version 2015-02-21 and later: PUT\n\n\n\n\n\n..." (e NAO "...\n0\n" como em 2014-02-14)
         self::assertSame(
@@ -63,14 +58,14 @@ final class AzureRestAuthTest extends TestCase
 
     public function test_content_length_is_present_when_non_zero(): void
     {
-        $toSign = AzureSharedKey::stringToSign('myaccount', 'PUT', self::HOST.'/c/b', $this->h('2021-08-06'), 11);
+        $toSign = AzureSharedKey::stringToSign('myaccount', 'PUT', self::HOST . '/c/b', $this->h('2021-08-06'), 11);
 
         self::assertStringStartsWith("PUT\n\n\n11\n\n\n\n\n\n\n\n\nx-ms-date:", $toSign);
     }
 
     public function test_doc_example_list_blobs_canonicalized_resource_sorts_and_joins_repeated_params(): void
     {
-        $resource = AzureSharedKey::canonicalizedResource('myaccount', self::HOST.'/mycontainer?restype=container&comp=list&include=snapshots&include=metadata&include=uncommittedblobs');
+        $resource = AzureSharedKey::canonicalizedResource('myaccount', self::HOST . '/mycontainer?restype=container&comp=list&include=snapshots&include=metadata&include=uncommittedblobs');
 
         self::assertSame("/myaccount/mycontainer\ncomp:list\ninclude:metadata,snapshots,uncommittedblobs\nrestype:container", $resource);
     }
@@ -91,18 +86,18 @@ final class AzureRestAuthTest extends TestCase
 
     public function test_query_names_are_lowercased_and_values_url_decoded_and_the_path_stays_encoded(): void
     {
-        $resource = AzureSharedKey::canonicalizedResource('a', self::HOST.'/c/dir/a%20b%C3%A7.pdf?comp=block&BlockId=YWJj%2B%3D%3D');
+        $resource = AzureSharedKey::canonicalizedResource('a', self::HOST . '/c/dir/a%20b%C3%A7.pdf?comp=block&BlockId=YWJj%2B%3D%3D');
 
         self::assertSame("/a/c/dir/a%20b%C3%A7.pdf\nblockid:YWJj+==\ncomp:block", $resource);
     }
 
     public function test_x_ms_headers_are_lowercased_sorted_and_whitespace_collapsed_and_date_header_is_ignored(): void
     {
-        $toSign = AzureSharedKey::stringToSign('a', 'get', self::HOST.'/c', [
+        $toSign = AzureSharedKey::stringToSign('a', 'get', self::HOST . '/c', [
             'X-MS-Version' => '2021-08-06', 'x-ms-meta-b' => "  v1 \r\n  v2 ", 'X-Ms-Date' => self::DATE, 'Date' => 'ignorado', 'x-ms-meta-a' => '',
         ], 0);
 
-        self::assertSame("GET\n\n\n\n\n\n\n\n\n\n\n\nx-ms-date:".self::DATE."\nx-ms-meta-a:\nx-ms-meta-b:v1 v2\nx-ms-version:2021-08-06\n/a/c", $toSign);
+        self::assertSame("GET\n\n\n\n\n\n\n\n\n\n\n\nx-ms-date:" . self::DATE . "\nx-ms-meta-a:\nx-ms-meta-b:v1 v2\nx-ms-version:2021-08-06\n/a/c", $toSign);
     }
 
     // ---- Shared Key: assinaturas do SDK oficial ----
@@ -113,13 +108,13 @@ final class AzureRestAuthTest extends TestCase
         $h = ['x-ms-date' => self::DATE, 'x-ms-version' => '2021-08-06'];
 
         return [
-            'get container metadata' => ['GET', self::HOST.'/mycontainer?restype=container&comp=metadata&timeout=20', $h, 0, 'pUhTf1Bp4nbd3CbNWGIveDohhcDgxJDNnuHP/e1E12Y='],
-            'put container (Content-Length 0 vazio)' => ['PUT', self::HOST.'/mycontainer?restype=container', $h, 0, 'TsHrWO9wRGDuViYUxpzTrSHTCe6zYKfKENhFMfdG7Ao='],
-            'put blob (md5, tipo, nome com espaco e acento)' => ['PUT', self::HOST.'/mycontainer/dir/a%20b%C3%A7.pdf', $h + ['x-ms-blob-type' => 'BlockBlob', 'x-ms-blob-content-type' => 'application/pdf', 'Content-MD5' => 'sQqNsWTgdUEFt6mb5y4/5Q=='], 11, 'uFdLIPMCUyyI+WQzUuEvYsAl8MHVjf4F0C9pMvhS0Go='],
-            'put block list (Content-Type assinado)' => ['PUT', self::HOST.'/mycontainer/blob?comp=blocklist', $h + ['Content-Type' => 'application/xml'], 200, 'WPu/m9lqApmA8eiYn+QiTFYvZW6xQ+ZQjIDYCu4tZ6g='],
-            'put block (blockid com = codificado)' => ['PUT', self::HOST.'/mycontainer/blob?comp=block&blockid=YWJjLTAwMDAwMDAw%3D%3D', $h, 4194304, '9n3F/oA7j8nb7QBXipVB0EVpM0RZTz9N8Ip+9Z6tTfI='],
-            'delete com x-ms-delete-snapshots' => ['DELETE', self::HOST.'/mycontainer/blob', $h + ['x-ms-delete-snapshots' => 'include'], 0, '2Fc4cAa0hm5pnRGxuw1g33qrJUKO1vWSW2ZiU0+lsE4='],
-            'list blobs (prefix decodificado, maxresults)' => ['GET', self::HOST.'/container?restype=container&comp=list&include=metadata&prefix=sicode%2FES%2F&maxresults=5000', $h, 0, '/ITRrVTqffacYkP7TBCGeA421NoXsHLoHdxAeqUIV0A='],
+            'get container metadata'                         => ['GET', self::HOST . '/mycontainer?restype=container&comp=metadata&timeout=20', $h, 0, 'pUhTf1Bp4nbd3CbNWGIveDohhcDgxJDNnuHP/e1E12Y='],
+            'put container (Content-Length 0 vazio)'         => ['PUT', self::HOST . '/mycontainer?restype=container', $h, 0, 'TsHrWO9wRGDuViYUxpzTrSHTCe6zYKfKENhFMfdG7Ao='],
+            'put blob (md5, tipo, nome com espaco e acento)' => ['PUT', self::HOST . '/mycontainer/dir/a%20b%C3%A7.pdf', $h + ['x-ms-blob-type' => 'BlockBlob', 'x-ms-blob-content-type' => 'application/pdf', 'Content-MD5' => 'sQqNsWTgdUEFt6mb5y4/5Q=='], 11, 'uFdLIPMCUyyI+WQzUuEvYsAl8MHVjf4F0C9pMvhS0Go='],
+            'put block list (Content-Type assinado)'         => ['PUT', self::HOST . '/mycontainer/blob?comp=blocklist', $h + ['Content-Type' => 'application/xml'], 200, 'WPu/m9lqApmA8eiYn+QiTFYvZW6xQ+ZQjIDYCu4tZ6g='],
+            'put block (blockid com = codificado)'           => ['PUT', self::HOST . '/mycontainer/blob?comp=block&blockid=YWJjLTAwMDAwMDAw%3D%3D', $h, 4194304, '9n3F/oA7j8nb7QBXipVB0EVpM0RZTz9N8Ip+9Z6tTfI='],
+            'delete com x-ms-delete-snapshots'               => ['DELETE', self::HOST . '/mycontainer/blob', $h + ['x-ms-delete-snapshots' => 'include'], 0, '2Fc4cAa0hm5pnRGxuw1g33qrJUKO1vWSW2ZiU0+lsE4='],
+            'list blobs (prefix decodificado, maxresults)'   => ['GET', self::HOST . '/container?restype=container&comp=list&include=metadata&prefix=sicode%2FES%2F&maxresults=5000', $h, 0, '/ITRrVTqffacYkP7TBCGeA421NoXsHLoHdxAeqUIV0A='],
         ];
     }
 
@@ -151,7 +146,7 @@ final class AzureRestAuthTest extends TestCase
         $key = 'sicode/ES/fil/2026/01/01ARZ3NDEKTSV4RRFFQ69G5FAV';
 
         return [
-            'leitura simples' => [$key, 'r', 240, null, null, 'qbHaruR1cb9AMxs8HjlQhwHLiuHh3Ao6qhrbr030FBU='],
+            'leitura simples'                                           => [$key, 'r', 240, null, null, 'qbHaruR1cb9AMxs8HjlQhwHLiuHh3Ao6qhrbr030FBU='],
             'leitura com rscd/rsct e nome com espaco, acento, +, # e %' => [
                 'dir with space/ação+1#2%.pdf', 'r', 240, 'attachment; filename="a.pdf"; filename*=UTF-8\'\'a.pdf', 'application/pdf', '40rG9fdAeAKGZo2cONnME7a7sAzu/2cycJh7BA9n40M=',
             ],
@@ -193,9 +188,11 @@ final class AzureRestAuthTest extends TestCase
                 $this->addToAssertionCount(1);
             }
         }
+
         foreach (['http://localhost:10000/a', 'http://azurite:10000/a', 'http://172.18.0.2:10000/a', 'https://myaccount.blob.core.usgovcloudapi.net', 'https://myaccount.blob.core.chinacloudapi.cn'] as $ok) {
             self::assertSame('myaccount', (new AzureBlobClient('myaccount', self::KEY, 'mycontainer', $ok))->account());
         }
+
         try {
             new AzureBlobClient('myaccount', 'nao-e-base64!!', 'mycontainer', self::HOST);
             self::fail('chave invalida aceita');
@@ -208,9 +205,9 @@ final class AzureRestAuthTest extends TestCase
 
     public function test_requests_are_signed_with_a_valid_authorization_and_retried_on_503_with_retry_after(): void
     {
-        $history = new AzureRequestLog;
-        $sleeps = [];
-        $client = $this->mocked([new Response(503, ['Retry-After' => '2', 'x-ms-error-code' => 'ServerBusy']), new Response(503, ['x-ms-error-code' => 'ServerBusy']), new Response(202)], $history, $sleeps);
+        $history = new AzureRequestLog();
+        $sleeps  = [];
+        $client  = $this->mocked([new Response(503, ['Retry-After' => '2', 'x-ms-error-code' => 'ServerBusy']), new Response(503, ['x-ms-error-code' => 'ServerBusy']), new Response(202)], $history, $sleeps);
 
         $client->delete('a b/ç.pdf');
 
@@ -224,19 +221,19 @@ final class AzureRestAuthTest extends TestCase
         self::assertSame('include', $last->getHeaderLine('x-ms-delete-snapshots'));
         self::assertMatchesRegularExpression('/^[0-9a-f-]{36}$/', $last->getHeaderLine('x-ms-client-request-id'));
         // Reassina com a data capturada e compara: prova que o Authorization enviado corresponde ao string-to-sign documentado.
-        $headers = ['x-ms-date' => $last->getHeaderLine('x-ms-date'), 'x-ms-version' => '2021-08-06', 'x-ms-delete-snapshots' => 'include', 'x-ms-client-request-id' => $last->getHeaderLine('x-ms-client-request-id')];
+        $headers  = ['x-ms-date' => $last->getHeaderLine('x-ms-date'), 'x-ms-version' => '2021-08-06', 'x-ms-delete-snapshots' => 'include', 'x-ms-client-request-id' => $last->getHeaderLine('x-ms-client-request-id')];
         $expected = AzureSharedKey::sign(AzureSharedKey::stringToSign('myaccount', 'DELETE', (string) $last->getUri(), $headers, 0), (string) base64_decode(self::KEY, true));
-        self::assertSame('SharedKey myaccount:'.$expected, $last->getHeaderLine('Authorization'));
+        self::assertSame('SharedKey myaccount:' . $expected, $last->getHeaderLine('Authorization'));
         self::assertSame('/mycontainer/a%20b/%C3%A7.pdf', $last->getUri()->getPath());
         self::assertNotSame('', $history->requests[0]->getHeaderLine('x-ms-date'));
     }
 
     public function test_retries_are_bounded_and_errors_carry_the_code_but_never_the_body(): void
     {
-        $history = new AzureRequestLog;
-        $sleeps = [];
-        $body = '<?xml version="1.0"?><Error><Code>ServerBusy</Code><Message>SEGREDO-NO-CORPO</Message></Error>';
-        $client = $this->mocked(array_fill(0, 4, new Response(503, ['x-ms-error-code' => 'ServerBusy', 'x-ms-request-id' => 'req-1', 'Content-Type' => 'application/xml'], $body)), $history, $sleeps);
+        $history = new AzureRequestLog();
+        $sleeps  = [];
+        $body    = '<?xml version="1.0"?><Error><Code>ServerBusy</Code><Message>SEGREDO-NO-CORPO</Message></Error>';
+        $client  = $this->mocked(array_fill(0, 4, new Response(503, ['x-ms-error-code' => 'ServerBusy', 'x-ms-request-id' => 'req-1', 'Content-Type' => 'application/xml'], $body)), $history, $sleeps);
 
         try {
             $client->delete('k');
@@ -253,9 +250,10 @@ final class AzureRestAuthTest extends TestCase
 
     public function test_403_is_not_retried_and_container_conflicts_are_distinguished(): void
     {
-        $history = new AzureRequestLog;
-        $sleeps = [];
-        $client = $this->mocked([new Response(403, ['x-ms-error-code' => 'AuthenticationFailed'])], $history, $sleeps);
+        $history = new AzureRequestLog();
+        $sleeps  = [];
+        $client  = $this->mocked([new Response(403, ['x-ms-error-code' => 'AuthenticationFailed'])], $history, $sleeps);
+
         try {
             $client->size('k');
             self::fail('deveria falhar');
@@ -264,8 +262,8 @@ final class AzureRestAuthTest extends TestCase
         }
         self::assertCount(1, $history->requests);
 
-        $history = new AzureRequestLog;
-        $client = $this->mocked([new Response(409, ['x-ms-error-code' => 'ContainerAlreadyExists'])], $history, $sleeps);
+        $history = new AzureRequestLog();
+        $client  = $this->mocked([new Response(409, ['x-ms-error-code' => 'ContainerAlreadyExists'])], $history, $sleeps);
         $client->ensureContainer();
         $this->addToAssertionCount(1);
 
@@ -276,9 +274,9 @@ final class AzureRestAuthTest extends TestCase
 
     public function test_blob_not_found_is_absent_but_container_not_found_is_an_error(): void
     {
-        $history = new AzureRequestLog;
-        $sleeps = [];
-        $client = $this->mocked([new Response(404, ['x-ms-error-code' => 'BlobNotFound']), new Response(404, ['x-ms-error-code' => 'BlobNotFound']), new Response(404, ['x-ms-error-code' => 'ContainerNotFound'])], $history, $sleeps);
+        $history = new AzureRequestLog();
+        $sleeps  = [];
+        $client  = $this->mocked([new Response(404, ['x-ms-error-code' => 'BlobNotFound']), new Response(404, ['x-ms-error-code' => 'BlobNotFound']), new Response(404, ['x-ms-error-code' => 'ContainerNotFound'])], $history, $sleeps);
 
         self::assertNull($client->size('k'));
         self::assertNull($client->get('k'));
@@ -288,10 +286,10 @@ final class AzureRestAuthTest extends TestCase
 
     public function test_put_sends_content_md5_and_block_ids_are_unique_per_upload_and_equally_sized(): void
     {
-        $history = new AzureRequestLog;
-        $sleeps = [];
-        $client = $this->mocked(array_fill(0, 6, new Response(201)), $history, $sleeps);
-        $small = fopen('php://temp', 'r+b');
+        $history = new AzureRequestLog();
+        $sleeps  = [];
+        $client  = $this->mocked(array_fill(0, 6, new Response(201)), $history, $sleeps);
+        $small   = fopen('php://temp', 'r+b');
         fwrite($small, 'hello world');
         rewind($small);
         $client->put('k1', $small, 'text/plain');
@@ -299,8 +297,8 @@ final class AzureRestAuthTest extends TestCase
         self::assertSame(base64_encode(md5('hello world', true)), $history->requests[0]->getHeaderLine('Content-MD5'));
         self::assertSame('BlockBlob', $history->requests[0]->getHeaderLine('x-ms-blob-type'));
 
-        $history = new AzureRequestLog;
-        $big = fopen('php://temp', 'r+b');
+        $history = new AzureRequestLog();
+        $big     = fopen('php://temp', 'r+b');
         fwrite($big, str_repeat('x', 4 * 1024 * 1024 + 5));
         rewind($big);
         $client = $this->mocked(array_fill(0, 3, new Response(201)), $history, $sleeps);
@@ -344,7 +342,10 @@ final class AzureRestAuthTest extends TestCase
         }));
 
         return new AzureBlobClient(
-            'myaccount', self::KEY, 'mycontainer', self::HOST,
+            'myaccount',
+            self::KEY,
+            'mycontainer',
+            self::HOST,
             new Client(['handler' => $stack, 'http_errors' => false]),
             3,
             static function (int $micros) use (&$sleeps): void {
@@ -352,11 +353,4 @@ final class AzureRestAuthTest extends TestCase
             },
         );
     }
-}
-
-/** Registro das requisicoes enviadas ao MockHandler. */
-final class AzureRequestLog
-{
-    /** @var list<RequestInterface> */
-    public array $requests = [];
 }

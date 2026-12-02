@@ -2,12 +2,10 @@
 
 namespace App\Http\Livewire\Services\Oexterno\Accompany;
 
-use App\Custom\RuleBuilder;
-use App\Exports\oexterno\ProtocolsList;
+use App\Exports\Oexterno\ProtocolsList;
 use App\Helpers\TextFormatter;
-use App\Models\{Bancoupdate, File, Note, Notetimeline, Production, Service, User};
+use App\Models\{Bancoupdate, File, Note, Service};
 use App\Services\Files\FileStorageService;
-use Illuminate\Database\Query\Expression;
 use Livewire\{Component, WithPagination};
 use Maatwebsite\Excel\Concerns\Exportable;
 use Maatwebsite\Excel\Facades\Excel;
@@ -49,26 +47,25 @@ class Main extends Component
     private $filter_group = 'oexterno';
 
     public $column = 'dt_created';
-    public $direction = 'asc';
 
+    public $direction = 'asc';
 
     private $filter;
 
     protected $listeners = [
-        'refresh_list'      => '$refresh',
-        'refresh_service'   => '$refresh',
-        'getCopy'           => 'copy',
-        'confirm_accompany' => 'add_to_accompany',
-         'refresh_All_Filter' => 'cleanAll',
+        'refresh_list'       => '$refresh',
+        'refresh_service'    => '$refresh',
+        'getCopy'            => 'copy',
+        'confirm_accompany'  => 'add_to_accompany',
+        'refresh_All_Filter' => 'cleanAll',
     ];
 
     protected $queryString = [
         'typeNote' => ['except' => '', 'as' => 'tipo'],
-        'search'  => ['except' => '', 'as' => 'buscar'],
-        'page'    => ['except' => 1, 'as' => 'p'],
-        'perPage' => ['as' => 'pp'],
+        'search'   => ['except' => '', 'as' => 'buscar'],
+        'page'     => ['except' => 1, 'as' => 'p'],
+        'perPage'  => ['as' => 'pp'],
     ];
-
 
     public function navigateTo($note)
     {
@@ -85,7 +82,7 @@ class Main extends Component
         if ($this->column === $column) {
             $this->direction = $this->direction === 'asc' ? 'desc' : 'asc';
         } else {
-            $this->column = $column;
+            $this->column    = $column;
             $this->direction = 'asc';
         }
     }
@@ -102,8 +99,8 @@ class Main extends Component
     public function buscarMulti()
     {
         if ($this->advanceSearch) {
-            $this->multisearch = $this->formatTextToArray($this->advanceSearch);
-            $this->search = '';
+            $this->multisearch   = $this->formatTextToArray($this->advanceSearch);
+            $this->search        = '';
             $this->advanceSearch = '';
             $this->resetPage();
             $this->dispatchBrowserEvent('hideModal');
@@ -112,9 +109,9 @@ class Main extends Component
 
     public function cleanAll()
     {
-        $this->search = '';
+        $this->search        = '';
         $this->advanceSearch = '';
-        $this->multisearch = [];
+        $this->multisearch   = [];
         $this->resetPage();
         $this->dispatchBrowserEvent('hideModal');
     }
@@ -128,7 +125,7 @@ class Main extends Component
             'timer'    => 2000,
         ]);
 
-        return Excel::download(new ProtocolsList($this->notes), date('Ymd_his').'_protocols.xlsx');
+        return Excel::download(new ProtocolsList($this->notes), date('Ymd_his') . '_protocols.xlsx');
     }
 
     public function mount($service)
@@ -137,7 +134,9 @@ class Main extends Component
         $this->last_update = (Note::OrderBy('dt_status', 'DESC')->first())->dt_status;
 
         if (!(session_status() == PHP_SESSION_ACTIVE)) {
-            if (!session()->isStarted()) { session()->start(); }
+            if (!session()->isStarted()) {
+                session()->start();
+            }
         }
 
         if (isset($_SESSION['filtro']['rubrica']) && $_SESSION['filtro']['rubrica']) {
@@ -198,9 +197,6 @@ class Main extends Component
         }
     }
 
-
-
-
     public function getNotesProperty()
     {
         if (!session()->isStarted()) {
@@ -210,16 +206,12 @@ class Main extends Component
 
         $query = Note::query()->excludeCanceledFullDone();
 
-
-
         $query->where(function ($q) {
             $q->where('nstats', 11)
                 ->where('type_note', 2);
         });
 
         $query->when(trim($this->search), function ($q, $s) {
-
-
 
             $wildcard = str_contains($s, '*') || str_contains($s, '%')
                 ? str_replace('*', '%', $s)
@@ -266,9 +258,7 @@ class Main extends Component
             $query->whereIn('lexp', $this->filter['city']);
         }
 
-
         if (isset($this->filter['entities']) && count($this->filter['entities'])) {
-
 
             $query->whereHas('externals', function ($q) {
                 $q->whereIn('entity_id', $this->filter['entities']);
@@ -281,10 +271,8 @@ class Main extends Component
         return $query;
     }
 
-
     public function render()
     {
-
 
         return view('livewire.services.oexterno.accompany.main', [
             'total'  => $this->notes->get(),

@@ -3,13 +3,13 @@
 namespace App\Console\Commands\Tools;
 
 use App\Console\Commands\Concerns\ShowsProgress;
-use Illuminate\Console\Command;
-use Maatwebsite\Excel\Facades\Excel;
 use App\Imports\AdsImportRaw;
-use App\Models\edp_cipqa\OldAdsList;
+use App\Models\Edp_cipqa\OldAdsList;
 use App\Models\OldAdsInform;
-use Illuminate\Support\Facades\Storage;
 use Carbon\Carbon;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Storage;
+use Maatwebsite\Excel\Facades\Excel;
 
 class ExpurgoParcialExecel extends Command
 {
@@ -34,14 +34,15 @@ class ExpurgoParcialExecel extends Command
      */
     public function handle()
     {
-        $directory = 'uploads'; // Diretório onde os arquivos Excel estão
-        $files = Storage::disk('local')->files($directory);
+        $directory  = 'uploads'; // Diretório onde os arquivos Excel estão
+        $files      = Storage::disk('local')->files($directory);
         $excelFiles = array_filter($files, function ($file) {
             return pathinfo($file, PATHINFO_EXTENSION) === 'xlsx'; // Filtra apenas arquivos .xlsx
         });
 
         if (empty($excelFiles)) {
             $this->info('No Excel files found in the uploads directory.');
+
             return 0;
         }
 
@@ -67,7 +68,7 @@ class ExpurgoParcialExecel extends Command
 
                         // Criar um objeto Carbon a partir do timestamp Unix
                         if ($unixTimestamp > 0) {  //Verifica se a conversão é válida
-                            $carbonDate = Carbon::createFromTimestamp($unixTimestamp, config('app.timezone'))->addHours(3)->format('Y-m-d H:i:s');
+                            $carbonDate               = Carbon::createFromTimestamp($unixTimestamp, config('app.timezone'))->addHours(3)->format('Y-m-d H:i:s');
                             $row['hora_de_conclusao'] = $carbonDate;  // Substitui o valor decimal pelo objeto Carbon
                         } else {
                             $row['hora_de_conclusao'] = null; // Ou outro valor padrão, se a conversão falhar
@@ -88,17 +89,16 @@ class ExpurgoParcialExecel extends Command
         // Verifica se os dados foram lidos corretamente
 
         // Cria a barra de progresso
-        $totalRows = count($allAdsData);
+        $totalRows   = count($allAdsData);
         $progressBar = $this->createProgressBar($totalRows);
         $progressBar->setFormat(' %current%/%max% [%bar%] %percent:3s%% %elapsed:6s%/%estimated:-6s% %memory:6s%'); // Formatação da barra
         $progressBar->start();
 
-        $batchSize = 200;
+        $batchSize   = 200;
         $parcialData = [];
-        $finalData = [];
+        $finalData   = [];
 
         if ($allAdsData) {
-
 
             foreach ($allAdsData as $data) {
 
@@ -115,26 +115,23 @@ class ExpurgoParcialExecel extends Command
                 }
                 $progressBar->advance();
 
-
             }
 
             // Verifica se há e quais valores de $parcialData['ov'] existem em $finalData['ov']
             $parcialOv = $parcialData['ov'] ?? [];
-            $finalOv = $finalData['ov'] ?? [];
-            $diffOv = array_diff($parcialOv, $finalOv);
-            $diffOv = array_values($diffOv); // Reindexa o array
+            $finalOv   = $finalData['ov'] ?? [];
+            $diffOv    = array_diff($parcialOv, $finalOv);
+            $diffOv    = array_values($diffOv); // Reindexa o array
 
             $parcialOv = $parcialData['ov'] ?? [];
-            $finalOv = $finalData['ov'] ?? [];
-            $diffNote = array_diff($parcialOv, $finalOv);
-            $diffNote = array_values($diffNote); // Reindexa o array
+            $finalOv   = $finalData['ov'] ?? [];
+            $diffNote  = array_diff($parcialOv, $finalOv);
+            $diffNote  = array_values($diffNote); // Reindexa o array
 
             // Juntar os arrays $diffOv e $diffNote
             $combined = array_merge($diffOv, $diffNote);
             $combined = array_unique($combined);
             $combined = array_values($combined);
-
-
 
             // Insere qualquer registro restante que não completou um lote
             // if (count($diffNote) > 0 || count($diffOv) > 0) {
@@ -146,11 +143,9 @@ class ExpurgoParcialExecel extends Command
             $count = OldAdsInform::whereRelation('Note', function ($q) use ($combined) {
                 $q->whereIn('note', $combined);
 
-
             })->delete();
 
             dd($count);
-
 
         }
 
@@ -158,6 +153,7 @@ class ExpurgoParcialExecel extends Command
         $this->info("\nImportação concluída!");
 
         $this->info('Reading process completed.');
+
         return 0;
     }
 }

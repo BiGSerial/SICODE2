@@ -1,10 +1,9 @@
 <?php
 
-namespace App\Console\Commands\fix;
+namespace App\Console\Commands\Fix;
 
 use App\Console\Commands\Concerns\ShowsProgress;
-use App\Models\Order;
-use App\Models\Viability;
+use App\Models\{Order, Viability};
 use Illuminate\Console\Command;
 
 class ViabilityValues extends Command
@@ -36,14 +35,12 @@ class ViabilityValues extends Command
         try {
             $total = Viability::where('value', '<', 1.0)->orWhereNull('value')->count();
 
-
             if ($total > 0) {
                 $this->progressStart($total);
                 Viability::where('value', '<', 1.0)->orWhereNull('value')->chunk(500, function ($viabilities) {
                     foreach ($viabilities as $viability) {
 
                         $moas = Order::where('note_id', $viability->note_id)->get();
-
 
                         $soma = 0.0;
 
@@ -55,7 +52,6 @@ class ViabilityValues extends Command
                                 }
                             }
                         }
-
 
                         if ($soma > 0.0) {
                             $this->info($viability->note->note . " - " . $soma);
@@ -69,12 +65,10 @@ class ViabilityValues extends Command
                 $this->progressFinish();
             }
 
-
             $this->info('Command completed successfully.');
         } catch (\Exception $e) {
             $this->error('An error occurred: ' . $e->getMessage());
         }
-
 
     }
 }

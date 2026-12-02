@@ -6,15 +6,6 @@ use App\Models\Legal\LegalDemand;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
-class BulkResult
-{
-    public int $applied = 0;
-
-    public int $skipped = 0;
-
-    public array $errors = [];
-}
-
 class LegalDemandBulkService
 {
     public function __construct(private LegalDemandWorkflowService $workflow)
@@ -26,7 +17,7 @@ class LegalDemandBulkService
         $result = new BulkResult();
 
         $demands = LegalDemand::query()
-            
+
             ->where('controller_user_id', $fromUser->id)
             ->whereNotIn('internal_status', ['closed_internal', 'closed_external', 'cancelled', 'ignored'])
             ->get();
@@ -148,7 +139,7 @@ class LegalDemandBulkService
 
     public function closeInternalBatch(array $demandIds, User $actor, string $reason): BulkResult
     {
-        $result = new BulkResult();
+        $result  = new BulkResult();
         $demands = LegalDemand::whereIn('id', array_slice($demandIds, 0, 200))->get();
 
         DB::transaction(function () use ($demands, $actor, $reason, $result) {

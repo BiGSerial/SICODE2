@@ -6,7 +6,7 @@ use App\Console\Commands\Concerns\ShowsProgress;
 use Illuminate\Console\Command;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Imports\AdsImportRaw;
-use App\Models\edp_cipqa\OldAdsList;
+use App\Models\Edp_cipqa\OldAdsList;
 use Illuminate\Support\Facades\Storage;
 use Carbon\Carbon;
 
