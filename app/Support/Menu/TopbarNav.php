@@ -210,7 +210,7 @@ final class TopbarNav
     private static function reports(): array
     {
         $groups = [
-            'Gestão'      => ['reports.team_panel', 'reports.general_sicode', 'reports.productions', 'reports.project_deadlines'],
+            'Gestão'      => ['reports.team_panel', 'reports.general_sicode', 'reports.ov_status', 'reports.productions', 'reports.project_deadlines'],
             'Projeto'     => ['reports.viabilities', 'reports.project_review_dashboard'],
             'Execução'    => ['reports.five_notes', 'reports.post_work_process', 'reports.return_intern', 'reports.return_work_reports'],
             'Atendimento' => ['reports.cancellations_dashboard', 'reports.complaints_mede'],

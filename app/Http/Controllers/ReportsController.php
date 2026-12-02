@@ -19,6 +19,12 @@ class ReportsController extends Controller
         return view('reports.general-sicode');
     }
 
+    /** Status das OVs: mapa de calor de dias no status SAP atual (docs/reports/STATUS_DAS_OVS.md). */
+    public function ovStatus()
+    {
+        return view('reports.ov-status');
+    }
+
     public function viabilities()
     {
         return view('reports.viabilities');
