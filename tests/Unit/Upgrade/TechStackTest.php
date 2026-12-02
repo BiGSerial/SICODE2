@@ -4,7 +4,7 @@ use App\Support\System\TechStack;
 use Composer\InstalledVersions;
 use Illuminate\Foundation\Application;
 
-// Rodapé (<x-layout.tech-stack />): versões vêm da identificação oficial de cada componente, nunca de texto fixo,
+// Tecnologias e versões (Administração → Sistema, só superadm; antes no rodapé): versões vêm da identificação oficial de cada componente, nunca de texto fixo,
 // para acompanharem o upgrade (Laravel 13 / Livewire 4) sem ninguém editar o layout.
 it('lê as versões do servidor pela identificação oficial de cada componente', function () {
     $versions = collect(TechStack::server())->pluck('version', 'key');

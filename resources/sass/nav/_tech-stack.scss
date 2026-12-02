@@ -1,18 +1,6 @@
-// Rodapé: linha de tecnologias (<x-layout.tech-stack />).
-.footer .tech-stack {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.25rem 0.5rem;
-    margin: 0.25rem 0;
-
-    .tech-stack-item[hidden] {
-        display: none;
-    }
-
-    .tech-stack-item + .tech-stack-item::before {
-        content: '·';
-        margin-right: 0.5rem;
-        opacity: 0.6;
-    }
+// Administração → Sistema → Tecnologias e versões (config/system_technologies.blade.php):
+// listas longas (extensões e pacotes) rolam dentro do painel.
+.closure-dash .tech-scroll {
+    max-height: 32rem;
+    overflow: auto;
 }

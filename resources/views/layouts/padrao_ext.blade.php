@@ -273,7 +273,6 @@ $version = (object) json_decode(file_get_contents(base_path('appver.json')));
                         v{{ $version->appver }}</span></strong>.
                 <br>
                 Centro Integrado de Projetos - Espirito Santo<br>
-                <x-layout.tech-stack />
                 @livewire('status.bancosicode', key('banco-sicode'))
                 @if (env('APP_QA'))
                     <h3>{{ \App\Support\SicodeRules::displayName('SICODE') }} - AMBIENTE DE QUALIDADE</h3>

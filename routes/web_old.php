@@ -1,8 +1,7 @@
 <?php
 
+use App\Http\Controllers\{AdminController, ConstructionController, DispatchController, FilesController, ImpersonationController, MonitorController, PartnerController, ReportsController, ResponsibleController, ServicesController, TesteController};
 use App\Http\Controllers\Config\ConfigController;
-use App\Http\Controllers\{AdminController, ConstructionController, CustomAuthController, DispatchController, FilesController, ImpersonationController, MonitorController, PartnerController, ReportsController, ResponsibleController, ServicesController, TesteController};
-use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\{Auth, Route};
 
 /*
@@ -37,7 +36,6 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/home', [App\Http\Controllers\HomeController::class, 'index'])->name('home');
     Route::get('/company', [App\Http\Controllers\HomeController::class, 'company'])->name('company');
 
-
     Route::prefix('/admin')->controller(AdminController::class)->name('admin.')->group(function () {
         Route::prefix('/user')->name('user.')->group(function () {
             Route::get('/list', 'user_list')->name('list');
@@ -70,7 +68,6 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/my_historic', 'historic')->name('historic');
         Route::get('/viab_returned', 'returned')->name('returned');
         Route::get('/waiting_list', 'waiting')->name('waiting');
-
 
         Route::prefix('/responser')->name('responser.')->group(function () {
             Route::get('/', 'responser_main')->name('main');
@@ -106,7 +103,6 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/viability/{id?}', App\Http\Livewire\Partner\Forms\Viability::class)->name('viability');
     });
 
-
     Route::prefix('/testes')->controller(TesteController::class)->name('tests.')->group(function () {
         Route::get('/testes', 'productions')->middleware('can:superadm')->name('productions');
         Route::get('/page', 'page')->name('page');
@@ -121,7 +117,6 @@ Route::middleware(['auth'])->group(function () {
         Route::get('stop-impersonating', [ImpersonationController::class, 'stopImpersonating'])->name('stopImpersonating');
     });
 
-
     Route::prefix('/responsible')->controller(ResponsibleController::class)->middleware(['can:responsible'])->name('responsible.')->group(function () {
         Route::get('/', 'main')->name('main');
         Route::get('/viab_list', 'viab_list')->name('viab_list');
@@ -131,7 +126,6 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/viab_historico', 'viab_hist')->name('viab_hist');
 
     });
-
 
     // Partners Route's
     Route::prefix('/partner')->controller(PartnerController::class)->name('partner.')->group(function () {
@@ -155,11 +149,4 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/files/zip', 'zipSelected')->name('zip');
     });
 
-
-
-});
-
-
-Route::get('/info', function () {
-    return phpinfo();
 });

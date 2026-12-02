@@ -26,6 +26,14 @@ class ConfigController extends Controller
         return view('config.sqlsrv_health');
     }
 
+    /** Tecnologias e versões do servidor (só superadm; substitui o rodapé e o antigo /info com phpinfo()). */
+    public function technologies(\Illuminate\Http\Request $request)
+    {
+        return view('config.system_technologies', [
+            'report' => \App\Support\System\TechStack::report($request->server('SERVER_SOFTWARE') ?: null),
+        ]);
+    }
+
     public function applicationApiTokens()
     {
         return view('config.application_api_tokens');

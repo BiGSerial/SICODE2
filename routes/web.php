@@ -106,6 +106,7 @@ Route::prefix('/config')->controller(ConfigController::class)->name('config.')->
         Route::get('/history', 'systemHistory')->name('history');
         Route::get('/schedule', 'systemSchedule')->middleware('can:superadm')->name('schedule');
         Route::get('/sqlsrv-health', 'sqlsrvHealth')->middleware('can:superadm')->name('sqlsrv_health');
+        Route::get('/technologies', 'technologies')->middleware('can:superadm')->name('technologies');
         Route::get('/api-tokens', 'applicationApiTokens')->name('api_tokens');
     });
     Route::get('/services', 'services')->name('services');
@@ -568,10 +569,6 @@ Route::prefix('/files')->controller(FilesController::class)->name('files.')->mid
     Route::get('/batches/{batch}/download', 'downloadBatch')->middleware(['signed', 'throttle:30,1'])->name('batch.download');
     // Arquivo do Azure Blob lido pelo servidor (url()/temporaryUrl() no modo proxy): assinada, com validade e logada.
     Route::get('/blob/{disk}/{path}', 'blob')->where('path', '.*')->middleware(['signed', 'throttle:240,1'])->name('blob');
-});
-
-Route::get('/info', function () {
-    return phpinfo();
 });
 
 // Módulo Jurídico
