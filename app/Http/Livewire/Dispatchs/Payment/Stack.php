@@ -12,10 +12,12 @@ use App\Services\D5\D5WorkflowService;
 use App\Services\Payment\{MeasurementDeadlinePolicy, PaymentAccompanyRowPresenter, PaymentInformCompany};
 use App\Services\Production\ProductionActions;
 use App\Services\WorkReports\{WorkReportFinalScopeOptions, WorkReportFlowProductionLinker};
+use App\Support\Ops\ControlSapWaiting;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+
 use Livewire\{Component, WithPagination};
 
 class Stack extends Component
@@ -817,7 +819,7 @@ class Stack extends Component
         // Quem tem Production na atividade (sem cache: a Ocupação filtra por gente que acabou de receber).
         $users = Production::query()
             ->where('service_id', $uuid)
-            ->where('confirmed', false)
+            ->tap(fn ($q) => ControlSapWaiting::scope($q, $this->service, fn ($c) => $c->where('productions.confirmed', false)))
             ->when($visible, fn ($q) => $q->whereIn('company_id', $visible))
             ->whereNotNull('user_id')
             ->distinct()
@@ -825,7 +827,7 @@ class Stack extends Component
 
         $statuses = Production::query()
             ->where('service_id', $uuid)
-            ->where('confirmed', false)
+            ->tap(fn ($q) => ControlSapWaiting::scope($q, $this->service, fn ($c) => $c->where('productions.confirmed', false)))
             ->when($visible, fn ($q) => $q->whereIn('company_id', $visible))
             ->distinct()
             ->orderBy('status')
@@ -891,7 +893,8 @@ class Stack extends Component
         $multi   = $this->multiSearch;
 
         return Production::query()
-            ->where('productions.confirmed', false)
+            // Não confirmadas (como antes) e as finalizadas que ainda aguardam o SAP confirmar a 0050 (verde/vermelha na tela).
+            ->tap(fn ($q) => ControlSapWaiting::scope($q, $this->service, fn ($c) => $c->where('productions.confirmed', false)))
             ->where('productions.service_id', $this->service->uuid)
             ->when($user->usesContractDispatch(), fn ($q) => $q->whereIn('productions.company_id', \App\Support\SicodeRules::visibleCompanyIdsFor($user)))
             // Empresa = a do informe (mesma regra da coluna "Empresa do informe"), não a do usuário que recebeu.
@@ -1099,20 +1102,22 @@ class Stack extends Component
         $tacit = (bool) ($ads?->tacit ?? false);
         $adsAt = $ads?->measurementBaseAt();
 
-        $deadline = app(PaymentAccompanyRowPresenter::class)->deadline($partial, $adsAt, $tacit);
+        // D5 de 2º ciclo (retorno para liberar a carta): o mesmo ciclo do Final, contado da conclusão da D5 pela parceira (só o 2º ciclo).
+        $five      = $partial ? null : ($workReport?->FiveNote ?? $production->Note?->FiveNote);
+        $cycleTwo  = (bool) $five?->isEligibleForPaymentReturn();
+        $presenter = app(PaymentAccompanyRowPresenter::class);
+        $deadline  = $cycleTwo ? $presenter->d5Deadline($five) : $presenter->deadline($partial, $adsAt, $tacit);
 
         if (!$deadline['dueAt']) {
             return null;
         }
 
-        // D5 de 2º ciclo (retorno para liberar a carta): sem prazo a cumprir, fora dos atalhos No prazo/Vencendo/Vencido.
-        $five     = $partial ? null : ($workReport?->FiveNote ?? $production->Note?->FiveNote);
-        $cycleTwo = (bool) $five?->isEligibleForPaymentReturn();
-
         return [
             'due_at'         => $deadline['dueAt'],
             'remaining_days' => $deadline['days'],
-            'status'         => $cycleTwo ? 'd5' : $this->deadlinePolicy()->statusForRemainingDays($deadline['days']),
+            'status'         => $this->deadlinePolicy()->statusForRemainingDays($deadline['days']),
+            'cycleTwo'       => $cycleTwo,
+            'd5CompletedAt'  => $cycleTwo ? $five->completed_at : null,
             'business'       => $deadline['unit'] === 'úteis',
             'hint'           => $deadline['hint'],
         ];
@@ -1162,8 +1167,10 @@ class Stack extends Component
         $this->recomputeSelectAllFor($lists?->items() ?? []);
 
         return view('livewire.dispatchs.payment.stack', [
-            'lists'        => $lists,
-            'legalNoteIds' => $this->legalLinkedNoteIds($lists->pluck('note_id')->all()),
+            'lists' => $lists,
+            // Finalizadas desta página que aguardam o SAP (cor e selo da linha).
+            'sapByProduction' => ControlSapWaiting::badges($this->service, $lists->getCollection()),
+            'legalNoteIds'    => $this->legalLinkedNoteIds($lists->pluck('note_id')->all()),
             // Informe cancelado da produção (selo na Nota e carimbo vermelho), numa consulta por página.
             'canceledByProduction' => app(\App\Services\Production\CanceledInformeService::class)->forProductions($lists->pluck('id')->all()),
             'statusCounts'         => $this->statusCounts,

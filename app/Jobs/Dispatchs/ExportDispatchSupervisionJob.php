@@ -137,6 +137,11 @@ class ExportDispatchSupervisionJob implements ShouldQueue
             $line['adsAt'] ? ($line['adsTacit'] ? ($line['adsDelivered'] ? 'Tácita entregue' : 'Tácita') : 'Entregue') : null,
             $excel($line['informedAt']),
             $line['informedDays'],
+            // D5: conclusão (marco do prazo), vencimento pelo ciclo parametrizado da fiscalização e o tempo até o despacho.
+            $excel($line['d5Deadline']['completedAt'] ?? null),
+            $excel($line['d5Deadline']['dueAt'] ?? null),
+            $line['d5Deadline']['left'] ?? null,
+            $line['d5Deadline']['dispatchLag'] ?? null,
             $excel($line['dispatchAt']),
             $line['dispatchDays'],
             $excel($line['attAt']),

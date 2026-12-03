@@ -748,6 +748,9 @@
 
     .ops-table tbody tr.ops-row-priority td:first-child { box-shadow: inset 5px 0 0 var(--ops-row-priority); }
     .ops-table tbody tr.ops-row-priority { background: var(--ops-row-priority-bg); }
+    // Controles: a finalizada que aguarda o SAP (verde) ou com SAP pendente (vermelha) mantém essa cor mesmo prioritária (a barra de prioridade fica).
+    .ops-table tbody tr.ops-row-priority.ops-row-done { background: var(--ops-row-done-bg); }
+    .ops-table tbody tr.ops-row-priority.ops-row-late { background: var(--ops-row-late-bg); }
 
     // Elemento clicável que não é botão/link (selo, número de PEP): cursor de mão, sem style inline.
     .ops-clickable { cursor: pointer; }

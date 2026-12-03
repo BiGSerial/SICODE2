@@ -7,6 +7,7 @@ use App\Helpers\TextFormatter;
 use App\Http\Livewire\Concerns\WithNoteListFilters;
 use App\Models\{Analise, City, Company, Note, Production, Service, User, Wpa};
 use App\Services\Publication\PublicationListRowPresenter;
+use App\Support\Ops\ControlSapWaiting;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Livewire\{Component, WithPagination};
@@ -381,7 +382,7 @@ class Stack extends Component
         $uuid    = $this->service->uuid;
         $open    = fn () => Production::query()
             ->where('service_id', $uuid)
-            ->where('confirmed', false)
+            ->tap(fn ($q) => ControlSapWaiting::scope($q, $this->service, fn ($c) => $c->where('productions.confirmed', false)))
             ->when($visible, fn ($q) => $q->whereIn('company_id', $visible));
 
         // Quem tem Production na atividade (sem cache: a Ocupação filtra por gente que acabou de receber).
@@ -440,7 +441,7 @@ class Stack extends Component
         $multi   = $this->multiSearch;
 
         return Production::query()
-            ->where('productions.confirmed', false)
+            ->tap(fn ($q) => ControlSapWaiting::scope($q, $this->service, fn ($c) => $c->where('productions.confirmed', false)))
             ->where('productions.service_id', $this->service->uuid)
             ->when($user->usesContractDispatch(), fn ($q) => $q->whereIn('productions.company_id', \App\Support\SicodeRules::visibleCompanyIdsFor($user)))
             ->when($company, fn ($q) => $q->whereRelation('Note.WorkForm', fn ($w) => $w->whereIn('company_id', $company)))
@@ -589,9 +590,10 @@ class Stack extends Component
         ['lists' => $lists, 'rows' => $rows] = $this->pageState();
 
         return view($this->viewName(), [
-            'lists'        => $lists,
-            'rows'         => $rows,
-            'legalNoteIds' => $this->legalLinkedNoteIds($rows->pluck('noteId')->unique()->all()),
+            'lists'           => $lists,
+            'sapByProduction' => ControlSapWaiting::badges($this->service, $lists->getCollection()),
+            'rows'            => $rows,
+            'legalNoteIds'    => $this->legalLinkedNoteIds($rows->pluck('noteId')->unique()->all()),
             // Informe cancelado da produção (selo na Nota e carimbo vermelho), numa consulta por página.
             'canceledByProduction' => app(\App\Services\Production\CanceledInformeService::class)->forProductions($rows->pluck('id')->all()),
             'statusCounts'         => $this->statusCounts,

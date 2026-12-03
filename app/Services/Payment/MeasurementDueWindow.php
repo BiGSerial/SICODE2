@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
  * Vencimento da medição (o mesmo de `PaymentAccompanyRowPresenter::deadline`) no SQL das listas de Pagamento (regra em `DueWindow`).
  * Base: aprovação do engenheiro na Parcial; data da ADS no Final (`Adsform::measurementBaseAt()`: a criação da ADS; tácita = o dia em que foi gerada). A nota entra pelo vencimento mais
  * urgente dela (a ADS mais antiga entre os informes ativos; sem informe ativo, a última Parcial em medição). Informe em D5 de 2º ciclo
- * não tem prazo de medição e fica de fora.
+ * conta da conclusão da D5 pela parceira (mesmo ciclo do Final); a D5 de 2º ciclo sem informe também.
  */
 final class MeasurementDueWindow extends DueWindow
 {
@@ -30,12 +30,12 @@ final class MeasurementDueWindow extends DueWindow
 
     public function baseSql(): string
     {
-        return '(CASE WHEN due_wr.note_id IS NOT NULL THEN due_wr.base_at ELSE due_p.base_at END)';
+        return '(CASE WHEN due_wr.note_id IS NOT NULL THEN due_wr.base_at WHEN due_d5.note_id IS NOT NULL THEN due_d5.base_at ELSE due_p.base_at END)';
     }
 
     public function kindSql(): string
     {
-        return "(CASE WHEN due_wr.note_id IS NOT NULL THEN 'final' ELSE 'partial' END)";
+        return "(CASE WHEN due_wr.note_id IS NOT NULL OR due_d5.note_id IS NOT NULL THEN 'final' ELSE 'partial' END)";
     }
 
     /**
@@ -55,16 +55,23 @@ final class MeasurementDueWindow extends DueWindow
             return $query;
         }
 
+        // D5 de 2º ciclo (retorno para liberar a carta: concluída, fiscalizada, não arquivada nem devolvida — `FiveNote::isEligibleForPaymentReturn()`):
+        // a base da medição é a conclusão da D5 pela parceira, não a ADS (`PaymentAccompanyRowPresenter::d5Deadline`). Só o 2º ciclo.
+        $cycleTwo = fn ($join) => $join->where('c2.is_completed', true)->where('c2.is_supervisioned', true)->where('c2.is_archived', false)->where('c2.returned', false);
+
         $reports = DB::table('work_reports as wr')
             ->leftJoin('adsforms as a', 'a.work_report_id', '=', 'wr.id')
+            ->leftJoin('five_notes as c2', fn ($j) => $cycleTwo($j->on('c2.work_report_id', '=', 'wr.id')))
             ->where('wr.canceled', false)
-            // D5 de 2º ciclo (retorno para liberar a carta): a medição daquele informe já foi feita, então ele não tem prazo — a linha
-            // sai cinza e fora dos atalhos (`PaymentListRowPresenter`, `FiveNote::isEligibleForPaymentReturn()`). Sem isto o cartão
-            // "Vencidos" contava a nota e o filtro não mostrava a linha.
-            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('five_notes as d5')->whereColumn('d5.work_report_id', 'wr.id')
-                ->where('d5.is_completed', true)->where('d5.is_supervisioned', true)->where('d5.is_archived', false)->where('d5.returned', false))
             ->groupBy('wr.note_id')
-            ->selectRaw('wr.note_id, MIN(DATE(' . \App\Models\Adsform::measurementBaseSql('a') . ')) AS base_at');
+            ->selectRaw('wr.note_id, MIN(CASE WHEN c2.id IS NOT NULL THEN DATE(c2.completed_at) ELSE DATE(' . \App\Models\Adsform::measurementBaseSql('a') . ') END) AS base_at');
+
+        // D5 de 2º ciclo sem informe (legada/passiva): a nota é despachada pela própria D5.
+        $fiveNotes = DB::table('five_notes as c2')
+            ->whereNull('c2.work_report_id')
+            ->tap(fn ($q) => $cycleTwo($q))
+            ->groupBy('c2.note_id')
+            ->selectRaw('c2.note_id, MIN(DATE(c2.completed_at)) AS base_at');
 
         $partials = DB::query()->fromSub(
             DB::table('partials as p')
@@ -80,6 +87,7 @@ final class MeasurementDueWindow extends DueWindow
 
         return $query
             ->leftJoinSub($reports, 'due_wr', 'due_wr.note_id', '=', 'notes.id')
+            ->leftJoinSub($fiveNotes, 'due_d5', 'due_d5.note_id', '=', 'notes.id')
             ->leftJoinSub($partials, 'due_p', 'due_p.note_id', '=', 'notes.id');
     }
 }

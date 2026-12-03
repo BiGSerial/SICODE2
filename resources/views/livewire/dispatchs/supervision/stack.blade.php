@@ -113,7 +113,7 @@
                             <th class="is-left">Responsável</th>
                             <th>Dt ADS</th>
                             <th>Valor ADS</th>
-                            <th>Informe</th>
+                            <th title="Informe; na D5, a conclusão da D5 e o prazo da fiscalização contado dela">Informe · D5</th>
                             <th>Despachado</th>
                             <th>Atribuído</th>
                             <th>Status</th>
@@ -122,7 +122,7 @@
                     </thead>
                     <tbody>
                         @foreach ($rows as $row)
-                            <tr wire:key="stack-production-{{ $row['id'] }}-report-{{ $row['workReportId'] ?? 0 }}" @class(['ops-row-priority' => $row['priority']])>
+                            <tr wire:key="stack-production-{{ $row['id'] }}-report-{{ $row['workReportId'] ?? 0 }}" @class(['ops-row-priority' => $row['priority'], 'ops-row-' . ($sapByProduction[$row['id']]['state'] ?? '') => isset($sapByProduction[$row['id']])])>
                                 <td class="is-left">
                                     <span class="fw-semibold d-block text-truncate" title="{{ $row['dispatcher']['name'] }}">{{ $row['dispatcher']['name'] }}</span>
                                     @if ($row['dispatcher']['company'])<span class="ops-sub text-truncate" title="{{ $row['dispatcher']['company'] }}">{{ $row['dispatcher']['company'] }}</span>@endif
@@ -187,8 +187,15 @@
 
                                 <td><x-ops.money :value="$row['adsAmount']" /></td>
 
-                                <td><x-ops.date :date="$row['informedAt']" :tone="$row['informedTone']" :sub="$row['cycleTwo'] ? 'D5' : null" :since="$row['informedDays']"
-                                    :hint="$row['cycleTwo'] ? 'D5 de 2º ciclo: o prazo do informe não é cobrado aqui' : 'Dias desde o informe (verde até 5 dias, âmbar de 6 a 8, vermelho acima de 8)'" /></td>
+                                <td>
+                                    @if ($row['d5Deadline'])
+                                        {{-- D5: a conclusão da D5 é o marco; embaixo, o prazo da fiscalização contado dela. --}}
+                                        <x-ops.date :date="$row['d5Deadline']['completedAt']" :tone="$row['d5Deadline']['tone']" :sub="$row['d5Deadline']['sub']" :hint="$row['d5Deadline']['hint']" />
+                                    @else
+                                        <x-ops.date :date="$row['informedAt']" :tone="$row['informedTone']" :sub="$row['cycleTwo'] ? 'D5' : null" :since="$row['informedDays']"
+                                            :hint="$row['cycleTwo'] ? 'D5 sem data de conclusão: mostra o informe, sem prazo' : 'Dias desde o informe (verde até 5 dias, âmbar de 6 a 8, vermelho acima de 8)'" />
+                                    @endif
+                                </td>
                                 <td><x-ops.date :date="$row['dispatchAt']" :tone="$row['dispatchTone']" :since="$row['dispatchDays']"
                                     hint="Despachada há quantos dias (verde até 21 dias, âmbar até 30, vermelho acima de 30)" /></td>
                                 <td><x-ops.date :date="$row['attAt']" :tone="$row['attTone']" :since="$row['attDays']"
@@ -197,6 +204,7 @@
                                 <td>
                                     <x-ops.badge class="ops-clickable" :tone="$row['statusTone']" :label="$row['statusLabel']" hint="Clique para ver o histórico de status"
                                         wire:click="$emitTo('components.status.show-status', 'showStatus', {{ $row['id'] }}, {{ $row['status'] }})" />
+                                    <x-ops.sap-control-badge :sap="$sapByProduction[$row['id']] ?? null" class="mt-1" />
                                 </td>
 
                                 <td>

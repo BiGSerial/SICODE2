@@ -9,7 +9,6 @@ use App\Support\Ops\{RowState, SapPending};
 use App\Support\SicodeRules;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Cache;
 
 /**
  * Peças compartilhadas pelas listas de pagamento do despacho (`Main` e `PartnerMain`) no padrão de listas operacionais
@@ -20,6 +19,7 @@ use Illuminate\Support\Facades\Cache;
 trait HasPaymentListFilters
 {
     use WithNoteListFilters;
+    use \App\Http\Livewire\Concerns\WithRowStateShortcuts;
 
     /** @var array<string, array> Memo de `rowDispatchState()` (zerado a cada render). */
     private array $dispatchStateMemo = [];
@@ -56,119 +56,50 @@ trait HasPaymentListFilters
         return $this->rowDispatchState($note)['canDispatch'];
     }
 
-    /** @var array<string, array<string, array{note: int, state: string, reason: ?string}>> memo do índice por recorte nesta requisição */
-    private array $rowStateIndexMemo = [];
-
     /** Carrega as relações da linha e expande a nota nas linhas da lista (informe, D5, Parcial): a mesma montagem da página. */
     abstract protected function loadPaymentRows(Collection $notes): Collection;
 
-    /**
-     * Situação de cada linha do recorte atual (busca, tipo, filtros, D5, sem os atalhos de prazo, SAP pendente e não atribuídos),
-     * pelo MESMO avaliador que pinta a linha (`rowDispatchState` → `RowState`). Chave = `rowSelectionKey()`.
-     * Cache de 60 s por recorte e usuário (a pilha da empresa depende de quem olha).
-     *
-     * @return array<string, array{note: int, state: string, reason: ?string}>
-     */
-    protected function rowStateIndex(): array
+    // ---------- Atalhos de situação (WithRowStateShortcuts) ----------
+
+    protected function shortcutRecorte(): Builder
     {
-        $recorte = $this->baseQuery(false, false);
-        $key     = 'payment-row-states:v1:' . static::class . ':' . auth()->id() . ':' . md5($recorte->toSql() . json_encode($recorte->getBindings()));
+        return $this->baseQuery(false, false);
+    }
 
-        return $this->rowStateIndexMemo[$key] ??= Cache::remember($key, 60, function () use ($recorte) {
-            $ids   = (clone $recorte)->reorder()->pluck('notes.id')->unique()->values();
-            $index = [];
+    protected function evaluateShortcutRows(Builder $recorte): array
+    {
+        $index = [];
 
-            foreach ($ids->chunk(100) as $chunk) {
-                $notes = Note::query()->whereIn('id', $chunk->all())->get();
-
-                foreach ($this->loadPaymentRows($notes) as $row) {
-                    $state = $this->rowDispatchState($row);
-
-                    $index[$this->rowSelectionKey($row)] = [
-                        'note'   => (int) $row->id,
-                        'state'  => self::rowStateOf($state),
-                        'reason' => $state['eval']['reason'] ?? null,
-                    ];
-                }
+        foreach ((clone $recorte)->reorder()->pluck('notes.id')->unique()->chunk(100) as $chunk) {
+            foreach ($this->loadPaymentRows(Note::query()->whereIn('id', $chunk->all())->get()) as $row) {
+                $index[$this->rowSelectionKey($row)] = ['note' => (int) $row->id] + $this->shortcutEntryFor($row);
             }
-
-            return $index;
-        });
-    }
-
-    /** Cor da linha como o apresentador pinta: pilha da empresa disponível para quem olha = livre; senão, o bloco do avaliador. */
-    protected static function rowStateOf(array $state): string
-    {
-        return $state['stack'] ? RowState::FREE : RowState::fromBlock((int) $state['eval']['block']);
-    }
-
-    /** Linha "SAP pendente": concluída há mais que a espera e o informe continua qualificado no SAP (vermelha pelo avaliador). */
-    protected static function isSapPendingRow(array $entry): bool
-    {
-        return ($entry['reason'] ?? null) === SapPending::PAYMENT_REASON;
-    }
-
-    /** Linha "não atribuída": livre (branca), sem atividade aberta com ninguém; pode ser atribuída. */
-    protected static function isFreeRow(array $entry): bool
-    {
-        return ($entry['state'] ?? null) === RowState::FREE;
-    }
-
-    /** @return array{sap: int, free: int} contadores dos atalhos, em linhas (informe/Parcial), no recorte sem eles */
-    protected function rowStateCounts(): array
-    {
-        $index = collect($this->rowStateIndex());
-
-        return [
-            'sap'  => $index->filter(fn ($e) => self::isSapPendingRow($e))->count(),
-            'free' => $index->filter(fn ($e) => self::isFreeRow($e))->count(),
-        ];
-    }
-
-    /** Atalhos ligados ("SAP pendente", "Não atribuídos"): só as notas que têm ao menos uma linha na situação (antes de paginar). */
-    protected function applyRowStateShortcuts(Builder $query): Builder
-    {
-        if (!$this->sapPending && !$this->not_assigned) {
-            return $query;
         }
 
-        $ids = collect($this->rowStateIndex())
-            ->filter(fn ($e) => (!$this->sapPending || self::isSapPendingRow($e)) && (!$this->not_assigned || self::isFreeRow($e)))
-            ->pluck('note')
-            ->unique()
-            ->values()
-            ->all();
+        return $index;
+    }
+
+    protected function restrictToShortcutRows(Builder $query, array $entries): Builder
+    {
+        $ids = array_values(array_unique(array_column($entries, 'note')));
 
         return $ids === [] ? $query->whereRaw('1 = 0') : $query->whereIn('notes.id', $ids);
     }
 
-    /** @return array<int, string>|null chaves das linhas dos atalhos ligados (para o Excel); null sem atalho */
-    protected function shortcutRowKeys(): ?array
+    /** Cor da linha como o apresentador pinta (pilha da empresa disponível = livre) e se é "SAP pendente" (vermelha por isso). */
+    protected function shortcutEntryFor(Note $row): array
     {
-        if (!$this->sapPending && !$this->not_assigned) {
-            return null;
-        }
+        $state = $this->rowDispatchState($row);
 
-        return collect($this->rowStateIndex())
-            ->filter(fn ($e) => (!$this->sapPending || self::isSapPendingRow($e)) && (!$this->not_assigned || self::isFreeRow($e)))
-            ->keys()
-            ->map(fn ($key) => (string) $key)
-            ->values()
-            ->all();
+        return [
+            'state' => $state['stack'] ? RowState::FREE : RowState::fromBlock((int) $state['eval']['block']),
+            'sap'   => ($state['eval']['reason'] ?? null) === SapPending::PAYMENT_REASON,
+        ];
     }
 
-    /** Na página, cada linha da nota (informe/Parcial) só fica se bater com os atalhos ligados, pela mesma avaliação. */
-    protected function filterRowsByShortcuts(Collection $rows): Collection
+    /** "SAP pendente" do WithSapPendingFilter: as notas com linha vermelha por SAP pendente. */
+    protected function applySapPending(Builder $query): Builder
     {
-        if (!$this->sapPending && !$this->not_assigned) {
-            return $rows;
-        }
-
-        return $rows->filter(function (Note $row) {
-            $state = $this->rowDispatchState($row);
-            $entry = ['state' => self::rowStateOf($state), 'reason' => $state['eval']['reason'] ?? null];
-
-            return (!$this->sapPending || self::isSapPendingRow($entry)) && (!$this->not_assigned || self::isFreeRow($entry));
-        })->values();
+        return $this->restrictToShortcutRows($query, array_filter($this->rowStateIndex(), fn ($e) => $e['sap']));
     }
 }

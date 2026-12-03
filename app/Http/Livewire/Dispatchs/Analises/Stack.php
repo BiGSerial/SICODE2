@@ -7,6 +7,7 @@ use App\Http\Livewire\Concerns\WithNoteListFilters;
 use App\Models\{Analise, Company, Note, Notetimeline, Production, Service, User, Wpa};
 use App\Services\Analises\AnalysisListRowPresenter;
 use App\Services\Production\ProductionActions;
+use App\Support\Ops\ControlSapWaiting;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\{Cache, DB};
 use Livewire\{Component, WithPagination};
@@ -699,7 +700,7 @@ class Stack extends Component
         // Quem tem Production na atividade (sem cache: a Ocupação filtra por gente que acabou de receber).
         $users = Production::query()
             ->where('service_id', $uuid)
-            ->where('confirmed', false)
+            ->tap(fn ($q) => ControlSapWaiting::scope($q, $this->service, fn ($c) => $c->where('productions.confirmed', false)))
             ->when($visible, fn ($q) => $q->whereIn('company_id', $visible))
             ->whereNotNull('user_id')
             ->distinct()
@@ -707,7 +708,7 @@ class Stack extends Component
 
         $statuses = Production::query()
             ->where('service_id', $uuid)
-            ->where('confirmed', false)
+            ->tap(fn ($q) => ControlSapWaiting::scope($q, $this->service, fn ($c) => $c->where('productions.confirmed', false)))
             ->when($visible, fn ($q) => $q->whereIn('company_id', $visible))
             ->distinct()
             ->orderBy('status')
@@ -746,7 +747,7 @@ class Stack extends Component
         $multi   = $this->multiSearch;
 
         return Production::query()
-            ->where('productions.confirmed', false)
+            ->tap(fn ($q) => ControlSapWaiting::scope($q, $this->service, fn ($c) => $c->where('productions.confirmed', false)))
             ->where('productions.service_id', $this->service->uuid)
             ->when($user->usesContractDispatch(), fn ($q) => $q->whereIn('productions.company_id', \App\Support\SicodeRules::visibleCompanyIdsFor($user)))
             ->when($company, fn ($q) => $q->whereIn('productions.company_id', $company))
@@ -907,12 +908,13 @@ class Stack extends Component
         $presenter = app(AnalysisListRowPresenter::class);
 
         return view('livewire.dispatchs.analises.stack', [
-            'lists'         => $lists,
-            'rows'          => $lists->getCollection()->map(fn (Production $production) => $presenter->presentControl($production)),
-            'statusCounts'  => $this->statusCounts,
-            'massCompanies' => $this->massCompanies(),
-            'massUsers'     => $this->massUsers(),
-            'legalNoteIds'  => $this->legalLinkedNoteIds($lists->pluck('note_id')->all()),
+            'lists'           => $lists,
+            'sapByProduction' => ControlSapWaiting::badges($this->service, $lists->getCollection()),
+            'rows'            => $lists->getCollection()->map(fn (Production $production) => $presenter->presentControl($production)),
+            'statusCounts'    => $this->statusCounts,
+            'massCompanies'   => $this->massCompanies(),
+            'massUsers'       => $this->massUsers(),
+            'legalNoteIds'    => $this->legalLinkedNoteIds($lists->pluck('note_id')->all()),
         ]);
     }
 }
