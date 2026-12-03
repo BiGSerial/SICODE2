@@ -28,6 +28,10 @@ class SupervisionControlRowPresenter
 
     public const ATT_WARN_UNTIL = 9;
 
+    public function __construct(private ?D5SupervisionDeadline $d5Deadline = null)
+    {
+    }
+
     public function present(Production $item, array $legalTags = []): array
     {
         $note        = $item->note;
@@ -94,6 +98,8 @@ class SupervisionControlRowPresenter
             'informedDays' => $informed,
             'informedTone' => $cycleTwo ? ($informedAt ? 'secondary' : 'muted') : Deadline::age($informed, self::INFORMED_OK_UNTIL, self::INFORMED_WARN_UNTIL),
             'cycleTwo'     => $cycleTwo,
+            // D5: conclusão da D5 e o prazo da fiscalização contado dela (mesmo ciclo parametrizado da atividade).
+            'd5Deadline'   => $cycleTwo ? ($this->d5Deadline ??= app(D5SupervisionDeadline::class))->for($item) : null,
             'dispatchAt'   => $item->dispatch_at,
             'dispatchDays' => $dispatched,
             'dispatchTone' => Deadline::age($dispatched, self::DISPATCH_OK_UNTIL, self::DISPATCH_WARN_UNTIL),

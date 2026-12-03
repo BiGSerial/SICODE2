@@ -16,7 +16,9 @@ class DispatchSupervisionControlExport implements WithMultipleSheets, WithProper
         'Nota', 'Ordens', 'Tipo', 'Nº do informe', 'Rubrica', 'Município', 'Grupo 2', 'Postes',
         'Despachante', 'Empresa do despachante', 'Responsável', 'Empresa do responsável',
         'DD', 'Situação da DD', 'Data ADS', 'Valor ADS', 'ADS',
-        'Data do informe', 'Dias desde o informe', 'Data do despacho', 'Dias desde o despacho', 'Data da atribuição', 'Dias desde a atribuição',
+        'Data do informe', 'Dias desde o informe',
+        'Conclusão da D5', 'Vencimento da fiscalização da D5', 'Prazo da D5 (dias restantes)', 'Dias da conclusão da D5 ao despacho',
+        'Data do despacho', 'Dias desde o despacho', 'Data da atribuição', 'Dias desde a atribuição',
         'Status', 'Prioridade', 'Bloqueada',
     ];
 

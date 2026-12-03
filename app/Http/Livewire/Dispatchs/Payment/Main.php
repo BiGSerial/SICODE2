@@ -987,14 +987,6 @@ class Main extends Component
         return $this->dueWindowMemo ??= app(\App\Services\Payment\MeasurementDueWindow::class);
     }
 
-    /** Atalho "SAP pendente": nota com medição concluída há mais que a espera do SAP; a linha é conferida pelo avaliador (por informe). */
-    protected function applySapPending(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
-    {
-        $ids = collect($this->rowStateIndex())->filter(fn ($e) => self::isSapPendingRow($e))->pluck('note')->unique()->values()->all();
-
-        return $ids === [] ? $query->whereRaw('1 = 0') : $query->whereIn('notes.id', $ids);
-    }
-
     /** Ids das notas da lista (filtro + visibilidade do contrato) nesta requisição; a página, a contagem e os cartões reaproveitam. */
     private function candidateNoteIds(): array
     {

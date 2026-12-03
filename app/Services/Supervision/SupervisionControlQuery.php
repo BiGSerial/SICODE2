@@ -45,7 +45,8 @@ class SupervisionControlQuery
 
         return Production::Query()
             ->where('service_id', $c['service'])
-            ->where('completed', false)
+            // Abertas e as finalizadas que ainda aguardam o SAP confirmar a 0030 (verde/vermelha no controle).
+            ->tap(fn ($q) => \App\Support\Ops\ControlSapWaiting::scope($q, $c['service']))
             ->when($user?->usesContractDispatch(), function ($q) use ($user) {
                 $companyIds = SicodeRules::visibleCompanyIdsFor($user);
 
@@ -155,6 +156,8 @@ class SupervisionControlQuery
                     ->orderByDesc('id'),
                 'WorkReportFlowProductions.WorkReport',
                 'partialInforms:id,scope',
+                // D5 da produção: a conclusão é o marco do prazo da fiscalização da D5 (D5SupervisionDeadline).
+                'fiveNotes:id,note_id,work_report_id,completed_at',
             ])
             ->orderBy('priority', 'desc')
             ->orderBy('d5', 'desc')

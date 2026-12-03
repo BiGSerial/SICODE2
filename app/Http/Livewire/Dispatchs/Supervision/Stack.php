@@ -6,6 +6,7 @@ use App\Http\Livewire\Concerns\WithNoteListFilters;
 use App\Http\Livewire\Services\Concerns\BuildsLegalNoteTags;
 use App\Models\{City, Production, Service, User};
 use App\Services\Supervision\{SupervisionControlQuery, SupervisionControlRowPresenter};
+use App\Support\Ops\ControlSapWaiting;
 use App\Support\SicodeRules;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\{LengthAwarePaginator, Paginator};
@@ -112,7 +113,7 @@ class Stack extends Component
         // Quem tem atividade em aberto (sem cache: a Ocupação filtra por gente que acabou de receber).
         $open = Production::query()
             ->where('service_id', $this->service)
-            ->where('completed', false)
+            ->tap(fn ($q) => ControlSapWaiting::scope($q, $this->service))
             ->when($visible !== null, fn ($q) => count($visible) ? $q->whereIn('company_id', $visible) : $q->whereRaw('0 = 1'));
 
         $users    = (clone $open)->whereNotNull('user_id')->distinct()->pluck('user_id');
@@ -289,8 +290,9 @@ class Stack extends Component
         $presenter = app(SupervisionControlRowPresenter::class);
 
         return view($this->viewName(), [
-            'lists' => $lists,
-            'rows'  => $lists->getCollection()->map(fn (Production $item) => $presenter->present($item, $legal)),
+            'lists'           => $lists,
+            'sapByProduction' => ControlSapWaiting::badges($this->service, $lists->getCollection()),
+            'rows'            => $lists->getCollection()->map(fn (Production $item) => $presenter->present($item, $legal)),
             // Informe cancelado da produção (selo na Nota e carimbo vermelho), numa consulta por página.
             'canceledByProduction' => app(\App\Services\Production\CanceledInformeService::class)->forProductions($lists->pluck('id')->all()),
             'statusCounts'         => $this->statusCounts,

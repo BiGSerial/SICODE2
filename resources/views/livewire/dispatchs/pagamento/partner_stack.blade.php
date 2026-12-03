@@ -140,7 +140,7 @@
                                 $deadline = $this->measurementDeadlineFor($list);
                                 $deadlineTone = match ($deadline['status'] ?? null) { 'no_prazo' => 'green', 'vencendo' => 'amber', 'vencido' => 'red', default => 'muted' };
                             @endphp
-                            <tr wire:key="line-{{ $list->id }}" @class(['ops-row-priority' => $list->priority])>
+                            <tr wire:key="line-{{ $list->id }}" @class(['ops-row-priority' => $list->priority, 'ops-row-' . ($sapByProduction[$list->id]['state'] ?? '') => isset($sapByProduction[$list->id])])>
                                 <td><input class="form-check-input" type="checkbox" data-ops-row value="{{ $list->id }}" wire:model.defer="selected" aria-label="Selecionar {{ $list->Note->note }}" @change="recount()"></td>
 
                                 <td>
@@ -208,6 +208,7 @@
                                 <td>
                                     <x-ops.badge class="ops-clickable" :tone="Tone::forProductionStatus($list->status)" :label="Notestatus::status($list->status)->status" hint="Clique para ver o histórico de status"
                                         wire:click="$emitTo('components.status.show-status', 'showStatus', {{ $list->id }}, {{ $list->status }})" />
+                                    <x-ops.sap-control-badge :sap="$sapByProduction[$list->id] ?? null" class="mt-1" />
                                 </td>
 
                                 <td>

@@ -895,14 +895,6 @@ class PartnerMain extends Component
     /**
      * QUERY BASE (reutilizável)
      */
-    /** Atalho "SAP pendente": nota com medição concluída há mais que a espera do SAP; a linha é conferida pelo avaliador (por informe). */
-    protected function applySapPending(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
-    {
-        $ids = collect($this->rowStateIndex())->filter(fn ($e) => self::isSapPendingRow($e))->pluck('note')->unique()->values()->all();
-
-        return $ids === [] ? $query->whereRaw('1 = 0') : $query->whereIn('notes.id', $ids);
-    }
-
     /** `$withDue` = false: o recorte sem o filtro de prazo (contagem dos cartões); `$withSap` = false: sem o atalho "SAP pendente". */
     private function baseQuery(bool $withDue = true, bool $withSap = true)
     {

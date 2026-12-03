@@ -8,6 +8,7 @@ use App\Http\Livewire\Concerns\WithNoteListFilters;
 use App\Jobs\Dispatchs\ExportDispatchSurveyJob;
 use App\Models\{City, Production, Service, User};
 use App\Services\Survey\SurveyListRowPresenter;
+use App\Support\Ops\ControlSapWaiting;
 use App\Support\SicodeRules;
 use App\Traits\WildcardFormatter;
 use Illuminate\Database\Eloquent\Builder;
@@ -168,12 +169,12 @@ class Stack extends Component
 
         // Quem tem atividade em aberto (sem cache: a Ocupação filtra por gente que acabou de receber).
         $users = Production::query()
-            ->where('service_id', $uuid)->where('completed', false)
+            ->where('service_id', $uuid)->tap(fn ($q) => ControlSapWaiting::scope($q, $this->service))
             ->whereNotNull('user_id')
             ->distinct()->pluck('user_id');
 
         $statuses = Production::query()
-            ->where('service_id', $uuid)->where('completed', false)
+            ->where('service_id', $uuid)->tap(fn ($q) => ControlSapWaiting::scope($q, $this->service))
             ->distinct()->orderBy('status')->pluck('status');
 
         return [
@@ -239,7 +240,7 @@ class Stack extends Component
 
         return Production::query()
             ->where('productions.service_id', $this->service->uuid)
-            ->where('productions.completed', false)
+            ->tap(fn ($q) => ControlSapWaiting::scope($q, $this->service))
             ->when($user?->usesContractDispatch(), function ($q) use ($user) {
                 $companyIds = SicodeRules::visibleCompanyIdsFor($user);
 
@@ -320,10 +321,11 @@ class Stack extends Component
         $presenter = app(SurveyListRowPresenter::class);
 
         return view($this->viewName(), [
-            'lists'        => $lists,
-            'rows'         => $lists->getCollection()->map(fn (Production $item) => $presenter->presentControl($item)),
-            'legalNoteIds' => $this->legalLinkedNoteIds($lists->pluck('note_id')->all()),
-            'statusCounts' => $this->statusCounts,
+            'lists'           => $lists,
+            'sapByProduction' => ControlSapWaiting::badges($this->service, $lists->getCollection()),
+            'rows'            => $lists->getCollection()->map(fn (Production $item) => $presenter->presentControl($item)),
+            'legalNoteIds'    => $this->legalLinkedNoteIds($lists->pluck('note_id')->all()),
+            'statusCounts'    => $this->statusCounts,
         ]);
     }
 }

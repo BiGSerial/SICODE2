@@ -120,7 +120,7 @@
                     <tbody>
                         @foreach ($lists as $item)
                             @php $row = $rows[$item->id]; @endphp
-                            <tr wire:key="row-{{ $item->id }}" @class(['ops-row-priority' => $row['priority']])>
+                            <tr wire:key="row-{{ $item->id }}" @class(['ops-row-priority' => $row['priority'], 'ops-row-' . ($sapByProduction[$item->id]['state'] ?? '') => isset($sapByProduction[$item->id])])>
                                 <td class="is-left">
                                     <span class="fw-semibold d-block text-truncate" title="{{ $row['dispatcherFull'] }}">{{ $row['dispatcher'] }}</span>
                                 </td>
@@ -175,6 +175,7 @@
                                 <td>
                                     <x-ops.badge class="ops-clickable" :tone="Tone::forProductionStatus($item->status)" :label="Notestatus::status($item->status)->status" hint="Clique para ver o histórico de status"
                                         wire:click.prevent="$emitTo('components.status.show-status', 'showStatus', {{ $item->id }}, {{ $item->status }})" />
+                                    <x-ops.sap-control-badge :sap="$sapByProduction[$item->id] ?? null" class="mt-1" />
                                 </td>
 
                                 <td>

@@ -8,6 +8,7 @@ use App\Http\Livewire\Concerns\WithNoteListFilters;
 use App\Models\{Analise, City, Company, Note, Notetimeline, Production, Service, User, Wpa};
 use App\Services\Production\ProductionActions;
 use App\Services\Reverse\ReverseListRowPresenter;
+use App\Support\Ops\ControlSapWaiting;
 use App\Support\SicodeRules;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\{Cache, DB};
@@ -226,7 +227,7 @@ class Stack extends Component
         // Quem tem Production na atividade (sem cache: a Ocupação filtra por gente que acabou de receber).
         $users = Production::query()
             ->where('service_id', $uuid)
-            ->where('confirmed', false)
+            ->tap(fn ($q) => ControlSapWaiting::scope($q, $this->service, fn ($c) => $c->where('productions.confirmed', false)))
             ->when($visible, fn ($q) => $q->whereIn('company_id', $visible))
             ->whereNotNull('user_id')
             ->distinct()
@@ -234,7 +235,7 @@ class Stack extends Component
 
         $statuses = Production::query()
             ->where('service_id', $uuid)
-            ->where('confirmed', false)
+            ->tap(fn ($q) => ControlSapWaiting::scope($q, $this->service, fn ($c) => $c->where('productions.confirmed', false)))
             ->when($visible, fn ($q) => $q->whereIn('company_id', $visible))
             ->distinct()
             ->orderBy('status')
@@ -691,7 +692,7 @@ class Stack extends Component
         $local   = $this->filterValues('region') || $this->filterValues('regional') || $this->filterValues('city');
 
         return Production::query()
-            ->where('productions.confirmed', false)
+            ->tap(fn ($q) => ControlSapWaiting::scope($q, $this->service, fn ($c) => $c->where('productions.confirmed', false)))
             ->where('productions.service_id', $this->service->uuid)
             ->when($user->usesContractDispatch(), fn ($q) => $q->whereIn('productions.company_id', SicodeRules::visibleCompanyIdsFor($user)))
             ->when($company, fn ($q) => $q->whereIn('productions.company_id', $company))
@@ -832,13 +833,14 @@ class Stack extends Component
         }
 
         return view('livewire.dispatchs.reverse.stack', [
-            'lists'        => $lists,
-            'rows'         => $rows,
-            'legalNoteIds' => $presenter->legalLinkedNoteIds($rows->pluck('noteId')->all()),
-            'statusCounts' => $this->statusCounts,
-            'companies'    => $companies,
-            'users'        => $users,
-            'profile'      => $this->profile,
+            'lists'           => $lists,
+            'sapByProduction' => ControlSapWaiting::badges($this->service, $lists->getCollection()),
+            'rows'            => $rows,
+            'legalNoteIds'    => $presenter->legalLinkedNoteIds($rows->pluck('noteId')->all()),
+            'statusCounts'    => $this->statusCounts,
+            'companies'       => $companies,
+            'users'           => $users,
+            'profile'         => $this->profile,
         ]);
     }
 }

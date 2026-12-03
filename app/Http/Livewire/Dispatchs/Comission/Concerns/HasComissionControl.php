@@ -7,6 +7,7 @@ use App\Helpers\TextFormatter;
 use App\Http\Livewire\Concerns\WithNoteListFilters;
 use App\Jobs\Dispatchs\ExportDispatchPaymentJob;
 use App\Models\{City, Production, Service};
+use App\Support\Ops\ControlSapWaiting;
 use App\Support\Ops\{Deadline, Tone};
 use App\Traits\WildcardFormatter;
 use Carbon\Carbon;
@@ -223,7 +224,7 @@ trait HasComissionControl
 
         return Production::query()
             ->where('productions.service_id', $this->service)
-            ->where('productions.completed', false)
+            ->tap(fn ($q) => ControlSapWaiting::scope($q, $this->service))
             ->leftJoin('notes as n', 'productions.note_id', '=', 'n.id')
             ->when(trim($this->search), function ($query) {
                 $query->where(function ($q) {
@@ -358,12 +359,13 @@ trait HasComissionControl
         $lists = $this->lists;
 
         return view($view, [
-            'lists'        => $lists,
-            'rows'         => $lists->getCollection()->mapWithKeys(fn (Production $item) => [$item->id => $this->presentRow($item)]),
-            'legalNoteIds' => $this->legalLinkedNoteIds($lists->pluck('note_id')->all()),
-            'statusCounts' => $this->statusCounts,
-            'serviceInfo'  => $this->serviceInfo,
-            'service'      => $this->service,
+            'lists'           => $lists,
+            'sapByProduction' => ControlSapWaiting::badges($this->service, $lists->getCollection()),
+            'rows'            => $lists->getCollection()->mapWithKeys(fn (Production $item) => [$item->id => $this->presentRow($item)]),
+            'legalNoteIds'    => $this->legalLinkedNoteIds($lists->pluck('note_id')->all()),
+            'statusCounts'    => $this->statusCounts,
+            'serviceInfo'     => $this->serviceInfo,
+            'service'         => $this->service,
         ]);
     }
 }
