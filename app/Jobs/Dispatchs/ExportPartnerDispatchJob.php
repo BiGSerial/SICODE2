@@ -85,8 +85,10 @@ class ExportPartnerDispatchJob implements ShouldQueue
             ->unique()
             ->values()
             ->all();
+        // `baseQuery()` é privado no componente (não pode virar ação pública do Livewire): chamado pela reflexão, como o `boot`.
+        // Chamar direto caía no `__call` do Livewire e a exportação da Lista para Medição da parceira falhava sempre.
         $query = (!$isStack && $kind === "payment" && method_exists($component, "baseQuery"))
-            ? $component->baseQuery()
+            ? (new \ReflectionMethod($component, "baseQuery"))->invoke($component)
             : ($mode === "stack" && method_exists($component, "getExportsProperty")
                 ? $component->getExportsProperty()
                 : $component->getListsProperty());
