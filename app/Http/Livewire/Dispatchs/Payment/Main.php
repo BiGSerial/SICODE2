@@ -262,6 +262,9 @@ class Main extends Component
             'regionals'    => $filters['regional'] ?? null,
             'cities'       => $filters['city'] ?? null,
             'filter_d5'    => property_exists($this, 'filter_d5') ? (bool) $this->filter_d5 : false,
+            'sap_pending'  => (bool) $this->sapPending,
+            // Com atalho ligado, o Excel leva as mesmas linhas que a tela mostra (pela situação de cada linha).
+            'shortcut_context_keys' => $this->shortcutRowKeys(),
         ];
 
         ExportDispatchPaymentJob::dispatch($params, (string)auth()->id());
@@ -965,6 +968,8 @@ class Main extends Component
     public function filterStatus()
     {
         $this->not_assigned = !$this->not_assigned;
+        $this->selected     = [];
+        $this->selectall    = false;
         $this->gotoPage(1);
     }
 
@@ -985,7 +990,9 @@ class Main extends Component
     /** Atalho "SAP pendente": nota com medição concluída há mais que a espera do SAP; a linha é conferida pelo avaliador (por informe). */
     protected function applySapPending(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
-        return \App\Support\Ops\SapPending::paymentNotes($query, $this->service->uuid);
+        $ids = collect($this->rowStateIndex())->filter(fn ($e) => self::isSapPendingRow($e))->pluck('note')->unique()->values()->all();
+
+        return $ids === [] ? $query->whereRaw('1 = 0') : $query->whereIn('notes.id', $ids);
     }
 
     /** Ids das notas da lista (filtro + visibilidade do contrato) nesta requisição; a página, a contagem e os cartões reaproveitam. */
@@ -1168,13 +1175,6 @@ class Main extends Component
         "));
 
         // Filtros dinâmicos
-        if ($this->not_assigned && isset($this->service)) {
-            $base->where(function ($q) {
-                $q->whereNull('lp.latest_prod_id')
-                  ->orWhereNull('lp.latest_user_id')
-                  ->orWhere('lp.latest_user_id', '');   // user_id é UUID (char): comparar com 0 numérico faz todo UUID que começa com letra virar "livre"
-            });
-        }
 
         if (!empty($this->multiSearch)) {
             $ms = $this->multiSearch;
@@ -1216,8 +1216,9 @@ class Main extends Component
              ->orderByRaw('(fimLancado IS NULL) DESC')
              ->orderBy('fimLancado', 'ASC');
 
-        if ($withSap && $this->sapPending) {
-            $this->applySapPending($base);
+        // "SAP pendente" e "Não atribuídos": pela situação de cada linha (o mesmo avaliador que pinta a tela), antes de paginar.
+        if ($withSap) {
+            $this->applyRowStateShortcuts($base);
         }
 
         // Atalhos de prazo e ordenação pelo vencimento no banco; o id da nota desempata sempre (as linhas não trocam de lugar).
@@ -1228,6 +1229,14 @@ class Main extends Component
         return $base;
     }
 
+    /** Relações da linha + expansão em informes/D5/Parciais: a página e o índice de situação (`rowStateIndex`) montam igual. */
+    protected function loadPaymentRows(\Illuminate\Support\Collection $notes): \Illuminate\Support\Collection
+    {
+        (new \Illuminate\Database\Eloquent\Collection($notes->all()))->load($this->paymentRowRelations($this->service->uuid));
+
+        return $this->expandPaymentRows($notes);
+    }
+
     /**
      * Propriedade computada usada no Blade: lista paginada
      */
@@ -1235,15 +1244,11 @@ class Main extends Component
     {
         $page = $this->baseQuery()->paginate($this->perPage);
 
-        $page->load($this->paymentRowRelations($this->service->uuid));
-
-        $rows = $this->expandPaymentRows($page->getCollection());
+        $rows = $this->loadPaymentRows($page->getCollection());
 
         // Com atalho de prazo ligado, só as linhas (informe/Parcial) no tom escolhido: a tela e o "selecionar todos" leem a mesma coleção.
         // "SAP pendente": por informe, como o avaliador pinta a linha (concluída e o informe ainda qualificado no SAP).
-        if ($this->sapPending) {
-            $rows = $rows->filter(fn (Note $note) => ($this->rowDispatchState($note)['eval']['reason'] ?? null) === \App\Support\Ops\SapPending::PAYMENT_REASON)->values();
-        }
+        $rows = $this->filterRowsByShortcuts($rows);
 
         if ($this->prazos) {
             $presenter = app(PaymentListRowPresenter::class);
@@ -1382,7 +1387,8 @@ class Main extends Component
             'lists'     => $lists,
             'rows'      => $rows,
             'dueCounts' => $this->dueCounts($this->baseQuery(false)),
-            'sapCount'  => $this->sapPendingCount($this->baseQuery(false, false)),
+            'sapCount'  => ($counts = $this->rowStateCounts())['sap'],
+            'freeCount' => $counts['free'],
             // Nota com atividade aberta cujo informe foi cancelado: aparece sinalizada (sem atividade aberta nem entra na lista).
             'canceledByProduction' => app(CanceledInformeService::class)->forProductions($rows->pluck('productionId')->all()),
             'update'               => Cache::remember('payment-dispatch:bancoupdate', 60, fn () => Bancoupdate::orderByDesc('created_at')->first()),

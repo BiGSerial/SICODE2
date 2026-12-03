@@ -21,7 +21,7 @@ it('na Lista para medição filtra e conta só a nota com a medição concluída
 
         if ($completedAt) {
             Production::create(['note_id' => $row->id, 'service_id' => $service->uuid, 'company_id' => $company->id, 'status' => 5, 'partial' => true,
-                'completed' => true, 'completed_at' => $completedAt, 'confirmed' => false]);
+                'completed'               => true, 'completed_at' => $completedAt, 'confirmed' => false]);
         }
 
         return $row;
@@ -40,6 +40,43 @@ it('na Lista para medição filtra e conta só a nota com a medição concluída
     $component->call('clearAllCriteria')->assertSet('sapPending', false);
 });
 
+it('na Lista para medição conta SAP pendente e não atribuídos pela cor da linha, com medição confirmada e linha livre com produção antiga', function () {
+    $this->actingAs(User::factory()->create(['contract' => false]));
+    $service = Service::create(['service' => 'Pagamento', 'folder' => 'pagamento']);
+    $company = Company::create(['name' => 'Parceira', 'email' => 'sapl2@example.test']);
+    $user    = User::factory()->create(['contract' => false]);
+
+    $note = function (string $number, ?array $production) use ($service, $company) {
+        $row = Note::create(['note' => $number, 'dt_status' => now(), 'nstats' => 'NEW']);
+        Partial::create(['note_id' => $row->id, 'allow' => true, 'deny' => false, 'payment' => false, 'supervision' => true, 'supervision_at' => now()->subDays(5), 'value' => 100]);
+
+        if ($production) {
+            Production::create(['note_id' => $row->id, 'service_id' => $service->uuid, 'company_id' => $company->id, 'status' => 5, 'partial' => true] + $production);
+        }
+
+        return $row;
+    };
+
+    // Medição concluída e CONFIRMADA há 30 h, Parcial ainda em medição: vermelha (o SQL antigo exigia confirmed = 0 e não contava).
+    $confirmed = $note('4000067001', ['user_id' => $user->id, 'completed' => true, 'confirmed' => true, 'completed_at' => now()->subHours(30)]);
+    // Aberta com usuário: azul, não entra em nenhum atalho.
+    $assigned = $note('4000067002', ['user_id' => $user->id, 'completed' => false, 'confirmed' => false]);
+    // Sem produção: livre.
+    $free = $note('4000067003', null);
+
+    $component = Livewire::test(PaymentMain::class, ['service' => $service->uuid])
+        ->assertViewHas('sapCount', 1)
+        ->assertViewHas('freeCount', 1);
+
+    $component->call('toggleSapPending');
+    expect($component->instance()->getListsProperty()->pluck('id')->unique()->values()->all())->toBe([$confirmed->id])
+        ->and($component->instance()->getListsProperty()->total())->toBe(1);
+
+    $component->call('toggleSapPending')->call('filterStatus')->assertSet('not_assigned', true);
+    expect($component->instance()->getListsProperty()->pluck('id')->unique()->values()->all())->toBe([$free->id])
+        ->and($component->instance()->getListsProperty()->total())->toBe(1);
+});
+
 it('na Lista para fiscalização filtra e conta pela produção da própria linha', function () {
     config()->set('sicode.ruleset', 'sp');
     $this->actingAs(User::factory()->create(['contract' => false]));
@@ -56,9 +93,9 @@ it('na Lista para fiscalização filtra e conta pela produção da própria linh
 
         if ($completedAt) {
             $prod = Production::create(['note_id' => $note->id, 'service_id' => $service->uuid, 'company_id' => $company->id, 'status' => 5,
-                'completed' => true, 'completed_at' => $completedAt, 'confirmed' => false]);
+                'completed'                       => true, 'completed_at' => $completedAt, 'confirmed' => false]);
             WorkReportFlowProduction::create(['work_report_id' => $wr->id, 'production_id' => $prod->id, 'stage' => WorkReportFlowProduction::STAGE_FISCALIZATION,
-                'final_scope' => WorkReportFlowProduction::SCOPE_GENERAL, 'is_current' => true, 'source' => 'test']);
+                'final_scope'                                  => WorkReportFlowProduction::SCOPE_GENERAL, 'is_current' => true, 'source' => 'test']);
         }
 
         return $wr;
