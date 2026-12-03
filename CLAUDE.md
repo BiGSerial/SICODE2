@@ -158,5 +158,8 @@ Arquitetura em camadas dentro de `app/Services/Wall/`:
 ### Encerramento — caixas de pendência, RI e padrão de UI
 Antes de mexer em pendências entre áreas, RI (Retorno Interno) ou em qualquer tela do Encerramento, leia `docs/encerramento/CAIXAS_PENDENCIAS_E_RI_CHECKLIST.md` (regras de migration, contrato do RI, fases e log de andamento — atualize-o a cada sessão) e `docs/encerramento/PADRAO_UI_ENCERRAMENTO.md` (tokens, componentes `<x-closure.*>`, JS e formulários centralizados; não criar CSS/JS inline novo).
 
+### Regras por região (SP × ES)
+Cada região é um deployment/banco próprio (`SICODE_RULESET`). Antes de mexer em **prazo, data, feriado, lista de despacho, formulário do informe ou conclusões de análise**, leia `docs/REGRAS_POR_REGIAO_SP_ES.md` (prazos lado a lado, mapa por serviço, UF do feriado, armadilhas e checklist). Leia a regra sempre por `SicodeRules`, nunca direto de `config('sicode.rules…')`; `system_settings` sobrescreve o `config/sicode.php`. Achou regra regional nova? Acrescente ao documento.
+
 ### Pint (formatação)
 Preset PSR-12 com regras adicionais: `=` e `=>` alinhados por coluna, imports agrupados, trailing comma obrigatória em multiline. Executar `./vendor/bin/pint --dirty` antes de commitar.
