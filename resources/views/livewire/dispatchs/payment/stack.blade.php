@@ -137,8 +137,10 @@
                                 $soma += (float) ($adsAmount ?? 0);
                                 $isConnection = !$list->partial && $workForm && collect($workForm->finalScopeBadges())->pluck('scope')->contains('connection');
                                 $adsDate = $partial ? $partial->created_at : $adsForm?->measurementBaseAt();   // a mesma data do prazo de medição (tácita: quando foi gerada)
-                                $adsDays = $adsDate ? (int) \Carbon\Carbon::parse($adsDate)->startOfDay()->diffInDays(\Carbon\Carbon::today(), true) : null;
                                 $deadline = $this->measurementDeadlineFor($list);
+                                // Dias na unidade da regra de prazo da medição (`payment.accompany_deadline`: SP úteis, ES corridos), a mesma do "Prazo medição".
+                                $business = (bool) ($deadline['business'] ?? \App\Support\SicodeRules::paymentAccompanyDeadline($list->partial ? 'partial' : 'final')['business_days']);
+                                $adsDays = \App\Support\Ops\ControlAge::daysIn($adsDate ? \Carbon\Carbon::parse($adsDate) : null, $business);
                                 $deadlineTone = match ($deadline['status'] ?? null) { 'no_prazo' => 'green', 'vencendo' => 'amber', 'vencido' => 'red', default => 'muted' };
                                 $cycleTwo = (bool) ($deadline['cycleTwo'] ?? false);
                             @endphp
@@ -212,11 +214,11 @@
                                         {{-- 2º ciclo: a base da medição é a conclusão da D5 pela parceira, não a ADS. --}}
                                         <x-ops.date :date="$deadline['d5CompletedAt']" tone="secondary" sub="conclusão D5" hint="D5 de 2º ciclo (retorno): o prazo da medição conta da conclusão da D5 pela parceira; a ADS não conta" />
                                     @else
-                                        <x-ops.date :date="$adsDate" tone="muted" :since="$adsDays" :hint="$partial ? 'Data da ADS da parcial' : 'Entrega da ADS do informe'" />
+                                        <x-ops.date :date="$adsDate" tone="muted" :since="$adsDays" :business="$business" :hint="($partial ? 'Data da ADS da parcial' : 'Entrega da ADS do informe') . ' · ' . ($business ? 'dias úteis' : 'dias corridos') . ' desde então'" />
                                     @endif
                                 </td>
-                                <td><x-ops.age :date="$list->dispatch_at" rule="dispatch" /></td>
-                                <td><x-ops.age :date="$list->att_at" rule="assigned" /></td>
+                                <td><x-ops.age :date="$list->dispatch_at" rule="dispatch" :business="$business" /></td>
+                                <td><x-ops.age :date="$list->att_at" rule="assigned" :business="$business" /></td>
 
                                 <td>
                                     @if ($deadline)

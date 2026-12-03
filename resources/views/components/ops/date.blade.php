@@ -15,6 +15,7 @@
      (o mesmo texto em toda lista; nunca "12 d" montado na view):
        :since="true" (ou o número já calculado) → há quanto tempo: "hoje", "1 dia", "12 dias";
        due (a data é o vencimento) ou :left="N" (dias que faltam já calculados; `business` = dias úteis) → "faltam 12 dias", "vence hoje", "3 dias vencidos".
+     Com `since` e `business`, o número já vem em dias úteis e o texto diz "N dias úteis".
      `sub` só para um texto que não é contagem (ex.: "D5"); `time` mostra a hora. `flip`: o texto em cima e a data embaixo, menor (ex.: Desenho).
      O tom vem de `App\Support\Ops\Deadline`; "muted" = sem prazo. --}}
 @if ($date)
@@ -27,7 +28,7 @@
                 // Telas em que vencido é cinza (Desenho, Análises…): o selo mantém fundo, senão o texto fica solto entre as colunas.
                 $tone = $tone === 'muted' && $daysLeft !== null && $daysLeft < 0 ? 'secondary' : $tone;
             } elseif ($since !== null && $since !== false) {
-                $sub = \App\Support\Ops\DateLabel::since($since === true ? \App\Support\Ops\DateLabel::daysSince($date) : (int) $since);
+                $sub = \App\Support\Ops\DateLabel::since($since === true ? \App\Support\Ops\DateLabel::daysSince($date) : (int) $since, (bool) $business);
             }
         }
     @endphp

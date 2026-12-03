@@ -25,6 +25,7 @@ trait HasComissionControl
     use TextFormatter;
     use WildcardFormatter;
     use WithNoteListFilters;
+    use \App\Http\Livewire\Dispatchs\Concerns\WithControlSelection;
     use WithPagination;
 
     protected $paginationTheme = 'bootstrap';
@@ -65,9 +66,10 @@ trait HasComissionControl
     protected function getListeners()
     {
         return array_merge(parent::getListeners(), [
-            'resetFilters' => 'clearAllCriteria',
-            'refresh_list' => '$refresh',
-            'getCopy'      => 'copy',
+            'resetFilters'   => 'clearAllCriteria',
+            'refresh_list'   => '$refresh',
+            'massActionDone' => 'massActionDone',
+            'getCopy'        => 'copy',
         ]);
     }
 
@@ -82,6 +84,7 @@ trait HasComissionControl
     protected function listFilterDefinitions(): array
     {
         return [
+            'company'  => ['label' => 'Empresa'],
             'region'   => ['label' => 'Região'],
             'regional' => ['label' => 'Regional', 'depends' => ['region']],
             'city'     => ['label' => 'Município', 'depends' => ['region', 'regional']],
@@ -95,7 +98,10 @@ trait HasComissionControl
 
     protected function listFilterOptions(): array
     {
-        return $this->locationFilterOptions();
+        // Empresa atribuída à produção: só as que existem no controle.
+        $inControl = Production::query()->where('productions.service_id', $this->service)->tap(fn ($q) => ControlSapWaiting::scope($q, $this->service));
+
+        return ['company' => \App\Support\Ops\ControlCompanies::options($inControl)] + $this->locationFilterOptions();
     }
 
     /** "Limpar filtros": filtros, busca (simples e em massa), tipo e cartão de status. */
@@ -225,6 +231,7 @@ trait HasComissionControl
         return Production::query()
             ->where('productions.service_id', $this->service)
             ->tap(fn ($q) => ControlSapWaiting::scope($q, $this->service))
+            ->when($this->filterValues('company'), fn ($q, $companies) => $q->whereIn('productions.company_id', $companies))
             ->leftJoin('notes as n', 'productions.note_id', '=', 'n.id')
             ->when(trim($this->search), function ($query) {
                 $query->where(function ($q) {

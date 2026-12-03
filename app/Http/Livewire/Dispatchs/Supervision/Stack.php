@@ -20,6 +20,7 @@ class Stack extends Component
 {
     use WithPagination;
     use WithNoteListFilters;
+    use \App\Http\Livewire\Dispatchs\Concerns\WithControlSelection;
     use BuildsLegalNoteTags;
     use \App\Helpers\TextFormatter;
 
@@ -55,10 +56,11 @@ class Stack extends Component
     ];
 
     protected $listeners = [
-        'resetFilters' => 'clearAllCriteria',
-        'refresh_list' => '$refresh',
-        'filterUser'   => 'filterUser',
-        'getCopy'      => 'copy',
+        'resetFilters'   => 'clearAllCriteria',
+        'refresh_list'   => '$refresh',
+        'massActionDone' => 'massActionDone',
+        'filterUser'     => 'filterUser',
+        'getCopy'        => 'copy',
     ];
 
     public function mount($service)
@@ -91,6 +93,7 @@ class Stack extends Component
     protected function listFilterDefinitions(): array
     {
         return [
+            'company'  => ['label' => 'Empresa'],
             'user'     => ['label' => 'Usuário'],
             'status'   => ['label' => 'Status'],
             'region'   => ['label' => 'Região'],
@@ -120,7 +123,9 @@ class Stack extends Component
         $statuses = (clone $open)->distinct()->orderBy('status')->pluck('status');
 
         return [
-            'user' => User::withTrashed()->whereIn('id', $users)->orderBy('name')->get(['id', 'name', 'deleted_at'])
+            // Empresa atribuída à produção: só as que existem no controle.
+            'company' => \App\Support\Ops\ControlCompanies::options($open),
+            'user'    => User::withTrashed()->whereIn('id', $users)->orderBy('name')->get(['id', 'name', 'deleted_at'])
                 ->map(fn ($u) => ['v' => (string) $u->id, 'l' => $u->name . ($u->deleted_at ? ' (inativo)' : '')])->all(),
             'status' => $statuses->map(fn ($s) => ['v' => (string) $s, 'l' => \App\Custom\Notestatus::status($s)->status])->values()->all(),
         ] + $this->locationFilterOptions();
@@ -236,6 +241,7 @@ class Stack extends Component
             'search'      => $this->search,
             'multiSearch' => $this->multiSearch,
             'note_type'   => $this->note_type,
+            'companies'   => $this->filterValues('company'),
             'users'       => $this->filterValues('user'),
             'status'      => $this->filterValues('status'),
             'cityCodes'   => $this->locationCityCodes(),

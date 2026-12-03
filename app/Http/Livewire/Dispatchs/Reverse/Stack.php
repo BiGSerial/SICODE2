@@ -242,10 +242,9 @@ class Stack extends Component
             ->pluck('status');
 
         return [
-            'company' => $this->rememberFilterOptions('company', fn () => Company::query()
-                ->whereHas('toUsers', fn ($q) => $q->whereRelation('ToServices', fn ($s) => $s->where('service_id', $uuid)->where('service', true)))
-                ->orderBy('name')->get(['id', 'name'])
-                ->map(fn ($c) => ['v' => (string) $c->id, 'l' => (string) $c->name])->all()),
+            // Empresa atribuída à produção: só as que existem no controle (o mesmo recorte da lista).
+            'company' => \App\Support\Ops\ControlCompanies::options(Production::query()->where('productions.service_id', $uuid)
+                ->tap(fn ($q) => ControlSapWaiting::scope($q, $this->service, fn ($c) => $c->where('productions.confirmed', false)))),
             'user' => User::withTrashed()->whereIn('id', $users)->orderBy('name')->get(['id', 'name', 'deleted_at'])
                 ->map(fn ($u) => ['v' => (string) $u->id, 'l' => $u->name . ($u->deleted_at ? ' (inativo)' : '')])->all(),
             'status'  => $statuses->map(fn ($s) => ['v' => (string) $s, 'l' => \App\Custom\Notestatus::status($s)->status])->values()->all(),

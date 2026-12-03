@@ -25,6 +25,7 @@ class Stack extends Component
     use TextFormatter;
     use WildcardFormatter;
     use WithNoteListFilters;
+    use \App\Http\Livewire\Dispatchs\Concerns\WithControlSelection;
     use WithPagination;
 
     protected $paginationTheme = 'bootstrap';
@@ -50,10 +51,11 @@ class Stack extends Component
     ];
 
     protected $listeners = [
-        'resetFilters' => 'clearAllCriteria',
-        'refresh_list' => '$refresh',
-        'getCopy'      => 'copy',
-        'filterUser'   => 'filterUser',
+        'resetFilters'   => 'clearAllCriteria',
+        'refresh_list'   => '$refresh',
+        'massActionDone' => 'massActionDone',
+        'getCopy'        => 'copy',
+        'filterUser'     => 'filterUser',
     ];
 
     public function mount($service)
@@ -150,6 +152,7 @@ class Stack extends Component
     protected function listFilterDefinitions(): array
     {
         return [
+            'company'  => ['label' => 'Empresa'],
             'user'     => ['label' => 'Usuário'],
             'status'   => ['label' => 'Status'],
             'region'   => ['label' => 'Região'],
@@ -177,8 +180,13 @@ class Stack extends Component
             ->where('service_id', $uuid)->tap(fn ($q) => ControlSapWaiting::scope($q, $this->service))
             ->distinct()->orderBy('status')->pluck('status');
 
+        $inControl = Production::query()->where('productions.service_id', $uuid)->tap(fn ($q) => ControlSapWaiting::scope($q, $this->service))
+            ->when(Auth()->User()?->usesContractDispatch(), fn ($q) => $q->whereIn('productions.company_id', SicodeRules::visibleCompanyIdsFor(Auth()->User()) ?: [0]));
+
         return [
-            'user' => User::withTrashed()->whereIn('id', $users)->orderBy('name')->get(['id', 'name', 'deleted_at'])
+            // Empresa atribuída à produção: só as que existem no controle.
+            'company' => \App\Support\Ops\ControlCompanies::options($inControl),
+            'user'    => User::withTrashed()->whereIn('id', $users)->orderBy('name')->get(['id', 'name', 'deleted_at'])
                 ->map(fn ($u) => ['v' => (string) $u->id, 'l' => $u->name . ($u->deleted_at ? ' (inativo)' : '')])->all(),
             'status' => $statuses->map(fn ($s) => ['v' => (string) $s, 'l' => Notestatus::status($s)->status])->values()->all(),
         ] + $this->locationFilterOptions();
@@ -214,6 +222,7 @@ class Stack extends Component
             'multiSearch'  => $this->multiSearch,
             'note_type'    => $this->note_type,
             'user_fs'      => $this->filterValues('user'),
+            'company_fs'   => $this->filterValues('company'),
         ], auth()->id());
 
         $this->dispatchBrowserEvent('swal', [
@@ -241,6 +250,7 @@ class Stack extends Component
         return Production::query()
             ->where('productions.service_id', $this->service->uuid)
             ->tap(fn ($q) => ControlSapWaiting::scope($q, $this->service))
+            ->when($this->filterValues('company'), fn ($q, $companies) => $q->whereIn('productions.company_id', $companies))
             ->when($user?->usesContractDispatch(), function ($q) use ($user) {
                 $companyIds = SicodeRules::visibleCompanyIdsFor($user);
 

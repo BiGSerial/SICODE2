@@ -10,7 +10,7 @@
 
 {{-- LISTA DE CONTROLE (acompanha o que já foi despachado). Padrão: docs/PADRAO_LISTAS_OPERACIONAIS.md §10.
      Não confundir com a lista operacional, onde se despacha. --}}
-<div class="closure-dash my-panel ops-list ops-control">
+<div class="closure-dash my-panel ops-list ops-control" x-data="opsSelection()">
 
     <x-ops.hero
         class="ops-hero--control"
@@ -71,6 +71,7 @@
             </div>
             <div class="d-flex align-items-center gap-2">
                 <span class="mp-pill" wire:loading.delay>Atualizando…</span>
+                @include('livewire.dispatchs.partials.control-selection-actions')
                 <button type="button" class="btn btn-sm btn-outline-primary btn-dash" wire:click="$emitTo('dispatchs.common.dd-changes-create', 'openDdChangesCreateModal')" title="Relacionar números de DD às notas em massa">
                     <i class="ri-group-line" aria-hidden="true"></i> DD em massa
                 </button>
@@ -96,12 +97,13 @@
             <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                 <table class="table ops-table">
                     <colgroup>
-                        @foreach ([112, 144, 140, 120, 70, 140, 108, 84, 104, 104, 104, 112, 52] as $w)
+                        @foreach ([38, 112, 144, 140, 120, 70, 140, 108, 84, 104, 104, 104, 112, 52] as $w)
                             <col style="width: {{ $w }}px">
                         @endforeach
                     </colgroup>
                     <thead>
                         <tr>
+                            <th><input class="form-check-input" type="checkbox" wire:model="selectAll" wire:click="setSelectAll" @checked($this->checkAllSelect($lists)) aria-label="Selecionar todas as linhas da página"></th>
                             <th class="is-left">Despachante</th>
                             <th>Nota · rubrica</th>
                             <th>DD</th>
@@ -121,6 +123,8 @@
                         @foreach ($lists as $item)
                             @php $row = $rows[$item->id]; @endphp
                             <tr wire:key="row-{{ $item->id }}" @class(['ops-row-priority' => $row['priority'], 'ops-row-' . ($sapByProduction[$item->id]['state'] ?? '') => isset($sapByProduction[$item->id])])>
+                                <td><input class="form-check-input" type="checkbox" data-ops-row value="{{ $item->id }}" wire:model.defer="selected" aria-label="Selecionar {{ $item->note?->note }}" @change="recount()"></td>
+
                                 <td class="is-left">
                                     <span class="fw-semibold d-block text-truncate" title="{{ $row['dispatcherFull'] }}">{{ $row['dispatcher'] }}</span>
                                 </td>
@@ -220,6 +224,12 @@
 
         <x-ops.pager :paginator="$lists" :per-page="$perPage" />
     </section>
+
+    <div wire:ignore>
+        <x-ops.selection-bar>
+            @include('livewire.dispatchs.partials.control-selection-actions', ['drop' => 'dropup', 'btn' => 'btn-light'])
+        </x-ops.selection-bar>
+    </div>
 
     {{-- MODAIS --}}
     <div wire:ignore.self class="modal fade ops-modal" id="buscar_multi" tabindex="-1" aria-labelledby="controlBuscarMultiLabel" aria-hidden="true">

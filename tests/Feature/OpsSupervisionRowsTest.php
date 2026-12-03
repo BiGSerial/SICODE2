@@ -53,6 +53,8 @@ class OpsSupervisionRowsTest extends TestCase
 
     public function test_control_row_tones_keep_the_original_thresholds(): void
     {
+        // As faixas são as mesmas em qualquer unidade; aqui em dias corridos (a unidade segue a regra do Pós-Obra: ControlBusinessDaysTest).
+        config()->set('sicode.rules.' . config('sicode.ruleset', 'es') . '.post_work_process.business_days', false);
         $presenter = new SupervisionControlRowPresenter();
         $make      = function (int $informed, int $dispatched, int $assigned) {
             $item = (new Production())->forceFill([
