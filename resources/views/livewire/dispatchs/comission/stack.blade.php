@@ -36,13 +36,13 @@
 
     <section class="ops-toolbar" aria-label="Filtros do controle">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota, ordem, rubrica, usuário…" label="Buscar no controle">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota, ordem, rubrica, usuário…" label="Buscar no controle">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#buscar_multi" title="Buscar várias notas de uma vez" aria-label="Buscar várias notas de uma vez">
                     <i class="ri-list-check-2" aria-hidden="true"></i>
                 </button>
             </x-ops.search>
 
-            <x-ops.segmented name="comissionControlNoteType" label="Tipo de nota" wire:model="note_type" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
+            <x-ops.segmented name="comissionControlNoteType" label="Tipo de nota" wire:model.live="note_type" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
             <span class="ops-toolbar-spacer"></span>
 
@@ -72,7 +72,7 @@
             <div class="d-flex align-items-center gap-2">
                 <span class="mp-pill" wire:loading.delay>Atualizando…</span>
                 @include('livewire.dispatchs.partials.control-selection-actions')
-                <button type="button" class="btn btn-sm btn-outline-primary btn-dash" wire:click="$emitTo('dispatchs.common.dd-changes-create', 'openDdChangesCreateModal')" title="Relacionar números de DD às notas em massa">
+                <button type="button" class="btn btn-sm btn-outline-primary btn-dash" wire:click="$dispatchTo('dispatchs.common.dd-changes-create', 'openDdChangesCreateModal')" title="Relacionar números de DD às notas em massa">
                     <i class="ri-group-line" aria-hidden="true"></i> DD em massa
                 </button>
                 <button type="button" class="btn btn-sm btn-outline-primary btn-dash" wire:click.prevent="exportToExcel" wire:loading.attr="disabled" wire:target="exportToExcel">
@@ -103,7 +103,7 @@
                     </colgroup>
                     <thead>
                         <tr>
-                            <th><input class="form-check-input" type="checkbox" wire:model="selectAll" wire:click="setSelectAll" @checked($this->checkAllSelect($lists)) aria-label="Selecionar todas as linhas da página"></th>
+                            <th><input class="form-check-input" type="checkbox" wire:model.live="selectAll" wire:click="setSelectAll" @checked($this->checkAllSelect($lists)) aria-label="Selecionar todas as linhas da página"></th>
                             <th class="is-left">Despachante</th>
                             <th>Nota · rubrica</th>
                             <th>DD</th>
@@ -123,7 +123,7 @@
                         @foreach ($lists as $item)
                             @php $row = $rows[$item->id]; @endphp
                             <tr wire:key="row-{{ $item->id }}" @class(['ops-row-priority' => $row['priority'], 'ops-row-' . ($sapByProduction[$item->id]['state'] ?? '') => isset($sapByProduction[$item->id])])>
-                                <td><input class="form-check-input" type="checkbox" data-ops-row value="{{ $item->id }}" wire:model.defer="selected" aria-label="Selecionar {{ $item->note?->note }}" @change="recount()"></td>
+                                <td><input class="form-check-input" type="checkbox" data-ops-row value="{{ $item->id }}" wire:model="selected" aria-label="Selecionar {{ $item->note?->note }}" @change="recount()"></td>
 
                                 <td class="is-left">
                                     <span class="fw-semibold d-block text-truncate" title="{{ $row['dispatcherFull'] }}">{{ $row['dispatcher'] }}</span>
@@ -132,10 +132,10 @@
                                 <td>
                                     @if ($item->d5)
                                         <x-ops.note :note="$item->note?->note" :sub="$item->note?->rubrica ?: null" kind="ri" tone="blue" hint="Retorno Interno – clique para ver"
-                                            wire:click.prevent="$emitTo('dispatchs.common.reclaim-info', 'getInfoByProduction', {{ $item->id }})">
+                                            wire:click.prevent="$dispatchTo('dispatchs.common.reclaim-info', 'getInfoByProduction', [{{ $item->id }}])">
                                             @if ($row['priority'])
                                                 <x-ops.badge sm tone="red" icon="ri-alert-fill" class="ops-clickable" label="Prioridade" hint="Prioritária – clique para ver o motivo"
-                                                    wire:click.prevent="$emitTo('components.modal.priority', 'infoPriority', {{ $item->id }})" />
+                                                    wire:click.prevent="$dispatchTo('components.modal.priority', 'infoPriority', [{{ $item->id }}])" />
                                             @endif
                                             @if (isset($legalNoteIds[$item->note_id]))
                                                 <x-legal.note-demand-tags :note-id="$item->note_id" :row-key="'dispatchs-comission-' . $item->id" />
@@ -145,7 +145,7 @@
                                         <x-ops.note :note="$item->note?->note" :sub="$item->note?->rubrica ?: null">
                                             @if ($row['priority'])
                                                 <x-ops.badge sm tone="red" icon="ri-alert-fill" class="ops-clickable" label="Prioridade" hint="Prioritária – clique para ver o motivo"
-                                                    wire:click.prevent="$emitTo('components.modal.priority', 'infoPriority', {{ $item->id }})" />
+                                                    wire:click.prevent="$dispatchTo('components.modal.priority', 'infoPriority', [{{ $item->id }}])" />
                                             @endif
                                             @if (isset($legalNoteIds[$item->note_id]))
                                                 <x-legal.note-demand-tags :note-id="$item->note_id" :row-key="'dispatchs-comission-' . $item->id" />
@@ -178,7 +178,7 @@
 
                                 <td>
                                     <x-ops.badge class="ops-clickable" :tone="Tone::forProductionStatus($item->status)" :label="Notestatus::status($item->status)->status" hint="Clique para ver o histórico de status"
-                                        wire:click.prevent="$emitTo('components.status.show-status', 'showStatus', {{ $item->id }}, {{ $item->status }})" />
+                                        wire:click.prevent="$dispatchTo('components.status.show-status', 'showStatus', [{{ $item->id }}, {{ $item->status }}])" />
                                     <x-ops.sap-control-badge :sap="$sapByProduction[$item->id] ?? null" class="mt-1" />
                                 </td>
 
@@ -188,27 +188,27 @@
                                         <ul class="dropdown-menu dropdown-menu-end">
                                             @if (!$item->block)
                                                 @if (!$item->priority)
-                                                    <li><a class="dropdown-item" href="#" wire:click.prevent="$emit('setPriority', '{{ $item->id }}')"><i class="ri-alert-fill text-danger align-middle"></i> Priorizar</a></li>
+                                                    <li><a class="dropdown-item" href="#" wire:click.prevent="$dispatch('setPriority', ['{{ $item->id }}'])"><i class="ri-alert-fill text-danger align-middle"></i> Priorizar</a></li>
                                                 @else
-                                                    <li><a class="dropdown-item" href="#" wire:click.prevent="$emit('removePriority', '{{ $item->id }}')"><i class="ri-alert-line text-success align-middle"></i> Remover prioridade</a></li>
-                                                    <li><a class="dropdown-item" href="#" wire:click.prevent="$emitTo('components.modal.priority', 'infoPriority', {{ $item->id }})"><i class="ri-file-info-line text-primary align-middle"></i> Ver prioridade</a></li>
+                                                    <li><a class="dropdown-item" href="#" wire:click.prevent="$dispatch('removePriority', ['{{ $item->id }}'])"><i class="ri-alert-line text-success align-middle"></i> Remover prioridade</a></li>
+                                                    <li><a class="dropdown-item" href="#" wire:click.prevent="$dispatchTo('components.modal.priority', 'infoPriority', [{{ $item->id }}])"><i class="ri-file-info-line text-primary align-middle"></i> Ver prioridade</a></li>
                                                 @endif
                                                 @if ($item->d5)
-                                                    <li><a class="dropdown-item" href="#" wire:click.prevent="$emitTo('dispatchs.common.reclaim-info', 'getInfoByProduction', {{ $item->id }})"><i class="ri-loop-left-line text-primary align-middle"></i> Ver retorno interno</a></li>
+                                                    <li><a class="dropdown-item" href="#" wire:click.prevent="$dispatchTo('dispatchs.common.reclaim-info', 'getInfoByProduction', [{{ $item->id }}])"><i class="ri-loop-left-line text-primary align-middle"></i> Ver retorno interno</a></li>
                                                 @endif
                                                 <li>
                                                     @if ($item->user_id)
-                                                        <a class="dropdown-item" href="#" wire:click.prevent="$emitTo('production.actions.to-assign', 'toAssign', {{ $item->id }})"><i class="ri-user-unfollow-line text-danger align-middle"></i> Desatribuir</a>
+                                                        <a class="dropdown-item" href="#" wire:click.prevent="$dispatchTo('production.actions.to-assign', 'toAssign', [{{ $item->id }}])"><i class="ri-user-unfollow-line text-danger align-middle"></i> Desatribuir</a>
                                                     @else
-                                                        <a class="dropdown-item" href="#" wire:click.prevent="$emitTo('production.actions.to-assign', 'toAssign', {{ $item->id }})"><i class="ri-user-add-fill text-primary align-middle"></i> Atribuir</a>
+                                                        <a class="dropdown-item" href="#" wire:click.prevent="$dispatchTo('production.actions.to-assign', 'toAssign', [{{ $item->id }}])"><i class="ri-user-add-fill text-primary align-middle"></i> Atribuir</a>
                                                     @endif
                                                 </li>
-                                                <li><a class="dropdown-item" href="#" wire:click.prevent="$emitTo('production.actions.new-production', 'editProduction', {{ $item->id }})"><i class="ri-edit-2-line align-middle"></i> Editar</a></li>
+                                                <li><a class="dropdown-item" href="#" wire:click.prevent="$dispatchTo('production.actions.new-production', 'editProduction', [{{ $item->id }}])"><i class="ri-edit-2-line align-middle"></i> Editar</a></li>
                                                 @if ($canRemove)
-                                                    <li><a class="dropdown-item" href="#" wire:click.prevent="$emitTo('production.actions.to-remove', 'toRemove', {{ $item->id }})"><i class="ri-delete-bin-2-line text-danger align-middle"></i> Remover atividade</a></li>
+                                                    <li><a class="dropdown-item" href="#" wire:click.prevent="$dispatchTo('production.actions.to-remove', 'toRemove', [{{ $item->id }}])"><i class="ri-delete-bin-2-line text-danger align-middle"></i> Remover atividade</a></li>
                                                 @endif
                                             @elseif ($canRemove)
-                                                <li><a class="dropdown-item" href="#" wire:click.prevent="$emitTo('production.actions.to-remove-transfer', 'toRemoveTransfer', {{ $item->id }})"><i class="ri-delete-row text-danger align-middle"></i> Remover transferência</a></li>
+                                                <li><a class="dropdown-item" href="#" wire:click.prevent="$dispatchTo('production.actions.to-remove-transfer', 'toRemoveTransfer', [{{ $item->id }}])"><i class="ri-delete-row text-danger align-middle"></i> Remover transferência</a></li>
                                             @else
                                                 <li><span class="dropdown-item-text text-muted">Sem ações disponíveis</span></li>
                                             @endif
@@ -245,7 +245,7 @@
                 <div class="modal-body">
                     <p class="ops-modal-note">Cole uma nota por linha ou separe por espaço, vírgula ou ponto e vírgula. A busca também vale para rubrica, município, usuário e ordem.</p>
                     <label class="form-label fw-semibold text-uppercase" for="advanceSearch">Notas</label>
-                    <textarea class="form-control" name="advanceSearch" id="advanceSearch" rows="8" wire:model.defer="advanceSearch" wire:keydown.ctrl.enter="buscarMulti"></textarea>
+                    <textarea class="form-control" name="advanceSearch" id="advanceSearch" rows="8" wire:model="advanceSearch" wire:keydown.ctrl.enter="buscarMulti"></textarea>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary btn-dash" data-bs-dismiss="modal">Fechar</button>

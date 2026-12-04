@@ -303,7 +303,7 @@ trait HasComissionControl
     protected function presentRow(Production $item): array
     {
         $today   = Carbon::today();
-        $days    = fn ($date) => $date ? (int) Carbon::parse($date)->startOfDay()->diffInDays($today) : null;
+        $days    = fn ($date) => $date ? (int) Carbon::parse($date)->startOfDay()->diffInDays($today, true) : null;
         $created = $item->dt_created ? Carbon::parse($item->dt_created) : null;
         $age     = $days($created);
         $wpa     = $item->wpas?->last();
@@ -316,7 +316,7 @@ trait HasComissionControl
             'created'        => $created?->copy()->addDays(30),
             'createdAge'     => $age,
             'createdTone'    => $created ? Deadline::age($age, 20, 30) : 'muted',
-            'attDays'        => $item->att_at ? (int) $item->att_at->diffInDays(Carbon::now()) : null,
+            'attDays'        => $item->att_at ? (int) $item->att_at->diffInDays(Carbon::now(), true) : null,
             'dispatchAge'    => $days($item->dispatch_at),
             'dispatchTone'   => $item->dispatch_at ? Deadline::age($days($item->dispatch_at), 21, 30) : 'muted',
             'attAge'         => $days($item->att_at),

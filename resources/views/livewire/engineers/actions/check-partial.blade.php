@@ -62,7 +62,7 @@
                         $money     = fn (?float $v) => $v === null ? '—' : 'R$ ' . number_format($v, 2, ',', '.');
                         $planned   = (float) ($form->Orders?->sum('custPlanejado') ?? 0);
                         $value     = (float) $form->value;
-                        $age       = (int) $form->created_at->copy()->startOfDay()->diffInDays(now()->startOfDay());
+                        $age       = (int) $form->created_at->copy()->startOfDay()->diffInDays(now()->startOfDay(), true);
                         $due       = (new DaysLeft($note))->getLastDate();
                         $dueDays   = (new DaysLeft($note))->getDaysLeft();
                         $pepTone   = match ($pep['state']) { 'short' => 'red', 'ok' => 'green', default => 'muted' };
@@ -332,7 +332,7 @@
                             </div>
                         </div>
                         <div class="cpop-decision-body">
-                            <textarea id="engineerFeedback" class="form-control cpop-decision-text" wire:model.defer="engineer_feedback" rows="3"
+                            <textarea id="engineerFeedback" class="form-control cpop-decision-text" wire:model="engineer_feedback" rows="3"
                                 aria-label="Parecer da Engenharia" placeholder="Escreva o parecer aqui…"></textarea>
                             {{-- Evidências opcionais da decisão: área de soltar/clicar (o input cobre a área, então arrastar funciona nativo). --}}
                             <div class="cpop-evidence" x-data="{ over: false }">
@@ -342,7 +342,7 @@
                                 </div>
                                 <label for="engineerEvidence" @class(['cpop-dropzone', 'is-compact' => $evidences]) :class="{ 'is-over': over }"
                                     @dragover="over = true" @dragleave="over = false" @drop="over = false">
-                                    <input id="engineerEvidence" type="file" multiple wire:model="evidenceUpload"
+                                    <input id="engineerEvidence" type="file" multiple wire:model.live="evidenceUpload"
                                         accept="{{ \App\Services\Files\AttachmentPolicy::accept() }}" aria-describedby="engineerEvidenceHint">
                                     <span class="cpop-dropzone-icon">
                                         <i class="ri-upload-cloud-2-line" aria-hidden="true" wire:loading.remove wire:target="evidenceUpload"></i>
@@ -811,7 +811,7 @@
             }).show();
         });
 
-        document.addEventListener('livewire:load', function () {
+        document.addEventListener('livewire:initialized', function () {
             restoreWorkFileTabs(document);
 
             if (window.Livewire && Livewire.hook) {

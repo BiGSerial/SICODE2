@@ -49,7 +49,7 @@ it('atribui várias atividades de uma vez e deixa de fora a finalizada e a em pa
         ->assertSee('Fica de fora: finalizada')
         ->assertSee('Fica de fora: em pausa');
 
-    $modal->set('userSelected', (string) $target->id)->call('assign')->assertSet('open', false)->assertEmitted('massActionDone');
+    $modal->set('userSelected', (string) $target->id)->call('assign')->assertSet('open', false)->assertDispatched('massActionDone');
 
     expect($free->fresh()->user_id)->toBe($target->id)
         ->and($other->fresh()->user_id)->toBe($target->id)
@@ -94,10 +94,10 @@ it('o Controle de Fiscalização tem caixa de seleção e manda as marcadas para
     Livewire::test(SupervisionStack::class, ['service' => $service->uuid])
         ->assertSeeHtml('data-ops-row')
         ->call('massAssign')
-        ->assertNotEmitted('toAssignMany')
+        ->assertNotDispatched('toAssignMany')
         ->set('selected', [(string) $a->id, (string) $b->id])
         ->call('massAssign')
-        ->assertEmitted('toAssignMany', [$a->id, $b->id])
+        ->assertDispatched('toAssignMany', [$a->id, $b->id])
         ->call('massActionDone')
         ->assertSet('selected', []);
 });

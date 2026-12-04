@@ -132,7 +132,7 @@ class GeneralSicode extends Component
             'companies'  => $service->companies(),
             'hasFilters' => (bool) $this->company_id || $this->preset !== 'month',
             'period'     => Carbon::parse($this->date_from)->format('d/m/Y') . ' a ' . Carbon::parse($this->date_to)->format('d/m/Y'),
-            'days'       => Carbon::parse($this->date_from)->diffInDays(Carbon::parse($this->date_to)) + 1,
+            'days'       => (int) Carbon::parse($this->date_from)->diffInDays(Carbon::parse($this->date_to), true) + 1,
         ]);
     }
 

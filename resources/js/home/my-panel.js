@@ -344,7 +344,7 @@ function bind() {
         });
     });
 
-    document.addEventListener('livewire:load', () => {
+    document.addEventListener('livewire:initialized', () => {
         mountAll();
 
         if (window.Livewire && window.Livewire.hook) {

@@ -26,7 +26,7 @@
                     <div class="ops-modal-card-head tone-blue"><i class="ri-list-check-2" aria-hidden="true"></i> Atividades selecionadas</div>
                     @if ($productions->count() > 5)
                         <div class="ops-modal-meta">
-                            <x-ops.search wire:model.debounce.400ms="rowSearch" placeholder="Buscar nota na lista" label="Buscar nota na lista de selecionadas" inputmode="numeric" />
+                            <x-ops.search wire:model.live.debounce.400ms="rowSearch" placeholder="Buscar nota na lista" label="Buscar nota na lista de selecionadas" inputmode="numeric" />
                         </div>
                     @endif
                     <div class="table-responsive ops-modal-scroll">
@@ -87,7 +87,7 @@
             <div class="row g-3">
                 <div class="col-12 col-md-6">
                     <label class="form-label" for="assign-company">Empresa</label>
-                    <select id="assign-company" class="form-select form-select-sm" wire:model="companySelected">
+                    <select id="assign-company" class="form-select form-select-sm" wire:model.live="companySelected">
                         <option value="">Escolha a empresa</option>
                         @foreach ($companies as $company)
                             <option value="{{ $company->id }}">{{ $company->name }}</option>
@@ -99,10 +99,10 @@
                     <label class="form-label" for="assign-user">Responsável</label>
                     @if ($companySelected)
                         <div class="mb-2">
-                            <x-ops.search wire:model.debounce.400ms="userSearch" placeholder="Buscar responsável pelo nome" label="Buscar responsável pelo nome" />
+                            <x-ops.search wire:model.live.debounce.400ms="userSearch" placeholder="Buscar responsável pelo nome" label="Buscar responsável pelo nome" />
                         </div>
                     @endif
-                    <select id="assign-user" class="form-select form-select-sm" wire:model="userSelected" @disabled(!$companySelected)>
+                    <select id="assign-user" class="form-select form-select-sm" wire:model.live="userSelected" @disabled(!$companySelected)>
                         <option value="">{{ $companySelected ? ($users->isEmpty() ? ($userSearch !== '' ? 'Ninguém com "' . $userSearch . '"' : 'Nenhum usuário desta empresa habilitado na atividade') : 'Escolha o responsável (' . $users->count() . ')') : 'Escolha a empresa primeiro' }}</option>
                         @foreach ($users as $user)
                             <option value="{{ $user->id }}">{{ $user->name }}</option>
@@ -114,12 +114,12 @@
 
             @if (!$mass)
                 <div class="form-check mt-3">
-                    <input class="form-check-input" type="checkbox" wire:model.defer="ri" id="assign-ri">
+                    <input class="form-check-input" type="checkbox" wire:model="ri" id="assign-ri">
                     <label class="form-check-label" for="assign-ri">Retorno Interno</label>
                 </div>
             @elseif ($split['paused'] > 0)
                 <div class="form-check mt-3">
-                    <input class="form-check-input" type="checkbox" wire:model="includePaused" id="assign-paused">
+                    <input class="form-check-input" type="checkbox" wire:model.live="includePaused" id="assign-paused">
                     <label class="form-check-label" for="assign-paused">{{ $split['paused'] === 1 ? 'Incluir a que está em pausa' : 'Incluir as ' . $split['paused'] . ' em pausa' }} (troca o responsável mesmo assim)</label>
                 </div>
             @endif

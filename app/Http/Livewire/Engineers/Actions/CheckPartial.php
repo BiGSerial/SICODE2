@@ -20,7 +20,7 @@ class CheckPartial extends Component
      * Evidências opcionais do engenheiro na decisão (aprovar ou rejeitar). Ficam em `evidence_files` ligadas a ESTE parcial (origem
      * `engineer_decision`), fora da tabela `files`: não aparecem nos arquivos da nota nem no Buscar, e só a EDP vê (auditoria).
      *
-     * @var array<int, \Livewire\TemporaryUploadedFile>
+     * @var array<int, \Livewire\Features\SupportFileUploads\TemporaryUploadedFile>
      */
     public $evidences = [];
 

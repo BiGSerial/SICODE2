@@ -279,7 +279,7 @@
 
         <div class="mp-panel-body pb-0">
             <div class="ops-toolbar-row">
-                <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar OV no panorama" label="Buscar OV no panorama" inputmode="numeric" />
+                <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar OV no panorama" label="Buscar OV no panorama" inputmode="numeric" />
                 @if ($search !== '' && strlen($search) < \App\Http\Livewire\Reports\OvStatusAging::SEARCH_MIN)
                     <span class="mp-panel-sub">Digite ao menos {{ \App\Http\Livewire\Reports\OvStatusAging::SEARCH_MIN }} dígitos da OV.</span>
                 @endif

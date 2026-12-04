@@ -35,13 +35,13 @@
 
     <section class="ops-toolbar" aria-label="Filtros da lista">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota, ordem, pedido…" label="Buscar nota, ordem ou pedido">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota, ordem, pedido…" label="Buscar nota, ordem ou pedido">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#buscar_multi" title="Buscar várias notas de uma vez" aria-label="Buscar várias notas de uma vez">
                     <i class="ri-list-check-2" aria-hidden="true"></i>
                 </button>
             </x-ops.search>
 
-            <x-ops.segmented name="supervisionTypeNote" label="Tipo de nota" wire:model="typeNote" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
+            <x-ops.segmented name="supervisionTypeNote" label="Tipo de nota" wire:model.live="typeNote" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
             <x-ops.toggle label="Não atribuídos" icon="ri-user-unfollow-line" :on="$not_assigned" :count="$freeCount" wire:click.prevent="filterStatus" title="Linhas livres (brancas): sem atividade aberta com ninguém, podem ser atribuídas" />
             <x-ops.toggle label="Somente D5" icon="ri-file-list-3-line" :on="$filter_d5" wire:click.prevent="filterD5" title="Mostra só notas que têm D5" />
@@ -102,7 +102,7 @@
                     </colgroup>
                     <thead>
                         <tr>
-                            <th><input class="form-check-input" type="checkbox" wire:model.defer="selectAll" wire:click="setSelectAll" @checked($this->checkAllSelect($lists)) aria-label="Selecionar todas as linhas da página"></th>
+                            <th><input class="form-check-input" type="checkbox" wire:model="selectAll" wire:click="setSelectAll" @checked($this->checkAllSelect($lists)) aria-label="Selecionar todas as linhas da página"></th>
                             <th>Tipo</th>
                             <th>Nota · rubrica</th>
                             <th>Ordem</th>
@@ -131,7 +131,7 @@
                         @foreach ($rows as $row)
                             <tr wire:key="supervision-row-{{ $row['key'] }}" @class(['ops-row-' . $row['state'] => $row['state'] !== 'free'])>
                                 <td>
-                                    <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['key'] }}" wire:model.defer="selected" @disabled(!$row['canDispatch']) aria-label="Selecionar {{ $row['note'] }}" @change="recount()">
+                                    <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['key'] }}" wire:model="selected" @disabled(!$row['canDispatch']) aria-label="Selecionar {{ $row['note'] }}" @change="recount()">
                                 </td>
 
                                 <td>
@@ -204,7 +204,7 @@
                                     @if (!empty($row['city']))
                                         <span class="d-block text-truncate" title="{{ $row['city'] }}">{{ $row['city'] }}</span>
                                     @else
-                                        <button type="button" class="btn btn-outline-secondary btn-sm" wire:click.prevent="$emit('editMunicipio', '{{ $row['noteId'] }}')" title="Informar o município que falta nesta nota">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" wire:click.prevent="$dispatch('editMunicipio', ['{{ $row['noteId'] }}'])" title="Informar o município que falta nesta nota">
                                             <i class="ri-edit-line" aria-hidden="true"></i> Informar
                                         </button>
                                     @endif
@@ -251,7 +251,7 @@
                                 <td>
                                     @if ($row['canDispatch'])
                                         <button type="button" class="btn btn-primary btn-sm ops-action"
-                                            wire:click.prevent="$emitTo('dispatchs.shared.dispatch-modal', '{{ $row['event']['name'] }}', @js($row['event']['payload']))"
+                                            wire:click.prevent="$dispatchTo('dispatchs.shared.dispatch-modal', '{{ $row['event']['name'] }}', [@js($row['event']['payload'])])"
                                             title="{{ $row['stackOpen'] ? 'Assumir ou atribuir a Nota/OV da pilha da empresa' : 'Atribuir a um responsável' }}">
                                             <i class="ri-user-add-line" aria-hidden="true"></i> Atribuir
                                         </button>
@@ -299,10 +299,10 @@
                 </div>
                 <div class="modal-body">
                     <label class="form-label" for="advanceSearch">Notas ou ordens</label>
-                    <textarea class="form-control" name="advanceSearch" id="advanceSearch" rows="8" wire:model.defer="advanceSearch" placeholder="Cole uma nota por linha ou separe por espaço, vírgula ou ponto e vírgula."></textarea>
+                    <textarea class="form-control" name="advanceSearch" id="advanceSearch" rows="8" wire:model="advanceSearch" placeholder="Cole uma nota por linha ou separe por espaço, vírgula ou ponto e vírgula."></textarea>
 
                     <div class="form-check form-switch mt-3">
-                        <input class="form-check-input" type="checkbox" role="switch" id="bulkSearchAnyStatusSupervision" wire:model="bulkSearchAnyStatus">
+                        <input class="form-check-input" type="checkbox" role="switch" id="bulkSearchAnyStatusSupervision" wire:model.live="bulkSearchAnyStatus">
                         <label class="form-check-label fw-semibold" for="bulkSearchAnyStatusSupervision">Buscar em qualquer status</label>
                     </div>
 
@@ -339,7 +339,7 @@
                     <label for="supervisionMassDdInput" class="form-label">Notas/OVs e DDs</label>
                     <textarea class="form-control" id="supervisionMassDdInput" rows="10"
                         placeholder="4001123232 14034330&#10;4001123233 14034331&#10;4001123234 14034332"
-                        wire:model.defer="enter_dd"></textarea>
+                        wire:model="enter_dd"></textarea>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" wire:click.prevent="closeall">Fechar</button>

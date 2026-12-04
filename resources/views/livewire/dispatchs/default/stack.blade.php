@@ -35,13 +35,13 @@
 
     <section class="ops-toolbar" aria-label="Filtros do controle">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota, material ou pedido" label="Buscar no controle">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota, material ou pedido" label="Buscar no controle">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#buscar_multi" title="Buscar várias notas de uma vez" aria-label="Buscar várias notas de uma vez">
                     <i class="ri-list-check-2" aria-hidden="true"></i>
                 </button>
             </x-ops.search>
 
-            <x-ops.segmented :name="$partner ? 'partnerDefaultControlNoteType' : 'defaultControlNoteType'" label="Tipo de nota" wire:model="note_type" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
+            <x-ops.segmented :name="$partner ? 'partnerDefaultControlNoteType' : 'defaultControlNoteType'" label="Tipo de nota" wire:model.live="note_type" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
             <span class="ops-toolbar-spacer"></span>
 
@@ -99,7 +99,7 @@
                     </colgroup>
                     <thead>
                         <tr>
-                            <th><input class="form-check-input" type="checkbox" wire:model="selectAll" wire:click="setSelectAll()" @checked($selectAll) aria-label="Selecionar todas as linhas da página"></th>
+                            <th><input class="form-check-input" type="checkbox" wire:model.live="selectAll" wire:click="setSelectAll()" @checked($selectAll) aria-label="Selecionar todas as linhas da página"></th>
                             <th>Nota · rubrica</th>
                             <th>MMGD</th>
                             <th>Grp2</th>
@@ -118,13 +118,13 @@
                     <tbody>
                         @foreach ($rows as $row)
                             <tr wire:key="line-{{ $row['id'] }}" @class(['ops-row-priority' => $row['priority'], 'ops-row-' . ($sapByProduction[$row['id']]['state'] ?? '') => isset($sapByProduction[$row['id']])])>
-                                <td><input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model.defer="selected" aria-label="Selecionar {{ $row['note'] }}" @change="recount()"></td>
+                                <td><input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model="selected" aria-label="Selecionar {{ $row['note'] }}" @change="recount()"></td>
 
                                 <td>
                                     <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null">
                                         @if ($row['priority'])
                                             <x-ops.badge sm tone="red" icon="ri-alert-fill" class="ops-clickable" label="Prioridade" hint="Prioritária – clique para ver o motivo"
-                                                wire:click.prevent="$emitTo('components.modal.priority', 'infoPriority', {{ $row['id'] }})" />
+                                                wire:click.prevent="$dispatchTo('components.modal.priority', 'infoPriority', [{{ $row['id'] }}])" />
                                         @endif
                                         @if (isset($legalNoteIds[$row['noteId']]))
                                             <x-legal.note-demand-tags :note-id="$row['noteId']" :row-key="'dispatchs-default-' . $row['id']" />
@@ -153,7 +153,7 @@
 
                                 <td>
                                     <x-ops.badge class="ops-clickable" :tone="$row['statusTone']" :label="$row['statusLabel']" hint="Clique para ver o histórico de status"
-                                        wire:click="$emitTo('components.status.show-status', 'showStatus', {{ $row['id'] }}, {{ $row['status'] }})" />
+                                        wire:click="$dispatchTo('components.status.show-status', 'showStatus', [{{ $row['id'] }}, {{ $row['status'] }}])" />
                                     <x-ops.sap-control-badge :sap="$sapByProduction[$row['id']] ?? null" class="mt-1" />
                                 </td>
 
@@ -173,9 +173,9 @@
                                                     <li><a class="dropdown-item" href="#" wire:click.prevent="askReattribute({{ $row['id'] }})"><i class="ri-refresh-line text-primary align-middle"></i> Re-atribuir</a></li>
                                                 @endif
                                                 @if (!$row['priority'])
-                                                    <li><a class="dropdown-item" href="#" wire:click.prevent="$emit('setPriority', '{{ $row['id'] }}')"><i class="ri-alert-fill text-danger align-middle"></i> Priorizar</a></li>
+                                                    <li><a class="dropdown-item" href="#" wire:click.prevent="$dispatch('setPriority', ['{{ $row['id'] }}'])"><i class="ri-alert-fill text-danger align-middle"></i> Priorizar</a></li>
                                                 @else
-                                                    <li><a class="dropdown-item" href="#" wire:click.prevent="$emit('removePriority', '{{ $row['id'] }}')"><i class="ri-alert-line text-success align-middle"></i> Remover prioridade</a></li>
+                                                    <li><a class="dropdown-item" href="#" wire:click.prevent="$dispatch('removePriority', ['{{ $row['id'] }}'])"><i class="ri-alert-line text-success align-middle"></i> Remover prioridade</a></li>
                                                 @endif
                                                 @if ($row['canRemove'])
                                                     <li><a class="dropdown-item" href="#" wire:click.prevent="askRemove({{ $row['id'] }})"><i class="ri-delete-bin-2-line text-danger align-middle"></i> Remover despacho</a></li>
@@ -211,7 +211,7 @@
                 </div>
                 <div class="modal-body">
                     <label class="form-label fw-semibold" for="advanceSearch">Notas ou ordens</label>
-                    <textarea class="form-control" name="advanceSearch" id="advanceSearch" rows="8" wire:model.defer="advanceSearch" placeholder="Cole uma nota por linha ou separe por espaço, vírgula ou ponto e vírgula."></textarea>
+                    <textarea class="form-control" name="advanceSearch" id="advanceSearch" rows="8" wire:model="advanceSearch" placeholder="Cole uma nota por linha ou separe por espaço, vírgula ou ponto e vírgula."></textarea>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary btn-dash" data-bs-dismiss="modal">Cancelar</button>
@@ -234,7 +234,7 @@
 
                         <div class="mb-3">
                             <label for="defaultAssignCompany" class="form-label">Empresa</label>
-                            <select id="defaultAssignCompany" class="form-select form-select-sm" wire:model="company_s">
+                            <select id="defaultAssignCompany" class="form-select form-select-sm" wire:model.live="company_s">
                                 <option selected>Selecione</option>
                                 @foreach ($companies as $company)
                                     <option value="{{ $company->id }}">{{ $company->name }}</option>
@@ -244,7 +244,7 @@
 
                         <div class="mb-3">
                             <label for="defaultAssignUser" class="form-label">Usuário</label>
-                            <select id="defaultAssignUser" class="form-select form-select-sm" wire:model="user_s">
+                            <select id="defaultAssignUser" class="form-select form-select-sm" wire:model.live="user_s">
                                 @if ($users->count())
                                     <option value="" selected>Selecione um usuário</option>
                                     @foreach ($users as $user)

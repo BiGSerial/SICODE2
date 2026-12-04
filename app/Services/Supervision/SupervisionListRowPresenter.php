@@ -150,7 +150,7 @@ class SupervisionListRowPresenter
             'lastBy'   => $latestProduction?->User ? $this->shortName($latestProduction->User->name) : 'Desconhecido',
             'status'   => $list->nstats,
             'center'   => $list->centerjob,
-            'd5Days'   => $five?->completed_at ? (int) Carbon::parse($five->completed_at)->startOfDay()->diffInDays() : null,
+            'd5Days'   => $five?->completed_at ? (int) Carbon::parse($five->completed_at)->startOfDay()->diffInDays(null, true) : null,
             'deadline' => match ($list->pze_parecer) {
                 'Vencido'     => ['tone' => 'red', 'label' => 'Vencido', 'hint' => 'Prazo de execução vencido'],
                 'Não vencido' => ['tone' => 'green', 'label' => 'Em prazo', 'hint' => 'Prazo de execução em dia'],
