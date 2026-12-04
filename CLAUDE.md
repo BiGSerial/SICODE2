@@ -126,7 +126,7 @@ Toda operação física de storage (gravação, leitura, download/stream, delete
 - Wrapper `closure-dash my-panel ops-list` (controle: `ops-control`); hero → ferramentas (busca, tipo, atalhos, filtros, chips) → painel com a tabela → `<x-ops.pager>`; carregamento com `<x-ops.skeleton>`. Sem `<style>`/`<script>` na view.
 - **CSS centralizado:** toda cor/degradê/sombra em `resources/sass/ops/_tokens.scss` (`--ops-*`); `_ops.scss` e `_modal.scss` só usam `var()`. Nada de `#hex`, `rgb()` ou `style=` de cor/cursor em view (há teste que barra).
 - Filtros só pelo trait `WithListFilters` (via `WithNoteListFilters` para Notas/OVs) + `<x-ops.filters>` (na URL, cascata genérica, uma chamada ao fechar o menu). **Não usar `@livewire('components.filter.filter')` em tela nova ou alterada.**
-- Selo, data, valor e nota só por `<x-ops.badge>`, `<x-ops.date>`, `<x-ops.money>`, `<x-ops.note>`; ausência é "—". Data com prazo é selo (`Deadline`), nunca célula colorida. D5 e RI = número da nota dentro do selo (azul 1º ciclo, verde 2º, cinza despachada). Cor de linha só por `RowState` (lista operacional); o controle não tem cor de situação (só prioridade).
+- Selo, data, valor e nota só por `<x-ops.badge>`, `<x-ops.date>`, `<x-ops.money>`, `<x-ops.note>`; ausência é "—". Data com prazo é selo (`Deadline`), nunca célula colorida. D5 e RI = número da nota dentro do selo (azul 1º ciclo, verde 2º, cinza despachada). Cor de linha só por `RowState` (lista operacional); o controle só pinta prioridade e a finalizada que aguarda o SAP (`ControlSapWaiting`: verde até 24 h, vermelha depois). Atalhos "SAP pendente"/"Não atribuídos" pela cor da linha (`WithRowStateShortcuts`), nunca por SQL paralelo.
 - Busca com `wire:model.live.debounce.500ms` (Livewire 3/4: `wire:model` sem modificador é o antigo `.defer`); avaliação cara por linha em memo por requisição; relações carregadas após a paginação; nenhum subcomponente Livewire por linha.
 - Modais no padrão `.ops-modal` (cabeçalho em degradê, rodapé branco, uma raiz por componente Livewire).
 - Ação de linha é botão com verbo (operacional) ou menu "⋮" (controle); ação em lote na `<x-ops.selection-bar>`. Conferir no navegador antes de dar como pronta. Accompany ainda não segue o padrão (a definir).
@@ -162,6 +162,9 @@ Arquitetura em camadas dentro de `app/Services/Wall/`:
 
 ### Encerramento — caixas de pendência, RI e padrão de UI
 Antes de mexer em pendências entre áreas, RI (Retorno Interno) ou em qualquer tela do Encerramento, leia `docs/encerramento/CAIXAS_PENDENCIAS_E_RI_CHECKLIST.md` (regras de migration, contrato do RI, fases e log de andamento — atualize-o a cada sessão) e `docs/encerramento/PADRAO_UI_ENCERRAMENTO.md` (tokens, componentes `<x-closure.*>`, JS e formulários centralizados; não criar CSS/JS inline novo).
+
+### Regras por região (SP × ES)
+Cada região é um deployment/banco próprio (`SICODE_RULESET`). Antes de mexer em **prazo, data, feriado, lista de despacho, formulário do informe ou conclusões de análise**, leia `docs/REGRAS_POR_REGIAO_SP_ES.md` (prazos lado a lado, mapa por serviço, UF do feriado, armadilhas e checklist). Leia a regra sempre por `SicodeRules`, nunca direto de `config('sicode.rules…')`; `system_settings` sobrescreve o `config/sicode.php`. Achou regra regional nova? Acrescente ao documento.
 
 ### Pint (formatação)
 Preset PSR-12 com regras adicionais: `=` e `=>` alinhados por coluna, imports agrupados, trailing comma obrigatória em multiline. Executar `./vendor/bin/pint --dirty` antes de commitar.

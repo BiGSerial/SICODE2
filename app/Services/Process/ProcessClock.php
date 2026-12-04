@@ -28,6 +28,18 @@ class ProcessClock
     /** @var array<string, true>|null */
     private ?array $holidays = null;
 
+    /**
+     * O mesmo relógio, na unidade de OUTRA regra de prazo (ex.: a Medição conta na unidade de `payment.accompany_deadline`).
+     * Os feriados (do estado do deployment) continuam os mesmos.
+     */
+    public function usingBusinessDays(bool $businessDays): static
+    {
+        $clock               = clone $this;
+        $clock->businessDays = $businessDays;
+
+        return $clock;
+    }
+
     public function businessDays(): bool
     {
         return $this->businessDays ??= SicodeRules::postWorkProcessBusinessDays();

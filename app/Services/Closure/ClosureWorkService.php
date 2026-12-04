@@ -460,6 +460,11 @@ class ClosureWorkService
      */
     public function canViewEvidenceOf(?\Illuminate\Database\Eloquent\Model $owner, User $user): ?bool
     {
+        // Evidência do engenheiro no parcial: só EDP (auditoria), nunca a parceira.
+        if ($owner instanceof \App\Models\Partial) {
+            return \App\Models\Partial::canSeeEngineerEvidence($user);
+        }
+
         if ($owner instanceof ClosureWorkMessage) {
             $note  = $owner->Note;
             $level = $note ? $this->accessLevel($note, $user) : null;

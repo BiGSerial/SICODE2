@@ -137,6 +137,11 @@ class ExportDispatchSupervisionJob implements ShouldQueue
             $line['adsAt'] ? ($line['adsTacit'] ? ($line['adsDelivered'] ? 'Tácita entregue' : 'Tácita') : 'Entregue') : null,
             $excel($line['informedAt']),
             $line['informedDays'],
+            // D5: conclusão (marco do prazo), vencimento pelo ciclo parametrizado da fiscalização e o tempo até o despacho.
+            $excel($line['d5Deadline']['completedAt'] ?? null),
+            $excel($line['d5Deadline']['dueAt'] ?? null),
+            $line['d5Deadline']['left'] ?? null,
+            $line['d5Deadline']['dispatchLag'] ?? null,
             $excel($line['dispatchAt']),
             $line['dispatchDays'],
             $excel($line['attAt']),
@@ -176,9 +181,11 @@ class ExportDispatchSupervisionJob implements ShouldQueue
             ['Total de notas', (string) $total],
             ['Busca', $c['search'] !== '' ? $c['search'] : ($c['multiSearch'] ? count($c['multiSearch']) . ' notas/ordens' : '—')],
             ['Tipo de nota', ['1' => 'Nota', '2' => 'OV'][$c['note_type']] ?? 'Ambos'],
+            ['Empresa', $filter($c['companies'] ?? [], fn ($id) => (string) (\App\Models\Company::withTrashed()->whereKey($id)->value('name') ?? $id))],
             ['Usuário (responsável)', $filter($c['users'], fn ($id) => (string) (User::withTrashed()->whereKey($id)->value('name') ?? $id))],
             ['Status', $filter($c['status'], fn ($s) => Notestatus::status((int) $s)->status)],
             ['Localidade (Região/Regional/Município)', $c['cityCodes'] === null ? 'Todas' : count($c['cityCodes']) . ' município(s)'],
+            ['Unidade dos dias', ucfirst(app(\App\Services\Process\ProcessClock::class)->unit()) . ' (regra de prazo da fiscalização, Pós-Obra)'],
         ];
     }
 }

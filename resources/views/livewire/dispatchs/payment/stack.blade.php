@@ -137,11 +137,15 @@
                                 $soma += (float) ($adsAmount ?? 0);
                                 $isConnection = !$list->partial && $workForm && collect($workForm->finalScopeBadges())->pluck('scope')->contains('connection');
                                 $adsDate = $partial ? $partial->created_at : $adsForm?->measurementBaseAt();   // a mesma data do prazo de medição (tácita: quando foi gerada)
-                                $adsDays = $adsDate ? (int) \Carbon\Carbon::parse($adsDate)->startOfDay()->diffInDays(\Carbon\Carbon::today(), true) : null;
                                 $deadline = $this->measurementDeadlineFor($list);
-                                $deadlineTone = match ($deadline['status'] ?? null) { 'no_prazo' => 'green', 'vencendo' => 'amber', 'vencido' => 'red', 'd5' => 'secondary', default => 'muted' };
+                                // Dias na unidade da regra de prazo da medição (`payment.accompany_deadline`: SP úteis, ES corridos), a mesma do "Prazo medição".
+                                $business = (bool) ($deadline['business'] ?? \App\Support\SicodeRules::paymentAccompanyDeadline($list->partial ? 'partial' : 'final')['business_days']);
+                                $adsDays = \App\Support\Ops\ControlAge::daysIn($adsDate ? \Carbon\Carbon::parse($adsDate) : null, $business);
+                                $deadlineTone = match ($deadline['status'] ?? null) { 'no_prazo' => 'green', 'vencendo' => 'amber', 'vencido' => 'red', default => 'muted' };
+                                $cycleTwo = (bool) ($deadline['cycleTwo'] ?? false);
                             @endphp
-                            <tr wire:key="line-{{ $list->id }}" @class(['ops-row-priority' => $list->priority])>
+                            @php($sap = $sapByProduction[$list->id] ?? null)
+                            <tr wire:key="line-{{ $list->id }}" @class(['ops-row-priority' => $list->priority, 'ops-row-' . ($sap['state'] ?? '') => $sap])>
                                 <td><input class="form-check-input" type="checkbox" data-ops-row value="{{ $list->id }}" wire:model="selected" aria-label="Selecionar {{ $list->Note->note }}" @change="recount()"></td>
 
                                 <td>
@@ -205,15 +209,21 @@
                                     </div>
                                 </td>
 
-                                <td><x-ops.date :date="$adsDate" :tone="($deadline['status'] ?? null) === 'd5' ? 'secondary' : 'muted'" :sub="($deadline['status'] ?? null) === 'd5' ? 'D5' : null" :since="$adsDays" :hint="($deadline['status'] ?? null) === 'd5' ? 'D5 de 2º ciclo (retorno): não conta prazo de medição' : ($partial ? 'Data da ADS da parcial' : 'Entrega da ADS do informe')" /></td>
-                                <td><x-ops.age :date="$list->dispatch_at" rule="dispatch" /></td>
-                                <td><x-ops.age :date="$list->att_at" rule="assigned" /></td>
+                                <td>
+                                    @if ($cycleTwo && $deadline['d5CompletedAt'])
+                                        {{-- 2º ciclo: a base da medição é a conclusão da D5 pela parceira, não a ADS. --}}
+                                        <x-ops.date :date="$deadline['d5CompletedAt']" tone="secondary" sub="conclusão D5" hint="D5 de 2º ciclo (retorno): o prazo da medição conta da conclusão da D5 pela parceira; a ADS não conta" />
+                                    @else
+                                        <x-ops.date :date="$adsDate" tone="muted" :since="$adsDays" :business="$business" :hint="($partial ? 'Data da ADS da parcial' : 'Entrega da ADS do informe') . ' · ' . ($business ? 'dias úteis' : 'dias corridos') . ' desde então'" />
+                                    @endif
+                                </td>
+                                <td><x-ops.age :date="$list->dispatch_at" rule="dispatch" :business="$business" /></td>
+                                <td><x-ops.age :date="$list->att_at" rule="assigned" :business="$business" /></td>
 
                                 <td>
                                     @if ($deadline)
                                         <x-ops.date :date="$deadline['due_at']" :tone="$deadlineTone"
-                                            :sub="$deadline['status'] === 'd5' ? 'D5' : null" :left="$deadline['remaining_days']" :business="$deadline['business'] ?? false"
-                                            :hint="$deadline['status'] === 'd5' ? 'D5 de 2º ciclo (retorno para liberar a carta): não tem prazo de medição e não entra nos filtros de prazo' : $deadline['hint']" />
+                                            :left="$deadline['remaining_days']" :business="$deadline['business'] ?? false" :hint="$deadline['hint']" />
                                     @else
                                         <span class="ops-empty">—</span>
                                     @endif
@@ -222,6 +232,7 @@
                                 <td>
                                     <x-ops.badge class="ops-clickable" :tone="Tone::forProductionStatus($list->status)" :label="Notestatus::status($list->status)->status" hint="Clique para ver o histórico de status"
                                         wire:click="$dispatchTo('components.status.show-status', 'showStatus', [{{ $list->id }}, {{ $list->status }}])" />
+                                    <x-ops.sap-control-badge :sap="$sap" class="mt-1" />
                                 </td>
 
                                 <td>

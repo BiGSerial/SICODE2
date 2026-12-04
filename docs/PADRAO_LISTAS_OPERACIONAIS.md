@@ -48,6 +48,8 @@ Wrapper obrigatório: `<div class="closure-dash my-panel ops-list" x-data="opsSe
 | `done` Concluída | verde | Concluída há menos de 24 h; aguardando SAP |
 | `late` SAP pendente | vermelha | Concluída há 24 h ou mais sem o SAP atualizar, ou informe rejeitado |
 
+**Atalhos "SAP pendente" e "Não atribuídos" (Medição e Fiscalização):** contam e filtram pela COR da linha, com o mesmo avaliador que pinta a tela (`Concerns\WithRowStateShortcuts`): "SAP pendente" = linha vermelha por SAP pendente; "Não atribuídos" = linha livre (branca). O índice de situação de todas as linhas do recorte fica em cache de 60 s por recorte e usuário; o filtro entra antes de paginar e o Excel leva as mesmas linhas. Regra SQL paralela é proibida (divergia da tela: medição/fiscalização confirmada e vermelha fora da conta; linha concluída contada como livre).
+
 Outra lista com outra regra de situação **mapeia para estas cinco**; não cria cor de linha nova.
 
 ## 4. Selos, datas e valores (iguais em toda tela)
@@ -154,7 +156,8 @@ Lista de **acompanhamento** do que já foi despachado (ex.: Despacho → Control
 
 - **Wrapper** `closure-dash my-panel ops-list ops-control`; hero em índigo (`ops-hero--control`), eyebrow "Controle · {atividade}", selo "Lista de controle" e botão para a lista operacional da atividade.
 - **Painel de situação** (`<x-ops.stat>`) logo abaixo do hero, discreto: contagem por status. Os cartões são filtros (`toggleStatus`) e contam no mesmo recorte da lista, sem o filtro de status. Analítico só aqui; nada de gráfico pesado.
-- **Linhas sem cor de situação.** A cor de linha (`RowState`) é exclusiva da lista operacional. No controle a situação vive no selo de **Status** (`Tone::forProductionStatus`); a única marca de linha é **prioridade** (barra e fundo vermelhos suaves, `ops-row-priority`).
+- **Cor de linha só para prioridade e para a finalizada que aguarda o SAP.** A situação vive no selo de **Status** (`Tone::forProductionStatus`). A linha ganha **prioridade** (barra e fundo vermelhos suaves, `ops-row-priority`) e, desde 2026-12-03, a cor da **finalizada que ainda aguarda o SAP**: verde até 24 h ("Aguardando SAP", `ops-row-done`) e vermelha depois ("SAP pendente", `ops-row-late`), com o selo `<x-ops.sap-control-badge>` sob o Status.
+- **Finalizadas que aguardam o SAP ficam no controle** (`App\Support\Ops\ControlSapWaiting`): o controle mostra o que já mostrava (abertas, ou não confirmadas) MAIS as finalizadas pela MESMA regra da pilha do usuário: Medição/Fiscalização/Publicação = operação 0050/0030/0020 ainda não confirmada em todas as ordens do informe (`ReportSapPending`); atividades por nota = SAP igual ao da atribuição e nota na condição da pilha da atividade (`SapUnchanged`; no Desenho também a finalizada em Análise de Projeto). RI, D5, Parcial e status 98/99 (e, por ora, 29) não esperam o SAP. A consulta usa `ControlSapWaiting::scope()`; a view recebe `sapByProduction` (`ControlSapWaiting::badges()`, uma consulta por página).
 - **Comandos em dropdown** são o jeito do controle: "Ações em massa" (com a explicação de cada ação sob o nome, e "Forçar e ignorar a pausa") no painel e na barra de seleção, e o menu "⋮" por linha. Ação de linha é menu, não botão de despacho.
 - **Filtros refletem a origem.** Clicar numa pessoa na Ocupação (menu lateral) dispara `filterUser`: o filtro "Usuário" fica marcado, aparece o chip e a URL (`f[user][0]=…`) muda. "Limpar filtros" (`clearAllCriteria`) zera filtros, busca, tipo e prazo; o chip individual remove um filtro só.
 - **Uma consulta só** (`controlQuery()`) para lista, Excel e contagem dos cartões, para nunca divergirem. O Excel respeita os filtros (antes exportava tudo).
@@ -209,6 +212,14 @@ Toda data com contagem é o `<x-ops.date>` (data em cima, texto pequeno embaixo)
 | Quanto falta (a data é o vencimento) | `due` (calcula da data) ou `:left="$diasQueFaltam"` (+ `business` para dias úteis) | "faltam 12 dias", "falta 1 dia útil", "vence hoje", "3 dias vencidos" |
 
 Proibido: "12 d", "dia(s)", número negativo, ou **dias consumidos do prazo embaixo da data de vencimento** (era o caso de Desenho, Pré-análise, Levantamento: "31" sob o vencimento não diz se falta ou passou). `sub` fica só para texto que não é contagem ("D5"). O `<x-ops.badge-stack>` foi removido.
+
+### D5: conclusão da D5 pela parceira como marco do prazo (Fiscalização e Medição do 2º ciclo)
+
+Desde 2026-12-03 a D5 tem prazo, contado da data em que a **parceira concluiu a D5** (`five_notes.completed_at`, gravada ao concluir a D5), nunca do informe. O ciclo é o da própria atividade, parametrizado:
+
+- **Fiscalização (Lista e Controle):** D5 do informe ainda não fiscalizada e D5 passiva. Regra = vencimento da Lista para Fiscalização (despacho fiscal + fiscalização do Processo Pós-Obra, `post_work_process.limits`, úteis ou corridos — `SupervisionDueWindow`). A coluna "Informado em · D5" (lista) / "Informe · D5" (controle) mostra a conclusão; o vencimento (lista) ou o selo de prazo (controle) contam dela; a dica diz o vencimento e quantos dias a D5 levou da conclusão até o despacho. `SupervisionDueWindow::baseSql` usa a mesma base, então atalhos, cartões e ordenação contam a D5 igual à linha. Classe: `App\Services\Supervision\D5SupervisionDeadline`.
+- **Medição: só o 2º ciclo** (D5 já fiscalizada, retorno para liberar a carta — `FiveNote::isEligibleForPaymentReturn()`). Regra = o mesmo ciclo do Informe Final (`payment.accompany_deadline.final`), contado da conclusão da D5 (`PaymentAccompanyRowPresenter::d5Deadline`). A coluna da ADS mostra a conclusão ("conclusão D5", cinza: a ADS não conta); o vencimento tem cor e entra nos atalhos (`MeasurementDueWindow`, inclusive a D5 de 2º ciclo sem informe). O 1º ciclo continua pela ADS. Vale para a Lista para Medição (Despacho e Serviços), o Controle de Medição e o Excel da lista.
+- D5 sem data de conclusão: sem prazo ("—"). Excel do Controle de Fiscalização: conclusão, vencimento, dias restantes e dias da conclusão ao despacho em colunas próprias.
 
 ### Data + dias nas telas de controle: `<x-ops.age>`
 

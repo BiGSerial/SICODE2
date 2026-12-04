@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\{HasMany, MorphToMany};
+use Illuminate\Database\Eloquent\Relations\{HasMany, MorphMany, MorphToMany};
 
 class Partial extends Model
 {
@@ -139,6 +139,36 @@ class Partial extends Model
     public function files()
     {
         return $this->belongsToMany(File::class, 'file_partial');
+    }
+
+    /** `evidence_files.origin` da evidência do engenheiro na aprovação/rejeição do parcial. */
+    public const EVIDENCE_ENGINEER_DECISION = 'engineer_decision';
+
+    /**
+     * Evidências do parcial em `evidence_files` (fora da tabela `files`): não aparecem nos arquivos da nota, no Buscar nem para a
+     * parceira; só a EDP vê, para auditoria (ClosureWorkService::canViewEvidenceOf).
+     */
+    public function EvidenceFiles(): MorphMany
+    {
+        return $this->morphMany(EvidenceFile::class, 'evidenciable');
+    }
+
+    public function engineerEvidences(): MorphMany
+    {
+        return $this->EvidenceFiles()->where('origin', self::EVIDENCE_ENGINEER_DECISION)->orderBy('uploaded_at');
+    }
+
+    /**
+     * Quem pode ver/baixar a evidência do engenheiro: usuário EDP (não parceira) que seja gerente, engenheiro ou administrador
+     * (SP e ES são deployments próprios, a regra é a mesma nos dois).
+     */
+    public static function canSeeEngineerEvidence(?User $user): bool
+    {
+        if ($user === null || $user->onlyparner) {
+            return false;
+        }
+
+        return $user->can('management') || $user->can('engineer') || $user->can('admin') || $user->can('superadm');
     }
 
     public function productions(): MorphToMany

@@ -194,12 +194,13 @@ class Main extends Component
 
     public function export_excel()
     {
-        ExportSupervisionList::dispatch([
-            'search'                   => $this->search,
-            'multiSearch'              => $this->multiSearch,
-            'rubrica_s'                => $this->rubrica_s,
-            'typeNote'                 => $this->typeNote,
-            'not_assigned'             => $this->not_assigned,
+        $params = [
+            'search'      => $this->search,
+            'multiSearch' => $this->multiSearch,
+            'rubrica_s'   => $this->rubrica_s,
+            'typeNote'    => $this->typeNote,
+            // "Não atribuídos" vai como as linhas da tela (shortcutExportSelection), não como regra SQL.
+            'not_assigned'             => false,
             'filter'                   => $this->listQueryFilter(),
             'serviceUuid'              => $this->service->uuid,
             'user_id'                  => auth()->user()->id,
@@ -223,7 +224,14 @@ class Main extends Component
                 ->unique()
                 ->values()
                 ->all(),
-        ]);
+        ];
+
+        // Atalho ("SAP pendente", "Não atribuídos") ligado e nada marcado: o Excel leva as linhas que a tela mostra.
+        if (!count($this->selected)) {
+            $params = array_merge($params, $this->shortcutExportSelection());
+        }
+
+        ExportSupervisionList::dispatch($params);
 
         $this->dispatchBrowserEvent('swal', [
             'position' => 'center',
@@ -1024,6 +1032,7 @@ class Main extends Component
     public function filterStatus()
     {
         $this->not_assigned = !$this->not_assigned;
+        $this->selected     = [];
         $this->gotoPage(1);
     }
 
@@ -1031,12 +1040,6 @@ class Main extends Component
     {
         $this->filter_d5 = !$this->filter_d5;
         $this->gotoPage(1);
-    }
-
-    /** Atalho "SAP pendente": a produção da própria linha (informe, Parcial ou D5) concluída há 24 h ou mais e não confirmada. */
-    protected function applySapPending(Builder $query): Builder
-    {
-        return \App\Support\Ops\SapPending::supervisionRows($query, $this->service->uuid);
     }
 
     public function getListsProperty()
@@ -1048,13 +1051,14 @@ class Main extends Component
     private function listQuery(bool $withSap = true): Builder
     {
         $query = app(SupervisionDispatchListQuery::class)->build([
-            'serviceUuid'         => $this->service->uuid,
-            'user'                => Auth()->User(),
-            'search'              => $this->search,
-            'multiSearch'         => $this->multiSearch,
-            'rubrica_s'           => $this->rubrica_s,
-            'typeNote'            => $this->typeNote,
-            'not_assigned'        => (bool) $this->not_assigned,
+            'serviceUuid' => $this->service->uuid,
+            'user'        => Auth()->User(),
+            'search'      => $this->search,
+            'multiSearch' => $this->multiSearch,
+            'rubrica_s'   => $this->rubrica_s,
+            'typeNote'    => $this->typeNote,
+            // "Não atribuídos" e "SAP pendente" saem da cor da linha (WithRowStateShortcuts), não de regra SQL própria.
+            'not_assigned'        => false,
             'filterD5'            => (bool) $this->filter_d5,
             'filter'              => $this->listQueryFilter(),
             'bulkSearchAnyStatus' => (bool) $this->bulkSearchAnyStatus,
@@ -1065,8 +1069,8 @@ class Main extends Component
             $this->search = "";
         }
 
-        if ($withSap && $this->sapPending) {
-            $this->applySapPending($query);
+        if ($withSap) {
+            $this->applyRowStateShortcuts($query);
         }
 
         return $query;
@@ -1094,12 +1098,10 @@ class Main extends Component
         );
     }
 
-    public function getToListsProperty()
+    /** Contexto de cada linha (informe, Parcial ou D5 passiva) sobre as notas já com as relações: a página e o índice dos atalhos montam igual. */
+    protected function prepareSupervisionRows(\Illuminate\Database\Eloquent\Collection $notes): \Illuminate\Support\Collection
     {
-        $lists = $this->paginateWithCachedTotal($this->lists);
-        $this->preloadRowRelations($lists->getCollection());
-
-        $lists->getCollection()->transform(function (Note $note) {
+        $notes->transform(function (Note $note) {
             $note->setAttribute("dispatch_five_note_id", (int) ($note->passive_d5_id ?? 0));
             $note->setAttribute("dispatch_work_report_id", (int) ($note->operational_work_report_id ?? 0));
             $note->setAttribute("dispatch_partial_id", (int) ($note->row_partial_id ?? 0));
@@ -1116,7 +1118,17 @@ class Main extends Component
             return $note;
         });
 
-        $this->preloadLazyWorkForms($lists->getCollection());
+        $this->preloadLazyWorkForms($notes);
+
+        return $notes;
+    }
+
+    public function getToListsProperty()
+    {
+        $lists = $this->paginateWithCachedTotal($this->lists);
+        $this->preloadRowRelations($lists->getCollection());
+
+        $this->prepareSupervisionRows($lists->getCollection());
 
         return $lists;
     }
@@ -1137,7 +1149,8 @@ class Main extends Component
             'lists'      => $lists,
             'rows'       => $rows,
             'dueCounts'  => $this->dueCounts($this->listQuery()),
-            'sapCount'   => $this->sapPendingCount($this->listQuery(false)),
+            'sapCount'   => ($counts = $this->rowStateCounts())['sap'],
+            'freeCount'  => $counts['free'],
             'lastUpdate' => $this->last_update,
         ]);
     }

@@ -138,9 +138,11 @@
                                 $isConnection = !$list->partial && $workForm && collect($workForm->finalScopeBadges())->pluck('scope')->contains('connection');
                                 $informedAt = $workForm?->informed_at ?? $partial?->supervision_at;
                                 $deadline = $this->measurementDeadlineFor($list);
+                                // Dias na unidade da regra de prazo da medição (`payment.accompany_deadline`: SP úteis, ES corridos), a mesma do "Prazo medição".
+                                $business = (bool) ($deadline['business'] ?? \App\Support\SicodeRules::paymentAccompanyDeadline($list->partial ? 'partial' : 'final')['business_days']);
                                 $deadlineTone = match ($deadline['status'] ?? null) { 'no_prazo' => 'green', 'vencendo' => 'amber', 'vencido' => 'red', default => 'muted' };
                             @endphp
-                            <tr wire:key="line-{{ $list->id }}" @class(['ops-row-priority' => $list->priority])>
+                            <tr wire:key="line-{{ $list->id }}" @class(['ops-row-priority' => $list->priority, 'ops-row-' . ($sapByProduction[$list->id]['state'] ?? '') => isset($sapByProduction[$list->id])])>
                                 <td><input class="form-check-input" type="checkbox" data-ops-row value="{{ $list->id }}" wire:model="selected" aria-label="Selecionar {{ $list->Note->note }}" @change="recount()"></td>
 
                                 <td>
@@ -191,9 +193,9 @@
 
                                 <td class="is-left"><span class="fw-semibold d-block text-truncate"><x-user.status-name :user="$list->User" /></span></td>
 
-                                <td><x-ops.age :date="$informedAt" rule="informed" /></td>
-                                <td><x-ops.age :date="$list->dispatch_at" rule="dispatch" /></td>
-                                <td><x-ops.age :date="$list->att_at" rule="assigned" /></td>
+                                <td><x-ops.age :date="$informedAt" rule="informed" :business="$business" /></td>
+                                <td><x-ops.age :date="$list->dispatch_at" rule="dispatch" :business="$business" /></td>
+                                <td><x-ops.age :date="$list->att_at" rule="assigned" :business="$business" /></td>
 
                                 <td>
                                     @if ($deadline)
@@ -208,6 +210,7 @@
                                 <td>
                                     <x-ops.badge class="ops-clickable" :tone="Tone::forProductionStatus($list->status)" :label="Notestatus::status($list->status)->status" hint="Clique para ver o histórico de status"
                                         wire:click="$dispatchTo('components.status.show-status', 'showStatus', [{{ $list->id }}, {{ $list->status }}])" />
+                                    <x-ops.sap-control-badge :sap="$sapByProduction[$list->id] ?? null" class="mt-1" />
                                 </td>
 
                                 <td>

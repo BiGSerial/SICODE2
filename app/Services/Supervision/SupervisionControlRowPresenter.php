@@ -28,6 +28,10 @@ class SupervisionControlRowPresenter
 
     public const ATT_WARN_UNTIL = 9;
 
+    public function __construct(private ?D5SupervisionDeadline $d5Deadline = null)
+    {
+    }
+
     public function present(Production $item, array $legalTags = []): array
     {
         $note        = $item->note;
@@ -94,6 +98,10 @@ class SupervisionControlRowPresenter
             'informedDays' => $informed,
             'informedTone' => $cycleTwo ? ($informedAt ? 'secondary' : 'muted') : Deadline::age($informed, self::INFORMED_OK_UNTIL, self::INFORMED_WARN_UNTIL),
             'cycleTwo'     => $cycleTwo,
+            // Unidade dos dias desta tela: a da regra de prazo da fiscalização (dias úteis ou corridos, por região).
+            'business' => $this->clock()->businessDays(),
+            // D5: conclusão da D5 e o prazo da fiscalização contado dela (mesmo ciclo parametrizado da atividade).
+            'd5Deadline'   => $cycleTwo ? ($this->d5Deadline ??= app(D5SupervisionDeadline::class))->for($item) : null,
             'dispatchAt'   => $item->dispatch_at,
             'dispatchDays' => $dispatched,
             'dispatchTone' => Deadline::age($dispatched, self::DISPATCH_OK_UNTIL, self::DISPATCH_WARN_UNTIL),
@@ -110,10 +118,18 @@ class SupervisionControlRowPresenter
         ];
     }
 
-    /** Dias corridos desde uma data (zero hoje); null sem data. */
+    /** Relógio na unidade da regra de prazo da fiscalização (Pós-Obra: `post_work_process.business_days`, úteis ou corridos). */
+    private ?\App\Services\Process\ProcessClock $clock = null;
+
+    private function clock(): \App\Services\Process\ProcessClock
+    {
+        return $this->clock ??= app(\App\Services\Process\ProcessClock::class);
+    }
+
+    /** Dias desde uma data (zero hoje) na unidade parametrizada da fiscalização; null sem data. */
     private function days($date): ?int
     {
-        return $date ? (int) Carbon::parse($date)->startOfDay()->diffInDays(Carbon::now()->startOfDay(), true) : null;
+        return $date ? $this->clock()->daysBetween(Carbon::parse($date), Carbon::now()) : null;
     }
 
     /** @return array{name: string, company: ?string} */

@@ -11,7 +11,7 @@
 
 {{-- CONTROLE DE FISCALIZAÇÃO (acompanha o que já foi despachado). Padrão: docs/PADRAO_LISTAS_OPERACIONAIS.md §10.
      Não confundir com a lista operacional, onde se despacha. Serve ao Controle e ao Controle da parceira. --}}
-<div class="closure-dash my-panel ops-list ops-control">
+<div class="closure-dash my-panel ops-list ops-control" x-data="opsSelection()">
 
     <x-ops.hero
         class="ops-hero--control"
@@ -72,6 +72,7 @@
             </div>
             <div class="d-flex align-items-center gap-2">
                 <span class="mp-pill" wire:loading.delay>Atualizando…</span>
+                @include('livewire.dispatchs.partials.control-selection-actions')
                 <button type="button" class="btn btn-sm btn-outline-primary btn-dash" title="Associar DDs às notas em massa" wire:click="$dispatchTo('dispatchs.common.dd-changes-create', 'openDdChangesCreateModal')">
                     <i class="ri-group-line" aria-hidden="true"></i> DD em massa
                 </button>
@@ -97,12 +98,13 @@
             <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                 <table class="table ops-table">
                     <colgroup>
-                        @foreach ([92, 62, 166, 96, 92, 64, 52, 112, 98, 90, 90, 90, 90, 96, 52] as $w)
+                        @foreach ([38, 92, 62, 166, 96, 92, 64, 52, 112, 98, 90, 90, 90, 90, 96, 52] as $w)
                             <col style="width: {{ $w }}px">
                         @endforeach
                     </colgroup>
                     <thead>
                         <tr>
+                            <th><input class="form-check-input" type="checkbox" wire:model.live="selectAll" wire:click="setSelectAll" @checked($this->checkAllSelect($lists)) aria-label="Selecionar todas as linhas da página"></th>
                             <th class="is-left">Despachante</th>
                             <th>Tipo</th>
                             <th>Nota · rubrica</th>
@@ -113,7 +115,7 @@
                             <th class="is-left">Responsável</th>
                             <th>Dt ADS</th>
                             <th>Valor ADS</th>
-                            <th>Informe</th>
+                            <th title="Informe; na D5, a conclusão da D5 e o prazo da fiscalização contado dela">Informe · D5</th>
                             <th>Despachado</th>
                             <th>Atribuído</th>
                             <th>Status</th>
@@ -122,7 +124,9 @@
                     </thead>
                     <tbody>
                         @foreach ($rows as $row)
-                            <tr wire:key="stack-production-{{ $row['id'] }}-report-{{ $row['workReportId'] ?? 0 }}" @class(['ops-row-priority' => $row['priority']])>
+                            <tr wire:key="stack-production-{{ $row['id'] }}-report-{{ $row['workReportId'] ?? 0 }}" @class(['ops-row-priority' => $row['priority'], 'ops-row-' . ($sapByProduction[$row['id']]['state'] ?? '') => isset($sapByProduction[$row['id']])])>
+                                <td><input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model="selected" aria-label="Selecionar {{ $row['note'] }}" @change="recount()"></td>
+
                                 <td class="is-left">
                                     <span class="fw-semibold d-block text-truncate" title="{{ $row['dispatcher']['name'] }}">{{ $row['dispatcher']['name'] }}</span>
                                     @if ($row['dispatcher']['company'])<span class="ops-sub text-truncate" title="{{ $row['dispatcher']['company'] }}">{{ $row['dispatcher']['company'] }}</span>@endif
@@ -174,7 +178,7 @@
                                         @if ($row['cycleTwo'])
                                             <x-ops.date :date="$row['adsAt']" tone="secondary" sub="D5" hint="D5 de 2º ciclo: o prazo da ADS não é cobrado aqui" />
                                         @else
-                                            <x-ops.age :date="$row['adsAt']" :days="$row['adsDays']" rule="ads" />
+                                            <x-ops.age :date="$row['adsAt']" :days="$row['adsDays']" rule="ads" :business="$row['business']" />
                                         @endif
                                         @if ($row['adsTacit'])
                                             <span class="d-inline-flex gap-1">
@@ -187,16 +191,24 @@
 
                                 <td><x-ops.money :value="$row['adsAmount']" /></td>
 
-                                <td><x-ops.date :date="$row['informedAt']" :tone="$row['informedTone']" :sub="$row['cycleTwo'] ? 'D5' : null" :since="$row['informedDays']"
-                                    :hint="$row['cycleTwo'] ? 'D5 de 2º ciclo: o prazo do informe não é cobrado aqui' : 'Dias desde o informe (verde até 5 dias, âmbar de 6 a 8, vermelho acima de 8)'" /></td>
-                                <td><x-ops.date :date="$row['dispatchAt']" :tone="$row['dispatchTone']" :since="$row['dispatchDays']"
-                                    hint="Despachada há quantos dias (verde até 21 dias, âmbar até 30, vermelho acima de 30)" /></td>
-                                <td><x-ops.date :date="$row['attAt']" :tone="$row['attTone']" :since="$row['attDays']"
-                                    hint="Atribuída ao responsável atual há quantos dias (verde até 7 dias, âmbar até 9, vermelho acima de 9)" /></td>
+                                <td>
+                                    @if ($row['d5Deadline'])
+                                        {{-- D5: a conclusão da D5 é o marco; embaixo, o prazo da fiscalização contado dela. --}}
+                                        <x-ops.date :date="$row['d5Deadline']['completedAt']" :tone="$row['d5Deadline']['tone']" :sub="$row['d5Deadline']['sub']" :hint="$row['d5Deadline']['hint']" />
+                                    @else
+                                        <x-ops.date :date="$row['informedAt']" :tone="$row['informedTone']" :sub="$row['cycleTwo'] ? 'D5' : null" :since="$row['informedDays']" :business="$row['business']"
+                                            :hint="$row['cycleTwo'] ? 'D5 sem data de conclusão: mostra o informe, sem prazo' : ($row['business'] ? 'Dias úteis' : 'Dias corridos') . ' desde o informe (verde até 5, âmbar de 6 a 8, vermelho acima de 8)'" />
+                                    @endif
+                                </td>
+                                <td><x-ops.date :date="$row['dispatchAt']" :tone="$row['dispatchTone']" :since="$row['dispatchDays']" :business="$row['business']"
+                                    :hint="'Despachada há quantos ' . ($row['business'] ? 'dias úteis' : 'dias corridos') . ' (verde até 21, âmbar até 30, vermelho acima de 30)'" /></td>
+                                <td><x-ops.date :date="$row['attAt']" :tone="$row['attTone']" :since="$row['attDays']" :business="$row['business']"
+                                    :hint="'Atribuída ao responsável atual há quantos ' . ($row['business'] ? 'dias úteis' : 'dias corridos') . ' (verde até 7, âmbar até 9, vermelho acima de 9)'" /></td>
 
                                 <td>
                                     <x-ops.badge class="ops-clickable" :tone="$row['statusTone']" :label="$row['statusLabel']" hint="Clique para ver o histórico de status"
                                         wire:click="$dispatchTo('components.status.show-status', 'showStatus', [{{ $row['id'] }}, {{ $row['status'] }}])" />
+                                    <x-ops.sap-control-badge :sap="$sapByProduction[$row['id']] ?? null" class="mt-1" />
                                 </td>
 
                                 <td>
@@ -237,7 +249,7 @@
                     </tbody>
                     <tfoot>
                         <tr>
-                            <td colspan="10" class="is-right">Total da página</td>
+                            <td colspan="11" class="is-right">Total da página</td>
                             <td><x-ops.money :value="$rows->sum('adsAmount')" /></td>
                             <td colspan="5"></td>
                         </tr>
@@ -248,6 +260,12 @@
 
         <x-ops.pager :paginator="$lists" :per-page="$perPage" />
     </section>
+
+    <div wire:ignore>
+        <x-ops.selection-bar>
+            @include('livewire.dispatchs.partials.control-selection-actions', ['drop' => 'dropup', 'btn' => 'btn-light'])
+        </x-ops.selection-bar>
+    </div>
 
     {{-- MODAIS --}}
     <div wire:ignore.self class="modal fade ops-modal" id="buscar_multi" tabindex="-1" aria-labelledby="controlBuscarMultiLabel" aria-hidden="true">

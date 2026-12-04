@@ -3,19 +3,13 @@
 namespace App\Jobs\Dispatchs;
 
 use App\Exports\Dispatchs\DispatchSurveyStack;
-use App\Models\Production;
-use App\Models\Service;
-use App\Models\User;
+use App\Models\{Production, Service, User};
 use App\Notifications\SystemNotification;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Log;
-use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Queue\{InteractsWithQueue, SerializesModels};
+use Illuminate\Support\Facades\{DB, Log, Storage};
 use Throwable;
 
 class ExportDispatchSurveyJob implements ShouldQueue
@@ -26,9 +20,11 @@ class ExportDispatchSurveyJob implements ShouldQueue
     use SerializesModels;
 
     public array $params;
+
     public string $userId;
 
     public $tries = 2;
+
     public $backoff = [60, 180];
 
     public function __construct(array $params, string $userId)
@@ -40,7 +36,7 @@ class ExportDispatchSurveyJob implements ShouldQueue
 
     public function handle(): void
     {
-        $user = User::find($this->userId);
+        $user    = User::find($this->userId);
         $service = Service::where('uuid', $this->params['service_uuid'] ?? $this->params['service_id'] ?? null)->first();
 
         if (!$service) {
@@ -87,7 +83,7 @@ class ExportDispatchSurveyJob implements ShouldQueue
                     'wpas:id,production_id,dd,execstats,ststusexec,completed_at',
                     'service:id,uuid,service',
                     'user:id,name',
-                    'note:id,note,dt_created,nstats,dt_status,rubrica,postes,lexp,type_note,mesalization,days_left,group2'
+                    'note:id,note,dt_created,nstats,dt_status,rubrica,postes,lexp,type_note,mesalization,days_left,group2',
                 ]);
 
             // =====================
@@ -128,6 +124,11 @@ class ExportDispatchSurveyJob implements ShouldQueue
                 $builder->whereIn('productions.user_id', (array) $this->params['user_fs']);
             }
 
+            // Empresa atribuída à produção (filtro "Empresa" do controle).
+            if (!empty($this->params['company_fs'])) {
+                $builder->whereIn('productions.company_id', (array) $this->params['company_fs']);
+            }
+
             // =====================
             // 📤 EXPORTAÇÃO USANDO CLASSE
             // =====================
@@ -150,9 +151,9 @@ class ExportDispatchSurveyJob implements ShouldQueue
         } catch (Throwable $e) {
             Log::error('ExportDispatchSurveyJob falhou', [
                 'user_id' => $this->userId,
-                'params' => $this->params,
+                'params'  => $this->params,
                 'attempt' => $this->attempts(),
-                'error' => $e->getMessage(),
+                'error'   => $e->getMessage(),
             ]);
 
             if (Storage::disk('local')->exists($filePath)) {

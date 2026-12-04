@@ -120,7 +120,7 @@
                     </thead>
                     <tbody>
                         @foreach ($rows as $row)
-                            <tr wire:key="line-{{ $row['id'] }}" @class(['ops-row-priority' => $row['priority']])>
+                            <tr wire:key="line-{{ $row['id'] }}" @class(['ops-row-priority' => $row['priority'], 'ops-row-' . ($sapByProduction[$row['id']]['state'] ?? '') => isset($sapByProduction[$row['id']])])>
                                 <td><input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model="selected" aria-label="Selecionar {{ $row['note'] }}" @change="recount()"></td>
 
                                 <td>
@@ -168,6 +168,7 @@
                                     <div class="ops-cell-stack is-center">
                                         <x-ops.badge class="ops-clickable" :tone="Tone::forProductionStatus($row['status'])" :label="Notestatus::status($row['status'])->status" hint="Clique para ver o histórico de status"
                                             wire:click="$dispatchTo('components.status.show-status', 'showStatus', [{{ $row['id'] }}, {{ $row['status'] }}])" />
+                                        <x-ops.sap-control-badge :sap="$sapByProduction[$row['id']] ?? null" class="mt-1" />
                                         @if ($row['block'])
                                             <x-ops.badge sm tone="amber" icon="ri-exchange-fill" label="Em transferência" hint="Há uma transferência pendente para esta atividade" />
                                         @endif

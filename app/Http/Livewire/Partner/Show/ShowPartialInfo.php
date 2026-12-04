@@ -15,6 +15,9 @@ class ShowPartialInfo extends Component
     /** Abas do modal (padrão dos modais de informe). */
     public const TABS = ['overview' => 'Visão geral', 'company' => 'Arquivos da empresa', 'fiscal' => 'Arquivos da fiscalização'];
 
+    /** Aba só para usuário interno (EDP): evidências do engenheiro na aprovação/rejeição (a parceira não vê). */
+    public const INTERNAL_TABS = ['engineer' => 'Evidências do engenheiro'];
+
     public ?Partial $form = null;
 
     public string $tab = 'overview';
@@ -47,9 +50,15 @@ class ShowPartialInfo extends Component
         }
     }
 
+    /** @return array<string, string> abas visíveis para quem está vendo */
+    public function tabs(): array
+    {
+        return self::TABS + (\App\Models\Partial::canSeeEngineerEvidence(auth()->user()) ? self::INTERNAL_TABS : []);
+    }
+
     public function setTab(string $tab): void
     {
-        if (array_key_exists($tab, self::TABS)) {
+        if (array_key_exists($tab, $this->tabs())) {
             $this->tab = $tab;
         }
     }
@@ -66,6 +75,16 @@ class ShowPartialInfo extends Component
         return app(FileStorageService::class)->download($file);
     }
 
+    /** Baixa evidência do engenheiro deste parcial (só EDP). */
+    public function downloadEvidence(int $id)
+    {
+        abort_unless($this->form && \App\Models\Partial::canSeeEngineerEvidence(auth()->user()), 403);
+
+        $evidence = $this->form->engineerEvidences()->whereKey($id)->firstOrFail();
+
+        return app(\App\Services\Files\EvidenceFileService::class)->download($evidence);
+    }
+
     /**
      * Arquivos do informe parcial separados por quem anexou: `company` = enviados pela empreiteira no informe (sem atividade);
      * `fiscal` = anexados pelo fiscal ao encerrar a fiscalização (ligados ao parcial ou, nos antigos, só à atividade de Fiscalização
@@ -76,7 +95,7 @@ class ShowPartialInfo extends Component
     public function fileGroups(): \Illuminate\Support\Collection
     {
         if (!$this->form) {
-            return collect(['company' => collect(), 'fiscal' => collect()]);
+            return collect(['company' => collect(), 'fiscal' => collect(), 'engineer' => collect()]);
         }
 
         $linked = $this->form->Files;
@@ -93,6 +112,8 @@ class ShowPartialInfo extends Component
         return collect([
             'company' => $linked->filter(fn (File $f) => $f->service_id === null)->reject(fn (File $f) => $fiscal->contains('id', $f->id))->values(),
             'fiscal'  => $fiscal,
+            // Evidência do engenheiro (evidence_files): só para a EDP; a parceira não recebe nem pode baixar.
+            'engineer' => \App\Models\Partial::canSeeEngineerEvidence(auth()->user()) ? $this->form->engineerEvidences()->with('user:id,name')->get() : collect(),
         ]);
     }
 
@@ -119,6 +140,7 @@ class ShowPartialInfo extends Component
             'internal'    => $this->userCanInspectInternalReports(),
             'fileGroups'  => $this->fileGroups(),
             'tab'         => $this->tab,
+            'tabs'        => $this->tabs(),
         ]);
     }
 

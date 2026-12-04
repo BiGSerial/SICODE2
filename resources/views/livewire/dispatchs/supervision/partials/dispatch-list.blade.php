@@ -43,7 +43,7 @@
 
             <x-ops.segmented name="supervisionTypeNote" label="Tipo de nota" wire:model.live="typeNote" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
-            <x-ops.toggle label="Não atribuídos" icon="ri-user-unfollow-line" :on="$not_assigned" wire:click.prevent="filterStatus" title="Mostra só o que ainda não foi atribuído a ninguém" />
+            <x-ops.toggle label="Não atribuídos" icon="ri-user-unfollow-line" :on="$not_assigned" :count="$freeCount" wire:click.prevent="filterStatus" title="Linhas livres (brancas): sem atividade aberta com ninguém, podem ser atribuídas" />
             <x-ops.toggle label="Somente D5" icon="ri-file-list-3-line" :on="$filter_d5" wire:click.prevent="filterD5" title="Mostra só notas que têm D5" />
             @if ($hasDue)
                 <x-ops.due-toggles :prazos="$prazos" />
@@ -109,7 +109,7 @@
                             <th>DD</th>
                             <th>MMGD</th>
                             <th>Postes</th>
-                            <th>Informado em</th>
+                            <th title="Data do informe; na D5, a conclusão da D5 pela parceira (marco do vencimento)">Informado em · D5</th>
                             <th>Dt ADS</th>
                             @if ($hasDue)
                                 <x-ops.sort-th label="Vencimento" :dir="$sortDue" action="sortByDue" hint="Ordenar pelo vencimento da fiscalização (crescente, decrescente, padrão)" />
@@ -167,9 +167,15 @@
                                 <td>@if ($row['postes'] !== null)<span class="fw-semibold">{{ $row['postes'] }}</span>@else<span class="ops-empty">—</span>@endif</td>
 
                                 <td>
-                                    <x-ops.date :date="$row['informedAt']" :tone="$row['informedTone']"
-                                        :sub="$row['informedText'] ?? null" :since="$row['informedDays']"
-                                        :hint="$row['cycleTwo'] ? 'D5 de 2º ciclo: o prazo do informe não é cobrado aqui' : 'Dias desde o informe (verde até 20 dias, âmbar de 21 a 27, vermelho a partir de 28)'" />
+                                    @if ($row['d5Deadline'])
+                                        {{-- D5: a conclusão da D5 pela parceira (marco do vencimento ao lado), com há quantos dias. --}}
+                                        <x-ops.date :date="$row['d5Deadline']['completedAt']" tone="secondary"
+                                            :sub="'D5 · ' . \App\Support\Ops\DateLabel::since(\App\Support\Ops\DateLabel::daysSince($row['d5Deadline']['completedAt']))" :hint="$row['d5Deadline']['hint']" />
+                                    @else
+                                        <x-ops.date :date="$row['informedAt']" :tone="$row['informedTone']"
+                                            :sub="$row['informedText'] ?? null" :since="$row['informedDays']"
+                                            :hint="$row['cycleTwo'] ? 'D5 sem data de conclusão: mostra o informe, sem prazo' : 'Dias desde o informe (verde até 20 dias, âmbar de 21 a 27, vermelho a partir de 28)'" />
+                                    @endif
                                 </td>
 
                                 <td>
@@ -185,9 +191,9 @@
 
                                 <td>
                                     @if ($row['due'])
-                                        <x-ops.date :date="$row['due']['at']" :tone="$row['due']['tone']" :left="$row['due']['left']" business :hint="$row['due']['hint']" />
+                                        <x-ops.date :date="$row['due']['at']" :tone="$row['due']['tone']" :left="$row['due']['left']" :business="$row['due']['business']" :hint="$row['due']['hint']" />
                                     @else
-                                        <span class="ops-empty" title="{{ $row['cycleTwo'] ? 'D5 de 2º ciclo: sem prazo de fiscalização' : 'Sem data de início da contagem' }}">—</span>
+                                        <span class="ops-empty" title="{{ $row['cycleTwo'] ? 'D5 sem data de conclusão: sem prazo de fiscalização' : 'Sem data de início da contagem' }}">—</span>
                                     @endif
                                 </td>
 

@@ -7,6 +7,7 @@ use App\Helpers\TextFormatter;
 use App\Http\Livewire\Concerns\WithNoteListFilters;
 use App\Jobs\Dispatchs\ExportDispatchPaymentJob;
 use App\Models\{City, Production, Service};
+use App\Support\Ops\ControlSapWaiting;
 use App\Support\Ops\{Deadline, Tone};
 use App\Traits\WildcardFormatter;
 use Carbon\Carbon;
@@ -24,6 +25,7 @@ trait HasComissionControl
     use TextFormatter;
     use WildcardFormatter;
     use WithNoteListFilters;
+    use \App\Http\Livewire\Dispatchs\Concerns\WithControlSelection;
     use WithPagination;
 
     protected $paginationTheme = 'bootstrap';
@@ -64,9 +66,10 @@ trait HasComissionControl
     protected function getListeners()
     {
         return array_merge(parent::getListeners(), [
-            'resetFilters' => 'clearAllCriteria',
-            'refresh_list' => '$refresh',
-            'getCopy'      => 'copy',
+            'resetFilters'   => 'clearAllCriteria',
+            'refresh_list'   => '$refresh',
+            'massActionDone' => 'massActionDone',
+            'getCopy'        => 'copy',
         ]);
     }
 
@@ -81,6 +84,7 @@ trait HasComissionControl
     protected function listFilterDefinitions(): array
     {
         return [
+            'company'  => ['label' => 'Empresa'],
             'region'   => ['label' => 'Região'],
             'regional' => ['label' => 'Regional', 'depends' => ['region']],
             'city'     => ['label' => 'Município', 'depends' => ['region', 'regional']],
@@ -94,7 +98,10 @@ trait HasComissionControl
 
     protected function listFilterOptions(): array
     {
-        return $this->locationFilterOptions();
+        // Empresa atribuída à produção: só as que existem no controle.
+        $inControl = Production::query()->where('productions.service_id', $this->service)->tap(fn ($q) => ControlSapWaiting::scope($q, $this->service));
+
+        return ['company' => \App\Support\Ops\ControlCompanies::options($inControl)] + $this->locationFilterOptions();
     }
 
     /** "Limpar filtros": filtros, busca (simples e em massa), tipo e cartão de status. */
@@ -223,7 +230,8 @@ trait HasComissionControl
 
         return Production::query()
             ->where('productions.service_id', $this->service)
-            ->where('productions.completed', false)
+            ->tap(fn ($q) => ControlSapWaiting::scope($q, $this->service))
+            ->when($this->filterValues('company'), fn ($q, $companies) => $q->whereIn('productions.company_id', $companies))
             ->leftJoin('notes as n', 'productions.note_id', '=', 'n.id')
             ->when(trim($this->search), function ($query) {
                 $query->where(function ($q) {
@@ -358,12 +366,13 @@ trait HasComissionControl
         $lists = $this->lists;
 
         return view($view, [
-            'lists'        => $lists,
-            'rows'         => $lists->getCollection()->mapWithKeys(fn (Production $item) => [$item->id => $this->presentRow($item)]),
-            'legalNoteIds' => $this->legalLinkedNoteIds($lists->pluck('note_id')->all()),
-            'statusCounts' => $this->statusCounts,
-            'serviceInfo'  => $this->serviceInfo,
-            'service'      => $this->service,
+            'lists'           => $lists,
+            'sapByProduction' => ControlSapWaiting::badges($this->service, $lists->getCollection()),
+            'rows'            => $lists->getCollection()->mapWithKeys(fn (Production $item) => [$item->id => $this->presentRow($item)]),
+            'legalNoteIds'    => $this->legalLinkedNoteIds($lists->pluck('note_id')->all()),
+            'statusCounts'    => $this->statusCounts,
+            'serviceInfo'     => $this->serviceInfo,
+            'service'         => $this->service,
         ]);
     }
 }

@@ -8,6 +8,7 @@ use App\Http\Livewire\Concerns\WithNoteListFilters;
 use App\Models\{City, Company, Note, Notetimeline, Production, Service, User};
 use App\Services\Dispatchs\DefaultListRowPresenter;
 use App\Services\Production\ProductionActions;
+use App\Support\Ops\ControlSapWaiting;
 use App\Support\SicodeRules;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\{Cache, DB};
@@ -136,7 +137,7 @@ trait HasDefaultControlList
         $uuid    = $this->service->uuid;
         $inScope = fn () => Production::query()
             ->where('productions.service_id', $uuid)
-            ->where('productions.confirmed', false)
+            ->tap(fn ($q) => ControlSapWaiting::scope($q, $this->service, fn ($c) => $c->where('productions.confirmed', false)))
             ->when($visible, fn ($q) => $q->whereIn('productions.company_id', $visible));
 
         // Quem tem Production na atividade (sem cache: a Ocupação filtra por gente que acabou de receber).
@@ -242,7 +243,7 @@ trait HasDefaultControlList
         $multi   = $this->multiSearch;
 
         return Production::query()
-            ->where('productions.confirmed', false)
+            ->tap(fn ($q) => ControlSapWaiting::scope($q, $this->service, fn ($c) => $c->where('productions.confirmed', false)))
             ->where('productions.service_id', $this->service->uuid)
             ->when($user->usesContractDispatch(), fn ($q) => $q->whereIn('productions.company_id', SicodeRules::visibleCompanyIdsFor($user)))
             ->when($company, fn ($q) => $q->whereIn('productions.company_id', $company))
@@ -674,11 +675,12 @@ trait HasDefaultControlList
         $this->checkAllSelect($lists->items());
 
         return view($view, [
-            'lists'        => $lists,
-            'rows'         => $rows,
-            'legalNoteIds' => $this->legalLinkedNoteIds($lists->pluck('note_id')->all()),
-            'statusCounts' => $this->statusCounts,
-            'partner'      => $partner,
+            'lists'           => $lists,
+            'sapByProduction' => ControlSapWaiting::badges($this->service, $lists->getCollection()),
+            'rows'            => $rows,
+            'legalNoteIds'    => $this->legalLinkedNoteIds($lists->pluck('note_id')->all()),
+            'statusCounts'    => $this->statusCounts,
+            'partner'         => $partner,
         ] + $this->assignModalOptions());
     }
 }

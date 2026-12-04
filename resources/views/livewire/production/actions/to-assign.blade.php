@@ -1,89 +1,136 @@
+{{-- Atribuir responsável (uma atividade ou várias), no padrão ops-modal (docs/PADRAO_LISTAS_OPERACIONAIS.md §11). Regras em ToAssign. --}}
 <div>
-    <div wire:ignore.self class="modal fade" id="assign_production" tabindex="-1" aria-labelledby="addMassNotesModalLabel"
-        aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-            <div class="modal-content edp-bg-stategrey-50">
-                <div class="modal-header edp-bg-sprucegreen-70 text-edp-verde">
-                    <h5 class="modal-title" id="addMassNotesModalLabel">Atribuir Produção Individual -
-                        {{ $production ? $production->service->service : '' }}</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
-                        wire:click.prevent="closeall"></button>
-                </div>
-                <div class="modal-body">
-                    @if ($production)
-                        <div class="card">
-                            <table class="table-sm table-condensed table-striped-columns">
-                                <tbody>
-                                    <tr>
-                                        <td class="fw-bold">Note:</td>
-                                        <td><span class="small">{{ $production->note->note }}</span></td>
-                                    </tr>
-                                    <tr>
-                                        <td class="fw-bold">Municipio:</td>
-                                        <td><span class="small">{{ $production->note->lexp }}</span></td>
-                                    </tr>
-                                    <tr>
-                                        <<td class="fw-bold">Rubrica:</td>
-                                            <td><span class="small">{{ $production->note->rubrica }}</span></td>
-                                    </tr>
-                                    <tr>
-                                        <td class="fw-bold">Descrição:</td>
-                                        <td><span class="small">{{ $production->note->material }}</span></td>
-                                    </tr>
-                                    <tr>
-                                        <td class="fw-bold">Gruop 4:</td>
-                                        <td><span class="small">{{ $production->note->group4 }}</span></td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">Empresa:</label>
-                            <select class="form-select form-select-sm" wire:model.live="companySelected">
-                                <option value="" selected>Selecione</option>
-                                @if ($companies && $companies->count())
-                                    @foreach ($companies as $company)
-                                        <option value="{{ $company->id }}">{{ $company->name }}</option>
-                                    @endforeach
-                                @endif
-                            </select>
-                            @error('companySelected')
-                                <span class="text-danger">{{ $message }}</span>
-                            @enderror
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">Usuário:</label>
-                            <select class="form-select form-select-sm" wire:model="userSelected">
-                                @if ($users && $users->count())
-                                    <option value="" selected>Selecione um Usuário</option>
-                                    @foreach ($users as $user)
-                                        <option value="{{ $user->id }}">{{ $user->name }}</option>
-                                    @endforeach
-                                @else
-                                    <option value="" selected>Escolha uma Empresa Primeiro</option>
-                                @endif
-                            </select>
-                            @error('userSelected')
-                                <span class="text-danger">{{ $message }}</span>
-                            @enderror
-                        </div>
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" wire:model="ri" id="ri_checkbox">
-                            <label class="form-check-label" for="ri_checkbox">Retorno Interno</label>
-                        </div>
+    @if ($open)
+        @php
+            $first    = $productions->first();
+            $service  = $first?->service?->service;
+            $eligible = $split['eligible'];
+            $excluded = $split['excluded'];
+            $target   = $users->firstWhere('id', $userSelected);
+            $count    = $eligible->count();
+        @endphp
 
+        <x-ops.modal :title="$mass ? 'Atribuir ' . $productions->count() . ' atividades' : 'Nota ' . ($first?->note?->note ?? '')"
+            :eyebrow="'Atribuir responsável' . ($service ? ' · ' . $service : '')" close="close" size="{{ $mass ? 'modal-lg' : '' }}">
+
+            @if ($mass)
+                <div @class(['ops-modal-note', 'tone-amber' => $excluded->isNotEmpty()])>
+                    <strong>{{ $count }}</strong> de {{ $productions->count() }} {{ $productions->count() === 1 ? 'selecionada vai' : 'selecionadas vão' }} para o responsável escolhido.
+                    @if ($excluded->isNotEmpty())
+                        <strong>{{ $excluded->count() }}</strong> {{ $excluded->count() === 1 ? 'fica' : 'ficam' }} de fora (motivo na lista).
+                    @endif
+                    Cada atividade mantém o próprio Retorno Interno.
+                </div>
+
+                <div class="ops-modal-card mb-3">
+                    <div class="ops-modal-card-head tone-blue"><i class="ri-list-check-2" aria-hidden="true"></i> Atividades selecionadas</div>
+                    @if ($productions->count() > 5)
+                        <div class="ops-modal-meta">
+                            <x-ops.search wire:model.live.debounce.400ms="rowSearch" placeholder="Buscar nota na lista" label="Buscar nota na lista de selecionadas" inputmode="numeric" />
+                        </div>
+                    @endif
+                    <div class="table-responsive ops-modal-scroll">
+                        <table class="table table-sm align-middle mb-0 ops-table">
+                            <colgroup>
+                                <col style="width: 130px"><col><col style="width: 130px"><col style="width: 150px">
+                            </colgroup>
+                            <thead>
+                                <tr>
+                                    <th>Nota</th>
+                                    <th class="is-left">Responsável atual</th>
+                                    <th>Status</th>
+                                    <th>Na atribuição</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @php($visible = $this->visibleRows($productions))
+                                @forelse ($visible->take(\App\Http\Livewire\Production\Actions\ToAssign::LIST_LIMIT) as $production)
+                                    @php($reason = $this->exclusionReason($production))
+                                    <tr wire:key="assign-row-{{ $production->id }}">
+                                        <td><span class="ops-note">{{ $production->note?->note ?? '—' }}</span></td>
+                                        <td class="is-left">
+                                            <span class="d-block text-truncate">{{ $production->user?->name ?? '—' }}</span>
+                                            @if ($production->company)<span class="ops-sub text-truncate">{{ $production->company->name }}</span>@endif
+                                        </td>
+                                        <td><x-ops.badge sm :tone="\App\Support\Ops\Tone::forProductionStatus($production->status)" :label="$this->statusLabel($production)" /></td>
+                                        <td>
+                                            @if ($reason)
+                                                <x-ops.badge sm tone="muted" icon="ri-close-circle-line" :label="'Fica de fora: ' . mb_strtolower($reason)" />
+                                            @else
+                                                <x-ops.badge sm tone="green" icon="ri-check-line" label="Vai ser atribuída" />
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr><td colspan="4" class="text-muted">Nenhuma nota selecionada com "{{ $rowSearch }}".</td></tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                    @if ($visible->count() > \App\Http\Livewire\Production\Actions\ToAssign::LIST_LIMIT)
+                        <div class="ops-modal-meta">E mais {{ $visible->count() - \App\Http\Livewire\Production\Actions\ToAssign::LIST_LIMIT }} atividade(s); use a busca para achar uma nota. Todas contam no resumo acima.</div>
                     @endif
                 </div>
-                <div class="modal-footer edp-bg-sprucegreen-70">
-                    <button class="btn-sm btn btn-danger" data-bs-dismiss="modal"
-                        wire:click.prevent="closeall">Cancelar</button>
+            @elseif ($first)
+                <div class="ops-modal-card mb-3">
+                    <div class="ops-modal-card-head tone-blue"><i class="ri-file-list-3-line" aria-hidden="true"></i> Nota {{ $first->note?->note }}</div>
+                    <div class="ops-modal-meta">
+                        <span><i class="ri-map-pin-line" aria-hidden="true"></i>Município: <strong>{{ $first->note?->lexp ?: '—' }}</strong></span>
+                        <span><i class="ri-price-tag-3-line" aria-hidden="true"></i>Rubrica: <strong>{{ $first->note?->rubrica ?: '—' }}</strong></span>
+                        <span><i class="ri-file-text-line" aria-hidden="true"></i>Descrição: <strong>{{ $first->note?->material ?: '—' }}</strong></span>
+                        <span><i class="ri-community-line" aria-hidden="true"></i>Grupo 4: <strong>{{ $first->note?->group4 ?: '—' }}</strong></span>
+                        <span><i class="ri-user-line" aria-hidden="true"></i>Responsável atual: <strong>{{ $first->user?->name ?? '—' }}</strong> · {{ $this->statusLabel($first) }}</span>
+                    </div>
+                </div>
+            @endif
 
-
-                    <button class="btn-sm btn btn-primary" wire:loading.attr="disabled" wire:click="goAssign">
-                        Atribuir
-                    </button>
+            <div class="row g-3">
+                <div class="col-12 col-md-6">
+                    <label class="form-label" for="assign-company">Empresa</label>
+                    <select id="assign-company" class="form-select form-select-sm" wire:model.live="companySelected">
+                        <option value="">Escolha a empresa</option>
+                        @foreach ($companies as $company)
+                            <option value="{{ $company->id }}">{{ $company->name }}</option>
+                        @endforeach
+                    </select>
+                    @error('companySelected')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                </div>
+                <div class="col-12 col-md-6">
+                    <label class="form-label" for="assign-user">Responsável</label>
+                    @if ($companySelected)
+                        <div class="mb-2">
+                            <x-ops.search wire:model.live.debounce.400ms="userSearch" placeholder="Buscar responsável pelo nome" label="Buscar responsável pelo nome" />
+                        </div>
+                    @endif
+                    <select id="assign-user" class="form-select form-select-sm" wire:model.live="userSelected" @disabled(!$companySelected)>
+                        <option value="">{{ $companySelected ? ($users->isEmpty() ? ($userSearch !== '' ? 'Ninguém com "' . $userSearch . '"' : 'Nenhum usuário desta empresa habilitado na atividade') : 'Escolha o responsável (' . $users->count() . ')') : 'Escolha a empresa primeiro' }}</option>
+                        @foreach ($users as $user)
+                            <option value="{{ $user->id }}">{{ $user->name }}</option>
+                        @endforeach
+                    </select>
+                    @error('userSelected')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                 </div>
             </div>
-        </div>
-    </div>
+
+            @if (!$mass)
+                <div class="form-check mt-3">
+                    <input class="form-check-input" type="checkbox" wire:model="ri" id="assign-ri">
+                    <label class="form-check-label" for="assign-ri">Retorno Interno</label>
+                </div>
+            @elseif ($split['paused'] > 0)
+                <div class="form-check mt-3">
+                    <input class="form-check-input" type="checkbox" wire:model.live="includePaused" id="assign-paused">
+                    <label class="form-check-label" for="assign-paused">{{ $split['paused'] === 1 ? 'Incluir a que está em pausa' : 'Incluir as ' . $split['paused'] . ' em pausa' }} (troca o responsável mesmo assim)</label>
+                </div>
+            @endif
+
+            <x-slot name="footer">
+                <button type="button" class="btn btn-outline-secondary btn-sm" wire:click="close">Fechar</button>
+                <button type="button" class="btn btn-primary btn-sm" wire:click="assign" wire:loading.attr="disabled" wire:target="assign" @disabled(!$count)
+                    @if ($target) data-confirm="{{ $mass ? 'Atribuir ' . $count . ' atividade(s) a <strong>' . e($target->name) . '</strong>?' : 'Atribuir a nota <strong>' . e($first?->note?->note) . '</strong> a <strong>' . e($target->name) . '</strong>?' }}" data-confirm-title="Atribuir" data-confirm-ok="Atribuir" @endif>
+                    <i class="ri-user-add-line" aria-hidden="true"></i> {{ $mass ? 'Atribuir ' . $count : 'Atribuir' }}
+                </button>
+            </x-slot>
+        </x-ops.modal>
+    @endif
 </div>

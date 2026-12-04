@@ -148,7 +148,7 @@ class DispatchPaymentStack implements
             $lastPaydate?->format('Y-m-d'),
             $lastPaydate?->addDays(5)->format('Y-m-d'),
             Notestatus::status($row->status)->status,
-            $row->notetimelines?->where('status', $row->status)?->last()?->info,
+            $row->Notetimelines?->where('status', $row->status)?->last()?->info,
 
         ];
     }

@@ -253,6 +253,7 @@ Route::prefix('/reports')->controller(ReportsController::class)->name('reports.'
         ->whereNumber('screen')
         ->name('wall.production_v2_vue.screen');
     Route::get('/general-sicode', 'generalSicode')->middleware('can:management')->name('general_sicode');
+    Route::get('/ov-status', 'ovStatus')->middleware('can:management')->name('ov_status');
     Route::get('/productions', 'productions')->middleware('can:management')->name('productions');
     Route::get('/team-panel', 'teamPanel')->middleware('can:management')->name('team_panel');
     Route::get('/viabilies', 'viabilities')->middleware('can:management')->name('viabilities');

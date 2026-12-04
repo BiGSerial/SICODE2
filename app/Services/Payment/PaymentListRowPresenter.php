@@ -87,19 +87,25 @@ class PaymentListRowPresenter
             $adsText   = \App\Support\Ops\DateLabel::since($adsAge, $business);
         }
 
-        // D5 de 2º ciclo (retorno para liberar a carta): a medição daquele informe já foi feita, então não há prazo a cumprir.
-        // Datas em cinza (`secondary`), "D5" no lugar da contagem de dias e fora dos atalhos de prazo (só o 1º ciclo é cobrado).
+        // D5 de 2º ciclo (retorno para liberar a carta): a ADS não é cobrada (cinza, "D5"); o vencimento da medição é o mesmo ciclo
+        // parametrizado do Final, contado da conclusão da D5 pela parceira (`PaymentAccompanyRowPresenter::d5Deadline`, a mesma base
+        // do SQL dos atalhos em `MeasurementDueWindow`). Só o 2º ciclo usa essa base.
         $cycleTwo = $profile !== 'partner' && !$partial && $list->FiveNote?->isEligibleForPaymentReturn();
         $adsTone  = $adsAt || $partial ? Deadline::age($adsAge) : 'muted';
         $adsHint  = 'Entrega da ADS · ' . Deadline::ageText($adsAge, $business) . ' (' . $clock->unit() . '; verde até 14, âmbar até 20, vermelho acima)';
 
         if ($cycleTwo) {
-            $adsTone = $adsAt ? 'secondary' : 'muted';
-            $dueTone = $dueDate ? 'secondary' : 'muted';
-            $adsText = $adsAt ? 'D5' : null;
-            $dueText = $dueDate ? 'D5' : null;
-            $adsHint = 'D5 de 2º ciclo (retorno): não conta prazo de medição';
-            $dueHint = 'D5 de 2º ciclo (retorno para liberar a carta): não tem prazo de medição e não entra nos filtros de prazo';
+            $deadline = $this->accompany->d5Deadline($list->FiveNote);
+            // A coluna da base da medição mostra a conclusão da D5 (a ADS não conta no 2º ciclo).
+            $adsAt     = $list->FiveNote?->completed_at ?? $adsAt;
+            $adsTone   = $adsAt ? 'secondary' : 'muted';
+            $adsText   = $list->FiveNote?->completed_at ? 'conclusão D5' : ($adsAt ? 'D5' : null);
+            $adsHint   = 'D5 de 2º ciclo (retorno): a ADS não conta; o prazo da medição conta da conclusão da D5 pela parceira';
+            $dueDate   = $deadline['dueAt'];
+            $dueRemain = $deadline['days'];
+            $dueTone   = $deadline['tone'];
+            $dueHint   = $deadline['hint'];
+            $dueText   = $dueDate ? $this->accompany->dueLabel($dueRemain, $deadline['unit']) : null;
         }
 
         $informedAt = $wf

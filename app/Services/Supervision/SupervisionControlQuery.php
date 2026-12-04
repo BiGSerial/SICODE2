@@ -19,7 +19,7 @@ class SupervisionControlQuery
 {
     use WildcardFormatter;
 
-    /** @return array{service: string, search: string, multiSearch: array, note_type: string, users: array, status: array, cityCodes: ?array} */
+    /** @return array{service: string, search: string, multiSearch: array, note_type: string, companies: array, users: array, status: array, cityCodes: ?array} */
     public function normalize(array $criteria): array
     {
         return [
@@ -27,6 +27,7 @@ class SupervisionControlQuery
             'search'      => trim((string) ($criteria['search'] ?? '')),
             'multiSearch' => array_values(array_filter((array) ($criteria['multiSearch'] ?? []))),
             'note_type'   => (string) ($criteria['note_type'] ?? ''),
+            'companies'   => array_values(array_map('strval', (array) ($criteria['companies'] ?? []))),
             'users'       => array_values(array_map('strval', (array) ($criteria['users'] ?? []))),
             'status'      => array_values(array_map('strval', (array) ($criteria['status'] ?? []))),
             'cityCodes'   => isset($criteria['cityCodes']) ? array_values((array) $criteria['cityCodes']) : null,
@@ -45,7 +46,10 @@ class SupervisionControlQuery
 
         return Production::Query()
             ->where('service_id', $c['service'])
-            ->where('completed', false)
+            // Abertas e as finalizadas que ainda aguardam o SAP confirmar a 0030 (verde/vermelha no controle).
+            ->tap(fn ($q) => \App\Support\Ops\ControlSapWaiting::scope($q, $c['service']))
+            // Empresa atribuída à produção (filtro "Empresa").
+            ->when($c['companies'], fn ($q) => $q->whereIn('productions.company_id', $c['companies']))
             ->when($user?->usesContractDispatch(), function ($q) use ($user) {
                 $companyIds = SicodeRules::visibleCompanyIdsFor($user);
 
@@ -155,6 +159,8 @@ class SupervisionControlQuery
                     ->orderByDesc('id'),
                 'WorkReportFlowProductions.WorkReport',
                 'partialInforms:id,scope',
+                // D5 da produção: a conclusão é o marco do prazo da fiscalização da D5 (D5SupervisionDeadline).
+                'fiveNotes:id,note_id,work_report_id,completed_at',
             ])
             ->orderBy('priority', 'desc')
             ->orderBy('d5', 'desc')
