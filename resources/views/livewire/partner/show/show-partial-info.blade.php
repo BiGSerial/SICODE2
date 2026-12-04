@@ -29,7 +29,7 @@
                 {{-- Abas no padrão dos modais de informe (engineers/inform-detail): visão geral e os arquivos de cada lado. --}}
                 @if ($form)
                     <div class="inform-tabs" role="tablist">
-                        @foreach (\App\Http\Livewire\Partner\Show\ShowPartialInfo::TABS as $key => $label)
+                        @foreach ($tabs as $key => $label)
                             <button type="button" role="tab" class="{{ $tab === $key ? 'is-active' : '' }}" wire:click="setTab('{{ $key }}')" aria-selected="{{ $tab === $key ? 'true' : 'false' }}">
                                 {{ $label }}
                                 @if ($key !== 'overview')
@@ -132,6 +132,17 @@
                                     <x-inform.files :files="$fileGroups['fiscal']" />
                                 @else
                                     <x-inform.empty :text="$form->supervision ? 'O fiscal não anexou arquivos' : 'A fiscalização ainda não foi concluída'" icon="ri-shield-check-line" />
+                                @endif
+                            </x-inform.card>
+                        @endif
+
+                        {{-- ============ EVIDÊNCIAS DO ENGENHEIRO (só EDP) ============ --}}
+                        @if ($tab === 'engineer' && isset($tabs['engineer']))
+                            <x-inform.card title="Evidências do engenheiro" :count="$fileGroups['engineer']->count() . ' arquivo(s)'">
+                                @if ($fileGroups['engineer']->isNotEmpty())
+                                    <x-inform.evidence-files :files="$fileGroups['engineer']" download="downloadEvidence" />
+                                @else
+                                    <x-inform.empty :text="$form->decision_at ? 'O engenheiro não anexou evidências na decisão' : 'O engenheiro ainda não decidiu'" icon="ri-user-star-line" />
                                 @endif
                             </x-inform.card>
                         @endif

@@ -153,9 +153,11 @@
                         {{-- ============ EVIDÊNCIAS ============ --}}
                         @if ($tab === 'evidence')
                             @foreach ($d['evidence'] as $group)
-                                @continue($group['key'] === 'other' && $group['count'] === 0)
+                                @continue(in_array($group['key'], ['other', 'engineer'], true) && $group['count'] === 0)
                                 <x-inform.card :title="'Evidências · ' . $group['label']" :count="$group['count'] . ' arquivo(s)'">
-                                    @if ($group['count'])
+                                    @if ($group['count'] && $group['key'] === 'engineer')
+                                        <x-inform.evidence-files :files="$group['files']" download="downloadEvidence" />
+                                    @elseif ($group['count'])
                                         <x-inform.files :files="$group['files']" />
                                     @else
                                         <x-inform.empty :icon="$group['icon']" :text="'Nenhuma evidência de ' . mb_strtolower($group['label'])" />
