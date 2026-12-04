@@ -71,7 +71,7 @@ class OvStatusAging extends Component
         $this->afterFilterChange();
     }
 
-    /** Botão "Aplicar" dos multiescolhas (as caixas usam wire:model.defer). */
+    /** Botão "Aplicar" dos multiescolhas (as caixas usam wire:model sem .live). */
     public function applyFilters(): void
     {
         $this->afterFilterChange();

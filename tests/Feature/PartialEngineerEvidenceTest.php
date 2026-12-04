@@ -38,7 +38,7 @@ it('o engenheiro aprova o parcial com evidência: fica em evidence_files ligada 
     Livewire::test(CheckPartial::class)
         ->call('show_form', $partial->id)
         ->set('engineer_feedback', 'Conferido em campo')
-        ->set('evidenceUpload', [UploadedFile::fake()->create('vistoria.pdf', 100, 'application/pdf')])
+        ->set('evidenceUpload', [\Tests\Support\LivewireV2Testing::fakePdf('vistoria.pdf', 100)])
         ->call('confirm_approved');
 
     $partial->refresh();
