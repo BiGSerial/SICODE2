@@ -161,5 +161,8 @@ Antes de mexer em pendências entre áreas, RI (Retorno Interno) ou em qualquer 
 ### Regras por região (SP × ES)
 Cada região é um deployment/banco próprio (`SICODE_RULESET`). Antes de mexer em **prazo, data, feriado, lista de despacho, formulário do informe ou conclusões de análise**, leia `docs/REGRAS_POR_REGIAO_SP_ES.md` (prazos lado a lado, mapa por serviço, UF do feriado, armadilhas e checklist). Leia a regra sempre por `SicodeRules`, nunca direto de `config('sicode.rules…')`; `system_settings` sobrescreve o `config/sicode.php`. Achou regra regional nova? Acrescente ao documento.
 
+### Barras de rolagem (regra de layout)
+Toda barra de rolagem é **fina e complementa o layout onde está**: nunca a barra padrão larga, com setas. A regra global é `resources/sass/_scrollbars.scss` (fina, sem setas, verde-petróleo sobre fundo claro; Chrome/Edge por `::-webkit-scrollbar`, Firefox por `scrollbar-width: thin`). Área com fundo próprio (menu lateral escuro, topo) só troca a cor com `scrollbar-color` no SCSS dela, mantendo `scrollbar-width: thin`. Proibido `<style>` de scrollbar em view, barra mais grossa ou com setas.
+
 ### Pint (formatação)
 Preset PSR-12 com regras adicionais: `=` e `=>` alinhados por coluna, imports agrupados, trailing comma obrigatória em multiline. Executar `./vendor/bin/pint --dirty` antes de commitar.
