@@ -32,16 +32,9 @@ class NoteAccompanyQuery
             ->select('productions.*')
             ->with('Note');
 
-        $term = trim((string) ($criteria['search'] ?? ''));
-
-        // Um só grupo: o OR da busca nunca pode escapar do escopo do usuário.
-        $query->when($term !== '', function ($q) use ($term) {
-            $like = '%' . str_replace(['%', '_'], ['\%', '\_'], $term) . '%';
-
-            return $q->where(fn ($w) => $w->where('notes.note', 'like', $like)->orWhere('notes.material', 'like', $like)->orWhere('notes.numPedido', 'like', $like));
-        });
-
-        $query->when($criteria['multi'] ?? [], fn ($q, $multi) => $q->where(fn ($w) => $w->whereIn('notes.note', $multi)->orWhereIn('notes.numPedido', $multi)));
+        // Nota/OV, pedido, material e ordem (`AccompanySearch`), sempre dentro do escopo do usuário.
+        AccompanySearch::term($query, $criteria['search'] ?? '');
+        AccompanySearch::exact($query, (array) ($criteria['multi'] ?? []));
         $query->when($criteria['rubrica'] ?? [], fn ($q, $values) => $q->whereIn('notes.rubrica', $values));
         $query->when($criteria['city'] ?? [], fn ($q, $values) => $q->whereIn('notes.lexp', $values));
 

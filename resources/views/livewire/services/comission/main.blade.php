@@ -37,7 +37,7 @@
 
             <section class="ops-toolbar" aria-label="Filtros da lista">
                 <div class="ops-toolbar-row">
-                    <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota ou material" label="Buscar nota ou material" />
+                    <x-ops.search wire:model.debounce.500ms="search" placeholder="Nota/OV, ordem, pedido ou material" label="Buscar por nota/OV, ordem, pedido ou material" />
 
                     <x-ops.segmented name="servicesComissionNoteType" label="Tipo de nota" wire:model="note_type" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 

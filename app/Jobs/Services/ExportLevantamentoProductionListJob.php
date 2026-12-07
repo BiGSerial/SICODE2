@@ -5,6 +5,7 @@ namespace App\Jobs\Services;
 use App\Exports\ProductionServiceExport;
 use App\Models\{Production, User};
 use App\Notifications\SystemNotification;
+use App\Services\Accompany\AccompanySearch;
 use App\Support\SicodeRules;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -97,12 +98,8 @@ class ExportLevantamentoProductionListJob implements ShouldQueue
                         ? $q->whereIn('productions.company_id', $companyIds)
                         : $q->whereRaw('0 = 1');
                 })
-                ->when($this->params['search'] ?? null, function ($q, $s) {
-                    $q->where(function ($sub) use ($s) {
-                        $sub->where('n.note', 'like', "%{$s}%")
-                            ->orWhere('n.material', 'like', "%{$s}%");
-                    });
-                })
+                // Mesma busca da tela (nota/OV, pedido, material e ordem).
+                ->tap(fn ($q) => AccompanySearch::term($q, $this->params['search'] ?? ''))
                 ->addSelect('n.dt_created as dt_created')
                 ->orderByDesc('productions.priority')
                 ->orderBy('n.dt_created')

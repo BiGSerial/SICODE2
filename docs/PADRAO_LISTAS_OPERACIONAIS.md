@@ -253,6 +253,10 @@ O **Acompanhamento** (`services.accompany`) é a fila de trabalho do próprio us
 - **Encerramento em massa** unificado em `ClosesAccompanyInBulk` (só encerra o que é do usuário da tela), com a barra de seleção `<x-ops.selection-bar>` e o modal no padrão `ops-modal`.
 - **Modais legados** (formulário da atividade, pausa, transferência, histórico de status) continuam sendo os componentes de sempre, apenas com o cabeçalho no padrão.
 
+### Busca das filas de Serviços (`AccompanySearch`)
+
+Toda fila do próprio usuário em Serviços (Acompanhamento de Pagamento, Fiscalização, Publicação, a fila "por nota" de Análises/Pré-análise/Cadastro/Incorporação/Reverso/Desenho, Comissionamento e Levantamento) busca pela mesma regra, `App\Services\Accompany\AccompanySearch`: **nota/OV, pedido, material e ordem**; em **Fiscalização e Medição/Pagamento também pelo número da D5** (`five_notes.note_d5`), porque no 2º ciclo a D5 chega a quem fiscaliza ou mede com o número dela (caso real: a D5 17224920 estava na fila, mas a busca só olhava a nota 15865192). Busca simples = parte do número; busca em massa = número exato (sem material). A regra roda sobre `productions.note_id` com `EXISTS`, dentro de um grupo (nunca escapa do escopo do usuário), e o Excel da fila usa a mesma. Testes: `AccompanySearchTest`.
+
 ### Abas do acompanhamento e Transferências
 
 - **Abas por servidor, nunca Bootstrap.** Produção/Transferências usam `<div class="mp-presets">` com `$tab` (`producao`|`transferencias`), `setTab()` e `?aba=` na URL, como em `IsActivityAccompanyList` e `Services\Supervision\Main`. Aba `nav-tabs` com `data-bs-toggle` + `wire:click` **volta sozinha para a primeira** quando o componente re-renderiza (o morph do Livewire restaura a classe `active`); por isso não se usa em tela nova.
