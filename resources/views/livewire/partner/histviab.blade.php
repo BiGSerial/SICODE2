@@ -19,8 +19,8 @@
     <section class="ops-toolbar" aria-label="Filtros do histórico">
         <div class="ops-toolbar-row">
             <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar por nota ou ordem…" label="Buscar">
-                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#partnerViabMultiNotes" title="Buscar várias notas ou ordens de uma vez">
-                    <i class="ri-checkbox-multiple-blank-line" aria-hidden="true"></i> Várias
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#partnerViabMultiNotes" title="Buscar várias notas ou ordens de uma vez" aria-label="Buscar várias notas ou ordens">
+                    <i class="ri-file-copy-line" aria-hidden="true"></i>
                 </button>
             </x-ops.search>
 

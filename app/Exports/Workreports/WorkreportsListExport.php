@@ -3,9 +3,9 @@
 namespace App\Exports\Workreports;
 
 use App\Models\WorkReport;
+use App\Services\Reports\WorkReportsReportQuery;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Concerns\{Exportable, FromQuery, RegistersEventListeners, WithChunkReading, WithEvents, WithHeadings, WithMapping, WithProperties};
 use Maatwebsite\Excel\Events\AfterSheet;
 use PhpOffice\PhpSpreadsheet\Style\{Alignment, Border, Conditional, Fill};
@@ -30,9 +30,10 @@ class WorkreportsListExport implements FromQuery, WithEvents, WithProperties, Wi
         $this->filters = $filters;
     }
 
+    /** Mesma consulta da tela (`WorkReportsReportQuery`): busca, período e filtros iguais. */
     public function query(): Builder
     {
-        $query = WorkReport::query()->with([
+        return app(WorkReportsReportQuery::class)->build($this->filters)->with([
             'Note.Files',
             'Note.Adsform',
             'Note.OldAds',
@@ -41,63 +42,6 @@ class WorkreportsListExport implements FromQuery, WithEvents, WithProperties, Wi
             'Company',
             'User:id,name,email',
         ]);
-
-        $dateBy  = $this->filters['dateBy'] ?? 'first_informed';
-        $dateIn  = $this->filters['date_in'] ?? null;
-        $dateOut = $this->filters['date_out'] ?? null;
-
-        if ($dateIn || $dateOut) {
-            $dateColumn = $this->resolveDateColumn($dateBy);
-
-            if ($dateIn) {
-                $query->whereDate($dateColumn, '>=', $dateIn);
-            }
-
-            if ($dateOut) {
-                $query->whereDate($dateColumn, '<=', $dateOut);
-            }
-        }
-
-        $search = trim((string) ($this->filters['search'] ?? ''));
-
-        if ($search !== '') {
-            $query->where(function ($q) use ($search) {
-                $q->whereRelation('Note', 'note', 'like', "%{$search}%")
-                    ->orWhereRelation('Orders', 'ordem', 'like', "%{$search}%");
-            });
-        }
-
-        $multiSearch = $this->filters['multiSearch'] ?? [];
-
-        if (!empty($multiSearch)) {
-            $query->where(function ($q) use ($multiSearch) {
-                $q->whereRelation('Note', function ($sq) use ($multiSearch) {
-                    $sq->whereIn('note', $multiSearch);
-                })->orWhereRelation('Orders', function ($sq) use ($multiSearch) {
-                    $sq->whereIn('ordem', $multiSearch);
-                });
-            });
-        }
-
-        $filters = $this->filters['filters'] ?? [];
-
-        if (!empty($filters['company'])) {
-            $query->whereIn('company_id', $filters['company']);
-        }
-
-        if (!empty($filters['city'])) {
-            $query->whereRelation('Note', function ($q) use ($filters) {
-                $q->whereIn('lexp', $filters['city']);
-            });
-        }
-
-        if (!empty($filters['rubrica'])) {
-            $query->whereRelation('Note', function ($q) use ($filters) {
-                $q->whereIn('rubrica', $filters['rubrica']);
-            });
-        }
-
-        return $query->orderByDesc('created_at');
     }
 
     public function map($row): array
@@ -119,7 +63,7 @@ class WorkreportsListExport implements FromQuery, WithEvents, WithProperties, Wi
             $note?->note,
             $row->Orders ? implode("\n ", $row->Orders->pluck('ordem')->toArray()) : '',
             $note?->rubrica,
-            $row->canceled ? 'CANCELADO' : 'NORMAL',
+            $row->current_status_label ?: ($row->rejected ? 'Rejeitado' : 'Informado'),
             $row->Equipment ? $row->Equipment->count() : '',
             $row->changes ? 'SIM' : 'NAO',
             $row->team,
@@ -139,7 +83,7 @@ class WorkreportsListExport implements FromQuery, WithEvents, WithProperties, Wi
             'Note',
             'Ordens',
             'Rubrica',
-            'Status Informe',
+            'Status atual',
             'Equipamentos',
             'Alteracoes',
             'Equipe WPA',
@@ -256,15 +200,6 @@ class WorkreportsListExport implements FromQuery, WithEvents, WithProperties, Wi
     public function chunkSize(): int
     {
         return 1000;
-    }
-
-    private function resolveDateColumn(string $dateBy)
-    {
-        if ($dateBy === 'informed_at' || $dateBy === 'created_at') {
-            return $dateBy;
-        }
-
-        return DB::raw('COALESCE(informed_at, created_at)');
     }
 
     /**

@@ -260,7 +260,7 @@
                             </select>
                         </div>
 
-                        <div class="table-responsive">
+                        <div class="ops-table-wrap">
                             <table class="table ops-table">
                                 <thead>
                                     <tr>
