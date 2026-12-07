@@ -9,11 +9,11 @@ use App\Services\Engineers\D5ConsultAnalytics;
  * Perfil da lista "Notas D5 aguardando resolução" (Responsável e Engenharia usam a mesma tela).
  *
  * O que cada perfil vê e pode fazer é decidido AQUI, no servidor; a view e os métodos de ação só perguntam ao perfil.
- *  - Responsável (`responsible`): só as D5 que ainda estão com a empreiteira (visíveis à parceira e não concluídas), no escopo das
- *    empresas do usuário (o mesmo recorte do contador do menu). Busca, Tipo, Empreiteira, Município e período do despacho; ver a D5.
- *  - Engenharia (`engineer`): todas as D5 (também as criadas pela fiscalização), sem as finalizadas na tela "Aguardando resolução";
- *    além do que o Responsável tem: etapas, Meta/Passivo, Rubrica, período por despacho/conclusão, colunas de acompanhamento
- *    (informe, ordens, etapa, situação, responsável) e Excel. Com `consult` (Consulta geral D5) a tela traz também o painel analítico.
+ *  - Os dois perfis veem a MESMA tela: D5 de todas as etapas em aberto (fornecedor, fiscalização, medição; também as criadas
+ *    pela fiscalização), sem as finalizadas; etapas com contagem, Rubrica, período por despacho/conclusão, colunas de acompanhamento
+ *    (informe, ordens, retorno, carimbo de previsão, etapa, situação e responsável) e o histórico de status no selo.
+ *  - Responsável (`responsible`): recortado pelas empresas do usuário (o superadm vê todas); sem Meta/Passivo e sem Excel.
+ *  - Engenharia (`engineer`): sem recorte por empresa; Meta/Passivo e Excel. Com `consult` (Consulta geral D5) traz também o painel.
  */
 final class D5ResolutionProfile
 {
@@ -44,13 +44,9 @@ final class D5ResolutionProfile
         return $this->key === self::ENGINEER;
     }
 
-    /** Etapas (Fornecedor, Fiscalização, Medição e, na consulta, Finalizado). O Responsável só tem D5 com a empreiteira. */
+    /** Etapas (Fornecedor, Fiscalização, Medição e, na consulta, Finalizado), iguais para os dois perfis. */
     public function stages(): array
     {
-        if (!$this->isEngineer()) {
-            return [];
-        }
-
         $stages = D5ConsultAnalytics::OPEN_STAGES;
 
         if (!$this->hideFinalized) {
@@ -73,7 +69,7 @@ final class D5ResolutionProfile
     /** Colunas de acompanhamento (informe, ordens, retorno, etapa, situação e responsável da etapa). */
     public function showsTracking(): bool
     {
-        return $this->isEngineer();
+        return true;
     }
 
     /** Painel analítico (cartões e gráficos): só na Consulta geral D5. */
@@ -87,18 +83,16 @@ final class D5ResolutionProfile
         return $this->isEngineer();
     }
 
-    /** Período por despacho, conclusão ou ambos (Engenharia). O Responsável filtra só pelo despacho. */
+    /** Período por despacho, conclusão ou ambos (os dois perfis). */
     public function canChoosePeriodColumn(): bool
     {
-        return $this->isEngineer();
+        return true;
     }
 
     /** Filtros multi-seleção (`WithListFilters`), na ordem da tela. */
     public function filterDefinitions(): array
     {
-        return $this->isEngineer()
-            ? ['company' => ['label' => 'Empreiteira'], 'rubrica' => ['label' => 'Rubrica'], 'city' => ['label' => 'Município']]
-            : ['company' => ['label' => 'Empreiteira'], 'city' => ['label' => 'Município']];
+        return ['company' => ['label' => 'Empreiteira'], 'rubrica' => ['label' => 'Rubrica'], 'city' => ['label' => 'Município']];
     }
 
     /** O Responsável só vê as D5 das empresas dele (o superadm vê todas); a Engenharia não tem recorte por empresa na tela. */

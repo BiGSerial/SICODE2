@@ -45,7 +45,7 @@ final class D5ResolutionQuery
             $query->whereRelation('note', fn ($q) => $q->whereIn('nexp', $cities));
         }
 
-        if ($this->profile->isEngineer() && ($rubricas = $this->values($criteria, 'rubrica'))) {
+        if ($rubricas = $this->values($criteria, 'rubrica')) {
             $query->whereRelation('note', fn ($q) => $q->whereIn('rubrica', $rubricas));
         }
 
@@ -71,14 +71,10 @@ final class D5ResolutionQuery
             D5StageResolver::applyFilter($query, $stage);
         }
 
-        if ($this->profile->isEngineer()) {
-            // Retorno da empreiteira mais antigo primeiro; sem retorno por último.
-            $query->orderByRaw('CASE WHEN completed_at IS NULL THEN 1 ELSE 0 END')
-                ->orderBy('completed_at')
-                ->orderBy('dispatch_at');
-        } else {
-            $query->orderBy('dispatch_at');
-        }
+        // Retorno da empreiteira mais antigo primeiro; sem retorno por último.
+        $query->orderByRaw('CASE WHEN completed_at IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('completed_at')
+            ->orderBy('dispatch_at');
 
         return $query->orderBy('id');
     }
@@ -114,13 +110,8 @@ final class D5ResolutionQuery
     {
         $query = FiveNote::query();
 
-        if (!$this->profile->isEngineer()) {
-            // Mesmo recorte do contador do menu (`engineers.count.waiting-five-notes-count`): D5 com a empreiteira.
-            $query->where('visible_partner', true)->where('is_completed', false);
-            $this->applyCompanyScope($query);
-
-            return $query;
-        }
+        // Responsável: a mesma lista da Engenharia, recortada pelas empresas dele (superadm vê todas).
+        $this->applyCompanyScope($query);
 
         $query->where(function ($visible) {
             $visible->where('visible_partner', true)

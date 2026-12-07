@@ -7,9 +7,9 @@ use App\Services\D5\WaitingResolution\D5ResolutionProfile;
 use Livewire\Component;
 
 /**
- * Responsável → Notas D5 aguardando resolução (rota `responsible.dfive.waiting`). Mesma tela da Engenharia no perfil
- * `responsible`: só as D5 com a empreiteira, no escopo das empresas do usuário (o mesmo recorte do contador do menu), sem as
- * etapas, filtros, colunas e o Excel que são da Engenharia. Padrão: docs/PADRAO_LISTAS_OPERACIONAIS.md.
+ * Responsável → Notas D5 aguardando resolução (rota `responsible.dfive.waiting`). A MESMA tela da Engenharia (etapas, colunas de
+ * acompanhamento, carimbo de previsão, histórico de status), no perfil `responsible`: recortada pelas empresas do usuário e sem
+ * Meta/Passivo nem Excel, que são da Engenharia. Padrão: docs/PADRAO_LISTAS_OPERACIONAIS.md.
  */
 class WaitingFiveNotes extends Component
 {
@@ -35,7 +35,7 @@ class WaitingFiveNotes extends Component
             'profile'     => $this->profile(),
             'lists'       => $lists,
             'rows'        => $this->presentRows($lists),
-            'stageCounts' => [],
+            'stageCounts' => $this->stageCounts(),
             'hasCriteria' => $this->hasCriteria(),
         ]);
     }

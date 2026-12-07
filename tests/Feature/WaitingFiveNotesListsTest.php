@@ -53,7 +53,7 @@ function d5Ids($component): array
     return collect($component->get('lists')->items())->pluck('note_d5')->sort()->values()->all();
 }
 
-it('Responsável: renderiza no padrão e mostra só as D5 com a empreiteira, das empresas dele', function () {
+it('Responsável: mesma tela da Engenharia (etapas, acompanhamento, carimbo), só com as D5 das empresas dele', function () {
     $this->actingAs($this->responsible);
 
     $component = Livewire::test(ResponsibleWaitingFiveNotes::class)
@@ -62,58 +62,59 @@ it('Responsável: renderiza no padrão e mostra só as D5 com a empreiteira, das
         ->assertSee('D5 aguardando resolução')
         ->assertSee('ops-filters', false)
         ->assertSee('Empreiteira Própria')
+        ->assertSee('Etapa da D5')
+        ->assertSee('ops-forecast-tag', false)
         ->assertSee('Ver D5');
 
-    expect(d5Ids($component))->toBe(['1001', '1002']);
+    // Todas as etapas em aberto (com a empreiteira e a devolvida); fora: outra empresa e a finalizada.
+    expect(d5Ids($component))->toBe(['1001', '1002', '1003']);
 });
 
-it('Responsável: a lista bate com o contador do menu', function () {
+it('Responsável: o contador do menu (D5 com a empreiteira) bate com a etapa Fornecedor da lista', function () {
     $this->actingAs($this->responsible);
 
-    $count = Livewire::test(WaitingFiveNotesCount::class)->viewData('count');
+    $count  = Livewire::test(WaitingFiveNotesCount::class)->viewData('count');
+    $stages = Livewire::test(ResponsibleWaitingFiveNotes::class)->viewData('stageCounts');
 
-    expect(Livewire::test(ResponsibleWaitingFiveNotes::class)->get('lists')->total())->toBe($count)->toBe(2);
+    expect($stages[\App\Services\D5\D5StageResolver::SUPPLIER])->toBe($count)->toBe(2)
+        ->and($stages[''])->toBe(3);
 });
 
-it('Responsável não expõe nem executa o que é só da Engenharia', function () {
+it('Responsável não expõe nem executa o que é só da Engenharia (Excel e Meta/Passivo)', function () {
     $this->actingAs($this->responsible);
 
-    $component = Livewire::withQueryParams(['status' => 'aguardando_fiscalizacao', 'passivo' => 'passive', 'f' => ['rubrica' => ['Obras']]])
+    $component = Livewire::withQueryParams(['passivo' => 'passive', 'f' => ['company' => [(string) $this->other->id]]])
         ->test(ResponsibleWaitingFiveNotes::class)
         ->assertDontSee('Exportar Excel')
         ->assertDontSee('Meta + Passivo')
         ->assertDontSee('Painel de D5')
-        ->assertDontSee('Etapa da D5')
-        ->assertDontSee('Rubrica')
-        ->assertSet('statusFilter', '')
         ->assertSet('passiveMode', '')
         ->assertSet('filters', []);
 
-    // Chamada direta: etapa e Meta/Passivo não mudam o recorte; o Excel não existe no componente.
-    $component->call('setStage', 'aguardando_fiscalizacao')->assertSet('statusFilter', '')
-        ->set('passiveMode', 'passive')->assertSet('passiveMode', '')
-        ->set('periodColumn', 'completed')->assertSet('periodColumn', 'dispatch');
+    $component->set('passiveMode', 'passive')->assertSet('passiveMode', '');
 
-    expect(d5Ids($component))->toBe(['1001', '1002'])
-        ->and(collect($component->instance()->listFilterPayload()['defs'])->pluck('key')->all())->toBe(['company', 'city']);
+    expect(d5Ids($component))->toBe(['1001', '1002', '1003'])
+        ->and(collect($component->instance()->listFilterPayload()['defs'])->pluck('key')->all())->toBe(['company', 'rubrica', 'city']);
 
     expect(fn () => $component->call('exportToExcel'))->toThrow(\Livewire\Exceptions\MethodNotFoundException::class);
 });
 
-it('Responsável: filtros na URL, busca, busca em massa, tipo e período filtram', function () {
+it('Responsável: etapas, filtros na URL, busca, busca em massa, tipo e período filtram', function () {
     $this->actingAs($this->responsible);
 
     // `withQueryParams` vale para os próximos `Livewire::test` do mesmo teste: cada chamada passa a URL inteira.
     expect(d5Ids(Livewire::withQueryParams(['f' => ['city' => ['MUN2']]])->test(ResponsibleWaitingFiveNotes::class)))->toBe(['1002'])
-        ->and(d5Ids(Livewire::withQueryParams(['f' => ['company' => [(string) $this->other->id]]])->test(ResponsibleWaitingFiveNotes::class)))->toBe(['1001', '1002'])
+        ->and(d5Ids(Livewire::withQueryParams(['f' => ['rubrica' => ['Obras']]])->test(ResponsibleWaitingFiveNotes::class)))->toBe(['1002'])
+        ->and(d5Ids(Livewire::withQueryParams(['f' => ['company' => [(string) $this->other->id]]])->test(ResponsibleWaitingFiveNotes::class)))->toBe(['1001', '1002', '1003'])
         ->and(d5Ids(Livewire::withQueryParams(['buscar' => '1002'])->test(ResponsibleWaitingFiveNotes::class)))->toBe(['1002']);
 
     Livewire::withQueryParams([]);
 
-    expect(d5Ids(Livewire::test(ResponsibleWaitingFiveNotes::class)->set('search', '1001')))->toBe(['1001'])
+    expect(d5Ids(Livewire::test(ResponsibleWaitingFiveNotes::class)->call('setStage', \App\Services\D5\D5StageResolver::SUPPLIER)))->toBe(['1001', '1002'])
+        ->and(d5Ids(Livewire::test(ResponsibleWaitingFiveNotes::class)->set('search', '1001')))->toBe(['1001'])
         ->and(d5Ids(Livewire::test(ResponsibleWaitingFiveNotes::class)->set('advanceSearch', "1002\n9999")->call('buscarMulti')))->toBe(['1002'])
         ->and(d5Ids(Livewire::test(ResponsibleWaitingFiveNotes::class)->set('type', '2')))->toBe(['1002'])
-        ->and(d5Ids(Livewire::test(ResponsibleWaitingFiveNotes::class)->set('periodFrom', now()->subDays(3)->toDateString())))->toBe(['1001']);
+        ->and(d5Ids(Livewire::test(ResponsibleWaitingFiveNotes::class)->set('periodFrom', now()->subDays(3)->toDateString())))->toBe(['1001', '1003']);
 
     // Empresa de outro não é opção de filtro do Responsável (e, se vier pela URL, é descartada).
     $options = collect(Livewire::test(ResponsibleWaitingFiveNotes::class)->instance()->listFilterPayload()['options']['company'])->pluck('l')->all();
@@ -129,10 +130,10 @@ it('Responsável: aplicar filtro pelo painel volta à página 1 e mostra o chip'
         ->assertDispatchedBrowserEvent('ops-filters')
         ->assertSee('ops-chip', false);
 
-    expect(d5Ids($component))->toBe(['1001']);
+    expect(d5Ids($component))->toBe(['1001', '1003']);
 
     $component->call('clearAllCriteria')->assertSet('filters', []);
-    expect(d5Ids($component))->toBe(['1001', '1002']);
+    expect(d5Ids($component))->toBe(['1001', '1002', '1003']);
 });
 
 it('Responsável: copiar selecionadas só leva as D5 do recorte da tela', function () {

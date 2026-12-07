@@ -13,9 +13,7 @@
     <x-ops.hero
         :eyebrow="$isEngineer ? ($profile->showsDashboard() ? 'Engenharia · Acompanhamento de D5' : 'Engenharia · Notas D5') : 'Responsável · Notas D5'"
         :title="$title"
-        :subtitle="$isEngineer
-            ? 'Onde cada D5 está (fornecedor, fiscalização ou medição), há quantos dias espera e quem a está segurando.'
-            : 'D5 que a empreiteira ainda não concluiu, das mais antigas para as mais novas. A cor mostra há quantos dias cada uma foi despachada.'">
+        :subtitle="'Onde cada D5 está (fornecedor, fiscalização ou medição), há quantos dias espera e quem a está segurando.' . ($isEngineer ? '' : ' Só as D5 das suas empresas.')">
         <div class="d-flex flex-wrap gap-2 justify-content-end">
             @if ($profile->showsDashboard())
                 <a href="#d5-lista" class="btn btn-light btn-sm btn-dash"><i class="ri-list-check-2" aria-hidden="true"></i> Ir para a lista</a>
@@ -76,8 +74,8 @@
                     <option value="both">Despacho ou conclusão</option>
                 </select>
             @endif
-            <input type="date" class="form-control form-control-sm ops-date-input" wire:model.lazy="periodFrom" aria-label="{{ $isEngineer ? 'Período a partir de' : 'Despachada a partir de' }}" title="{{ $isEngineer ? 'A partir de' : 'Despachada a partir de' }}">
-            <input type="date" class="form-control form-control-sm ops-date-input" wire:model.lazy="periodTo" aria-label="{{ $isEngineer ? 'Período até' : 'Despachada até' }}" title="{{ $isEngineer ? 'Até' : 'Despachada até' }}">
+            <input type="date" class="form-control form-control-sm ops-date-input" wire:model.lazy="periodFrom" aria-label="Período a partir de" title="A partir de">
+            <input type="date" class="form-control form-control-sm ops-date-input" wire:model.lazy="periodTo" aria-label="Período até" title="Até">
             <span class="ops-toolbar-label">Filtros</span>
             <x-ops.filters :payload="$this->listFilterPayload()" />
         </div>

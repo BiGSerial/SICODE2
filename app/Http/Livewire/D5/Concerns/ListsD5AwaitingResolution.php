@@ -72,12 +72,13 @@ trait ListsD5AwaitingResolution
             'perPage'    => ['except' => 100, 'as' => 'pp'],
         ];
 
-        if ($this->profile()->isEngineer()) {
-            $query += [
-                'statusFilter' => ['except' => '', 'as' => 'status'],
-                'passiveMode'  => ['except' => '', 'as' => 'passivo'],
-                'periodColumn' => ['except' => 'dispatch', 'as' => 'periodo'],
-            ];
+        $query += [
+            'statusFilter' => ['except' => '', 'as' => 'status'],
+            'periodColumn' => ['except' => 'dispatch', 'as' => 'periodo'],
+        ];
+
+        if ($this->profile()->canFilterPassive()) {
+            $query['passiveMode'] = ['except' => '', 'as' => 'passivo'];
         }
 
         return $query;
