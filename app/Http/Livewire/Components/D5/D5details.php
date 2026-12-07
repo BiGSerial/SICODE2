@@ -2,8 +2,8 @@
 
 namespace App\Http\Livewire\Components\D5;
 
-use App\Models\EvidenceFile;
-use App\Models\Note;
+use App\Models\{EvidenceFile, Note};
+use App\Services\D5\D5ProductionTimeline;
 use App\Services\Files\EvidenceFileService;
 use Livewire\Component;
 
@@ -49,7 +49,7 @@ class D5details extends Component
             ]),
         ]);
 
-        $fiveNotes = $note->FiveNotes ?? collect();
+        $fiveNotes  = $note->FiveNotes ?? collect();
         $this->five = $fiveNoteId
             ? $fiveNotes->firstWhere("id", $fiveNoteId)
             : ($fiveNotes->firstWhere("work_report_id", null) ?? $fiveNotes->first());
@@ -84,13 +84,13 @@ class D5details extends Component
 
     public function previousEvidencePage(string $group): void
     {
-        $property = $this->evidencePageProperty($group);
+        $property          = $this->evidencePageProperty($group);
         $this->{$property} = max(1, $this->{$property} - 1);
     }
 
     public function nextEvidencePage(string $group, int $lastPage): void
     {
-        $property = $this->evidencePageProperty($group);
+        $property          = $this->evidencePageProperty($group);
         $this->{$property} = min($lastPage, $this->{$property} + 1);
     }
 
@@ -112,6 +112,9 @@ class D5details extends Component
 
     public function render()
     {
-        return view('livewire.components.d5.d5details');
+        return view('livewire.components.d5.d5details', [
+            // Histórico de produções com a situação de cada atividade (e o motivo da pausa), pronto para a view.
+            'timeline' => $this->five ? D5ProductionTimeline::rows($this->five->productions ?? collect()) : [],
+        ]);
     }
 }

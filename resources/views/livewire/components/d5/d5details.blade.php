@@ -19,9 +19,10 @@
                             <div class="five-hero-delivered {{ $five->completed_at ? 'is-delivered' : 'is-waiting' }}">
                                 <i class="ri-reply-line me-1"></i>
                                 @if ($five->completed_at)
-                                    Entregue pela empreiteira em <strong>{{ $five->completed_at->format('d/m/Y') }}</strong> às {{ $five->completed_at->format('H:i') }}
+                                    {{-- Um span só: o contêiner é flex e descartaria os espaços em volta do <strong>. --}}
+                                    <span>Entregue pela empreiteira em <strong>{{ $five->completed_at->format('d/m/Y') }}</strong> às {{ $five->completed_at->format('H:i') }}</span>
                                 @else
-                                    Aguardando a entrega da empreiteira
+                                    <span>Aguardando a entrega da empreiteira</span>
                                 @endif
                             </div>
                         @endif
@@ -36,9 +37,6 @@
                             $lastComment = $five->Comments?->sortByDesc('created_at')->first();
                             $d5Status = \App\Services\D5\D5StatusPresenter::status($five);
                             $d5Solution = \App\Services\D5\D5StatusPresenter::solution($five);
-                            $orderedProductions = $five->productions->sortByDesc(function ($p) {
-                                return $p->completed_at ?? $p->created_at;
-                            });
                             $files = $five->EvidenceFiles ?? collect();
                             $imageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'];
                             $allImageFiles = $files->filter(function ($file) use ($imageExtensions) {
@@ -170,39 +168,53 @@
                                 </section>
 
                                 <section class="five-panel mt-3">
-                                    <h6 class="five-title"><i class="ri-history-line me-1"></i>Historico de producoes</h6>
+                                    <h6 class="five-title"><i class="ri-history-line me-1"></i>Histórico de atividades</h6>
 
-                                    <div class="five-history-scroll">
-                                        @forelse($orderedProductions as $p)
-                                            @php
-                                                $dotClass = 'is-assigned';
-                                                if ((bool) $p->completed || (int) $p->status === 5) {
-                                                    $dotClass = 'is-finished';
-                                                } elseif ((int) $p->status === 4) {
-                                                    $dotClass = 'is-paused';
-                                                }
-                                            @endphp
-                                            <article class="five-item">
-                                                <div class="five-dot {{ $dotClass }}"></div>
-                                                <div class="five-item-body">
-                                                    <div class="five-item-head">
-                                                        <span class="five-badge">{{ $p->Service->service ?? 'Servico' }}</span>
-                                                        <span class="five-date">
-                                                            {{ ($p->completed_at ?? $p->created_at)?->format('d/m/Y H:i') ?: '---' }}
+                                    {{-- Cada atividade diz em que situação está (D5ProductionTimeline); "Resultado" só depois de concluída. --}}
+                                    <div class="five-history-scroll closure-dash ops-list">
+                                        @if ($timeline)
+                                            {{-- Marcador com o ícone da situação (aberta pulsa, pausa brilha); o traço liga só um marcador ao seguinte. --}}
+                                            <ol class="ops-tl is-compact">
+                                                @foreach ($timeline as $item)
+                                                    <li class="ops-tl-item">
+                                                        <span class="ops-tl-rail">
+                                                            <span class="ops-tl-node tone-{{ $item['tone'] }} {{ $item['motion'] }}" title="{{ $item['label'] }}">
+                                                                <i class="{{ $item['node'] }}" aria-hidden="true"></i>
+                                                            </span>
                                                         </span>
-                                                    </div>
-                                                    <div class="five-line"><strong>Responsavel:</strong> {{ $p->User->name ?? '---' }}</div>
-                                                    <div class="five-line"><strong>Resultado:</strong>
-                                                        {{ $p->Analise->conclusion ?? 'Nao informado' }}
-                                                    </div>
-                                                    @if (!empty($p->Analise?->info))
-                                                        <div class="five-subnote">{{ $p->Analise->info }}</div>
-                                                    @endif
-                                                </div>
-                                            </article>
-                                        @empty
-                                            <div class="five-empty">Nenhuma producao relacionada.</div>
-                                        @endforelse
+                                                        <div class="five-item-body">
+                                                            <div class="five-item-head">
+                                                                <span class="d-inline-flex flex-wrap align-items-center gap-1">
+                                                                    <span class="five-badge">{{ $item['service'] }}</span>
+                                                                    <x-ops.badge sm :tone="$item['tone']" :icon="$item['icon']" :label="$item['label']" hint="Situação desta atividade" />
+                                                                </span>
+                                                                <span class="five-date" title="{{ $item['state'] === 'done' ? 'Concluída em' : 'Atribuída em' }}">
+                                                                    {{ ($item['doneAt'] ?? $item['assignedAt'])?->format('d/m/Y H:i') ?: '—' }}
+                                                                </span>
+                                                            </div>
+                                                            <div class="five-line"><strong>Responsável:</strong> {{ $item['user'] ?: '—' }}@if ($item['company']) <span class="text-muted">· {{ $item['company'] }}</span>@endif</div>
+                                                            <div class="five-line"><strong>Atribuída em:</strong> {{ $item['assignedAt']?->format('d/m/Y H:i') ?: '—' }}</div>
+
+                                                            @if ($item['state'] === 'done')
+                                                                <div class="five-line"><strong>Concluída em:</strong> {{ $item['doneAt']?->format('d/m/Y H:i') ?: '—' }}</div>
+                                                                <div class="five-line"><strong>Resultado:</strong> {{ $item['result'] ?: 'Sem resultado registrado' }}</div>
+                                                                @if (filled($item['resultInfo']))
+                                                                    <div class="five-subnote">{{ $item['resultInfo'] }}</div>
+                                                                @endif
+                                                            @elseif ($item['state'] === 'paused')
+                                                                <div class="five-line"><strong>Em pausa desde:</strong> {{ $item['pause']['since']?->format('d/m/Y H:i') ?? '—' }}@if ($item['pause']['user'] ?? null) <span class="text-muted">· por {{ $item['pause']['user'] }}</span>@endif</div>
+                                                                <div class="five-line"><strong>Motivo da pausa:</strong></div>
+                                                                <div class="five-subnote">{{ $item['pause']['info'] ?? 'Motivo não registrado.' }}</div>
+                                                            @else
+                                                                <div class="five-line text-muted">{{ $item['state'] === 'progress' ? 'Em andamento: ainda sem resultado.' : 'Atribuída, ainda não iniciada: sem resultado.' }}</div>
+                                                            @endif
+                                                        </div>
+                                                    </li>
+                                                @endforeach
+                                            </ol>
+                                        @else
+                                            <div class="five-empty">Nenhuma atividade relacionada.</div>
+                                        @endif
                                     </div>
                                 </section>
                             </div>
@@ -623,59 +635,10 @@
             line-height: 1.2;
         }
 
-        .five-modal .five-item {
-            position: relative;
-            padding-left: 1rem;
-            margin-bottom: .85rem;
-        }
-
-        .five-modal .five-item:last-child {
-            margin-bottom: 0;
-        }
-
-        .five-modal .five-item::before {
-            content: "";
-            position: absolute;
-            left: 4px;
-            top: 0;
-            bottom: -10px;
-            width: 2px;
-            background: #dbe3ef;
-        }
-
-        .five-modal .five-item:last-child::before {
-            bottom: 14px;
-        }
-
         .five-modal .five-history-scroll {
             max-height: 27rem;
             overflow-y: auto;
             padding-right: .35rem;
-        }
-
-        .five-modal .five-dot {
-            position: absolute;
-            left: 0;
-            top: 6px;
-            width: 10px;
-            height: 10px;
-            border-radius: 999px;
-            border: 2px solid #fff;
-        }
-
-        .five-modal .five-dot.is-assigned {
-            background: #3b82f6;
-            box-shadow: 0 0 0 3px rgba(59, 130, 246, .14);
-        }
-
-        .five-modal .five-dot.is-paused {
-            background: #f59e0b;
-            box-shadow: 0 0 0 3px rgba(245, 158, 11, .2);
-        }
-
-        .five-modal .five-dot.is-finished {
-            background: #16a34a;
-            box-shadow: 0 0 0 3px rgba(22, 163, 74, .16);
         }
 
         .five-modal .five-item-body {
