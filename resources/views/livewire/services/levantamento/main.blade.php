@@ -139,7 +139,7 @@
                                                         wire:click="$emitTo('components.status.show-status', 'showStatus', {{ $row['id'] }}, {{ $row['status'] }})" />
                                                 @endif
                                                 @if ($row['quality'])
-                                                    <x-ops.badge sm tone="teal" icon="ri-shield-check-line" :label="$row['quality']" hint="Atividade originada pela Qualidade: finalize pelo formulário da Qualidade." />
+                                                    <x-ops.badge sm tone="teal" icon="ri-shield-check-line" :label="$row['quality']" hint="Atividade originada pela Qualidade: use o formulário da Qualidade para enviar ao N1." />
                                                 @endif
                                                 @if ($row['qualityReturn'] ?? null)
                                                     @php $qr = $row['qualityReturn']; @endphp
