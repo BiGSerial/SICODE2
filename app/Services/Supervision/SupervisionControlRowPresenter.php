@@ -100,8 +100,9 @@ class SupervisionControlRowPresenter
             'cycleTwo'     => $cycleTwo,
             // Unidade dos dias desta tela: a da regra de prazo da fiscalização (dias úteis ou corridos, por região).
             'business' => $this->clock()->businessDays(),
-            // D5: conclusão da D5 e o prazo da fiscalização contado dela (mesmo ciclo parametrizado da atividade).
-            'd5Deadline'   => $cycleTwo ? ($this->d5Deadline ??= app(D5SupervisionDeadline::class))->for($item) : null,
+            // D5: conclusão da D5 e o prazo da fiscalização contado dela (mesmo ciclo parametrizado da atividade). No Controle o prazo
+            // da D5 é só informativo: não pinta de vencido nem entra em KPI.
+            'd5Deadline'   => $cycleTwo ? self::informative(($this->d5Deadline ??= app(D5SupervisionDeadline::class))->for($item)) : null,
             'dispatchAt'   => $item->dispatch_at,
             'dispatchDays' => $dispatched,
             'dispatchTone' => Deadline::age($dispatched, self::DISPATCH_OK_UNTIL, self::DISPATCH_WARN_UNTIL),
@@ -155,5 +156,18 @@ class SupervisionControlRowPresenter
             'dd'   => $lines[0] ?? null,
             'sub'  => $lines[1] ?? null,
         ];
+    }
+
+    /** Prazo da D5 no Controle: mantém data, contagem e dica, mas sem tom de alerta (não conta como vencido). */
+    private static function informative(?array $deadline): ?array
+    {
+        if ($deadline === null) {
+            return null;
+        }
+
+        $deadline['tone'] = 'muted';
+        $deadline['hint'] .= ' No Controle o prazo da D5 é só informativo: não conta como vencido.';
+
+        return $deadline;
     }
 }

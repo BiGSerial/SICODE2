@@ -106,15 +106,14 @@
                 @endif
             @else
                 <div class="ops-table-wrap">
-                    <table class="table mp-table ops-table align-middle mb-0">
+                    <table class="table mp-table ops-table align-middle mb-0 pstep-table">
                         <colgroup>
                             <col style="width: 130px">
                             <col style="width: 80px">
                             <col style="width: 120px">
                             <col style="width: 180px">
                             <col style="width: 120px">
-                            <col style="width: 110px">
-                            <col style="width: 360px">
+                            <col style="width: 400px">
                             <col style="width: 150px">
                             <col style="width: 120px">
                         </colgroup>
@@ -125,8 +124,7 @@
                                 <th>Ordens</th>
                                 <th class="is-left">Empreiteira / Local</th>
                                 <th>Valor ADS</th>
-                                <th>Enviada em</th>
-                                <th>Posição</th>
+                                <th>Linha do tempo</th>
                                 <th>Situação</th>
                                 <th><span class="visually-hidden">Ações</span></th>
                             </tr>
@@ -155,7 +153,6 @@
                                         <div class="ops-person-sub">{{ $list->Note?->lexp ?: '—' }}</div>
                                     </td>
                                     <td><x-ops.money :value="$list->value === null ? null : (float) $list->value" /></td>
-                                    <td><x-ops.date :date="$list->created_at" :time="true" hint="Quando a empreiteira enviou a parcial" /></td>
                                     <td><x-engineers.partial-steps :partial="$list" /></td>
                                     <td>
                                         <div class="ops-cell-stack is-center">
