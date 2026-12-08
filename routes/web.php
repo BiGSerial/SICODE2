@@ -405,6 +405,7 @@ Route::prefix('/quality')->controller(\App\Http\Controllers\QualityController::c
     Route::post('/n1/exportar-despacho', 'exportN1Dispatch')->middleware('can:quality.access')->name('n1.export-dispatch');
     Route::get('/n2/{tab?}', 'n2')->middleware('can:quality.access')->where('tab', 'decidir|encerrar|com-n1|empresas')->name('n2');
     Route::get('/dashboard', 'dashboard')->middleware('can:quality.access')->name('dashboard');
+    Route::get('/relatorio', 'report')->middleware('can:quality.manage')->name('report');
     Route::get('/pool', 'pool')->middleware('can:quality.pool')->name('pool');
     Route::post('/dispatch', 'dispatch')->middleware('can:quality.pool')->name('dispatch');
     Route::get('/queue', 'queue')->middleware('can:quality.access')->name('queue');

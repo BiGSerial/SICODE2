@@ -197,6 +197,12 @@ class QualityController extends Controller
         ]);
     }
 
+    /** Relatório gerencial (Livewire `quality.report`): só perfil gerente (gate `quality.manage`), com todas as empresas. */
+    public function report()
+    {
+        return view('quality.report');
+    }
+
     public function pool()
     {
         return view('quality.pool');

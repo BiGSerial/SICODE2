@@ -7,6 +7,7 @@ Domínio próprio que controla a **validação dos trabalhos do serviço Desenho
 | [fluxo-funcional.md](fluxo-funcional.md) | Papéis, ciclos, estados, transições, rodadas, rejeições |
 | [modelo-dominio.md](modelo-dominio.md) | Tabelas, enums, services, permissões, telas |
 | [encerramento.md](encerramento.md) | Encerramento final e tratamento de encerramentos pendentes (legado) |
+| [relatorio-gerencial.md](relatorio-gerencial.md) | Relatório gerencial (dashboard + Excel): regras de cálculo, filtros e acesso só para gerente |
 | [auditoria-implementacao.md](auditoria-implementacao.md) | Auditoria da entrega inicial (Codex) x especificação, com o que foi corrigido |
 
 ## Resumo
@@ -30,7 +31,7 @@ $DC exec -T app php artisan migrate         # migrations não rodam sozinhas
 $DC exec -T app ./vendor/bin/pest tests/Feature/QualityWorkflowFeatureTest.php tests/Feature/QualityScreensFeatureTest.php tests/Unit/QualityDomainContractTest.php
 ```
 
-Telas: `/quality/dashboard`, `/quality/pool`, `/quality/queue?fila=minha-fila`, `/quality/history`, `/quality/processes/{id}`, `/quality/categories`, `/quality/settings`.
+Telas: `/quality/dashboard`, `/quality/relatorio` (relatório gerencial, só gerente), `/quality/pool`, `/quality/queue?fila=minha-fila`, `/quality/history`, `/quality/processes/{id}`, `/quality/categories`, `/quality/settings`.
 
 ## Pendências conhecidas
 
