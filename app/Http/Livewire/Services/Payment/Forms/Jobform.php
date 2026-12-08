@@ -433,6 +433,11 @@ class Jobform extends Component
      */
     private function fiveNoteForCurrentProduction(): ?FiveNote
     {
+        // Parcial não tem D5.
+        if ($this->production?->partial) {
+            return null;
+        }
+
         $contextFive = $this->production?->measurementContext?->fiveNote;
 
         if ($contextFive) {
@@ -828,6 +833,53 @@ class Jobform extends Component
     public function render()
     {
         return view('livewire.services.payment.forms.jobform');
+    }
+
+    /**
+     * Carimbo do que esta medição encerra (<x-ops.informe-tag> sem abreviação): tipo (FINAL/PARCIAL),
+     * escopo e número do informe. A parcial vem do contexto/vínculo da produção (não da última da nota);
+     * o final, dos escopos correntes da etapa de Medição (após divisão por escopo), com o informe da nota
+     * como reserva. D5 sem informe vira a sigla D5.
+     *
+     * @return array{id: ?int, partial: bool, scopes: array, codes: ?array}|null
+     */
+    public function closingStamp(): ?array
+    {
+        if (!$this->production) {
+            return null;
+        }
+
+        $context = $this->production->measurementContext;
+
+        if ($this->production->partial) {
+            $partial = $context?->partial ?? $this->production->partialForThis();
+
+            return ['id' => $partial?->id, 'partial' => true, 'scopes' => $partial?->scopeTags() ?? [], 'codes' => null];
+        }
+
+        $stage  = \App\Models\WorkReportFlowProduction::STAGE_PAYMENT;
+        $report = $this->production->currentWorkReportsForStage($stage)->first()
+            ?? $context?->workReport
+            ?? $this->production->Note?->WorkForm;
+
+        if (!$report) {
+            return $context?->five_note_id
+                ? ['id' => null, 'partial' => false, 'scopes' => [], 'codes' => [['label' => 'D5', 'key' => 'd5', 'hint' => 'D5 sem informe de obra']]]
+                : null;
+        }
+
+        $scopes = collect($this->production->currentWorkReportFlowScopeBadges($stage))
+            ->map(fn (array $badge) => [
+                'label' => $badge['label'],
+                'tone'  => match ($badge['class']) {
+                    'text-bg-primary' => 'blue',
+                    'text-bg-warning' => 'amber',
+                    default           => 'muted',
+                },
+            ])
+            ->all();
+
+        return ['id' => $report->id, 'partial' => false, 'scopes' => $scopes ?: $report->finalScopeTags(), 'codes' => null];
     }
 
     public function closeFinalScopeOptions(): array
