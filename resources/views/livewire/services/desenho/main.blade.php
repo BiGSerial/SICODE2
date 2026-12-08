@@ -209,7 +209,7 @@
                                                             data-bs-toggle="modal" data-bs-target="#quality_issues_modal" wire:click="openQualityIssues({{ $row['id'] }})" />
                                                     @endif
                                                     @if (!$row['reviewTracked'] && !$row['quality'])
-                                                        <x-ops.act class="btn-outline-primary" icon="ri-exchange-fill" label="Transferir" wire:click.prevent="goTransferProd({{ $row['id'] }})" />
+                                                        <x-ops.act class="btn-outline-secondary" icon="ri-exchange-fill" label="Transferir" wire:click.prevent="goTransferProd({{ $row['id'] }})" />
                                                     @endif
                                                 </div>
                                             @endif
