@@ -39,14 +39,19 @@ class PartialHistoryService
                     $query->whereRaw('1 = 0');
                 }
             })
-            ->when(!empty($filters['company_id']), function (Builder $query) use ($filters) {
-                $query->where('company_id', $filters['company_id']);
+            ->when($this->many($filters['company_id'] ?? null), function (Builder $query, array $companies) {
+                $query->whereIn('company_id', $companies);
             })
-            ->when(!empty($filters['rubrica']), function (Builder $query) use ($filters) {
-                $query->whereRelation('Note', 'rubrica', $filters['rubrica']);
+            ->when($this->many($filters['rubrica'] ?? null), function (Builder $query, array $rubricas) {
+                $query->whereRelation('Note', fn (Builder $note) => $note->whereIn('rubrica', $rubricas));
             })
-            ->when(!empty($filters['status']), function (Builder $query) use ($filters) {
-                $this->applyStatus($query, (string) $filters['status']);
+            ->when($this->many($filters['status'] ?? null), function (Builder $query, array $statuses) {
+                // Várias etapas marcadas: qualquer uma delas.
+                $query->where(function (Builder $any) use ($statuses) {
+                    foreach ($statuses as $status) {
+                        $any->orWhere(fn (Builder $one) => $this->applyStatus($one, $status));
+                    }
+                });
             })
             ->when(!empty($filters['dt_in']) && empty($filters['dt_out']), function (Builder $query) use ($filters) {
                 $query->whereDate('created_at', '>=', $filters['dt_in']);
@@ -180,6 +185,16 @@ class PartialHistoryService
         }
 
         return $query->get(['id', 'name']);
+    }
+
+    /**
+     * Valores de um filtro (aceita o valor único antigo ou a lista do filtro multi-seleção).
+     *
+     * @return array<int, string>
+     */
+    private function many(mixed $value): array
+    {
+        return array_values(array_unique(array_filter(array_map('strval', array_filter((array) $value, 'is_scalar')), fn ($v) => $v !== '')));
     }
 
     /**

@@ -6,6 +6,7 @@
     'icon'   => 'ri-bar-chart-line',
     'values' => [],
     'labels' => [],
+    'ticks'  => 5,
 ])
 
 {{-- Cartão-destaque em gradiente (azul, verde, vermelho, âmbar) com ícone, número, nota e mini-gráfico. --}}
@@ -16,5 +17,5 @@
     @if ($note)
         <div class="mp-hero-card-note">{{ $note }}</div>
     @endif
-    <x-home.spark :values="$values" :labels="$labels" />
+    <x-home.spark :values="$values" :labels="$labels" :ticks="$ticks" />
 </article>

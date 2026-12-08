@@ -334,6 +334,47 @@
                         <div class="cpop-decision-body">
                             <textarea id="engineerFeedback" class="form-control cpop-decision-text" wire:model.defer="engineer_feedback" rows="3"
                                 aria-label="Parecer da Engenharia" placeholder="Escreva o parecer aqui…"></textarea>
+                            {{-- Evidências opcionais da decisão: área de soltar/clicar (o input cobre a área, então arrastar funciona nativo). --}}
+                            <div class="cpop-evidence" x-data="{ over: false }">
+                                <div class="cpop-evidence-head">
+                                    <span><i class="ri-attachment-2" aria-hidden="true"></i> Evidências da decisão</span>
+                                    <span class="cpop-evidence-tag"><i class="ri-lock-line" aria-hidden="true"></i> só EDP</span>
+                                </div>
+                                <label for="engineerEvidence" @class(['cpop-dropzone', 'is-compact' => $evidences]) :class="{ 'is-over': over }"
+                                    @dragover="over = true" @dragleave="over = false" @drop="over = false">
+                                    <input id="engineerEvidence" type="file" multiple wire:model="evidenceUpload"
+                                        accept="{{ \App\Services\Files\AttachmentPolicy::accept() }}" aria-describedby="engineerEvidenceHint">
+                                    <span class="cpop-dropzone-icon">
+                                        <i class="ri-upload-cloud-2-line" aria-hidden="true" wire:loading.remove wire:target="evidenceUpload"></i>
+                                        <span wire:loading wire:target="evidenceUpload"><span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span></span>
+                                    </span>
+                                    <span class="cpop-dropzone-text">
+                                        <span wire:loading.remove wire:target="evidenceUpload"><strong>{{ $evidences ? 'Adicionar mais arquivos' : 'Arraste arquivos aqui' }}</strong>@unless ($evidences) ou <u>clique para escolher</u>@endunless</span>
+                                        <span wire:loading wire:target="evidenceUpload"><strong>Enviando arquivos…</strong></span>
+                                        @unless ($evidences)
+                                            <small id="engineerEvidenceHint">Opcional · PDF, imagem ou Office · até {{ \App\Services\Files\AttachmentPolicy::MAX_FILE_MB }} MB cada</small>
+                                        @endunless
+                                    </span>
+                                </label>
+                                @error('evidenceUpload.*')<div class="cpop-evidence-error"><i class="ri-error-warning-line" aria-hidden="true"></i> {{ $message }}</div>@enderror
+                                @if ($evidences)
+                                    <ul class="cpop-evidence-list">
+                                        @foreach ($evidences as $i => $evidence)
+                                            @php
+                                                $evExt  = mb_strtolower(pathinfo($evidence->getClientOriginalName(), PATHINFO_EXTENSION));
+                                                $evSize = (int) $evidence->getSize();
+                                            @endphp
+                                            <li wire:key="evidence-{{ $i }}">
+                                                <i class="{{ FileIcon::getIcon($evExt)->icon }} cpop-evidence-icon" aria-hidden="true"></i>
+                                                <span class="cpop-evidence-name" title="{{ $evidence->getClientOriginalName() }}">{{ $evidence->getClientOriginalName() }}</span>
+                                                <small>{{ $evSize >= 1048576 ? number_format($evSize / 1048576, 1, ',', '.') . ' MB' : max(1, round($evSize / 1024)) . ' KB' }}</small>
+                                                <button type="button" wire:click="removeEvidence({{ $i }})" title="Remover {{ $evidence->getClientOriginalName() }}" aria-label="Remover {{ $evidence->getClientOriginalName() }}"><i class="ri-close-line" aria-hidden="true"></i></button>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                    <div class="cpop-evidence-foot"><i class="ri-checkbox-circle-line" aria-hidden="true"></i> {{ count($evidences) }} {{ count($evidences) === 1 ? 'arquivo será anexado' : 'arquivos serão anexados' }} ao parcial na decisão</div>
+                                @endif
+                            </div>
                             <div class="cpop-decision-actions">
                                 <button type="button" class="btn btn-danger btn-dash cpop-btn-reject" wire:click="toReject"><i class="ri-close-circle-line"></i> Rejeitar</button>
                                 <button type="button" class="btn btn-success btn-dash cpop-btn-approve" wire:click="toApprove"><i class="ri-check-double-line"></i> Aprovar parcial</button>

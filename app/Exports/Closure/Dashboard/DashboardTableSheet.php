@@ -19,6 +19,7 @@ use PhpOffice\PhpSpreadsheet\Style\ConditionalFormatting\{ConditionalDataBar, Co
  *  - center: [colunas centralizadas];           - wrap: [colunas com quebra de linha];  - widths: [coluna => largura];
  *  - totalRows: [índices (0-base, dentro de $rows) de linhas de total];
  *  - rowFills: [índice => RGB do tom da linha]; - rowEdges: [índice => RGB da borda lateral];
+ *  - cellFills: [índice da linha => [coluna => RGB]] (cor de célula, ex.: mapa de calor; o texto fica branco em `cellInk` = 'FFFFFF');
  *  - dataBars: [coluna => RGB da barra];        - chart: [type: stackedBar (barras na horizontal)|stackedColumns (colunas empilhadas)|columns|line|doughnut, title, category: coluna, series: [colunas], colors: [RGB],
  *    rows: quantidade de linhas do gráfico, from/to: âncoras (ex. 'J4' / 'S22')].
  */
@@ -178,6 +179,7 @@ class DashboardTableSheet implements FromArray, WithCharts, WithEvents, WithStri
             $this->styleRows($sheet, $lastCol, $first, $last);
             $this->styleColumns($sheet, $first, $last);
             $this->addDataBars($sheet, $first, $last);
+            $this->fillCells($sheet, $first);
         } else {
             $sheet->mergeCells("A{$first}:{$lastCol}{$first}");
             $sheet->setCellValue("A{$first}", 'Nenhum registro para os filtros aplicados.');
@@ -244,6 +246,22 @@ class DashboardTableSheet implements FromArray, WithCharts, WithEvents, WithStri
 
         foreach ($this->options['wrap'] ?? [] as $col) {
             $sheet->getStyle("{$col}{$first}:{$col}{$last}")->getAlignment()->setWrapText(true);
+        }
+    }
+
+    /** Cor por célula (`cellFills`), com texto em negrito; `cellInk` [índice => [coluna => RGB]] troca a cor do texto. */
+    private function fillCells(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, int $first): void
+    {
+        $inks = $this->options['cellInk'] ?? [];
+
+        foreach ($this->options['cellFills'] ?? [] as $index => $cells) {
+            foreach ($cells as $col => $rgb) {
+                $sheet->getStyle($col . ($first + $index))->applyFromArray([
+                    'font'      => ['bold' => true, 'color' => ['rgb' => $inks[$index][$col] ?? DashboardTheme::INK]],
+                    'fill'      => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => $rgb]],
+                    'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
+                ]);
+            }
         }
     }
 

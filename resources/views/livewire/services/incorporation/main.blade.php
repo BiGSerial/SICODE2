@@ -41,6 +41,11 @@
         @endif
     </section>
 
+    @php $selfAssign = $this->selfAssignAllowed; @endphp
+    @unless ($selfAssign)
+        <x-ops.self-assign-blocked :service="$service" />
+    @endunless
+
     <section class="mp-panel" aria-label="Lista para {{ $service->service }}">
         <div class="mp-panel-head">
             <div>
@@ -128,12 +133,14 @@
                                 <td title="Dias desde a criação da nota">{{ $row['age'] ?? '—' }}</td>
                                 <td><x-ops.badge :tone="$row['parecer']['tone']" :label="$row['parecer']['label']" :hint="$row['parecer']['hint']" /></td>
                                 <td>
-                                    @if ($row['state'] === 'free')
+                                    @if (($row['state'] === 'free') && $selfAssign)
                                         <button type="button" class="btn btn-primary btn-sm ops-action"
                                             wire:click.prevent="to_accompany({{ $row['id'] }})"
                                             title="Enviar esta Nota/OV para o seu acompanhamento">
                                             <i class="ri-hand-coin-line" aria-hidden="true"></i> Assumir
                                         </button>
+                                    @elseif ($row['state'] === 'free')
+                                        <x-ops.badge tone="muted" icon="ri-lock-line" label="Pelo despacho" hint="Auto-atribuição bloqueada nesta atividade: a Nota/OV chega pelo despacho" />
                                     @else
                                         <x-ops.badge :tone="\App\Support\Ops\RowState::tone($row['state'])" :label="$row['assignee']" :hint="\App\Support\Ops\RowState::all()[$row['state']]['hint']" icon="ri-user-line" />
                                     @endif

@@ -59,6 +59,7 @@ final class AdminNav extends SidebarNav
                 'groups' => [
                     self::group('atividades', 'Atividades e painéis', 'ri-stack-line', [
                         self::item('servicos', 'Configurar serviços', 'config.services', 'ri-settings-3-line', ['config.main']),
+                        self::item('auto-atribuicao', 'Auto-atribuição', 'config.self_assign_rules', 'ri-user-shared-line'),
                         self::item('wall', 'Wall de produção', 'config.wall.index', 'ri-tv-2-line', ['config.wall.'], [], [], ['can' => 'superadm']),
                         self::item('wall-v2', 'Abrir o Wall (V2)', 'reports.wall.production_v2', 'ri-external-link-line', [], [], ['wall' => 1], ['can' => 'superadm', 'target' => '_blank']),
                     ]),

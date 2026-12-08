@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Cache;
 trait HasSupervisionList
 {
     use WithNoteListFilters;
+    use \App\Http\Livewire\Concerns\WithRowStateShortcuts;
     use BuildsLegalNoteTags;
 
     protected function listFilterDefinitions(): array
@@ -144,5 +145,86 @@ trait HasSupervisionList
     protected function lastSapUpdate()
     {
         return Cache::remember('supervision-dispatch:last-status-at', 60, fn () => optional(Note::orderByDesc('dt_status')->first())->dt_status);
+    }
+
+    // ---------- Atalhos "SAP pendente" e "Não atribuídos" pela cor da linha (WithRowStateShortcuts) ----------
+
+    /** Monta as linhas como a página (relações + contexto da linha: informe, Parcial ou D5). */
+    abstract protected function prepareSupervisionRows(\Illuminate\Database\Eloquent\Collection $notes): \Illuminate\Support\Collection;
+
+    protected function shortcutRecorte(): \Illuminate\Database\Eloquent\Builder
+    {
+        return $this->listQuery(false);
+    }
+
+    protected function evaluateShortcutRows(\Illuminate\Database\Eloquent\Builder $recorte): array
+    {
+        $index = [];
+
+        foreach ((clone $recorte)->get()->chunk(200) as $chunk) {
+            $notes = new \Illuminate\Database\Eloquent\Collection($chunk->values()->all());
+            $this->preloadRowRelations($notes);
+
+            foreach ($this->prepareSupervisionRows($notes) as $row) {
+                $index[$this->rowDispatchState($row)['key']] = [
+                    'note' => (int) $row->id,
+                    'wr'   => (int) ($row->operational_work_report_id ?? 0),
+                    'pt'   => (int) ($row->row_partial_id ?? 0),
+                    'd5'   => (int) ($row->passive_d5_id ?? 0),
+                ] + $this->shortcutEntryFor($row);
+            }
+        }
+
+        return $index;
+    }
+
+    /** Uma linha por informe, Parcial ou D5 passiva: restringe pela identidade da linha em `dispatch_rows`. */
+    protected function restrictToShortcutRows(\Illuminate\Database\Eloquent\Builder $query, array $entries): \Illuminate\Database\Eloquent\Builder
+    {
+        $ids            = fn (string $k) => array_values(array_unique(array_filter(array_column($entries, $k))));
+        [$wr, $pt, $d5] = [$ids('wr'), $ids('pt'), $ids('d5')];
+
+        if ($wr === [] && $pt === [] && $d5 === []) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        return $query->where(fn ($q) => $q
+            ->when($wr, fn ($w) => $w->orWhereIn('dispatch_rows.work_report_id', $wr))
+            ->when($pt, fn ($w) => $w->orWhereIn('dispatch_rows.partial_id', $pt))
+            ->when($d5, fn ($w) => $w->orWhereIn('dispatch_rows.passive_d5_id', $d5)));
+    }
+
+    /** Cor da linha como o apresentador pinta; "SAP pendente" = vermelha do avaliador (fiscalização concluída e o SAP sem refletir). */
+    protected function shortcutEntryFor(Note $row): array
+    {
+        $state = $this->rowDispatchState($row);
+
+        return [
+            'state' => \App\Services\Supervision\SupervisionListRowPresenter::stateFor($state['stack'], $state['eval']),
+            'sap'   => !$state['stack'] && (int) $state['eval']['block'] === \App\Services\Supervision\BlockEvaluator::HOLD_RED,
+        ];
+    }
+
+    protected function applySapPending(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
+    {
+        return $this->restrictToShortcutRows($query, array_filter($this->rowStateIndex(), fn ($e) => $e['sap']));
+    }
+
+    /** Parâmetros do Excel com atalho ligado e sem seleção manual: as linhas que a tela mostra. */
+    protected function shortcutExportSelection(): array
+    {
+        $entries = $this->hasRowStateShortcut() ? $this->shortcutEntries() : null;
+
+        if ($entries === null) {
+            return [];
+        }
+
+        return [
+            'not_assigned'             => false,
+            'shortcut_empty'           => $entries === [],
+            'selected_work_report_ids' => array_values(array_unique(array_filter(array_column($entries, 'wr')))),
+            'selected_partial_ids'     => array_values(array_unique(array_filter(array_column($entries, 'pt')))),
+            'selected_five_note_ids'   => array_values(array_unique(array_filter(array_column($entries, 'd5')))),
+        ];
     }
 }

@@ -64,7 +64,7 @@ class Responserinfo extends Component
             $storage = app(FileStorageService::class);
 
             if ($storage->exists($file)) {
-                return $storage->download($file, explode('.', $file->file_name)[0] . "." . $file->ext);
+                return $storage->download($file);
             } else {
                 $this->dispatchBrowserEvent('swal', [
                     'position' => 'center',
@@ -134,7 +134,7 @@ class Responserinfo extends Component
                         return;
                     }
 
-                    $zip->addFile($tempCopy, explode('.', $file->file_name)[0] . '.' . $file->ext);
+                    $zip->addFile($tempCopy, FileStorageService::safeDownloadName($file->display_name));
                     $tempCopies[] = $tempCopy;
                 }
 

@@ -283,7 +283,11 @@ class InformDossier
 
     private function partialEvidence(Partial $partial): array
     {
-        return $this->evidenceGroups(['contractor' => $partial->Files->values()]);
+        // Evidência do engenheiro na decisão (evidence_files, só EDP): grupo próprio, baixada pelo componente (não pela rota de files).
+        return $this->evidenceGroups([
+            'contractor' => $partial->Files->values(),
+            'engineer'   => $partial->engineerEvidences()->with('user:id,name')->get(),
+        ]);
     }
 
     private function evidenceGroups(array $groups): array
@@ -294,6 +298,7 @@ class InformDossier
             WorkReportFlowProduction::STAGE_PAYMENT       => ['Medição', 'ri-money-dollar-circle-line'],
             WorkReportFlowProduction::STAGE_PUBLICATION   => ['Publicação', 'ri-article-line'],
             'other'                                       => ['Outras', 'ri-folder-line'],
+            'engineer'                                    => ['Engenheiro', 'ri-user-star-line'],
         ];
 
         $out = [];

@@ -50,17 +50,16 @@ class NoteFilter
         // ======== GRUPOS PRINCIPAIS (OR) ========
         $query->where(function (Builder $root) use ($companyIds) {
 
-            // (A) WorkForm válido + Orders/Operations coerentes
+            // (A) Informe Final (não cancelado) + Orders/Operations coerentes. Informe rejeitado também entra: se a ordem atende os critérios
+            // de Medição, a Nota aparece (Serviço e Despacho); o critério é o SAP, não a situação do informe.
             $root->where(function (Builder $q) use ($companyIds) {
                 $q->whereHas('WorkForms', function (Builder $wf) use ($companyIds) {
-                    // padronizado: campo boolean "rejected"
-                    $wf->where('rejected', false)
-                       ->when($companyIds, function (Builder $qq) use ($companyIds) {
-                           $qq->where(function (Builder $mix) use ($companyIds) {
-                               $mix->whereIn('company_id', (array) $companyIds)
-                                   ->orWhereNull('company_id');
-                           });
-                       })
+                    $wf->when($companyIds, function (Builder $qq) use ($companyIds) {
+                        $qq->where(function (Builder $mix) use ($companyIds) {
+                            $mix->whereIn('company_id', (array) $companyIds)
+                                ->orWhereNull('company_id');
+                        });
+                    })
                        ->whereHas('Orders', fn (Builder $ord) => $this->wherePaymentReadyOrder($ord));
                 });
             })
@@ -103,10 +102,8 @@ class NoteFilter
                                         $ready->whereHas("WorkReport.Orders", fn (Builder $ord) => $this->wherePaymentReadyOrder($ord))
                                             ->orWhere(function (Builder $legacy) {
                                                 $legacy->whereNull("work_report_id")
-                                                    ->whereHas("note.WorkForms", function (Builder $wf) {
-                                                        $wf->where("rejected", false)
-                                                            ->whereHas("Orders", fn (Builder $ord) => $this->wherePaymentReadyOrder($ord));
-                                                    });
+                                                    ->whereHas("note.WorkForms", fn (Builder $wf) => $wf
+                                                        ->whereHas("Orders", fn (Builder $ord) => $this->wherePaymentReadyOrder($ord)));
                                             });
                                     });
                             })

@@ -64,10 +64,26 @@ final class ControlAge
      *
      * @param array{ok: int, warn: int, what: string} $rule
      */
-    public static function hint(?int $days, array $rule): string
+    public static function hint(?int $days, array $rule, bool $business = false): string
     {
-        $since = $days === null ? '' : ' ' . Deadline::ageText($days) . '.';
+        $since = $days === null ? '' : ' ' . Deadline::ageText($days, $business) . '.';
+        $unit  = $business ? 'dias úteis' : 'dias corridos';
 
-        return 'Data ' . $rule['what'] . ' e dias corridos desde então.' . $since . ' Verde até ' . $rule['ok'] . ' dias, âmbar até ' . $rule['warn'] . ', vermelho acima.';
+        return 'Data ' . $rule['what'] . ' e ' . $unit . ' desde então.' . $since . ' Verde até ' . $rule['ok'] . ' ' . ($business ? 'dias úteis' : 'dias') . ', âmbar até ' . $rule['warn'] . ', vermelho acima.';
+    }
+
+    /**
+     * Dias desde a data na unidade pedida: úteis (sem fim de semana e feriado do estado, `ProcessClock`) ou corridos.
+     * Telas de controle cuja atividade tem prazo parametrizado contam na unidade dessa regra (Fiscalização, Medição).
+     */
+    public static function daysIn(?CarbonInterface $date, bool $business): ?int
+    {
+        if (!$date) {
+            return null;
+        }
+
+        return $business
+            ? app(\App\Services\Process\ProcessClock::class)->usingBusinessDays(true)->daysBetween($date, now())
+            : self::days($date);
     }
 }

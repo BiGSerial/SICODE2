@@ -39,8 +39,9 @@ class PartnerStack extends Stack
         $this->recomputeSelectAllFor($lists?->items() ?? []);
 
         return view('livewire.dispatchs.pagamento.partner_stack', [
-            'lists'        => $lists,
-            'legalNoteIds' => $this->partnerLegalNoteIds($lists->pluck('note_id')->all()),
+            'lists'           => $lists,
+            'sapByProduction' => \App\Support\Ops\ControlSapWaiting::badges($this->service, $lists->getCollection()),
+            'legalNoteIds'    => $this->partnerLegalNoteIds($lists->pluck('note_id')->all()),
             // Informe cancelado da produção (selo na Nota e carimbo vermelho), numa consulta por página.
             'canceledByProduction' => app(\App\Services\Production\CanceledInformeService::class)->forProductions($lists->pluck('id')->all()),
             'statusCounts'         => $this->statusCounts,

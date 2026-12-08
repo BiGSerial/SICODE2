@@ -173,7 +173,7 @@ class Transprodlev extends Component
 
             $note       = $this->production->Note->note;
             $dispatcher = $this->production->Dispatcher;
-            $link       = route('services.accompany', ['service' => $this->production->service_id]);
+            $link       = route('services.main', ['service' => $this->production->service_id]);
 
             if ($user) {
                 $user->notify(new SystemNotification(

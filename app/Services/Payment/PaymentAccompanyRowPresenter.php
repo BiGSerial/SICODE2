@@ -121,20 +121,32 @@ class PaymentAccompanyRowPresenter
      *
      * @return array{dueAt: ?Carbon, days: ?int, tone: string, hint: string, unit: string}
      */
+    /**
+     * Medição da D5 de 2º ciclo (retorno para liberar a carta): o MESMO ciclo parametrizado do Informe Final
+     * (`payment.accompany_deadline.final`), contado da CONCLUSÃO da D5 pela parceira (`five_notes.completed_at`) em vez da ADS.
+     * Só o 2º ciclo usa esta base; o 1º ciclo segue `deadline()`.
+     */
+    public function d5Deadline(?\App\Models\FiveNote $five): array
+    {
+        $config   = SicodeRules::paymentAccompanyDeadline('final');
+        $business = $config['business_days'];
+
+        return $this->deadlineFrom($five?->completed_at, $config['days'], $business, 'conclusão da D5 pela parceira (2º ciclo)');
+    }
+
     public function deadline($partial, $adsAt, bool $tacit): array
     {
-        $config   = SicodeRules::paymentAccompanyDeadline($partial ? 'partial' : 'final');
-        $business = $config['business_days'];
-        $unit     = $business ? 'úteis' : 'corridos';
-        $rule     = $config['days'] . ' dias ' . $unit;
+        $config = SicodeRules::paymentAccompanyDeadline($partial ? 'partial' : 'final');
+        $basis  = $partial ? 'aprovação do engenheiro' : ($tacit ? 'ADS tácita (data em que foi gerada, dia seguinte ao vencimento)' : 'entrega da ADS do informe');
 
-        if ($partial) {
-            $base  = $partial->decision_at;
-            $basis = 'aprovação do engenheiro';
-        } else {
-            $base  = $adsAt;
-            $basis = $tacit ? 'ADS tácita (data em que foi gerada, dia seguinte ao vencimento)' : 'entrega da ADS do informe';
-        }
+        return $this->deadlineFrom($partial ? $partial->decision_at : $adsAt, $config['days'], $config['business_days'], $basis);
+    }
+
+    /** Vencimento a partir de uma base (dias úteis ou corridos), com a dica que diz a regra e a base. */
+    private function deadlineFrom($base, int $days, bool $business, string $basis): array
+    {
+        $unit = $business ? 'úteis' : 'corridos';
+        $rule = $days . ' dias ' . $unit;
 
         if (!$base) {
             return [
@@ -146,15 +158,15 @@ class PaymentAccompanyRowPresenter
             ];
         }
 
-        $dueAt = $this->policy->dueAtIn(Carbon::parse($base), $config['days'], $business);
-        $days  = $this->policy->remainingIn($dueAt, $business);
+        $dueAt = $this->policy->dueAtIn(Carbon::parse($base), $days, $business);
+        $left  = $this->policy->remainingIn($dueAt, $business);
 
         return [
             'dueAt' => $dueAt,
-            'days'  => $days,
-            'tone'  => Deadline::remaining($days, self::WARN_UNTIL),
+            'days'  => $left,
+            'tone'  => Deadline::remaining($left, self::WARN_UNTIL),
             'unit'  => $unit,
-            'hint'  => $this->remainingText($days, $business) . ' · ' . $rule . ' após a ' . $basis . ' (' . Carbon::parse($base)->format('d/m/Y') . '); verde acima de ' . self::WARN_UNTIL . ' dias, âmbar nos últimos ' . self::WARN_UNTIL . ', vermelho vencido',
+            'hint'  => $this->remainingText($left, $business) . ' · ' . $rule . ' após a ' . $basis . ' (' . Carbon::parse($base)->format('d/m/Y') . '); verde acima de ' . self::WARN_UNTIL . ' dias, âmbar nos últimos ' . self::WARN_UNTIL . ', vermelho vencido',
         ];
     }
 

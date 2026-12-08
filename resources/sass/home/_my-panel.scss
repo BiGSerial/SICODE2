@@ -9,6 +9,13 @@
     --mp-track: #e8eef3;
     --mp-shadow: 0 16px 34px rgba(15, 23, 42, .08);
     --mp-edge: 18px; // respiro entre o texto e a borda do card/tabela (cabeçalho, corpo, tabelas e gráficos)
+    // Mapa de calor: escala sequencial pelo VOLUME (1 = poucas OVs, 6 = muitas), amarelo claro → vermelho escuro.
+    --mp-heat-1: #fff7c2;
+    --mp-heat-2: #fee391;
+    --mp-heat-3: #fec44f;
+    --mp-heat-4: #fd8d3c;
+    --mp-heat-5: #e8452c;
+    --mp-heat-6: #a50f15;
 
     background:
         radial-gradient(circle at 8% 0, #e0f2fe 0, transparent 34%),
@@ -850,6 +857,173 @@
                 grid-row: 2;
             }
         }
+    }
+
+    // ---------- Mapa de calor (linhas × faixas; ex.: Status das OVs) ----------
+    // Cada célula é um botão: cor e intensidade pelo volume de OVs (`.heat-1` a `.heat-6`, nível calculado no PHP em escala log).
+    // Número escuro em célula clara e branco em célula forte (`.is-strong`). Célula escolhida ganha contorno (`.is-active`).
+    .mp-heat-wrap {
+        overflow-x: auto;
+        padding: 6px var(--mp-edge) 4px;
+    }
+
+    .mp-heat {
+        border-collapse: separate;
+        border-spacing: 4px;
+        min-width: 920px;
+        table-layout: fixed;
+        width: 100%;
+
+        th {
+            color: var(--mp-muted);
+            font-size: .68rem;
+            font-weight: 800;
+            letter-spacing: .05em;
+            text-align: center;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        thead th { padding: 4px 2px 6px; }
+        tfoot th,
+        tfoot td { padding-top: 6px; }
+
+        .mp-heat-corner { text-align: left; }
+    }
+
+    .mp-heat-cell {
+        align-items: center;
+        background: var(--mp-heat-1);
+        border: 0;
+        border-radius: 8px;
+        color: var(--mp-ink);
+        display: flex;
+        font-size: .86rem;
+        font-variant-numeric: tabular-nums;
+        font-weight: 800;
+        justify-content: center;
+        min-height: 40px;
+        padding: 4px 6px;
+        transition: box-shadow .12s, transform .12s;
+        width: 100%;
+
+        &.heat-2 { background: var(--mp-heat-2); }
+        &.heat-3 { background: var(--mp-heat-3); }
+        &.heat-4 { background: var(--mp-heat-4); }
+        &.heat-5 { background: var(--mp-heat-5); color: #fff; }
+        &.heat-6 { background: var(--mp-heat-6); color: #fff; }
+
+        &.is-empty {
+            background: transparent;
+            border: 1px dashed var(--mp-line);
+            color: var(--mp-muted);
+            font-weight: 600;
+        }
+
+        &.is-total {
+            background: #f1f5f9;
+            color: var(--mp-ink);
+        }
+
+        &:hover:not(:disabled),
+        &:focus-visible {
+            box-shadow: 0 0 0 2px var(--mp-ink);
+            outline: none;
+            transform: translateY(-1px);
+        }
+
+        &.is-active {
+            box-shadow: 0 0 0 3px var(--mp-ink), 0 6px 14px rgba(15, 23, 42, .25);
+        }
+
+        &:disabled { cursor: default; }
+    }
+
+    // Legenda da escala de volume: quadradinhos na mesma cor das células.
+    .mp-heat-swatch {
+        border-radius: 3px;
+        display: inline-block;
+        height: 12px;
+        width: 18px;
+
+        &.heat-1 { background: var(--mp-heat-1); box-shadow: inset 0 0 0 1px var(--mp-line); }
+        &.heat-2 { background: var(--mp-heat-2); }
+        &.heat-3 { background: var(--mp-heat-3); }
+        &.heat-4 { background: var(--mp-heat-4); }
+        &.heat-5 { background: var(--mp-heat-5); }
+        &.heat-6 { background: var(--mp-heat-6); }
+    }
+
+    // Cabeçalho da linha (status): código, nome e a OV mais antiga; também é botão (escolhe a linha inteira).
+    .mp-heat-row-head {
+        align-items: center;
+        background: transparent;
+        border: 0;
+        border-radius: 8px;
+        display: flex;
+        gap: 8px;
+        padding: 4px 6px;
+        text-align: left;
+        width: 100%;
+
+        &:hover,
+        &:focus-visible {
+            background: #f1f5f9;
+            outline: none;
+        }
+
+        &.is-active { box-shadow: 0 0 0 2px var(--mp-ink); }
+    }
+
+    .mp-heat-code {
+        background: var(--mp-ink);
+        border-radius: 6px;
+        color: #fff;
+        flex: 0 0 auto;
+        font-size: .74rem;
+        font-variant-numeric: tabular-nums;
+        font-weight: 800;
+        min-width: 34px;
+        padding: 3px 6px;
+        text-align: center;
+    }
+
+    .mp-heat-name {
+        color: var(--mp-ink);
+        display: block;
+        font-size: .82rem;
+        font-weight: 700;
+        line-height: 1.2;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .mp-heat-sub {
+        color: var(--mp-muted);
+        display: block;
+        font-size: .7rem;
+        font-weight: 600;
+    }
+
+    .mp-heat-fast {
+        color: #b45309;
+        font-weight: 800;
+    }
+
+    // Pílula do cartão-destaque clicável (filtra a lista por zona): o cartão inteiro vira botão, sem mudar o desenho.
+    .mp-card-button {
+        background: transparent;
+        border: 0;
+        border-radius: 16px;
+        display: block;
+        height: 100%;
+        padding: 0;
+        text-align: left;
+        width: 100%;
+
+        &:focus-visible { box-shadow: 0 0 0 3px var(--mp-ink); outline: none; }
+        &.is-active .mp-hero-card { box-shadow: 0 0 0 3px var(--mp-ink), 0 18px 36px rgba(15, 23, 42, .22); }
     }
 
     // ---------- Esqueleto (Painel da equipe) ----------

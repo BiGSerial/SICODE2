@@ -65,7 +65,7 @@
             </div>
         </div>
 
-        <x-ops.skeleton wire:loading.delay.class.remove="d-none" class="d-none" :rows="8" :cols="8" />
+        <x-ops.skeleton wire:loading.delay.class.remove="d-none" class="d-none" :rows="8" :cols="10" />
 
         <div wire:loading.delay.class="d-none">
             @if ($lists->isEmpty())
@@ -77,35 +77,33 @@
                     <table class="table mp-table align-middle mb-0">
                         <colgroup>
                             <col style="width: 110px">
-                            <col style="width: 150px">
+                            <col style="width: 160px">
                             <col style="width: 120px">
-                            <col style="width: 110px">
+                            <col style="width: 120px">
                             <col style="width: 90px">
-                            <col style="width: 100px">
                             <col style="width: 70px">
-                            <col style="width: 60px">
-                            <col style="width: 80px">
-                            <col style="width: 110px">
                             <col>
-                            <col style="width: 130px">
-                            <col style="width: 130px">
+                            <col style="width: 110px">
+                            <col style="width: 110px">
+                            <col style="width: 110px">
+                            <col style="width: 110px">
+                            <col style="width: 110px">
                             <col style="width: 110px">
                         </colgroup>
                         <thead>
                             <tr>
                                 <th>Situação</th>
                                 <th>Status atual</th>
-                                <th>Nota/OV</th>
+                                <th>Nota/OV · rubrica</th>
                                 <th>Ordens</th>
                                 <th>Escopo</th>
-                                <th>Rubrica</th>
                                 <th>Arquivos</th>
-                                <th>Equip.</th>
-                                <th>Alteração</th>
-                                <th>Equipe WPA</th>
                                 <th>Responsável / Empreiteira</th>
                                 <th>Conclusão informada</th>
                                 <th>ADS entregue</th>
+                                <th>Despacho fiscalização</th>
+                                <th>Fiscalização concluída</th>
+                                <th>Pagamento concluído</th>
                                 <th><span class="visually-hidden">Ações</span></th>
                             </tr>
                         </thead>
@@ -115,6 +113,7 @@
                                     $adsAt = $list->Adsform
                                         ? ($list->Adsform->tacit ? $list->Adsform->tacit_delivered_at : $list->Adsform->created_at)
                                         : ($list->Note->OldAds->isNotEmpty() ? $list->Note->OldAds->last()->date : null);
+                                    $milestone = $milestones[$list->id] ?? [];
                                 @endphp
                                 <tr wire:key="work-report-{{ $list->id }}">
                                     <td>
@@ -133,7 +132,7 @@
                                             <span class="ops-sub">Atualizando</span>
                                         @endif
                                     </td>
-                                    <td><x-ops.note :note="$list->Note->note" /></td>
+                                    <td><x-ops.note :note="$list->Note->note" :sub="$list->Note->rubrica ?: null" /></td>
                                     <td>
                                         @forelse ($list->Orders as $order)
                                             <div>{{ $order->ordem }}</div>
@@ -148,29 +147,16 @@
                                             @endforeach
                                         </div>
                                     </td>
-                                    <td>{{ $list->Note->rubrica ?: '—' }}</td>
                                     <td><x-files.select-download-list :files="$list->Note->Files" :tacit-file-ids="$tacitFiles" /></td>
-                                    <td>
-                                        @if ($list->Equipment->count())
-                                            <x-ops.badge sm tone="teal" :label="$list->Equipment->count()" hint="Equipamentos declarados no informe" />
-                                        @else
-                                            <span class="ops-empty">—</span>
-                                        @endif
-                                    </td>
-                                    <td>
-                                        @if ($list->changes)
-                                            <x-ops.badge sm tone="amber" label="Sim" hint="O informe teve alteração" />
-                                        @else
-                                            <span class="ops-sub">Não</span>
-                                        @endif
-                                    </td>
-                                    <td>{{ $list->team ?: 'Desconhecido' }}</td>
                                     <td>
                                         <div class="ops-person-name">{{ $list->responsible ?: 'Desconhecido' }}</div>
                                         <div class="ops-person-sub">{{ $list->Company?->name ?: 'Empreiteira não informada' }}</div>
                                     </td>
                                     <td><x-ops.date :date="$list->informed_at" :time="true" hint="Quando o informe foi enviado" /></td>
                                     <td><x-ops.date :date="$adsAt" :time="true" hint="Quando a ADS foi entregue" /></td>
+                                    <td><x-ops.date :date="$milestone['fiscal_dispatch_at'] ?? null" :time="true" hint="Quando a fiscalização deste informe foi despachada" /></td>
+                                    <td><x-ops.date :date="$milestone['fiscal_done_at'] ?? null" :time="true" hint="Quando a fiscalização deste informe foi concluída" /></td>
+                                    <td><x-ops.date :date="$milestone['payment_done_at'] ?? null" :time="true" hint="Quando a medição/pagamento deste informe foi concluída" /></td>
                                     <td class="text-end">
                                         <button type="button" class="btn btn-outline-primary btn-sm ops-action" wire:click="$emitTo('partner.show.show-work-form', 'show_form', {{ $list->id }})"><i class="ri-eye-line" aria-hidden="true"></i> Detalhes</button>
                                     </td>

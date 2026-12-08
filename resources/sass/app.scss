@@ -8,6 +8,9 @@
 // Bootstrap
 @import 'bootstrap/scss/bootstrap';
 
+// Barras de rolagem finas e na cor do layout, no sistema inteiro.
+@import 'scrollbars';
+
 html,
 body,
 button,
@@ -41,6 +44,7 @@ h6,
 @import 'ops/tokens';
 @import 'ops/ops';
 @import 'ops/modal';
+@import 'ops/timeline';
 @import 'ops/catalog';
 @import 'ops/data-control';
 @import 'ops/project-review';

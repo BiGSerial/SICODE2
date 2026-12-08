@@ -8,6 +8,7 @@ use App\Http\Livewire\Services\Concerns\{BuildsCanceledWorkReportTags, BuildsLeg
 use App\Jobs\Services\ExportSupervisionProductionListJob;
 use App\Models\{City, File, Production, Service};
 use App\Models\WorkReportFlowProduction;
+use App\Services\Accompany\AccompanySearch;
 use App\Services\Files\FileStorageService;
 use App\Services\Production\CanceledInformeService;
 use App\Support\Ops\{Deadline, Tone};
@@ -264,7 +265,7 @@ class Main extends Component
         $storage = app(FileStorageService::class);
 
         if ($storage->exists($file)) {
-            return $storage->download($file, $file->file_name);
+            return $storage->download($file);
         }
 
         $this->dispatchBrowserEvent('swal', [
@@ -350,12 +351,8 @@ class Main extends Component
                     : $q->whereRaw('0 = 1');
             })
 
-            ->when($this->search, function (Builder $q, $search) {
-                $q->where(function (Builder $sub) use ($search) {
-                    $sub->whereRelation('Note', 'note', 'like', "%{$search}%")
-                        ->orWhereRelation('Note', 'material', 'like', "%{$search}%");
-                });
-            })
+            // Nota/OV, pedido, material, ordem e D5 (no 2º ciclo a D5 chega com o número dela): `AccompanySearch`.
+            ->tap(fn (Builder $q) => AccompanySearch::term($q, $this->search, true))
             ->when($this->note_type, function (Builder $q, $noteType) {
                 $q->whereRelation('Note', 'type_note', $noteType);
             })

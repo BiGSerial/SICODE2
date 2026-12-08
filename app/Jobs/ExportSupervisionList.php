@@ -54,6 +54,11 @@ class ExportSupervisionList implements ShouldQueue
             'bulkSearchAnyStatus' => !empty($this->params['bulkSearchAnyStatus']),
         ]);
 
+        // Atalho da tela ligado sem nenhuma linha: o Excel sai vazio, como a tela.
+        if (!empty($this->params['shortcut_empty'])) {
+            $query->whereRaw('1 = 0');
+        }
+
         $filePath = null;
         $disk     = Storage::disk('local');
 

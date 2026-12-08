@@ -231,6 +231,42 @@ class SicodeRules
     }
 
     /**
+     * Tempo da OV no status SAP atual (Relatórios → Status das OVs). Dias corridos desde `notes.dt_status`.
+     *  - fast_statuses: status que devem andar em ~2 dias (Pré-análise 2, Análise 21): âmbar a partir de `fast.warn`, vermelho a partir de `fast.danger`;
+     *  - os demais: âmbar a partir de `default.warn`, vermelho a partir de `default.danger`;
+     *  - excluded_statuses: fora do panorama (98 e 99: OV encerrada);
+     *  - unregulated_rubrics: rubricas em que normalmente não contamos prazo regulatório (saem com o filtro "Só prazo regulatório").
+     * Sobrescrevível em system_settings (`ov_status_aging.*`) ou em config/sicode.php por região.
+     *
+     * @return array{fast_statuses: array<int,string>, fast: array{warn:int,danger:int}, default: array{warn:int,danger:int}, excluded_statuses: array<int,string>, unregulated_rubrics: array<int,string>}
+     */
+    public static function ovStatusAging(): array
+    {
+        $read = function (string $key, $default) {
+            $value = self::databaseRule('ov_status_aging.' . $key) ?? config('sicode.rules.' . self::ruleset() . '.ov_status_aging.' . $key);
+
+            return $value ?? $default;
+        };
+        $list = fn (string $key, array $default) => array_values(array_filter(array_map(fn ($v) => trim((string) $v), (array) $read($key, $default)), fn ($v) => $v !== ''));
+        $days = function (string $key, int $default) use ($read) {
+            $value = $read($key, $default);
+
+            return is_numeric($value) && (int) $value > 0 ? (int) $value : $default;
+        };
+
+        $fastWarn    = $days('fast.warn', 2);
+        $defaultWarn = $days('default.warn', 10);
+
+        return [
+            'fast_statuses'       => $list('fast_statuses', ['2', '21']),
+            'fast'                => ['warn' => $fastWarn, 'danger' => max($fastWarn + 1, $days('fast.danger', 5))],
+            'default'             => ['warn' => $defaultWarn, 'danger' => max($defaultWarn + 1, $days('default.danger', 20))],
+            'excluded_statuses'   => $list('excluded_statuses', ['98', '99']),
+            'unregulated_rubrics' => $list('unregulated_rubrics', ['Acompanhamento', 'Mercado/Não Regulado', 'Desconsiderar', 'Incoporação']),
+        ];
+    }
+
+    /**
      * Prazo de entrega da ADS após a conclusão informada. Por padrão 3 dias úteis; a região pode
      * trocar para dias corridos (ads.delivery_deadline.business_days) ou mudar a quantidade.
      */

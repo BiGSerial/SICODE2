@@ -2,8 +2,8 @@
 
 namespace App\Http\Livewire\Components\Count;
 
-use App\Models\Production;
-use App\Models\Service;
+use App\Enum\QualityProcessState;
+use App\Models\{Production, Service};
 use Livewire\Component;
 
 class Countnotes extends Component
@@ -43,6 +43,12 @@ class Countnotes extends Component
                             ->where('status', 2);
                     })
                         ->orWhere('status', Production::STATUS_REJECTED_PROJECT_REVIEW);
+                })
+                // Mesmo filtro da lista do Desenho: nota com a Qualidade (N1/N2) não está com o usuário e não conta.
+                ->where(function ($qualityQuery) {
+                    $qualityQuery
+                        ->whereDoesntHave('activeQualityProcess')
+                        ->orWhereHas('activeQualityProcess', fn ($processQuery) => $processQuery->where('state', QualityProcessState::AWAITING_DESIGNER->value));
                 })
                 ->count();
         }

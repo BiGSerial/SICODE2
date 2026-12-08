@@ -209,7 +209,7 @@ class HistoryModal extends Component
         }
 
         try {
-            return $storage->download($file, $file->original_name ?: ($file->file_name . ($file->ext ? '.' . $file->ext : '')));
+            return $storage->download($file);
         } catch (\Throwable $e) {
             report($e);
             $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'error', 'title' => 'Erro ao baixar arquivo', 'timer' => 3000]);

@@ -194,7 +194,14 @@ class ExportDispatchPaymentJob implements ShouldQueue
             "));
 
             // Filtros dinâmicos
-            if (!empty($this->params['not_assigned'])) {
+            // Atalhos da tela ("Não atribuídos", "SAP pendente"): a tela manda as linhas que pinta (`shortcut_context_keys`); a regra SQL antiga
+            // fica só para Jobs já enfileirados sem esse parâmetro.
+            $shortcutKeys = $this->params['shortcut_context_keys'] ?? null;
+
+            if (is_array($shortcutKeys)) {
+                $noteIds = collect($shortcutKeys)->map(fn ($key) => (int) explode(':', (string) $key)[0])->filter()->unique()->values()->all();
+                $base->whereIn('notes.id', $noteIds ?: [0]);
+            } elseif (!empty($this->params['not_assigned'])) {
                 $base->where(function ($q) {
                     $q->whereNull('lp.latest_prod_id')
                       ->orWhereNull('lp.latest_user_id')
@@ -263,7 +270,7 @@ class ExportDispatchPaymentJob implements ShouldQueue
                 $service->uuid,
                 $this->params['selected_work_report_ids'] ?? [],
                 $this->params['selected_partial_ids'] ?? [],
-                $this->params['selected_context_keys'] ?? [],
+                ($this->params['selected_context_keys'] ?? []) ?: ($shortcutKeys ?? []),
                 (bool) ($this->params['filter_d5'] ?? false),
             ))->screenRows();
 
@@ -326,7 +333,8 @@ class ExportDispatchPaymentJob implements ShouldQueue
             'Região'              => $list($p['regions'] ?? []),
             'Regional'            => $list($p['regionals'] ?? []),
             'Município'           => $list($p['cities'] ?? []),
-            'Não atribuídos'           => !empty($p['not_assigned']) ? 'Sim' : '',
+            'Não atribuídos'      => !empty($p['not_assigned']) ? 'Sim (linhas livres)' : '',
+            'SAP pendente'        => !empty($p['sap_pending']) ? 'Sim' : '',
             'Somente D5'          => !empty($p['filter_d5']) ? 'Sim' : '',
             'Linhas selecionadas' => !empty($p['selected_ids']) ? (string) count((array) $p['selected_ids']) : '',
         ], fn ($v) => $v !== '');

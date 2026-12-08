@@ -79,6 +79,7 @@ final class ReportsNav extends SidebarNav
 
         return [
             $management('reports.general_sicode', 'RELATÓRIO GERAL SICODE'),
+            $management('reports.ov_status', 'STATUS DAS OVS'),
             $management('reports.team_panel', 'PAINEL DA EQUIPE'),
             $management('reports.productions', 'RELATÓRIO DE PRODUÇÃO'),
             $management('reports.viabilities', 'RELATÓRIO DE VIABILIDADE'),

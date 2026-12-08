@@ -6,7 +6,7 @@ use App\Http\Livewire\Concerns\WithListFilters;
 use App\Http\Livewire\Services\Concerns\{BuildsLegalNoteTags, FinishesCanceledInforme};
 use App\Models\{File, Note, Production, Service, User};
 use App\Models\WorkReportFlowProduction;
-use App\Services\Accompany\PublicationAccompanyRowPresenter;
+use App\Services\Accompany\{AccompanySearch, PublicationAccompanyRowPresenter};
 use App\Services\Files\FileStorageService;
 use App\Support\Ops\{ReportSapPending};
 use Illuminate\Database\Eloquent\Builder;
@@ -217,15 +217,10 @@ class Main extends Component
             ->tap(fn ($q) => $this->sapWaitingScope($q, WorkReportFlowProduction::STAGE_PUBLICATION))
             ->select('productions.*');
 
-        $term = trim((string) $this->search);
+        // Nota/OV, pedido, material e ordem: `AccompanySearch`.
+        AccompanySearch::term($query, $this->search);
+        AccompanySearch::exact($query, (array) $this->multiSearch);
 
-        $query->when($term !== '', function ($q) use ($term) {
-            $like = '%' . str_replace(['%', '_'], ['\%', '\_'], $term) . '%';
-
-            return $q->where(fn ($w) => $w->where('notes.note', 'like', $like)->orWhere('notes.material', 'like', $like)->orWhere('notes.numPedido', 'like', $like));
-        });
-
-        $query->when($this->multiSearch, fn ($q) => $q->where(fn ($w) => $w->whereIn('notes.note', $this->multiSearch)->orWhereIn('notes.numPedido', $this->multiSearch)));
         $query->when($this->typeNote, fn ($q, $type) => $q->where('notes.type_note', $type));
         $query->when($this->filterValues('rubrica'), fn ($q, $values) => $q->whereIn('notes.rubrica', $values));
         $query->when($this->filterValues('city'), fn ($q, $values) => $q->whereIn('notes.lexp', $values));
@@ -378,7 +373,7 @@ class Main extends Component
             $storage = app(FileStorageService::class);
 
             if ($storage->exists($file)) {
-                return $storage->download($file, $file->file_name);
+                return $storage->download($file);
             }
         }
     }

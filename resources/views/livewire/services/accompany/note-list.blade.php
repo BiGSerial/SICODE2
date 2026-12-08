@@ -26,7 +26,7 @@
 
     <section class="ops-toolbar" aria-label="Filtros do acompanhamento">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota, pedido ou material" label="Buscar nota, pedido ou material">
+            <x-ops.search wire:model.debounce.500ms="search" placeholder="Nota/OV, ordem, pedido ou material" label="Buscar por nota/OV, ordem, pedido ou material">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#buscar_multi" title="Buscar várias notas de uma vez" aria-label="Buscar várias notas de uma vez">
                     <i class="ri-list-check-2" aria-hidden="true"></i>
                 </button>
@@ -132,7 +132,7 @@
                             <col style="width: 90px">
                             @if ($pauseCol)<col style="width: 110px">@endif
                             <col style="width: 116px">
-                            <col style="width: 176px">
+                            <col style="width: 180px">
                         </colgroup>
                         <thead>
                             <tr>
@@ -195,13 +195,9 @@
                                     </td>
                                     <td>
                                         @if ($row['canAct'])
-                                            <div class="d-inline-flex gap-1">
-                                                <button type="button" class="btn btn-primary btn-sm ops-action" wire:click.prevent="getAnalise({{ $row['id'] }}, {{ $row['noteId'] }})" title="Abrir o formulário da atividade">
-                                                    <i class="ri-play-circle-line" aria-hidden="true"></i> {{ $row['actionLabel'] }}
-                                                </button>
-                                                <button type="button" class="btn btn-outline-secondary btn-sm ops-action" wire:click.prevent="goTransferProd({{ $row['id'] }})" title="Transferir esta Nota/OV para outro usuário">
-                                                    <i class="ri-arrow-left-right-line" aria-hidden="true"></i><span class="visually-hidden">Transferir</span>
-                                                </button>
+                                            <div class="ops-actions" role="group" aria-label="Ações da atividade">
+                                                <x-ops.act primary class="btn-primary" icon="ri-play-circle-line" :label="$row['actionLabel']" wire:click.prevent="getAnalise({{ $row['id'] }}, {{ $row['noteId'] }})" />
+                                                <x-ops.act class="btn-outline-secondary" icon="ri-exchange-fill" label="Transferir" wire:click.prevent="goTransferProd({{ $row['id'] }})" />
                                             </div>
                                         @elseif ($row['sap'])
                                             <x-ops.sap-wait :sap="$row['sap']" />
@@ -238,7 +234,7 @@
                 </div>
                 <div class="modal-body">
                     <label class="form-label fw-semibold" for="advanceSearch">Notas ou pedidos</label>
-                    <textarea class="form-control" id="advanceSearch" rows="8" wire:model.defer="advanceSearch" placeholder="Cole uma nota por linha ou separe por espaço, vírgula ou ponto e vírgula."></textarea>
+                    <textarea class="form-control" id="advanceSearch" rows="8" wire:model.defer="advanceSearch" placeholder="Cole uma nota/OV, ordem ou pedido por linha (ou separe por espaço, vírgula ou ponto e vírgula)."></textarea>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary btn-dash" data-bs-dismiss="modal">Cancelar</button>

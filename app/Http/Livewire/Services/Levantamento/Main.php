@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Services\Levantamento;
 
 use App\Jobs\Services\ExportLevantamentoProductionListJob;
 use App\Models\{File, Production, QualityProcess, Service};
+use App\Services\Accompany\AccompanySearch;
 use App\Services\Files\FileStorageService;
 use App\Services\Quality\{QualityBulkSearch, QualityDesignerResolver, QualityWorkflowException, QualityWorkflowService};
 use App\Services\Survey\SurveyListRowPresenter;
@@ -365,7 +366,7 @@ class Main extends Component
             return;
         }
 
-        return $storage->download($file, $file->file_name);
+        return $storage->download($file);
     }
 
     /** =====================
@@ -409,12 +410,8 @@ class Main extends Component
                     ? $q->whereIn('productions.company_id', $companyIds)
                     : $q->whereRaw('0 = 1');
             })
-            ->when($this->search, function ($q, $s) {
-                $q->where(function ($sub) use ($s) {
-                    $sub->where('n.note', 'like', "%{$s}%")
-                        ->orWhere('n.material', 'like', "%{$s}%");
-                });
-            })
+            // Nota/OV, pedido, material e ordem: `AccompanySearch`.
+            ->tap(fn ($q) => AccompanySearch::term($q, $this->search))
             ->addSelect('n.dt_created as dt_created')
             ->orderByDesc('productions.priority')
             ->orderBy('n.dt_created')

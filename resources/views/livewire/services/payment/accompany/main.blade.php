@@ -23,7 +23,7 @@
 
     <section class="ops-toolbar" aria-label="Filtros do acompanhamento">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota ou material" label="Buscar nota ou material">
+            <x-ops.search wire:model.debounce.500ms="search" placeholder="Nota/OV, ordem, D5, pedido ou material" label="Buscar por nota/OV, ordem, D5, pedido ou material">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#buscar_multi" title="Buscar várias notas de uma vez" aria-label="Buscar várias notas de uma vez">
                     <i class="ri-list-check-2" aria-hidden="true"></i>
                 </button>
@@ -120,7 +120,7 @@
                             <col style="width: 92px">
                             <col style="width: 124px">
                             <col style="width: 96px">
-                            <col style="width: 140px">
+                            <col style="width: 210px">
                         </colgroup>
                         <thead>
                             <tr>
@@ -227,27 +227,23 @@
                                     </td>
 
                                     <td>
-                                        <div class="d-inline-flex gap-1">
-                                            @if ($row['canFinish'])
-                                                <button type="button" class="btn btn-danger btn-sm ops-action" wire:click.prevent="askFinishCanceled({{ $row['id'] }})" title="O informe foi cancelado: finaliza a atividade por cancelamento e registra na análise quem cancelou e quando">
-                                                    <i class="ri-checkbox-circle-line" aria-hidden="true"></i> Finalizar
-                                                </button>
-                                            @elseif ($row['canAct'])
-                                                <button type="button" class="btn btn-primary btn-sm ops-action" wire:click.prevent="$emitTo('services.payment.forms.jobform', 'showProduction', {{ $row['id'] }})" title="Abrir o formulário de pagamento desta Nota/OV">
-                                                    <i class="ri-play-circle-line" aria-hidden="true"></i> Iniciar
-                                                </button>
-                                                <button type="button" class="btn btn-outline-secondary btn-sm ops-action" wire:click.prevent="goTransferProd({{ $row['id'] }})" title="Transferir esta Nota/OV para outro usuário">
-                                                    <i class="ri-arrow-left-right-line" aria-hidden="true"></i><span class="visually-hidden">Transferir</span>
-                                                </button>
-                                            @elseif ($row['blocked'])
-                                                <x-ops.badge tone="blue" label="Bloqueada" hint="Esta Nota/OV está bloqueada e não pode ser iniciada agora" />
-                                            @endif
-                                            @if ($row['canReturn'])
-                                                <button type="button" class="btn btn-outline-danger btn-sm ops-action" wire:click.prevent="$emitTo('production.return.reject-inform-partial', 'toReturn', {{ $row['id'] }})" title="Devolver o informe parcial para a empreiteira">
-                                                    <i class="ri-delete-back-2-line" aria-hidden="true"></i><span class="visually-hidden">Devolver informe</span>
-                                                </button>
-                                            @endif
-                                        </div>
+                                        @if ($row['canFinish'] || $row['canAct'] || $row['canReturn'])
+                                            <div class="ops-actions" role="group" aria-label="Ações da atividade">
+                                                @if ($row['canFinish'])
+                                                    {{-- Informe cancelado: finaliza a atividade por cancelamento e registra na análise quem cancelou e quando --}}
+                                                    <x-ops.act primary class="btn-danger" icon="ri-checkbox-circle-line" label="Finalizar" wire:click.prevent="askFinishCanceled({{ $row['id'] }})" />
+                                                @elseif ($row['canAct'])
+                                                    <x-ops.act primary class="btn-primary" icon="ri-play-circle-line" label="Iniciar" wire:click.prevent="$emitTo('services.payment.forms.jobform', 'showProduction', {{ $row['id'] }})" />
+                                                    <x-ops.act class="btn-outline-secondary" icon="ri-exchange-fill" label="Transferir" wire:click.prevent="goTransferProd({{ $row['id'] }})" />
+                                                @endif
+                                                @if ($row['canReturn'])
+                                                    <x-ops.act class="btn-outline-danger" icon="ri-delete-back-2-line" label="Devolver" wire:click.prevent="$emitTo('production.return.reject-inform-partial', 'toReturn', {{ $row['id'] }})" />
+                                                @endif
+                                            </div>
+                                        @endif
+                                        @if (!$row['canFinish'] && !$row['canAct'] && $row['blocked'])
+                                            <x-ops.badge tone="blue" label="Bloqueada" hint="Esta Nota/OV está bloqueada e não pode ser iniciada agora" />
+                                        @endif
                                     </td>
                                 </tr>
                             @endforeach
@@ -277,7 +273,7 @@
                 </div>
                 <div class="modal-body">
                     <label class="form-label fw-semibold" for="advanceSearch">Notas ou ordens</label>
-                    <textarea class="form-control" id="advanceSearch" rows="8" wire:model.defer="advanceSearch" placeholder="Cole uma nota por linha ou separe por espaço, vírgula ou ponto e vírgula."></textarea>
+                    <textarea class="form-control" id="advanceSearch" rows="8" wire:model.defer="advanceSearch" placeholder="Cole uma nota/OV, ordem ou D5 por linha (ou separe por espaço, vírgula ou ponto e vírgula)."></textarea>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary btn-dash" data-bs-dismiss="modal">Cancelar</button>

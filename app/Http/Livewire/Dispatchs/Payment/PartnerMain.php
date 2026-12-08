@@ -887,18 +887,14 @@ class PartnerMain extends Component
     public function filterStatus()
     {
         $this->not_assigned = !$this->not_assigned;
+        $this->selected     = [];
+        $this->selectall    = false;
         $this->gotoPage(1);
     }
 
     /**
      * QUERY BASE (reutilizável)
      */
-    /** Atalho "SAP pendente": nota com medição concluída há mais que a espera do SAP; a linha é conferida pelo avaliador (por informe). */
-    protected function applySapPending(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
-    {
-        return \App\Support\Ops\SapPending::paymentNotes($query, $this->service->uuid);
-    }
-
     /** `$withDue` = false: o recorte sem o filtro de prazo (contagem dos cartões); `$withSap` = false: sem o atalho "SAP pendente". */
     private function baseQuery(bool $withDue = true, bool $withSap = true)
     {
@@ -1033,13 +1029,6 @@ class PartnerMain extends Component
         "));
 
         // Filtros dinâmicos
-        if ($this->not_assigned && isset($this->service)) {
-            $base->where(function ($q) {
-                $q->whereNull('lp.latest_prod_id')
-                  ->orWhereNull('lp.latest_user_id')
-                  ->orWhere('lp.latest_user_id', '');   // user_id é UUID (char): comparar com 0 numérico faz todo UUID que começa com letra virar "livre"
-            });
-        }
 
         if (!empty($this->multiSearch)) {
             $ms = $this->multiSearch;
@@ -1081,8 +1070,9 @@ class PartnerMain extends Component
              ->orderByRaw('(fimLancado IS NULL) DESC')
              ->orderBy('fimLancado', 'ASC');
 
-        if ($withSap && $this->sapPending) {
-            $this->applySapPending($base);
+        // "SAP pendente" e "Não atribuídos": pela situação de cada linha (o mesmo avaliador que pinta a tela), antes de paginar.
+        if ($withSap) {
+            $this->applyRowStateShortcuts($base);
         }
 
         // Atalhos de prazo e ordenação pelo vencimento no banco; o id da nota desempata sempre.
@@ -1093,14 +1083,10 @@ class PartnerMain extends Component
         return $base;
     }
 
-    /**
-     * Propriedade computada usada no Blade: lista paginada
-     */
-    public function getListsProperty()
+    /** Relações da linha + expansão em informes/D5/Parciais: a página e o índice de situação (`rowStateIndex`) montam igual. */
+    protected function loadPaymentRows(\Illuminate\Support\Collection $notes): \Illuminate\Support\Collection
     {
-        $page = $this->baseQuery()->paginate($this->perPage);
-
-        $page->load([
+        (new \Illuminate\Database\Eloquent\Collection($notes->all()))->load([
             'WorkForm' => fn ($q) => $q->select([
                 'id',
                 'note_id',
@@ -1186,13 +1172,21 @@ class PartnerMain extends Component
                                           ->orderByDesc('created_at'),
         ]);
 
-        $rows = $this->expandPaymentRows($page->getCollection());
+        return $this->expandPaymentRows($notes);
+    }
+
+    /**
+     * Propriedade computada usada no Blade: lista paginada
+     */
+    public function getListsProperty()
+    {
+        $page = $this->baseQuery()->paginate($this->perPage);
+
+        $rows = $this->loadPaymentRows($page->getCollection());
 
         // Com atalho de prazo ligado, só as linhas no tom escolhido: a tela e o "selecionar todos" leem a mesma coleção.
         // "SAP pendente": por informe, como o avaliador pinta a linha (concluída e o informe ainda qualificado no SAP).
-        if ($this->sapPending) {
-            $rows = $rows->filter(fn (Note $note) => ($this->rowDispatchState($note)['eval']['reason'] ?? null) === \App\Support\Ops\SapPending::PAYMENT_REASON)->values();
-        }
+        $rows = $this->filterRowsByShortcuts($rows);
 
         if ($this->prazos) {
             $presenter = app(PaymentListRowPresenter::class);
@@ -1443,7 +1437,8 @@ class PartnerMain extends Component
             'lists'     => $lists,
             'rows'      => $rows,
             'dueCounts' => $this->dueCounts($this->baseQuery(false)),
-            'sapCount'  => $this->sapPendingCount($this->baseQuery(false, false)),
+            'sapCount'  => ($counts = $this->rowStateCounts())['sap'],
+            'freeCount' => $counts['free'],
             'update'    => Cache::remember('payment-dispatch:bancoupdate', 60, fn () => Bancoupdate::orderByDesc('created_at')->first()),
         ]);
     }

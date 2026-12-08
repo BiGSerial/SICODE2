@@ -25,7 +25,7 @@
 
     <section class="ops-toolbar" aria-label="Busca da lista">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota ou material" label="Buscar nota ou material" />
+            <x-ops.search wire:model.debounce.500ms="search" placeholder="Nota/OV, ordem, pedido ou material" label="Buscar por nota/OV, ordem, pedido ou material" />
 
             <span class="ops-toolbar-spacer"></span>
 

@@ -9,6 +9,7 @@ use App\Http\Livewire\Concerns\WithNoteListFilters;
 use App\Http\Livewire\Services\Concerns\{BuildsLegalNoteTags, FinishesCanceledInforme};
 use App\Models\{City, File, Production, Service};
 use App\Models\WorkReportFlowProduction;
+use App\Services\Accompany\AccompanySearch;
 use App\Services\Files\FileStorageService;
 use App\Services\Payment\PaymentAccompanyRowPresenter;
 use App\Services\Production\CanceledInformeService;
@@ -191,19 +192,9 @@ class Main extends Component
             // Finalizada fica até o SAP confirmar a 0050 em todas as ordens do informe (24 h sem isso = vermelha).
             ->tap(fn ($q) => $this->sapWaitingScope($q, WorkReportFlowProduction::STAGE_PAYMENT));
 
-        $term = trim((string) $this->search);
-
-        // Um só grupo: o OR da busca nunca pode escapar do escopo do usuário.
-        $query->when($term !== '', function ($q) use ($term) {
-            $like = '%' . str_replace(['%', '_'], ['\%', '\_'], $term) . '%';
-
-            return $q->where(fn ($w) => $w->where('notes.note', 'like', $like)->orWhere('notes.material', 'like', $like));
-        });
-
-        $query->when($this->multiSearch, fn ($q) => $q->where(fn ($w) => $w
-            ->whereIn('notes.note', $this->multiSearch)
-            ->orWhereExists(fn ($e) => $e->selectRaw('1')->from('orders')
-                ->whereColumn('orders.note_id', 'notes.id')->whereIn('orders.ordem', $this->multiSearch))));
+        // Nota/OV, pedido, material, ordem e D5 (no 2º ciclo a D5 chega com o número dela): `AccompanySearch`.
+        AccompanySearch::term($query, $this->search, true);
+        AccompanySearch::exact($query, (array) $this->multiSearch, true);
 
         $query->when($this->typeNote, fn ($q, $type) => $q->where('notes.type_note', $type));
         $query->when($this->filterValues('company'), fn ($q, $values) => $q->whereIn('productions.company_id', $values));
@@ -347,7 +338,7 @@ class Main extends Component
             $storage = app(FileStorageService::class);
 
             if ($storage->exists($file)) {
-                return $storage->download($file, $file->file_name);
+                return $storage->download($file);
             }
         }
     }

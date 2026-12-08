@@ -3,15 +3,29 @@
 namespace App\Http\Livewire\Engineers\Actions;
 
 use App\Models\{Partial, PepBalanceAlert};
+use App\Services\Files\{AttachmentPolicy, EvidenceFileService};
 use App\Services\Partner\WorkReportBudgetGuard;
 use Illuminate\Support\Facades\DB;
-use Livewire\Component;
+use Livewire\{Component, WithFileUploads};
 
 class CheckPartial extends Component
 {
+    use WithFileUploads;
+
     public ?Partial $form = null;
 
     public $engineer_feedback;
+
+    /**
+     * Evidências opcionais do engenheiro na decisão (aprovar ou rejeitar). Ficam em `evidence_files` ligadas a ESTE parcial (origem
+     * `engineer_decision`), fora da tabela `files`: não aparecem nos arquivos da nota nem no Buscar, e só a EDP vê (auditoria).
+     *
+     * @var array<int, \Livewire\TemporaryUploadedFile>
+     */
+    public $evidences = [];
+
+    /** Lote novo escolhido no campo: junta ao que já estava na lista. */
+    public $evidenceUpload = [];
 
     protected $listeners = [
         'show_form',
@@ -21,6 +35,9 @@ class CheckPartial extends Component
 
     public function show_form(Partial $form)
     {
+        $this->evidences      = [];
+        $this->evidenceUpload = [];
+        $this->resetValidation();
 
         $this->form = $form->load([
             'Note',
@@ -41,6 +58,51 @@ class CheckPartial extends Component
                 'id' => 'modal_partial_info',
             ]);
         }
+    }
+
+    public function updatedEvidenceUpload(): void
+    {
+        $this->validate([
+            'evidenceUpload.*' => 'file|max:' . (AttachmentPolicy::MAX_FILE_MB * 1024) . '|mimes:' . implode(',', AttachmentPolicy::extensions()),
+        ], [
+            'evidenceUpload.*.mimes' => 'Tipo não aceito. Use ' . AttachmentPolicy::describe() . '.',
+            'evidenceUpload.*.max'   => 'Cada arquivo pode ter até ' . AttachmentPolicy::MAX_FILE_MB . ' MB.',
+        ]);
+
+        $this->evidences      = array_values(array_merge($this->evidences, (array) $this->evidenceUpload));
+        $this->evidenceUpload = [];
+    }
+
+    public function removeEvidence(int $index): void
+    {
+        unset($this->evidences[$index]);
+        $this->evidences = array_values($this->evidences);
+    }
+
+    /** Grava as evidências escolhidas e liga ao parcial como do engenheiro (dentro da transação da decisão). */
+    private function storeEvidences(): int
+    {
+        if (!$this->evidences) {
+            return 0;
+        }
+
+        $note     = (string) $this->form->Note?->note;
+        $service  = app(EvidenceFileService::class);
+        $base     = 'EVID_ENG_IPARC_' . $note . '_' . $this->form->id;
+        $existing = $this->form->EvidenceFiles()->withTrashed()->count();
+
+        foreach ($this->evidences as $i => $upload) {
+            $service->store(
+                $this->form,
+                $upload,
+                'evidencias/parciais/' . $note,
+                $base . '_N' . str_pad((string) ($existing + $i + 1), 3, '0', STR_PAD_LEFT),
+                (string) auth()->id(),
+                Partial::EVIDENCE_ENGINEER_DECISION,
+            );
+        }
+
+        return count($this->evidences);
     }
 
     public function toApprove()
@@ -125,13 +187,15 @@ class CheckPartial extends Component
                 'deny'          => false,
             ]);
 
+            $stored = $this->storeEvidences();
+
             DB::commit();
 
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'success',
                 'title'    => 'SOLICITAÇÃO APROVADA',
-                'html'     => 'A solicitação foi aprovada com sucesso.',
+                'html'     => 'A solicitação foi aprovada com sucesso.' . ($stored ? "<br>{$stored} evidência(s) anexada(s) ao parcial." : ''),
                 'timer'    => 5000,
             ]);
 
@@ -166,11 +230,13 @@ class CheckPartial extends Component
                 'deny'          => true,
             ]);
 
+            $stored = $this->storeEvidences();
+
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'success',
                 'title'    => 'SOLICITAÇÃO REJEITADA',
-                'html'     => 'A solicitação foi rejeitada com sucesso.',
+                'html'     => 'A solicitação foi rejeitada com sucesso.' . ($stored ? "<br>{$stored} evidência(s) anexada(s) ao parcial." : ''),
                 'timer'    => 5000,
             ]);
 
@@ -195,6 +261,9 @@ class CheckPartial extends Component
     public function close()
     {
         $this->engineer_feedback = '';
+        $this->evidences         = [];
+        $this->evidenceUpload    = [];
+        $this->resetValidation();
         $this->emitUp('refresh');
         $this->dispatchBrowserEvent('hideModal');
     }

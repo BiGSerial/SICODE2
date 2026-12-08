@@ -73,7 +73,7 @@ class SupervisionListRowPresenter
         $informedDays = $informedAt ? (int) $informedAt->copy()->startOfDay()->diffInDays(now()->startOfDay(), false) : null;
         $adsAfter     = $informedAt && $adsAt ? (int) $informedAt->copy()->startOfDay()->diffInDays($adsAt->copy()->startOfDay(), false) : null;
 
-        $rowState = $this->rowState($stack, $eval);
+        $rowState = self::stateFor($stack, $eval);
 
         // D5 (2º ciclo do informe): as datas do informe e da ADS não são cobradas; ficam em cinza (`secondary`) com "D5" no lugar dos dias.
         $cycleTwo = (bool) ($five?->is_completed && !$five?->is_supervisioned);
@@ -84,16 +84,23 @@ class SupervisionListRowPresenter
         $latestProduction = $state['count'] ? $production : null;
 
         // Vencimento da fiscalização (despacho fiscal + fiscalização, dias úteis ou corridos): o mesmo de `SupervisionDueWindow` no SQL da lista.
-        $window  = app(SupervisionDueWindow::class);
-        $dueBase = match (true) {
-            $passiveD5 || $cycleTwo => null,
+        $window = app(SupervisionDueWindow::class);
+        // D5 (passiva ou do informe): o prazo conta da conclusão da D5 pela parceira (mesma base do SQL da lista).
+        $d5Five = match (true) {
+            $passiveD5 => $five && (int) $five->id === $fiveNoteId ? $five : \App\Models\FiveNote::find($fiveNoteId),
+            $cycleTwo  => $five,
+            default    => null,
+        };
+        $d5Deadline = $d5Five ? app(D5SupervisionDeadline::class)->forFiveNote($d5Five) : null;
+        $dueBase    = match (true) {
+            $passiveD5 || $cycleTwo => $d5Five?->completed_at,
             $partial                => $latestPartial?->informedAt(),
             default                 => SupervisionDueWindow::startsAtAds() ? $workForm?->Adsform?->created_at : $workForm?->informed_at,
         };
         $due = $window->due($dueBase ? Carbon::parse($dueBase)->startOfDay() : null);
 
         if ($due) {
-            $due['hint'] = $window->hint($due);
+            $due['hint'] = $d5Deadline['hint'] ?? $window->hint($due);
         }
 
         return [
@@ -129,6 +136,7 @@ class SupervisionListRowPresenter
             'adsTone'      => $cycleTwo && $adsAt ? 'secondary' : 'muted',
             'adsText'      => $cycleTwo && $adsAt ? 'D5' : null,
             'cycleTwo'     => $cycleTwo,
+            'd5Deadline'   => $d5Deadline,
             'due'          => $due,
             'adsTacit'     => (bool) (($workForm?->Adsform?->tacit ?? null) ?? ($list->Adsform?->tacit ?? false)),
             'numPedido'    => $list->numPedido ? mb_strtoupper($list->numPedido) : null,
@@ -164,7 +172,7 @@ class SupervisionListRowPresenter
      * Situação da linha (as 5 do padrão). Com Production aberta na pilha da empresa a linha fica livre (a empresa pode assumir);
      * informe rejeitado conta como "SAP pendente"/problema (vermelho), como diz a legenda.
      */
-    private function rowState(?Production $stack, array $eval): string
+    public static function stateFor(?Production $stack, array $eval): string
     {
         if ($stack) {
             return RowState::FREE;

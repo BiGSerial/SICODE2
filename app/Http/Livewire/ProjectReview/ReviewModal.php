@@ -1292,10 +1292,9 @@ class ReviewModal extends Component
             return null;
         }
 
-        $downloadName = $file->original_name ?: ($file->file_name . ($file->ext ? '.' . $file->ext : ''));
 
         try {
-            return $storage->download($file, $downloadName);
+            return $storage->download($file);
         } catch (\Throwable $e) {
             report($e);
             $this->dispatchBrowserEvent('swal', [

@@ -7,6 +7,7 @@ use App\Http\Livewire\Concerns\WithListFilters;
 use App\Http\Livewire\Partner\Concerns\{AuthorizesPartnerAccess, PartnerListToolkit};
 use App\Models\{File, WorkReport};
 use App\Services\Files\FileStorageService;
+use App\Services\Reports\PostWorkProcessReportService;
 use App\Services\WorkReports\WorkReportStatusResolver;
 use App\Support\Ops\Tone;
 use Carbon\Carbon;
@@ -187,7 +188,7 @@ class Workedlist extends Component
             $storage = app(FileStorageService::class);
 
             if ($storage->exists($file)) {
-                return $storage->download($file, $file->file_name);
+                return $storage->download($file);
             }
 
             $this->dispatchBrowserEvent('swal', [
@@ -256,7 +257,6 @@ class Workedlist extends Component
                 'Note.Files.service',
                 'Note.OldAds' => fn ($q) => $q->orderBy('date', 'asc'),
                 'Orders',
-                'Equipment:id,work_report_id',
                 'Company:id,name',
                 'Adsform',
             ])
@@ -296,7 +296,9 @@ class Workedlist extends Component
         });
 
         return view('livewire.partner.workedlist', [
-            'lists'       => $lists,
+            'lists' => $lists,
+            // Despacho e conclusão da fiscalização e conclusão da medição: mesma regra do relatório Pós Obra (só o ciclo atual do informe).
+            'milestones'  => app(PostWorkProcessReportService::class)->finalMilestonesFor($lists->getCollection()),
             'counts'      => $this->counts(),
             'tacitFiles'  => $this->tacitFileIdsFor($files->pluck('id')),
             'hasCriteria' => $this->hasListFilters() || trim((string) $this->search) !== '' || $this->date_in || $this->date_out,

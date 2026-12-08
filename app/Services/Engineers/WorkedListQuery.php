@@ -67,11 +67,12 @@ class WorkedListQuery
             'to'       => $to,
             'search'   => trim((string) ($f['search'] ?? '')),
             'multi'    => array_values(array_filter((array) ($f['multi'] ?? []))),
-            'company'  => ($f['company'] ?? null) ?: null,
-            'rubrica'  => ($f['rubrica'] ?? null) ?: null,
-            'city'     => ($f['city'] ?? null) ?: null,
+            'company'  => $this->many($f['company'] ?? null),
+            'rubrica'  => $this->many($f['rubrica'] ?? null),
+            'region'   => $this->many($f['region'] ?? null),
+            'city'     => $this->many($f['city'] ?? null),
             'ads'      => $one('ads', array_keys(self::ADS)),
-            'changes'  => $one('changes', ['sim', 'nao']),
+            'changes'  => $this->changes($f['changes'] ?? ''),
             'situacao' => $one('situacao', array_keys(self::SITUATIONS), 'informados'),
         ];
     }
@@ -116,15 +117,19 @@ class WorkedListQuery
         }
 
         if ($f['company']) {
-            $q->where('company_id', $f['company']);
+            $q->whereIn('work_reports.company_id', $f['company']);
         }
 
         if ($f['rubrica']) {
-            $q->whereRelation('Note', 'rubrica', $f['rubrica']);
+            $q->whereRelation('Note', fn ($n) => $n->whereIn('rubrica', $f['rubrica']));
+        }
+
+        if ($f['region']) {
+            $q->whereRelation('Note.City', fn ($c) => $c->whereIn('regiao', $f['region']));
         }
 
         if ($f['city']) {
-            $q->whereRelation('Note', 'lexp', $f['city']);
+            $q->whereRelation('Note', fn ($n) => $n->whereIn('lexp', $f['city']));
         }
 
         if ($f['changes'] !== '') {
@@ -159,7 +164,8 @@ class WorkedListQuery
     {
         return $query
             ->with([
-                'Note:id,note,rubrica,lexp',
+                // `type_note` decide o escopo do informe final (Rede/Ligação/Geral em `finalScopeBadges()`).
+                'Note:id,note,rubrica,lexp,type_note',
                 'Note.Adsform',
                 'Note.OldAds',
                 'Company:id,name',
@@ -208,7 +214,9 @@ class WorkedListQuery
     /**
      * Situação da ADS para exibir na linha.
      *
-     * @return array{state: string, label: string, class: string, at: ?Carbon, due: ?Carbon}
+     * `tone` = tom semântico do selo (`<x-ops.badge>`); `class` fica para quem ainda desenha com Bootstrap.
+     *
+     * @return array{state: string, label: string, class: string, tone: string, at: ?Carbon, due: ?Carbon}
      */
     public function adsOf(WorkReport $report): array
     {
@@ -219,21 +227,21 @@ class WorkedListQuery
             $at = $ads->tacit ? $ads->tacit_delivered_at : $ads->created_at;
 
             return $ads->tacit
-                ? ['state' => 'tacit', 'label' => 'Tácita', 'class' => 'text-bg-warning', 'at' => $at, 'due' => $due]
-                : ['state' => 'arrived', 'label' => 'Chegou', 'class' => 'text-bg-success', 'at' => $at, 'due' => $due];
+                ? ['state' => 'tacit', 'label' => 'Tácita', 'class' => 'text-bg-warning', 'tone' => 'amber', 'at' => $at, 'due' => $due]
+                : ['state' => 'arrived', 'label' => 'Chegou', 'class' => 'text-bg-success', 'tone' => 'green', 'at' => $at, 'due' => $due];
         }
 
         $old = $report->Note?->OldAds?->last();
 
         if ($old) {
-            return ['state' => 'legacy', 'label' => 'Registro antigo', 'class' => 'text-bg-secondary', 'at' => $old->date, 'due' => null];
+            return ['state' => 'legacy', 'label' => 'Registro antigo', 'class' => 'text-bg-secondary', 'tone' => 'muted', 'at' => $old->date, 'due' => null];
         }
 
         if ($due && $due->isPast()) {
-            return ['state' => 'overdue', 'label' => 'Em atraso', 'class' => 'text-bg-danger', 'at' => null, 'due' => $due];
+            return ['state' => 'overdue', 'label' => 'Em atraso', 'class' => 'text-bg-danger', 'tone' => 'red', 'at' => null, 'due' => $due];
         }
 
-        return ['state' => 'waiting', 'label' => $due ? 'Aguardando' : 'Sem prazo', 'class' => 'text-bg-light border', 'at' => null, 'due' => $due];
+        return ['state' => 'waiting', 'label' => $due ? 'Aguardando' : 'Sem prazo', 'class' => 'text-bg-light border', 'tone' => $due ? 'blue' : 'muted', 'at' => null, 'due' => $due];
     }
 
     /**
@@ -279,6 +287,20 @@ class WorkedListQuery
         if ($ids !== null) {
             $q->whereIn('work_reports.company_id', $ids ?: ['0']);
         }
+    }
+
+    /** @return array<int, string> valores de um filtro multi-seleção (aceita o valor único antigo). */
+    private function many(mixed $value): array
+    {
+        return array_values(array_unique(array_filter(array_map('strval', array_filter((array) $value, 'is_scalar')), fn ($v) => $v !== '')));
+    }
+
+    /** Alteração no projeto: 'sim', 'nao' ou '' (todas). Aceita a lista do filtro (marcar as duas = todas). */
+    private function changes(mixed $value): string
+    {
+        $values = array_values(array_intersect($this->many($value), ['sim', 'nao']));
+
+        return count($values) === 1 ? $values[0] : '';
     }
 
     private function date(mixed $value): ?Carbon

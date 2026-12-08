@@ -81,11 +81,12 @@ class QualityFilesController extends Controller
                 continue;
             }
             $temporary[] = $local;
-            $name        = Str::slug(pathinfo((string) ($file->original_name ?: $file->file_name), PATHINFO_FILENAME)) ?: 'arquivo';
-            $entry       = $name . '.' . ($file->ext ?: 'bin');
+            // Nome do arquivo no sistema (file_name + extensão), como no download individual.
+            $entry = FileStorageService::safeDownloadName($file->display_name);
 
             if (isset($used[$entry])) {
-                $entry = $name . '-' . $file->id . '.' . ($file->ext ?: 'bin');
+                $ext   = pathinfo($entry, PATHINFO_EXTENSION);
+                $entry = ($ext !== '' ? substr($entry, 0, -strlen($ext) - 1) : $entry) . '-' . $file->id . ($ext !== '' ? '.' . $ext : '');
             }
             $used[$entry] = true;
             $zip->addFile($local, $entry);

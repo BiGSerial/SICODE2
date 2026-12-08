@@ -748,6 +748,9 @@
 
     .ops-table tbody tr.ops-row-priority td:first-child { box-shadow: inset 5px 0 0 var(--ops-row-priority); }
     .ops-table tbody tr.ops-row-priority { background: var(--ops-row-priority-bg); }
+    // Controles: a finalizada que aguarda o SAP (verde) ou com SAP pendente (vermelha) mantém essa cor mesmo prioritária (a barra de prioridade fica).
+    .ops-table tbody tr.ops-row-priority.ops-row-done { background: var(--ops-row-done-bg); }
+    .ops-table tbody tr.ops-row-priority.ops-row-late { background: var(--ops-row-late-bg); }
 
     // Elemento clicável que não é botão/link (selo, número de PEP): cursor de mão, sem style inline.
     .ops-clickable { cursor: pointer; }
@@ -973,6 +976,20 @@ html:not(.ops-fit-ready) .ops-list .ops-table {
         font-size: .64rem;
         padding: 2px 6px;
     }
+}
+
+// Carimbo tempo + previsão (<x-ops.forecast-tag>): mesma etiqueta do informe; a faixa de cima leva o tom da previsão.
+.ops-forecast-seg {
+    background: var(--ops-surface-soft);
+    color: var(--ops-muted);
+
+    &.tone-green { background: var(--ops-tag-final); color: var(--ops-tag-final-ink); }
+    &.tone-amber { background: var(--ops-tag-connection); color: var(--ops-tag-connection-ink); }
+    &.tone-red { background: var(--ops-tag-canceled); color: var(--ops-tag-final-ink); }
+}
+
+.ops-forecast-tag .ops-informe-tag-id {
+    white-space: nowrap;
 }
 
 .ops-informe-tag-id {

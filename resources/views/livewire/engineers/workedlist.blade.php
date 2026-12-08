@@ -1,268 +1,254 @@
 @php
-    $ranges = $filters['from'] || $filters['to']
-        ? ($filters['from']?->format('d/m/Y') ?? 'início') . ' a ' . ($filters['to']?->format('d/m/Y') ?? 'hoje')
+    $period = $range['from'] || $range['to']
+        ? ($range['from']?->format('d/m/Y') ?? 'início') . ' a ' . ($range['to']?->format('d/m/Y') ?? 'hoje')
         : 'todo o histórico';
+    $fmt = fn ($n) => number_format((int) $n, 0, ',', '.');
 @endphp
 
-<div class="closure-dash my-panel">
-    <x-show-loading />
+{{-- LISTA DE INFORMES FINAIS (lista de controle, Engenharia e Responsável). Padrão: docs/PADRAO_LISTAS_OPERACIONAIS.md §10.
+     Perfil e permissões: Engineers\Workedlist::capabilities(); consulta única (tela, cartões e Excel): App\Services\Engineers\WorkedListQuery. --}}
+<div class="closure-dash my-panel ops-list ops-control">
 
-    {{-- Hero --}}
-    <header class="mp-hero">
-        <div class="mp-hero-text">
-            <div class="mp-eyebrow">Engenharia · Informes finais</div>
-            <h1 class="mp-hero-title">Lista de informes</h1>
-            <p class="mp-hero-sub">Todos os informes finais de obra, do mais recente para o mais antigo: onde foi, de quem é, em que situação está e se a ADS chegou.</p>
-        </div>
-        <div class="mp-hero-actions">
-            <button type="button" class="btn btn-light btn-sm btn-dash" wire:click="exportToExcel" wire:loading.attr="disabled" wire:target="exportToExcel" title="Excel com todos os informes dos filtros atuais">
-                <i class="ri-file-excel-2-line"></i> Exportar Excel
-            </button>
-        </div>
-    </header>
-
-    {{-- Filtros --}}
-    <section class="mp-filters filter-bar" aria-label="Filtros da lista">
-        <div class="row g-3 align-items-end">
-            <div class="col-12 col-md-6 col-xl-4">
-                <label class="form-label small mb-1" for="wl-search">Buscar</label>
-                <div class="input-group input-group-sm">
-                    <input id="wl-search" type="text" class="form-control" placeholder="Nota, ordem ou empreiteira" wire:model.debounce.500ms="search">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#buscar_multi" title="Buscar várias notas ou ordens de uma vez">
-                        <i class="ri-file-copy-line"></i>
-                    </button>
-                </div>
-                @if ($multiSearch)
-                    <small class="text-muted">Busca em lote: {{ count($multiSearch) }} {{ count($multiSearch) === 1 ? 'item' : 'itens' }}</small>
-                @endif
-            </div>
-            <div class="col-12 col-md-6 col-xl-4">
-                <label class="form-label small mb-1" for="wl-company">Empreiteira</label>
-                <select id="wl-company" class="form-select form-select-sm" wire:model="company">
-                    <option value="">Todas as empreiteiras</option>
-                    @foreach ($options['companies'] as $c)
-                        <option value="{{ $c->id }}">{{ $c->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="col-6 col-xl-2">
-                <label class="form-label small mb-1" for="wl-rubrica">Rubrica</label>
-                <select id="wl-rubrica" class="form-select form-select-sm" wire:model="rubrica">
-                    <option value="">Todas</option>
-                    @foreach ($options['rubricas'] as $r)
-                        <option value="{{ $r }}">{{ $r }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="col-6 col-xl-2">
-                <label class="form-label small mb-1" for="wl-city">Município</label>
-                <select id="wl-city" class="form-select form-select-sm" wire:model="city">
-                    <option value="">Todos</option>
-                    @foreach ($options['cities'] as $c)
-                        <option value="{{ $c }}">{{ $c }}</option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div class="col-6 col-md-3 col-xl-2">
-                <label class="form-label small mb-1" for="wl-ads">ADS</label>
-                <select id="wl-ads" class="form-select form-select-sm" wire:model="ads">
-                    <option value="">Todas</option>
-                    @foreach (\App\Services\Engineers\WorkedListQuery::ADS as $key => $label)
-                        <option value="{{ $key }}">{{ $label }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="col-6 col-md-3 col-xl-2">
-                <label class="form-label small mb-1" for="wl-changes">Alteração no projeto</label>
-                <select id="wl-changes" class="form-select form-select-sm" wire:model="changes">
-                    <option value="">Todas</option>
-                    <option value="sim">Com alteração</option>
-                    <option value="nao">Sem alteração</option>
-                </select>
-            </div>
-            <div class="col-6 col-md-3 col-xl-2">
-                <label class="form-label small mb-1" for="wl-situacao">Situação</label>
-                <select id="wl-situacao" class="form-select form-select-sm" wire:model="situacao">
-                    @foreach (\App\Services\Engineers\WorkedListQuery::SITUATIONS as $key => $label)
-                        <option value="{{ $key }}">{{ $label }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="col-12 col-xl-6">
-                <span class="form-label small d-block mb-1">Informado em</span>
-                <div class="d-flex flex-wrap align-items-center gap-2">
-                    <div class="mp-presets" role="group" aria-label="Períodos rápidos">
-                        @foreach (\App\Services\Engineers\WorkedListQuery::PRESETS as $key => $label)
-                            <button type="button" class="mp-preset {{ $preset === $key ? 'is-active' : '' }}" wire:click="setPreset('{{ $key }}')" aria-pressed="{{ $preset === $key ? 'true' : 'false' }}">{{ $label }}</button>
-                        @endforeach
-                    </div>
-                    <input type="date" class="form-control form-control-sm w-auto" wire:model.lazy="dt_in" aria-label="De">
-                    <input type="date" class="form-control form-control-sm w-auto" wire:model.lazy="dt_out" aria-label="Até">
-                </div>
-            </div>
-        </div>
-        <div class="mp-period-note" wire:loading.class="is-loading-soft">
-            Período exibido: <strong>{{ $ranges }}</strong>. Ordem: informado mais recentemente primeiro.
-            @if ($active)
-                <button type="button" class="btn btn-link btn-sm p-0 ms-2" wire:click="clearFilters">limpar filtros</button>
+    <x-ops.hero class="ops-hero--control" :eyebrow="$texts['eyebrow']" title="Lista de informes" :subtitle="$texts['subtitle']">
+        <div class="d-flex flex-wrap gap-2 justify-content-end align-items-center">
+            @if ($can['export'])
+                <button type="button" class="btn btn-light btn-sm btn-dash" wire:click="exportToExcel" wire:loading.attr="disabled" wire:target="exportToExcel" title="Excel com todos os informes dos filtros atuais">
+                    <i class="ri-file-excel-2-line" aria-hidden="true"></i> Exportar Excel
+                </button>
             @endif
         </div>
+    </x-ops.hero>
+
+    <section class="ops-stats" aria-label="Resumo da ADS no recorte">
+        <x-ops.stat tone="green" label="Com ADS" :value="$fmt($summary['with_ads'])" icon="ri-checkbox-circle-line" :active="$ads === 'com'"
+            wire:click.prevent="quickAds('com')" title="Filtrar informes com ADS entregue (inclui tácita e registro antigo)" />
+        <x-ops.stat tone="amber" label="Sem ADS" :value="$fmt($summary['without_ads'])" icon="ri-time-line" :active="$ads === 'sem'"
+            wire:click.prevent="quickAds('sem')" title="Filtrar informes ainda sem ADS" />
+        <x-ops.stat tone="red" label="ADS em atraso" :value="$fmt($summary['overdue'])" icon="ri-alarm-warning-line" :active="$ads === 'atrasada'"
+            wire:click.prevent="quickAds('atrasada')" title="Filtrar informes sem ADS com o prazo da ADS vencido" />
+        <x-ops.stat tone="teal" label="ADS tácita" :value="$fmt($summary['tacit'])" icon="ri-file-shield-2-line" :active="$ads === 'tacita'"
+            wire:click.prevent="quickAds('tacita')" title="Filtrar informes com ADS tácita" />
+        <x-ops.stat tone="blue" label="Alteração no projeto" :value="$fmt($summary['changes'])" icon="ri-edit-box-line" :active="$this->filterValues('changes') === ['sim']"
+            wire:click.prevent="quickChanges" title="Filtrar informes que mudaram o projeto" />
     </section>
 
-    <div wire:loading.class="is-loading-soft" wire:target="search,company,rubrica,city,ads,changes,situacao,setPreset,dt_in,dt_out,perPage,gotoPage,nextPage,previousPage">
+    <section class="ops-toolbar" aria-label="Filtros dos informes">
+        <div class="ops-toolbar-row">
+            <x-ops.search wire:model.debounce.500ms="search" placeholder="Nota, ordem ou empreiteira…" label="Buscar informe">
+                <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#informListMultiSearch" title="Buscar várias notas ou ordens de uma vez" aria-label="Buscar várias notas ou ordens">
+                    <i class="ri-file-copy-line" aria-hidden="true"></i>
+                </button>
+            </x-ops.search>
 
-        <h2 class="mp-section-title">Resumo do recorte</h2>
+            @if ($can['situation'])
+                <x-ops.segmented name="informListSituation" label="Situação do informe" wire:model="situacao" :options="\App\Services\Engineers\WorkedListQuery::SITUATIONS" />
+            @endif
 
-        <div class="row g-3 mb-3">
-            <div class="col-12 col-md-6 col-xl-3">
-                <x-home.hero-card tone="blue" icon="ri-file-list-3-line" label="Informes no recorte" :value="number_format($summary['total'], 0, ',', '.')"
-                    :note="\App\Services\Engineers\WorkedListQuery::SITUATIONS[$filters['situacao']] . ' · ' . $ranges" />
-            </div>
-            <div class="col-12 col-md-6 col-xl-3">
-                <x-home.hero-card tone="green" icon="ri-checkbox-circle-line" label="Com ADS" :value="number_format($summary['with_ads'], 0, ',', '.')"
-                    :note="$summary['tacit'] . ' ' . ($summary['tacit'] === 1 ? 'tácita' : 'tácitas')" />
-            </div>
-            <div class="col-12 col-md-6 col-xl-3">
-                <x-home.hero-card tone="amber" icon="ri-time-line" label="Sem ADS" :value="number_format($summary['without_ads'], 0, ',', '.')"
-                    :note="$summary['overdue'] . ' com o prazo vencido'" />
-            </div>
-            <div class="col-12 col-md-6 col-xl-3">
-                <x-home.hero-card tone="red" icon="ri-edit-box-line" label="Alteração no projeto" :value="number_format($summary['changes'], 0, ',', '.')"
-                    :note="$filters['situacao'] === 'informados' ? 'Informes que mudaram o projeto' : $summary['rejected'] . ' rejeitados no recorte'" />
-            </div>
+            <span class="ops-toolbar-spacer"></span>
+
+            @if ($hasCriteria)
+                <button type="button" class="ops-chips-clear" wire:click="clearAllCriteria"><i class="ri-filter-off-line" aria-hidden="true"></i> Limpar filtros</button>
+            @endif
         </div>
 
-        <h2 class="mp-section-title">Informes</h2>
+        <div class="ops-toolbar-row">
+            <span class="ops-toolbar-label">Informado em</span>
+            <div class="mp-presets" role="group" aria-label="Períodos rápidos">
+                @foreach (\App\Services\Engineers\WorkedListQuery::PRESETS as $key => $label)
+                    <button type="button" @class(['mp-preset', 'is-active' => $preset === $key]) wire:click="setPreset('{{ $key }}')" aria-pressed="{{ $preset === $key ? 'true' : 'false' }}">{{ $label }}</button>
+                @endforeach
+            </div>
+            <label class="ops-toolbar-label" for="informListFrom">De</label>
+            <input type="date" id="informListFrom" class="form-control form-control-sm w-auto" wire:model.lazy="dt_in">
+            <label class="ops-toolbar-label" for="informListTo">Até</label>
+            <input type="date" id="informListTo" class="form-control form-control-sm w-auto" wire:model.lazy="dt_out" min="{{ $dt_in }}">
+        </div>
 
-        <section class="mp-panel mb-3" aria-labelledby="wl-title">
-            <div class="mp-panel-head">
-                <div>
-                    <h3 id="wl-title" class="mp-panel-title">{{ $lists->total() ? 'Exibindo ' . $lists->firstItem() . ' a ' . $lists->lastItem() . ' de ' . number_format($lists->total(), 0, ',', '.') : 'Nenhum informe' }}</h3>
-                    <div class="mp-panel-sub">Clique em “Ver informe” para o dossiê completo: evidências, PEP, operações e rejeições.</div>
-                </div>
-                <div class="d-flex align-items-center gap-2">
-                    <label class="small text-muted mb-0" for="wl-pp">Por página</label>
-                    <select id="wl-pp" class="form-select form-select-sm w-auto" wire:model="perPage">
-                        @foreach ([25, 50, 100, 250] as $n)
-                            <option value="{{ $n }}">{{ $n }}</option>
-                        @endforeach
-                    </select>
+        <div class="ops-toolbar-row">
+            <span class="ops-toolbar-label">Filtros</span>
+            <x-ops.filters :payload="$this->listFilterPayload()" />
+        </div>
+
+        @if ($this->hasListFilters() || $multiSearch)
+            <div class="ops-toolbar-row">
+                @if ($multiSearch)
+                    <span class="ops-chip">
+                        <span><strong>Busca em lote:</strong> {{ count($multiSearch) }} {{ count($multiSearch) === 1 ? 'item' : 'itens' }}</span>
+                        <button type="button" class="btn-close" aria-label="Remover a busca em lote" wire:click="clearMultiSearch"></button>
+                    </span>
+                @endif
+                <x-ops.chips :chips="$this->listFilterChips()" />
+            </div>
+        @endif
+    </section>
+
+    <section class="mp-panel" aria-label="Informes">
+        <div class="mp-panel-head">
+            <div>
+                <h2 class="mp-panel-title">Informes finais</h2>
+                <div class="mp-panel-sub">
+                    {{ $fmt($lists->total()) }} {{ $lists->total() === 1 ? 'informe' : 'informes' }} · {{ \App\Services\Engineers\WorkedListQuery::SITUATIONS[$situacao] ?? 'Informados' }} · {{ $period }}.
+                    Ordem: informado mais recentemente primeiro.
                 </div>
             </div>
+            <div class="mp-panel-sub" wire:loading.delay>Atualizando…</div>
+        </div>
 
+        <x-ops.skeleton wire:loading.delay.class.remove="d-none" class="d-none" :rows="8" :cols="11" />
+
+        <div wire:loading.delay.class="d-none">
             @if ($lists->isEmpty())
-                <x-closure.empty-state icon="ri-search-line" title="Nenhum informe nos filtros atuais"
-                    text="Amplie o período, troque a situação ou limpe os filtros para ver mais informes." />
+                <x-closure.empty-state icon="ri-file-list-3-line"
+                    :title="$hasCriteria ? 'Nenhum informe com esses filtros' : 'Nenhum informe encontrado'"
+                    :text="$hasCriteria ? 'Amplie o período, troque a situação ou limpe os filtros para ver mais informes.' : 'Quando uma empreiteira informar uma obra concluída, ela aparece aqui.'" />
+                @if ($hasCriteria)
+                    <div class="text-center pb-3">
+                        <button type="button" class="btn btn-outline-secondary btn-sm btn-dash" wire:click="clearAllCriteria"><i class="ri-filter-off-line" aria-hidden="true"></i> Limpar filtros</button>
+                    </div>
+                @endif
             @else
-                <div class="table-responsive">
-                    <table class="table table-sm align-middle mb-0 mp-table">
+                <div class="ops-table-wrap">
+                    <table class="table mp-table ops-table align-middle mb-0">
                         <colgroup>
-                            <col class="col-pct-12"><col class="col-pct-12"><col class="col-pct-16"><col class="col-pct-12">
-                            <col class="col-pct-12"><col class="col-pct-12"><col class="col-pct-9"><col>
+                            <col style="width: 150px">
+                            <col style="width: 120px">
+                            <col style="width: 80px">
+                            <col style="width: 120px">
+                            <col style="width: 130px">
+                            <col style="width: 190px">
+                            <col style="width: 110px">
+                            <col style="width: 110px">
+                            <col style="width: 130px">
+                            <col style="width: 130px">
+                            <col style="width: 60px">
+                            <col style="width: 130px">
                         </colgroup>
                         <thead>
                             <tr>
-                                <th scope="col">Obra</th>
-                                <th scope="col">Local</th>
-                                <th scope="col">Empreiteira</th>
-                                <th scope="col">Situação</th>
-                                <th scope="col">Datas</th>
-                                <th scope="col">ADS</th>
-                                <th scope="col">Detalhes</th>
-                                <th scope="col" class="text-end">Informe</th>
+                                <th>Situação</th>
+                                <th>Nota/OV · rubrica</th>
+                                <th>Tipo</th>
+                                <th>Ordens</th>
+                                <th>Local</th>
+                                <th class="is-left">Empreiteira / Responsável</th>
+                                <th>Informado em</th>
+                                <th>Executado em</th>
+                                <th>ADS</th>
+                                <th>Detalhes</th>
+                                <th>Arquivos</th>
+                                <th><span class="visually-hidden">Ações</span></th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach ($lists as $report)
-                                @php
-                                    $adsInfo = $service->adsOf($report);
-                                    $scopes  = collect($report->finalScopeBadges());
-                                @endphp
-                                <tr wire:key="wl-{{ $report->id }}">
+                                @php $adsInfo = $service->adsOf($report); @endphp
+                                <tr wire:key="informe-{{ $report->id }}">
                                     <td>
-                                        <strong>{{ $report->Note?->note }}</strong>
-                                        <div class="small text-muted">{{ $report->Orders->pluck('ordem')->implode(' · ') ?: '—' }}</div>
+                                        @if ($report->rejected)
+                                            <x-ops.badge tone="red" icon="ri-arrow-go-back-line" label="Rejeitado" hint="Informe devolvido para correção" />
+                                        @elseif ($report->current_status_label)
+                                            <x-ops.badge :tone="$this->statusTone($report->current_status_class)" :label="$report->current_status_label" hint="Onde o informe está agora no fluxo" />
+                                        @else
+                                            <x-ops.badge tone="green" icon="ri-checkbox-circle-line" label="Informado" hint="Informe enviado" />
+                                        @endif
+                                    </td>
+                                    <td><x-ops.note :note="$report->Note?->note ?? '—'" :sub="$report->Note?->rubrica ?: null" /></td>
+                                    <td><x-ops.informe-tag :id="$report->id" :scopes="$report->finalScopeTags()" compact /></td>
+                                    <td>
+                                        @forelse ($report->Orders as $order)
+                                            <div>{{ $order->ordem }}</div>
+                                        @empty
+                                            <span class="ops-empty">—</span>
+                                        @endforelse
                                     </td>
                                     <td>
-                                        {{ $report->Note?->lexp ?: '—' }}
-                                        <div class="small text-muted">{{ $report->Note?->rubrica ?: '—' }}</div>
+                                        @if ($report->Note?->lexp)
+                                            {{ $report->Note->lexp }}
+                                        @else
+                                            <span class="ops-empty">—</span>
+                                        @endif
                                     </td>
-                                    <td class="text-truncate" title="{{ $report->Company?->name }}">
-                                        {{ $report->Company?->name ?? '—' }}
-                                        <div class="small text-muted text-truncate">{{ $report->team ?: ($report->responsible ?: '—') }}</div>
+                                    <td class="is-left">
+                                        <div class="ops-person-name">{{ $report->Company?->name ?? 'Empreiteira não informada' }}</div>
+                                        <div class="ops-person-sub">{{ $report->responsible ?: 'Responsável desconhecido' }}@if ($report->team) · {{ $report->team }} @endif</div>
                                     </td>
+                                    <td><x-ops.date :date="$report->informed_at ?? $report->created_at" :time="true" hint="Quando o informe foi enviado" /></td>
+                                    <td><x-ops.date :date="$report->date" hint="Data de execução da obra informada pela empreiteira" /></td>
                                     <td>
-                                        <span class="badge {{ $report->rejected ? 'text-bg-danger' : ($report->current_status_class ?: 'text-bg-success') }}">{{ $report->rejected ? 'Rejeitado' : ($report->current_status_label ?: 'Informado') }}</span>
-                                        <div class="mt-1">
-                                            @foreach ($scopes as $scope)
-                                                <span class="badge {{ $scope['class'] }}">{{ $scope['label'] }}</span>
-                                            @endforeach
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <strong>{{ ($report->informed_at ?? $report->created_at)?->format('d/m/Y') }}</strong>
-                                        <div class="small text-muted">executado em {{ $report->date?->format('d/m/Y') ?? '—' }}</div>
-                                    </td>
-                                    <td>
-                                        <span class="badge {{ $adsInfo['class'] }}">{{ $adsInfo['label'] }}</span>
-                                        <div class="small text-muted">
+                                        <div class="ops-cell-stack is-center">
+                                            <x-ops.badge :tone="$adsInfo['tone']" :label="$adsInfo['label']" hint="Situação da ADS do informe" />
                                             @if ($adsInfo['at'])
-                                                {{ $adsInfo['at']->format('d/m/Y') }}
+                                                <span class="ops-sub">em {{ $adsInfo['at']->format('d/m/Y') }}</span>
                                             @elseif ($adsInfo['due'])
-                                                prazo {{ $adsInfo['due']->format('d/m/Y') }}
-                                            @else
-                                                —
+                                                <span class="ops-sub">prazo {{ $adsInfo['due']->format('d/m/Y') }}</span>
                                             @endif
                                         </div>
                                     </td>
                                     <td>
-                                        @if ($report->changes)
-                                            <span class="badge text-bg-warning" title="Mudança no projeto">Alteração</span>
-                                        @endif
-                                        @if ($report->equipment_count)
-                                            <span class="badge text-bg-dark" title="Equipamentos informados">{{ $report->equipment_count }} equip.</span>
-                                        @endif
-                                        @if ($report->returnwork_count)
-                                            <span class="badge text-bg-danger" title="Vezes que foi rejeitado">{{ $report->returnwork_count }} rej.</span>
-                                        @endif
-                                        @if (!$report->changes && !$report->equipment_count && !$report->returnwork_count)
-                                            <span class="text-muted">—</span>
+                                        <div class="d-flex flex-wrap gap-1 justify-content-center">
+                                            @if ($report->changes)
+                                                <x-ops.badge sm tone="amber" label="Alteração" hint="O informe mudou o projeto" />
+                                            @endif
+                                            @if ($report->equipment_count)
+                                                <x-ops.badge sm tone="muted" :label="$report->equipment_count . ' equip.'" hint="Equipamentos informados" />
+                                            @endif
+                                            @if ($report->returnwork_count)
+                                                <x-ops.badge sm tone="red" :label="$report->returnwork_count . ' rej.'" hint="Vezes que o informe foi rejeitado" />
+                                            @endif
+                                            @if (!$report->changes && !$report->equipment_count && !$report->returnwork_count)
+                                                <span class="ops-empty">—</span>
+                                            @endif
+                                        </div>
+                                    </td>
+                                    <td>
+                                        @if ($report->Note?->Files?->isNotEmpty())
+                                            <x-files.select-download-list :files="$report->Note->Files" :tacit-file-ids="$tacitFiles" />
+                                        @else
+                                            <span class="ops-empty">—</span>
                                         @endif
                                     </td>
                                     <td class="text-end">
-                                        <button type="button" class="row-action border-0" wire:click.prevent="$emitTo('engineers.inform-detail', 'open_inform', 'final', {{ $report->id }})">
-                                            <i class="ri-eye-line"></i> Ver informe
-                                        </button>
+                                        @if ($can['dossier'])
+                                            <button type="button" class="btn btn-outline-primary btn-sm ops-action" wire:click.prevent="$emitTo('engineers.inform-detail', 'open_inform', 'final', {{ $report->id }})"><i class="ri-eye-line" aria-hidden="true"></i> Ver informe</button>
+                                        @else
+                                            <button type="button" class="btn btn-outline-primary btn-sm ops-action" wire:click.prevent="$emitTo('partner.show.show-work-form', 'show_form', {{ $report->id }})"><i class="ri-eye-line" aria-hidden="true"></i> Ver informe</button>
+                                        @endif
                                     </td>
                                 </tr>
                             @endforeach
                         </tbody>
                     </table>
                 </div>
-                <div class="mp-panel-foot">
-                    {{ $lists->links() }}
-                </div>
+
+                <x-ops.pager :paginator="$lists" :per-page="$perPage" :sizes="\App\Http\Livewire\Engineers\Workedlist::PER_PAGE" />
             @endif
-        </section>
-    </div>
+        </div>
+    </section>
 
-    @livewire('engineers.inform-detail', key('inform-detail'))
+    @if ($can['dossier'])
+        @livewire('engineers.inform-detail', key('inform-detail'))
+    @else
+        @livewire('partner.show.show-work-form', key('FormModdalShow'))
+    @endif
 
-    {{-- Busca em lote --}}
-    <div wire:ignore.self class="modal fade" id="buscar_multi" tabindex="-1" aria-labelledby="buscarMultiLabel" aria-hidden="true">
-        <div class="modal-dialog">
-            <div class="modal-content inform-modal">
-                <div class="modal-header inform-header">
-                    <h5 class="modal-title" id="buscarMultiLabel">BUSCAR VÁRIAS NOTAS OU ORDENS</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+    <div class="modal fade ops-modal" id="informListMultiSearch" tabindex="-1" aria-labelledby="informListMultiSearchTitle" aria-hidden="true" wire:ignore.self>
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content closure-dash ops-list">
+                <div class="modal-header">
+                    <div>
+                        <span class="modal-eyebrow">Busca em massa</span>
+                        <h5 class="modal-title" id="informListMultiSearchTitle">Buscar várias notas ou ordens</h5>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="modal" aria-label="Fechar"></button>
                 </div>
                 <div class="modal-body">
-                    <label class="form-label small" for="advanceSearch">Cole uma nota ou ordem por linha</label>
-                    <textarea class="form-control" id="advanceSearch" rows="10" wire:model.defer="advanceSearch"></textarea>
+                    <p class="ops-modal-note">Cole uma nota ou ordem por linha, ou separe por vírgula, ponto e vírgula ou espaço. A busca em lote usa o número inteiro.</p>
+                    <label for="informListMultiSearchText" class="form-label text-uppercase">Notas ou ordens</label>
+                    <textarea id="informListMultiSearchText" class="form-control" rows="8" wire:model.defer="advanceSearch"></textarea>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-primary" wire:click="buscarMulti">Buscar</button>
+                    <button type="button" class="btn btn-outline-secondary btn-dash" data-bs-dismiss="modal">Fechar</button>
+                    <button type="button" class="btn btn-primary btn-dash" wire:click.prevent="applyMultiSearch" data-bs-dismiss="modal"><i class="ri-search-line" aria-hidden="true"></i> Buscar</button>
                 </div>
             </div>
         </div>

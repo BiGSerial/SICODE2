@@ -97,7 +97,7 @@
                     <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                         <table class="table ops-table">
                             <colgroup>
-                                @foreach ([154, 70, 52, 130, 150, 70, 96, 96, 144, 120, 150, 150] as $w)
+                                @foreach ([154, 70, 52, 130, 150, 70, 96, 96, 144, 120, 150, 220] as $w)
                                     <col style="width: {{ $w }}px">
                                 @endforeach
                             </colgroup>

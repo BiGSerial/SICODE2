@@ -2,6 +2,7 @@
 
 namespace App\Http\Livewire\Concerns\Services;
 
+use App\Http\Livewire\Concerns\Services\GuardsSelfAssign;
 use App\Models\Note;
 
 /**
@@ -23,6 +24,7 @@ use App\Models\Note;
  */
 trait BulkSelfAssignable
 {
+    use GuardsSelfAssign;
     public array $selected = [];
 
     public bool $selectAll = false;
@@ -68,6 +70,10 @@ trait BulkSelfAssignable
      */
     public function go_att_mass(): void
     {
+        if ($this->selfAssignDenied()) {
+            return;
+        }
+
         if (!count($this->selected)) {
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
@@ -103,6 +109,10 @@ trait BulkSelfAssignable
      */
     public function add_to_accompany_mass(): void
     {
+        if ($this->selfAssignDenied()) {
+            return;
+        }
+
         $notes = Note::whereIn('id', $this->selected)->get();
 
         $success = 0;

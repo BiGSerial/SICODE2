@@ -55,6 +55,17 @@ class InformDetail extends Component
         ]);
     }
 
+    /** Baixa a evidência do engenheiro do parcial aberto (evidence_files; nunca passa pela rota de `files`). */
+    public function downloadEvidence(int $id)
+    {
+        $this->authorizeInternal();
+        abort_unless($this->type === InformDossier::TYPE_PARTIAL && $this->informId, 404);
+
+        $evidence = \App\Models\Partial::findOrFail($this->informId)->engineerEvidences()->whereKey($id)->firstOrFail();
+
+        return app(\App\Services\Files\EvidenceFileService::class)->download($evidence);
+    }
+
     private function authorizeInternal(): void
     {
         $user = auth()->user();

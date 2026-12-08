@@ -320,6 +320,30 @@ function bind() {
         });
     });
 
+    // Clique que filtra uma lista mais abaixo (ex.: mapa de calor do Status das OVs): `dispatchBrowserEvent('my-panel:focus', {target})`
+    // rola até `[data-my-panel-anchor="target"]` depois que o Livewire desenhar a lista nova (só se ela não estiver à vista).
+    window.addEventListener('my-panel:focus', (event) => {
+        const target = event.detail && event.detail.target;
+
+        if (!target) {
+            return;
+        }
+
+        window.requestAnimationFrame(() => {
+            const anchor = document.querySelector(`[data-my-panel-anchor="${target}"]`);
+
+            if (!anchor) {
+                return;
+            }
+
+            const box = anchor.getBoundingClientRect();
+
+            if (box.top < 0 || box.top > window.innerHeight * 0.6) {
+                anchor.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+            }
+        });
+    });
+
     document.addEventListener('livewire:load', () => {
         mountAll();
 

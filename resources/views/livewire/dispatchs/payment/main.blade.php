@@ -34,7 +34,7 @@
 
             <x-ops.segmented name="paymentTypeNote" label="Tipo de nota" wire:model="typeNote" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
-            <x-ops.toggle label="Não atribuídos" icon="ri-user-unfollow-line" :on="$not_assigned" wire:click.prevent="filterStatus" title="Mostra só o que ainda não foi atribuído a ninguém" />
+            <x-ops.toggle label="Não atribuídos" icon="ri-user-unfollow-line" :on="$not_assigned" :count="$freeCount" wire:click.prevent="filterStatus" title="Linhas livres (brancas): sem atividade aberta com ninguém, podem ser atribuídas" />
             <x-ops.toggle label="Somente D5" icon="ri-file-list-3-line" :on="$filter_d5" wire:click.prevent="filterD5" title="Mostra só notas que têm D5" />
             <x-ops.due-toggles :prazos="$prazos" />
             <x-ops.toggle label="SAP pendente" icon="ri-time-line" :on="$sapPending" :count="$sapCount" wire:click.prevent="toggleSapPending" :title="\App\Support\Ops\SapPending::hint(\App\Services\Payment\BlockEvaluator::SAP_WAIT_HOURS)" />

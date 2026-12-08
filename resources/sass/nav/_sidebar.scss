@@ -370,8 +370,10 @@
 }
 
 // ---------- Celular: gaveta sobre o conteúdo, com fundo escurecido ----------
+// Só quando a página TEM menu lateral: layouts sem gaveta (ex.: padrao_ext, da Consulta de nota) já nascem com `toggle-sidebar`
+// para ocupar a largura toda, e sem o `:has` o fundo escuro ficava travado por cima da tela abaixo de 1200 px.
 @media (max-width: 1199px) {
-    body.toggle-sidebar::after {
+    body.toggle-sidebar:has(#sidebar)::after {
         background: rgba(15, 23, 42, .5);
         content: '';
         inset: 60px 0 0 0;
