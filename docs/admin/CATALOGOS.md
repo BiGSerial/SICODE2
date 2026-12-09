@@ -1,6 +1,6 @@
 # Cadastro de categorias e motivos (catálogos)
 
-Tela única: **Administração → Cadastros → Catálogos → Categorias e motivos** (`/admin/category`, `Admin\Catalog\Manager`). Atalhos que abrem o mesmo cadastro travado numa atividade (`['only' => chave]`): Análise de projetos (`/project-review/categories`) e Cancelamento (`/cancellations/categories` e `/admin/cancellation_categories`).
+Tela única: **Administração → Cadastros → Catálogos → Categorias e motivos** (`/admin/category`, `Admin\Catalog\Manager`). Atalhos que abrem o mesmo cadastro travado numa atividade (`['only' => chave]`, com `heading` opcional para o cabeçalho da atividade): Análise de projetos (`/project-review/categories`), Cancelamento (`/cancellations/categories` e `/admin/cancellation_categories`) e Qualidade (`/quality/categories`).
 
 ## Como funciona
 
@@ -44,4 +44,4 @@ Tela única: **Administração → Cadastros → Catálogos → Categorias e mot
 - Texto livre sem catálogo: motivo de pausa/devolução do Encerramento, áreas e tipos de demanda do Jurídico.
 - Enums de fluxo (status, estágio, prioridade) não são catálogo: não devem ser editáveis.
 
-**Pendências conhecidas:** `Category`/`Subcategory` não têm `active` (migration nova + filtro nos 3 consumidores); a tela da Qualidade (`quality.categories`) continua separada e pode ser trocada pelo atalho `only`.
+**Pendências conhecidas:** `Category`/`Subcategory` não têm `active` (migration nova + filtro nos 3 consumidores).

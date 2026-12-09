@@ -31,7 +31,16 @@ $DC exec -T app php artisan migrate         # migrations não rodam sozinhas
 $DC exec -T app ./vendor/bin/pest tests/Feature/QualityWorkflowFeatureTest.php tests/Feature/QualityScreensFeatureTest.php tests/Unit/QualityDomainContractTest.php
 ```
 
-Telas: `/quality/dashboard`, `/quality/relatorio` (relatório gerencial, só gerente), `/quality/pool`, `/quality/queue?fila=minha-fila`, `/quality/history`, `/quality/processes/{id}`, `/quality/categories`, `/quality/settings`.
+Telas: `/quality/dashboard`, `/quality/relatorio` (relatório gerencial, só gerente), `/quality/pool`, `/quality/queue?fila=minha-fila`, `/quality/history`, `/quality/processes/{id}`, `/quality/categories`, `/quality/settings`, `/quality/team`, `/quality/checklists`.
+
+### Configuração (só Gestão, gate `quality.manage`)
+
+Telas Livewire no padrão das listas operacionais (`x-ops.*`, modais `ops-modal`, estilo em `resources/sass/ops/_quality-config.scss`):
+
+- **Motivos de rejeição** (`/quality/categories`): é o cadastro único de catálogos (`admin.catalog.manager`, `only = qualidade-rejeicao`, ver `docs/admin/CATALOGOS.md`). Motivo → subcategoria em colunas; 1º/2º ciclo e ativo ligados na linha.
+- **Equipe N1 / N2** (`Quality\Config\Team` + `QualityTeamService`): uma linha por pessoa × empresa com N1 e N2 ligáveis; desligar desativa o vínculo, "Remover da equipe" apaga. Visão **Por empresa** mostra a cobertura (sem N1 / sem N2). O modal "Adicionar à equipe" lista os usuários da empresa (ou de qualquer empresa, se pedido) e cadastra vários de uma vez.
+- **Checklist EDP** (`Quality\Config\Checklist`): itens do modelo ativo por seção. `severity_sp` = gravidade que o **N1** vê ao preencher; `severity_qa` = a que o **N2** vê ao revisar. Código único dentro do modelo. Mudanças valem para checklists novos (os abertos guardam cópia).
+- **Critérios e atividades** (`Quality\Config\Criteria`): critérios do Pool como frases ("Entra no Pool se…" / "Sai do Pool se…"); o modal mostra quantas Notas o Pool passa a ter antes de salvar (`QualityEligibilityService::count`). Na regra de saída, a 2ª condição segue o tipo da regra, então lê-se "ou se" (o `RuleBuilder` nega cada condição e as junta por E). Atividade de cada ciclo em `QualityActivities::save`.
 
 ## Pendências conhecidas
 

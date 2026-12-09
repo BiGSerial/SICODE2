@@ -428,20 +428,9 @@ Route::prefix('/quality')->controller(\App\Http\Controllers\QualityController::c
     Route::post('/processes/{qualityProcess}/comment', 'comment')->name('process.comment');
     Route::post('/processes/{qualityProcess}/retry-closing', 'retryClosing')->name('process.retry-closing');
     Route::get('/categories', 'categories')->middleware('can:quality.manage')->name('categories');
-    Route::post('/categories', 'storeCategory')->middleware('can:quality.manage')->name('categories.store');
-    Route::put('/categories/{category}', 'updateCategory')->middleware('can:quality.manage')->name('categories.update');
-    Route::patch('/categories/{category}/toggle', 'toggleCategory')->middleware('can:quality.manage')->name('categories.toggle');
     Route::get('/checklists', 'checklists')->middleware('can:quality.manage')->name('checklists');
-    Route::post('/checklists/items', 'storeChecklistItem')->middleware('can:quality.manage')->name('checklists.items.store');
-    Route::put('/checklists/items/{item}', 'updateChecklistItem')->middleware('can:quality.manage')->name('checklists.items.update');
     Route::get('/settings', 'settings')->middleware('can:quality.manage')->name('settings');
-    Route::put('/settings', 'saveSettings')->middleware('can:quality.manage')->name('settings.save');
-    Route::post('/settings/rules', 'storeRule')->middleware('can:quality.manage')->name('rules.store');
-    Route::delete('/settings/rules/{rule}', 'destroyRule')->middleware('can:quality.manage')->name('rules.destroy');
     Route::get('/team', 'team')->middleware('can:quality.manage')->name('team');
-    Route::post('/team', 'storeMember')->middleware('can:quality.manage')->name('team.store');
-    Route::patch('/team/{member}/toggle', 'toggleMember')->middleware('can:quality.manage')->name('team.toggle');
-    Route::delete('/team/{member}', 'destroyMember')->middleware('can:quality.manage')->name('team.destroy');
 });
 
 // Partners Route's
