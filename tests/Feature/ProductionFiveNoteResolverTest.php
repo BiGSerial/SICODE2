@@ -20,12 +20,23 @@ class ProductionFiveNoteResolverTest extends TestCase
         $this->assertNull(app(ProductionFiveNoteResolver::class)->resolve($production));
     }
 
+    public function test_partial_production_never_resolves_a_d5_even_when_linked(): void
+    {
+        [$note, $payment] = $this->fixture();
+        $report           = $this->report($note);
+        $linked           = $this->five($note, ['work_report_id' => $report->id]);
+        $production       = $this->production($note, $payment, ['partial' => true]);
+        $linked->productions()->attach($production->id);
+
+        $this->assertNull(app(ProductionFiveNoteResolver::class)->resolve($production->fresh()));
+    }
+
     public function test_resolves_the_explicitly_linked_d5_not_the_legacy_one(): void
     {
         [$note, $payment] = $this->fixture();
-        $report = $this->report($note);
+        $report           = $this->report($note);
         $this->five($note); // legada (sem informe)
-        $linked = $this->five($note, ['work_report_id' => $report->id]);
+        $linked     = $this->five($note, ['work_report_id' => $report->id]);
         $production = $this->production($note, $payment);
         $linked->productions()->attach($production->id);
 
@@ -35,13 +46,13 @@ class ProductionFiveNoteResolverTest extends TestCase
     public function test_dfive_production_resolves_the_d5_of_its_informe_without_pivot(): void
     {
         [$note, $payment] = $this->fixture();
-        $report = $this->report($note);
+        $report           = $this->report($note);
         $this->five($note); // legada: nunca assumida
-        $own = $this->five($note, ['work_report_id' => $report->id]);
+        $own        = $this->five($note, ['work_report_id' => $report->id]);
         $production = $this->production($note, $payment);
         \App\Models\WorkReportFlowProduction::create([
             'work_report_id' => $report->id, 'production_id' => $production->id,
-            'stage' => \App\Models\WorkReportFlowProduction::STAGE_PAYMENT, 'is_current' => true,
+            'stage'          => \App\Models\WorkReportFlowProduction::STAGE_PAYMENT, 'is_current' => true,
         ]);
 
         $this->assertSame($own->id, app(ProductionFiveNoteResolver::class)->resolve($production->fresh())->id);
@@ -98,9 +109,9 @@ class ProductionFiveNoteResolverTest extends TestCase
     {
         [$note, $payment] = $this->fixture();
         $payment->update(['folder' => 'pagamento']);
-        $report = $this->report($note);
-        $legacy = $this->five($note); // legada, ainda sem despacho
-        $own    = $this->five($note, ['work_report_id' => $report->id, 'visible_partner' => true, 'is_completed' => true]);
+        $report   = $this->report($note);
+        $legacy   = $this->five($note); // legada, ainda sem despacho
+        $own      = $this->five($note, ['work_report_id' => $report->id, 'visible_partner' => true, 'is_completed' => true]);
         $resolver = app(\App\Services\Dispatch\DispatchContextResolver::class);
 
         $legacyRow = Note::find($note->id);

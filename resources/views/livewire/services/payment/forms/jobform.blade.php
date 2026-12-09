@@ -282,11 +282,11 @@
                                                 <div>
                                                     <div class="text-muted small">Escopo medido</div>
                                                     <div class="fw-semibold">
-                                                        @forelse ($production->visibleWorkReportScopeBadges(\App\Models\WorkReportFlowProduction::STAGE_PAYMENT) as $scopeBadge)
-                                                            <span class="badge {{ $scopeBadge['class'] }} fs-6 mb-1">{{ $scopeBadge['label'] }}</span>
-                                                        @empty
-                                                            <span class="badge text-bg-secondary">Geral</span>
-                                                        @endforelse
+                                                        @if ($closingStamp = $this->closingStamp())
+                                                            <x-ops.informe-tag :id="$closingStamp['id']" :partial="$closingStamp['partial']" :scopes="$closingStamp['scopes']" :codes="$closingStamp['codes']" />
+                                                        @else
+                                                            —
+                                                        @endif
                                                     </div>
                                                 </div>
                                             </div>
@@ -1082,7 +1082,7 @@
                                                 </span>
                                             </label>
                                             <textarea id="infoTextArea2" rows="5" class="form-control border border-secondary"
-                                                wire:model.defer="analise.info" placeholder="Contextualize a medição, liberação de D5 ou demais observações."></textarea>
+                                                wire:model.defer="analise.info" placeholder="{{ $production?->partial ? 'Contextualize a medição da parcial ou demais observações.' : 'Contextualize a medição, liberação de D5 ou demais observações.' }}"></textarea>
                                         </div>
                                     </div>
                                 </div>
