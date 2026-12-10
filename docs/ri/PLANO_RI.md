@@ -99,7 +99,7 @@ aditivas:
 | `conflict_with_id`, `requeue_reason` | Marcas da fila do despachante |
 | `cancelled_by`, `cancelled_as` (`origin`/`dispatcher`), `cancel_reason` | Cancelamento |
 | `complement_count`, `last_complemented_at` | Complementos do solicitante (decisão 17); detalhes nos eventos |
-| `active_key` (coluna gerada) + **índice único** | `Nota × atividade de origem × solicitante × destino` enquanto ativo: nunca dois RIs ativos do mesmo solicitante, na mesma atividade, para o mesmo serviço |
+| `active_slot` (coluna gerada: 1 enquanto ativo, nulo depois) + **índice único** em `note_id, origin_key, requested_by, service_id, active_slot` (o MariaDB não aceita `CONCAT` em coluna gerada; nulos não colidem) | `Nota × atividade de origem × solicitante × destino` enquanto ativo: nunca dois RIs ativos do mesmo solicitante, na mesma atividade, para o mesmo serviço |
 
 Tabelas novas:
 
@@ -226,7 +226,7 @@ substituem). O `CONTRATO_RI_ENCERRAMENTO.md` precisa ser revisto junto.
 | Fase | Entrega | Comportamento muda? |
 |---|---|---|
 | 0 ✅ | Contratos, DTOs, `InternalReturnOrigin`, eventos, teste de arquitetura com **lista de exceções legadas** (que só pode diminuir). Feita em 2026-12-10 (§8) | Não |
-| 1 | Banco: colunas aditivas, `internal_return_events`, `internal_return_productions`, tabelas de configuração, backfill `legacy`; tela de configuração | Não (só a tela nova) |
+| 1 ✅ | Banco: colunas aditivas, `internal_return_events`, `internal_return_productions`, tabelas de configuração, backfill `legacy`; tela de configuração | Não (só a tela nova) |
 | 2 | Núcleo: `request` com despacho automático, `dispatchInternalReturn` no `DispatchWorkflowService`, entregar/validar/devolver/cancelar; fila e controle do despacho do RI; formulários do destino chamam `deliver()`; some o comando de conserto | Sim, no destino |
 | 3 | Origens migradas uma a uma para `request()` + `InternalReturnOrigin`: Encerramento → Órgão externo → Engenharia/Responsável → Contratação → `TacitInApproval` | Sim, por origem |
 | 4 | `internal-returns:tick`: estouro, aceite tácito, retorno sem ação, executor excluído, lembrete diário; HOME e topbar | Sim |
@@ -352,6 +352,7 @@ fonte de informação de RI.
 
 | Data | Feito | Próximo |
 |---|---|---|
+| 2026-12-10 | **Fase 1 feita** (§8): migrations aditivas + backfill, configuração e tela, catálogo de erros 400–499; 8 testes de Feature + guarda | Fase 2: núcleo, despacho do RI, destino |
 | 2026-12-10 | **Fase 0 feita** (§8): enums, matriz estado × ação, contratos, DTOs, registro de origens, provider, guarda com base legada; 48 testes verdes; Pint. Branch atualizada com a develop (ff). Falhas de Feature no ambiente: banco `sicode_teste` compartilhado sem a tabela `migrations` (não relacionado) | Fase 1: migrations aditivas, tabelas de eventos/produções/configuração, backfill `legacy`, tela de configuração |
 | 2026-12-10 | **Respostas 19 e 17:** origem = quem pediu e onde pediu (índice único Nota × atividade de origem × solicitante × destino); pedido repetido complementa o RI aberto, registrado, e reabre o prazo se já iniciado (§3.1–§3.4, §6.2, §6.3) | Aprovar a Fase 0 |
 | 2026-12-10 | **Arquitetura revista (§3–§5):** vocabulário, estados (com `UNATTENDED` e aceite tácito), dados (prazo congelado, quem está e desde quando, produção por ciclo, configuração), contratos (`InternalReturns`, `InternalReturnQuery`, `InternalReturnOrigin` por origem), despacho automático, tela de configuração, telas, Encerramento como origem; fases e riscos refeitos. Achado no código: o `DispatchWorkflowService` recusa despacho com atividade aberta na Nota × serviço (o RI de hoje escapa criando a `Production` direto) → caminho `dispatchInternalReturn` | Responder 19 e 17; depois aprovar a Fase 0 |
@@ -386,6 +387,20 @@ fonte de informação de RI.
 - "Ativo" para a chave única = qualquer estado não final (inclui `DELIVERED` e `UNATTENDED`).
 - O contrato de escrita tem exatamente um método por ação humana; o teste garante isso.
 - Sem `ErrorCode` (ainda não está na develop): `InternalReturnException` com mensagem PT-BR.
+
+**Fase 1 (2026-12-10):**
+- Migrations `2026_12_10_200000` (colunas em `reclaims` + `request_message` + `active_slot` e índices), `200100` (`internal_return_events`,
+  só inserção, recusa update/delete no model; `internal_return_productions`; `internal_return_messages` para chat, pedido, complemento,
+  entrega e devolução, com anexos pelo morph `fileable`) e `200200` (configuração). Backfill no banco de dev: 16.595 RIs → 33.111
+  eventos `legacy` e 16.581 produções de ciclo 1.
+- Configuração em quatro tabelas: `internal_return_origin_settings` (por `origin_key`: liga, prazo de validação ou nulo = sem prazo),
+  `internal_return_destination_settings` (por serviço: recebe RI, prazo, úteis/corridos, janela de executor ativo; semeada com os serviços
+  `canReturn`, 2 dias úteis, 21 dias), `internal_return_routes` (origem × serviço) e `internal_return_request_types` (por serviço; nunca
+  apagado, só desativado). Auditoria pelo `AuditObserver` + `updated_by`.
+- `Support\InternalReturnSettings` (scoped) é a única porta de leitura e gravação da configuração. Tela: Administração → Configurações →
+  Retorno interno (`Config\System\InternalReturnRules`, rota `config.internal_return_rules`).
+- Erros: faixa **400–499** no `ErrorCode` e no `docs/ERROS.md` (401–414, 499) e 911 para não previsto; `InternalReturnException` estende `CodedException`.
+- IDs de usuário são UUID (`users.id`): DTOs e colunas usam string.
 
 **Guarda** (`ArchitectureGuardTest`): varre `app/` sem comentários (`token_get_all`) e conta por arquivo:
 

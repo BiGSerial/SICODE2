@@ -160,6 +160,28 @@ Como entra no padrão:
 | D{UF}-358 | Já existe descancelamento em aberto para o mesmo escopo. | Seguir a solicitação aberta. |
 | D{UF}-379 | Regra do descancelamento sem código específico. | Ler a mensagem. |
 
+## Retorno Interno (400–499)
+
+Módulo único do RI (`App\Services\InternalReturn`, plano em `docs/ri/PLANO_RI.md`).
+
+| Código | Causa | O que fazer |
+|---|---|---|
+| D{UF}-401 | Pedido, complemento ou entrega com dado faltando (Nota/OV, solicitante, destino, mensagem) ou anexo inválido. | Preencher o que a mensagem pede. |
+| D{UF}-402 | A ação não vale na situação atual do RI (ex.: validar um RI que ainda não foi entregue). | Atualizar a tela. |
+| D{UF}-403 | A origem do RI não está registrada no código. | Abrir chamado. |
+| D{UF}-404 | O solicitante já tem RI ativo desta atividade para o mesmo serviço na Nota/OV. | Complementar o RI aberto. |
+| D{UF}-405 | A atividade não está habilitada para abrir RI. | Administração → Configurações → Retorno interno. |
+| D{UF}-406 | A origem não pode devolver para este serviço. | Administração → Configurações → Retorno interno (rotas). |
+| D{UF}-407 | Tipo de solicitação inexistente, inativo ou de outro serviço. | Escolher um tipo do serviço de destino. |
+| D{UF}-408 | Ação só do solicitante do RI (validar, devolver, complementar). | Pedir ao solicitante. |
+| D{UF}-409 | Ação só do executor do RI (iniciar, entregar). | Pedir ao executor ou ao despachante. |
+| D{UF}-410 | O executor escolhido está excluído ou sem movimento recente na atividade. | Escolher um executor ativo. |
+| D{UF}-411 | O RI não existe mais. | Atualizar a tela. |
+| D{UF}-412 | O tipo de solicitação exige anexo (ou comentário). | Anexar o arquivo. |
+| D{UF}-413 | Ação só do despachante (do destino ou da origem). | Pedir ao despachante. |
+| D{UF}-414 | Configuração do RI inválida (prazo, janela, rota ou tipo). | Ler a mensagem. |
+| D{UF}-499 | Regra do RI sem código específico. | Ler a mensagem. |
+
 ## Não previstos (900–999)
 
 | Código | Onde | O que fazer |
@@ -175,6 +197,7 @@ Como entra no padrão:
 | D{UF}-908 | Arquivos e evidências. | Buscar o id no log do dia. |
 | D{UF}-909 | Engenharia e Responsável. | Buscar o id no log do dia. |
 | D{UF}-910 | Administração e Configuração. | Buscar o id no log do dia. |
+| D{UF}-911 | Retorno Interno (pedido, despacho, entrega, validação, configuração). | Buscar o id no log do dia. |
 | D{UF}-999 | Outras telas (Project Review, relatórios, componentes…). | Buscar o id no log do dia. |
 
 Nos 9xx a mensagem pode trazer o texto da regra legada (`Nota já cancelada. (DSP-903-261210143205-K3XQ)`). Nesse caso não é bug: é regra que ainda não ganhou código próprio, registrada no log como *warning*. Sem texto de regra (`Erro inesperado (…)`, ou o texto fixo da tela com o sufixo), é bug: o log traz a exceção como *error*.

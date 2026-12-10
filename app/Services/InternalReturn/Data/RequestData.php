@@ -20,7 +20,7 @@ final class RequestData
     public function __construct(
         public readonly int $noteId,
         public readonly string $originKey,
-        public readonly int $requestedBy,
+        public readonly string $requestedBy,
         public readonly string $destinationServiceId,
         public readonly string $message,
         public readonly ?int $requestTypeId = null,
@@ -30,7 +30,7 @@ final class RequestData
         public readonly ?int $originProductionId = null,
         array $attachments = [],
     ) {
-        if ($noteId <= 0 || $requestedBy <= 0) {
+        if ($noteId <= 0 || trim($requestedBy) === '') {
             throw InternalReturnException::invalidData('Nota/OV e solicitante são obrigatórios para abrir um RI.');
         }
 

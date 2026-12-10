@@ -73,14 +73,14 @@ function internalReturnOriginsWith(array $keys): InternalReturnOrigins
 
 it('exige Nota/OV, origem, solicitante, destino e mensagem no pedido', function (array $override) {
     $args = array_merge([
-        'noteId'               => 10, 'originKey' => 'closure', 'requestedBy' => 7,
+        'noteId'               => 10, 'originKey' => 'closure', 'requestedBy' => 'user-uuid',
         'destinationServiceId' => 'uuid-desenho', 'message' => 'Corrigir o croqui',
     ], $override);
 
     expect(fn () => new RequestData(...$args))->toThrow(InternalReturnException::class);
 })->with([
     'sem nota'        => [['noteId' => 0]],
-    'sem solicitante' => [['requestedBy' => 0]],
+    'sem solicitante' => [['requestedBy' => ' ']],
     'sem origem'      => [['originKey' => ' ']],
     'sem destino'     => [['destinationServiceId' => '']],
     'sem mensagem'    => [['message' => '  ']],
@@ -88,7 +88,7 @@ it('exige Nota/OV, origem, solicitante, destino e mensagem no pedido', function 
 ]);
 
 it('aceita um pedido completo', function () {
-    $data = new RequestData(10, 'closure', 7, 'uuid-desenho', 'Corrigir o croqui', requestTypeId: 3);
+    $data = new RequestData(10, 'closure', 'user-uuid', 'uuid-desenho', 'Corrigir o croqui', requestTypeId: 3);
 
     expect($data->attachments)->toBe([])
         ->and($data->requestTypeId)->toBe(3);

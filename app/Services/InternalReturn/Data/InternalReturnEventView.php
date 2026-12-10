@@ -12,8 +12,8 @@ final class InternalReturnEventView
         public readonly int $id,
         public readonly InternalReturnEvent $event,
         public readonly int $cycle,
-        public readonly ?int $actorId,          // null = sistema
-        public readonly ?int $holderUserId,
+        public readonly ?string $actorId,          // null = sistema
+        public readonly ?string $holderUserId,
         public readonly ?InternalReturnStatus $fromStatus,
         public readonly ?InternalReturnStatus $toStatus,
         public readonly array $payload,

@@ -11,7 +11,7 @@ final class InternalReturnMessageView
     public function __construct(
         public readonly int $id,
         public readonly InternalReturnRef $ref,
-        public readonly int $authorId,
+        public readonly string $authorId,
         public readonly string $message,
         public readonly array $fileIds,
         public readonly CarbonImmutable $createdAt,

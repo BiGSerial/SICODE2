@@ -3,32 +3,47 @@
 namespace App\Services\InternalReturn\Exceptions;
 
 use App\Enum\{InternalReturnAction, InternalReturnStatus};
-use DomainException;
+use App\Support\Errors\{CodedException, ErrorCode};
 
 /**
- * Regra do Retorno Interno violada. A mensagem é PT-BR e pode ir para a tela.
+ * Regra do Retorno Interno violada (faixa 400–499 do docs/ERROS.md). A tela mostra userMessage().
  */
-class InternalReturnException extends DomainException
+class InternalReturnException extends CodedException
 {
-    public static function invalidData(string $message): self
+    protected function defaultErrorCode(): ErrorCode
     {
-        return new self($message);
+        return ErrorCode::InternalReturnRule;
     }
 
-    public static function actionNotAllowed(InternalReturnAction $action, ?InternalReturnStatus $status): self
+    public static function invalidData(string $message): static
     {
-        $state = $status?->label() ?? 'sem estado';
-
-        return new self("Não é possível \"{$action->label()}\" um RI com situação \"{$state}\".");
+        return static::of(ErrorCode::RiInvalidData, $message);
     }
 
-    public static function unknownOrigin(string $key): self
+    public static function actionNotAllowed(InternalReturnAction $action, ?InternalReturnStatus $status): static
     {
-        return new self("Origem de RI não registrada: \"{$key}\".");
+        $state = $status?->label() ?? 'sem situação';
+
+        return static::of(ErrorCode::RiActionNotAllowed, "Não é possível \"{$action->label()}\" um RI na situação \"{$state}\".");
     }
 
-    public static function duplicateActive(int $existingId): self
+    public static function unknownOrigin(string $key): static
     {
-        return new self("Você já tem um RI ativo desta atividade para este serviço nesta Nota/OV (RI #{$existingId}). Complemente o pedido nele.");
+        return static::of(ErrorCode::RiUnknownOrigin, "Origem de RI não registrada: \"{$key}\".");
+    }
+
+    public static function duplicateActive(int $existingId): static
+    {
+        return static::of(ErrorCode::RiDuplicateActive, "Você já tem um RI ativo desta atividade para este serviço nesta Nota/OV (RI #{$existingId}). Complemente o pedido nele.");
+    }
+
+    public static function notFound(int $id): static
+    {
+        return static::of(ErrorCode::RiNotFound, "O RI #{$id} não existe mais.");
+    }
+
+    public static function settings(string $message): static
+    {
+        return static::of(ErrorCode::RiSettingsRule, $message);
     }
 }

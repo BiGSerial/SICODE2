@@ -2,14 +2,13 @@
 
 namespace App\Services\InternalReturn;
 
-use App\Services\InternalReturn\Support\InternalReturnOrigins;
+use App\Observers\AuditObserver;
+use App\Services\InternalReturn\Models\{DestinationSetting, OriginSetting, RequestType, RouteRule};
+use App\Services\InternalReturn\Support\{InternalReturnOrigins, InternalReturnSettings};
 use Illuminate\Support\ServiceProvider;
 
 /**
  * Módulo de Retorno Interno (docs/ri/PLANO_RI.md).
- *
- * Fase 0: só o registro de origens. As implementações de InternalReturns/InternalReturnQuery
- * entram na Fase 2; até lá, nada no sistema muda de comportamento.
  */
 class InternalReturnServiceProvider extends ServiceProvider
 {
@@ -24,5 +23,15 @@ class InternalReturnServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(InternalReturnOrigins::class, fn ($app) => new InternalReturnOrigins($app, self::ORIGINS));
+        // Memo de leitura por requisição/job (o worker de fila é longo: singleton ficaria velho).
+        $this->app->scoped(InternalReturnSettings::class);
+    }
+
+    public function boot(): void
+    {
+        // Toda alteração da configuração fica na auditoria (autor, antes e depois).
+        foreach ([OriginSetting::class, DestinationSetting::class, RouteRule::class, RequestType::class] as $model) {
+            $model::observe(AuditObserver::class);
+        }
     }
 }

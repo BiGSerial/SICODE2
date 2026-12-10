@@ -30,9 +30,9 @@ interface InternalReturnQuery
     public function unattendedFor(string $originKey, InternalReturnFilters $filters): LengthAwarePaginator;
 
     /** "Meus RIs": o que está com o executor. */
-    public function openFor(int $executorUserId, InternalReturnFilters $filters): LengthAwarePaginator;
+    public function openFor(string $executorUserId, InternalReturnFilters $filters): LengthAwarePaginator;
 
-    public function countsFor(int $userId): InternalReturnCounts;
+    public function countsFor(string $userId): InternalReturnCounts;
 
     /** @return Collection<int, InternalReturnEventView> */
     public function timeline(InternalReturnRef $ref): Collection;

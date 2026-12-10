@@ -10,7 +10,7 @@ use App\Support\SicodeRules;
  * O código mostrado é D{região}-NNN: DSP-001 em SP, DES-001 em ES. Assim o
  * suporte sabe de qual deployment veio o erro só pelo print.
  *
- * Faixas: 001–099 despacho · 100–199 Qualidade · 200–299 Encerramento · 300–379 Cancelamento/Descancelamento · 900–999 erro não previsto.
+ * Faixas: 001–099 despacho · 100–199 Qualidade · 200–299 Encerramento · 300–379 Cancelamento/Descancelamento · 400–499 Retorno Interno · 900–999 erro não previsto.
  * Número publicado nunca muda de significado: regra nova ganha número novo.
  */
 enum ErrorCode: int
@@ -107,19 +107,37 @@ enum ErrorCode: int
     case UncancelOpenRequestExists = 358;
     case UncancellationRule        = 379;
 
+    // Retorno Interno (App\Services\InternalReturn)
+    case RiInvalidData        = 401;
+    case RiActionNotAllowed   = 402;
+    case RiUnknownOrigin      = 403;
+    case RiDuplicateActive    = 404;
+    case RiOriginDisabled     = 405;
+    case RiRouteNotAllowed    = 406;
+    case RiRequestTypeInvalid = 407;
+    case RiNotRequester       = 408;
+    case RiNotExecutor        = 409;
+    case RiExecutorInactive   = 410;
+    case RiNotFound           = 411;
+    case RiFileRequired       = 412;
+    case RiNotDispatcher      = 413;
+    case RiSettingsRule       = 414;
+    case InternalReturnRule   = 499;
+
     // Não previstos (sempre acompanhados de referência no log)
-    case DispatchUnexpected    = 900;
-    case ClosureUnexpected     = 901;
-    case QualityUnexpected     = 902;
-    case PaymentUnexpected     = 903;
-    case ProtestUnexpected     = 904;
-    case ServiceUnexpected     = 905;
-    case PartnerUnexpected     = 906;
-    case HiringUnexpected      = 907;
-    case FileUnexpected        = 908;
-    case EngineeringUnexpected = 909;
-    case AdminUnexpected       = 910;
-    case GeneralUnexpected     = 999;
+    case DispatchUnexpected       = 900;
+    case ClosureUnexpected        = 901;
+    case QualityUnexpected        = 902;
+    case PaymentUnexpected        = 903;
+    case ProtestUnexpected        = 904;
+    case ServiceUnexpected        = 905;
+    case PartnerUnexpected        = 906;
+    case HiringUnexpected         = 907;
+    case FileUnexpected           = 908;
+    case EngineeringUnexpected    = 909;
+    case AdminUnexpected          = 910;
+    case InternalReturnUnexpected = 911;
+    case GeneralUnexpected        = 999;
 
     public function code(): string
     {
@@ -211,6 +229,21 @@ enum ErrorCode: int
             self::UncancelScopeInvalid          => 'Informe de outra nota.',
             self::UncancelOpenRequestExists     => 'Já existe descancelamento em aberto para o escopo.',
             self::UncancellationRule            => 'Regra do descancelamento (sem código específico).',
+            self::RiInvalidData                 => 'Dados do RI incompletos ou inválidos.',
+            self::RiActionNotAllowed            => 'Ação não permitida na situação atual do RI.',
+            self::RiUnknownOrigin               => 'Origem de RI não registrada.',
+            self::RiDuplicateActive             => 'Já existe RI ativo do solicitante para o serviço.',
+            self::RiOriginDisabled              => 'Atividade não habilitada para abrir RI.',
+            self::RiRouteNotAllowed             => 'Destino não permitido para a origem do RI.',
+            self::RiRequestTypeInvalid          => 'Tipo de solicitação inválido para o destino.',
+            self::RiNotRequester                => 'Ação só do solicitante do RI.',
+            self::RiNotExecutor                 => 'Ação só do executor do RI.',
+            self::RiExecutorInactive            => 'Executor excluído ou inativo na atividade.',
+            self::RiNotFound                    => 'RI inexistente.',
+            self::RiFileRequired                => 'Tipo de solicitação exige anexo.',
+            self::RiNotDispatcher               => 'Ação só do despachante.',
+            self::RiSettingsRule                => 'Regra da configuração do RI.',
+            self::InternalReturnRule            => 'Regra do RI (sem código específico).',
             self::DispatchUnexpected            => 'Erro não previsto no despacho.',
             self::ClosureUnexpected             => 'Erro não previsto no Encerramento.',
             self::QualityUnexpected             => 'Erro não previsto na Qualidade.',
@@ -222,6 +255,7 @@ enum ErrorCode: int
             self::FileUnexpected                => 'Erro não previsto em arquivos.',
             self::EngineeringUnexpected         => 'Erro não previsto na Engenharia/Responsável.',
             self::AdminUnexpected               => 'Erro não previsto na Administração/Configuração.',
+            self::InternalReturnUnexpected      => 'Erro não previsto no RI (Retorno Interno).',
             self::GeneralUnexpected             => 'Erro não previsto (outras telas).',
         };
     }
