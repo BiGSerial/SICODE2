@@ -132,6 +132,15 @@ final class TopbarNav
                         ['label' => 'MINHA FILA', 'route' => 'protests.services.main', 'icon' => 'ri-account-pin-box-line', 'count' => 'protests'],
                     ],
                 ],
+                [
+                    'kind'  => 'group',
+                    'label' => 'RETORNO INTERNO',
+                    'open'  => true,
+                    'nodes' => [
+                        ['label' => 'MEUS RIs', 'route' => 'internal_returns.mine', 'icon' => 'ri-arrow-go-back-line', 'count' => 'internal_returns'],
+                        ['label' => 'PAINEL DO RI', 'route' => 'internal_returns.panel', 'icon' => 'ri-bar-chart-2-line', 'can' => 'management'],
+                    ],
+                ],
                 ['label' => 'OCORRÊNCIAS', 'route' => 'occurrences.index', 'icon' => 'ri-alarm-warning-line', 'can' => 'occ.access'],
                 ['label' => 'CANCELAMENTO DE NOTAS', 'route' => 'cancellations.index', 'icon' => 'ri-close-circle-line'],
             ],

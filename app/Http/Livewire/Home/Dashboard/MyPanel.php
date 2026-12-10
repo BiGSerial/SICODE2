@@ -133,6 +133,8 @@ class MyPanel extends Component
             'recent'     => $this->recentActivity(),
             'firstName'  => $this->firstName(),
             'greeting'   => $this->greeting(),
+            // Retorno interno com você: destaque no topo (insistência, docs/ri/PLANO_RI.md §3.7).
+            'riCounts'   => app(\App\Services\InternalReturn\Contracts\InternalReturnQuery::class)->countsFor((string) auth()->id()),
         ]);
     }
 

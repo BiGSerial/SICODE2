@@ -101,6 +101,13 @@ class Kernel extends ConsoleKernel
         $this->scheduleCommand($schedule, 'closure:sync-internal-returns', 'closure-sync-internal-returns')
             ->everyFifteenMinutes();
 
+        // Retorno Interno: estouro de prazo, aceite tácito e executor excluído; lembrete diário nos dias úteis de manhã.
+        $this->scheduleCommand($schedule, 'internal-returns:tick', 'internal-returns-tick')
+            ->everyFifteenMinutes();
+
+        $this->scheduleCommand($schedule, 'internal-returns:tick --remind', 'internal-returns-remind')
+            ->weekdays()->at('08:00');
+
         $this->scheduleCommand($schedule, 'closure:promote-waiting', 'closure-promote-waiting')
             ->dailyAt('06:00');
 

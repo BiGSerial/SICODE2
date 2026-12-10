@@ -190,7 +190,7 @@ class InternalReturnQueryService implements InternalReturnQuery
         $rows = $this->scope(Reclaim::query(), $filters)
             ->whereIn('reclaims.status', Status::active())
             ->selectRaw('reclaims.status, COUNT(*) as total, AVG(TIMESTAMPDIFF(MINUTE, COALESCE(reclaims.stage_entered_at, reclaims.created_at), ?)) as avg_min, MAX(TIMESTAMPDIFF(MINUTE, COALESCE(reclaims.stage_entered_at, reclaims.created_at), ?)) as max_min', [$now, $now])
-            ->groupBy('reclaims.status')->get()->keyBy('status');
+            ->groupBy('reclaims.status')->get()->keyBy(fn ($r) => (string) $r->getRawOriginal('status'));
 
         return collect(Status::active())->map(fn (Status $s) => new InternalReturnAging(
             status: $s,
@@ -213,6 +213,41 @@ class InternalReturnQueryService implements InternalReturnQuery
         return $productions
             ->whereNotIn("{$table}.id", CycleProduction::query()->select('production_id'))
             ->whereNotIn("{$table}.id", Reclaim::query()->whereNotNull('production_id')->select('production_id'));
+    }
+
+    public function unattendedForDispatcher(string $userId, InternalReturnFilters $filters): LengthAwarePaginator
+    {
+        $keys = $this->originsDispatchedBy($userId);
+
+        return $this->paginate($this->base($filters)->whereIn('reclaims.origin_key', $keys ?: ['-'])->where('reclaims.status', Status::UNATTENDED->value), $filters);
+    }
+
+    /** @return list<string> */
+    public function originsDispatchedBy(string $userId): array
+    {
+        return collect($this->origins->all())
+            ->filter(fn ($origin) => $origin->dispatchers()->contains(fn ($u) => (string) $u->id === $userId))
+            ->keys()->values()->all();
+    }
+
+    public function canView(InternalReturnRef $ref, string $userId): bool
+    {
+        $ri   = Reclaim::query()->find($ref->id);
+        $user = \App\Models\User::query()->find($userId);
+
+        if (!$ri || !$user) {
+            return false;
+        }
+
+        if ($user->admin || $user->superadm || $user->management) {
+            return true;
+        }
+
+        $productionUser = $ri->production_id ? \App\Models\Production::query()->whereKey($ri->production_id)->value('user_id') : null;
+
+        return in_array($userId, array_filter([(string) $ri->requested_by, (string) $ri->executor_user_id, (string) $productionUser]), true)
+            || ServiceUser::query()->where('service_id', $ri->service_id)->where('user_id', $userId)->where('dispatch', true)->exists()
+            || ($ri->origin_key && in_array($ri->origin_key, $this->originsDispatchedBy($userId), true));
     }
 
     /** Destinos que este usuário despacha (fila do RI). @return Collection<int, string> */

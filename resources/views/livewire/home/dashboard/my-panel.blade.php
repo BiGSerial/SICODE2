@@ -121,6 +121,25 @@
 
     <div wire:loading.class="is-loading-soft" wire:target="selectedService,setPreset,dt_in,dt_out,includeRi">
 
+        @if ($riCounts->total() > 0)
+            <section class="mp-next mb-4" aria-labelledby="mp-ri-title">
+                <div class="mp-next-body">
+                    <span class="mp-chip">Retorno interno · prioridade</span>
+                    <h3 id="mp-ri-title" class="mp-next-title">
+                        {{ $riCounts->toExecute }} {{ $riCounts->toExecute === 1 ? 'RI' : 'RIs' }} para resolver
+                        @if ($riCounts->toValidate) · {{ $riCounts->toValidate }} para validar @endif
+                        @if ($riCounts->toDispatch) · {{ $riCounts->toDispatch }} na fila do despacho @endif
+                        @if ($riCounts->unattended) · {{ $riCounts->unattended }} sem ação @endif
+                    </h3>
+                    <p class="mp-next-meta mb-0">
+                        @if ($riCounts->breached) <span class="badge text-bg-danger">{{ $riCounts->breached }} com prazo estourado</span> @endif
+                        O RI tem prazo curto: resolva antes das outras atividades.
+                    </p>
+                </div>
+                <a href="{{ route('internal_returns.mine') }}" class="btn btn-danger btn-dash">Abrir meus RIs <i class="ri-arrow-right-line"></i></a>
+            </section>
+        @endif
+
         <h2 class="mp-section-title">Painel executivo</h2>
 
         <div class="row g-3 mb-3">

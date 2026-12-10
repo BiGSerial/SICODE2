@@ -515,7 +515,8 @@ class InternalReturnService implements InternalReturns
             if (!$requester || $requester->trashed()) {
                 $ri->update(['status' => Status::UNATTENDED, 'stage_holder_user_id' => null, 'stage_entered_at' => now()]);
                 $this->event($ri, Event::UNATTENDED, null, Status::DELIVERED, Status::UNATTENDED, ['reason' => 'requester_inactive']);
-                $this->notifier->queued($ri, null, 'retorno sem ação: o solicitante não está mais ativo.');
+                $key = (string) $ri->origin_key;
+                $this->notifier->unattended($ri, fn () => $this->origins->has($key) ? $this->origins->get($key)->dispatchers() : collect());
 
                 return;
             }

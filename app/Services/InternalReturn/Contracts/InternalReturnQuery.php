@@ -38,6 +38,15 @@ interface InternalReturnQuery
     /** Destinos (uuid) que o usuário despacha. @return Collection<int, string> */
     public function dispatchServicesFor(string $userId): Collection;
 
+    /** Retornos sem ação de todas as origens que o usuário despacha. */
+    public function unattendedForDispatcher(string $userId, InternalReturnFilters $filters): LengthAwarePaginator;
+
+    /** Quem pode ver o RI: solicitante, executor, despachantes (destino e origem), gerência e administração. */
+    public function canView(InternalReturnRef $ref, string $userId): bool;
+
+    /** Origens que o usuário despacha (recebe "retorno sem ação"). @return list<string> */
+    public function originsDispatchedBy(string $userId): array;
+
     /** Retornos sem ação para os despachantes da origem. */
     public function unattendedFor(string $originKey, InternalReturnFilters $filters): LengthAwarePaginator;
 

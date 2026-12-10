@@ -168,8 +168,8 @@
                                 </td>
 
                                 <td class="is-left">
-                                    <span class="ops-clickable d-block text-truncate" wire:click.prevent="$emitTo('dispatchs.common.reclaim-info', 'getInfoResponse', '{{ $row['id'] }}')"
-                                        title="Ver os detalhes e os comentários deste retorno">{{ $row['category'] ?: '—' }}</span>
+                                    <a class="d-block text-truncate" href="{{ route('internal_returns.show', $row['id']) }}"
+                                        title="Abrir o RI: pedido, conversa e histórico">{{ $row['category'] ?: 'Ver o RI' }}</a>
                                 </td>
 
                                 <td><x-ops.date :date="$row['sentAt']" time hint="Quando o retorno foi enviado" /></td>
@@ -248,6 +248,5 @@
     {{-- Modais de atribuição (cada um é um componente com raiz própria) --}}
     @livewire('dispatchs.users.richange-user', key('change-users-intern-return'))
     @livewire('dispatchs.users.riatt-user', ['service' => $service], key('att-users-intern-return'))
-    @livewire('dispatchs.common.reclaim-info', key('reclaim-info-intern-return'))
     @livewire('dispatchs.common.return-in-mass', ['service' => $service], key('return-in-mass-table'))
 </div>

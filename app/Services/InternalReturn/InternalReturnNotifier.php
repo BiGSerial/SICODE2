@@ -120,6 +120,46 @@ class InternalReturnNotifier
         );
     }
 
+    public function breached(Reclaim $ri): void
+    {
+        $this->send('ri.breached', $ri, null, [$ri->executor_user_id], 'Prazo do RI estourado',
+            $this->context($ri) . ' passou do prazo (' . $ri->due_at?->format('d/m/Y') . '). Entregue assim que possível.', 'error');
+    }
+
+    /** Retorno sem ação: sobe para os despachantes da origem (decisão 25). */
+    public function unattended(Reclaim $ri, callable $originDispatchers): void
+    {
+        $this->sendTo('ri.unattended', $ri, null, $originDispatchers, 'Retorno sem ação',
+            $this->context($ri) . ' foi entregue e o solicitante não está mais ativo: encaminhe a um usuário da origem.', 'warning');
+    }
+
+    /** Lembrete diário (um por pessoa por dia). $role: executor | requester. */
+    public function dailyReminder(string $userId, int $total, int $late, string $role): void
+    {
+        $user = User::query()->find($userId);
+
+        if (!$user || $total < 1) {
+            return;
+        }
+
+        $dedupe = 'ri:remind:' . $role . ':' . now()->toDateString() . ':' . $userId;
+
+        if (!Cache::add($dedupe, 1, 60 * 60 * 20)) {
+            return;
+        }
+
+        [$title, $message] = $role === 'executor'
+            ? ['Você tem ' . $total . ' RI' . ($total > 1 ? 's' : '') . ' para resolver', $late ? "{$late} com prazo estourado. Os RIs têm prioridade." : 'Os RIs têm prioridade e prazo curto.']
+            : [$total . ' RI' . ($total > 1 ? 's' : '') . ' entregue' . ($total > 1 ? 's' : '') . ' esperando sua validação', 'Confira e encerre ou devolva para correção. Vencido o prazo, vale o aceite tácito.'];
+
+        $link = Route::has('internal_returns.mine') ? route('internal_returns.mine', $role === 'requester' ? ['aba' => 'pedidos'] : []) : null;
+
+        $user->notify(new SystemNotification(new UserNotificationData(
+            title: $title, message: $message, link: $link, status: $late ? 'error' : 'warning',
+            extras: ['toast' => true, 'event' => 'ri.reminder.' . $role, 'dedupe' => $dedupe],
+        )));
+    }
+
     /** @param list<?string> $userIds */
     private function send(string $event, Reclaim $ri, ?User $actor, array $userIds, string $title, string $message, string $status): void
     {

@@ -51,6 +51,13 @@ Route::get('/exports/{user}/{file}', \App\Http\Controllers\ExportDownloadControl
 // });
 
 Route::get('/home', [App\Http\Controllers\HomeController::class, 'index'])->middleware('auth')->name('home');
+
+// Retorno Interno (módulo único, docs/ri/PLANO_RI.md §3.9).
+Route::prefix('/retorno-interno')->middleware('auth')->name('internal_returns.')->controller(App\Http\Controllers\InternalReturnsController::class)->group(function () {
+    Route::get('/', 'mine')->name('mine');
+    Route::get('/painel', 'panel')->name('panel');
+    Route::get('/{reclaim}', 'show')->whereNumber('reclaim')->name('show');
+});
 Route::get('/profile/{id}', [App\Http\Controllers\HomeController::class, 'profile'])->middleware('auth')->name('profile');
 
 Route::get('/company', [App\Http\Controllers\HomeController::class, 'company'])->middleware('auth')->name('company');

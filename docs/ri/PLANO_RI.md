@@ -1,6 +1,6 @@
 # Retorno Interno (RI): plano do módulo
 
-> Situação: estudo concluído e arquitetura revista em 2026-12-10. **Fases 0 a 3 feitas (2026-12-10)**: ver §8. Próximo: Fase 4. Requisitos: [REQUISITOS_RI.md](REQUISITOS_RI.md).
+> Situação: estudo concluído e arquitetura revista em 2026-12-10. **Fases 0 a 5 feitas (2026-12-10)**: ver §8. Próximo: Fase 6 (leitores antigos). Requisitos: [REQUISITOS_RI.md](REQUISITOS_RI.md).
 > Decisões do usuário (2026-11-30): todo RI do sistema passa para o módulo novo; o RI é robusto, rastreável, categorizado e
 > mensurável; não conta como produção normal, mas entra como **produto**; código limpo, centralizado e por contratos;
 > quem precisa de um RI **solicita e acompanha**, e quem entrega toda informação de RI é o módulo de RI.
@@ -229,8 +229,8 @@ substituem). O `CONTRATO_RI_ENCERRAMENTO.md` precisa ser revisto junto.
 | 1 ✅ | Banco: colunas aditivas, `internal_return_events`, `internal_return_productions`, tabelas de configuração, backfill `legacy`; tela de configuração | Não (só a tela nova) |
 | 2 ✅ | Núcleo: `request` com despacho automático, `dispatchInternalReturn` no `DispatchWorkflowService`, entregar/validar/devolver/cancelar; fila e controle do despacho do RI; formulários do destino chamam `deliver()`; some o comando de conserto | Sim, no destino |
 | 3 ✅ | Origens migradas uma a uma para `request()` + `InternalReturnOrigin`: Encerramento → Órgão externo → Engenharia/Responsável → Contratação → `TacitInApproval` | Sim, por origem |
-| 4 | `internal-returns:tick`: estouro, aceite tácito, retorno sem ação, executor excluído, lembrete diário; HOME e topbar | Sim |
-| 5 | Telas da origem e do executor, Detalhe com chat, Painel e Excel; relatórios antigos lendo o `InternalReturnAnalytics` | Sim |
+| 4 ✅ | `internal-returns:tick`: estouro, aceite tácito, retorno sem ação, executor excluído, lembrete diário; HOME e topbar | Sim |
+| 5 ✅ | Telas da origem e do executor, Detalhe com chat, Painel e Excel; relatórios antigos lendo o `InternalReturnAnalytics` | Sim |
 | 6 | Leitores antigos (`HiringStatus`, Wall, presenters) passam ao `InternalReturnQuery`; exceções legadas zeradas; `d5` deixa de significar RI | Não visível |
 
 Enquanto uma origem não migra, o RI dela é **legado** (sem `status`): o módulo o lê e o despacha, mas a validação nova não se aplica.
@@ -352,6 +352,7 @@ fonte de informação de RI.
 
 | Data | Feito | Próximo |
 |---|---|---|
+| 2026-12-10 | **Fases 4 e 5 feitas** (§8): rotina e agendamento, Meus RIs, Detalhe com chat, Painel + Excel, HOME e topbar | Fase 6: leitores antigos para o `InternalReturnQuery` |
 | 2026-12-10 | **Fase 3 feita** (§8): aprovação tácita, Contratação (pedido, espera, aceite, devolução, remoção), contestação da parceira; `Main_bkp` removido; guarda sem distinção de maiúsculas; criação de RI fora do módulo = 0; testes das origens | Fase 4: tick (estouro, aceite tácito, executor excluído, lembrete), HOME e topbar |
 | 2026-12-10 | **Fase 2 feita e Fase 3 parcial** (§8): núcleo, despacho do RI transparente, entrega pelos formulários, fila do RI no módulo; origens Encerramento, Órgão externo, Engenharia/Responsável/Análise de Projeto. Guarda: criação fora do módulo de 15 para 5 arquivos. Comparado com a develop: nenhuma falha nova (o teste de menu `os menus de atividade…` falha só na suíte inteira, por ordem) | Terminar a Fase 3 (aprovação tácita e Contratação) |
 | 2026-12-10 | **Fase 1 feita** (§8): migrations aditivas + backfill, configuração e tela, catálogo de erros 400–499; 8 testes de Feature + guarda | Fase 2: núcleo, despacho do RI, destino |
@@ -436,6 +437,17 @@ fonte de informação de RI.
 - Guarda: a regra `create` passou a ignorar maiúsculas no nome do método (o `GoWaiting` criava com `Reclaim::Create` e escapava).
   **Criação de RI fora do módulo: 0.** Contato com RI fora do módulo: 223 ocorrências em 62 arquivos (leitores: Fase 6).
 - Legado: `ClosureReclaimObserver` e `closure:sync-internal-returns` ficam só para os RIs do Encerramento abertos antes do módulo.
+
+**Fases 4 e 5 (2026-12-10):**
+- `internal-returns:tick` (a cada 15 min): executor excluído → fila; estouro → evento `breached` + aviso ao executor (uma vez);
+  validação vencida → aceite tácito (ou retorno sem ação, avisando os despachantes da origem). `--remind` (dias úteis, 08:00): um aviso
+  por executor com RI aberto e por solicitante com RI a validar, evento `reminded` uma vez por dia. Lógica em `InternalReturnMaintenance`.
+- Telas (`/retorno-interno`, `InternalReturnsController`): **Meus RIs** (`InternalReturns\Mine`: para resolver, meus pedidos, retornos sem
+  ação), **Detalhe** (`InternalReturns\Show`: pedido, situação, conversa com anexos e conversas anteriores da Nota × atividade, histórico;
+  ações conforme o papel: iniciar, entregar, validar, devolver, complementar, encaminhar, cancelar), **Painel do RI**
+  (`InternalReturns\Panel`, gerência/admin; números do `InternalReturnAnalytics`, Excel pelo `ExportInternalReturnPanelJob`).
+- HOME: bloco "Retorno interno · prioridade" no topo do Meu painel quando há RI com o usuário. Topbar: Ocorrências → Retorno interno
+  (Meus RIs com contador `internal_returns`, Painel do RI). Na fila do despacho, a categoria abre o Detalhe.
 
 **Guarda** (`ArchitectureGuardTest`): varre `app/` sem comentários (`token_get_all`) e conta por arquivo:
 
