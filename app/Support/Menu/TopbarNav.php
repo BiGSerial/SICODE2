@@ -138,6 +138,8 @@ final class TopbarNav
                     'open'  => true,
                     'nodes' => [
                         ['label' => 'MEUS RIs', 'route' => 'internal_returns.mine', 'icon' => 'ri-arrow-go-back-line', 'count' => 'internal_returns'],
+                        ['label' => 'MEU POOL', 'route' => 'internal_returns.pool', 'icon' => 'ri-list-check-2'],
+                        ['label' => 'POOL DO DESPACHO', 'route' => 'internal_returns.pool_dispatch', 'icon' => 'ri-stack-line', 'iconClass' => 'is-danger', 'can' => 'can_dispatch'],
                         ['label' => 'PAINEL DO RI', 'route' => 'internal_returns.panel', 'icon' => 'ri-bar-chart-2-line', 'can' => 'management'],
                     ],
                 ],

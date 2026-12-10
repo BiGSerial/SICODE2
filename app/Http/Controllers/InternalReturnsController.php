@@ -20,6 +20,18 @@ class InternalReturnsController extends Controller
         return view('internal_returns.page', ['component' => 'internal-returns.show', 'params' => ['reclaimId' => $reclaim], 'crumb' => 'RI #' . $reclaim]);
     }
 
+    public function pool()
+    {
+        return view('internal_returns.page', ['component' => 'internal-returns.pool', 'params' => ['mode' => 'meus'], 'crumb' => 'Meu pool']);
+    }
+
+    public function poolDispatch()
+    {
+        abort_unless(\App\Http\Livewire\InternalReturns\Pool::canSeeAll(), 403);
+
+        return view('internal_returns.page', ['component' => 'internal-returns.pool', 'params' => ['mode' => 'despacho'], 'crumb' => 'Pool do despacho']);
+    }
+
     public function panel()
     {
         abort_unless(auth()->user()->can('management') || auth()->user()->can('admin'), 403);

@@ -51,6 +51,14 @@ interface InternalReturns
     public function complement(InternalReturnRef $ref, User $actor, ComplementData $data): void;
 
     /**
+     * Registra no histórico do RI o que a origem fez no domínio dela por causa do RI (rastreabilidade e análise), ex.:
+     * `production_paused`, `production_resumed` com `seconds`. Não muda o RI.
+     *
+     * @param array<string, scalar|null> $data
+     */
+    public function recordOriginEffect(InternalReturnRef $ref, string $effect, array $data = [], ?User $actor = null): void;
+
+    /**
      * Chat solicitante ↔ executor (e despachantes).
      *
      * @param list<UploadedFile> $attachments

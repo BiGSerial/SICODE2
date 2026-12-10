@@ -352,6 +352,7 @@ fonte de informação de RI.
 
 | Data | Feito | Próximo |
 |---|---|---|
+| 2026-12-10 | **Medição → Fiscalização, Pool do RI e rastreabilidade** (§8): produção da Medição pausada pelo RI (conta como parada, motivo no status); pool do despacho (todos) e do usuário (os dele); efeitos da origem no histórico e aba Eventos no Excel | — |
 | 2026-12-10 | **Fase 6 iniciada** (§8): relatórios e modal das pilhas pelo módulo; decisões sobre `d5` (veículo do RI) e `completed` (= entregue) | Migrar os leitores restantes conforme forem tocados (catraca) |
 | 2026-12-10 | **Fases 4 e 5 feitas** (§8): rotina e agendamento, Meus RIs, Detalhe com chat, Painel + Excel, HOME e topbar | Fase 6: leitores antigos para o `InternalReturnQuery` |
 | 2026-12-10 | **Fase 3 feita** (§8): aprovação tácita, Contratação (pedido, espera, aceite, devolução, remoção), contestação da parceira; `Main_bkp` removido; guarda sem distinção de maiúsculas; criação de RI fora do módulo = 0; testes das origens | Fase 4: tick (estouro, aceite tácito, executor excluído, lembrete), HOME e topbar |
@@ -461,6 +462,27 @@ fonte de informação de RI.
   (`HiringStatus\Rules\*`, Wall, `ProductionWallDataService`, contadores `CountReturn`) continuam corretos sem mudança.
 - Falta (gradual): 223 leituras em 62 arquivos fora do módulo, a maioria relações das próprias origens nos models (`External::Reclaims`,
   `Viability::Reclaims`…), relatórios e contadores. A lista só desce; cada leitor migrado ao `InternalReturnQuery` baixa o número.
+
+**Origem Medição → Fiscalização (2026-12-10, pedido do usuário):** `Payment\PaymentInternalReturnOrigin` (`payment`).
+- O usuário da Medição abre o RI pela pilha dele (botão "RI Fiscalização", modal `Services\Payment\Actions\SupervisionReturn`). Vai ao
+  último fiscal da Nota, se ativo, ou à fila do despacho da Fiscalização.
+- **A própria produção da Medição fica em espera, não em resolução:** é pausada pelo mecanismo de hoje (status 4 + `notetimelines` com o
+  motivo "Aguardando RI #N da Fiscalização: …"), então o tempo conta como parada e o modal de status mostra o motivo. Enquanto o RI está
+  aberto, "Iniciar" e "Devolver" somem da linha (marca "Pausada · aguardando RI" / "RI entregue: validar", com link ao Detalhe).
+- A Medição valida (2 dias úteis, aceite tácito). Encerrado ou cancelado o RI, a pausa é fechada como no "Iniciar" (`return_stop`,
+  `stopped` somado) e a produção volta à pilha (status 2). Atividade já pausada à mão precisa ser retomada antes de pedir o RI.
+- Configuração semeada em `2026_12_10_200500` (origem ligada, rota só para a Fiscalização).
+
+**Pool do RI (2026-12-10, pedido do usuário):** `InternalReturns\Pool`, lista de controle. `/retorno-interno/pool/despacho` = todos os RIs
+abertos (quem despacha, gerência, admin); `/retorno-interno/pool` = só os do usuário (pediu, está com ele ou executa). Cartões por etapa
+servem de filtro, prazo estourado, origem, destino, busca; estourados e parados há mais tempo primeiro; menu da linha abre o RI ou a fila
+do despacho do destino. Topbar: Ocorrências → Retorno interno → Meu pool / Pool do despacho.
+
+**Rastreabilidade para análise (2026-12-10, pedido do usuário):** tudo o que acontece com o RI vira evento em `internal_return_events`
+(só inserção), inclusive o que a origem faz no domínio dela por causa do RI: `InternalReturns::recordOriginEffect` grava `origin_effect`
+com dados (ex.: Medição `production_paused` / `production_resumed` com `seconds`). O Painel soma o tempo em que a origem ficou parada
+esperando RI; o Excel do painel traz a aba **Eventos** (histórico completo do período, dado bruto) além de Resumo, etapas, destino,
+origem, executores e RIs. Configuração: auditoria (`AuditObserver`).
 
 **Guarda** (`ArchitectureGuardTest`): varre `app/` sem comentários (`token_get_all`) e conta por arquivo:
 

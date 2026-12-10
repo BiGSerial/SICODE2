@@ -45,6 +45,7 @@ final class InternalReturnView
         public readonly CarbonImmutable $createdAt,
         public readonly ?CarbonImmutable $deliveredAt,
         public readonly ?CarbonImmutable $closedAt,
+        public readonly ?int $originProductionId = null,
     ) {
     }
 

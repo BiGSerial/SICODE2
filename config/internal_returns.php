@@ -16,5 +16,6 @@ return [
         App\Services\Viability\InternalReturn\ProjectAnalysisInternalReturnOrigin::class,
         App\Services\Hiring\HiringInternalReturnOrigin::class,
         App\Services\Hiring\PartnerReplyInternalReturnOrigin::class,
+        App\Services\Payment\PaymentInternalReturnOrigin::class,
     ],
 ];

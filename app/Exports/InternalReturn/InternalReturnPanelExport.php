@@ -8,7 +8,7 @@ use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 /** Excel do Painel do RI: as abas da tela (mesmos números do InternalReturnAnalytics), o detalhe e o controle da exportação. */
 class InternalReturnPanelExport implements WithMultipleSheets
 {
-    public function __construct(private readonly array $report, private readonly array $rows, private readonly array $audit)
+    public function __construct(private readonly array $report, private readonly array $rows, private readonly array $audit, private readonly array $events = [])
     {
     }
 
@@ -38,6 +38,7 @@ class InternalReturnPanelExport implements WithMultipleSheets
                 ['Retrabalho (% dos encerrados com mais de um ciclo)', $num($s['rework_rate'])],
                 ['Aceites tácitos no período', $s['tacit']],
                 ['Tempo médio até a entrega (h)', $num($s['avg_hours'])],
+                ['Origem parada esperando RI no período (h)', $s['origin_wait_hours']],
             ]),
             new StyledArraySheetExport('Por etapa', ['Etapa', 'RIs', 'Tempo médio (h)', 'Mais antigo (h)'],
                 array_map(fn ($a) => [$a['stage'], $a['count'], $a['avg_hours'], $a['max_hours']], $this->report['aging'])),
@@ -47,6 +48,8 @@ class InternalReturnPanelExport implements WithMultipleSheets
                 array_map(fn ($e) => [$e['label'], $e['delivered'], $e['late'], $e['returned']], $this->report['byExecutor'])),
             new StyledArraySheetExport('RIs', ['RI', 'Nota/OV', 'Origem', 'Solicitante', 'Destino', 'Executor', 'Situação', 'Encerramento', 'Ciclo', 'Aberto em', 'Prazo', 'Entregue em', 'Encerrado em', 'Estourou', 'Pedido'],
                 array_map(fn ($r) => array_values($r), $this->rows)),
+            new StyledArraySheetExport('Eventos', ['RI', 'Quando', 'Evento', 'Código', 'Ciclo', 'De', 'Para', 'Quem', 'Com quem ficou', 'Dados', 'Legado'],
+                array_map(fn ($e) => array_values($e), $this->events)),
             new StyledArraySheetExport('Controle Exportacao', ['Campo', 'Valor'], $this->audit),
         ];
     }

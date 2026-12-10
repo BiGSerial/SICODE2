@@ -38,6 +38,27 @@ interface InternalReturnQuery
     /** Destinos (uuid) que o usuário despacha. @return Collection<int, string> */
     public function dispatchServicesFor(string $userId): Collection;
 
+    /**
+     * RIs ativos que uma origem abriu a partir das suas produções (`origin_production_id`), para marcar a linha na pilha da origem.
+     *
+     * @param array<int, int> $productionIds
+     *
+     * @return Collection<int, InternalReturnView> production_id => RI ativo mais recente
+     */
+    public function activeForOriginProductions(string $originKey, array $productionIds): Collection;
+
+    /**
+     * Pool de RIs abertos (controle): sem usuário = todos (despacho); com usuário = só os dele (pediu, está com ele ou executa).
+     * Inclui o legado aberto.
+     */
+    public function pool(InternalReturnFilters $filters, ?string $userId = null): LengthAwarePaginator;
+
+    /** Destinos (uuid) com RI aberto, para o filtro do pool. @return list<string> */
+    public function openDestinationIds(): array;
+
+    /** Contagem do pool por situação (mesmo recorte, sem o filtro de situação). @return array<string, int> situação => total, mais 'late' */
+    public function poolCounts(InternalReturnFilters $filters, ?string $userId = null): array;
+
     /** Retornos sem ação de todas as origens que o usuário despacha. */
     public function unattendedForDispatcher(string $userId, InternalReturnFilters $filters): LengthAwarePaginator;
 

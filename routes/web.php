@@ -56,6 +56,8 @@ Route::get('/home', [App\Http\Controllers\HomeController::class, 'index'])->midd
 Route::prefix('/retorno-interno')->middleware('auth')->name('internal_returns.')->controller(App\Http\Controllers\InternalReturnsController::class)->group(function () {
     Route::get('/', 'mine')->name('mine');
     Route::get('/painel', 'panel')->name('panel');
+    Route::get('/pool', 'pool')->name('pool');
+    Route::get('/pool/despacho', 'poolDispatch')->name('pool_dispatch');
     Route::get('/{reclaim}', 'show')->whereNumber('reclaim')->name('show');
 });
 Route::get('/profile/{id}', [App\Http\Controllers\HomeController::class, 'profile'])->middleware('auth')->name('profile');

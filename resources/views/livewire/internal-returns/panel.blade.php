@@ -47,6 +47,7 @@
         <x-ops.stat tone="amber" icon="ri-loop-left-line" label="Retrabalho" :value="$s['rework_rate'] === null ? '—' : number_format($s['rework_rate'], 1, ',', '.') . '%'" />
         <x-ops.stat tone="muted" icon="ri-hourglass-line" label="Tempo médio até a entrega" :value="$h($s['avg_hours'])" />
         <x-ops.stat tone="muted" icon="ri-time-line" label="Aceites tácitos" :value="$s['tacit']" />
+        <x-ops.stat tone="amber" icon="ri-pause-circle-line" label="Origem parada esperando RI" :value="$h($s['origin_wait_hours'])" title="Tempo em que a atividade da origem ficou pausada pelo RI (ex.: Medição)" />
     </section>
 
     <div class="row g-3">

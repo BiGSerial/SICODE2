@@ -215,6 +215,59 @@ class InternalReturnQueryService implements InternalReturnQuery
             ->whereNotIn("{$table}.id", Reclaim::query()->whereNotNull('production_id')->select('production_id'));
     }
 
+    public function activeForOriginProductions(string $originKey, array $productionIds): Collection
+    {
+        if (!$productionIds) {
+            return collect();
+        }
+
+        return $this->open(Reclaim::query()->with(self::RELATIONS))
+            ->where('reclaims.origin_key', $originKey)
+            ->whereIn('reclaims.origin_production_id', $productionIds)
+            ->orderBy('reclaims.id')->get()
+            ->mapWithKeys(fn (Reclaim $r) => [(int) $r->origin_production_id => $this->view($r)]);
+    }
+
+    public function pool(InternalReturnFilters $filters, ?string $userId = null): LengthAwarePaginator
+    {
+        $query = $this->poolScope($this->base($filters), $userId);
+
+        return $this->paginate($query->reorder()->orderByRaw('reclaims.breached_at IS NULL')->orderByRaw('COALESCE(reclaims.stage_entered_at, reclaims.created_at)'), $filters, false);
+    }
+
+    public function openDestinationIds(): array
+    {
+        return $this->open(Reclaim::query())->distinct()->pluck('reclaims.service_id')->filter()->values()->all();
+    }
+
+    public function poolCounts(InternalReturnFilters $filters, ?string $userId = null): array
+    {
+        $unfiltered = new InternalReturnFilters(search: $filters->search, originKey: $filters->originKey, destinationServiceId: $filters->destinationServiceId);
+        $rows       = $this->poolScope($this->scope(Reclaim::query(), $unfiltered), $userId)
+            ->selectRaw("COALESCE(reclaims.status, CASE WHEN reclaims.production_id IS NULL THEN 'REQUESTED' ELSE 'ASSIGNED' END) as s, COUNT(*) as total")
+            ->groupBy('s')->pluck('total', 's')->map(fn ($v) => (int) $v)->all();
+
+        $rows['late'] = $this->poolScope($this->scope(Reclaim::query(), $unfiltered), $userId)
+            ->whereIn('reclaims.status', [Status::ASSIGNED->value, Status::IN_PROGRESS->value])
+            ->where(fn ($q) => $q->whereNotNull('reclaims.breached_at')->orWhere('reclaims.due_at', '<', now()))->count();
+
+        return $rows;
+    }
+
+    private function poolScope(Builder $query, ?string $userId): Builder
+    {
+        $query = $this->open($query);
+
+        if ($userId === null) {
+            return $query;
+        }
+
+        return $query->where(fn ($q) => $q->where('reclaims.requested_by', $userId)
+            ->orWhere('reclaims.executor_user_id', $userId)
+            ->orWhere('reclaims.stage_holder_user_id', $userId)
+            ->orWhere(fn ($l) => $l->whereNull('reclaims.status')->whereHas('Production', fn ($p) => $p->where('user_id', $userId))));
+    }
+
     public function unattendedForDispatcher(string $userId, InternalReturnFilters $filters): LengthAwarePaginator
     {
         $keys = $this->originsDispatchedBy($userId);
@@ -267,7 +320,11 @@ class InternalReturnQueryService implements InternalReturnQuery
     {
         if ($filters->statuses) {
             $values = array_map(fn (Status $s) => $s->value, $filters->statuses);
-            $query->whereIn('reclaims.status', $values);
+
+            // Legado aberto entra pela situação derivada: sem produção = aguardando despacho; com produção = na pilha.
+            $query->where(fn ($q) => $q->whereIn('reclaims.status', $values)
+                ->when(in_array(Status::REQUESTED->value, $values, true), fn ($l) => $l->orWhere(fn ($w) => $w->whereNull('reclaims.status')->where('reclaims.completed', false)->whereNull('reclaims.production_id')))
+                ->when(in_array(Status::ASSIGNED->value, $values, true), fn ($l) => $l->orWhere(fn ($w) => $w->whereNull('reclaims.status')->where('reclaims.completed', false)->whereNotNull('reclaims.production_id'))));
         }
 
         $search = trim((string) $filters->search);
@@ -298,9 +355,9 @@ class InternalReturnQueryService implements InternalReturnQuery
             ->orWhere(fn ($l) => $l->whereNull('reclaims.status')->where('reclaims.completed', false)));
     }
 
-    private function paginate(Builder $query, InternalReturnFilters $filters): LengthAwarePaginator
+    private function paginate(Builder $query, InternalReturnFilters $filters, bool $newestFirst = true): LengthAwarePaginator
     {
-        $page = $query->orderByDesc('reclaims.id')->paginate(max(1, min(500, $filters->perPage)));
+        $page = ($newestFirst ? $query->orderByDesc('reclaims.id') : $query->orderBy('reclaims.id'))->paginate(max(1, min(500, $filters->perPage)));
         $page->setCollection($page->getCollection()->map(fn (Reclaim $r) => $this->view($r)));
 
         return $page;
@@ -360,6 +417,7 @@ class InternalReturnQueryService implements InternalReturnQuery
             createdAt: CarbonImmutable::instance($ri->created_at ?? now()),
             deliveredAt: $date($ri->delivered_at),
             closedAt: $date($ri->closed_at),
+            originProductionId: $ri->origin_production_id ? (int) $ri->origin_production_id : null,
         );
     }
 }

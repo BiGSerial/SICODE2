@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
  *  - Retrabalho: RIs encerrados no período (data de encerramento) que passaram por mais de um ciclo / encerrados.
  *  - Tempo até a entrega: média, em horas, de abertura → entrega dos RIs entregues no período (data de entrega).
  *  - Agora: situação atual, sem período.
+ *  - Espera da origem: soma dos segundos dos eventos `origin_effect` `production_resumed` no período (ex.: Medição pausada pelo RI).
  */
 class InternalReturnAnalytics
 {
@@ -66,6 +67,11 @@ class InternalReturnAnalytics
                 ->where(fn ($w) => $w->whereNotNull('reclaims.breached_at')->orWhere('reclaims.due_at', '<', now()))->count(),
             'unattended_now' => $scope(Reclaim::query())->where('reclaims.status', Status::UNATTENDED->value)->count(),
             'queue_now'      => $scope(Reclaim::query())->where('reclaims.status', Status::REQUESTED->value)->count(),
+            'origin_wait_hours' => round((float) EventRecord::query()->where('event', Event::ORIGIN_EFFECT->value)
+                ->where('payload->effect', 'production_resumed')
+                ->whereBetween('internal_return_events.created_at', [$from, $to])
+                ->whereIn('reclaim_id', $scope(Reclaim::query())->select('reclaims.id'))
+                ->selectRaw("SUM(CAST(JSON_UNQUOTE(JSON_EXTRACT(payload, '$.seconds')) AS UNSIGNED)) as s")->value('s') / 3600, 1),
         ];
 
         $aging = $this->query->agingByStage(new InternalReturnFilters(
@@ -111,6 +117,34 @@ class InternalReturnAnalytics
                 'breached'    => $r->breached_at ? 'Sim' : 'Não',
                 'request'     => $r->request_message,
             ]);
+    }
+
+    /** Todos os eventos do período (histórico completo, dado bruto para análise): aba "Eventos" do Excel. */
+    public function events(array $filters): \Illuminate\Support\Collection
+    {
+        $from = Carbon::parse($filters['from'] ?? now()->subDays(29)->toDateString())->startOfDay();
+        $to   = Carbon::parse($filters['to'] ?? now()->toDateString())->endOfDay();
+        $ids  = Reclaim::query()->whereNotNull('status')
+            ->when($filters['origin'] ?? null, fn ($w, $o) => $w->where('origin_key', $o))
+            ->when($filters['destination'] ?? null, fn ($w, $d) => $w->where('service_id', $d))
+            ->select('id');
+
+        $events = EventRecord::query()->whereIn('reclaim_id', $ids)->whereBetween('created_at', [$from, $to])->orderBy('id')->get();
+        $names  = User::withTrashed()->whereIn('id', $events->pluck('actor_id')->merge($events->pluck('holder_user_id'))->filter()->unique())->pluck('name', 'id');
+
+        return $events->map(fn (EventRecord $e) => [
+            'ri'      => $e->reclaim_id,
+            'when'    => $e->created_at?->format('d/m/Y H:i:s'),
+            'event'   => $e->event->label(),
+            'code'    => $e->event->value,
+            'cycle'   => (int) $e->cycle,
+            'from'    => $e->from_status?->label(),
+            'to'      => $e->to_status?->label(),
+            'actor'   => $e->actor_id ? ($names[$e->actor_id] ?? $e->actor_id) : 'Sistema',
+            'holder'  => $e->holder_user_id ? ($names[$e->holder_user_id] ?? $e->holder_user_id) : null,
+            'payload' => $e->payload ? json_encode($e->payload, JSON_UNESCAPED_UNICODE) : null,
+            'legacy'  => $e->legacy ? 'Sim' : 'Não',
+        ]);
     }
 
     private function grouped(string $column, callable $scope, Carbon $from, Carbon $to, callable $labels): array

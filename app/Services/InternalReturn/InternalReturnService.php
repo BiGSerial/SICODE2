@@ -474,6 +474,16 @@ class InternalReturnService implements InternalReturns
         });
     }
 
+    public function recordOriginEffect(InternalReturnRef $ref, string $effect, array $data = [], ?User $actor = null): void
+    {
+        if (!preg_match('/^[a-z][a-z0-9_]{1,39}$/', $effect)) {
+            throw InternalReturnException::invalidData('Efeito de origem inválido.');
+        }
+
+        $ri = Reclaim::query()->find($ref->id) ?? throw InternalReturnException::notFound($ref->id);
+        $this->event($ri, Event::ORIGIN_EFFECT, $actor, $ri->status, $ri->status, ['effect' => $effect, 'origin' => $ri->origin_key] + $data, $ri->stage_holder_user_id);
+    }
+
     // ================================================================ sistema (internal-returns:tick)
 
     /** Executor excluído no meio do RI: volta à fila do despachante com a marca (decisão 12). */

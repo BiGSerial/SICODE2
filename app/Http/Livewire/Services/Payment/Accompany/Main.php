@@ -301,6 +301,12 @@ class Main extends Component
         }
     }
 
+    /** Abre o Detalhe do RI que a Medição pediu à Fiscalização. */
+    public function openInternalReturn(int $reclaimId)
+    {
+        return redirect()->route('internal_returns.show', $reclaimId);
+    }
+
     private function ownsProduction($productionId): bool
     {
         return Production::query()
@@ -376,6 +382,16 @@ class Main extends Component
                 ->map(fn (Production $p) => $presenter->present($p, $legal[$p->note_id] ?? [], $this->blockWaiting($p->status), $canceled[$p->id] ?? null))
                 ->values();
         }
+
+        // RI aberto pela Medição para a Fiscalização (módulo de Retorno Interno): marca a linha "Aguardando RI Fiscalização".
+        $riByProduction = app(\App\Services\InternalReturn\Contracts\InternalReturnQuery::class)
+            ->activeForOriginProductions(\App\Services\Payment\PaymentInternalReturnOrigin::KEY, $rows->pluck('id')->map(fn ($id) => (int) $id)->all());
+        // Enquanto o RI está aberto a atividade fica pausada por ele: não se inicia à mão (só o encerramento do RI libera).
+        $rows = $rows->map(function (array $row) use ($riByProduction) {
+            $ri = $riByProduction[(int) $row['id']] ?? null;
+
+            return array_merge($row, ['ri' => $ri], $ri ? ['canAct' => false, 'canReturn' => false] : []);
+        });
 
         return view('livewire.services.payment.accompany.main', [
             'sapWaiting'  => $this->sapWaitingCounts(WorkReportFlowProduction::STAGE_PAYMENT, auth()->id()),

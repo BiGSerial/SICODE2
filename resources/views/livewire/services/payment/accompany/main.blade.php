@@ -162,6 +162,12 @@
                                                 <span class="ops-note copy-text" data-value="{{ $row['note'] }}">{{ $row['note'] }}</span>
                                             @endif
                                             <x-work-report.canceled-badge :report="$row['canceled']" />
+                                            @if ($row['ri'])
+                                                <a href="{{ route('internal_returns.show', $row['ri']->ref->id) }}" title="RI #{{ $row['ri']->ref->id }}: {{ $row['ri']->effectiveStatus->label() }}">
+                                                    <x-ops.badge sm :tone="$row['ri']->effectiveStatus === \App\Enum\InternalReturnStatus::DELIVERED ? 'green' : ($row['ri']->breached ? 'red' : 'amber')" icon="ri-arrow-go-back-line"
+                                                        :label="$row['ri']->effectiveStatus === \App\Enum\InternalReturnStatus::DELIVERED ? 'RI entregue: validar' : 'Pausada · aguardando RI'" />
+                                                </a>
+                                            @endif
                                             @if ($row['priority'])
                                                 <x-ops.badge sm tone="red" icon="ri-alert-fill" label="Prioridade" class="ops-clickable" hint="Clique para ver a informação da prioridade desta Nota/OV" wire:click.prevent="$emit('infoPriority', '{{ $row['id'] }}')" />
                                             @endif
@@ -227,7 +233,7 @@
                                     </td>
 
                                     <td>
-                                        @if ($row['canFinish'] || $row['canAct'] || $row['canReturn'])
+                                        @if ($row['canFinish'] || $row['canAct'] || $row['canReturn'] || $row['ri'])
                                             <div class="ops-actions" role="group" aria-label="Ações da atividade">
                                                 @if ($row['canFinish'])
                                                     {{-- Informe cancelado: finaliza a atividade por cancelamento e registra na análise quem cancelou e quando --}}
@@ -238,6 +244,11 @@
                                                 @endif
                                                 @if ($row['canReturn'])
                                                     <x-ops.act class="btn-outline-danger" icon="ri-delete-back-2-line" label="Devolver" wire:click.prevent="$emitTo('production.return.reject-inform-partial', 'toReturn', {{ $row['id'] }})" />
+                                                @endif
+                                                @if ($row['ri'])
+                                                    <x-ops.act class="btn-outline-primary" icon="ri-eye-line" label="Ver RI" wire:click.prevent="openInternalReturn({{ $row['ri']->ref->id }})" />
+                                                @elseif ($row['canAct'])
+                                                    <x-ops.act class="btn-outline-warning" icon="ri-arrow-go-back-line" label="RI Fiscalização" wire:click.prevent="$emitTo('services.payment.actions.supervision-return', 'openSupervisionReturn', {{ $row['id'] }})" />
                                                 @endif
                                             </div>
                                         @endif
@@ -303,6 +314,7 @@
     @livewire('components.status.show-status', key('show_status_note'))
     @livewire('partner.show.show-partial-info', key('show_partial_info'))
     @livewire('production.return.reject-inform-partial', key('reject_inform_partial'))
+    @livewire('services.payment.actions.supervision-return', key('payment-supervision-return'))
     @livewire('components.d5.d5details', key('d5_details'))
     @livewire('components.workform.canceled-info', key('accompany-canceled-info'))
     @livewire('components.pep.financial-modal', key('payment-accompany-pep-financial-modal'))

@@ -60,7 +60,7 @@ class ExportInternalReturnPanelJob implements ShouldQueue
                 ['Período', $report['period']['from'] . ' a ' . $report['period']['to']],
                 ['Origem', $origin ? (app(InternalReturnOrigins::class)->has($origin) ? app(InternalReturnOrigins::class)->get($origin)->label() : $origin) : 'Todas'],
                 ['Destino', $dest ? (string) Service::query()->where('uuid', $dest)->value('service') : 'Todos'],
-            ]);
+            ], $analytics->events($this->filters)->all());
 
             if (!Excel::store($export, $filePath, $exports->diskName())) {
                 throw new \RuntimeException('Arquivo não foi gerado no disco esperado.');

@@ -27,6 +27,7 @@ enum InternalReturnEvent: string
     case REMINDED          = 'reminded';
     case MESSAGE           = 'message';
     case FILE_ADDED        = 'file_added';
+    case ORIGIN_EFFECT     = 'origin_effect'; // reação da origem no domínio dela (ex.: produção pausada/liberada), com dados no payload
 
     public function label(): string
     {
@@ -51,6 +52,7 @@ enum InternalReturnEvent: string
             self::REMINDED          => 'Lembrete enviado',
             self::MESSAGE           => 'Mensagem',
             self::FILE_ADDED        => 'Arquivo anexado',
+            self::ORIGIN_EFFECT     => 'Efeito na origem',
         };
     }
 
