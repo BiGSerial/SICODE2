@@ -6,6 +6,7 @@ use App\Custom\RuleBuilder;
 use App\Http\Livewire\Concerns\WithNoteListFilters;
 use App\Models\{City, Note};
 use App\Services\Design\BlockEvaluator;
+use App\Services\Quality\QualityDispatchLock;
 use App\Support\SicodeRules;
 use Illuminate\Pagination\{LengthAwarePaginator, Paginator};
 use Illuminate\Support\Facades\Cache;
@@ -125,13 +126,16 @@ trait HasSurveyListFilters
     public function rowDispatchState(Note $note): array
     {
         return $this->dispatchStateMemo[$note->id] ??= (function () use ($note) {
-            $eval  = app(BlockEvaluator::class)->evaluate($note, $this->service);
-            $stack = SicodeRules::openCompanyStackProductionFor($note, Auth()->User(), $this->service->uuid);
+            $eval    = app(BlockEvaluator::class)->evaluate($note, $this->service);
+            $stack   = SicodeRules::openCompanyStackProductionFor($note, Auth()->User(), $this->service->uuid);
+            $quality = app(QualityDispatchLock::class)->processFor($note, $this->service);
 
             return [
-                'eval'        => $eval,
-                'stack'       => $stack,
-                'canDispatch' => !$eval['block'] || (bool) ($eval['command'] ?? false) || (bool) $stack,
+                'eval'    => $eval,
+                'stack'   => $stack,
+                'quality' => $quality,
+                // Em Qualidade, quem despacha é o N1: a linha fica travada mesmo sem atividade aberta.
+                'canDispatch' => !$quality && (!$eval['block'] || (bool) ($eval['command'] ?? false) || (bool) $stack),
             ];
         })();
     }

@@ -30,6 +30,8 @@ class SurveyListRowPresenter
     {
         $eval       = $state['eval'];
         $stack      = $state['stack'];
+        $quality    = $state['quality'] ?? null;
+        $lock       = app(\App\Services\Quality\QualityDispatchLock::class);
         $production = $eval['production'] ?? null;
 
         $done     = $list->Productions->where('service_id', $serviceUuid)->where('completed', true);
@@ -76,7 +78,8 @@ class SurveyListRowPresenter
             'state'       => $stack ? RowState::FREE : $this->rowState((int) $eval['block']),
             'canDispatch' => $state['canDispatch'],
             'stackOpen'   => (bool) $stack,
-            'reason'      => $stack ? 'Disponível na pilha da empresa para atribuição individual.' : $this->reasonText($eval['reason'] ?? null),
+            'reason'      => $quality ? $lock->message($quality) : ($stack ? 'Disponível na pilha da empresa para atribuição individual.' : $this->reasonText($eval['reason'] ?? null)),
+            'quality'     => $quality ? $lock->stateLabel($quality) : null,
             'assignee'    => $production?->User ? $this->shortName($production->User->name) : 'Pilha',
             'assigneeCo'  => $production?->Company ? $this->companyName($production->Company->name) : 'Desconhecido',
         ];

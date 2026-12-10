@@ -180,6 +180,9 @@
                                             title="{{ $row['stackOpen'] ? 'Assumir ou atribuir a Nota/OV da pilha da empresa' : 'Atribuir a um responsável' }}">
                                             <i class="ri-user-add-line" aria-hidden="true"></i> Atribuir
                                         </button>
+                                    @elseif ($row['quality'])
+                                        <x-ops.badge tone="teal" icon="ri-shield-check-line" label="Em Qualidade" :hint="$row['reason']" />
+                                        <span class="ops-sub mt-1">{{ $row['quality'] }}</span>
                                     @else
                                         <x-ops.badge :tone="\App\Support\Ops\RowState::tone($row['state'])" :label="$row['assignee']" :hint="$row['reason'] ?? \App\Support\Ops\RowState::all()[$row['state']]['hint']" icon="ri-user-line" />
                                     @endif

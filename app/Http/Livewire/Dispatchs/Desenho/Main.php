@@ -9,6 +9,7 @@ use App\Models\{Bancoupdate, Note, Service};
 use App\Services\Design\BlockEvaluator;
 use App\Services\Dispatch\PartnerStackQuery;
 use App\Services\Dispatchs\{DesignDispatchMainQueryService, DesignListRowPresenter};
+use App\Services\Quality\QualityDispatchLock;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Cache;
 use Livewire\{Component, WithPagination};
@@ -327,6 +328,7 @@ class Main extends Component
         if ($this->pageMemo === null) {
             $this->pageMemo = $this->lists->paginate($this->perPage);
             $this->loadStackMemo($this->pageMemo->pluck('id')->all());
+            app(QualityDispatchLock::class)->preload($this->pageMemo->pluck('id')->all(), $this->service);
         }
 
         return $this->pageMemo;
@@ -348,13 +350,16 @@ class Main extends Component
     public function rowDispatchState(Note $note): array
     {
         return $this->dispatchStateMemo[$note->id] ??= (function () use ($note) {
-            $eval  = app(BlockEvaluator::class)->evaluate($note, $this->service);
-            $stack = $this->stackMemo[$note->id] ?? null;
+            $eval    = app(BlockEvaluator::class)->evaluate($note, $this->service);
+            $stack   = $this->stackMemo[$note->id] ?? null;
+            $quality = app(QualityDispatchLock::class)->processFor($note, $this->service);
 
             return [
-                'eval'        => $eval,
-                'stack'       => $stack,
-                'canDispatch' => !$eval['block'] || (bool) ($eval['command'] ?? false) || (bool) $stack,
+                'eval'    => $eval,
+                'stack'   => $stack,
+                'quality' => $quality,
+                // Em Qualidade, quem despacha é o N1: a linha fica travada mesmo sem atividade aberta.
+                'canDispatch' => !$quality && (!$eval['block'] || (bool) ($eval['command'] ?? false) || (bool) $stack),
             ];
         })();
     }

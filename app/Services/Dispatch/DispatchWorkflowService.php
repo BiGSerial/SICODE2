@@ -5,7 +5,9 @@ namespace App\Services\Dispatch;
 use App\Models\{Company, FiveNote, Note, Notetimeline, Production, Service, User, WorkReport, WorkReportFlowProduction};
 use App\Services\D5\{D5WorkReportAssociationResolver, D5WorkflowService};
 use App\Services\Payment\{MeasurementEligibilityService, MeasurementProductionContextService};
+use App\Services\Quality\QualityDispatchLock;
 use App\Services\WorkReports\{WorkReportFinalScopeOptions, WorkReportFlowProductionLinker};
+use App\Support\Errors\ErrorCode;
 use App\Support\SicodeRules;
 use Illuminate\Support\Facades\DB;
 
@@ -22,15 +24,15 @@ class DispatchWorkflowService
     public function dispatchToCompanyStack(Note $note, Service $service, Company $company, User $actor, ?string $dd = null, array $finalScopes = [], ?int $workReportId = null, ?int $partialId = null, ?int $fiveNoteId = null): Production
     {
         if ($actor->usesContractDispatch()) {
-            throw new DispatchException('Usuario com contrato deve atribuir a atividade, nao enviar para pilha.');
+            throw DispatchException::of(ErrorCode::ContractMustAssign, 'Usuario com contrato deve atribuir a atividade, nao enviar para pilha.');
         }
 
         if (!SicodeRules::allowsCompanyStackDispatch()) {
-            throw new DispatchException('O envio para pilha da empresa nao esta habilitado para este ambiente.');
+            throw DispatchException::of(ErrorCode::CompanyStackDisabled, 'O envio para pilha da empresa nao esta habilitado para este ambiente.');
         }
 
         if (!$service->partner_own_stack) {
-            throw new DispatchException('Esta atividade nao usa pilha propria do parceiro: selecione um usuario.');
+            throw DispatchException::of(ErrorCode::NoPartnerStack, 'Esta atividade nao usa pilha propria do parceiro: selecione um usuario.');
         }
 
         return $this->dispatch($note, $service, $company, null, $actor, $dd, $finalScopes, $workReportId, $partialId, $fiveNoteId);
@@ -44,26 +46,26 @@ class DispatchWorkflowService
     public function claimFromCompanyStack(Production $production, User $user): Production
     {
         if (!SicodeRules::partnerCanClaimCompanyStack()) {
-            throw new DispatchException('A atribuicao pela pilha da empresa nao esta habilitada para este ambiente.');
+            throw DispatchException::of(ErrorCode::CompanyStackDisabled, 'A atribuicao pela pilha da empresa nao esta habilitada para este ambiente.');
         }
 
         if (!$production->Service?->partner_own_stack) {
-            throw new DispatchException('Esta atividade nao usa pilha propria do parceiro.');
+            throw DispatchException::of(ErrorCode::NoPartnerStack, 'Esta atividade nao usa pilha propria do parceiro.');
         }
 
         return DB::transaction(function () use ($production, $user) {
             $production = Production::whereKey($production->id)->lockForUpdate()->firstOrFail();
 
             if ($production->completed) {
-                throw new DispatchException('Esta atividade ja foi encerrada.');
+                throw DispatchException::of(ErrorCode::ActivityClosed, 'Esta atividade ja foi encerrada.');
             }
 
             if ($production->user_id) {
-                throw new DispatchException('Esta atividade ja possui usuario atribuido.');
+                throw DispatchException::of(ErrorCode::ActivityAlreadyAssigned, 'Esta atividade ja possui usuario atribuido.');
             }
 
             if (!SicodeRules::userCanAccessCompany($user, $production->company_id)) {
-                throw new DispatchException('Usuario sem permissao para atribuir atividade desta empresa.');
+                throw DispatchException::of(ErrorCode::NoPermissionSourceCompany, 'Usuario sem permissao para atribuir atividade desta empresa.');
             }
 
             $production->update([
@@ -88,19 +90,19 @@ class DispatchWorkflowService
             $production = Production::whereKey($production->id)->lockForUpdate()->firstOrFail();
 
             if ($production->completed) {
-                throw new DispatchException('Esta atividade ja foi encerrada.');
+                throw DispatchException::of(ErrorCode::ActivityClosed, 'Esta atividade ja foi encerrada.');
             }
 
             if (!SicodeRules::userCanAccessCompany($actor, $production->company_id)) {
-                throw new DispatchException('Usuario sem permissao para atribuir atividade desta empresa.');
+                throw DispatchException::of(ErrorCode::NoPermissionSourceCompany, 'Usuario sem permissao para atribuir atividade desta empresa.');
             }
 
             if (!SicodeRules::userCanAccessCompany($actor, $company->id)) {
-                throw new DispatchException('Usuario sem permissao para mover atividade para esta empresa.');
+                throw DispatchException::of(ErrorCode::NoPermissionTargetCompany, 'Usuario sem permissao para mover atividade para esta empresa.');
             }
 
             if (!$this->userBelongsToCompany($targetUser, $company->id)) {
-                throw new DispatchException('Usuario destino nao pertence a empresa selecionada.');
+                throw DispatchException::of(ErrorCode::UserNotInCompany, 'Usuario destino nao pertence a empresa selecionada.');
             }
 
             $previousUserId = $production->user_id;
@@ -138,15 +140,15 @@ class DispatchWorkflowService
             $production = Production::whereKey($production->id)->lockForUpdate()->firstOrFail();
 
             if ($production->completed) {
-                throw new DispatchException('Esta atividade ja foi encerrada.');
+                throw DispatchException::of(ErrorCode::ActivityClosed, 'Esta atividade ja foi encerrada.');
             }
 
             if (!SicodeRules::userCanAccessCompany($actor, $production->company_id)) {
-                throw new DispatchException('Usuario sem permissao para mover atividade desta empresa.');
+                throw DispatchException::of(ErrorCode::NoPermissionSourceCompany, 'Usuario sem permissao para mover atividade desta empresa.');
             }
 
             if (!SicodeRules::userCanAccessCompany($actor, $company->id)) {
-                throw new DispatchException('Usuario sem permissao para mover atividade para esta empresa.');
+                throw DispatchException::of(ErrorCode::NoPermissionTargetCompany, 'Usuario sem permissao para mover atividade para esta empresa.');
             }
 
             $previousUserId = $production->user_id;
@@ -197,11 +199,11 @@ class DispatchWorkflowService
             $production = Production::whereKey($production->id)->lockForUpdate()->firstOrFail();
 
             if ($production->completed) {
-                throw new DispatchException('Esta atividade ja foi encerrada.');
+                throw DispatchException::of(ErrorCode::ActivityClosed, 'Esta atividade ja foi encerrada.');
             }
 
             if (!SicodeRules::userCanAccessCompany($actor, $production->company_id)) {
-                throw new DispatchException('Usuario sem permissao para desatribuir atividade desta empresa.');
+                throw DispatchException::of(ErrorCode::NoPermissionSourceCompany, 'Usuario sem permissao para desatribuir atividade desta empresa.');
             }
 
             $previousUserId = $production->user_id;
@@ -268,12 +270,15 @@ class DispatchWorkflowService
             $note->loadMissing(['FiveNote', 'Partials', 'WorkForm', 'Productions']);
 
             if (!SicodeRules::userCanAccessCompany($actor, $company->id)) {
-                throw new DispatchException('Usuario sem permissao para despachar para esta empresa.');
+                throw DispatchException::of(ErrorCode::NoPermissionTargetCompany, 'Usuario sem permissao para despachar para esta empresa.');
             }
 
             if ($targetUser && !$this->userBelongsToCompany($targetUser, $company->id)) {
-                throw new DispatchException('Usuario destino nao pertence a empresa selecionada.');
+                throw DispatchException::of(ErrorCode::UserNotInCompany, 'Usuario destino nao pertence a empresa selecionada.');
             }
+
+            // Nota com Qualidade aberta (inclusive aguardando o N1) só é despachada pela Qualidade.
+            app(QualityDispatchLock::class)->assertDispatchable($note, $service);
 
             $serviceKey       = $this->contextResolver->serviceKey($service);
             $explicitFiveNote = $fiveNoteId
@@ -283,7 +288,7 @@ class DispatchWorkflowService
             $explicitWorkReport  = null;
 
             if ($fiveNoteId && !$explicitFiveNote) {
-                throw new DispatchException('A D5 selecionada não pertence a esta Nota/OV ou não está disponível para ' . ($serviceKey === 'payment' ? 'Medição' : 'Fiscalização') . '.');
+                throw DispatchException::of(ErrorCode::D5NotAvailable, 'A D5 selecionada não pertence a esta Nota/OV ou não está disponível para ' . ($serviceKey === 'payment' ? 'Medição' : 'Fiscalização') . '.');
             }
 
             if ($explicitFiveNote) {
@@ -302,7 +307,7 @@ class DispatchWorkflowService
                     };
 
                 if (!$partialIsAvailable) {
-                    throw new DispatchException('O informe parcial selecionado nao esta disponivel para este servico.');
+                    throw DispatchException::of(ErrorCode::PartialNotAvailable, 'O informe parcial selecionado nao esta disponivel para este servico.');
                 }
 
                 // The blocker must evaluate the selected partial, including legacy productions without a pivot.
@@ -318,7 +323,7 @@ class DispatchWorkflowService
                     ->first();
 
                 if (!$explicitWorkReport) {
-                    throw new DispatchException('O informe selecionado nao pertence a esta Nota/OV ou esta cancelado.');
+                    throw DispatchException::of(ErrorCode::InformeNotAvailable, 'O informe selecionado nao pertence a esta Nota/OV ou esta cancelado.');
                 }
 
                 // O contexto selecionado precisa continuar disponível para o
@@ -369,13 +374,13 @@ class DispatchWorkflowService
                 && ($legacyFiveNote = $explicitFiveNote ?: app(MeasurementEligibilityService::class)->passiveD5ReturnForNote($note));
 
             if ($serviceKey === 'payment' && !$partialId && !$explicitWorkReportId && !$passiveD5ReturnWithoutReport) {
-                throw new DispatchException('Pagamento exige Informe Final ou Informe Parcial explícito.');
+                throw DispatchException::of(ErrorCode::PaymentRequiresInforme, 'Pagamento exige Informe Final ou Informe Parcial explícito.');
             }
 
             // Uma atividade atende a um unico informe: escopos que resolvem para informes diferentes
             // precisam ser despachados um por vez (informe explicito).
             if (!$explicitWorkReportId && count($targetWorkReportIds) > 1 && !$this->isD5Dispatch($note, $serviceKey, $finalScopes)) {
-                throw new DispatchException(self::MULTIPLE_INFORMES_MESSAGE);
+                throw DispatchException::of(ErrorCode::MultipleInformes, self::MULTIPLE_INFORMES_MESSAGE);
             }
 
             // D5s novas já nascem vinculadas na Fiscalização. Para a base legada,
@@ -395,12 +400,12 @@ class DispatchWorkflowService
             $dd = $this->normalizeDd($dd);
 
             if ($context['requires_dd'] && !$dd) {
-                throw new DispatchException('Todas as Notas/OVs precisam estar associadas a uma Nota DD.');
+                throw DispatchException::of(ErrorCode::DdRequired, 'Todas as Notas/OVs precisam estar associadas a uma Nota DD.');
             }
 
             if ($actor->usesContractDispatch()) {
                 if (!$targetUser) {
-                    throw new DispatchException('Usuario com contrato deve atribuir a atividade, nao enviar para pilha.');
+                    throw DispatchException::of(ErrorCode::ContractMustAssign, 'Usuario com contrato deve atribuir a atividade, nao enviar para pilha.');
                 }
 
                 $stackProduction = $this->openCompanyStackProduction($note, $service, $company, $explicitWorkReportId, $partialId);
@@ -419,7 +424,7 @@ class DispatchWorkflowService
                 if (!$stackProduction
                     && !$canCreateOwnSupervisionActivity
                     && !($context['service_key'] === 'payment' && (string) $targetUser->id === (string) $actor->id)) {
-                    throw new DispatchException('Nao existe atividade aberta na pilha desta empresa para atribuir.');
+                    throw DispatchException::of(ErrorCode::NoOpenStackActivity, 'Nao existe atividade aberta na pilha desta empresa para atribuir.');
                 }
 
                 if ($stackProduction) {
@@ -428,7 +433,7 @@ class DispatchWorkflowService
             }
 
             if (!$context['can_dispatch']) {
-                throw new DispatchException('Existe uma atividade em andamento para uma ou mais Notas/OVs.');
+                throw DispatchException::of(ErrorCode::ActivityInProgress, 'Existe uma atividade em andamento para uma ou mais Notas/OVs.');
             }
 
             $this->assertNoOpenDispatch($note, $service, $context['service_key'], $finalScopes, $explicitWorkReportId, $partialId);
@@ -486,7 +491,7 @@ class DispatchWorkflowService
                         $measurementContext->recordD5Return($production, null, $legacyFiveNote);
                     }
                 } catch (\DomainException $e) {
-                    throw new DispatchException($e->getMessage(), 0, $e);
+                    throw DispatchException::of(ErrorCode::MeasurementRule, $e->getMessage(), $e);
                 }
             }
 
@@ -548,7 +553,7 @@ class DispatchWorkflowService
         $hasOpen = $query->exists();
 
         if ($hasOpen) {
-            throw new DispatchException('Ja existe atividade aberta para esta Nota/OV neste servico.');
+            throw DispatchException::of(ErrorCode::OpenActivityExists, 'Ja existe atividade aberta para esta Nota/OV neste servico.');
         }
     }
 
@@ -807,7 +812,7 @@ class DispatchWorkflowService
             ->unique();
 
         if ($informeIds->count() > 1) {
-            throw new DispatchException(self::MULTIPLE_INFORMES_MESSAGE);
+            throw DispatchException::of(ErrorCode::MultipleInformes, self::MULTIPLE_INFORMES_MESSAGE);
         }
     }
 
