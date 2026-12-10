@@ -1,6 +1,6 @@
 # Retorno Interno (RI): plano do módulo
 
-> Situação: estudo concluído e arquitetura revista em 2026-12-10. **Fases 0 a 5 feitas (2026-12-10)**: ver §8. Próximo: Fase 6 (leitores antigos). Requisitos: [REQUISITOS_RI.md](REQUISITOS_RI.md).
+> Situação: estudo concluído e arquitetura revista em 2026-12-10. **Fases 0 a 5 feitas e Fase 6 em andamento pela catraca (2026-12-10)**: ver §8. Requisitos: [REQUISITOS_RI.md](REQUISITOS_RI.md).
 > Decisões do usuário (2026-11-30): todo RI do sistema passa para o módulo novo; o RI é robusto, rastreável, categorizado e
 > mensurável; não conta como produção normal, mas entra como **produto**; código limpo, centralizado e por contratos;
 > quem precisa de um RI **solicita e acompanha**, e quem entrega toda informação de RI é o módulo de RI.
@@ -231,7 +231,7 @@ substituem). O `CONTRATO_RI_ENCERRAMENTO.md` precisa ser revisto junto.
 | 3 ✅ | Origens migradas uma a uma para `request()` + `InternalReturnOrigin`: Encerramento → Órgão externo → Engenharia/Responsável → Contratação → `TacitInApproval` | Sim, por origem |
 | 4 ✅ | `internal-returns:tick`: estouro, aceite tácito, retorno sem ação, executor excluído, lembrete diário; HOME e topbar | Sim |
 | 5 ✅ | Telas da origem e do executor, Detalhe com chat, Painel e Excel; relatórios antigos lendo o `InternalReturnAnalytics` | Sim |
-| 6 | Leitores antigos (`HiringStatus`, Wall, presenters) passam ao `InternalReturnQuery`; exceções legadas zeradas; `d5` deixa de significar RI | Não visível |
+| 6 🔶 | Leitores antigos (`HiringStatus`, Wall, presenters) passam ao `InternalReturnQuery`; exceções legadas zeradas; `d5` deixa de significar RI | Não visível |
 
 Enquanto uma origem não migra, o RI dela é **legado** (sem `status`): o módulo o lê e o despacha, mas a validação nova não se aplica.
 Cada fase fecha com testes Pest (matriz estado × ação), Pint e conferência no navegador na stack do worktree.
@@ -352,6 +352,7 @@ fonte de informação de RI.
 
 | Data | Feito | Próximo |
 |---|---|---|
+| 2026-12-10 | **Fase 6 iniciada** (§8): relatórios e modal das pilhas pelo módulo; decisões sobre `d5` (veículo do RI) e `completed` (= entregue) | Migrar os leitores restantes conforme forem tocados (catraca) |
 | 2026-12-10 | **Fases 4 e 5 feitas** (§8): rotina e agendamento, Meus RIs, Detalhe com chat, Painel + Excel, HOME e topbar | Fase 6: leitores antigos para o `InternalReturnQuery` |
 | 2026-12-10 | **Fase 3 feita** (§8): aprovação tácita, Contratação (pedido, espera, aceite, devolução, remoção), contestação da parceira; `Main_bkp` removido; guarda sem distinção de maiúsculas; criação de RI fora do módulo = 0; testes das origens | Fase 4: tick (estouro, aceite tácito, executor excluído, lembrete), HOME e topbar |
 | 2026-12-10 | **Fase 2 feita e Fase 3 parcial** (§8): núcleo, despacho do RI transparente, entrega pelos formulários, fila do RI no módulo; origens Encerramento, Órgão externo, Engenharia/Responsável/Análise de Projeto. Guarda: criação fora do módulo de 15 para 5 arquivos. Comparado com a develop: nenhuma falha nova (o teste de menu `os menus de atividade…` falha só na suíte inteira, por ordem) | Terminar a Fase 3 (aprovação tácita e Contratação) |
@@ -448,6 +449,18 @@ fonte de informação de RI.
   (`InternalReturns\Panel`, gerência/admin; números do `InternalReturnAnalytics`, Excel pelo `ExportInternalReturnPanelJob`).
 - HOME: bloco "Retorno interno · prioridade" no topo do Meu painel quando há RI com o usuário. Topbar: Ocorrências → Retorno interno
   (Meus RIs com contador `internal_returns`, Painel do RI). Na fila do despacho, a categoria abre o Detalhe.
+
+**Fase 6 (2026-12-10, em andamento pela catraca):**
+- Feito: os relatórios de RI (`Reports\OpenReturnInterns`, detalhe `LoadsReturnInternDetails`), a fila do despacho e o espelho no SQL Server
+  rotulam a origem pelo módulo (`origin_key`) e não mais só pelos vínculos antigos (o RI do Encerramento aparecia como "não identificada").
+  O modal "Ver Retorno Interno" das pilhas do despacho (`Dispatchs\Common\ReclaimInfo`) abre o **Detalhe do RI** quando o RI é do módulo, e
+  o comentário vira mensagem da conversa do módulo; o modal segue só para o legado.
+- Decisão: **`productions.d5` continua sendo a marca do veículo do RI** (só o módulo grava, pela guarda `d5_production`; a D5 de sustentação usa
+  `dfive`). A identidade oficial é `internal_return_productions`/`reclaims.production_id` (`isInternalReturnProduction`, `excludeInternalReturns`).
+- Decisão: `reclaims.completed` = **entregue** (compatibilidade, decisão 10). Por isso os leitores que medem "RI pendente com o destino"
+  (`HiringStatus\Rules\*`, Wall, `ProductionWallDataService`, contadores `CountReturn`) continuam corretos sem mudança.
+- Falta (gradual): 223 leituras em 62 arquivos fora do módulo, a maioria relações das próprias origens nos models (`External::Reclaims`,
+  `Viability::Reclaims`…), relatórios e contadores. A lista só desce; cada leitor migrado ao `InternalReturnQuery` baixa o número.
 
 **Guarda** (`ArchitectureGuardTest`): varre `app/` sem comentários (`token_get_all`) e conta por arquivo:
 
