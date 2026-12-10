@@ -3,7 +3,7 @@
 namespace App\Http\Livewire\Construction\Hiring\Actions;
 
 use App\Http\Livewire\Reports\Productions;
-use App\Models\{HiringWaiting, Note, Production, Reclaim, Service, User};
+use App\Models\{HiringWaiting, Note, Production, Service, User};
 use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
@@ -144,7 +144,8 @@ class GoWaiting extends Component
             foreach ($this->productions as $production) {
 
                 if ($production) {
-                    if (Reclaim::hasActiveForService($production['note']['id'], $this->service_s)) {
+                    // Já há RI aberto da obra neste serviço: não abre outra espera (como antes).
+                    if (app(\App\Services\InternalReturn\Contracts\InternalReturnQuery::class)->activeFor((int) $production['note']['id'], (string) $this->service_s)->isNotEmpty()) {
                         continue;
                     }
 
@@ -156,62 +157,8 @@ class GoWaiting extends Component
                         'user_id'    => auth()->user()->id,
                     ]);
 
-                    if ($waiting) {
-
-                        $reclaim = Reclaim::Create(
-                            [
-                                'note_id'    => $production['note']['id'],
-                                'service_id' => $this->service_s,
-                                'category'   => $this->category,
-                                'complete'   => false,
-                            ]
-                        );
-
-                        if ($reclaim) {
-                            $waiting->update([
-                                'reclaim_id' => $reclaim->id,
-                            ]);
-
-                            $reclaim->Comments()->Create([
-                                'user_id'   => auth()->user()->id,
-                                'message'   => $this->comment,
-                                'restrict'  => false,
-                                'granted'   => false,
-                                'dismissed' => false,
-                            ]);
-                        }
-
-                        if ($reclaim && !$reclaim->Production && $production['production']) {
-
-                            $user = User::find($production['production']['user_id']);
-
-                            if ($user) {
-
-                                $prod = Production::create([
-                                    'note_id'     => $production['note']['id'],
-                                    'service_id'  => $this->service_s,
-                                    'user_id'     => $user->id,
-                                    'company_id'  => $user->company_id,
-                                    'dispatch_by' => auth()->user()->id,
-                                    'att_by'      => auth()->user()->id,
-                                    'dt_note'     => $production['note']['dt_status'],
-                                    'dispatch_at' => date('Y-m-d H:i:s'),
-                                    'att_at'      => date('Y-m-d H:i:s'),
-                                    'status'      => 2,
-                                    'dt_status'   => $production['note']['dt_status'],
-                                    'd5'          => true,
-                                    'status_note' => $production['note']['nstats'],
-                                ]);
-
-                                $reclaim->update([
-                                    'production_id' => $prod->id,
-                                ]);
-
-                            }
-
-                        }
-
-                    }
+                    // RI pelo módulo de Retorno Interno: o executor da atividade (se ativo) ou a fila do despachante.
+                    \App\Services\Hiring\HiringInternalReturn::request($waiting, (string) $this->service_s, (string) $this->comment, $this->category, auth()->user(), $production['production']['user_id'] ?? null);
                 }
 
             }

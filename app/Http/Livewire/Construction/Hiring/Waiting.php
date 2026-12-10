@@ -294,6 +294,18 @@ class Waiting extends Component
 
         try {
 
+            // RI do módulo: a Contratação cancela o pedido (o destino é avisado); a espera sai da lista.
+            if ($ref = \App\Services\Hiring\HiringInternalReturn::moduleRef($this->deleteNote)) {
+                \App\Services\Hiring\HiringInternalReturn::cancel($ref, auth()->user());
+                $this->deleteNote->delete();
+                DB::commit();
+                $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'success', 'title' => 'Espera removida e RI cancelado.', 'timer' => 5000]);
+                $this->deleteNote = null;
+                $this->emit('refresh_list');
+
+                return;
+            }
+
             if (isset($this->deleteNote->Reclaim->Production)) {
 
                 $this->deleteNote->Reclaim->Production->delete();
@@ -437,6 +449,16 @@ class Waiting extends Component
             $this->waiting->update([
                 'complete' => false,
             ]);
+
+            // RI do módulo: devolver = devolver para correção (novo ciclo, mesmo executor se ativo).
+            if ($ref = \App\Services\Hiring\HiringInternalReturn::moduleRef($this->waiting)) {
+                \App\Services\Hiring\HiringInternalReturn::giveBack($ref, auth()->user());
+                DB::commit();
+                $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'success', 'title' => 'RESOLUÇÂO DEVOLVIDA', 'timer' => 5000]);
+                $this->emit('refresh_list');
+
+                return;
+            }
 
             $this->waiting->Reclaim->update([
                 'completed'    => false,

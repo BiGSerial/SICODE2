@@ -120,35 +120,10 @@ final class ProjectValidationActions
         }
     }
 
-    /**
-     * Sem arquivo "PROJETO…" na obra, pede ao Desenho o PDF por RI (módulo de Retorno Interno; regra do Responsável, igual ao legado).
-     * O RI vai ao último desenhista ativo ou à fila do despachante. Pedido recusado pelo módulo (origem desligada, rota fechada)
-     * não impede a atribuição: é só registrado no log.
-     */
+    /** Sem arquivo "PROJETO…" na obra, pede ao Desenho o PDF por RI (regra única em ViabilityInternalReturn::askProjectPdf). */
     private function askForProjectPdf(Note $note, ViabilityApproval $approval, string $designId): void
     {
-        if ($note->Files()->where('file_name', 'like', 'PROJETO%')->exists()
-            || app(\App\Services\InternalReturn\Contracts\InternalReturnQuery::class)->activeFor((int) $note->id, $designId)->isNotEmpty()) {
-            return;
-        }
-
-        $last = Production::where('service_id', $designId)->where('note_id', $note->id)->where('completed', true)
-            ->orderBy('completed_at', 'desc')->value('user_id');
-
-        try {
-            \App\Services\Viability\InternalReturn\ViabilityInternalReturn::forApproval(
-                $approval,
-                (int) $note->id,
-                $designId,
-                "Gentileza Anexar PDF.\n >> Enviado automaticamente pelo sistema <<",
-                \App\Services\Viability\InternalReturn\ProjectAnalysisInternalReturnOrigin::KEY,
-                User::query()->findOrFail($approval->user_id),
-                'ANEXAR PDF',
-                null,
-                $last,
-            );
-        } catch (\App\Services\InternalReturn\Exceptions\InternalReturnException $e) {
-            report($e);
-        }
+        $approval->setRelation('note', $note);
+        \App\Services\Viability\InternalReturn\ViabilityInternalReturn::askProjectPdf($approval, $designId);
     }
 }

@@ -68,6 +68,33 @@ class ViabilityInternalReturn
         ));
     }
 
+    /**
+     * Sem arquivo "PROJETO…" na obra, pede ao Desenho o PDF por RI (Análise de Projeto). Usado ao assumir a validação e pela
+     * aprovação tácita. Não repete se a obra já tem RI aberto no Desenho. Pedido recusado pelo módulo (origem desligada, rota
+     * fechada) não interrompe quem chamou: é só registrado no log.
+     */
+    public static function askProjectPdf(ViabilityApproval $approval, string $designId): ?InternalReturnRef
+    {
+        $note = $approval->note ?? $approval->Note;
+
+        if (!$note || $note->Files()->where('file_name', 'like', 'PROJETO%')->exists()
+            || app(InternalReturnQuery::class)->activeFor((int) $note->id, $designId)->isNotEmpty()) {
+            return null;
+        }
+
+        $last = \App\Models\Production::query()->where('service_id', $designId)->where('note_id', $note->id)->where('completed', true)
+            ->orderByDesc('completed_at')->value('user_id');
+
+        try {
+            return self::forApproval($approval, (int) $note->id, $designId, "Gentileza Anexar PDF.\n >> Enviado automaticamente pelo sistema <<",
+                ProjectAnalysisInternalReturnOrigin::KEY, User::query()->findOrFail($approval->user_id), 'ANEXAR PDF', null, $last ? (string) $last : null);
+        } catch (\App\Services\InternalReturn\Exceptions\InternalReturnException $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
     /** RI entregue: as viabilidades ligadas passam a "RI respondido" (13), como os formulários do destino faziam. */
     public static function markAnswered(int $reclaimId): void
     {

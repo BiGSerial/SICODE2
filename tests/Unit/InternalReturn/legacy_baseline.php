@@ -12,19 +12,9 @@
 
 return [
     'create' => [
-        'app/Console/Commands/Tools/TacitInApproval.php'                         => 3,
-        'app/Console/Commands/Tools/TacitToApproval.php'                         => 1,
-        'app/Http/Livewire/Construction/Hiring/Actions/ReturnD5.php'             => 1,
-        'app/Http/Livewire/Construction/Hiring/Main_bkp.php'                     => 2,
-        'app/Http/Livewire/Construction/Responser/Actions/Responserpartners.php' => 2,
     ],
     'd5_production' => [
-        'app/Console/Commands/Tools/TacitInApproval.php'                         => 3,
-        'app/Console/Commands/Tools/TacitToApproval.php'                         => 1,
-        'app/Http/Livewire/Construction/Hiring/Actions/GoWaiting.php'            => 1,
-        'app/Http/Livewire/Construction/Hiring/Main_bkp.php'                     => 1,
-        'app/Http/Livewire/Construction/Responser/Actions/Responserpartners.php' => 1,
-        'app/Http/Livewire/Services/Supervision/Forms/Jobform.php'               => 1,
+        'app/Http/Livewire/Services/Supervision/Forms/Jobform.php' => 1,
     ],
     'touch' => [
         'app/Console/Commands/Closure/SyncInternalReturns.php'                          => 2,
@@ -36,8 +26,7 @@ return [
         'app/Console/Commands/SqlLog/Reclaims.php'                                      => 7,
         'app/Console/Commands/SqlLog/ViabiliyLog.php'                                   => 5,
         'app/Console/Commands/Tools/RetrofillProjectValidationReclaims.php'             => 4,
-        'app/Console/Commands/Tools/TacitInApproval.php'                                => 13,
-        'app/Console/Commands/Tools/TacitToApproval.php'                                => 3,
+        'app/Console/Commands/Tools/TacitInApproval.php'                                => 6,
         'app/Console/Kernel.php'                                                        => 3,
         'app/Exports/Hiring/WaitingListExport.php'                                      => 4,
         'app/Exports/Oexterno/ExternalReclaimsExport.php'                               => 6,
@@ -46,12 +35,8 @@ return [
         'app/Http/Livewire/Closure/Works/Show.php'                                      => 1,
         'app/Http/Livewire/Components/Count/CountReturn.php'                            => 4,
         'app/Http/Livewire/Components/Count/Oexterno/CountReturn.php'                   => 2,
-        'app/Http/Livewire/Construction/Hiring/Actions/GoWaiting.php'                   => 3,
-        'app/Http/Livewire/Construction/Hiring/Actions/ReturnD5.php'                    => 4,
-        'app/Http/Livewire/Construction/Hiring/Main_bkp.php'                            => 6,
         'app/Http/Livewire/Construction/Hiring/Returned.php'                            => 1,
         'app/Http/Livewire/Construction/Hiring/Waiting.php'                             => 9,
-        'app/Http/Livewire/Construction/Responser/Actions/Responserpartners.php'        => 6,
         'app/Http/Livewire/Construction/Responser/Main.php'                             => 1,
         'app/Http/Livewire/Dispatchs/Common/ReclaimInfo.php'                            => 15,
         'app/Http/Livewire/Engineers/Analises/AnaliseDashboard.php'                     => 15,

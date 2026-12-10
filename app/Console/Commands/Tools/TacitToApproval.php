@@ -3,7 +3,7 @@
 namespace App\Console\Commands\Tools;
 
 use App\Console\Commands\Concerns\ShowsProgress;
-use App\Models\{Production, Reclaim, Service, User, ViabilityApproval};
+use App\Models\{Production, Service, User, ViabilityApproval};
 use App\Repositories\ApprovalsRepository;
 use App\Support\SicodeRules;
 use Carbon\Carbon;
@@ -113,52 +113,8 @@ class TacitToApproval extends Command
                     ]);
 
                     if ($toApproval) {
-                        if (Reclaim::hasActiveForService($toApproval->note_id, $this->serviceId)) {
-                            continue;
-                        }
-
-                        $production = null;
-
-                        $hasProduction = Production::where('service_id', $this->serviceId)
-                            ->where('note_id', $toApproval->note_id)
-                            ->where('completed', true)
-                            ->orderBy('completed_at', 'desc')
-                            ->first();
-
-                        if ($hasProduction) {
-                            $production = Production::create([
-                                'note_id'     => $approval->id,
-                                'service_id'  => $this->serviceId,
-                                'completed'   => false,
-                                'd5'          => true,
-                                'att_at'      => now(),
-                                'att_by'      => $this->userId,
-                                'dispatch_at' => now(),
-                                'dispatch_by' => $this->userId,
-                                'user_id'     => $hasProduction->user_id,
-                                'company_id'  => $hasProduction->company_id,
-                                'status'      => 2,
-                                'dt_note'     => $approval->dt_status,
-                                'dhstats'     => $approval->dt_status,
-                                'status_note' => $approval->nstats,
-                                'centroTrab'  => $approval->centerjob,
-                            ]);
-                        }
-
-                        $toReclaim = $toApproval->reclaims()->create([
-                            'service_id'    => $this->serviceId,
-                            'note_id'       => $toApproval->note_id,
-                            'production_id' => $production ? $production->id : null,
-                            'category'      => "ANEXAR PDF",
-
-                        ]);
-
-                        if ($toReclaim) {
-                            $toReclaim->Comments()->create([
-                                'user_id' => $this->userId,
-                                'message' => "Obra Retornada automáticamente da etapa de Validação de Projeto, por não ter sido identificado a existência do arquivo de projeto. Gentileza anexar o projeto ao SICODE.\n >> System Admin <<",
-                            ]);
-                        }
+                        // Pede o PDF ao Desenho por RI (módulo de Retorno Interno; regra única no ajudante da viabilidade).
+                        \App\Services\Viability\InternalReturn\ViabilityInternalReturn::askProjectPdf($toApproval, (string) $this->serviceId);
 
                     }
                 }

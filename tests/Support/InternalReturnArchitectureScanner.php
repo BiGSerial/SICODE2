@@ -18,9 +18,10 @@ final class InternalReturnArchitectureScanner
     /** Regras para código FORA do módulo (ratchet: só podem diminuir). */
     public const OUTSIDE_RULES = [
         // Criar RI: só InternalReturns::request().
-        'create' => '/\bReclaim::(?:create|forceCreate|firstOrCreate|updateOrCreate|insert)\b'
+        // Nome de método no PHP não diferencia maiúsculas (`Reclaim::Create` também cria).
+        'create' => '/\bReclaim::(?i:create|forceCreate|firstOrCreate|updateOrCreate|insert)\b'
             . '|\bnew\s+Reclaim\b'
-            . '|->\s*[Rr]eclaims\s*\(\s*\)\s*->\s*(?:create|createMany|firstOrCreate|updateOrCreate|save|saveMany)\b'
+            . '|->\s*[Rr]eclaims\s*\(\s*\)\s*->\s*(?i:create|createMany|firstOrCreate|updateOrCreate|save|saveMany)\b'
             . '|table\(\s*[\'"]reclaims[\'"]\s*\)\s*->\s*(?:insert|update|delete)/',
         // Produção marcada d5 (hoje é como o RI vira produção). O veículo do RI passa a ser do módulo.
         'd5_production' => '/[\'"]d5[\'"]\s*=>\s*(?:true|1)\b|->\s*d5\s*=\s*(?:true|1)\b/',

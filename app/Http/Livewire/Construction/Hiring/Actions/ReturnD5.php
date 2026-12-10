@@ -2,7 +2,7 @@
 
 namespace App\Http\Livewire\Construction\Hiring\Actions;
 
-use App\Models\{Reclaim, Service};
+use App\Models\Service;
 use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
@@ -51,48 +51,22 @@ class ReturnD5 extends Component
         DB::beginTransaction();
 
         try {
-            if (Reclaim::hasActiveForService($this->list->id, $this->service_s)) {
-                DB::rollBack();
-
-                $this->dispatchBrowserEvent('swal', [
-                    'position' => 'center',
-                    'icon'     => 'warning',
-                    'title'    => 'RECLAIM JÁ EM ANDAMENTO',
-                    'html'     => 'Já existe retorno interno ativo para esta obra e serviço.',
-                    'timer'    => 5000,
-                ]);
+            if ($this->list->Viabilities->isEmpty()) {
+                DB::rollback();
+                $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'warning', 'title' => 'Ocorreu um erro individual. tente novamente.', 'timer' => 8000]);
 
                 return;
             }
 
-            $return = Reclaim::create([
-                'note_id'    => $this->list->id,
-                'service_id' => $this->service_s,
-            ]);
-
-            $return->Comments()->create([
-                'user_id' => Auth()->User()->id,
-                'message' => $this->comment,
-            ]);
-
-            if ($return && $this->list->Viabilities->count()) {
-                foreach ($this->list->Viabilities as $viab) {
-                    // dd($viab);
-                    $viab->update([
-                        'status' => 11,
-                    ]);
-
-                    $viab->Reclaims()->attach($return->id);
-                }
-            } else {
-                DB::rollback();
-
-                $this->dispatchBrowserEvent('swal', [
-                    'position' => 'center',
-                    'icon'     => 'warning',
-                    'title'    => 'Ocorreu um erro individual. tente novamente.',
-                    'timer'    => 8000,
-                ]);
+            // RI pelo módulo de Retorno Interno (último executor ativo ou fila do despachante), ligado às viabilidades da obra.
+            try {
+                \App\Services\Viability\InternalReturn\ViabilityInternalReturn::forViabilities(
+                    $this->list->Viabilities, (int) $this->list->id, (string) $this->service_s, (string) $this->comment,
+                    \App\Services\Hiring\HiringInternalReturnOrigin::KEY, auth()->user(), null,
+                );
+            } catch (\App\Services\InternalReturn\Exceptions\InternalReturnException $e) {
+                DB::rollBack();
+                $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'warning', 'title' => 'RETORNO INTERNO NÃO ENVIADO', 'html' => e($e->userMessage()), 'timer' => 6000]);
 
                 return;
             }

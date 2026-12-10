@@ -198,6 +198,9 @@ class Waitinghiring extends Component
 
                     $hiring->save();
 
+                    // A Contratação aceitou o retorno: o RI do módulo é validado (encerrado).
+                    \App\Services\Hiring\HiringInternalReturn::accept($hiring, auth()->user());
+
                 } else {
                     throw new Exception("Um ou mais registros não foram encontrados", 1);
                 }
