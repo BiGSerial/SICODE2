@@ -1,0 +1,129 @@
+// Mensagem de erro no SweetAlert2 (resources/js/ops/error-alert.js · docs/ERROS.md § "Como a tela mostra o erro").
+// Só `var(--ops-*)`: as cores ficam em `_tokens.scss` (escopo `.ops-swal`, porque o popup fica fora da tela).
+//   título · texto · faixa "Código do erro" (código, região/ref, Copiar, dica) · botão "Entendi".
+
+.swal2-popup.ops-swal {
+    background: var(--ops-surface);
+    border-radius: 14px;
+    border-top: 5px solid var(--ops-alert-bar);
+    box-shadow: var(--ops-shadow-modal);
+    color: var(--ops-ink);
+    padding: 22px var(--ops-edge) 20px;
+    width: min(34rem, 94vw);
+}
+
+.ops-swal--error {
+    --ops-alert-bar: var(--ops-alert-error);
+    --ops-alert-code-ink: var(--ops-danger-ink);
+}
+
+.ops-swal--rule {
+    --ops-alert-bar: var(--ops-alert-rule);
+    --ops-alert-code-ink: var(--ops-warn-ink);
+}
+
+.ops-swal__title {
+    color: var(--ops-ink);
+    font-size: 1.15rem;
+    font-weight: 800;
+    padding: 4px 0 0;
+}
+
+.ops-swal__html {
+    margin: 10px 0 0;
+    text-align: left;
+}
+
+.ops-swal__message {
+    color: var(--ops-ink);
+    font-size: .95rem;
+    line-height: 1.45;
+    margin: 0 0 14px;
+    text-align: center;
+}
+
+.ops-swal__code {
+    background: var(--ops-surface-soft);
+    border: 1px solid var(--ops-line);
+    border-radius: 10px;
+    padding: 10px 12px;
+}
+
+.ops-swal__code-label {
+    color: var(--ops-muted);
+    display: block;
+    font-size: .68rem;
+    font-weight: 800;
+    letter-spacing: .08em;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+}
+
+.ops-swal__code-row {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+}
+
+.ops-swal__code-value {
+    background: var(--ops-surface);
+    border: 1px solid var(--ops-line);
+    border-radius: 6px;
+    color: var(--ops-alert-code-ink);
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: .04em;
+    padding: 2px 8px;
+}
+
+.ops-swal__code-meta {
+    color: var(--ops-muted);
+    flex: 1 1 auto;
+    font-size: .82rem;
+}
+
+.ops-swal__copy {
+    align-items: center;
+    background: var(--ops-surface);
+    border: 1px solid var(--ops-line);
+    border-radius: 999px;
+    color: var(--ops-ink);
+    cursor: pointer;
+    display: inline-flex;
+    font-size: .8rem;
+    font-weight: 700;
+    gap: 4px;
+    padding: 3px 10px;
+
+    &:hover,
+    &:focus-visible {
+        border-color: var(--ops-accent);
+        color: var(--ops-accent);
+    }
+
+    &.is-copied {
+        border-color: var(--ops-alert-copied);
+        color: var(--ops-alert-copied);
+    }
+}
+
+.ops-swal__hint {
+    color: var(--ops-muted);
+    font-size: .8rem;
+    margin: 8px 0 0;
+}
+
+.ops-swal__ok {
+    background: var(--ops-alert-button);
+    border: 0;
+    border-radius: 8px;
+    color: var(--ops-surface);
+    font-weight: 700;
+    padding: 8px 22px;
+
+    &:hover,
+    &:focus-visible {
+        background: var(--ops-alert-button-hover);
+    }
+}

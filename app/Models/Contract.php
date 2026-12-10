@@ -10,7 +10,7 @@ class Contract extends Model
     use HasFactory;
 
     protected $fillable = [
-        'company_id ',
+        'company_id',
         'number',
         'service',
         'construction',

@@ -2,8 +2,12 @@
 
 namespace App\Services\Closure;
 
-use InvalidArgumentException;
+use App\Support\Errors\{CodedException, ErrorCode};
 
-class ClosureOrderBatchException extends InvalidArgumentException
+class ClosureOrderBatchException extends CodedException
 {
+    protected function defaultErrorCode(): ErrorCode
+    {
+        return ErrorCode::ClosureBatchRule;
+    }
 }

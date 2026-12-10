@@ -2,8 +2,12 @@
 
 namespace App\Services\Closure;
 
-use RuntimeException;
+use App\Support\Errors\{CodedException, ErrorCode};
 
-class ClosureDispatchException extends RuntimeException
+class ClosureDispatchException extends CodedException
 {
+    protected function defaultErrorCode(): ErrorCode
+    {
+        return ErrorCode::ClosureDispatchRule;
+    }
 }

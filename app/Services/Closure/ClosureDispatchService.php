@@ -4,6 +4,7 @@ namespace App\Services\Closure;
 
 use App\Models\Closure\{ClosureInternalReturn, ClosureOrderEvent, ClosureOrderState, ClosureOrderStatePeriod};
 use App\Models\{Company, Note, Notetimeline, Order, Production, Service, User};
+use App\Support\Errors\{ErrorCode, ErrorRef};
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -50,11 +51,11 @@ class ClosureDispatchService
             ->values();
 
         if ($orderIds->isEmpty()) {
-            throw new ClosureDispatchException('Selecione ao menos uma Ordem para despacho.');
+            throw ClosureDispatchException::of(ErrorCode::ClosureNoOrderSelected, 'Selecione ao menos uma Ordem para despacho.');
         }
 
         if ($assignee && (string) $assignee->company_id !== (string) $company->id) {
-            throw new ClosureDispatchException('O usuário escolhido não pertence à empresa de destino.');
+            throw ClosureDispatchException::of(ErrorCode::ClosureUserNotInCompany, 'O usuário escolhido não pertence à empresa de destino.');
         }
 
         $orders = Order::query()->with('ClosureTarget')->whereIn('id', $orderIds)->get()->keyBy('id');
@@ -66,14 +67,14 @@ class ClosureDispatchService
             $order = $orders->get($id);
 
             if (!$order) {
-                $items[$id] = $this->item($id, null, ClosureMultiDispatchResult::STATUS_REFUSED, 'A Ordem não existe.', null);
+                $items[$id] = $this->item($id, null, ClosureMultiDispatchResult::STATUS_REFUSED, self::coded('A Ordem não existe.', ErrorCode::ClosureOrderNotFound), null);
 
                 continue;
             }
 
             $reason     = $this->refusalReason($order, $types->get($id));
             $items[$id] = $reason
-                ? $this->item($id, $order->note_id, ClosureMultiDispatchResult::STATUS_REFUSED, $reason, $types->get($id))
+                ? $this->item($id, $order->note_id, ClosureMultiDispatchResult::STATUS_REFUSED, self::coded($reason, ErrorCode::ClosureOrderIneligible), $types->get($id))
                 : $this->item($id, $order->note_id, ClosureMultiDispatchResult::STATUS_DISPATCHED, null, $types->get($id));
 
             if (!$reason) {
@@ -91,7 +92,7 @@ class ClosureDispatchService
             } catch (ClosureDispatchException $exception) {
                 if (count($ids) === 1) {
                     $items[$ids[0]]['status']  = ClosureMultiDispatchResult::STATUS_REFUSED;
-                    $items[$ids[0]]['message'] = $exception->getMessage();
+                    $items[$ids[0]]['message'] = $exception->userMessage();
 
                     continue;
                 }
@@ -103,7 +104,7 @@ class ClosureDispatchService
                         $notes[$noteId] ??= $result;
                     } catch (ClosureDispatchException $single) {
                         $items[$id]['status']  = ClosureMultiDispatchResult::STATUS_REFUSED;
-                        $items[$id]['message'] = $single->getMessage();
+                        $items[$id]['message'] = $single->userMessage();
                     }
                 }
             }
@@ -153,22 +154,22 @@ class ClosureDispatchService
             ->values();
 
         if ($orderIds->isEmpty()) {
-            throw new ClosureDispatchException('Selecione ao menos uma Ordem para despacho.');
+            throw ClosureDispatchException::of(ErrorCode::ClosureNoOrderSelected, 'Selecione ao menos uma Ordem para despacho.');
         }
 
         return DB::transaction(function () use ($note, $orderIds, $company, $assignee, $actor) {
             $note = Note::query()->whereKey($note->id)->lockForUpdate()->firstOrFail();
 
             if ($note->canceled) {
-                throw new ClosureDispatchException('A Nota/OV selecionada está cancelada.');
+                throw ClosureDispatchException::of(ErrorCode::ClosureNoteCanceled, 'A Nota/OV selecionada está cancelada.');
             }
 
             if (ClosureInternalReturn::query()->active()->where('note_id', $note->id)->exists()) {
-                throw new ClosureDispatchException('A obra está travada: há um RI (Retorno Interno) com o Desenho. Aguarde o retorno antes de despachar.');
+                throw ClosureDispatchException::of(ErrorCode::ClosureLockedByRi, 'A obra está travada: há um RI (Retorno Interno) com o Desenho. Aguarde o retorno antes de despachar.');
             }
 
             if ($assignee && (string) $assignee->company_id !== (string) $company->id) {
-                throw new ClosureDispatchException('O usuário escolhido não pertence à empresa de destino.');
+                throw ClosureDispatchException::of(ErrorCode::ClosureUserNotInCompany, 'O usuário escolhido não pertence à empresa de destino.');
             }
 
             $service = Service::query()
@@ -177,7 +178,7 @@ class ClosureDispatchService
                 ->first();
 
             if (!$service) {
-                throw new ClosureDispatchException('O serviço técnico de Encerramento não está provisionado.');
+                throw ClosureDispatchException::of(ErrorCode::ClosureServiceMissing, 'O serviço técnico de Encerramento não está provisionado.');
             }
 
             $orders = Order::query()
@@ -188,7 +189,7 @@ class ClosureDispatchService
                 ->keyBy('id');
 
             if ($orders->count() !== $orderIds->count()) {
-                throw new ClosureDispatchException('Uma ou mais Ordens selecionadas não existem.');
+                throw ClosureDispatchException::of(ErrorCode::ClosureOrderNotFound, 'Uma ou mais Ordens selecionadas não existem.');
             }
 
             $this->assertEligibleOrders($note, $orders);
@@ -269,9 +270,15 @@ class ClosureDispatchService
             $reason = self::alreadyDispatchedReason((string) $orders->get($state->order_id)?->ordem, $state);
 
             if ($reason !== null) {
-                throw new ClosureDispatchException($reason);
+                throw ClosureDispatchException::of(ErrorCode::ClosureOrderAlreadyDispatched, $reason);
             }
         }
+    }
+
+    /** Recusa por Ordem no recibo: mesma mensagem da exceção, com o id único (código-momento-sufixo) gravado no log. */
+    private static function coded(string $message, ErrorCode $errorCode): string
+    {
+        return rtrim($message) . ' (' . ErrorRef::log($errorCode, $message) . ')';
     }
 
     /** Motivo de recusa por já ter posse (null para estado terminal: encerrada/cancelada não é "em posse"). */
@@ -298,11 +305,11 @@ class ClosureDispatchService
 
         foreach ($orders as $order) {
             if ((int) $order->note_id !== (int) $note->id) {
-                throw new ClosureDispatchException("A Ordem {$order->ordem} não pertence à Nota selecionada.");
+                throw ClosureDispatchException::of(ErrorCode::ClosureOrderIneligible, "A Ordem {$order->ordem} não pertence à Nota selecionada.");
             }
 
             if ($reason = $this->refusalReason($order, $types->get($order->id))) {
-                throw new ClosureDispatchException($reason);
+                throw ClosureDispatchException::of(ErrorCode::ClosureOrderIneligible, $reason);
             }
         }
     }
@@ -356,7 +363,7 @@ class ClosureDispatchService
         Collection $openProductions,
     ): array {
         if ($openProductions->count() > 1) {
-            throw new ClosureDispatchException('Há mais de uma Produção de Encerramento aberta para esta Nota.');
+            throw ClosureDispatchException::of(ErrorCode::ClosureProductionConflict, 'Há mais de uma Produção de Encerramento aberta para esta Nota.');
         }
 
         $production = $openProductions->first();
@@ -364,7 +371,7 @@ class ClosureDispatchService
         if ($production) {
             if ((string) $production->company_id !== (string) $company->id
                 || (string) $production->user_id !== (string) ($assignee?->id)) {
-                throw new ClosureDispatchException('Já existe uma Produção de Encerramento aberta com destino incompatível.');
+                throw ClosureDispatchException::of(ErrorCode::ClosureProductionConflict, 'Já existe uma Produção de Encerramento aberta com destino incompatível.');
             }
 
             return [$production, false];
@@ -397,7 +404,7 @@ class ClosureDispatchService
                 continue;
             }
 
-            throw new ClosureDispatchException('Uma ou mais Ordens já estão vinculadas a outra Produção de Encerramento.');
+            throw ClosureDispatchException::of(ErrorCode::ClosureProductionConflict, 'Uma ou mais Ordens já estão vinculadas a outra Produção de Encerramento.');
         }
     }
 

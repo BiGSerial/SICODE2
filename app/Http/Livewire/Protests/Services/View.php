@@ -6,6 +6,7 @@ use App\Enum\ProtestJobStatus;
 use App\Models\{EvidenceFile, ProtestJob, User};
 use App\Notifications\SystemNotification;
 use App\Services\Files\EvidenceFileService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\{Component, TemporaryUploadedFile, WithFileUploads};
@@ -157,7 +158,7 @@ class View extends Component
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'Não foi possível iniciar a atividade',
-                'text'     => $e->getMessage(),
+                'text'     => UnexpectedError::message($e, ErrorCode::ProtestUnexpected, ['component' => static::class]),
                 'timer'    => 6000,
             ]);
         }
@@ -285,7 +286,7 @@ class View extends Component
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'Erro ao finalizar atividade!',
-                'text'     => $th->getMessage(),
+                'text'     => UnexpectedError::message($th, ErrorCode::ProtestUnexpected, ['component' => static::class]),
                 'timer'    => 6000,
             ]);
 
@@ -424,7 +425,7 @@ class View extends Component
 
                 $this->dispatch('showAlert', [
                     'type'    => 'error',
-                    'message' => 'Erro ao salvar o arquivo. Por favor, tente novamente.',
+                    'message' => 'Erro ao salvar o arquivo. Por favor, tente novamente.' . UnexpectedError::suffix($e, ErrorCode::ProtestUnexpected, ['component' => static::class]),
                 ]);
             }
         }

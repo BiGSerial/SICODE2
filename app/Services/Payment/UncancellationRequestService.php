@@ -4,10 +4,10 @@ namespace App\Services\Payment;
 
 use App\Enum\{CancellationRequestScope, CancellationRequestStatus};
 use App\Models\{CancellationRequest, Note, Order, UncancellationRequest, User, WorkReport};
+use App\Support\Errors\ErrorCode;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
-use RuntimeException;
 
 class UncancellationRequestService
 {
@@ -61,7 +61,7 @@ class UncancellationRequestService
             ]);
 
         if ($updated === 0) {
-            throw new RuntimeException('Solicitação já assumida por outro usuário.');
+            throw UncancellationException::of(ErrorCode::UncancelAlreadyClaimed, 'Solicitação já assumida por outro usuário.');
         }
 
         $request->refresh();
@@ -76,13 +76,13 @@ class UncancellationRequestService
             $request->refresh();
 
             if (!in_array($request->status, [CancellationRequestStatus::ASSIGNED, CancellationRequestStatus::SUBMITTED], true)) {
-                throw new RuntimeException('Solicitação não está disponível para finalização.');
+                throw UncancellationException::of(ErrorCode::UncancelWrongStatus, 'Solicitação não está disponível para finalização.');
             }
 
             if ($request->status === CancellationRequestStatus::ASSIGNED
                 && $request->assigned_to !== $user->id
                 && !$this->isSupervisor($user)) {
-                throw new RuntimeException('Somente o responsável pode finalizar.');
+                throw UncancellationException::of(ErrorCode::UncancelNotOwner, 'Somente o responsável pode finalizar.');
             }
 
             $affectedTargets = $this->captureUncancellationTargets($request);
@@ -137,17 +137,17 @@ class UncancellationRequestService
             $request->refresh()->loadMissing(['Note.WorkFormsAny', 'Orders', 'Events']);
 
             if ($request->status !== CancellationRequestStatus::DONE || $request->closure_type !== UncancellationRequest::CLOSURE_DONE) {
-                throw new RuntimeException('Somente descancelamentos concluídos podem ser desfeitos.');
+                throw UncancellationException::of(ErrorCode::UncancelWrongStatus, 'Somente descancelamentos concluídos podem ser desfeitos.');
             }
 
             if (!$this->isSupervisor($user) && $request->closed_by !== $user->id && $request->assigned_to !== $user->id) {
-                throw new RuntimeException('Somente o responsável ou um supervisor pode desfazer este descancelamento.');
+                throw UncancellationException::of(ErrorCode::UncancelNotOwner, 'Somente o responsável ou um supervisor pode desfazer este descancelamento.');
             }
 
             $reversalReason = trim((string) $reason);
 
             if ($reversalReason === '') {
-                throw new RuntimeException('Informe o motivo para desfazer o descancelamento.');
+                throw UncancellationException::of(ErrorCode::UncancelReasonRequired, 'Informe o motivo para desfazer o descancelamento.');
             }
 
             $targets = $this->targetsFromDoneEvent($request) ?? $this->fallbackReversalTargets($request);
@@ -209,13 +209,13 @@ class UncancellationRequestService
             $request->refresh();
 
             if (!in_array($request->status, [CancellationRequestStatus::ASSIGNED, CancellationRequestStatus::SUBMITTED], true)) {
-                throw new RuntimeException('Solicitação não está disponível para rejeição.');
+                throw UncancellationException::of(ErrorCode::UncancelWrongStatus, 'Solicitação não está disponível para rejeição.');
             }
 
             $rejectedReason = trim((string) $reason);
 
             if ($rejectedReason === '') {
-                throw new RuntimeException('Informe o motivo da rejeição.');
+                throw UncancellationException::of(ErrorCode::UncancelReasonRequired, 'Informe o motivo da rejeição.');
             }
 
             $request->update([
@@ -238,7 +238,7 @@ class UncancellationRequestService
 
         if ($scope === CancellationRequestScope::NOTE_FULL->value) {
             if (!$note->canceled && !$this->hasOpenCancellationRequest($note, $scope)) {
-                throw new RuntimeException('Nota não está cancelada e não possui processo de cancelamento em aberto.');
+                throw UncancellationException::of(ErrorCode::UncancelNothingCanceled, 'Nota não está cancelada e não possui processo de cancelamento em aberto.');
             }
 
             return $note->Orders()->where('canceled', true)->get();
@@ -248,7 +248,7 @@ class UncancellationRequestService
             $hasCanceledWorkForm = $note->WorkFormsAny()->where('canceled', true)->exists();
 
             if (!$hasCanceledWorkForm && !$this->hasOpenCancellationRequest($note, $scope)) {
-                throw new RuntimeException('A nota não possui informe cancelado nem processo de cancelamento em aberto.');
+                throw UncancellationException::of(ErrorCode::UncancelNothingCanceled, 'A nota não possui informe cancelado nem processo de cancelamento em aberto.');
             }
 
             return new Collection();
@@ -259,7 +259,7 @@ class UncancellationRequestService
             ->get();
 
         if ($selected->isEmpty()) {
-            throw new RuntimeException('Selecione ao menos uma ordem.');
+            throw UncancellationException::of(ErrorCode::UncancelNothingSelected, 'Selecione ao menos uma ordem.');
         }
 
         $invalidOrders = $selected->filter(function (Order $order) use ($note, $scope) {
@@ -267,7 +267,7 @@ class UncancellationRequestService
         });
 
         if ($invalidOrders->isNotEmpty()) {
-            throw new RuntimeException('Selecione ao menos uma ordem cancelada ou em processo de cancelamento.');
+            throw UncancellationException::of(ErrorCode::UncancelNothingCanceled, 'Selecione ao menos uma ordem cancelada ou em processo de cancelamento.');
         }
 
         return $selected;
@@ -286,20 +286,20 @@ class UncancellationRequestService
         $ids = collect(Arr::flatten($workReportIds))->filter()->map(fn ($id) => (int) $id)->unique()->values();
 
         if ($ids->isEmpty()) {
-            throw new RuntimeException('Selecione ao menos um informe para descancelar.');
+            throw UncancellationException::of(ErrorCode::UncancelNothingSelected, 'Selecione ao menos um informe para descancelar.');
         }
 
         $reports = WorkReport::query()->where('note_id', $note->id)->whereIn('id', $ids)->get();
 
         if ($reports->count() !== $ids->count()) {
-            throw new RuntimeException('Informe selecionado não pertence à nota.');
+            throw UncancellationException::of(ErrorCode::UncancelScopeInvalid, 'Informe selecionado não pertence à nota.');
         }
 
         $invalid = $reports->first(fn (WorkReport $report) => !$report->canceled
             && !$this->hasOpenCancellationRequest($note, CancellationRequestScope::WORK_FORM_ONLY->value, [], [$report->id]));
 
         if ($invalid) {
-            throw new RuntimeException("O informe #{$invalid->id} não está cancelado nem em processo de cancelamento.");
+            throw UncancellationException::of(ErrorCode::UncancelNothingCanceled, "O informe #{$invalid->id} não está cancelado nem em processo de cancelamento.");
         }
 
         return $reports;
@@ -431,7 +431,7 @@ class UncancellationRequestService
         }
 
         if ($query->exists()) {
-            throw new RuntimeException('Já existe solicitação de descancelamento em aberto para este escopo.');
+            throw UncancellationException::of(ErrorCode::UncancelOpenRequestExists, 'Já existe solicitação de descancelamento em aberto para este escopo.');
         }
     }
 

@@ -5,6 +5,7 @@ namespace App\Http\Livewire\Protests\Dispatch\Actions;
 use App\Enum\{ProtestJobPriority, ProtestJobStatus};
 use App\Models\{EvidenceFile, MedProtest, ProtestJob, User};
 use App\Services\Files\EvidenceFileService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\{Component, TemporaryUploadedFile, WithFileUploads};
@@ -230,7 +231,7 @@ class EditControlMedProtest extends Component
         } catch (\Throwable $e) {
             $this->dispatchBrowserEvent('torrada', [
                 'status'   => 'danger',
-                'menssage' => 'Transição inválida para REOPENED.',
+                'menssage' => 'Transição inválida para REOPENED.' . UnexpectedError::suffix($e, ErrorCode::ProtestUnexpected, ['component' => static::class]),
             ]);
 
             return;
@@ -288,7 +289,7 @@ class EditControlMedProtest extends Component
         } catch (\Throwable $e) {
             $this->dispatchBrowserEvent('torrada', [
                 'status'   => 'danger',
-                'menssage' => 'Não foi possível finalizar a atividade.',
+                'menssage' => 'Não foi possível finalizar a atividade.' . UnexpectedError::suffix($e, ErrorCode::ProtestUnexpected, ['component' => static::class]),
             ]);
 
             return;
@@ -346,7 +347,7 @@ class EditControlMedProtest extends Component
         } catch (\Throwable $e) {
             $this->dispatchBrowserEvent('torrada', [
                 'status'   => 'danger',
-                'menssage' => 'Não foi possível cancelar.',
+                'menssage' => 'Não foi possível cancelar.' . UnexpectedError::suffix($e, ErrorCode::ProtestUnexpected, ['component' => static::class]),
             ]);
 
             return;
@@ -453,7 +454,7 @@ class EditControlMedProtest extends Component
 
                 $this->dispatch('showAlert', [
                     'type'    => 'error',
-                    'message' => 'Erro ao salvar um dos arquivos. Tente novamente.',
+                    'message' => 'Erro ao salvar um dos arquivos. Tente novamente.' . UnexpectedError::suffix($e, ErrorCode::ProtestUnexpected, ['component' => static::class]),
                 ]);
             }
         }

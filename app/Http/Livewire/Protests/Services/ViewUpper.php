@@ -5,6 +5,7 @@ namespace App\Http\Livewire\Protests\Services;
 use App\Enum\{ProtestJobPriority, ProtestJobStatus};
 use App\Models\{Comment, ProtestJob, User};
 use App\Services\Files\EvidenceFileService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use Livewire\{Component, TemporaryUploadedFile, WithFileUploads};
@@ -207,7 +208,7 @@ class ViewUpper extends Component
                 'job_id'    => $this->job->id,
                 'new_owner' => $this->newOwnerId,
                 'actor_id'  => $actorId,
-                'message'   => $e->getMessage(),
+                'message'   => UnexpectedError::message($e, ErrorCode::ProtestUnexpected, ['component' => static::class]),
             ]);
 
             $this->addError('newOwnerId', 'Não foi possível reatribuir o responsável. Tente novamente.');

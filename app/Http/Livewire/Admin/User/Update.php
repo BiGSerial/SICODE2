@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Admin\User;
 
 use App\Models\{Company, Contract, Employee, Service, User};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\Hash;
 use Livewire\Component;
 
@@ -224,7 +225,7 @@ class Update extends Component
             if (env('APP_DEBUG')) {
                 $this->dispatchBrowserEvent('torrada', [
                     'status'   => 'warning',
-                    'menssage' => $th->getMessage(),
+                    'menssage' => UnexpectedError::message($th, ErrorCode::AdminUnexpected, ['component' => static::class]),
                 ]);
             }
         }

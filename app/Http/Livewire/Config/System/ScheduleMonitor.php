@@ -2,17 +2,13 @@
 
 namespace App\Http\Livewire\Config\System;
 
-use App\Models\ScheduleExecutionLog;
-use App\Models\UpdateExecutionLog;
+use App\Models\{ScheduleExecutionLog, UpdateExecutionLog};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Carbon\Carbon;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
-use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Schema;
-use Livewire\Component;
-use Livewire\WithPagination;
+use Illuminate\Support\Facades\{Artisan, Gate, Log, Schema};
+use Livewire\{Component, WithPagination};
 use Symfony\Component\Process\Process;
 use Throwable;
 
@@ -23,16 +19,27 @@ class ScheduleMonitor extends Component
     protected $paginationTheme = 'bootstrap';
 
     public array $scheduledEvents = [];
+
     public array $runningCommands = [];
+
     public array $supervisor = [];
+
     public string $recentSearch = '';
+
     public string $forceSearch = '';
+
     public $recentPerPage = 15;
+
     public ?string $restartMessage = null;
+
     public string $restartStatus = 'info';
+
     public ?string $forceMessage = null;
+
     public string $forceStatus = 'info';
+
     public ?string $stopMessage = null;
+
     public string $stopStatus = 'info';
 
     public function mount(): void
@@ -46,7 +53,7 @@ class ScheduleMonitor extends Component
 
         $this->scheduledEvents = $this->buildScheduledEvents();
         $this->runningCommands = $this->buildRunningCommands();
-        $this->supervisor = $this->detectSupervisorStatus();
+        $this->supervisor      = $this->detectSupervisorStatus();
     }
 
     public function refreshRunningCommands(): void
@@ -78,9 +85,10 @@ class ScheduleMonitor extends Component
         $program = $this->scheduleSupervisorProgram();
 
         if (!$program) {
-            $this->restartStatus = 'danger';
+            $this->restartStatus  = 'danger';
             $this->restartMessage = 'Nao foi possivel identificar o programa do SupervisorD do schedule. Configure SCHEDULE_SUPERVISOR_PROGRAM no .env.';
             $this->refreshData();
+
             return;
         }
 
@@ -88,22 +96,24 @@ class ScheduleMonitor extends Component
 
         $process = new Process(['supervisorctl', 'restart', $program]);
         $process->setTimeout(15);
+
         try {
             $process->run();
         } catch (Throwable $e) {
-            $this->restartStatus = 'danger';
-            $this->restartMessage = 'Falha ao executar supervisorctl: ' . $e->getMessage();
+            $this->restartStatus  = 'danger';
+            $this->restartMessage = 'Falha ao executar supervisorctl: ' . UnexpectedError::message($e, ErrorCode::AdminUnexpected, ['component' => static::class]);
             $this->refreshData();
+
             return;
         }
 
         $output = trim($process->getOutput() . "\n" . $process->getErrorOutput());
 
         if ($process->isSuccessful()) {
-            $this->restartStatus = 'success';
+            $this->restartStatus  = 'success';
             $this->restartMessage = "Restart enviado para {$program}. " . ($output ?: '');
         } else {
-            $this->restartStatus = 'danger';
+            $this->restartStatus  = 'danger';
             $this->restartMessage = "Falha ao reiniciar {$program}. " . ($output ?: 'Sem retorno do supervisorctl.');
         }
 
@@ -118,9 +128,10 @@ class ScheduleMonitor extends Component
             ->first(fn ($event) => $this->eventHash($event->expression, (string) $event->command) === $eventHash);
 
         if (!$event) {
-            $this->forceStatus = 'danger';
+            $this->forceStatus  = 'danger';
             $this->forceMessage = 'Evento agendado nao encontrado.';
             $this->refreshData();
+
             return;
         }
 
@@ -133,13 +144,14 @@ class ScheduleMonitor extends Component
         try {
             $pid = $this->startForcedScheduleProcess($eventHash, $displayName, $commands);
         } catch (Throwable $e) {
-            $this->forceStatus = 'danger';
-            $this->forceMessage = 'Falha ao executar comando: ' . $e->getMessage();
+            $this->forceStatus  = 'danger';
+            $this->forceMessage = 'Falha ao executar comando: ' . UnexpectedError::message($e, ErrorCode::AdminUnexpected, ['component' => static::class]);
             $this->refreshData();
+
             return;
         }
 
-        $this->forceStatus = 'success';
+        $this->forceStatus  = 'success';
         $this->forceMessage = 'Execucao forçada iniciada para ' . $displayName . ($pid ? " (PID {$pid})." : '.') . ' Log: storage/logs/scheduler/force-run.log';
 
         usleep(300000);
@@ -152,15 +164,15 @@ class ScheduleMonitor extends Component
             throw new \RuntimeException('Nao foi possivel extrair o comando artisan do evento agendado.');
         }
 
-        $logPath = storage_path('logs/scheduler/force-run.log');
+        $logPath      = storage_path('logs/scheduler/force-run.log');
         $logDirectory = dirname($logPath);
 
         if (!is_dir($logDirectory)) {
             mkdir($logDirectory, 0775, true);
         }
 
-        $artisan = escapeshellarg(base_path('artisan'));
-        $php = escapeshellarg($this->phpCliBinary());
+        $artisan      = escapeshellarg(base_path('artisan'));
+        $php          = escapeshellarg($this->phpCliBinary());
         $shellCommand = collect($commands)
             ->map(fn (string $command) => $php . ' ' . $artisan . ' ' . $command)
             ->implode(' && ');
@@ -178,19 +190,20 @@ class ScheduleMonitor extends Component
 
         if (!$process->isSuccessful()) {
             $output = trim($process->getOutput() . "\n" . $process->getErrorOutput());
+
             throw new \RuntimeException($output ?: 'Sem retorno do processo.');
         }
 
         $pid = (int) trim($process->getOutput());
 
         Log::info('Execucao forçada do schedule iniciada pelo monitor', [
-            'event_hash' => $eventHash,
+            'event_hash'   => $eventHash,
             'display_name' => $displayName,
-            'pid' => $pid > 0 ? $pid : null,
-            'php' => $this->phpCliBinary(),
-            'nohup' => $this->nohupBinary(),
-            'log' => $logPath,
-            'command' => $shellCommand,
+            'pid'          => $pid > 0 ? $pid : null,
+            'php'          => $this->phpCliBinary(),
+            'nohup'        => $this->nohupBinary(),
+            'log'          => $logPath,
+            'command'      => $shellCommand,
         ]);
 
         return $pid > 0 ? $pid : null;
@@ -210,6 +223,7 @@ class ScheduleMonitor extends Component
     private function phpCliBinary(): string
     {
         $configured = trim((string) env('PHP_CLI_BINARY', ''));
+
         if ($configured !== '') {
             return $configured;
         }
@@ -226,52 +240,56 @@ class ScheduleMonitor extends Component
         abort_unless(Gate::allows('superadm'), 403);
 
         if (!Schema::hasTable('schedule_execution_logs')) {
-            $this->stopStatus = 'danger';
+            $this->stopStatus  = 'danger';
             $this->stopMessage = 'Tabela de logs do schedule nao encontrada.';
             $this->refreshData();
+
             return;
         }
 
         $processId = (int) $pid;
-        $log = ScheduleExecutionLog::query()
+        $log       = ScheduleExecutionLog::query()
             ->whereKey((int) $logId)
             ->where('status', ScheduleExecutionLog::STATUS_RUNNING)
             ->whereNull('finished_at')
             ->first();
 
         if (!$log || $processId <= 0) {
-            $this->stopStatus = 'danger';
+            $this->stopStatus  = 'danger';
             $this->stopMessage = 'Execucao em andamento nao encontrada.';
             $this->refreshData();
+
             return;
         }
 
         if (!$this->processStillMatchesLog($processId, $log)) {
-            $this->stopStatus = 'danger';
+            $this->stopStatus  = 'danger';
             $this->stopMessage = "PID {$processId} nao corresponde mais a esta execucao.";
             $this->refreshData();
+
             return;
         }
 
         if (!$this->signalProcess($processId)) {
-            $this->stopStatus = 'danger';
+            $this->stopStatus  = 'danger';
             $this->stopMessage = "Nao foi possivel enviar SIGTERM para o PID {$processId}.";
             $this->refreshData();
+
             return;
         }
 
         $finishedAt = now();
 
         $log->update([
-            'status' => ScheduleExecutionLog::STATUS_FAIL,
-            'finished_at' => $finishedAt,
-            'stopped_at' => $finishedAt,
-            'stop_signal' => 'TERM',
-            'duration_seconds' => $log->started_at ? $log->started_at->diffInSeconds($finishedAt) : null,
+            'status'            => ScheduleExecutionLog::STATUS_FAIL,
+            'finished_at'       => $finishedAt,
+            'stopped_at'        => $finishedAt,
+            'stop_signal'       => 'TERM',
+            'duration_seconds'  => $log->started_at ? $log->started_at->diffInSeconds($finishedAt) : null,
             'exception_message' => 'Execucao interrompida manualmente pelo monitor do schedule.',
         ]);
 
-        $this->stopStatus = 'warning';
+        $this->stopStatus  = 'warning';
         $this->stopMessage = "SIGTERM enviado para {$log->command_label} (PID {$processId}).";
         $this->refreshData();
     }
@@ -283,20 +301,22 @@ class ScheduleMonitor extends Component
         $processId = (int) $pid;
 
         if ($processId <= 0 || !$this->isStoppableScheduledProcess($processId)) {
-            $this->stopStatus = 'danger';
+            $this->stopStatus  = 'danger';
             $this->stopMessage = "PID {$processId} nao corresponde a um comando agendado em execucao.";
             $this->refreshData();
+
             return;
         }
 
         if (!$this->signalProcess($processId)) {
-            $this->stopStatus = 'danger';
+            $this->stopStatus  = 'danger';
             $this->stopMessage = "Nao foi possivel enviar SIGTERM para o PID {$processId}.";
             $this->refreshData();
+
             return;
         }
 
-        $this->stopStatus = 'warning';
+        $this->stopStatus  = 'warning';
         $this->stopMessage = "SIGTERM enviado para o processo detectado (PID {$processId}).";
         $this->refreshData();
     }
@@ -304,7 +324,7 @@ class ScheduleMonitor extends Component
     public function render()
     {
         return view('livewire.config.system.schedule-monitor', [
-            'recentLogs' => $this->buildRecentLogs(),
+            'recentLogs'      => $this->buildRecentLogs(),
             'forceableEvents' => $this->buildForceableEvents(),
         ]);
     }
@@ -312,6 +332,7 @@ class ScheduleMonitor extends Component
     private function buildScheduledEvents(): array
     {
         $now = now();
+
         return collect($this->allScheduleEventRows())
             ->filter(fn (array $event) => Carbon::parse($event['next_run_at'])->isSameDay($now))
             ->sortBy('next_run_at')
@@ -348,34 +369,34 @@ class ScheduleMonitor extends Component
 
     private function allScheduleEventRows(): array
     {
-        $now = now();
+        $now        = now();
         $latestLogs = $this->latestScheduleLogsByEventHash();
         $legacyLogs = $this->latestLogsByTask();
 
         return collect($this->scheduleEvents())
             ->map(function ($event, int $index) use ($now, $latestLogs, $legacyLogs) {
-                $commands = $this->extractArtisanCommands((string) $event->command);
-                $nextRun = Carbon::instance($event->nextRunDate($now, 0, true));
-                $logName = $this->logNameFromOutput((string) $event->output);
-                $eventHash = $this->eventHash($event->expression, (string) $event->command);
+                $commands   = $this->extractArtisanCommands((string) $event->command);
+                $nextRun    = Carbon::instance($event->nextRunDate($now, 0, true));
+                $logName    = $this->logNameFromOutput((string) $event->output);
+                $eventHash  = $this->eventHash($event->expression, (string) $event->command);
                 $matchedLog = $latestLogs[$eventHash] ?? $this->matchLatestLog($legacyLogs, $commands, $logName);
 
                 return [
-                    'id' => sha1($event->expression . '|' . $event->command . '|' . $index),
-                    'event_hash' => $eventHash,
-                    'label' => $event->description ?: $this->labelForCommands($commands, (string) $event->command),
-                    'command_label' => $this->labelForCommands($commands, (string) $event->command),
-                    'commands' => $commands,
-                    'expression' => $event->expression,
-                    'next_run_at' => $nextRun->toDateTimeString(),
-                    'next_run_iso' => $nextRun->toIso8601String(),
-                    'next_time' => $nextRun->format('H:i'),
-                    'next_date' => $nextRun->format('d/m/Y'),
-                    'due_in' => $nextRun->diffForHumans($now, true),
+                    'id'                  => sha1($event->expression . '|' . $event->command . '|' . $index),
+                    'event_hash'          => $eventHash,
+                    'label'               => $event->description ?: $this->labelForCommands($commands, (string) $event->command),
+                    'command_label'       => $this->labelForCommands($commands, (string) $event->command),
+                    'commands'            => $commands,
+                    'expression'          => $event->expression,
+                    'next_run_at'         => $nextRun->toDateTimeString(),
+                    'next_run_iso'        => $nextRun->toIso8601String(),
+                    'next_time'           => $nextRun->format('H:i'),
+                    'next_date'           => $nextRun->format('d/m/Y'),
+                    'due_in'              => $nextRun->diffForHumans($now, true),
                     'without_overlapping' => (bool) $event->withoutOverlapping,
-                    'log_name' => $logName,
-                    'output' => (string) $event->output,
-                    'last_log' => $matchedLog,
+                    'log_name'            => $logName,
+                    'output'              => (string) $event->output,
+                    'last_log'            => $matchedLog,
                 ];
             })
             ->values()
@@ -403,17 +424,17 @@ class ScheduleMonitor extends Component
                 $process = $this->detectPidForScheduleLog($row);
 
                 return [
-                    'source' => 'schedule',
-                    'id' => (string) $row->id,
-                    'log_id' => (string) $row->id,
-                    'pid' => $process['pid'],
+                    'source'          => 'schedule',
+                    'id'              => (string) $row->id,
+                    'log_id'          => (string) $row->id,
+                    'pid'             => $process['pid'],
                     'process_command' => $process['command'],
-                    'command' => $row->command_label,
-                    'command_detail' => $this->runningCommandDetail($row),
-                    'started_at' => optional($row->started_at)->toDateTimeString(),
-                    'elapsed' => $row->started_at ? $row->started_at->diffForHumans(null, true) : 'N/A',
-                    'status' => $row->status,
-                    'can_stop' => $process['pid'] !== null,
+                    'command'         => $row->command_label,
+                    'command_detail'  => $this->runningCommandDetail($row),
+                    'started_at'      => optional($row->started_at)->toDateTimeString(),
+                    'elapsed'         => $row->started_at ? $row->started_at->diffForHumans(null, true) : 'N/A',
+                    'status'          => $row->status,
+                    'can_stop'        => $process['pid'] !== null,
                 ];
             });
 
@@ -427,7 +448,7 @@ class ScheduleMonitor extends Component
         }
 
         $search = trim($this->recentSearch);
-        $query = ScheduleExecutionLog::query()
+        $query  = ScheduleExecutionLog::query()
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('command_label', 'like', "%{$search}%")
@@ -452,18 +473,18 @@ class ScheduleMonitor extends Component
             ->paginate($this->recentPerPage, ['*'], 'recentLogsPage')
             ->through(function (ScheduleExecutionLog $row) {
                 return [
-                    'id' => (string) $row->id,
-                    'task' => $row->command_label,
-                    'status' => $row->status,
+                    'id'           => (string) $row->id,
+                    'task'         => $row->command_label,
+                    'status'       => $row->status,
                     'scheduled_at' => optional($row->scheduled_at)->toDateTimeString(),
-                    'started_at' => optional($row->started_at)->toDateTimeString(),
-                    'finished_at' => optional($row->finished_at)->toDateTimeString(),
-                    'duration' => $this->durationLabel($row->started_at, $row->finished_at, $row->duration_seconds),
-                    'exit_code' => $row->exit_code,
-                    'process_id' => $row->process_id,
-                    'expression' => $row->expression,
-                    'errors' => $row->status === ScheduleExecutionLog::STATUS_FAIL ? 1 : 0,
-                    'fail_reason' => $row->exception_message ?: $row->skip_reason,
+                    'started_at'   => optional($row->started_at)->toDateTimeString(),
+                    'finished_at'  => optional($row->finished_at)->toDateTimeString(),
+                    'duration'     => $this->durationLabel($row->started_at, $row->finished_at, $row->duration_seconds),
+                    'exit_code'    => $row->exit_code,
+                    'process_id'   => $row->process_id,
+                    'expression'   => $row->expression,
+                    'errors'       => $row->status === ScheduleExecutionLog::STATUS_FAIL ? 1 : 0,
+                    'fail_reason'  => $row->exception_message ?: $row->skip_reason,
                 ];
             });
     }
@@ -482,13 +503,13 @@ class ScheduleMonitor extends Component
             ->unique('event_hash')
             ->mapWithKeys(fn (ScheduleExecutionLog $row) => [
                 (string) $row->event_hash => [
-                    'task' => $row->command_label,
-                    'status' => $row->status,
-                    'started_at' => optional($row->started_at)->toDateTimeString(),
+                    'task'        => $row->command_label,
+                    'status'      => $row->status,
+                    'started_at'  => optional($row->started_at)->toDateTimeString(),
                     'finished_at' => optional($row->finished_at)->toDateTimeString(),
-                    'duration' => $this->durationLabel($row->started_at, $row->finished_at, $row->duration_seconds),
-                    'exit_code' => $row->exit_code,
-                    'errors' => $row->status === ScheduleExecutionLog::STATUS_FAIL ? 1 : 0,
+                    'duration'    => $this->durationLabel($row->started_at, $row->finished_at, $row->duration_seconds),
+                    'exit_code'   => $row->exit_code,
+                    'errors'      => $row->status === ScheduleExecutionLog::STATUS_FAIL ? 1 : 0,
                 ],
             ])
             ->all();
@@ -504,12 +525,12 @@ class ScheduleMonitor extends Component
             ->unique('task')
             ->mapWithKeys(fn (UpdateExecutionLog $row) => [
                 strtolower((string) $row->task) => [
-                    'task' => $row->task,
-                    'status' => $row->status,
-                    'started_at' => optional($row->date_inicio)->toDateTimeString(),
+                    'task'        => $row->task,
+                    'status'      => $row->status,
+                    'started_at'  => optional($row->date_inicio)->toDateTimeString(),
                     'finished_at' => optional($row->date_fim)->toDateTimeString(),
-                    'duration' => $this->durationLabel($row->date_inicio, $row->date_fim),
-                    'errors' => (int) $row->erros,
+                    'duration'    => $this->durationLabel($row->date_inicio, $row->date_fim),
+                    'errors'      => (int) $row->erros,
                 ],
             ])
             ->all();
@@ -525,17 +546,17 @@ class ScheduleMonitor extends Component
             ->limit(50)
             ->get()
             ->map(fn (UpdateExecutionLog $row) => [
-                'source' => 'log legado',
-                'id' => (string) $row->id,
-                'command' => $this->normalizeRunningCommand($row->task),
-                'started_at' => optional($row->date_inicio)->toDateTimeString(),
-                'elapsed' => $row->date_inicio ? $row->date_inicio->diffForHumans(null, true) : 'N/A',
-                'status' => $row->status,
-                'log_id' => null,
-                'pid' => null,
+                'source'          => 'log legado',
+                'id'              => (string) $row->id,
+                'command'         => $this->normalizeRunningCommand($row->task),
+                'started_at'      => optional($row->date_inicio)->toDateTimeString(),
+                'elapsed'         => $row->date_inicio ? $row->date_inicio->diffForHumans(null, true) : 'N/A',
+                'status'          => $row->status,
+                'log_id'          => null,
+                'pid'             => null,
                 'process_command' => null,
-                'command_detail' => null,
-                'can_stop' => false,
+                'command_detail'  => null,
+                'can_stop'        => false,
             ])
             ->all();
     }
@@ -549,18 +570,18 @@ class ScheduleMonitor extends Component
             ->get()
             ->map(function (UpdateExecutionLog $row) {
                 return [
-                    'id' => (string) $row->id,
-                    'task' => $row->task,
-                    'status' => $row->status,
+                    'id'           => (string) $row->id,
+                    'task'         => $row->task,
+                    'status'       => $row->status,
                     'scheduled_at' => null,
-                    'started_at' => optional($row->date_inicio)->toDateTimeString(),
-                    'finished_at' => optional($row->date_fim)->toDateTimeString(),
-                    'duration' => $this->durationLabel($row->date_inicio, $row->date_fim),
-                    'exit_code' => null,
-                    'process_id' => null,
-                    'expression' => null,
-                    'errors' => (int) $row->erros,
-                    'fail_reason' => $row->fail_reason,
+                    'started_at'   => optional($row->date_inicio)->toDateTimeString(),
+                    'finished_at'  => optional($row->date_fim)->toDateTimeString(),
+                    'duration'     => $this->durationLabel($row->date_inicio, $row->date_fim),
+                    'exit_code'    => null,
+                    'process_id'   => null,
+                    'expression'   => null,
+                    'errors'       => (int) $row->erros,
+                    'fail_reason'  => $row->fail_reason,
                 ];
             })
             ->all();
@@ -570,6 +591,7 @@ class ScheduleMonitor extends Component
     {
         foreach ($this->logCandidates($commands, $logName) as $candidate) {
             $key = strtolower($candidate);
+
             if (isset($latestLogs[$key])) {
                 return $latestLogs[$key];
             }
@@ -588,7 +610,7 @@ class ScheduleMonitor extends Component
         }
 
         foreach ($commands as $command) {
-            $base = trim(preg_replace('/\s+.*/', '', $command));
+            $base          = trim(preg_replace('/\s+.*/', '', $command));
             $withoutPrefix = preg_replace('/^[^:]+:/', '', $base);
 
             foreach ([$base, $withoutPrefix] as $value) {
@@ -664,7 +686,7 @@ class ScheduleMonitor extends Component
                     return null;
                 }
 
-                $clean = $this->cleanArtisanCommand($command);
+                $clean      = $this->cleanArtisanCommand($command);
                 $normalized = $this->normalizeRunningCommand($clean);
 
                 if (
@@ -677,17 +699,17 @@ class ScheduleMonitor extends Component
                 }
 
                 return [
-                    'source' => 'processo',
-                    'id' => $pid,
-                    'log_id' => null,
-                    'pid' => (int) $pid,
+                    'source'          => 'processo',
+                    'id'              => $pid,
+                    'log_id'          => null,
+                    'pid'             => (int) $pid,
                     'process_command' => $command,
-                    'command' => $normalized,
-                    'command_detail' => $this->cleanArtisanCommand($command),
-                    'started_at' => null,
-                    'elapsed' => 'em execucao',
-                    'status' => 'RUNNING',
-                    'can_stop' => true,
+                    'command'         => $normalized,
+                    'command_detail'  => $this->cleanArtisanCommand($command),
+                    'started_at'      => null,
+                    'elapsed'         => 'em execucao',
+                    'status'          => 'RUNNING',
+                    'can_stop'        => true,
                 ];
             })
             ->filter()
@@ -724,23 +746,26 @@ class ScheduleMonitor extends Component
     private function deduplicateRunningRows(array $rows): array
     {
         $selected = [];
-        $aliases = [];
+        $aliases  = [];
 
         foreach ($rows as $row) {
-            $keys = $this->runningEquivalentKeys($row);
+            $keys        = $this->runningEquivalentKeys($row);
             $existingKey = collect($keys)->first(fn (string $key) => isset($aliases[$key]));
 
             if ($existingKey === null) {
-                $canonicalKey = $keys[0];
+                $canonicalKey            = $keys[0];
                 $selected[$canonicalKey] = $row;
+
                 foreach ($keys as $key) {
                     $aliases[$key] = $canonicalKey;
                 }
+
                 continue;
             }
 
-            $canonicalKey = $aliases[$existingKey];
+            $canonicalKey            = $aliases[$existingKey];
             $selected[$canonicalKey] = $this->preferRunningRow($selected[$canonicalKey], $row);
+
             foreach ($keys as $key) {
                 $aliases[$key] = $canonicalKey;
             }
@@ -752,7 +777,7 @@ class ScheduleMonitor extends Component
     private function runningEquivalentKeys(array $row): array
     {
         $keys = [$this->runningUniqueKey($row)];
-        $pid = (int) ($row['pid'] ?? 0);
+        $pid  = (int) ($row['pid'] ?? 0);
 
         if ($pid > 0) {
             foreach ($this->relatedProcessIds($pid) as $relatedPid) {
@@ -761,6 +786,7 @@ class ScheduleMonitor extends Component
         }
 
         $commandKey = $this->normalizeRunningCommand((string) ($row['command_detail'] ?? $row['process_command'] ?? $row['command'] ?? ''));
+
         if ($commandKey !== '') {
             $keys[] = 'cmd:' . $commandKey;
         }
@@ -779,7 +805,7 @@ class ScheduleMonitor extends Component
 
     private function relatedProcessIds(int $pid): array
     {
-        $related = [];
+        $related   = [];
         $parentPid = $this->parentProcessId($pid);
 
         if ($parentPid !== null) {
@@ -839,16 +865,17 @@ class ScheduleMonitor extends Component
     private function detectPidForScheduleLog(ScheduleExecutionLog $log): array
     {
         $storedPid = (int) ($log->process_id ?? 0);
+
         if ($storedPid > 0 && $this->processStillMatchesLog($storedPid, $log)) {
             return [
-                'pid' => $storedPid,
+                'pid'     => $storedPid,
                 'command' => $this->processCommandLine($storedPid) ?: $log->process_command,
             ];
         }
 
         foreach ($this->artisanProcessLines() as $line) {
             [$pid, $command] = array_pad(explode(' ', $line, 2), 2, '');
-            $processId = (int) $pid;
+            $processId       = (int) $pid;
 
             if ($processId <= 0 || !$this->commandLineMatchesLog($command, $log)) {
                 continue;
@@ -856,19 +883,19 @@ class ScheduleMonitor extends Component
 
             if (Schema::hasColumn('schedule_execution_logs', 'process_id')) {
                 $log->update([
-                    'process_id' => $processId,
+                    'process_id'      => $processId,
                     'process_command' => $command,
                 ]);
             }
 
             return [
-                'pid' => $processId,
+                'pid'     => $processId,
                 'command' => $command,
             ];
         }
 
         return [
-            'pid' => null,
+            'pid'     => null,
             'command' => $log->process_command,
         ];
     }
@@ -894,7 +921,7 @@ class ScheduleMonitor extends Component
 
                 if ($pid <= 0) {
                     $process = $this->detectPidForScheduleLog($log);
-                    $pid = (int) ($process['pid'] ?? 0);
+                    $pid     = (int) ($process['pid'] ?? 0);
 
                     if ($pid <= 0) {
                         return;
@@ -912,9 +939,9 @@ class ScheduleMonitor extends Component
                 $finishedAt = now();
 
                 $log->update([
-                    'status' => ScheduleExecutionLog::STATUS_FAIL,
-                    'finished_at' => $finishedAt,
-                    'duration_seconds' => $log->started_at ? $log->started_at->diffInSeconds($finishedAt) : null,
+                    'status'            => ScheduleExecutionLog::STATUS_FAIL,
+                    'finished_at'       => $finishedAt,
+                    'duration_seconds'  => $log->started_at ? $log->started_at->diffInSeconds($finishedAt) : null,
                     'exception_message' => "Processo PID {$pid} nao esta mais em execucao no sistema.",
                 ]);
             });
@@ -968,6 +995,7 @@ class ScheduleMonitor extends Component
         }
 
         $runningCommand = $this->normalizeRunningCommand($this->cleanArtisanCommand($command));
+
         foreach ($this->extractArtisanCommands((string) $log->command) as $logCommand) {
             if ($runningCommand === $this->normalizeRunningCommand($logCommand)) {
                 return true;
@@ -1058,8 +1086,8 @@ class ScheduleMonitor extends Component
 
     private function detectSupervisorStatus(): array
     {
-        $program = $this->scheduleSupervisorProgram(false);
-        $processes = $this->supervisorStatusLines();
+        $program      = $this->scheduleSupervisorProgram(false);
+        $processes    = $this->supervisorStatusLines();
         $scheduleWork = $this->isScheduleWorkRunning();
 
         $matched = collect($processes)
@@ -1068,10 +1096,10 @@ class ScheduleMonitor extends Component
             ->all();
 
         return [
-            'program' => $program ?: 'nao configurado',
-            'active' => collect($matched)->contains(fn ($line) => preg_match('/\bRUNNING\b/i', $line)) || $scheduleWork,
-            'source' => count($matched) ? 'supervisorctl' : ($scheduleWork ? 'pgrep' : 'indisponivel'),
-            'lines' => $matched,
+            'program'       => $program ?: 'nao configurado',
+            'active'        => collect($matched)->contains(fn ($line) => preg_match('/\bRUNNING\b/i', $line)) || $scheduleWork,
+            'source'        => count($matched) ? 'supervisorctl' : ($scheduleWork ? 'pgrep' : 'indisponivel'),
+            'lines'         => $matched,
             'schedule_work' => $scheduleWork,
         ];
     }
@@ -1079,6 +1107,7 @@ class ScheduleMonitor extends Component
     private function scheduleSupervisorProgram(bool $detect = true): ?string
     {
         $configured = trim((string) env('SCHEDULE_SUPERVISOR_PROGRAM', ''));
+
         if ($configured !== '') {
             return $configured;
         }
@@ -1100,6 +1129,7 @@ class ScheduleMonitor extends Component
     {
         $process = new Process(['supervisorctl', 'status']);
         $process->setTimeout(5);
+
         try {
             $process->run();
         } catch (Throwable) {
@@ -1119,7 +1149,7 @@ class ScheduleMonitor extends Component
             return preg_match('/schedule/i', $line) === 1;
         }
 
-        $name = trim(strtok($line, " \t"));
+        $name    = trim(strtok($line, " \t"));
         $pattern = '/^' . str_replace('\*', '.*', preg_quote($program, '/')) . '$/i';
 
         return preg_match($pattern, $name) === 1 || preg_match('/schedule/i', $line) === 1;
@@ -1129,6 +1159,7 @@ class ScheduleMonitor extends Component
     {
         $process = new Process(['pgrep', '-af', 'artisan.*schedule:work']);
         $process->setTimeout(5);
+
         try {
             $process->run();
         } catch (Throwable) {
@@ -1158,7 +1189,7 @@ class ScheduleMonitor extends Component
             return 'N/A';
         }
 
-        $end = $end ?: now();
+        $end     = $end ?: now();
         $seconds = Carbon::parse($start)->diffInSeconds(Carbon::parse($end));
 
         if ($seconds < 60) {

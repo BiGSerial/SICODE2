@@ -5,6 +5,7 @@ namespace App\Http\Livewire\ProjectReview;
 use App\Models\{File, Notetimeline, Production, ProjectReviewCategory, ProjectReviewCycle, ProjectReviewFinding, ProjectReviewMessage, ProjectReviewSubcategory};
 use App\Services\Files\FileStorageService;
 use App\Services\ProjectReview\{ProjectReviewDecisions, ProjectReviewFindingsTree, ProjectReviewHistoryQuery, ProjectReviewOrdersSummary, ProjectReviewScope};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\{DB, Schema};
 use Livewire\Component;
 
@@ -211,8 +212,7 @@ class HistoryModal extends Component
         try {
             return $storage->download($file);
         } catch (\Throwable $e) {
-            report($e);
-            $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'error', 'title' => 'Erro ao baixar arquivo', 'timer' => 3000]);
+            $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'error', 'title' => 'Erro ao baixar arquivo' . UnexpectedError::suffix($e, ErrorCode::GeneralUnexpected, ['component' => static::class]), 'timer' => 3000]);
 
             return null;
         }
@@ -401,8 +401,7 @@ class HistoryModal extends Component
                 ]);
             });
         } catch (\Throwable $e) {
-            report($e);
-            $this->warn('Não foi possível salvar', $e->getMessage() ?: 'A rodada foi atualizada por outro usuário. Reabra e tente novamente.');
+            $this->warn('Não foi possível salvar', UnexpectedError::message($e, ErrorCode::GeneralUnexpected, ['component' => static::class]));
 
             return;
         }
@@ -434,8 +433,7 @@ class HistoryModal extends Component
         try {
             app(ProjectReviewDecisions::class)->reopen($this->productionId, ProjectReviewScope::companyIds(auth()->user()));
         } catch (\Throwable $e) {
-            report($e);
-            $this->warn('Não foi possível retornar para a análise', $e->getMessage() ?: 'Tente novamente em instantes.');
+            $this->warn('Não foi possível retornar para a análise', UnexpectedError::message($e, ErrorCode::GeneralUnexpected, ['component' => static::class]));
 
             return;
         }

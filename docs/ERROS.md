@@ -1,0 +1,180 @@
+# Catálogo de códigos de erro
+
+Toda mensagem de erro mostrada ao usuário leva um código no formato **`D{UF}-NNN`**:
+
+- `DSP-…` = veio do deployment de **São Paulo**
+- `DES-…` = veio do deployment do **Espírito Santo**
+
+A sigla sai de `SicodeRules::ruleset()` (`SICODE_RULESET`). O número é o mesmo nas duas regiões.
+
+O que ainda não tem código (por área, com a lista arquivo:linha) está em `docs/ERROS_LEVANTAMENTO.md`, que é regerado por `python3 scripts/errors/levantamento.py`.
+
+## Identificador único de cada ocorrência
+
+Toda mensagem de erro sai com o **código seguido de um identificador único**, um token só:
+
+```
+DES-307-261210143205-K3XQ
+└──┬──┘ └─────┬────┘ └─┬┘
+ código   AAMMDDhhmmss  aleatório (não repete no mesmo segundo; sem 0/O/1/I/L)
+```
+
+O mesmo id vai numa linha do log, no momento em que a mensagem é mostrada (`App\Support\Errors\ErrorRef`). Vale para regra (código < 900, log `notice`) e para erro não previsto (9xx, log `error`, com a exceção completa). A mesma ocorrência mostrada duas vezes mantém o mesmo id.
+
+## Como usar (suporte)
+
+1. Copie o id do alerta (botão **Copiar** na faixa "Código do erro") ou leia no print.
+2. A sigla diz o ambiente (DSP = SP, DES = ES), o número diz a causa (tabelas abaixo) e `AAMMDD` diz o dia do log.
+3. No servidor da região, vá direto na linha:
+   ```bash
+   grep -n "DES-307-261210143205-K3XQ" storage/logs/laravel-2026-12-10.log
+   ```
+   A linha traz a mensagem, o usuário, a URL, o arquivo e a linha onde a regra foi disparada (`thrown_at`) e, nos 9xx, a exceção completa com o stack.
+4. Código de regra (001–899) **não é bug**: a mensagem já diz o motivo. 9xx é bug, ou regra antiga que ainda não ganhou código (o log marca `legacy_rule`).
+
+## Como a tela mostra o erro (padrão SweetAlert2)
+
+Layout único para todo erro com código (`resources/js/ops/error-alert.js` + `resources/sass/ops/_alert.scss`, cores em `_tokens.scss`):
+
+- **Título**: o da tela, ou "Não foi possível concluir" (regra) / "Erro inesperado" (9xx).
+- **Texto**: a mensagem, sem o id.
+- **Faixa "Código do erro"**: o id único, a região e a data/hora, o botão **Copiar** e uma dica (regra: "o código identifica a regra"; 9xx: "copie o código e informe ao suporte").
+- **Botão "Entendi"**, sem timer: dá tempo de ler e copiar. Faixa de topo amarela para regra e vermelha para 9xx.
+
+Como entra no padrão:
+
+- **Telas existentes**: automático. Todo `Swal.fire` cujo título ou texto traga `(D{UF}-NNN-…)` é convertido para esse layout (eventos `swal` e `notification:toast` e alertas antigos). Mensagem sem código (sucesso, confirmação) não muda.
+- **Código novo (Livewire)**: use o trait `App\Http\Livewire\Concerns\ShowsErrorAlert`:
+  ```php
+  } catch (\Throwable $e) {
+      $this->errorAlert($e, 'Não foi possível despachar', ErrorCode::DispatchUnexpected, ['note_id' => $note->id]);
+  }
+  ```
+  Ele dispara o evento `ops-error` (`title`, `message`). Em JS: `window.opsError({ title, message })`.
+- Não monte HTML de erro à mão no `swal` (cards, cores inline): passe título e mensagem e deixe o padrão desenhar.
+
+## Despacho (001–099)
+
+| Código | Causa | O que fazer |
+|---|---|---|
+| D{UF}-001 | Usuário com contrato tentou enviar para a pilha. | Atribuir direto a um usuário. |
+| D{UF}-002 | A pilha da empresa não está habilitada neste ambiente. | Atribuir a um usuário. A configuração é por região. |
+| D{UF}-003 | A atividade não usa pilha própria do parceiro. | Selecionar um usuário. |
+| D{UF}-004 | A atividade já foi encerrada. | Atualizar a lista: alguém concluiu antes. |
+| D{UF}-005 | A atividade já tem usuário atribuído. | Atualizar a lista. |
+| D{UF}-006 | O usuário não tem permissão sobre a empresa atual da atividade. | Verificar a hierarquia ou a empresa do usuário. |
+| D{UF}-007 | O usuário não tem permissão para a empresa de destino. | Verificar a hierarquia ou a empresa do usuário. |
+| D{UF}-008 | O usuário destino não pertence à empresa selecionada. | Escolher um usuário da empresa ou corrigir o cadastro. |
+| D{UF}-009 | A D5 selecionada não pertence à Nota/OV ou não está disponível para o serviço. | Atualizar a lista. Conferir a D5. |
+| D{UF}-010 | O informe parcial não está disponível para o serviço. | Conferir o andamento do parcial. |
+| D{UF}-011 | O informe não pertence à Nota/OV ou foi cancelado. | Atualizar a lista. |
+| D{UF}-012 | A Medição exige Informe Final ou Parcial explícito. | Despachar pela linha do informe. |
+| D{UF}-013 | Os escopos selecionados pertencem a informes diferentes. | Despachar um informe por vez. |
+| D{UF}-014 | Falta a Nota DD. | Associar a DD antes de despachar. |
+| D{UF}-015 | A DD já está associada a outra Nota/OV. | Conferir o número da DD. |
+| D{UF}-016 | Não há atividade aberta na pilha da empresa para atribuir. | Pedir o despacho para a pilha à EDP. |
+| D{UF}-017 | Há atividade em andamento que bloqueia o despacho. | Aguardar a conclusão ou ver o bloqueio na linha. |
+| D{UF}-018 | Já existe atividade aberta para a Nota/OV neste serviço. | Atualizar a lista. Não duplicar. |
+| D{UF}-019 | Regra da Medição impede o despacho (ex.: informe já tem Medição de ciclo 1). | Ler a mensagem. |
+| D{UF}-099 | Regra de despacho lançada sem código específico (legado). | Abrir chamado para dar código próprio. |
+
+## Qualidade (100–199)
+
+| Código | Causa | O que fazer |
+|---|---|---|
+| D{UF}-101 | A Nota está em processo de Qualidade, inclusive aguardando o despacho do N1: só o N1 despacha a atividade (Levantamento/Desenho). Nas listas comuns a linha aparece travada com o selo "Em Qualidade". | Despachar pela Qualidade, não pela lista comum. |
+| D{UF}-102 | Só a gestão da Qualidade despacha Notas do Pool para o N1. | Pedir à gestão da Qualidade. |
+| D{UF}-103 | A atividade do ciclo (1º/2º) não está configurada. | Configurar em Qualidade > Critérios e atividades. |
+| D{UF}-104 | A empresa não tem N1 cadastrado. | Cadastrar em Qualidade > Equipe. |
+| D{UF}-105 | A Nota não é elegível para a Qualidade. | Conferir os critérios do Pool. |
+| D{UF}-106 | O usuário não é da empresa do processo ou não está habilitado na atividade do ciclo. | Habilitar o usuário no serviço ou escolher outro. |
+| D{UF}-107 | A atividade já está com este usuário. | Nada a fazer. |
+| D{UF}-108 | A Nota já tem atividade aberta no serviço do ciclo. | Encerrar ou transferir a atividade antes de despachar pela Qualidade. |
+| D{UF}-109 | Motivo de rejeição/devolução ausente, inativo, fora do ciclo ou sem subcategoria. | Escolher motivo e subcategoria válidos. |
+| D{UF}-110 | A ação não vale para a etapa atual do processo (etapa antiga ou já tratada). | Atualizar a tela. |
+| D{UF}-111 | Só o N1 da empresa do processo executa a ação. | Pedir ao N1. |
+| D{UF}-112 | Só o N2 executa a ação. | Pedir ao N2. |
+| D{UF}-113 | A atividade foi despachada a outro usuário. | Atualizar a tela. |
+| D{UF}-114 | Comentário recusado: texto vazio, processo encerrado ou usuário fora do processo. | Ler a mensagem. |
+| D{UF}-115 | O arquivo não pertence à Nota da atividade. | Anexar o arquivo da própria Nota. |
+| D{UF}-116 | Checklist com apontamento sem descrição, ainda não resolvido ou não validado. | Tratar os apontamentos do checklist. |
+| D{UF}-117 | Informe do Levantamento incompleto (conclusão, postes, órgão externo, vegetação, não executado). | Completar o formulário. |
+| D{UF}-118 | Ordens de orçamento ausentes, duplicadas ou com valor inválido. | Corrigir as ordens indicadas. |
+| D{UF}-199 | Regra da Qualidade sem código específico (a mensagem diz o motivo). | Ler a mensagem. |
+
+## Encerramento (200–299)
+
+| Código | Causa | O que fazer |
+|---|---|---|
+| D{UF}-201 | Nenhuma Ordem selecionada para o despacho. | Selecionar ao menos uma Ordem. |
+| D{UF}-202 | O usuário escolhido não pertence à empresa de destino. | Escolher um usuário da empresa. |
+| D{UF}-203 | A Nota/OV está cancelada. | Não despachar. |
+| D{UF}-204 | Obra travada: há RI (Retorno Interno) aberto com o Desenho. | Aguardar o retorno do Desenho. |
+| D{UF}-205 | O serviço técnico de Encerramento não está provisionado. | Abrir chamado (configuração). |
+| D{UF}-206 | A Ordem não existe mais. | Fechar e selecionar de novo. |
+| D{UF}-207 | Ordem cancelada, encerrada no SAP, fora da meta, não elegível (LIB, Nota válida, 0020 CONF) ou de outra Nota. | Ler a mensagem. |
+| D{UF}-208 | A Ordem já foi despachada e está com alguém. | Usar a Transferência. |
+| D{UF}-209 | Conflito com Produção de Encerramento aberta (mais de uma, destino diferente ou Ordem em outra Produção). | Abrir chamado: dado inconsistente. |
+| D{UF}-210 | O status usuário já pertence a outra área no mapa de acompanhamento. | Liberar o status na outra área antes. |
+| D{UF}-211 | O serviço não tem caixa de acompanhamento. | Escolher uma área com caixa. |
+| D{UF}-290 | Regra da Ordem de Encerramento (status, assumir, devolver, depósito). | Ler a mensagem. |
+| D{UF}-291 | Regra de pendência do Encerramento (caixa de pendências). | Ler a mensagem. |
+| D{UF}-292 | Regra de transferência do Encerramento. | Ler a mensagem. |
+| D{UF}-293 | Regra de prioridade do Encerramento. | Ler a mensagem. |
+| D{UF}-294 | Regra da obra de Encerramento. | Ler a mensagem. |
+| D{UF}-295 | Regra do RI (Retorno Interno). | Ler a mensagem. |
+| D{UF}-296 | Regra da ação em massa do Encerramento (seleção vazia, mais de 100 itens, ação ou destino inválido). | Ler a mensagem. |
+| D{UF}-297 | Regra da configuração do Encerramento sem código específico. | Ler a mensagem. |
+| D{UF}-299 | Regra de despacho do Encerramento sem código específico. | Abrir chamado para dar código próprio. |
+
+## Cancelamento (300–349)
+
+| Código | Causa | O que fazer |
+|---|---|---|
+| D{UF}-301 | A Nota já está cancelada. | Conferir a Nota. Não há o que cancelar. |
+| D{UF}-302 | Já existe solicitação de cancelamento em aberto para a Nota ou para o informe. | Seguir a solicitação aberta. |
+| D{UF}-303 | Nenhuma ordem ou informe selecionado. | Selecionar o escopo. |
+| D{UF}-304 | Quantidade mínima de evidências não atendida. | Anexar as evidências. |
+| D{UF}-305 | Ordem ou informe já cancelado, ou de outra Nota. | Ajustar a seleção. |
+| D{UF}-306 | A solicitação não está na situação que a ação exige (rascunho, pausada, pendente…). | Atualizar a tela. |
+| D{UF}-307 | A solicitação já foi assumida por outro usuário. | Atualizar a fila. |
+| D{UF}-308 | Ação só do responsável, do executante ou do engenheiro designado. | Pedir a quem é o responsável. |
+| D{UF}-309 | Motivo ou justificativa obrigatório. | Preencher o motivo. |
+| D{UF}-310 | A finalização depende da aprovação do engenheiro. | Aguardar o engenheiro ou cancelar o pedido de aprovação. |
+| D{UF}-311 | O usuário escolhido (ou quem decide) não é engenheiro. | Escolher um engenheiro. |
+| D{UF}-312 | Decisão de aprovação inválida. | Abrir chamado. |
+| D{UF}-313 | A Nota não tem WorkForm para cancelar. | Conferir o informe da Nota. |
+| D{UF}-349 | Regra do cancelamento sem código específico. | Ler a mensagem. |
+
+## Descancelamento (350–379)
+
+| Código | Causa | O que fazer |
+|---|---|---|
+| D{UF}-351 | A solicitação já foi assumida por outro usuário. | Atualizar a fila. |
+| D{UF}-352 | A solicitação não está na situação que a ação exige. | Atualizar a tela. |
+| D{UF}-353 | Ação só do responsável (ou supervisor, para desfazer). | Pedir ao responsável. |
+| D{UF}-354 | Motivo obrigatório. | Preencher o motivo. |
+| D{UF}-355 | Nada cancelado ou em cancelamento para descancelar. | Conferir a Nota, as Ordens ou o informe. |
+| D{UF}-356 | Nenhuma ordem ou informe selecionado. | Selecionar o escopo. |
+| D{UF}-357 | O informe selecionado é de outra Nota. | Ajustar a seleção. |
+| D{UF}-358 | Já existe descancelamento em aberto para o mesmo escopo. | Seguir a solicitação aberta. |
+| D{UF}-379 | Regra do descancelamento sem código específico. | Ler a mensagem. |
+
+## Não previstos (900–999)
+
+| Código | Onde | O que fazer |
+|---|---|---|
+| D{UF}-900 | Despacho, atribuição e desatribuição (modais e listas de despacho). | Buscar o id no log do dia e tratar como bug. |
+| D{UF}-901 | Encerramento (despacho, assumir, controle, ações em massa). | Buscar o id no log do dia e tratar como bug. |
+| D{UF}-902 | Qualidade. | Buscar o id no log do dia e tratar como bug. |
+| D{UF}-903 | Medição, Cancelamento, Descancelamento e D5. | Buscar o id no log do dia. |
+| D{UF}-904 | Reclamações. | Buscar o id no log do dia. |
+| D{UF}-905 | Telas de serviço (Levantamento, Desenho, Oexterno, Publicação…). | Buscar o id no log do dia. |
+| D{UF}-906 | Portal do parceiro. | Buscar o id no log do dia. |
+| D{UF}-907 | Contratação. | Buscar o id no log do dia. |
+| D{UF}-908 | Arquivos e evidências. | Buscar o id no log do dia. |
+| D{UF}-909 | Engenharia e Responsável. | Buscar o id no log do dia. |
+| D{UF}-910 | Administração e Configuração. | Buscar o id no log do dia. |
+| D{UF}-999 | Outras telas (Project Review, relatórios, componentes…). | Buscar o id no log do dia. |
+
+Nos 9xx a mensagem pode trazer o texto da regra legada (`Nota já cancelada. (DSP-903-261210143205-K3XQ)`). Nesse caso não é bug: é regra que ainda não ganhou código próprio, registrada no log como *warning*. Sem texto de regra (`Erro inesperado (…)`, ou o texto fixo da tela com o sufixo), é bug: o log traz a exceção como *error*.

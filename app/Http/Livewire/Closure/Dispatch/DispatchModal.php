@@ -6,6 +6,7 @@ use App\Models\Closure\ClosureOrderState;
 use App\Models\Order;
 use App\Services\Closure\{ClosureDispatchDirectory, ClosureDispatchException, ClosureDispatchService, ClosureMultiDispatchResult, ClosureNotifier};
 use App\Services\Closure\Queries\ClosureDispatchListQuery;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Livewire\Component;
 
 /**
@@ -115,11 +116,14 @@ class DispatchModal extends Component
         try {
             $result = app(ClosureDispatchService::class)->dispatchOrders($dispatchIds, $company, $assignee, auth()->user());
         } catch (ClosureDispatchException $exception) {
-            return $this->failure($exception->getMessage(), $rows);
+            return $this->failure($exception->userMessage(), $rows);
         } catch (\Throwable $exception) {
-            report($exception);
-
-            return $this->failure('Não foi possível concluir o despacho agora. Tente novamente em alguns minutos.', $rows);
+            return $this->failure(UnexpectedError::report($exception, ErrorCode::ClosureUnexpected, [
+                'component'   => static::class,
+                'order_ids'   => $dispatchIds,
+                'company_id'  => $company->id,
+                'assignee_id' => $assignee?->id,
+            ]), $rows);
         }
 
         if ($assignee) {

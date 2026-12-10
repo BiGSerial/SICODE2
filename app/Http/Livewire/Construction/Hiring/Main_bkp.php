@@ -2,10 +2,10 @@
 
 namespace App\Http\Livewire\Construction\Hiring;
 
-use App\Services\Files\FileStorageService;
 use App\Exports\HiringListExport;
 use App\Models\{Company, File, HiringWaiting, Note, Order, Production, Reclaim, Service, User, Viability};
-use Carbon\Carbon;
+use App\Services\Files\FileStorageService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\{DB, Storage};
 use Livewire\{Component, WithFileUploads, WithPagination};
 use ZipArchive;
@@ -64,7 +64,6 @@ class Main_bkp extends Component
 
     public $action;
 
-
     // Indicate Hiring Note when send to Viability
     public $hiring = false;
 
@@ -72,7 +71,6 @@ class Main_bkp extends Component
 
     // Clipboard
     public $clipboardData = [];
-
 
     // Filters
     private $filter_group = 'hiring';
@@ -83,7 +81,7 @@ class Main_bkp extends Component
         'refresh_list'      => '$refresh',
         'goClean'           => 'closeall',
         'confirm_viability' => 'confirm_viability',
-        'confirm_return' => 'confirm_return',
+        'confirm_return'    => 'confirm_return',
     ];
 
     protected $queryString = [
@@ -100,10 +98,10 @@ class Main_bkp extends Component
         }
 
         if (!(session_status() == PHP_SESSION_ACTIVE)) {
-            if (!session()->isStarted()) { session()->start(); }
+            if (!session()->isStarted()) {
+                session()->start();
+            }
         }
-
-
 
         $this->service   = Service::where('uuid', $service)->first();
         $this->companies = Company::WhereRelation('contracts', 'construction', true)->Select('id', 'name')->orderBy('name')->get();
@@ -126,7 +124,9 @@ class Main_bkp extends Component
             return (new HiringListExport($query))->download(date('YmdHis-') . 'exportOrdersList.xlsx');
         } else {
             if (!(session_status() == PHP_SESSION_ACTIVE)) {
-                if (!session()->isStarted()) { session()->start(); }
+                if (!session()->isStarted()) {
+                    session()->start();
+                }
             }
 
             if (isset($_SESSION['filter'][$this->filter_group])) {
@@ -141,17 +141,13 @@ class Main_bkp extends Component
                     $this->advanceSearch = '';
                     $this->gotoPage(1);
 
-
                     return $q->where(function ($query) {
                         $query->where('ordem', 'like', trim($this->search))
                             ->orWhereRelation('Note', 'note', 'like', trim($this->search));
                     });
                 });
 
-
-
             $query->join('notes', 'orders.note_id', '=', 'notes.id');
-
 
             if (!$this->allCenters) {
                 $query->where('statusSist', 'not like', 'ENTE%')
@@ -185,14 +181,12 @@ class Main_bkp extends Component
                 });
             });
 
-
             // if (count($this->multiSearch)) {
             //     $query->whereIn('ordem', $this->multiSearch);
 
             // }
 
             if ($this->multiSearch) {
-
 
                 // $query->whereIn('ordem', $this->multiSearch);
                 $query->where(function ($q) {
@@ -231,8 +225,6 @@ class Main_bkp extends Component
                 });
             }
 
-
-
             $send = $query->get();
 
             return (new HiringListExport($send))->download(date('YmdHis-') . 'exportOrdersList.xlsx');
@@ -253,7 +245,6 @@ class Main_bkp extends Component
 
             return;
         }
-
 
         if ($this->action != 3) {
 
@@ -303,8 +294,6 @@ class Main_bkp extends Component
                 $q->whereIn('id', $this->selected);
             })->with('Productions.User')->get();
 
-
-
             $this->dispatchBrowserEvent('showModal', [
                 'id' => 'return_modal',
             ]);
@@ -325,14 +314,9 @@ class Main_bkp extends Component
             return;
         }
 
-
-
         $company = $this->companies->where('id', $this->company_s)->first()->name;
 
         $engineer = $this->engineers->where('id', $this->engineer_s)->first()->name;
-
-
-
 
         if (count($this->show_registers)) {
 
@@ -485,15 +469,15 @@ class Main_bkp extends Component
                 foreach ($this->show_registers as $register) {
 
                     $viability = Viability::Create([
-                        'order_id'    => $register['id'],
-                        'company_id'  => $this->company_s,
-                        'user_id'     => Auth()->User()->id,
-                        'engineer_id' => $this->engineer_s,
-                        'sended_at'   => date('Y-m-d H:i:s'),
-                        'status'      => 9,
-                        'hired'       => true,
-                        'hired_at'    => date('Y-m-d H:i:s'),
-                        'completed'   => true,
+                        'order_id'     => $register['id'],
+                        'company_id'   => $this->company_s,
+                        'user_id'      => Auth()->User()->id,
+                        'engineer_id'  => $this->engineer_s,
+                        'sended_at'    => date('Y-m-d H:i:s'),
+                        'status'       => 9,
+                        'hired'        => true,
+                        'hired_at'     => date('Y-m-d H:i:s'),
+                        'completed'    => true,
                         'completed_at' => date('Y-m-d H:i:s'),
 
                     ]);
@@ -670,10 +654,7 @@ class Main_bkp extends Component
 
         if ($this->advanceSearch) {
 
-
             $this->gotoPage(1);
-
-
 
             $this->multiSearch = explode("\n", $this->advanceSearch);
 
@@ -692,12 +673,6 @@ class Main_bkp extends Component
             $this->multiSearch = array_map('trim', $this->multiSearch);
         }
 
-
-
-
-
-
-
         if (count($this->multiSearch)) {
 
             $limpar = [];
@@ -709,7 +684,7 @@ class Main_bkp extends Component
             }
 
             $this->multiSearch = $limpar;
-            $this->search = '';
+            $this->search      = '';
             $this->closeall();
         }
     }
@@ -736,10 +711,11 @@ class Main_bkp extends Component
             // Adicionar os IDs que cumprem as regras à lista de selecionados
             foreach ($this->lists as $item) {
                 $id = $item->id;
+
                 if (!in_array($id, $this->selected)) {
                     $viabilitiesCount = $item->Viabilities->count();
-                    $waitingsCount = $item->Note->Waitings->where('complete', false)->count();
-                    $status = $item->statusSist;
+                    $waitingsCount    = $item->Note->Waitings->where('complete', false)->count();
+                    $status           = $item->statusSist;
 
                     if (
                         $viabilitiesCount == 0 && $waitingsCount == 0 &&
@@ -751,7 +727,7 @@ class Main_bkp extends Component
             }
         } else {
             // Remover os IDs de $selected que estão presentes em $this->lists
-            $visibleIds = $this->lists->pluck('id')->toArray();
+            $visibleIds     = $this->lists->pluck('id')->toArray();
             $this->selected = array_filter($this->selected, function ($id) use ($visibleIds) {
                 return !in_array($id, $visibleIds);
             });
@@ -768,12 +744,12 @@ class Main_bkp extends Component
         return $this->selectAll;
     }
 
-
-
     public function getListsProperty()
     {
         if (!(session_status() == PHP_SESSION_ACTIVE)) {
-            if (!session()->isStarted()) { session()->start(); }
+            if (!session()->isStarted()) {
+                session()->start();
+            }
         }
 
         if (isset($_SESSION['filter'][$this->filter_group])) {
@@ -788,17 +764,13 @@ class Main_bkp extends Component
         //         $this->advanceSearch = '';
         //         $this->gotoPage(1);
 
-
         //         return $q->where(function ($query) {
         //             $query->where('ordem', 'like', trim($this->search))
         //                 ->orWhereRelation('Note', 'note', 'like', trim($this->search));
         //         });
         //     });
 
-
-
         // $query->join('notes', 'orders.note_id', '=', 'notes.id');
-
 
         // if (!$this->allCenters) {
         //     $query->where('statusSist', 'not like', 'ENTE%')
@@ -834,14 +806,12 @@ class Main_bkp extends Component
         //     });
         // });
 
-
         // // if (count($this->multiSearch)) {
         // //     $query->whereIn('ordem', $this->multiSearch);
 
         // // }
 
         // if ($this->multiSearch) {
-
 
         //     // $query->whereIn('ordem', $this->multiSearch);
         //     $query->where(function ($q) {
@@ -887,8 +857,6 @@ class Main_bkp extends Component
         //     ->orderBy('myNote');
 
         // return $query->paginate($this->perPage);
-
-
 
         $query = Note::query();
 
@@ -966,8 +934,6 @@ class Main_bkp extends Component
 
         return $query->paginate($this->perPage);
 
-
-
     }
 
     public function copyClipboard()
@@ -986,7 +952,7 @@ class Main_bkp extends Component
                     $this->clipboardData[] = [
                         $order->ordem,
                         $order->Note->note,
-                        $order->pep ?? ''
+                        $order->pep ?? '',
                     ];
                 }
 
@@ -1041,7 +1007,6 @@ class Main_bkp extends Component
         $error = 0;
         $debug = [];
 
-
         foreach ($this->show_returns as $register) {
             try {
                 if (Reclaim::hasActiveForService($register->id, $this->service_s)) {
@@ -1049,46 +1014,46 @@ class Main_bkp extends Component
                 }
 
                 if ($register->Productions->Where('completed', true)->Where('service_id', $this->service_s)->last()) {
-                    $last_user = $register->Productions->Where('completed', true)->Where('service_id', $this->service_s)->last()->User;
+                    $last_user            = $register->Productions->Where('completed', true)->Where('service_id', $this->service_s)->last()->User;
                     $last_user_company_id = $last_user->Employee->Contract->company->id ?? null;
 
                     // Criar HiringWaiting
                     $hiringWaiting = HiringWaiting::create([
-                        'note_id' => $register->id,
-                        'user_id' => Auth()->user()->id,
+                        'note_id'  => $register->id,
+                        'user_id'  => Auth()->user()->id,
                         'category' => $this->category,
                     ]);
 
                     // Criar Reclaim associado ao HiringWaiting
                     $reclaim = Reclaim::create([
-                        'note_id' => $register->id,
+                        'note_id'    => $register->id,
                         'service_id' => $this->service_s,
-                        'category' => $this->category,
+                        'category'   => $this->category,
                     ]);
 
                     $comment = $reclaim->Comments()->create([
                         'user_id' => Auth()->user()->id,
-                        'message' => $this->comment
+                        'message' => $this->comment,
                     ]);
 
                     // Criar Production associado ao Reclaim
                     $production = Production::create([
-                        'note_id' => $register->id,
-                        'service_id' => $this->service_s,
-                        'user_id' => $last_user->id,
-                        'company_id' => $last_user_company_id,
+                        'note_id'     => $register->id,
+                        'service_id'  => $this->service_s,
+                        'user_id'     => $last_user->id,
+                        'company_id'  => $last_user_company_id,
                         'dispatch_by' => Auth()->user()->id,
-                        'att_by' => Auth()->user()->id,
-                        'dt_note' => $register->dt_status,
+                        'att_by'      => Auth()->user()->id,
+                        'dt_note'     => $register->dt_status,
                         'status_note' => $register->nstats,
                         'dispatch_at' => now(),
-                        'att_at' => now(),
-                        'returned' => true,
-                        'priority' => false,
-                        'status' => 2,
-                        'dhstats' => $register->dt_status,
-                        'centroTrab' => $register->centerjob,
-                        'd5' => true,
+                        'att_at'      => now(),
+                        'returned'    => true,
+                        'priority'    => false,
+                        'status'      => 2,
+                        'dhstats'     => $register->dt_status,
+                        'centroTrab'  => $register->centerjob,
+                        'd5'          => true,
                     ]);
 
                     $hiringWaiting->Reclaim()->associate($reclaim);
@@ -1100,30 +1065,28 @@ class Main_bkp extends Component
 
                     // Criar HiringWaiting
                     $hiringWaiting = HiringWaiting::create([
-                        'note_id' => $register->id,
-                        'user_id' => Auth()->user()->id,
+                        'note_id'  => $register->id,
+                        'user_id'  => Auth()->user()->id,
                         'category' => $this->category,
                     ]);
 
                     // Criar Reclaim associado ao HiringWaiting
                     $reclaim = Reclaim::create([
-                        'note_id' => $register->id,
+                        'note_id'    => $register->id,
                         'service_id' => $this->service_s,
                     ]);
 
                     $comment = $reclaim->Comments()->create([
                         'user_id' => Auth()->user()->id,
-                        'message' => $this->comment
+                        'message' => $this->comment,
                     ]);
-
-
 
                     $hiringWaiting->Reclaim()->associate($reclaim);
                     $hiringWaiting->save();
                 }
             } catch (\Throwable $th) {
                 $error++;
-                $debug[] = $th->getMessage();
+                $debug[] = UnexpectedError::message($th, ErrorCode::HiringUnexpected, ['component' => static::class]);
             }
         }
 
@@ -1143,7 +1106,7 @@ class Main_bkp extends Component
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'ERRO AO CRIAR O RETORNO INTERNO',
-                'html'    => "Por algum motivo ocorreu ({$error}) erro(s) ao retornar as notas/ovs para serviços. Tente Novamente.",
+                'html'     => "Por algum motivo ocorreu ({$error}) erro(s) ao retornar as notas/ovs para serviços. Tente Novamente.",
                 'timer'    => 2500,
             ]);
 
@@ -1166,8 +1129,6 @@ class Main_bkp extends Component
         // } else {
         //     $this->selectAll = false;
         // }
-
-
 
         return view('livewire.construction.hiring.main', [
             'lists' => $this->lists,

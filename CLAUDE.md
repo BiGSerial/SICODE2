@@ -95,6 +95,16 @@ $user->notify(new SystemNotification(
 ```
 Não usar o construtor legado com 5 parâmetros soltos.
 
+### Códigos de erro (sem erro genérico)
+Toda mensagem de erro ao usuário tem código `D{UF}-NNN` (`DSP-` em SP, `DES-` em ES), definido em `App\Support\Errors\ErrorCode` e documentado em `docs/ERROS.md` (leia antes de criar erro novo).
+- Regra de negócio: exceção que estende `CodedException`, lançada com `::of(ErrorCode::X, 'msg')`; a tela mostra `$e->userMessage()`.
+- `catch (\Throwable)` em tela nunca mostra texto genérico: usa `UnexpectedError::report($e, ErrorCode::…Unexpected, $contexto)` (código + referência no log).
+- Código novo entra no enum e na tabela do `docs/ERROS.md` (teste confere); número publicado não muda de significado.
+- Tela antiga com texto próprio no `catch`: cole `UnexpectedError::suffix($e, ErrorCode::…Unexpected, $ctx)` no fim do texto. Nunca exiba `$e->getMessage()` cru nem use `dd()` em `catch` (há teste que barra).
+- Toda mensagem sai com o id único `DES-307-261210143205-K3XQ` (código + momento + sufixo), gravado numa linha do log (`ErrorRef`); o suporte faz `grep` pelo id.
+- Alerta de erro no padrão SweetAlert2 (`resources/js/ops/error-alert.js`, `_alert.scss`): telas antigas entram sozinhas quando o texto traz o id; código novo usa o trait `ShowsErrorAlert` (`$this->errorAlert($e, 'Título', ErrorCode::…Unexpected)`). Não monte HTML de erro à mão no `swal`.
+- Inventário do que ainda falta: `python3 scripts/errors/levantamento.py` regera `docs/ERROS_LEVANTAMENTO.md`.
+
 ### Armazenamento de arquivos (Storage)
 Toda operação física de storage (gravação, leitura, download/stream, delete, move, URL/preview) é centralizada em `app/Services/Files/`, para funcionar igualmente em disco local, Azure Blob e S3:
 - `FileStorageService` — camada base física; opera sobre um model (`File`, ou uma instância transitória `new File(['path' => ..., 'disk' => ...])` para arquivos fora da tabela `files`). Métodos: `exists`, `get`, `stream`, `download`, `delete`, `move`, `mimeType`, `putUploadedAs`, `temporaryLocalCopy` (copia o conteúdo para um arquivo local temporário quando uma lib externa exige caminho físico, ex. `ZipArchive::addFile`; o chamador remove o temporário depois).

@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Admin\Control;
 
 use App\Models\{Company, File, Order, User, Viability};
 use App\Services\Files\FileStorageService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Livewire\Component;
 
 class ViabilityEdit extends Component
@@ -198,7 +199,7 @@ class ViabilityEdit extends Component
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'Erro ao salvar viabilidade',
-                'text'     => $e->getMessage(),
+                'text'     => UnexpectedError::message($e, ErrorCode::AdminUnexpected, ['component' => static::class]),
             ]);
         }
     }

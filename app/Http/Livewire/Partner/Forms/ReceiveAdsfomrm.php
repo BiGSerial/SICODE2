@@ -5,6 +5,7 @@ namespace App\Http\Livewire\Partner\Forms;
 use App\Custom\Partial\{Ads};
 use App\Models\{File, Note, WorkReport};
 use App\Services\Files\FileUploadService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use App\Traits\WithFileUploadProcessing;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\{DB, Storage};
@@ -488,13 +489,13 @@ class ReceiveAdsfomrm extends Component
                     if ($this->hasFile) {
                         $this->emitTo('files.manager.create-ads-files', 'saveFiles', (int) $workReport->id);
                     }
-                } catch (\Throwable) {
+                } catch (\Throwable $e) {
                     DB::rollback();
 
                     $this->dispatchBrowserEvent('swal', [
                         'position' => 'center',
                         'icon'     => 'warning',
-                        'title'    => 'ERRO AO SALVAR',
+                        'title'    => 'ERRO AO SALVAR' . UnexpectedError::suffix($e, ErrorCode::PartnerUnexpected, ['component' => static::class]),
                         'html'     => '<div class="card bg-primary text-white"><div class="card-body">
                             <p class="fw-bold">Ocorreu um erro ao salvar um dos, ou o arquivo. Aparentemente não foi concluído o upload. Remova-o(os) da lista e tente novamente. </p>
 
@@ -522,7 +523,7 @@ class ReceiveAdsfomrm extends Component
                 'html'     => '<div class="card bg-primary text-white"><div class="card-body">
                             <p class="fw-bold">Ocoreu algum problema ao tentar registrar o envio do Informe parcial. Revise as operações e tente novamente.</p>
 
-                            </div></div>' . $th->getMessage(),
+                            </div></div>' . UnexpectedError::message($th, ErrorCode::PartnerUnexpected, ['component' => static::class]),
 
             ]);
 

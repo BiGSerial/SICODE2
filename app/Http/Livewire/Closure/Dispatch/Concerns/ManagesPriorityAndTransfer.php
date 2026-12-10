@@ -47,7 +47,7 @@ trait ManagesPriorityAndTransfer
                 $this->feedback('Pedido recusado.');
             }
         } catch (ClosurePriorityException $e) {
-            $this->feedback($e->getMessage(), 'warning');
+            $this->feedback($e->userMessage(), 'warning');
         }
     }
 
@@ -93,7 +93,7 @@ trait ManagesPriorityAndTransfer
             $service->accept($request, auth()->user(), 'Priorizada diretamente pelo despachante.');
             $this->feedback('Obra priorizada: Ordens abertas marcadas com prioridade.');
         } catch (ClosurePriorityException $e) {
-            $this->feedback($e->getMessage(), 'warning');
+            $this->feedback($e->userMessage(), 'warning');
         }
     }
 
@@ -139,7 +139,7 @@ trait ManagesPriorityAndTransfer
                 $workflow->transfer($state, $company, $target, auth()->user(), $this->transferReason, $batch);
                 $receipt['moved'][] = $state->Order->ordem;
             } catch (ClosureOrderWorkflowException $e) {
-                $receipt['skipped'][] = ['ordem' => $state->Order->ordem, 'reason' => $e->getMessage()];
+                $receipt['skipped'][] = ['ordem' => $state->Order->ordem, 'reason' => $e->userMessage()];
             }
         }
 

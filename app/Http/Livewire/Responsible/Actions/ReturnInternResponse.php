@@ -2,28 +2,34 @@
 
 namespace App\Http\Livewire\Responsible\Actions;
 
-use App\Models\Production;
-use App\Models\Reclaim;
-use App\Models\Service;
-use App\Models\Viability;
+use App\Models\{Production, Reclaim, Service, Viability};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
 class ReturnInternResponse extends Component
 {
     public ?Viability $viability = null;
+
     public $decision;
+
     public $responser;
+
     public $serviceList;
+
     public $category;
+
     public $destination;
 
     public $service;
-    public $options;
-    public $production;
-    public $show = false;
-    public $text;
 
+    public $options;
+
+    public $production;
+
+    public $show = false;
+
+    public $text;
 
     protected $listeners = [
         'getInfoResponse',
@@ -32,24 +38,21 @@ class ReturnInternResponse extends Component
         'd41d8cd98f00b204e9800998ecf8427e' => 'confirm_deny',
     ];
 
-
     protected $messages = [
-        'decision.required' => 'Por favor, selecione uma decisão.',
-        'responser.required' => 'Por favor, forneça uma resposta.',
-        'responser.min' => 'A resposta deve ter no mínimo 10 caracteres.',
-        'decision.required' => 'Por favor, é preciso definir uma decisão.',
-        'category.required' => 'Por favor, selecione um motivo para devolução.',
+        'decision.required'    => 'Por favor, selecione uma decisão.',
+        'responser.required'   => 'Por favor, forneça uma resposta.',
+        'responser.min'        => 'A resposta deve ter no mínimo 10 caracteres.',
+        'decision.required'    => 'Por favor, é preciso definir uma decisão.',
+        'category.required'    => 'Por favor, selecione um motivo para devolução.',
         'destination.required' => 'Por favor, selecione uma opção em Destinação.',
-        'service.required' => 'Por favor, selecione um serviço quando a opção for Devolver.',
+        'service.required'     => 'Por favor, selecione um serviço quando a opção for Devolver.',
     ];
-
-
 
     public function getInfoResponse(Viability $viability)
     {
         $this->justClean();
 
-        $this->viability = $viability;
+        $this->viability   = $viability;
         $this->serviceList = Service::where('canReturn', true)->orderBy('service')->get();
 
         if ($this->viability) {
@@ -62,8 +65,8 @@ class ReturnInternResponse extends Component
     public function updatedDecision()
     {
         $this->destination = null;
-        $this->category = null;
-        $this->service = null;
+        $this->category    = null;
+        $this->service     = null;
 
         $this->resetErrorBag();
     }
@@ -72,7 +75,7 @@ class ReturnInternResponse extends Component
     {
 
         $this->category = null;
-        $this->service = null;
+        $this->service  = null;
 
         $this->resetErrorBag();
     }
@@ -110,7 +113,7 @@ class ReturnInternResponse extends Component
     {
         if ($value !== 'DEVOLVER') {
             $this->production = null;
-            $this->show = false;
+            $this->show       = false;
         } else {
             $this->show = false;
             $this->text = '<h5 class="text-center">USUÁRIO NÃO ENCONTRADO</h5>
@@ -154,8 +157,6 @@ class ReturnInternResponse extends Component
 
     }
 
-
-
     public function toResponser()
     {
         $this->validate([
@@ -174,10 +175,9 @@ class ReturnInternResponse extends Component
         if ($this->destination === 'DEVOLVER') {
             $this->validate([
                 'category' => 'required',
-                'service' => 'required',
+                'service'  => 'required',
             ]);
         }
-
 
         if ($this->destination === 'RETORNAR' || $this->destination === 'DEVOLVER') {
 
@@ -186,10 +186,8 @@ class ReturnInternResponse extends Component
             ]);
         }
 
-
-
         $text = "Você está decidindo, <strong>";
-        $text .= $this->destination. "  </strong> ";
+        $text .= $this->destination . "  </strong> ";
 
         if ($this->destination === 'DEVOLVER') {
             $service = Service::where('uuid', $this->service)->first()->service;
@@ -197,28 +195,19 @@ class ReturnInternResponse extends Component
             $text .= "pelo motivo de <strong>{$this->category}</strong> ";
         }
 
-
-
         $this->dispatchBrowserEvent('alertar', [
-            'title'         => 'AO RETORNO INTERNO',
-            'msg'           => "Você informou <strong>{$this->decision}</strong> o retorno da Atividade. <br><br> {$text} <br><br> Deseja Continuar o Envio?",
-            'icon'          => 'question',
-            'btnOktxt'      => 'Sim, Continue!',
-            'btnCanceltxt'  => 'Não, Cancele',
-            'action'        => 'd1c6b8f9b3a1d0a2e3f4b5c6d7e8f9a0',
+            'title'        => 'AO RETORNO INTERNO',
+            'msg'          => "Você informou <strong>{$this->decision}</strong> o retorno da Atividade. <br><br> {$text} <br><br> Deseja Continuar o Envio?",
+            'icon'         => 'question',
+            'btnOktxt'     => 'Sim, Continue!',
+            'btnCanceltxt' => 'Não, Cancele',
+            'action'       => 'd1c6b8f9b3a1d0a2e3f4b5c6d7e8f9a0',
             // 'chave'         => '',
             'cancel_titulo' => 'Cancelado!',
             'cancel_msg'    => 'Nenhuma Resposta foi Enviada.',
         ]);
 
-        return;
-
-
-
-
         // if ($this->decision === 'DISCORDAR') {
-
-
 
         //     $this->dispatchBrowserEvent('alertar', [
         //         'title'         => 'VIABILIDADE RESPOSTA',
@@ -237,8 +226,6 @@ class ReturnInternResponse extends Component
 
     }
 
-
-
     public function confirm_response()
     {
         if ($this->decision === 'APROVADO') {
@@ -246,55 +233,51 @@ class ReturnInternResponse extends Component
             // Acrescenta decisão da Empreiteira a mensagem postada.
             $this->responser .= "\n\n >> O RESPONSÁVEL APROVOU A RESOLUÇÃO. <<";
 
-
-
             if ($this->viability) {
 
                 DB::beginTransaction();
 
                 try {
 
-
                     if ($this->destination === 'LIBERAR') {
 
                         $this->responser .= "\n\n >> O RESPONSÁVEL LIBEROU PARA CONTRATAÇÂO. <<";
 
                         $this->viability->update([
-                            'approved' => true,
-                            'rejected' => false,
-                            'treplica' => true,
-                            'completed' => $this->viability->hired ? true : false,
+                            'approved'     => true,
+                            'rejected'     => false,
+                            'treplica'     => true,
+                            'completed'    => $this->viability->hired ? true : false,
                             'completed_at' => $this->viability->hired ? now() : null,
-                            'status' => $this->viability->hired ? 9 : 6,
+                            'status'       => $this->viability->hired ? 9 : 6,
                         ]);
 
                         // Crie um novo comentário e associe-o à viabilidade
                         $this->viability->Comments()->create([
-                            'user_id' => auth()->user()->id,
-                            'message' => $this->responser ?? null,
+                            'user_id'   => auth()->user()->id,
+                            'message'   => $this->responser ?? null,
                             'dismissed' => false,
-                            'granted' => true,
+                            'granted'   => true,
 
                         ]);
                     }
-
 
                     if ($this->destination === 'RETORNAR_VIAB') {
 
                         $this->responser .= "\n\n >> O RESPONSÁVEL RETORNOU PARA REFAZER A VIABILIDADE. <<";
 
                         $this->viability->update([
-                            'approved' => false,
-                            'rejected' => false,
-                            'treplica' => false,
-                            'replica' => false,
-                            'sended_at' => now(),
-                            'completed' => false,
+                            'approved'     => false,
+                            'rejected'     => false,
+                            'treplica'     => false,
+                            'replica'      => false,
+                            'sended_at'    => now(),
+                            'completed'    => false,
                             'completed_at' => null,
-                            'returned_at' => null,
-                            'tacit' => false,
-                            'tacit_at' => null,
-                            'status' => 1,
+                            'returned_at'  => null,
+                            'tacit'        => false,
+                            'tacit_at'     => null,
+                            'status'       => 1,
 
                         ]);
 
@@ -302,10 +285,10 @@ class ReturnInternResponse extends Component
 
                         // Crie um novo comentário e associe-o à viabilidade
                         $this->viability->Comments()->create([
-                            'user_id' => auth()->user()->id,
-                            'message' => $this->responser ?? null,
+                            'user_id'   => auth()->user()->id,
+                            'message'   => $this->responser ?? null,
                             'dismissed' => false,
-                            'granted' => true,
+                            'granted'   => true,
 
                         ]);
                     }
@@ -316,7 +299,7 @@ class ReturnInternResponse extends Component
                         'position' => 'center',
                         'icon'     => 'success',
                         'title'    => 'RESOLUÇÃO APROVADA',
-                        'html'      => 'A Resolução foi aprovada com sucesso!',
+                        'html'     => 'A Resolução foi aprovada com sucesso!',
                         'timer'    => 5000,
                     ]);
 
@@ -330,7 +313,7 @@ class ReturnInternResponse extends Component
                         'position' => 'center',
                         'icon'     => 'danger',
                         'title'    => 'Erro',
-                        'html'      => 'Ocorreu algum problema no sistema. Nenhuma alteração foi realizada.. <br><br> ' . $th->getMessage(),
+                        'html'     => 'Ocorreu algum problema no sistema. Nenhuma alteração foi realizada.. <br><br> ' . UnexpectedError::message($th, ErrorCode::EngineeringUnexpected, ['component' => static::class]),
 
                     ]);
                     $this->clean();
@@ -358,62 +341,62 @@ class ReturnInternResponse extends Component
                                 'html'     => 'Já existe retorno interno ativo para esta obra e serviço.',
                                 'timer'    => 5000,
                             ]);
+
                             return;
                         }
 
                         $production = Production::where('note_id', $this->viability->note_id)->where('service_id', $this->service)->get()->last();
+
                         // Verifica se o usuário foi excluído
                         if (!$production || $production->User->trashed()) {
 
                             $reclaim = $this->viability->Reclaims()->create([
-                                'note_id' => $this->viability->note_id,
+                                'note_id'    => $this->viability->note_id,
                                 'service_id' => $this->service,
-                                'category' => $this->category,
+                                'category'   => $this->category,
                             ]);
 
                             if ($reclaim) {
                                 $reclaim->Comments()->create([
-                                    'user_id' => auth()->user()->id,
-                                    'message' => $this->responser ?? null,
+                                    'user_id'   => auth()->user()->id,
+                                    'message'   => $this->responser ?? null,
                                     'dismissed' => false,
-                                    'granted' => true,
+                                    'granted'   => true,
                                 ]);
                             }
 
                         } elseif ($production) {
                             $pro = Production::create([
-                                'note_id' => $production->note_id,
-                                'service_id' => $this->service,
-                                'user_id' => $production->user_id,
-                                'company_id' => Auth()->user()->company_id,
+                                'note_id'     => $production->note_id,
+                                'service_id'  => $this->service,
+                                'user_id'     => $production->user_id,
+                                'company_id'  => Auth()->user()->company_id,
                                 'dispatch_by' => Auth()->user()->id,
                                 'dispatch_at' => now(),
-                                'att_by' => Auth()->user()->id,
-                                'att_at' => now(),
-                                'status' => 2,
-                                'd5' => true,
-                                'dt_note' => $production->dt_note,
+                                'att_by'      => Auth()->user()->id,
+                                'att_at'      => now(),
+                                'status'      => 2,
+                                'd5'          => true,
+                                'dt_note'     => $production->dt_note,
                                 'status_note' => $production->Note->nstats,
-                                'centroTrab' => $production->centroTrab,
+                                'centroTrab'  => $production->centroTrab,
                             ]);
 
                             if ($pro) {
                                 $reclaim = $this->viability->Reclaims()->create([
-                                    'note_id' => $production->note_id,
-                                    'service_id' => $this->service,
+                                    'note_id'       => $production->note_id,
+                                    'service_id'    => $this->service,
                                     'production_id' => $pro->id,
-                                    'category' => $this->category,
+                                    'category'      => $this->category,
                                 ]);
-
 
                                 if ($reclaim) {
                                     $reclaim->Comments()->create([
-                                        'user_id' => auth()->user()->id,
-                                        'message' => $this->responser ?? null,
+                                        'user_id'   => auth()->user()->id,
+                                        'message'   => $this->responser ?? null,
                                         'dismissed' => false,
-                                        'granted' => true,
+                                        'granted'   => true,
                                     ]);
-
 
                                     $this->viability->update([
                                         'status' => 11,
@@ -421,14 +404,13 @@ class ReturnInternResponse extends Component
                                 }
                             }
 
-
                             DB::commit();
 
                             $this->dispatchBrowserEvent('swal', [
                                 'position' => 'center',
                                 'icon'     => 'success',
                                 'title'    => 'ENVIADO COM SUCESSO',
-                                'html'      => 'A Obra foi devolvida com sucesso!',
+                                'html'     => 'A Obra foi devolvida com sucesso!',
                                 'timer'    => 5000,
 
                             ]);
@@ -446,9 +428,10 @@ class ReturnInternResponse extends Component
                         'position' => 'center',
                         'icon'     => 'danger',
                         'title'    => 'Erro',
-                        'html'      => 'Ocorreu algum problema no sistema. Nenhuma alteração foi realizada.. <br><br> ' . $th->getMessage(),
+                        'html'     => 'Ocorreu algum problema no sistema. Nenhuma alteração foi realizada.. <br><br> ' . UnexpectedError::message($th, ErrorCode::EngineeringUnexpected, ['component' => static::class]),
 
                     ]);
+
                     return;
                 }
             } else {
@@ -456,7 +439,7 @@ class ReturnInternResponse extends Component
                     'position' => 'center',
                     'icon'     => 'danger',
                     'title'    => 'Erro',
-                    'html'      => 'Ocorreu algum problema, nao foi possível indentificar a destinação. Tente novamente. <br><br> ',
+                    'html'     => 'Ocorreu algum problema, nao foi possível indentificar a destinação. Tente novamente. <br><br> ',
                     'timer'    => 5000,
                 ]);
             }
@@ -468,14 +451,12 @@ class ReturnInternResponse extends Component
             'position' => 'center',
             'icon'     => 'danger',
             'title'    => 'Erro',
-            'html'      => 'O Sistema não conseguiu determinar a decisão sobre essa atividade. Por favor, tente novamente.',
+            'html'     => 'O Sistema não conseguiu determinar a decisão sobre essa atividade. Por favor, tente novamente.',
             'timer'    => 5000,
 
         ]);
 
     }
-
-
 
     public function isTextValid($text)
     {
@@ -486,13 +467,15 @@ class ReturnInternResponse extends Component
 
         // Verificação de caracteres repetidos
         $uniqueChars = count(array_unique(str_split($text)));
+
         if ($uniqueChars <= 2) {
             return false;
         }
 
         // Verificação de variação de caracteres
         $containsLetter = preg_match('/[a-zA-Z]/', $text);
-        $containsDigit = preg_match('/[0-9]/', $text);
+        $containsDigit  = preg_match('/[0-9]/', $text);
+
         if (!$containsLetter && !$containsDigit) {
             return false;
         }
@@ -519,44 +502,44 @@ class ReturnInternResponse extends Component
             "zxcv", "vcxz",
             "xcvb", "bvcx",
             "cvbn", "nbvc",
-            "vbnm", "mnbv"
+            "vbnm", "mnbv",
         ];
+
         foreach ($commonPatterns as $pattern) {
             if (strpos($text, $pattern) !== false) {
                 return false;
             }
         }
 
-
         return true;
     }
 
     public function justClean()
     {
-        $this->decision = '';
-        $this->responser = '';
-        $this->service = '';
-        $this->options = '';
-        $this->show = false;
-        $this->text = '';
-        $this->category = '';
+        $this->decision    = '';
+        $this->responser   = '';
+        $this->service     = '';
+        $this->options     = '';
+        $this->show        = false;
+        $this->text        = '';
+        $this->category    = '';
         $this->destination = '';
-        $this->production = '';
+        $this->production  = '';
     }
 
     public function clean()
     {
 
-        $this->viability = null;
-        $this->decision = '';
-        $this->responser = '';
-        $this->service = '';
-        $this->options = '';
-        $this->show = false;
-        $this->text = '';
-        $this->category = '';
+        $this->viability   = null;
+        $this->decision    = '';
+        $this->responser   = '';
+        $this->service     = '';
+        $this->options     = '';
+        $this->show        = false;
+        $this->text        = '';
+        $this->category    = '';
         $this->destination = '';
-        $this->production = '';
+        $this->production  = '';
 
         $this->dispatchBrowserEvent('hideModal');
 

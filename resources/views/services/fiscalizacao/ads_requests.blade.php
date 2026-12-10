@@ -18,7 +18,7 @@
 @endsection
 
 @section('content')
-    @livewire('responsible.ads-requests', key('services-ads-requests'))
+    @livewire('responsible.ads-requests', ['activityService' => $service->uuid, 'activityAccess' => 'service'], key('services-ads-requests'))
 @endsection
 
 @push('script')

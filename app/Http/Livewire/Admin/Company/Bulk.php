@@ -7,6 +7,7 @@ use App\Exports\Admin\Company\Sheets\UserRegistrationErrorSheet;
 use App\Models\File;
 use App\Services\Admin\Company\CompanyBulkImporter;
 use App\Services\Files\FileStorageService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Str;
 use Livewire\{Component, WithFileUploads};
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
@@ -77,7 +78,7 @@ class Bulk extends Component
                 ->all();
             $this->filter = $this->summary['errors'] > 0 ? 'errors' : 'changes';
         } catch (RuntimeException $e) {
-            $this->fatal = $e->getMessage();
+            $this->fatal = UnexpectedError::message($e, ErrorCode::AdminUnexpected, ['component' => static::class]);
         }
     }
 
@@ -90,7 +91,7 @@ class Bulk extends Component
         try {
             $summary = $this->withLocalFile(fn (string $path) => app(CompanyBulkImporter::class)->apply($path));
         } catch (RuntimeException $e) {
-            $this->fatal = $e->getMessage();
+            $this->fatal = UnexpectedError::message($e, ErrorCode::AdminUnexpected, ['component' => static::class]);
 
             return;
         }

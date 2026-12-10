@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enum\{QualityProcessState, QualityProcessStatus, QualityStageType};
 use App\Jobs\Quality\ExportN1DispatchListJob;
-use App\Models\{Company, Note, QualityChecklistEntry, QualityChecklistRun, QualityProcess, QualityRejectionCategory, Service};
+use App\Models\{Company, QualityChecklistEntry, QualityChecklistRun, QualityProcess, QualityRejectionCategory};
 use App\Services\Quality\{QualityActivities, QualityBoard, QualityBulkSearch, QualityChecklistService, QualityDashboardAnalytics, QualityDesignerResolver, QualityEligibilityService, QualityNoteFilters, QualityQueues, QualityRoles, QualityWorkflowException, QualityWorkflowService};
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Arr;
@@ -91,7 +91,7 @@ class QualityController extends Controller
                 $this->workflow->reassignDesigner(QualityProcess::findOrFail($id), $request->user(), $data['designer_id'], $data['reason'] ?? null);
                 $result['done']++;
             } catch (QualityWorkflowException $e) {
-                $result['failed'][$id] = $e->getMessage();
+                $result['failed'][$id] = $e->userMessage();
             }
         }
 
@@ -325,7 +325,7 @@ class QualityController extends Controller
                 $this->workflow->reject($qualityProcess, $request->user(), array_values($data['reasons']), $data['observation'] ?? null);
             });
         } catch (QualityWorkflowException $e) {
-            return back()->withInput()->withErrors(['workflow' => $e->getMessage()]);
+            return back()->withInput()->withErrors(['workflow' => $e->userMessage()]);
         }
 
         return redirect()->route('quality.process', $qualityProcess)->with('success', 'Checklist salvo e obra devolvida ao usuário.');
@@ -475,7 +475,7 @@ class QualityController extends Controller
         try {
             $result = $action();
         } catch (QualityWorkflowException $e) {
-            return back()->withInput()->withErrors(['workflow' => $e->getMessage()]);
+            return back()->withInput()->withErrors(['workflow' => $e->userMessage()]);
         }
 
         return back()->with('success', is_callable($success) ? $success($result) : $success);

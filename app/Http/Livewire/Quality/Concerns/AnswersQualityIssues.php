@@ -49,7 +49,7 @@ trait AnswersQualityIssues
             unset($this->answers[$entryId]);
             $this->afterIssueAnswered();
         } catch (QualityWorkflowException $e) {
-            $this->addError("answers.$entryId", $e->getMessage());
+            $this->addError("answers.$entryId", $e->userMessage());
         }
     }
 
@@ -67,7 +67,7 @@ trait AnswersQualityIssues
             $checklists->reopenResolution($entry);
             $this->afterIssueAnswered();
         } catch (QualityWorkflowException $e) {
-            $this->addError("answers.$entryId", $e->getMessage());
+            $this->addError("answers.$entryId", $e->userMessage());
         }
     }
 

@@ -2,6 +2,8 @@
 
 namespace App\Services\Quality;
 
+use App\Support\Errors\ErrorCode;
+
 /**
  * Regras das ordens de orçamento do 2º ciclo.
  * Espelha as regras do encerramento normal do Desenho (Forms\Analise): 12 dígitos e prefixos 170/180/190/193/150/200,
@@ -61,7 +63,7 @@ class BudgetOrderRules
     public function validate(array $orders, ?string $noteNumber): array
     {
         if (!$orders) {
-            throw new QualityWorkflowException('Adicione pelo menos uma ordem de orçamento.');
+            throw QualityWorkflowException::of(ErrorCode::QualityBudgetOrdersInvalid, 'Adicione pelo menos uma ordem de orçamento.');
         }
 
         $normalized = [];
@@ -73,11 +75,11 @@ class BudgetOrderRules
             $error  = $this->orderNumberError($number, $noteNumber);
 
             if ($error) {
-                throw new QualityWorkflowException("Ordem {$line}: {$error}");
+                throw QualityWorkflowException::of(ErrorCode::QualityBudgetOrdersInvalid, "Ordem {$line}: {$error}");
             }
 
             if (in_array($number, $seen, true)) {
-                throw new QualityWorkflowException("Ordem {$line}: número de ordem duplicado nesta submissão.");
+                throw QualityWorkflowException::of(ErrorCode::QualityBudgetOrdersInvalid, "Ordem {$line}: número de ordem duplicado nesta submissão.");
             }
             $seen[] = $number;
 
@@ -87,7 +89,7 @@ class BudgetOrderRules
                 if ($value < 0) {
                     $label = ['total_cost' => 'total', 'company_cost' => 'da empresa', 'client_cost' => 'do cliente'][$key];
 
-                    throw new QualityWorkflowException("Ordem {$line}: informe o valor {$label} (número maior ou igual a zero).");
+                    throw QualityWorkflowException::of(ErrorCode::QualityBudgetOrdersInvalid, "Ordem {$line}: informe o valor {$label} (número maior ou igual a zero).");
                 }
             }
 

@@ -2,53 +2,55 @@
 
 namespace App\Http\Livewire\Construction\Hiring;
 
-use App\Models\Company;
-use App\Models\File;
-use App\Models\Operation;
-use App\Models\Service;
-use App\Models\User;
-use App\Models\Viability;
-use App\Models\Note;
-use App\Models\HiringWaiting;
+use App\Models\{Company, File, Note, Operation, Service, User, Viability};
 use App\Services\Files\FileStorageService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
-use Livewire\Component;
-use Livewire\WithPagination;
+use Livewire\{Component, WithPagination};
 
 class Accompany extends Component
 {
     use WithPagination;
+
     protected $paginationTheme = 'bootstrap';
 
-
-
-
     public $centerJobs;
-    public $search;
-    public $multiSearch = [];
-    public $advanceSearch = '';
-    public $action;
-    public $perPage = 50;
-    public $service;
-    public $companies;
-    public $engineers;
-    public $services;
-    public $clipboardData = [];
-    public $cjobes;
-    public $typeNote;
 
+    public $search;
+
+    public $multiSearch = [];
+
+    public $advanceSearch = '';
+
+    public $action;
+
+    public $perPage = 50;
+
+    public $service;
+
+    public $companies;
+
+    public $engineers;
+
+    public $services;
+
+    public $clipboardData = [];
+
+    public $cjobes;
+
+    public $typeNote;
 
     // Seleção
     public $selectAll = false;
+
     public $selected = [];
 
-
     protected $listeners = [
-        'refresh_list' => '$refresh',
-        'refresh' => '$refresh',
+        'refresh_list'      => '$refresh',
+        'refresh'           => '$refresh',
         'confirm_viability' => 'confirm_viability',
-        'cleanAll' => 'closeall',
-        'giveBack' => 'giveBack',
+        'cleanAll'          => 'closeall',
+        'giveBack'          => 'giveBack',
         'deleteWaiting',
         '7c22165caa5691e6f26883cc3654c5e0' => 'confirm_hiring',
     ];
@@ -56,8 +58,6 @@ class Accompany extends Component
     protected $queryString = [
         'typeNote' => ['except' => '', 'as' => 'tipo'],
     ];
-
-
 
     public function getListsProperty()
     {
@@ -73,7 +73,7 @@ class Accompany extends Component
         if ($this->search) {
 
             $this->advanceSearch = '';
-            $this->multiSearch = [];
+            $this->multiSearch   = [];
 
             $query->where(function ($q) {
                 $q->whereRelation('Note', 'note', 'like', '%' . $this->search . '%')
@@ -96,11 +96,8 @@ class Accompany extends Component
             $query->whereRelation('Note', 'type_note', $this->typeNote);
         }
 
-
-
         return $query->paginate($this->perPage);
     }
-
 
     public function mount($service)
     {
@@ -109,17 +106,16 @@ class Accompany extends Component
         }
 
         if (!(session_status() == PHP_SESSION_ACTIVE)) {
-            if (!session()->isStarted()) { session()->start(); }
+            if (!session()->isStarted()) {
+                session()->start();
+            }
         }
-
-
 
         $this->service   = Service::where('uuid', $service)->first();
         $this->companies = Company::WhereRelation('contracts', 'construction', true)->Select('id', 'name')->orderBy('name')->get();
         $this->engineers = User::where('engineer', true)->Select('id', 'name')->orderBy('name')->get();
         $this->services  = Service::orderBy('service')->get();
     }
-
 
     public function openMultiNotas()
     {
@@ -128,16 +124,12 @@ class Accompany extends Component
         ]);
     }
 
-
     public function buscarMulti()
     {
 
         if ($this->advanceSearch) {
 
-
-
             $this->gotoPage(1);
-
 
             $this->multiSearch = explode("\n", $this->advanceSearch);
 
@@ -156,12 +148,6 @@ class Accompany extends Component
             $this->multiSearch = array_map('trim', $this->multiSearch);
         }
 
-
-
-
-
-
-
         if (count($this->multiSearch)) {
 
             $limpar = [];
@@ -173,22 +159,19 @@ class Accompany extends Component
             }
 
             $this->multiSearch = $limpar;
-            $this->search = '';
+            $this->search      = '';
             $this->dispatchBrowserEvent('hideModal');
             $this->closeAll();
         }
     }
 
-
     // Lógica para selecionar todos os registros
     public function setSelectAll()
     {
 
-
         if ($this->selectAll) {
             // Adicionar os IDs que cumprem as regras à lista de selecionados
             foreach ($this->lists as $item) {
-
 
                 $id = $item->id;
 
@@ -200,13 +183,12 @@ class Accompany extends Component
             }
         } else {
             // Remover os IDs de $selected que estão presentes em $this->lists
-            $visibleIds = $this->lists->pluck('id')->toArray();
+            $visibleIds     = $this->lists->pluck('id')->toArray();
             $this->selected = array_filter($this->selected, function ($id) use ($visibleIds) {
                 return !in_array($id, $visibleIds);
             });
         }
     }
-
 
     // Lógiva para verificar se todos os registros estão selecionados
     public function checkAllSelect($items)
@@ -250,7 +232,6 @@ class Accompany extends Component
             ->groupBy('cenTrab')
             ->get();
     }
-
 
     public function copyClipboard()
     {
@@ -297,15 +278,15 @@ class Accompany extends Component
                 'html'     => 'Nenhum registro selecionado.',
                 'timer'    => 5000,
             ]);
+
             return;
         }
 
         $count = count($this->selected);
 
-
         $this->dispatchBrowserEvent('alertar', [
-            'title'         => "CONFIRMAR CONTRATAÇÃO",
-            'msg'           => "
+            'title' => "CONFIRMAR CONTRATAÇÃO",
+            'msg'   => "
                 <p>Deseja confirmar contratação a(s) <span class='fw-bold'>{$count}</span> obra(s)?</p>
 
             ",
@@ -319,7 +300,6 @@ class Accompany extends Component
 
         ]);
 
-        return;
     }
 
     public function confirm_hiring()
@@ -332,6 +312,7 @@ class Accompany extends Component
                 'html'     => 'Nenhum registro selecionado.',
                 'timer'    => 5000,
             ]);
+
             return;
         }
 
@@ -344,14 +325,13 @@ class Accompany extends Component
             if ($viabilities) {
 
                 foreach ($viabilities as $viability) {
-                    $viability->hired = true;
-                    $viability->hired_at = now();
-                    $viability->status = 9;
+                    $viability->hired        = true;
+                    $viability->hired_at     = now();
+                    $viability->status       = 9;
                     $viability->completed_at = now();
-                    $viability->completed = true;
+                    $viability->completed    = true;
                     $viability->save();
                 }
-
 
                 DB::commit();
 
@@ -381,7 +361,7 @@ class Accompany extends Component
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'ERRO',
-                'html'     => 'Ocorreu um erro ao tentar confirmar a contratação, tente novamente.<br><br>' . $th->getMessage(),
+                'html'     => 'Ocorreu um erro ao tentar confirmar a contratação, tente novamente.<br><br>' . UnexpectedError::message($th, ErrorCode::HiringUnexpected, ['component' => static::class]),
                 // 'timer'    => 10000,
             ]);
         }
@@ -394,11 +374,9 @@ class Accompany extends Component
 
         $this->gotoPage(1);
 
-
         $this->selectAll = false;
-        $this->selected = [];
-        $this->cjobes = "";
-
+        $this->selected  = [];
+        $this->cjobes    = "";
 
         $this->emit('refresh_list');
     }
@@ -406,7 +384,7 @@ class Accompany extends Component
     public function render()
     {
         return view('livewire.construction.hiring.accompany', [
-            'lists' => $this->lists,
+            'lists'        => $this->lists,
             'centerJobers' => $this->centroTrab,
         ]);
     }

@@ -7,3 +7,4 @@ import './copy-excel';
 import './table-fit';
 import './sticky-head';
 import './confirm';
+import './error-alert';

@@ -2,10 +2,8 @@
 
 namespace App\Services\Dispatch;
 
-use App\Models\Note;
-use App\Models\Production;
-use App\Models\Service;
-use App\Models\Wpa;
+use App\Models\{Note, Production, Service, Wpa};
+use App\Support\Errors\ErrorCode;
 use App\Support\SicodeRules;
 use Illuminate\Support\Collection;
 
@@ -18,9 +16,9 @@ class DdAssignmentService
             : $service;
 
         return match ($serviceKey) {
-            'survey' => SicodeRules::requiresDdForSurveyDispatch(),
+            'survey'      => SicodeRules::requiresDdForSurveyDispatch(),
             'supervision' => SicodeRules::requiresDdForSupervisionDispatch(),
-            default => false,
+            default       => false,
         };
     }
 
@@ -40,23 +38,25 @@ class DdAssignmentService
         }
 
         $existing = Wpa::query()->where('dd', $dd)->lockForUpdate()->get();
-        $foreign = $existing->first(fn (Wpa $wpa) => (string) $wpa->note_id !== (string) $note->id);
+        $foreign  = $existing->first(fn (Wpa $wpa) => (string) $wpa->note_id !== (string) $note->id);
 
         if ($foreign) {
-            throw new DispatchException("DD {$dd} ja foi associada a outra Nota/OV.");
+            throw DispatchException::of(ErrorCode::DdAlreadyUsed, "DD {$dd} ja foi associada a outra Nota/OV.");
         }
 
         $current = $existing->first(fn (Wpa $wpa) => (int) $wpa->production_id === (int) $production->id);
+
         if ($current) {
             return $current;
         }
 
         $unassigned = $existing->first(fn (Wpa $wpa) => is_null($wpa->production_id));
+
         if ($unassigned) {
             $unassigned->update([
                 'production_id' => $production->id,
-                'service_id' => $production->service_id,
-                'note_id' => $note->id,
+                'service_id'    => $production->service_id,
+                'note_id'       => $note->id,
             ]);
 
             return $unassigned->fresh();
@@ -64,9 +64,9 @@ class DdAssignmentService
 
         return Wpa::create([
             'production_id' => $production->id,
-            'note_id' => $note->id,
-            'service_id' => $production->service_id,
-            'dd' => $dd,
+            'note_id'       => $note->id,
+            'service_id'    => $production->service_id,
+            'dd'            => $dd,
         ]);
     }
 

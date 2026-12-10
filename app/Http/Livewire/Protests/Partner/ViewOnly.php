@@ -6,6 +6,7 @@ use App\Http\Livewire\Partner\Concerns\AuthorizesPartnerAccess;
 use App\Models\{EvidenceFile, MedProtest};
 use App\Notifications\SystemNotification;
 use App\Services\Files\EvidenceFileService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Validation\ValidationException;
 use Livewire\{Component, WithFileUploads};
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
@@ -282,7 +283,7 @@ class ViewOnly extends Component
             } catch (\Exception $e) {
                 // Log the error and notify the user
                 logger()->error('Error saving file: ' . $e->getMessage(), ['file' => $file->getClientOriginalName(), 'medProtestId' => $this->medProtest->id]);
-                $this->dispatch('showAlert', ['type' => 'error', 'message' => 'Erro ao salvar o arquivo ' . $file->getClientOriginalName() . '. Por favor, tente novamente.']);
+                $this->dispatch('showAlert', ['type' => 'error', 'message' => 'Erro ao salvar o arquivo ' . $file->getClientOriginalName() . '. Por favor, tente novamente.' . UnexpectedError::suffix($e, ErrorCode::ProtestUnexpected, ['component' => static::class])]);
             }
         }
 

@@ -2,8 +2,12 @@
 
 namespace App\Services\Quality;
 
-use RuntimeException;
+use App\Support\Errors\{CodedException, ErrorCode};
 
-class QualityWorkflowException extends RuntimeException
+class QualityWorkflowException extends CodedException
 {
+    protected function defaultErrorCode(): ErrorCode
+    {
+        return ErrorCode::QualityRule;
+    }
 }

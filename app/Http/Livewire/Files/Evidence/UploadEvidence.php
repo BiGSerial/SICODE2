@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Files\Evidence;
 
 use App\Models\FiveNote;
 use App\Services\Files\{FileStorageService, StorageContextResolver};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\{Auth, DB};
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -95,7 +96,7 @@ class UploadEvidence extends Component
 
             $this->dispatchBrowserEvent('evidence-upload-rejected', [
                 'componentId' => $this->id,
-                'message'     => 'Não foi possível processar o arquivo enviado (' . class_basename($e) . '). Remova-o e tente anexar novamente.',
+                'message'     => 'Não foi possível processar o arquivo enviado. Remova-o e tente anexar novamente.' . UnexpectedError::suffix($e, ErrorCode::FileUnexpected, ['component' => static::class]),
             ]);
 
             return;
@@ -185,16 +186,17 @@ class UploadEvidence extends Component
         } catch (\Throwable $e) {
             DB::rollBack();
 
-            Log::error('Falha ao salvar evidências da D5.', [
+            // Log com código + referência; a tela mostra o sufixo " (DXX-908 · ref …)" no aviso.
+            $code = UnexpectedError::suffix($e, ErrorCode::FileUnexpected, [
+                'component'    => static::class,
                 'five_note_id' => $this->five?->id,
-                'user_id'      => Auth::id(),
-                'exception'    => $e,
             ]);
 
             $this->emitUp('evidenceSaveFailed');
             $this->dispatchBrowserEvent('evidence-save-failed', [
                 'componentId' => $this->id,
                 'reason'      => class_basename($e),
+                'code'        => $code,
             ]);
         }
     }

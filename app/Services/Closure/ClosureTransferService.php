@@ -191,7 +191,7 @@ class ClosureTransferService
                     $this->workflow->transfer($state, $company, $actor, $actor, $reason, $batch);
                     $item->update(['result' => ClosureTransferRequestItem::RESULT_MOVED]);
                 } catch (ClosureOrderWorkflowException $exception) {
-                    $item->update(['result' => ClosureTransferRequestItem::RESULT_SKIPPED, 'result_reason' => Str::limit($exception->getMessage(), 250, '')]);
+                    $item->update(['result' => ClosureTransferRequestItem::RESULT_SKIPPED, 'result_reason' => Str::limit($exception->userMessage(), 250, '')]);
                 }
             }
 

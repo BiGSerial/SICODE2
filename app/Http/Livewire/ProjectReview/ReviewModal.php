@@ -6,6 +6,7 @@ use App\Models\{File, Notetimeline, Production, ProjectReviewCategory, ProjectRe
 use App\Notifications\SystemNotification;
 use App\Services\Files\FileStorageService;
 use App\Services\ProjectReview\{ProjectReviewDecisions, ProjectReviewOrdersSummary};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use App\Support\Notifications\UserNotificationData;
 use Illuminate\Support\Facades\{DB, Log, Schema};
 use Livewire\Component;
@@ -471,16 +472,11 @@ class ReviewModal extends Component
             ]);
             $this->dispatchBrowserEvent('showModal', ['id' => 'projectReviewModal']);
         } catch (\Throwable $e) {
-            report($e);
-            Log::error('project_review.openReview.error', [
-                'production_id' => $productionId,
-                'message'       => $e->getMessage(),
-            ]);
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'Não foi possível abrir a análise',
-                'html'     => 'A solicitação falhou ao carregar os dados da produção. Atualize a tela e tente novamente.',
+                'html'     => 'A solicitação falhou ao carregar os dados da produção. Atualize a tela e tente novamente.' . UnexpectedError::suffix($e, ErrorCode::GeneralUnexpected, ['component' => static::class, 'production_id' => $productionId]),
                 'timer'    => 4200,
             ]);
         }
@@ -1292,16 +1288,14 @@ class ReviewModal extends Component
             return null;
         }
 
-
         try {
             return $storage->download($file);
         } catch (\Throwable $e) {
-            report($e);
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'Erro ao baixar arquivo',
-                'html'     => 'O arquivo não pôde ser lido no storage.',
+                'html'     => 'O arquivo não pôde ser lido no storage.' . UnexpectedError::suffix($e, ErrorCode::GeneralUnexpected, ['component' => static::class]),
                 'timer'    => 3200,
             ]);
 

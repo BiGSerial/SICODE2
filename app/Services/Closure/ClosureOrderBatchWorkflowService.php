@@ -4,6 +4,7 @@ namespace App\Services\Closure;
 
 use App\Models\Closure\ClosureOrderState;
 use App\Models\{Company, User};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\{Collection, Str};
 use Throwable;
 
@@ -153,13 +154,16 @@ class ClosureOrderBatchWorkflowService
                     status: ClosureOrderBatchItemResult::STATUS_SUCCESS,
                 ));
             } catch (Throwable $exception) {
-                report($exception);
-
+                // Regra com código vai direto ao recibo; o resto vira DXX-901 com referência no log.
                 $items->push(new ClosureOrderBatchItemResult(
                     stateId: $state->id,
                     orderId: $state->order_id,
                     status: ClosureOrderBatchItemResult::STATUS_REFUSED,
-                    reason: $exception->getMessage(),
+                    reason: UnexpectedError::message($exception, ErrorCode::ClosureUnexpected, [
+                        'state_id' => $state->id,
+                        'order_id' => $state->order_id,
+                        'action'   => $preview->action,
+                    ]),
                 ));
             }
         }

@@ -5,6 +5,7 @@ namespace App\Http\Livewire\Services\Payment\Cancellation;
 use App\Enum\{CancellationRequestScope, CancellationRequestStatus};
 use App\Models\{CancellationCategory, CancellationRequest, Note, Order};
 use App\Services\Payment\CancellationRequestService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
 use Livewire\{Component, WithFileUploads};
@@ -511,7 +512,7 @@ class RequestCreate extends Component
         } catch (RuntimeException $e) {
             $this->dispatchBrowserEvent('swal', [
                 'icon'  => 'error',
-                'title' => $e->getMessage(),
+                'title' => UnexpectedError::message($e, ErrorCode::PaymentUnexpected, ['component' => static::class]),
             ]);
         }
     }

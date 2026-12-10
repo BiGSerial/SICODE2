@@ -2,35 +2,40 @@
 
 namespace App\Http\Livewire\Services\Oexterno\Actions;
 
-use App\Models\Category;
-use App\Models\File;
-use App\Models\Note;
-use App\Models\Production;
-use App\Models\Reclaim;
-use App\Models\Service;
-use App\Models\Subcategory;
-use App\Models\User;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
+use App\Models\{Category, File, Note, Production, Reclaim, Service, Subcategory, User};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
+use Illuminate\Support\Facades\{DB, Storage};
 use Livewire\Component;
 use ZipArchive;
 
 class Protocols extends Component
 {
     public ?Note $note = null;
+
     public $encerrar;
+
     public $selType;
+
     public $selAgency;
+
     public $protocol = [];
+
     public $comment = [];
+
     public $selectedFiles = [];
 
     public $categories;
+
     public $subcategory_id;
+
     public $category_id;
+
     public $service_id;
+
     public $services;
+
     public $reason;
+
     public $theService;
 
     public $production;
@@ -57,10 +62,9 @@ class Protocols extends Component
     public function mount()
     {
         $this->categories = Category::orderBy('name')->get();
-        $this->services = Service::where('canReturn', true)->orderBy('service')->get();
+        $this->services   = Service::where('canReturn', true)->orderBy('service')->get();
 
         $this->theService = Service::where('uuid', request()->route()->parameter('service'))->first();
-
 
     }
 
@@ -70,8 +74,6 @@ class Protocols extends Component
                                     ->where('completed', true)
                                     ->orderBy('completed_at', 'DESC')
                                     ->first();
-
-
 
     }
 
@@ -84,7 +86,7 @@ class Protocols extends Component
                     'position' => 'center',
                     'icon'     => 'warning',
                     'title'    => 'Entidade Externa Obrigatória',
-                    'html'      => 'NENHUMA ENTIDADE PROTOCOLAR FOI SELECIONADA.',
+                    'html'     => 'NENHUMA ENTIDADE PROTOCOLAR FOI SELECIONADA.',
                     'timer'    => 5000,
                 ]);
 
@@ -94,9 +96,9 @@ class Protocols extends Component
             $check = $this->note->External()->updateOrCreate(
                 ['note_id' => $this->note->id],
                 [
-                    'user_id' => Auth()->User()->id,
-                    'entidade' => $this->selAgency,
-                    'status' => 1,
+                    'user_id'   => Auth()->User()->id,
+                    'entidade'  => $this->selAgency,
+                    'status'    => 1,
                     'completed' => false,
                 ]
             );
@@ -129,7 +131,6 @@ class Protocols extends Component
             return;
         }
 
-
         // dd($this->protocol, $this->comment);
 
         if (!empty($this->protocol)) {
@@ -148,7 +149,7 @@ class Protocols extends Component
             $protocol = $this->note->External->Protocols()->updateOrCreate(
                 [
                     'external_id' => $this->note->External->id,
-                    'protocol' => trim($this->protocol['protocol'])
+                    'protocol'    => trim($this->protocol['protocol']),
                 ],
                 [
                     'description' => trim($this->protocol['description']),
@@ -185,7 +186,7 @@ class Protocols extends Component
                 [
                     'user_id' => Auth()->User()->id,
                     'comment' => trim($this->comment['comment']),
-                    'title' => trim($this->comment['title']),
+                    'title'   => trim($this->comment['title']),
                 ]
             );
 
@@ -202,12 +203,9 @@ class Protocols extends Component
             }
         }
 
-
         $this->note = $this->note->fresh();
 
-
         $this->emitTo('files.manager.create-serv-files', 'saveFiles');
-
 
         if ($this->encerrar) {
 
@@ -233,7 +231,7 @@ class Protocols extends Component
                 'icon'     => 'success',
                 'title'    => 'SALVO COM SUCESSO',
 
-                'timer'    => 2500,
+                'timer' => 2500,
             ]);
         }
     }
@@ -241,17 +239,16 @@ class Protocols extends Component
     public function confirm_finish()
     {
 
-
         $protocol = $this->note->External->Comments()->Create(
             [
                 'user_id' => User::first()->id,
                 'comment' => ">> Protocolo encerrado por: " . Auth()->User()->name . " << (System)",
-                'title' => "ENCERRADO",
+                'title'   => "ENCERRADO",
             ]
         );
 
         $protocol = $this->note->External()->update([
-            'completed' => true
+            'completed' => true,
         ]);
 
         $this->dispatchBrowserEvent('swal', [
@@ -259,7 +256,7 @@ class Protocols extends Component
             'icon'     => 'success',
             'title'    => 'ENCERRADO COM SUCESSO',
 
-            'timer'    => 2500,
+            'timer' => 2500,
         ]);
 
         $this->note = $this->note->fresh();
@@ -270,21 +267,19 @@ class Protocols extends Component
     {
 
         $this->emitUp('refresh_list');
-        $this->selType = '';
-        $this->selAgency = '';
-        $this->protocol = [];
-        $this->comment = [];
-        $this->encerrar = '';
-        $this->service_id = '';
+        $this->selType        = '';
+        $this->selAgency      = '';
+        $this->protocol       = [];
+        $this->comment        = [];
+        $this->encerrar       = '';
+        $this->service_id     = '';
         $this->subcategory_id = '';
-        $this->category_id = '';
-        $this->reason = '';
+        $this->category_id    = '';
+        $this->reason         = '';
 
         $this->emitTo('files.manager.create-serv-files', 'cleanFiles');
 
-
     }
-
 
     // public function downloadFile(File $file)
     // {
@@ -320,9 +315,7 @@ class Protocols extends Component
 
     //     if (count($this->selectedFiles)) {
 
-
     //         $files = File::WhereIn('id', $this->selectedFiles)->get();
-
 
     //         if ($files) {
     //             $zipFile = 'Arquivos-' . $this->note->note . "-" . hash('crc32', time()) . '.zip';
@@ -350,7 +343,6 @@ class Protocols extends Component
             ->get();
     }
 
-
     public function returnReclaims()
     {
 
@@ -376,7 +368,6 @@ class Protocols extends Component
             return;
         }
 
-
         $this->dispatchBrowserEvent('alertar', [
             'title'         => "Retornar Internamente {$this->note->note}?",
             'msg'           => "Você está preste a retornar a Nota/OV {$this->note->note} para o serviço de {$this->services->where('uuid', $this->service_id)->first()->service}.<br><br> Deseja realmente retornar esta NOTA/OV?",
@@ -389,7 +380,6 @@ class Protocols extends Component
 
         ]);
 
-        return;
     }
 
     public function confirm_return()
@@ -424,10 +414,10 @@ class Protocols extends Component
             }
 
             $reclaim = Reclaim::create([
-                'user_id' => Auth()->User()->id,
-                'service_id' => $this->service_id,
-                'note_id' => $this->note->id,
-                'category' => $this->subcategories->where('id', $this->subcategory_id)->first()->category->name,
+                'user_id'        => Auth()->User()->id,
+                'service_id'     => $this->service_id,
+                'note_id'        => $this->note->id,
+                'category'       => $this->subcategories->where('id', $this->subcategory_id)->first()->category->name,
                 'subcategory_id' => $this->subcategory_id,
             ]);
 
@@ -438,23 +428,22 @@ class Protocols extends Component
                 ]
             );
 
-
             $this->note->External->Reclaims()->attach($reclaim->id);
 
             if ($reclaim && $this->production) {
 
                 $production = Production::create([
-                    'user_id' => $this->production->user_id,
-                    'service_id' => $this->service_id,
-                    'note_id' => $this->note->id,
-                    'company_id' => $this->production->user->company_id,
+                    'user_id'     => $this->production->user_id,
+                    'service_id'  => $this->service_id,
+                    'note_id'     => $this->note->id,
+                    'company_id'  => $this->production->user->company_id,
                     'dispatch_by' => auth()->user()->id,
-                    'att_by' => auth()->user()->id,
+                    'att_by'      => auth()->user()->id,
                     'dispatch_at' => now(),
-                    'att_at' => now(),
-                    'completed' => false,
-                    'status' => 2,
-                    'dt_note' => $this->note->dt_status,
+                    'att_at'      => now(),
+                    'completed'   => false,
+                    'status'      => 2,
+                    'dt_note'     => $this->note->dt_status,
                 ]);
 
                 if ($production) {
@@ -462,8 +451,6 @@ class Protocols extends Component
                     $reclaim->save();
                 }
             }
-
-
 
         } catch (\Throwable $th) {
 
@@ -473,9 +460,10 @@ class Protocols extends Component
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'ERRO AO RETORNAR',
-                'html'     => 'Msg: ' . $th->getMessage(),
+                'html'     => 'Msg: ' . UnexpectedError::message($th, ErrorCode::ServiceUnexpected, ['component' => static::class]),
 
             ]);
+
             return;
         }
 
@@ -486,17 +474,13 @@ class Protocols extends Component
             'icon'     => 'success',
             'title'    => 'RETORNADO COM SUCESSO',
             // 'html'     => 'Acompanhe .',
-            'timer'    => 2500,
+            'timer' => 2500,
         ]);
 
         $this->cleanAll();
         $this->dispatchBrowserEvent('hideModal');
 
-        return;
-
     }
-
-
 
     public function render()
     {

@@ -255,7 +255,7 @@ class ReturnViability extends Component
                 'html'     => " <div class='card text-bg-danger'><div class='card-body'>
                 <p>Ocorreu algum erro durante as transações das innformações. Verifique os dados e tente novamente.</p>
 
-                <p class='text-bg-warning'>{$th->getMessage()}.</p>
+                <p class='text-bg-warning'>{UnexpectedError::message($th, ErrorCode::PartnerUnexpected, ['component' => static::class])}.</p>
                 </div></div> ",
             ]);
         }

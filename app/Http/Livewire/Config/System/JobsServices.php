@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Config\System;
 
 use App\Services\System\QueueMonitorService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\{Artisan, DB, Gate};
 use Livewire\Component;
 use Symfony\Component\Process\Process;
@@ -110,7 +111,7 @@ class JobsServices extends Component
         try {
             $process->run();
         } catch (Throwable $e) {
-            session()->flash('error', 'Falha ao executar supervisorctl: ' . $e->getMessage());
+            session()->flash('error', 'Falha ao executar supervisorctl: ' . UnexpectedError::message($e, ErrorCode::AdminUnexpected, ['component' => static::class]));
 
             return;
         }

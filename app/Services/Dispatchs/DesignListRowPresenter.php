@@ -136,6 +136,8 @@ class DesignListRowPresenter
     {
         $eval       = $state['eval'];
         $stack      = $state['stack'];
+        $quality    = $state['quality'] ?? null;
+        $lock       = app(\App\Services\Quality\QualityDispatchLock::class);
         $production = $stack ?: ($eval['production'] ?? null);
         $assignee   = $production?->User?->name ?: $production?->Company?->name;
         $days       = $this->daysSinceStatus($list);
@@ -175,7 +177,8 @@ class DesignListRowPresenter
             'deadline'    => $this->deadline($list),
             'parecer'     => $parecer,
             'state'       => self::rowState($eval, (bool) $stack),
-            'reason'      => $stack ? 'Disponível na pilha da empresa para atribuição individual.' : (self::REASONS[$eval['reason'] ?? ''] ?? null),
+            'reason'      => $quality ? $lock->message($quality) : ($stack ? 'Disponível na pilha da empresa para atribuição individual.' : (self::REASONS[$eval['reason'] ?? ''] ?? null)),
+            'quality'     => $quality ? $lock->stateLabel($quality) : null,
             'canDispatch' => (bool) $state['canDispatch'],
             'stackOpen'   => (bool) $stack,
             'assignee'    => $this->shortName($assignee) ?? 'Desconhecido',

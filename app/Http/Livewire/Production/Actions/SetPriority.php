@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Production\Actions;
 
 use App\Models\Production;
 use App\Notifications\SystemNotification;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
@@ -21,7 +22,7 @@ class SetPriority extends Component
 
     public function setPriority(?Production $production)
     {
-        $this->production = $production;
+        $this->production      = $production;
         $this->priority_reason = null;
         $this->resetValidation();
 
@@ -37,10 +38,9 @@ class SetPriority extends Component
                 return;
             }
 
-
             $this->dispatchBrowserEvent('alertar', [
-                'title'         => 'Definir Prioridade',
-                'msg'           => "
+                'title' => 'Definir Prioridade',
+                'msg'   => "
                     <p class='fw-bold'>Deseja realmente {$action} a prioridade para <strong>{$this->production->note->note}</strong>?</p>
                 ",
                 'icon'          => 'warning',
@@ -117,7 +117,7 @@ class SetPriority extends Component
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'Erro',
-                'text'     => 'Erro ao definir a prioridade.',
+                'text'     => 'Erro ao definir a prioridade.' . UnexpectedError::suffix($e, ErrorCode::DispatchUnexpected, ['component' => static::class]),
                 'timer'    => 2500,
             ]);
 
@@ -128,7 +128,7 @@ class SetPriority extends Component
     public function closeAll()
     {
 
-        $this->production = null;
+        $this->production      = null;
         $this->priority_reason = null;
         $this->dispatchBrowserEvent('hideModal');
 

@@ -8,6 +8,7 @@ use App\Models\Legal\{LegalDemand, LegalDemandAssignment, LegalDemandComment, Le
 use App\Models\SicodeSql\Legal\LegalCaseSummary;
 use App\Notifications\SystemNotification;
 use App\Services\Legal\{LegalDemandSubdemandWorkflowService, LegalDemandUploadService, LegalDemandWorkflowService};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use App\Support\Notifications\UserNotificationData;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\{DB, URL};
@@ -298,7 +299,7 @@ class DemandDetail extends Component
             $this->demand->refresh()->load(['legalCase', 'controller', 'currentAssignee', 'events.actor', 'files', 'comments.user', 'assignments.sentBy']);
             $this->dispatchBrowserEvent('swal', ['icon' => 'success', 'title' => 'Demanda assumida', 'timer' => 2500]);
         } catch (\InvalidArgumentException $e) {
-            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => 'Ação não permitida', 'html' => $e->getMessage()]);
+            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => 'Ação não permitida', 'html' => UnexpectedError::message($e, ErrorCode::GeneralUnexpected, ['component' => static::class])]);
         }
     }
 
@@ -369,7 +370,7 @@ class DemandDetail extends Component
             $this->externalContactEmail = '';
             $this->dispatchBrowserEvent('swal', ['icon' => 'success', 'title' => 'Responsável atribuído', 'timer' => 2500]);
         } catch (\InvalidArgumentException $e) {
-            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => 'Erro', 'html' => $e->getMessage()]);
+            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => 'Erro', 'html' => UnexpectedError::message($e, ErrorCode::GeneralUnexpected, ['component' => static::class])]);
         }
     }
 
@@ -403,7 +404,7 @@ class DemandDetail extends Component
 
             $this->dispatchBrowserEvent('swal', ['icon' => 'success', 'title' => 'Retorno aprovado', 'timer' => 2500]);
         } catch (\InvalidArgumentException $e) {
-            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => 'Erro', 'html' => $e->getMessage()]);
+            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => 'Erro', 'html' => UnexpectedError::message($e, ErrorCode::GeneralUnexpected, ['component' => static::class])]);
         }
     }
 
@@ -435,7 +436,7 @@ class DemandDetail extends Component
             $this->returnReason   = '';
             $this->dispatchBrowserEvent('swal', ['icon' => 'success', 'title' => 'Devolvido para correção', 'timer' => 2500]);
         } catch (\InvalidArgumentException $e) {
-            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => 'Erro', 'html' => $e->getMessage()]);
+            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => 'Erro', 'html' => UnexpectedError::message($e, ErrorCode::GeneralUnexpected, ['component' => static::class])]);
         }
     }
 
@@ -459,7 +460,7 @@ class DemandDetail extends Component
             $this->showCloseForm = false;
             $this->dispatchBrowserEvent('swal', ['icon' => 'success', 'title' => 'Demanda fechada', 'timer' => 2500]);
         } catch (\InvalidArgumentException $e) {
-            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => 'Erro', 'html' => $e->getMessage()]);
+            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => 'Erro', 'html' => UnexpectedError::message($e, ErrorCode::GeneralUnexpected, ['component' => static::class])]);
         }
     }
 
@@ -470,7 +471,7 @@ class DemandDetail extends Component
             $this->demand->refresh()->load(['events.actor']);
             $this->dispatchBrowserEvent('swal', ['icon' => 'success', 'title' => 'Demanda reaberta', 'timer' => 2500]);
         } catch (\InvalidArgumentException $e) {
-            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => 'Erro', 'html' => $e->getMessage()]);
+            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => 'Erro', 'html' => UnexpectedError::message($e, ErrorCode::GeneralUnexpected, ['component' => static::class])]);
         }
     }
 
@@ -677,7 +678,7 @@ class DemandDetail extends Component
                 'timer' => 3200,
             ]);
         } catch (\InvalidArgumentException $e) {
-            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => 'Erro', 'html' => $e->getMessage()]);
+            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => 'Erro', 'html' => UnexpectedError::message($e, ErrorCode::GeneralUnexpected, ['component' => static::class])]);
         }
     }
 
@@ -805,7 +806,7 @@ class DemandDetail extends Component
             $this->reloadDemand();
             $this->dispatchBrowserEvent('swal', ['icon' => 'success', 'title' => 'Subdemanda atualizada', 'timer' => 2200]);
         } catch (\InvalidArgumentException $e) {
-            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => 'Erro', 'html' => $e->getMessage()]);
+            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => 'Erro', 'html' => UnexpectedError::message($e, ErrorCode::GeneralUnexpected, ['component' => static::class])]);
         }
     }
 
@@ -873,7 +874,7 @@ class DemandDetail extends Component
             $this->reloadDemand();
             $this->dispatchBrowserEvent('swal', ['icon' => 'success', 'title' => 'Status interno atualizado', 'timer' => 2200]);
         } catch (\InvalidArgumentException $e) {
-            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => 'Erro', 'html' => $e->getMessage()]);
+            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => 'Erro', 'html' => UnexpectedError::message($e, ErrorCode::GeneralUnexpected, ['component' => static::class])]);
         }
     }
 

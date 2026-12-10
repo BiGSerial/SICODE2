@@ -5,9 +5,9 @@ namespace App\Http\Livewire\Services\Payment\Uncancellation;
 use App\Enum\CancellationRequestStatus;
 use App\Models\UncancellationRequest;
 use App\Services\Payment\UncancellationRequestService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\Auth;
-use Livewire\Component;
-use Livewire\WithPagination;
+use Livewire\{Component, WithPagination};
 use RuntimeException;
 
 class ExecutionQueue extends Component
@@ -17,6 +17,7 @@ class ExecutionQueue extends Component
     protected $paginationTheme = 'bootstrap';
 
     public string $service;
+
     public string $search = '';
 
     public function mount(string $service): void
@@ -37,7 +38,7 @@ class ExecutionQueue extends Component
             $service->claimRequest($request, Auth::user());
             $this->dispatchBrowserEvent('swal', ['icon' => 'success', 'title' => 'Solicitação assumida.']);
         } catch (RuntimeException $e) {
-            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => $e->getMessage()]);
+            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => UnexpectedError::message($e, ErrorCode::PaymentUnexpected, ['component' => static::class])]);
         }
     }
 

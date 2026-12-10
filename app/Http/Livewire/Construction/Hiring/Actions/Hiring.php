@@ -3,18 +3,23 @@
 namespace App\Http\Livewire\Construction\Hiring\Actions;
 
 use App\Models\Service;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
 class Hiring extends Component
 {
     public $list;
-    public $services;
-    public $service_s;
-    public $comment;
-    public $action;
-    public $confirm_text;
 
+    public $services;
+
+    public $service_s;
+
+    public $comment;
+
+    public $action;
+
+    public $confirm_text;
 
     public function mount()
     {
@@ -28,7 +33,7 @@ class Hiring extends Component
                 'position' => 'center',
                 'icon'     => 'warning',
                 'title'    => 'COMENTÁRIO OBRIGATÓRIO',
-                'html'      => 'É preciso inserir uma breve informação para ação',
+                'html'     => 'É preciso inserir uma breve informação para ação',
                 'timer'    => 5000,
             ]);
 
@@ -38,7 +43,7 @@ class Hiring extends Component
         if ($this->action == 1) {
 
             $this->confirm_text = [
-                'action' => 'VIABILIZAR',
+                'action'  => 'VIABILIZAR',
                 'message' => "Deseja enviar {$this->list->note} novamente para viabilidade?",
             ];
 
@@ -49,7 +54,7 @@ class Hiring extends Component
         } elseif ($this->action == 2) {
 
             $this->confirm_text = [
-                'action' => 'CONTRATAR',
+                'action'  => 'CONTRATAR',
                 'message' => "Deseja contratar a obra {$this->list->note}?",
             ];
 
@@ -62,13 +67,12 @@ class Hiring extends Component
                 'position' => 'center',
                 'icon'     => 'warning',
                 'title'    => 'AÇÃO É NECESSÁRIO',
-                'html'      => 'É preciso informar o tipo de ação a ser tomado para continuar com a atilvidade.',
+                'html'     => 'É preciso informar o tipo de ação a ser tomado para continuar com a atilvidade.',
                 'timer'    => 5000,
             ]);
 
             return;
         }
-
 
     }
 
@@ -83,23 +87,23 @@ class Hiring extends Component
 
                 // Update Viabilities with Viabilities Information Again (return)
 
-                $block = false;
+                $block     = false;
                 $commentId = null;
 
                 foreach ($this->list->Viabilities as $viab) {
 
                     $viab->update([
-                        'sended_at'   => date('Y-m-d H:i:s'),
-                        'completed' => false,
-                        'hired' => false,
-                        'rejected' => false,
-                        'approved' => false,
-                        'partner_ok' => false,
+                        'sended_at'    => date('Y-m-d H:i:s'),
+                        'completed'    => false,
+                        'hired'        => false,
+                        'rejected'     => false,
+                        'approved'     => false,
+                        'partner_ok'   => false,
                         'partnerok_at' => null,
-                        'status'      => 1,
-                        'replica' => false,
-                        'treplica' => false,
-                        'returned_at' => null,
+                        'status'       => 1,
+                        'replica'      => false,
+                        'treplica'     => false,
+                        'returned_at'  => null,
                     ]);
 
                     if (!$block) {
@@ -119,19 +123,17 @@ class Hiring extends Component
 
                 }
 
-
-
             } elseif ($this->action == 2) {
 
                 // Update Viabilities with Hiring Information
 
                 foreach ($this->list->Viabilities as $viab) {
                     $viability = $viab->update([
-                        'user_id'     => Auth()->User()->id,
-                        'status'      => 9,
-                        'hired'       => true,
-                        'hired_at'    => date('Y-m-d H:i:s'),
-                        'completed'   => true,
+                        'user_id'      => Auth()->User()->id,
+                        'status'       => 9,
+                        'hired'        => true,
+                        'hired_at'     => date('Y-m-d H:i:s'),
+                        'completed'    => true,
                         'completed_at' => date('Y-m-d H:i:s'),
 
                     ]);
@@ -142,7 +144,7 @@ class Hiring extends Component
                     'position' => 'center',
                     'icon'     => 'warning',
                     'title'    => 'AÇÃO É NECESSÁRIO',
-                    'html'      => 'É preciso informar o tipo de ação a ser tomado para continuar com a atilvidade.',
+                    'html'     => 'É preciso informar o tipo de ação a ser tomado para continuar com a atilvidade.',
                     'timer'    => 5000,
                 ]);
 
@@ -156,7 +158,7 @@ class Hiring extends Component
                 'position' => 'center',
                 'icon'     => 'warning',
                 'title'    => 'ERRO AO PROCESSAR',
-                'html'      => $th->getMessage(),
+                'html'     => UnexpectedError::message($th, ErrorCode::HiringUnexpected, ['component' => static::class]),
                 'timer'    => 5000,
             ]);
 
@@ -171,19 +173,17 @@ class Hiring extends Component
             'position' => 'center',
             'icon'     => 'success',
             'title'    => 'SUCESSO',
-            'html'      => "A Solicitação foi realizada com sucesso.",
+            'html'     => "A Solicitação foi realizada com sucesso.",
             'timer'    => 5000,
         ]);
-
-        return;
 
     }
 
     public function closeAll()
     {
 
-        $this->comment = "";
-        $this->action = "";
+        $this->comment      = "";
+        $this->action       = "";
         $this->confirm_text = "";
 
         $this->emitUp('update_list');
@@ -192,7 +192,7 @@ class Hiring extends Component
     public function render()
     {
         return view('livewire.construction.hiring.actions.hiring', [
-            'services' => $this->services
+            'services' => $this->services,
         ]);
     }
 }

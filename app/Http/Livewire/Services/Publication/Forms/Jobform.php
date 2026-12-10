@@ -2,9 +2,8 @@
 
 namespace App\Http\Livewire\Services\Publication\Forms;
 
-use App\Models\Analise;
-use App\Models\Notetimeline;
-use App\Models\Production;
+use App\Models\{Analise, Notetimeline, Production};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
@@ -12,13 +11,16 @@ use Livewire\Component;
 class Jobform extends Component
 {
     public ?Production $production = null;
+
     public ?Analise $analise = null;
+
     public $needFiles = false;
+
     public $hasFile = false;
 
     protected $listeners = [
         'showProduction',
-        'confirmFinish' => 'save',
+        'confirmFinish'  => 'save',
         'confirmParcial' => 'savePublish',
         'closeAll',
         'hasFile',
@@ -27,20 +29,19 @@ class Jobform extends Component
     ];
 
     protected $rules = [
-        'analise.postes' => 'required|numeric',
-        'analise.info' => 'nullable|string',
-        'analise.conclusion' => 'required|min:1'
+        'analise.postes'     => 'required|numeric',
+        'analise.info'       => 'nullable|string',
+        'analise.conclusion' => 'required|min:1',
     ];
 
     public function messages()
     {
         return [
-            'analise.postes.required' => 'O campo [Qtd de Ativos] é obrigatório.',
-            'analise.postes.numeric' => 'O campo [Qtd de Ativos] só aceita números.',
+            'analise.postes.required'     => 'O campo [Qtd de Ativos] é obrigatório.',
+            'analise.postes.numeric'      => 'O campo [Qtd de Ativos] só aceita números.',
             'analise.conclusion.required' => 'O campo [Resultado] é Obrigatório.',
         ];
     }
-
 
     public function hasFile($value)
     {
@@ -72,7 +73,9 @@ class Jobform extends Component
         if ($this->production->status != 4) {
 
             if (!(session_status() == PHP_SESSION_ACTIVE)) {
-                if (!session()->isStarted()) { session()->start(); }
+                if (!session()->isStarted()) {
+                    session()->start();
+                }
             }
 
             if (isset($_SESSION['waitingForm'])) {
@@ -95,17 +98,16 @@ class Jobform extends Component
                 'stopped' => $this->production->stopped + $time,
             ]);
 
-
             if ($update && $this->production->status !== 3) {
                 // Registra Movimento Nota
                 $user = Auth()->User()->name;
 
                 Notetimeline::Create([
-                    'note_id'      => $this->note->id,
-                    'service_id'   => $this->production->service_id,
-                    'user_id'      => Auth()->User()->id,
-                    'info'         => "Usuário {$user} iniciou a Nota/OV.",
-                    'status'       => 3,
+                    'note_id'       => $this->note->id,
+                    'service_id'    => $this->production->service_id,
+                    'user_id'       => Auth()->User()->id,
+                    'info'          => "Usuário {$user} iniciou a Nota/OV.",
+                    'status'        => 3,
                     'production_id' => $this->production->id,
                 ]);
             }
@@ -116,7 +118,6 @@ class Jobform extends Component
 
     public function saveForm($end = false)
     {
-
 
         try {
             if ($end) {
@@ -131,7 +132,8 @@ class Jobform extends Component
             ]);
         } catch (\Illuminate\Validation\ValidationException $e) {
             $errors = $e->validator->errors()->all();
-            $html = '<ul>';
+            $html   = '<ul>';
+
             foreach ($errors as $error) {
                 $html .= '<li>' . $error . '</li>';
             }
@@ -152,12 +154,12 @@ class Jobform extends Component
     public function waitingForm()
     {
         if (!(session_status() == PHP_SESSION_ACTIVE)) {
-            if (!session()->isStarted()) { session()->start(); }
+            if (!session()->isStarted()) {
+                session()->start();
+            }
         }
 
-
         $_SESSION['waitingForm'] = true;
-
 
         $this->saveForm();
         $this->production->update(['status' => 27]);
@@ -260,7 +262,7 @@ class Jobform extends Component
 
                 DB::commit();
 
-                 $this->emitTo('files.manager.create-prod-files', 'saveFiles');
+                $this->emitTo('files.manager.create-prod-files', 'saveFiles');
 
                 // $this->dispatchBrowserEvent('swal', [
                 //     'position' => 'center',
@@ -279,7 +281,7 @@ class Jobform extends Component
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'NÃO FINALIZADO',
-                'html'     => 'Não COnseguimos encerrar a atividade, tente novamente.<br>' . $th->getMessage(),
+                'html'     => 'Não COnseguimos encerrar a atividade, tente novamente.<br>' . UnexpectedError::message($th, ErrorCode::ServiceUnexpected, ['component' => static::class]),
             ]);
 
             return;
@@ -294,13 +296,13 @@ class Jobform extends Component
 
         try {
             $chk = $this->production->update([
-                'status'       => 28,
+                'status' => 28,
                 // 'completed_at' => now(),
                 'partial_at' => now(),
-                'postes_u'     => $this->analise->postes ? $this->analise->postes : 0,
-                'completed'    => false,
-                'confirmed'    => false,
-                'priority'     => false,
+                'postes_u'   => $this->analise->postes ? $this->analise->postes : 0,
+                'completed'  => false,
+                'confirmed'  => false,
+                'priority'   => false,
             ]);
 
             if ($chk) {
@@ -335,7 +337,7 @@ class Jobform extends Component
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'NÃO PUBLICADO',
-                'html'     => 'Não Conseguimos publicar a atividade, tente novamente.<br>' . $th->getMessage(),
+                'html'     => 'Não Conseguimos publicar a atividade, tente novamente.<br>' . UnexpectedError::message($th, ErrorCode::ServiceUnexpected, ['component' => static::class]),
             ]);
 
             return;
@@ -347,7 +349,6 @@ class Jobform extends Component
         $this->closeAll();
         $this->emitTo('files.manager.create-prod-files', 'cleanFiles');
 
-
     }
 
     public function toContinue()
@@ -358,11 +359,10 @@ class Jobform extends Component
             'icon'     => 'success',
             'title'    => 'ENCERRADO COM SUCESSO',
             'html'     => 'Nota/OV encerrada com sucesso.',
-            'timer'   => 2500,
+            'timer'    => 2500,
         ]);
 
     }
-
 
     public function closeAll()
     {

@@ -7,6 +7,7 @@ use App\Http\Livewire\Viability\Concerns\WithViabilityWorkFilters;
 use App\Models\File;
 use App\Services\Files\FileStorageService;
 use App\Services\Viability\{ViabilityWorkProfile, ViabilityWorkQuery};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\{DB, Gate};
 use Livewire\{Component, WithPagination};
@@ -296,7 +297,7 @@ abstract class WaitingListBase extends Component
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'ERRO',
-                'html'     => 'Ocorreu um erro ao liberar as obras, tente novamente.<br><br>' . e($th->getMessage()),
+                'html'     => 'Ocorreu um erro ao liberar as obras, tente novamente.<br><br>' . e(UnexpectedError::message($th, ErrorCode::GeneralUnexpected, ['component' => static::class])),
             ]);
 
             return;

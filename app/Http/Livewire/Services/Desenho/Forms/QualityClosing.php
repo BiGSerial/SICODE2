@@ -185,7 +185,7 @@ class QualityClosing extends Component
                 $this->orders = $budget->validate($this->orders, $process->Note?->note);
             }
         } catch (QualityWorkflowException $e) {
-            $this->addError('workflow', $e->getMessage());
+            $this->addError('workflow', $e->userMessage());
 
             return;
         }
@@ -217,7 +217,7 @@ class QualityClosing extends Component
                 $process->phase === QualityStageType::PROJECT ? ['survey' => $this->surveyPayload()] : ['orders' => $this->orders],
             );
         } catch (QualityWorkflowException $e) {
-            $this->addError('workflow', $e->getMessage());
+            $this->addError('workflow', $e->userMessage());
 
             return;
         }

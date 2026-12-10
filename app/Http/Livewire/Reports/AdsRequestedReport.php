@@ -6,6 +6,7 @@ use App\Enum\AdsRequestStatus;
 use App\Jobs\Ads\AdsDashboardExportJob;
 use App\Models\Company;
 use App\Services\Ads\{AdsConnectionProbe, AdsDashboardAnalytics, AdsDashboardCharts};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\{Artisan, Cache};
 use Livewire\{Component, WithPagination};
@@ -197,13 +198,12 @@ class AdsRequestedReport extends Component
                 'timer'    => 5000,
             ]);
         } catch (\Throwable $e) {
-            report($e);
 
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'SYNC ADS FALHOU',
-                'text'     => mb_substr($e->getMessage(), 0, 280),
+                'text'     => mb_substr(UnexpectedError::message($e, ErrorCode::GeneralUnexpected, ['component' => static::class]), 0, 280),
                 'timer'    => 7000,
             ]);
         }

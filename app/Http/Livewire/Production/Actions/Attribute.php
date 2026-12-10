@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Production\Actions;
 
 use App\Models\{Company, Note, Production, Service, User, Wpa};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Livewire\Component;
 
 class Attribute extends Component
@@ -72,30 +73,31 @@ class Attribute extends Component
             return;
         }
 
-        $dd = trim((string) ($this->additionalData[0] ?? ""));
+        $dd    = trim((string) ($this->additionalData[0] ?? ""));
         $check = $dd !== "" ? Wpa::where("dd", $dd)->where("note_id", "!=", $this->production->note_id)->first() : null;
 
         if ($check) {
             $this->dispatchBrowserEvent("swal", [
                 "position" => "center",
-                "icon" => "warning",
-                "title" => "DD ja utilizada",
-                "html" => "A DD <strong>{$dd}</strong> ja esta associada a outra Nota/OV.",
-                "timer" => 5000,
+                "icon"     => "warning",
+                "title"    => "DD ja utilizada",
+                "html"     => "A DD <strong>{$dd}</strong> ja esta associada a outra Nota/OV.",
+                "timer"    => 5000,
             ]);
+
             return;
         }
 
         $this->dispatchBrowserEvent("alertar", [
-            "title" => "Confirmar Atribuicao",
-            "msg" => "Deseja atribuir a DD a Nota <strong>{$this->production->Note->note}</strong>?",
-            "icon" => "warning",
-            "btnOktxt" => "Sim, Atribua!",
-            "btnCanceltxt" => "Nao, Cancele",
-            "action" => "confirm_att",
-            "chave" => $this->chave,
+            "title"         => "Confirmar Atribuicao",
+            "msg"           => "Deseja atribuir a DD a Nota <strong>{$this->production->Note->note}</strong>?",
+            "icon"          => "warning",
+            "btnOktxt"      => "Sim, Atribua!",
+            "btnCanceltxt"  => "Nao, Cancele",
+            "action"        => "confirm_att",
+            "chave"         => $this->chave,
             "cancel_titulo" => "Cancelado!",
-            "cancel_msg" => "Nenhuma nota foi atribuida.",
+            "cancel_msg"    => "Nenhuma nota foi atribuida.",
         ]);
     }
 
@@ -124,7 +126,7 @@ class Attribute extends Component
             $this->dispatchBrowserEvent("swal", ["position" => "center", "icon" => "success", "title" => "DD atribuída com sucesso.", "timer" => 2500]);
         } catch (\Throwable $e) {
             report($e);
-            $this->dispatchBrowserEvent("swal", ["position" => "center", "icon" => "error", "title" => $e->getMessage(), "timer" => 5000]);
+            $this->dispatchBrowserEvent("swal", ["position" => "center", "icon" => "error", "title" => UnexpectedError::message($e, ErrorCode::DispatchUnexpected, ['component' => static::class]), "timer" => 5000]);
         }
     }
 

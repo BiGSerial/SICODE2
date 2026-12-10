@@ -7,6 +7,7 @@ use App\Jobs\Services\ExportCancellationExecutionOrdersJob;
 use App\Models\{CancellationRequest, EvidenceFile, ServiceUser, User};
 use App\Services\Files\EvidenceFileService;
 use App\Services\Payment\CancellationRequestService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
 use Livewire\{Component, WithFileUploads};
@@ -238,7 +239,7 @@ class QueueShow extends Component
             $this->cancelEdit();
             $this->dispatchBrowserEvent('swal', ['icon' => 'success', 'title' => 'Solicitação atualizada.']);
         } catch (RuntimeException $e) {
-            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => $e->getMessage()]);
+            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => UnexpectedError::message($e, ErrorCode::PaymentUnexpected, ['component' => static::class])]);
         }
     }
 
@@ -265,7 +266,7 @@ class QueueShow extends Component
             $this->cancellationRequest->refresh();
             $this->dispatchBrowserEvent('swal', ['icon' => 'success', 'title' => 'Solicitação assumida.']);
         } catch (RuntimeException $e) {
-            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => $e->getMessage()]);
+            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => UnexpectedError::message($e, ErrorCode::PaymentUnexpected, ['component' => static::class])]);
         }
     }
 
@@ -307,7 +308,7 @@ class QueueShow extends Component
             $this->cancellationRequest->refresh();
             $this->dispatchBrowserEvent('swal', ['icon' => 'success', 'title' => 'Solicitação finalizada.']);
         } catch (RuntimeException $e) {
-            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => $e->getMessage()]);
+            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => UnexpectedError::message($e, ErrorCode::PaymentUnexpected, ['component' => static::class])]);
         }
     }
 
@@ -340,7 +341,7 @@ class QueueShow extends Component
             $this->cancellationRequest->refresh();
             $this->dispatchBrowserEvent('swal', ['icon' => 'success', 'title' => 'Solicitação cancelada.']);
         } catch (RuntimeException $e) {
-            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => $e->getMessage()]);
+            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => UnexpectedError::message($e, ErrorCode::PaymentUnexpected, ['component' => static::class])]);
         }
     }
 
@@ -375,7 +376,7 @@ class QueueShow extends Component
             $this->cancellationRequest->refresh();
             $this->dispatchBrowserEvent('swal', ['icon' => 'success', 'title' => 'Solicitação transferida.']);
         } catch (RuntimeException $e) {
-            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => $e->getMessage()]);
+            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => UnexpectedError::message($e, ErrorCode::PaymentUnexpected, ['component' => static::class])]);
         }
     }
 
@@ -401,7 +402,7 @@ class QueueShow extends Component
             $service->deleteRequest($this->cancellationRequest, Auth::user());
             $this->redirectRoute('dispatch.cancellation.queue', ['service' => $this->service], true);
         } catch (RuntimeException $e) {
-            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => $e->getMessage()]);
+            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => UnexpectedError::message($e, ErrorCode::PaymentUnexpected, ['component' => static::class])]);
         }
     }
 

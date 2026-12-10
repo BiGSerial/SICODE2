@@ -1,0 +1,238 @@
+<?php
+
+namespace App\Support\Errors;
+
+use App\Support\SicodeRules;
+
+/**
+ * Catálogo único de códigos de erro exibidos ao usuário (docs/ERROS.md).
+ *
+ * O código mostrado é D{região}-NNN: DSP-001 em SP, DES-001 em ES. Assim o
+ * suporte sabe de qual deployment veio o erro só pelo print.
+ *
+ * Faixas: 001–099 despacho · 100–199 Qualidade · 200–299 Encerramento · 300–379 Cancelamento/Descancelamento · 900–999 erro não previsto.
+ * Número publicado nunca muda de significado: regra nova ganha número novo.
+ */
+enum ErrorCode: int
+{
+    // Despacho (DispatchWorkflowService / DdAssignmentService)
+    case ContractMustAssign        = 1;
+    case CompanyStackDisabled      = 2;
+    case NoPartnerStack            = 3;
+    case ActivityClosed            = 4;
+    case ActivityAlreadyAssigned   = 5;
+    case NoPermissionSourceCompany = 6;
+    case NoPermissionTargetCompany = 7;
+    case UserNotInCompany          = 8;
+    case D5NotAvailable            = 9;
+    case PartialNotAvailable       = 10;
+    case InformeNotAvailable       = 11;
+    case PaymentRequiresInforme    = 12;
+    case MultipleInformes          = 13;
+    case DdRequired                = 14;
+    case DdAlreadyUsed             = 15;
+    case NoOpenStackActivity       = 16;
+    case ActivityInProgress        = 17;
+    case OpenActivityExists        = 18;
+    case MeasurementRule           = 19;
+    case DispatchRule              = 99;
+
+    // Qualidade
+    case NoteInQuality                 = 101;
+    case QualityManagerOnly            = 102;
+    case QualityActivityNotConfigured  = 103;
+    case QualityNoN1                   = 104;
+    case QualityNoteNotEligible        = 105;
+    case QualityUserNotEnabled         = 106;
+    case QualityAlreadyWithUser        = 107;
+    case QualityOpenActivityExists     = 108;
+    case QualityReasonInvalid          = 109;
+    case QualityStepUnavailable        = 110;
+    case QualityN1Only                 = 111;
+    case QualityN2Only                 = 112;
+    case QualityOtherAssignee          = 113;
+    case QualityCommentRule            = 114;
+    case QualityFileNotFromNote        = 115;
+    case QualityChecklistPending       = 116;
+    case QualitySurveyInformIncomplete = 117;
+    case QualityBudgetOrdersInvalid    = 118;
+    case QualityRule                   = 199;
+
+    // Encerramento
+    case ClosureNoOrderSelected        = 201;
+    case ClosureUserNotInCompany       = 202;
+    case ClosureNoteCanceled           = 203;
+    case ClosureLockedByRi             = 204;
+    case ClosureServiceMissing         = 205;
+    case ClosureOrderNotFound          = 206;
+    case ClosureOrderIneligible        = 207;
+    case ClosureOrderAlreadyDispatched = 208;
+    case ClosureProductionConflict     = 209;
+    case ClosureStatusAlreadyMapped    = 210;
+    case ClosureAreaWithoutInbox       = 211;
+    case ClosureOrderRule              = 290;
+    case ClosureIssueRule              = 291;
+    case ClosureTransferRule           = 292;
+    case ClosurePriorityRule           = 293;
+    case ClosureWorkRule               = 294;
+    case ClosureInternalReturnRule     = 295;
+    case ClosureBatchRule              = 296;
+    case ClosureSettingsRule           = 297;
+    case ClosureDispatchRule           = 299;
+
+    // Cancelamento (CancellationRequestService)
+    case CancelNoteAlreadyCanceled     = 301;
+    case CancelOpenRequestExists       = 302;
+    case CancelNothingSelected         = 303;
+    case CancelEvidenceMissing         = 304;
+    case CancelScopeInvalid            = 305;
+    case CancelWrongStatus             = 306;
+    case CancelAlreadyClaimed          = 307;
+    case CancelNotOwner                = 308;
+    case CancelReasonRequired          = 309;
+    case CancelEngineerApprovalPending = 310;
+    case CancelNotEngineer             = 311;
+    case CancelInvalidDecision         = 312;
+    case CancelNoWorkForm              = 313;
+    case CancellationRule              = 349;
+
+    // Descancelamento (UncancellationRequestService)
+    case UncancelAlreadyClaimed    = 351;
+    case UncancelWrongStatus       = 352;
+    case UncancelNotOwner          = 353;
+    case UncancelReasonRequired    = 354;
+    case UncancelNothingCanceled   = 355;
+    case UncancelNothingSelected   = 356;
+    case UncancelScopeInvalid      = 357;
+    case UncancelOpenRequestExists = 358;
+    case UncancellationRule        = 379;
+
+    // Não previstos (sempre acompanhados de referência no log)
+    case DispatchUnexpected    = 900;
+    case ClosureUnexpected     = 901;
+    case QualityUnexpected     = 902;
+    case PaymentUnexpected     = 903;
+    case ProtestUnexpected     = 904;
+    case ServiceUnexpected     = 905;
+    case PartnerUnexpected     = 906;
+    case HiringUnexpected      = 907;
+    case FileUnexpected        = 908;
+    case EngineeringUnexpected = 909;
+    case AdminUnexpected       = 910;
+    case GeneralUnexpected     = 999;
+
+    public function code(): string
+    {
+        return sprintf('D%s-%03d', self::regionTag(), $this->value);
+    }
+
+    public function title(): string
+    {
+        return match ($this) {
+            self::ContractMustAssign            => 'Usuário com contrato deve atribuir, não enviar para pilha.',
+            self::CompanyStackDisabled          => 'Pilha da empresa não habilitada neste ambiente.',
+            self::NoPartnerStack                => 'Atividade não usa pilha própria do parceiro.',
+            self::ActivityClosed                => 'Atividade já encerrada.',
+            self::ActivityAlreadyAssigned       => 'Atividade já possui usuário atribuído.',
+            self::NoPermissionSourceCompany     => 'Sem permissão sobre a empresa atual da atividade.',
+            self::NoPermissionTargetCompany     => 'Sem permissão para a empresa de destino.',
+            self::UserNotInCompany              => 'Usuário destino não pertence à empresa selecionada.',
+            self::D5NotAvailable                => 'D5 selecionada indisponível para o serviço.',
+            self::PartialNotAvailable           => 'Informe parcial indisponível para o serviço.',
+            self::InformeNotAvailable           => 'Informe não pertence à Nota/OV ou está cancelado.',
+            self::PaymentRequiresInforme        => 'Medição exige Informe Final ou Parcial explícito.',
+            self::MultipleInformes              => 'Escopos de informes diferentes no mesmo despacho.',
+            self::DdRequired                    => 'Nota DD obrigatória.',
+            self::DdAlreadyUsed                 => 'DD já associada a outra Nota/OV.',
+            self::NoOpenStackActivity           => 'Não há atividade aberta na pilha da empresa.',
+            self::ActivityInProgress            => 'Atividade em andamento bloqueia o despacho.',
+            self::OpenActivityExists            => 'Já existe atividade aberta no serviço.',
+            self::MeasurementRule               => 'Regra da Medição impede o despacho.',
+            self::DispatchRule                  => 'Regra de despacho (sem código específico).',
+            self::NoteInQuality                 => 'Nota em processo de Qualidade.',
+            self::QualityManagerOnly            => 'Somente a gestão da Qualidade despacha ao N1.',
+            self::QualityActivityNotConfigured  => 'Atividade do ciclo não configurada na Qualidade.',
+            self::QualityNoN1                   => 'Empresa sem N1 cadastrado na Qualidade.',
+            self::QualityNoteNotEligible        => 'Nota não elegível para a Qualidade.',
+            self::QualityUserNotEnabled         => 'Usuário não habilitado na atividade do ciclo.',
+            self::QualityAlreadyWithUser        => 'A atividade já está com este usuário.',
+            self::QualityOpenActivityExists     => 'A Nota já possui atividade aberta no serviço.',
+            self::QualityReasonInvalid          => 'Motivo de rejeição/devolução ausente ou inválido.',
+            self::QualityStepUnavailable        => 'Ação indisponível na etapa atual do processo.',
+            self::QualityN1Only                 => 'Somente o N1 da empresa do processo.',
+            self::QualityN2Only                 => 'Somente o N2.',
+            self::QualityOtherAssignee          => 'Atividade despachada a outro usuário.',
+            self::QualityCommentRule            => 'Comentário do processo não aceito.',
+            self::QualityFileNotFromNote        => 'Arquivo não pertence à Nota.',
+            self::QualityChecklistPending       => 'Checklist com apontamento pendente ou inválido.',
+            self::QualitySurveyInformIncomplete => 'Informe do Levantamento incompleto.',
+            self::QualityBudgetOrdersInvalid    => 'Ordens de orçamento inválidas.',
+            self::QualityRule                   => 'Regra da Qualidade (sem código específico).',
+            self::ClosureNoOrderSelected        => 'Nenhuma Ordem selecionada.',
+            self::ClosureUserNotInCompany       => 'Usuário não pertence à empresa de destino.',
+            self::ClosureNoteCanceled           => 'Nota/OV cancelada.',
+            self::ClosureLockedByRi             => 'Obra travada por RI com o Desenho.',
+            self::ClosureServiceMissing         => 'Serviço de Encerramento não provisionado.',
+            self::ClosureOrderNotFound          => 'Ordem inexistente.',
+            self::ClosureOrderIneligible        => 'Ordem não elegível para o Encerramento.',
+            self::ClosureOrderAlreadyDispatched => 'Ordem já despachada.',
+            self::ClosureProductionConflict     => 'Conflito com Produção de Encerramento aberta.',
+            self::ClosureStatusAlreadyMapped    => 'Status usuário já mapeado para outra área.',
+            self::ClosureAreaWithoutInbox       => 'Serviço sem caixa de acompanhamento.',
+            self::ClosureSettingsRule           => 'Regra da configuração do Encerramento.',
+            self::ClosureOrderRule              => 'Regra da Ordem de Encerramento.',
+            self::ClosureIssueRule              => 'Regra de pendência do Encerramento.',
+            self::ClosureTransferRule           => 'Regra de transferência do Encerramento.',
+            self::ClosurePriorityRule           => 'Regra de prioridade do Encerramento.',
+            self::ClosureWorkRule               => 'Regra da obra de Encerramento.',
+            self::ClosureInternalReturnRule     => 'Regra do RI (Retorno Interno).',
+            self::ClosureBatchRule              => 'Regra da ação em massa do Encerramento.',
+            self::ClosureDispatchRule           => 'Regra de despacho do Encerramento.',
+            self::CancelNoteAlreadyCanceled     => 'Nota já cancelada.',
+            self::CancelOpenRequestExists       => 'Já existe solicitação de cancelamento em aberto.',
+            self::CancelNothingSelected         => 'Nenhuma ordem ou informe selecionado.',
+            self::CancelEvidenceMissing         => 'Evidências mínimas não atendidas.',
+            self::CancelScopeInvalid            => 'Ordem/informe já cancelado ou de outra nota.',
+            self::CancelWrongStatus             => 'Solicitação não está na situação exigida pela ação.',
+            self::CancelAlreadyClaimed          => 'Solicitação já assumida por outro usuário.',
+            self::CancelNotOwner                => 'Ação só do responsável/executante/engenheiro designado.',
+            self::CancelReasonRequired          => 'Motivo obrigatório.',
+            self::CancelEngineerApprovalPending => 'Cancelamento depende da aprovação do engenheiro.',
+            self::CancelNotEngineer             => 'Usuário não é engenheiro.',
+            self::CancelInvalidDecision         => 'Decisão de aprovação inválida.',
+            self::CancelNoWorkForm              => 'Nota sem WorkForm para cancelar.',
+            self::CancellationRule              => 'Regra do cancelamento (sem código específico).',
+            self::UncancelAlreadyClaimed        => 'Solicitação já assumida por outro usuário.',
+            self::UncancelWrongStatus           => 'Solicitação não está na situação exigida pela ação.',
+            self::UncancelNotOwner              => 'Ação só do responsável ou supervisor.',
+            self::UncancelReasonRequired        => 'Motivo obrigatório.',
+            self::UncancelNothingCanceled       => 'Nada cancelado ou em cancelamento para descancelar.',
+            self::UncancelNothingSelected       => 'Nenhuma ordem ou informe selecionado.',
+            self::UncancelScopeInvalid          => 'Informe de outra nota.',
+            self::UncancelOpenRequestExists     => 'Já existe descancelamento em aberto para o escopo.',
+            self::UncancellationRule            => 'Regra do descancelamento (sem código específico).',
+            self::DispatchUnexpected            => 'Erro não previsto no despacho.',
+            self::ClosureUnexpected             => 'Erro não previsto no Encerramento.',
+            self::QualityUnexpected             => 'Erro não previsto na Qualidade.',
+            self::PaymentUnexpected             => 'Erro não previsto na Medição/Cancelamento/D5.',
+            self::ProtestUnexpected             => 'Erro não previsto nas Reclamações.',
+            self::ServiceUnexpected             => 'Erro não previsto nas telas de serviço.',
+            self::PartnerUnexpected             => 'Erro não previsto no portal do parceiro.',
+            self::HiringUnexpected              => 'Erro não previsto na Contratação.',
+            self::FileUnexpected                => 'Erro não previsto em arquivos.',
+            self::EngineeringUnexpected         => 'Erro não previsto na Engenharia/Responsável.',
+            self::AdminUnexpected               => 'Erro não previsto na Administração/Configuração.',
+            self::GeneralUnexpected             => 'Erro não previsto (outras telas).',
+        };
+    }
+
+    public function isUnexpected(): bool
+    {
+        return $this->value >= 900;
+    }
+
+    public static function regionTag(): string
+    {
+        return strtoupper(SicodeRules::ruleset() ?: 'XX');
+    }
+}

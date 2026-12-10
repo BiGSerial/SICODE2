@@ -7,6 +7,7 @@ use App\Jobs\ProjectValidation\ExportProjectValidationJob;
 use App\Models\{File, Note, Operation, User, ViabilityApproval};
 use App\Services\Files\FileStorageService;
 use App\Services\ProjectValidation\{ProjectValidationActions, ProjectValidationProfile, ProjectValidationQuery, ProjectValidationRowPresenter};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Livewire\WithPagination;
@@ -254,8 +255,7 @@ trait ProjectValidationScreen
         } catch (AuthorizationException $e) {
             $this->warn('Ação não permitida', $e->getMessage());
         } catch (\Throwable $e) {
-            report($e);
-            $this->warn('Não foi possível concluir a ação', $e->getMessage() ?: 'Tente novamente em instantes.', 'error');
+            $this->warn('Não foi possível concluir a ação', UnexpectedError::message($e, ErrorCode::GeneralUnexpected, ['component' => static::class]), 'error');
         }
     }
 

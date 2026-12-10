@@ -6,6 +6,7 @@ use App\Models\{Analise, D5Return, EvidenceFile, File, FiveNote, Notetimeline, P
 use App\Services\D5\{D5WorkflowService, ProductionFiveNoteResolver};
 use App\Services\Files\{EvidenceFileService, FileStorageService};
 use App\Services\WorkReports\WorkReportScopedProductionSplitter;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
@@ -1173,7 +1174,7 @@ class Jobform extends Component
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'NÃO FINALIZADO',
-                'html'     => 'Não COnseguimos encerrar a atividade, tente novamente.<br>' . $th->getMessage(),
+                'html'     => 'Não COnseguimos encerrar a atividade, tente novamente.<br>' . UnexpectedError::message($th, ErrorCode::ServiceUnexpected, ['component' => static::class]),
             ]);
 
             return;
