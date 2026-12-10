@@ -1,6 +1,6 @@
 # Retorno Interno (RI): plano do módulo
 
-> Situação: estudo concluído e arquitetura revista em 2026-12-10. **Fases 0, 1 e 2 feitas e Fase 3 em andamento (2026-12-10)**: ver §8. Requisitos: [REQUISITOS_RI.md](REQUISITOS_RI.md).
+> Situação: estudo concluído e arquitetura revista em 2026-12-10. **Fases 0 a 3 feitas (2026-12-10)**: ver §8. Próximo: Fase 4. Requisitos: [REQUISITOS_RI.md](REQUISITOS_RI.md).
 > Decisões do usuário (2026-11-30): todo RI do sistema passa para o módulo novo; o RI é robusto, rastreável, categorizado e
 > mensurável; não conta como produção normal, mas entra como **produto**; código limpo, centralizado e por contratos;
 > quem precisa de um RI **solicita e acompanha**, e quem entrega toda informação de RI é o módulo de RI.
@@ -228,7 +228,7 @@ substituem). O `CONTRATO_RI_ENCERRAMENTO.md` precisa ser revisto junto.
 | 0 ✅ | Contratos, DTOs, `InternalReturnOrigin`, eventos, teste de arquitetura com **lista de exceções legadas** (que só pode diminuir). Feita em 2026-12-10 (§8) | Não |
 | 1 ✅ | Banco: colunas aditivas, `internal_return_events`, `internal_return_productions`, tabelas de configuração, backfill `legacy`; tela de configuração | Não (só a tela nova) |
 | 2 ✅ | Núcleo: `request` com despacho automático, `dispatchInternalReturn` no `DispatchWorkflowService`, entregar/validar/devolver/cancelar; fila e controle do despacho do RI; formulários do destino chamam `deliver()`; some o comando de conserto | Sim, no destino |
-| 3 🔶 | Origens migradas uma a uma para `request()` + `InternalReturnOrigin`: Encerramento → Órgão externo → Engenharia/Responsável → Contratação → `TacitInApproval` | Sim, por origem |
+| 3 ✅ | Origens migradas uma a uma para `request()` + `InternalReturnOrigin`: Encerramento → Órgão externo → Engenharia/Responsável → Contratação → `TacitInApproval` | Sim, por origem |
 | 4 | `internal-returns:tick`: estouro, aceite tácito, retorno sem ação, executor excluído, lembrete diário; HOME e topbar | Sim |
 | 5 | Telas da origem e do executor, Detalhe com chat, Painel e Excel; relatórios antigos lendo o `InternalReturnAnalytics` | Sim |
 | 6 | Leitores antigos (`HiringStatus`, Wall, presenters) passam ao `InternalReturnQuery`; exceções legadas zeradas; `d5` deixa de significar RI | Não visível |
@@ -352,6 +352,7 @@ fonte de informação de RI.
 
 | Data | Feito | Próximo |
 |---|---|---|
+| 2026-12-10 | **Fase 3 feita** (§8): aprovação tácita, Contratação (pedido, espera, aceite, devolução, remoção), contestação da parceira; `Main_bkp` removido; guarda sem distinção de maiúsculas; criação de RI fora do módulo = 0; testes das origens | Fase 4: tick (estouro, aceite tácito, executor excluído, lembrete), HOME e topbar |
 | 2026-12-10 | **Fase 2 feita e Fase 3 parcial** (§8): núcleo, despacho do RI transparente, entrega pelos formulários, fila do RI no módulo; origens Encerramento, Órgão externo, Engenharia/Responsável/Análise de Projeto. Guarda: criação fora do módulo de 15 para 5 arquivos. Comparado com a develop: nenhuma falha nova (o teste de menu `os menus de atividade…` falha só na suíte inteira, por ordem) | Terminar a Fase 3 (aprovação tácita e Contratação) |
 | 2026-12-10 | **Fase 1 feita** (§8): migrations aditivas + backfill, configuração e tela, catálogo de erros 400–499; 8 testes de Feature + guarda | Fase 2: núcleo, despacho do RI, destino |
 | 2026-12-10 | **Fase 0 feita** (§8): enums, matriz estado × ação, contratos, DTOs, registro de origens, provider, guarda com base legada; 48 testes verdes; Pint. Branch atualizada com a develop (ff). Falhas de Feature no ambiente: banco `sicode_teste` compartilhado sem a tabela `migrations` (não relacionado) | Fase 1: migrations aditivas, tabelas de eventos/produções/configuração, backfill `legacy`, tela de configuração |
@@ -418,7 +419,7 @@ fonte de informação de RI.
 - Padrão **permissivo** sem configuração gravada (origem ligada, destino recebe, origem sem rotas pede a qualquer destino ligado); as
   migrations gravam o retrato de hoje e restringir é decisão do administrador.
 
-**Fase 3 (em andamento, 2026-12-10):** origens registradas em `config/internal_returns.php` (o módulo não conhece as origens).
+**Fase 3 (2026-12-10):** origens registradas em `config/internal_returns.php` (o módulo não conhece as origens).
 - **Encerramento** (`Closure\ClosureInternalReturnOrigin`): trava até encerrar/cancelar; contrato revisto em `docs/encerramento/CONTRATO_RI_ENCERRAMENTO.md`.
 - **Órgão externo** (`ExternalOrgan\ExternalOrganInternalReturnOrigin`): `InterReturn`/`Protocols` pedem (executor indicado = preferido);
   `ConfirmWorkReturn` aprova = validar, rejeita = devolver para correção; encerrado conclui o vínculo `external_reclaim`.
@@ -426,7 +427,15 @@ fonte de informação de RI.
   11 "Criado RI" / 12 "Em resolução RI"; entregue → 13). `Engineers|Responsible\Actions\{ReturnInternResponse, ViabRespResponsible}`,
   `Responsible\Actions\RejectProject` (pedido e cancelamento), `Engineer\Actions\Approveaction`, `ProjectValidationActions` (ANEXAR PDF).
 - Configuração semeada: `2026_12_10_200300` (Encerramento → Desenho) e `200400` (demais origens com as rotas de `canReturn`; Contratação sem prazo).
-- Falta: `TacitInApproval`/`TacitToApproval` (ANEXAR PDF automático), Contratação (`Hiring\Actions\ReturnD5`, `Waiting`, `Responserpartners`), `Main_bkp` (sem uso).
+- **Aprovação tácita** (`TacitInApproval`, `TacitToApproval`) e `ProjectValidationActions`: "ANEXAR PDF" por uma regra só,
+  `ViabilityInternalReturn::askProjectPdf` (origem Análise de Projeto; pedido recusado não interrompe a tarefa, vai para o log).
+- **Contratação** (`Hiring\HiringInternalReturnOrigin`, sem prazo de validação): `Hiring\Actions\ReturnD5` (viabilidades), espera
+  `GoWaiting` → `HiringInternalReturn::request`; `Waitinghiring` (aceitar a espera) = validar; `Waiting` devolver = devolver para correção,
+  remover = cancelar pela origem. **Contestação da parceira** (`Hiring\PartnerReplyInternalReturnOrigin`): `Responserpartners`.
+- `Construction\Hiring\Main_bkp.php` (cópia sem uso, criava RI) removido.
+- Guarda: a regra `create` passou a ignorar maiúsculas no nome do método (o `GoWaiting` criava com `Reclaim::Create` e escapava).
+  **Criação de RI fora do módulo: 0.** Contato com RI fora do módulo: 223 ocorrências em 62 arquivos (leitores: Fase 6).
+- Legado: `ClosureReclaimObserver` e `closure:sync-internal-returns` ficam só para os RIs do Encerramento abertos antes do módulo.
 
 **Guarda** (`ArchitectureGuardTest`): varre `app/` sem comentários (`token_get_all`) e conta por arquivo:
 
