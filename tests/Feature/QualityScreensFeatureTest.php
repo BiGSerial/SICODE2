@@ -64,7 +64,7 @@ class QualityScreensFeatureTest extends TestCase
         $manager = $this->manager;
         QualityRejectionCategory::create(['name' => 'Croqui', 'applies_project' => true, 'applies_budget' => true]);
 
-        foreach (['quality.dashboard', 'quality.pool', 'quality.queue', 'quality.history', 'quality.categories', 'quality.settings', 'quality.team'] as $route) {
+        foreach (['quality.dashboard', 'quality.pool', 'quality.queue', 'quality.history', 'quality.categories', 'quality.settings', 'quality.team', 'quality.checklists'] as $route) {
             $html = $this->ok($this->actingAs($manager)->get(route($route)))->getContent();
             $this->assertStringNotContainsString('OLA MUNDO', $html, $route);
             $this->assertStringContainsString('breadcrumb', $html, $route);
@@ -121,7 +121,7 @@ class QualityScreensFeatureTest extends TestCase
         $this->actingAs($this->n2)->get(route('quality.n1'))->assertForbidden();
         $this->actingAs($this->n2)->get(route('quality.n1.users'))->assertForbidden();
 
-        foreach (['quality.pool', 'quality.categories', 'quality.team', 'quality.settings'] as $route) {
+        foreach (['quality.pool', 'quality.categories', 'quality.team', 'quality.settings', 'quality.checklists'] as $route) {
             $this->actingAs($this->n1)->get(route($route))->assertForbidden();
             $this->actingAs($this->n2)->get(route($route))->assertForbidden();
         }
@@ -710,23 +710,101 @@ class QualityScreensFeatureTest extends TestCase
         $this->assertStringNotContainsString('100200300', $html);
     }
 
-    public function test_management_configures_team_pool_rules_and_activities_and_n1_cannot(): void
+    public function test_team_screen_adds_people_toggles_roles_and_shows_coverage(): void
     {
         $candidate = User::factory()->create(['company_id' => $this->company->id]);
-        $this->actingAs($this->manager)->post(route('quality.team.store'), ['user_id' => $candidate->id, 'company_id' => $this->company->id, 'role' => 'N1'])->assertSessionHasNoErrors();
-        $this->assertDatabaseHas('quality_members', ['user_id' => $candidate->id, 'role' => 'N1', 'active' => 1]);
+        $outsider  = $this->outsider;
 
-        $this->actingAs($this->manager)->post(route('quality.rules.store'), ['column_search' => 'rubrica', 'condition' => 'Em', 'value' => 'A1, B2'])->assertSessionHasNoErrors();
-        $this->assertDatabaseHas('quality_pool_rules', ['column_search' => 'rubrica', 'value' => '["A1","B2"]']);
+        Livewire::actingAs($this->manager)->test(\App\Http\Livewire\Quality\Config\Team::class)
+            ->assertSee($this->n1->name)->assertSee($this->n2->name)
+            ->call('openAdd', $this->company->id)
+            ->assertSee($candidate->name)->assertDontSee($outsider->name)          // só usuários da empresa…
+            ->set('addAnyCompany', true)->assertSee($outsider->name)              // …a não ser que se peça os de outras empresas
+            ->set('addUsers', [$candidate->id])->call('saveAdd')->assertHasErrors(['addRoles'])
+            ->set('addUsers', [$candidate->id])->set('addRoles', ['N1', 'N2'])->call('saveAdd')->assertHasNoErrors()
+            ->assertSet('adding', false);
 
-        $service            = Service::create(['service' => 'Orçamento', 'project' => true, 'folder' => 'orc']);
-        $this->extraService = Service::create(['service' => 'Outro', 'project' => true, 'folder' => 'outro']);
-        $this->actingAs($this->manager)->put(route('quality.settings.save'), ['activity_project' => $service->uuid, 'activity_budget' => $this->extraService->uuid])->assertSessionHasNoErrors();
-        $this->assertSame($service->uuid, QualitySetting::where('key', 'activities')->first()->value['PROJECT']);
+        $this->assertSame(2, QualityMember::where('user_id', $candidate->id)->where('company_id', $this->company->id)->where('active', true)->count());
 
-        $this->actingAs($this->n1)->post(route('quality.team.store'), ['user_id' => $candidate->id, 'company_id' => $this->company->id, 'role' => 'N2'])->assertForbidden();
-        $this->actingAs($this->n1)->post(route('quality.rules.store'), ['column_search' => 'rubrica', 'condition' => 'Em', 'value' => 'x'])->assertForbidden();
-        $this->actingAs($this->n1)->post(route('quality.dispatch'), ['note_ids' => [1], 'company_id' => $this->company->id])->assertForbidden();
+        $team = Livewire::actingAs($this->manager)->test(\App\Http\Livewire\Quality\Config\Team::class)
+            ->call('toggleRole', $candidate->id, $this->company->id, 'N2', false);
+        $this->assertFalse(QualityMember::where('user_id', $candidate->id)->where('role', 'N2')->value('active'));
+        $this->assertTrue(QualityMember::where('user_id', $candidate->id)->where('role', 'N1')->value('active'));
+
+        // Desligar um papel que nunca existiu não cria vínculo.
+        $team->call('toggleRole', $this->n1->id, $this->company->id, 'N2', false);
+        $this->assertFalse(QualityMember::where('user_id', $this->n1->id)->where('role', 'N2')->exists());
+
+        $team->call('remove', $candidate->id, $this->company->id);
+        $this->assertFalse(QualityMember::where('user_id', $candidate->id)->exists());
+
+        // Cobertura: a empresa da Operadora tem obra? Não; a Alfa tem N1 e N2.
+        $team->set('view', 'empresas')->assertSee('Empreiteira Alfa')->assertSee('Completa');
+        $team->call('toggleRole', $this->n2->id, $this->company->id, 'N2', false)->assertSee('Sem N2');
+
+        Livewire::actingAs($this->n1)->test(\App\Http\Livewire\Quality\Config\Team::class)->assertForbidden();
+    }
+
+    public function test_checklist_screen_edits_items_and_validates_unique_code(): void
+    {
+        $component = Livewire::actingAs($this->manager)->test(\App\Http\Livewire\Quality\Config\Checklist::class)
+            ->assertSee('EDP-01')->assertSee('Gravidade N1');
+
+        $item = \App\Models\QualityChecklistItem::where('code', 'EDP-01')->firstOrFail();
+        $component->call('edit', $item->id)
+            ->set('form.question', 'Pergunta revisada?')->set('form.severity_qa', 'Atenção')->call('save')->assertHasNoErrors();
+        $this->assertSame('Pergunta revisada?', $item->fresh()->question);
+        $this->assertSame('Atenção', $item->fresh()->severity_qa);
+
+        $component->call('create')->set('form.code', 'EDP-01')->set('form.question', 'Duplicada?')->call('save')->assertHasErrors(['form.code' => 'unique']);
+        $component->set('form.code', 'EDP-999')->call('save')->assertHasNoErrors();
+        $this->assertTrue(\App\Models\QualityChecklistItem::where('code', 'EDP-999')->exists());
+
+        $component->call('toggleActive', $item->id);
+        $this->assertFalse($item->fresh()->active);
+        $component->set('status', 'inactive')->assertSee('EDP-01')->assertDontSee('EDP-02');
+
+        Livewire::actingAs($this->n2)->test(\App\Http\Livewire\Quality\Config\Checklist::class)->assertForbidden();
+    }
+
+    public function test_criteria_screen_previews_pool_saves_rules_and_activities(): void
+    {
+        Note::create(['note' => 'NOTA-27', 'nstats' => '27', 'type_note' => 1]);
+        $component = Livewire::actingAs($this->manager)->test(\App\Http\Livewire\Quality\Config\Criteria::class)
+            ->assertSee('Entra no Pool se')->assertSee('Status da Nota');
+
+        // Prévia: com "Status está em 10, 27" o Pool passa a ter a NOTA-27 (a 100200300 já tem processo).
+        $component->call('create')->set('form.column_search', 'nstats')->set('form.condition', 'Em')->set('form.value', '10, 27')
+            ->assertViewHas('preview', 1)
+            ->call('save')->assertHasNoErrors();
+        $this->assertDatabaseHas('quality_pool_rules', ['column_search' => 'nstats', 'condition' => 'Em', 'value' => '["10","27"]', 'exclusion' => 0]);
+
+        // Saída com 2ª condição: a 2ª segue o tipo da regra.
+        $component->call('create', true)->set('form.column_search', 'nstats')->set('form.condition', 'Exatamente')->set('form.value', '27')
+            ->set('second', true)->call('save')->assertHasErrors(['form.column_search2']);
+        $component->set('form.column_search2', 'rubrica')->set('form.condition2', 'Exatamente')->set('form.value2', 'X')->call('save')->assertHasNoErrors();
+        $rule = QualityPoolRule::where('exclusion', true)->latest('id')->firstOrFail();
+        $this->assertTrue($rule->exclusion2);
+        $component->assertSee('Sai do Pool se')->assertSee('ou se');
+
+        $component->call('edit', $rule->id)->assertSet('form.value', '27')->call('removeSecond')->call('save');
+        $this->assertNull($rule->fresh()->column_search2);
+        $component->call('remove', $rule->id);
+        $this->assertNull($rule->fresh());
+
+        $service = Service::create(['service' => 'Orçamento', 'project' => true, 'folder' => 'orc']);
+        $component->set('activityBudget', $component->get('activityProject'))->call('saveActivities')->assertHasErrors(['activityBudget' => 'different']);
+        $component->set('activityBudget', $service->uuid)->call('saveActivities')->assertHasNoErrors();
+        $this->assertSame($service->uuid, QualitySetting::where('key', 'activities')->first()->value['BUDGET']);
+
+        Livewire::actingAs($this->n1)->test(\App\Http\Livewire\Quality\Config\Criteria::class)->assertForbidden();
+    }
+
+    public function test_rejection_reasons_use_the_single_catalog_screen(): void
+    {
+        $this->ok($this->actingAs($this->manager)->get(route('quality.categories')))
+            ->assertSee('Motivos de rejeição')->assertSee('Qualidade · Configuração')->assertSee('1º ciclo')
+            ->assertSeeLivewire('admin.catalog.manager');
     }
 
     public function test_n1_and_n2_discuss_in_the_process_area_and_designer_sees_only_shared_messages(): void

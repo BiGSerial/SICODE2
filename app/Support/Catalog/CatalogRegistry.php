@@ -126,7 +126,7 @@ final class CatalogRegistry
                 'label'     => 'Rejeição da Qualidade',
                 'group'     => 'qualidade',
                 'icon'      => 'ri-error-warning-line',
-                'hint'      => 'Motivos de rejeição, por ciclo de aplicação (projeto e/ou orçamento).',
+                'hint'      => 'Motivos que o N1 e o N2 escolhem ao devolver uma obra. Ligue o 1º e/ou o 2º ciclo em que cada um aparece.',
                 'consumers' => ['Qualidade: rejeição de processos'],
                 'can'       => fn (User $user) => Gate::forUser($user)->allows('quality.manage') || Gate::forUser($user)->allows('admin'),
                 'levels'    => [
@@ -201,8 +201,8 @@ final class CatalogRegistry
     private static function qualityFlags(): array
     {
         return [
-            'applies_project' => ['label' => 'Projeto', 'hint' => 'Vale para o ciclo de projeto.', 'icon' => 'ri-draft-line', 'default' => true],
-            'applies_budget'  => ['label' => 'Orçamento', 'hint' => 'Vale para o ciclo de orçamento.', 'icon' => 'ri-money-dollar-circle-line', 'default' => true],
+            'applies_project' => ['label' => '1º ciclo', 'hint' => 'Aparece para o N1 e o N2 no 1º ciclo (projeto).', 'icon' => 'ri-draft-line', 'default' => true],
+            'applies_budget'  => ['label' => '2º ciclo', 'hint' => 'Aparece para o N1 e o N2 no 2º ciclo (orçamento).', 'icon' => 'ri-money-dollar-circle-line', 'default' => true],
         ];
     }
 }

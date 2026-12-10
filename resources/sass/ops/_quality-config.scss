@@ -1,0 +1,108 @@
+// Qualidade → Configuração (Equipe N1/N2, Checklist EDP, Critérios e atividades). Só `var(--ops-*)` e tons (`--tone`):
+// as cores moram em _tokens.scss e closure/_tones.scss. Telas em resources/views/livewire/quality/config.
+
+.ops-list.quality-config,
+.ops-modal {
+    .quality-hint { color: var(--ops-muted); font-size: .76rem; font-weight: 500; margin-left: 4px; }
+
+    .quality-config-select { max-width: 260px; min-width: 200px; width: auto; }
+
+    // Linha desligada (sem papel / item inativo): continua legível, só recua.
+    .quality-config-off td { color: var(--ops-muted); }
+    .quality-config-off .ops-avatar { opacity: .55; }
+
+    .quality-config-switch {
+        align-items: center;
+        display: inline-flex;
+        gap: 8px;
+        min-height: 0;
+
+        .form-check-input { cursor: pointer; margin: 0; }
+        .form-check-label { color: var(--ops-muted); font-size: .8rem; font-weight: 600; }
+        .form-check-input:checked + .form-check-label { color: var(--ops-accent-ink); }
+    }
+
+    // Pergunta do checklist inteira, quebrando linha (nada de cortar com reticências).
+    .quality-config-question { line-height: 1.4; white-space: normal; }
+
+    // Modal "Adicionar à equipe": lista de pessoas com rolagem e cartões de papel lado a lado.
+    .quality-config-people {
+        max-height: 300px;
+
+        .ops-settings-item { gap: 10px; padding: 8px 10px; }
+        .ops-settings-item:has(input:checked) { background: var(--ops-accent-soft-weak); border-color: var(--ops-accent); }
+        .ops-avatar { --ops-avatar-size: 30px; font-size: .72rem; }
+    }
+
+    .quality-config-choices {
+        display: grid;
+        gap: 10px;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+
+        .ops-status-card { gap: 6px; }
+    }
+
+    // ---------- Critérios: o caminho da Nota até o Pool, em etapas numeradas ----------
+    .quality-flow { display: grid; gap: 18px; }
+
+    .quality-flow-step { display: grid; gap: 10px; }
+
+    .quality-flow-head { align-items: center; display: flex; gap: 12px; }
+
+    .quality-flow-num {
+        align-items: center;
+        background: var(--ops-accent-gradient);
+        border-radius: 50%;
+        color: var(--ops-on-dark);
+        display: inline-flex;
+        flex: 0 0 32px;
+        font-size: .82rem;
+        font-weight: 800;
+        height: 32px;
+        justify-content: center;
+    }
+
+    .quality-flow-title { align-items: center; color: var(--ops-ink); display: flex; flex-wrap: wrap; font-weight: 800; gap: 8px; }
+
+    .quality-flow-fixed {
+        background: var(--ops-surface-soft);
+        border-radius: var(--ops-radius);
+        display: grid;
+        gap: 6px;
+        list-style: none;
+        margin: 0;
+        padding: 12px var(--ops-edge);
+
+        li { color: var(--ops-ink); font-size: .88rem; }
+        i { color: var(--ops-accent-strong); margin-right: 4px; }
+    }
+
+    .quality-flow-arrow { color: var(--ops-muted); font-size: .8rem; padding-left: 44px; }
+
+    .quality-rule {
+        align-items: center;
+        background: var(--ops-surface);
+        border: 1px solid var(--ops-line);
+        border-left: 4px solid var(--tone);
+        border-radius: var(--ops-radius);
+        display: flex;
+        gap: 12px;
+        justify-content: space-between;
+        padding: 10px 12px 10px var(--ops-edge);
+    }
+
+    .quality-rule-text { align-items: center; display: flex; flex-wrap: wrap; font-size: .9rem; gap: 4px 6px; line-height: 1.5; }
+
+    .quality-rule-lead { color: var(--ops-muted); font-size: .72rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+
+    .quality-rule-join { color: var(--ops-muted); font-style: italic; }
+
+    .quality-rule-form {
+        background: var(--ops-surface);
+        border: 1px solid var(--ops-line);
+        border-radius: var(--ops-radius);
+        padding: 12px var(--ops-edge);
+    }
+
+    .quality-preview { align-items: center; }
+}

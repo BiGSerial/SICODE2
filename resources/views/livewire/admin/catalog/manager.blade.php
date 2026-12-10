@@ -6,9 +6,9 @@
 <div class="closure-dash my-panel ops-list ops-catalog">
 
     <x-ops.hero
-        eyebrow="Administração · Catálogos"
-        title="Categorias e motivos"
-        subtitle="Cadastre as opções que aparecem nas atividades: escolha a atividade, depois adicione, ordene, ative ou desative sem sair da tela."
+        :eyebrow="$heading['eyebrow'] ?? 'Administração · Catálogos'"
+        :title="$heading['title'] ?? 'Categorias e motivos'"
+        :subtitle="$heading['subtitle'] ?? 'Cadastre as opções que aparecem nas atividades: escolha a atividade, depois adicione, ordene, ative ou desative sem sair da tela.'"
         :updated-at="null" />
 
     <div class="cat-layout {{ $only ? 'is-single' : '' }}">
@@ -87,8 +87,8 @@
                             </header>
 
                             <form class="cat-add" wire:submit.prevent="addItem({{ $level }})">
-                                <input type="text" class="form-control form-control-sm" maxlength="120" autocomplete="off" placeholder="Nova {{ $single }}… (Enter adiciona)"
-                                    aria-label="Nova {{ $single }}" wire:model.defer="add.{{ $level }}">
+                                <input type="text" class="form-control form-control-sm" maxlength="120" autocomplete="off" placeholder="Nome do novo item… (Enter adiciona)"
+                                    aria-label="Adicionar {{ $single }}" wire:model.defer="add.{{ $level }}">
                                 <button type="submit" class="btn btn-primary btn-sm ops-action" wire:loading.attr="disabled" wire:target="addItem({{ $level }})">
                                     <i class="ri-add-line" aria-hidden="true"></i> Adicionar
                                 </button>
