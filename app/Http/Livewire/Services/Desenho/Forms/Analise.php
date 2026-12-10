@@ -6,6 +6,7 @@ use App\Helpers\SelectOptions;
 use App\Models\{Entity, EntityType, External, ExternalOrganRelease, File, Note, Notetimeline, Production, ProjectReviewCycle, ProjectReviewMessage, Reclaim, User};
 use App\Notifications\SystemNotification;
 use App\Services\Files\FileStorageService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -1975,13 +1976,12 @@ class Analise extends Component
             if (DB::transactionLevel() > 0) {
                 DB::rollBack();
             }
-            report($th);
 
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'NÃO ENVIADO',
-                'html'     => 'Não conseguimos enviar a atividade para análise. Revise os dados e tente novamente.',
+                'html'     => 'Não conseguimos enviar a atividade para análise. Revise os dados e tente novamente.' . UnexpectedError::suffix($th, ErrorCode::ServiceUnexpected, ['component' => static::class]),
             ]);
 
             return;
@@ -2293,16 +2293,14 @@ class Analise extends Component
             return null;
         }
 
-
         try {
             return $storage->download($file);
         } catch (\Throwable $e) {
-            report($e);
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'Erro ao baixar arquivo',
-                'html'     => 'O arquivo não pôde ser lido no storage.',
+                'html'     => 'O arquivo não pôde ser lido no storage.' . UnexpectedError::suffix($e, ErrorCode::ServiceUnexpected, ['component' => static::class]),
                 'timer'    => 3200,
             ]);
 

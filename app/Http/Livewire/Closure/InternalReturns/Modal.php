@@ -113,7 +113,7 @@ class Modal extends Component
                 $text  = 'Todas as Ordens da obra ficam travadas até o Desenho concluir.';
             }
         } catch (ClosureInternalReturnException $exception) {
-            $this->addError('message', $exception->getMessage());
+            $this->addError('message', $exception->userMessage());
 
             return;
         }

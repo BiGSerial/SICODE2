@@ -6,12 +6,12 @@ use App\Enum\{CancellationEngineerApprovalStatus, CancellationRequestScope, Canc
 use App\Models\{CancellationCategory, CancellationRequest, CancellationRequestEvent, Comment, EvidenceFile, Note, Order, User, WorkReport};
 use App\Notifications\SystemNotification;
 use App\Services\Files\EvidenceFileService;
+use App\Support\Errors\ErrorCode;
 use App\Support\EvidenceFileUploader;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
-use RuntimeException;
 
 class CancellationRequestService
 {
@@ -27,7 +27,7 @@ class CancellationRequestService
     ): CancellationRequest {
         return DB::transaction(function () use ($note, $scope, $category, $orders, $attachments, $requestedBy, $description, $workReportIds) {
             if ($note->canceled) {
-                throw new RuntimeException('Nota já está cancelada.');
+                throw CancellationException::of(ErrorCode::CancelNoteAlreadyCanceled, 'Nota já está cancelada.');
             }
 
             if ($scope === CancellationRequestScope::NOTE_FULL->value) {
@@ -43,7 +43,7 @@ class CancellationRequestService
                     ->exists();
 
                 if ($hasOpenNoteFullRequest) {
-                    throw new RuntimeException('Já existe solicitação em aberto para cancelamento da nota inteira.');
+                    throw CancellationException::of(ErrorCode::CancelOpenRequestExists, 'Já existe solicitação em aberto para cancelamento da nota inteira.');
                 }
             }
 
@@ -51,11 +51,11 @@ class CancellationRequestService
             $workReports      = $this->resolveWorkReports($note, $scope, $workReportIds);
 
             if ($ordersCollection->isEmpty() && $scope === CancellationRequestScope::ORDERS_PARTIAL->value) {
-                throw new RuntimeException('Selecione ao menos uma ordem válida.');
+                throw CancellationException::of(ErrorCode::CancelNothingSelected, 'Selecione ao menos uma ordem válida.');
             }
 
             if ($category->require_evidence && count($attachments) < max(1, (int) $category->min_evidence_files)) {
-                throw new RuntimeException('Quantidade mínima de evidências não atendida.');
+                throw CancellationException::of(ErrorCode::CancelEvidenceMissing, 'Quantidade mínima de evidências não atendida.');
             }
 
             $request = CancellationRequest::create([
@@ -94,19 +94,19 @@ class CancellationRequestService
     ): CancellationRequest {
         return DB::transaction(function () use ($note, $order, $category, $requestedBy, $description, $evidenceCount) {
             if ($note->canceled) {
-                throw new RuntimeException('Nota já está cancelada.');
+                throw CancellationException::of(ErrorCode::CancelNoteAlreadyCanceled, 'Nota já está cancelada.');
             }
 
             if ((int) $order->note_id !== (int) $note->id) {
-                throw new RuntimeException('Ordem não pertence à nota informada.');
+                throw CancellationException::of(ErrorCode::CancelScopeInvalid, 'Ordem não pertence à nota informada.');
             }
 
             if ($order->canceled) {
-                throw new RuntimeException('Ordem já está cancelada.');
+                throw CancellationException::of(ErrorCode::CancelScopeInvalid, 'Ordem já está cancelada.');
             }
 
             if ($category->require_evidence && $evidenceCount < max(1, (int) $category->min_evidence_files)) {
-                throw new RuntimeException('Quantidade mínima de evidências não atendida.');
+                throw CancellationException::of(ErrorCode::CancelEvidenceMissing, 'Quantidade mínima de evidências não atendida.');
             }
 
             $request = CancellationRequest::create([
@@ -136,7 +136,7 @@ class CancellationRequestService
     {
         return DB::transaction(function () use ($request, $actor) {
             if ($request->status !== CancellationRequestStatus::DRAFT) {
-                throw new RuntimeException('Solicitação não está em rascunho.');
+                throw CancellationException::of(ErrorCode::CancelWrongStatus, 'Solicitação não está em rascunho.');
             }
 
             $request->update([
@@ -164,7 +164,7 @@ class CancellationRequestService
             ]);
 
         if ($updated === 0) {
-            throw new RuntimeException('Solicitação já assumida por outro usuário.');
+            throw CancellationException::of(ErrorCode::CancelAlreadyClaimed, 'Solicitação já assumida por outro usuário.');
         }
 
         $request->refresh();
@@ -185,15 +185,15 @@ class CancellationRequestService
             $request->refresh();
 
             if (!in_array($request->status, [CancellationRequestStatus::ASSIGNED], true)) {
-                throw new RuntimeException('Solicitação não está disponível para pausar.');
+                throw CancellationException::of(ErrorCode::CancelWrongStatus, 'Solicitação não está disponível para pausar.');
             }
 
             if ($request->assigned_to !== $user->id && !$this->isSupervisor($user)) {
-                throw new RuntimeException('Somente o responsável pode pausar.');
+                throw CancellationException::of(ErrorCode::CancelNotOwner, 'Somente o responsável pode pausar.');
             }
 
             if (!trim($reason)) {
-                throw new RuntimeException('Informe o motivo da pausa.');
+                throw CancellationException::of(ErrorCode::CancelReasonRequired, 'Informe o motivo da pausa.');
             }
 
             $request->update([
@@ -218,17 +218,17 @@ class CancellationRequestService
             $request->refresh();
 
             if ($request->status !== CancellationRequestStatus::PAUSED) {
-                throw new RuntimeException('Solicitação não está pausada para reabertura.');
+                throw CancellationException::of(ErrorCode::CancelWrongStatus, 'Solicitação não está pausada para reabertura.');
             }
 
             if ($request->assigned_to !== $user->id && !$this->isSupervisor($user)) {
-                throw new RuntimeException('Somente o responsável pode reabrir.');
+                throw CancellationException::of(ErrorCode::CancelNotOwner, 'Somente o responsável pode reabrir.');
             }
 
             $reopenReason = trim((string) $reason);
 
             if ($reopenReason === '') {
-                throw new RuntimeException('Informe o motivo da reabertura.');
+                throw CancellationException::of(ErrorCode::CancelReasonRequired, 'Informe o motivo da reabertura.');
             }
 
             $request->update([
@@ -253,31 +253,31 @@ class CancellationRequestService
             $request->refresh();
 
             if (!in_array($request->status, [CancellationRequestStatus::ASSIGNED, CancellationRequestStatus::SUBMITTED, CancellationRequestStatus::PAUSED], true)) {
-                throw new RuntimeException('Solicitação não está disponível para finalização.');
+                throw CancellationException::of(ErrorCode::CancelWrongStatus, 'Solicitação não está disponível para finalização.');
             }
 
             if (in_array($request->status, [CancellationRequestStatus::ASSIGNED, CancellationRequestStatus::PAUSED], true)
                 && $request->assigned_to !== $user->id && !$this->isSupervisor($user)) {
-                throw new RuntimeException('Somente o responsável pode finalizar.');
+                throw CancellationException::of(ErrorCode::CancelNotOwner, 'Somente o responsável pode finalizar.');
             }
 
             if ($request->requires_engineer_approval) {
                 if ($request->engineer_approval_status === CancellationEngineerApprovalStatus::PENDING) {
-                    throw new RuntimeException('Aguardando aprovação do engenheiro. Cancele a solicitação ao engenheiro para continuar.');
+                    throw CancellationException::of(ErrorCode::CancelEngineerApprovalPending, 'Aguardando aprovação do engenheiro. Cancele a solicitação ao engenheiro para continuar.');
                 }
 
                 if ($request->engineer_approval_status !== CancellationEngineerApprovalStatus::APPROVED) {
-                    throw new RuntimeException('Cancelamento exige aprovação do engenheiro antes da finalização.');
+                    throw CancellationException::of(ErrorCode::CancelEngineerApprovalPending, 'Cancelamento exige aprovação do engenheiro antes da finalização.');
                 }
             }
 
             if ($request->scope === CancellationRequestScope::NOTE_FULL) {
                 if ($request->Note->canceled) {
-                    throw new RuntimeException('Nota já cancelada.');
+                    throw CancellationException::of(ErrorCode::CancelNoteAlreadyCanceled, 'Nota já cancelada.');
                 }
 
                 if ($request->Orders()->where('canceled', true)->exists()) {
-                    throw new RuntimeException('Existem ordens já canceladas nesta nota.');
+                    throw CancellationException::of(ErrorCode::CancelScopeInvalid, 'Existem ordens já canceladas nesta nota.');
                 }
                 $request->Note->update([
                     'canceled'    => true,
@@ -299,7 +299,7 @@ class CancellationRequestService
 
                 foreach ($orders as $order) {
                     if ($order->canceled) {
-                        throw new RuntimeException('Existe ordem já cancelada nesta solicitação.');
+                        throw CancellationException::of(ErrorCode::CancelScopeInvalid, 'Existe ordem já cancelada nesta solicitação.');
                     }
                 }
 
@@ -334,19 +334,19 @@ class CancellationRequestService
             $request->refresh();
 
             if (!in_array($request->status, [CancellationRequestStatus::ASSIGNED, CancellationRequestStatus::PAUSED], true)) {
-                throw new RuntimeException('Solicitação não está disponível para aprovação de engenheiro.');
+                throw CancellationException::of(ErrorCode::CancelWrongStatus, 'Solicitação não está disponível para aprovação de engenheiro.');
             }
 
             if ($request->assigned_to !== $actor->id && !$this->isSupervisor($actor)) {
-                throw new RuntimeException('Somente o executante pode solicitar aprovação ao engenheiro.');
+                throw CancellationException::of(ErrorCode::CancelNotOwner, 'Somente o executante pode solicitar aprovação ao engenheiro.');
             }
 
             if (!$engineer->engineer) {
-                throw new RuntimeException('Usuário selecionado não é engenheiro.');
+                throw CancellationException::of(ErrorCode::CancelNotEngineer, 'Usuário selecionado não é engenheiro.');
             }
 
             if (!trim($reason)) {
-                throw new RuntimeException('Informe o motivo para solicitar aprovação do engenheiro.');
+                throw CancellationException::of(ErrorCode::CancelReasonRequired, 'Informe o motivo para solicitar aprovação do engenheiro.');
             }
 
             $eventType = $request->engineer_approval_status === CancellationEngineerApprovalStatus::REJECTED
@@ -391,19 +391,19 @@ class CancellationRequestService
             $request->refresh();
 
             if (!$request->requires_engineer_approval || $request->engineer_approval_status !== CancellationEngineerApprovalStatus::PENDING) {
-                throw new RuntimeException('Troca de engenheiro disponível apenas para solicitações pendentes.');
+                throw CancellationException::of(ErrorCode::CancelWrongStatus, 'Troca de engenheiro disponível apenas para solicitações pendentes.');
             }
 
             if ($request->assigned_to !== $actor->id && !$this->isSupervisor($actor)) {
-                throw new RuntimeException('Somente o executante pode trocar o engenheiro.');
+                throw CancellationException::of(ErrorCode::CancelNotOwner, 'Somente o executante pode trocar o engenheiro.');
             }
 
             if (!$engineer->engineer) {
-                throw new RuntimeException('Usuário selecionado não é engenheiro.');
+                throw CancellationException::of(ErrorCode::CancelNotEngineer, 'Usuário selecionado não é engenheiro.');
             }
 
             if (!trim($reason)) {
-                throw new RuntimeException('Informe o motivo da troca de engenheiro.');
+                throw CancellationException::of(ErrorCode::CancelReasonRequired, 'Informe o motivo da troca de engenheiro.');
             }
 
             $previousEngineerId = $request->engineer_approver_id;
@@ -444,15 +444,15 @@ class CancellationRequestService
             $request->refresh();
 
             if (!$request->requires_engineer_approval || $request->engineer_approval_status !== CancellationEngineerApprovalStatus::PENDING) {
-                throw new RuntimeException('Não há solicitação de aprovação pendente para cancelar.');
+                throw CancellationException::of(ErrorCode::CancelWrongStatus, 'Não há solicitação de aprovação pendente para cancelar.');
             }
 
             if ($request->assigned_to !== $actor->id && !$this->isSupervisor($actor)) {
-                throw new RuntimeException('Somente o executante pode cancelar a solicitação ao engenheiro.');
+                throw CancellationException::of(ErrorCode::CancelNotOwner, 'Somente o executante pode cancelar a solicitação ao engenheiro.');
             }
 
             if (!trim($reason)) {
-                throw new RuntimeException('Informe o motivo do cancelamento da solicitação ao engenheiro.');
+                throw CancellationException::of(ErrorCode::CancelReasonRequired, 'Informe o motivo do cancelamento da solicitação ao engenheiro.');
             }
 
             $request->update([
@@ -494,23 +494,23 @@ class CancellationRequestService
             $request->refresh();
 
             if ($request->engineer_approval_status !== CancellationEngineerApprovalStatus::PENDING) {
-                throw new RuntimeException('Solicitação não está pendente para decisão.');
+                throw CancellationException::of(ErrorCode::CancelWrongStatus, 'Solicitação não está pendente para decisão.');
             }
 
             if ((string) $request->engineer_approver_id !== (string) $engineer->id && !$this->isSupervisor($engineer)) {
-                throw new RuntimeException('Somente o engenheiro designado pode decidir.');
+                throw CancellationException::of(ErrorCode::CancelNotOwner, 'Somente o engenheiro designado pode decidir.');
             }
 
             if (!$engineer->engineer && !$this->isSupervisor($engineer)) {
-                throw new RuntimeException('Apenas engenheiros podem decidir.');
+                throw CancellationException::of(ErrorCode::CancelNotEngineer, 'Apenas engenheiros podem decidir.');
             }
 
             if (!in_array($decision, [CancellationEngineerApprovalStatus::APPROVED->value, CancellationEngineerApprovalStatus::REJECTED->value], true)) {
-                throw new RuntimeException('Decisão de aprovação inválida.');
+                throw CancellationException::of(ErrorCode::CancelInvalidDecision, 'Decisão de aprovação inválida.');
             }
 
             if (!trim($reason)) {
-                throw new RuntimeException('Informe a justificativa da decisão.');
+                throw CancellationException::of(ErrorCode::CancelReasonRequired, 'Informe a justificativa da decisão.');
             }
 
             $approved       = $decision === CancellationEngineerApprovalStatus::APPROVED->value;
@@ -542,18 +542,18 @@ class CancellationRequestService
             $request->refresh();
 
             if (!in_array($request->status, [CancellationRequestStatus::ASSIGNED, CancellationRequestStatus::SUBMITTED, CancellationRequestStatus::PAUSED], true)) {
-                throw new RuntimeException('Solicitação não está disponível para rejeição.');
+                throw CancellationException::of(ErrorCode::CancelWrongStatus, 'Solicitação não está disponível para rejeição.');
             }
 
             if (in_array($request->status, [CancellationRequestStatus::ASSIGNED, CancellationRequestStatus::PAUSED], true)
                 && $request->assigned_to !== $user->id && !$this->isSupervisor($user)) {
-                throw new RuntimeException('Somente o responsável pode rejeitar.');
+                throw CancellationException::of(ErrorCode::CancelNotOwner, 'Somente o responsável pode rejeitar.');
             }
 
             $rejectedReason = trim((string) $reason);
 
             if ($rejectedReason === '') {
-                throw new RuntimeException('Informe o motivo da rejeição.');
+                throw CancellationException::of(ErrorCode::CancelReasonRequired, 'Informe o motivo da rejeição.');
             }
 
             $request->update([
@@ -582,18 +582,18 @@ class CancellationRequestService
             $request->refresh();
 
             if (!in_array($request->status, [CancellationRequestStatus::ASSIGNED, CancellationRequestStatus::SUBMITTED, CancellationRequestStatus::PAUSED], true)) {
-                throw new RuntimeException('Solicitação não está disponível para cancelamento.');
+                throw CancellationException::of(ErrorCode::CancelWrongStatus, 'Solicitação não está disponível para cancelamento.');
             }
 
             if (in_array($request->status, [CancellationRequestStatus::ASSIGNED, CancellationRequestStatus::PAUSED], true)
                 && $request->assigned_to !== $user->id && !$this->isSupervisor($user)) {
-                throw new RuntimeException('Somente o responsável pode cancelar.');
+                throw CancellationException::of(ErrorCode::CancelNotOwner, 'Somente o responsável pode cancelar.');
             }
 
             $abortReason = trim((string) $reason);
 
             if ($abortReason === '') {
-                throw new RuntimeException('Informe o motivo do cancelamento.');
+                throw CancellationException::of(ErrorCode::CancelReasonRequired, 'Informe o motivo do cancelamento.');
             }
 
             $request->update([
@@ -622,7 +622,7 @@ class CancellationRequestService
             $request->refresh();
 
             if (!in_array($request->status, [CancellationRequestStatus::ASSIGNED, CancellationRequestStatus::SUBMITTED, CancellationRequestStatus::DONE], true)) {
-                throw new RuntimeException('Solicitação não está disponível para transferência.');
+                throw CancellationException::of(ErrorCode::CancelWrongStatus, 'Solicitação não está disponível para transferência.');
             }
 
             $request->update([
@@ -672,22 +672,22 @@ class CancellationRequestService
             $request->refresh();
 
             if (!in_array($request->status, [CancellationRequestStatus::ASSIGNED, CancellationRequestStatus::SUBMITTED], true)) {
-                throw new RuntimeException('Solicitação não está disponível para edição.');
+                throw CancellationException::of(ErrorCode::CancelWrongStatus, 'Solicitação não está disponível para edição.');
             }
 
             if ($request->status === CancellationRequestStatus::ASSIGNED && $request->assigned_to !== $user->id && !$this->isSupervisor($user)) {
-                throw new RuntimeException('Somente o responsável pode editar.');
+                throw CancellationException::of(ErrorCode::CancelNotOwner, 'Somente o responsável pode editar.');
             }
 
             if ($request->Note->canceled) {
-                throw new RuntimeException('Nota já cancelada.');
+                throw CancellationException::of(ErrorCode::CancelNoteAlreadyCanceled, 'Nota já cancelada.');
             }
 
             $ordersCollection = $this->resolveOrders($request->Note, $scope, $orders);
             $workReports      = $this->resolveWorkReports($request->Note, $scope, $workReportIds, $request);
 
             if ($ordersCollection->isEmpty() && $scope === CancellationRequestScope::ORDERS_PARTIAL->value) {
-                throw new RuntimeException('Selecione ao menos uma ordem válida.');
+                throw CancellationException::of(ErrorCode::CancelNothingSelected, 'Selecione ao menos uma ordem válida.');
             }
 
             $existingCount = $request->EvidenceFiles()->whereNotIn('id', $removeEvidenceIds)->count();
@@ -695,7 +695,7 @@ class CancellationRequestService
             $totalCount    = $existingCount + $incomingCount;
 
             if ($category->require_evidence && $totalCount < max(1, (int) $category->min_evidence_files)) {
-                throw new RuntimeException('Quantidade mínima de evidências não atendida.');
+                throw CancellationException::of(ErrorCode::CancelEvidenceMissing, 'Quantidade mínima de evidências não atendida.');
             }
 
             $request->update([
@@ -743,7 +743,7 @@ class CancellationRequestService
 
         if ($scope === CancellationRequestScope::NOTE_FULL->value) {
             if ($note->Orders()->where('canceled', true)->exists()) {
-                throw new RuntimeException('Nota possui ordens já canceladas. Selecione ordens específicas.');
+                throw CancellationException::of(ErrorCode::CancelScopeInvalid, 'Nota possui ordens já canceladas. Selecione ordens específicas.');
             }
 
             return $note->Orders()->where('canceled', false)->get();
@@ -751,7 +751,7 @@ class CancellationRequestService
 
         if ($scope === CancellationRequestScope::WORK_FORM_ONLY->value) {
             if (!$note->WorkForm) {
-                throw new RuntimeException('A nota não possui WorkForm para cancelar.');
+                throw CancellationException::of(ErrorCode::CancelNoWorkForm, 'A nota não possui WorkForm para cancelar.');
             }
 
             return new Collection();
@@ -777,17 +777,17 @@ class CancellationRequestService
         $ids = collect(Arr::flatten($workReportIds))->filter()->map(fn ($id) => (int) $id)->unique()->values();
 
         if ($ids->isEmpty()) {
-            throw new RuntimeException('Selecione ao menos um informe para cancelar.');
+            throw CancellationException::of(ErrorCode::CancelNothingSelected, 'Selecione ao menos um informe para cancelar.');
         }
 
         $reports = WorkReport::query()->where('note_id', $note->id)->whereIn('id', $ids)->get();
 
         if ($reports->count() !== $ids->count()) {
-            throw new RuntimeException('Informe selecionado não pertence à nota.');
+            throw CancellationException::of(ErrorCode::CancelScopeInvalid, 'Informe selecionado não pertence à nota.');
         }
 
         if ($already = $reports->firstWhere('canceled', true)) {
-            throw new RuntimeException("O informe #{$already->id} já está cancelado.");
+            throw CancellationException::of(ErrorCode::CancelScopeInvalid, "O informe #{$already->id} já está cancelado.");
         }
 
         $open = [
@@ -815,7 +815,7 @@ class CancellationRequestService
             ->exists();
 
         if ($conflicts) {
-            throw new RuntimeException('Já existe solicitação de cancelamento em aberto que abrange o(s) informe(s) selecionado(s).');
+            throw CancellationException::of(ErrorCode::CancelOpenRequestExists, 'Já existe solicitação de cancelamento em aberto que abrange o(s) informe(s) selecionado(s).');
         }
 
         return $reports;
@@ -837,7 +837,7 @@ class CancellationRequestService
 
             if ($selected->isNotEmpty()) {
                 if ($already = $selected->firstWhere('canceled', true)) {
-                    throw new RuntimeException("O informe #{$already->id} já está cancelado.");
+                    throw CancellationException::of(ErrorCode::CancelScopeInvalid, "O informe #{$already->id} já está cancelado.");
                 }
 
                 $query = WorkReport::query()->where('note_id', $note->id)->whereIn('id', $selected->pluck('id'));

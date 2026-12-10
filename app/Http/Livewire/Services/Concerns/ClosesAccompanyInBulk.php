@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Services\Concerns;
 
 use App\Helpers\SelectOptions;
 use App\Models\{Notetimeline, Production};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use App\Support\SicodeRules;
 use Illuminate\Support\Facades\DB;
 
@@ -185,12 +186,11 @@ trait ClosesAccompanyInBulk
             $this->emit('refresh_accomany');
         } catch (\Throwable $throwable) {
             DB::rollBack();
-            report($throwable);
 
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'error',
-                'title'    => 'Erro ao encerrar em massa',
+                'title'    => 'Erro ao encerrar em massa' . UnexpectedError::suffix($throwable, ErrorCode::ServiceUnexpected, ['component' => static::class]),
                 'html'     => "Ocorreu um erro ao tentar encerrar os registros. <br>
                     <p class='text-bg-light mt-2 p-2'>
                         Por favor, tente novamente mais tarde ou entre em contato com o suporte.

@@ -3,24 +3,24 @@
 namespace App\Http\Livewire\Construction\Hiring\Actions;
 
 use App\Http\Livewire\Reports\Productions;
-use App\Models\HiringWaiting;
-use App\Models\Note;
-use App\Models\Production;
-use App\Models\Reclaim;
-use App\Models\Service;
-use App\Models\User;
+use App\Models\{HiringWaiting, Note, Production, Reclaim, Service, User};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
 class GoWaiting extends Component
 {
     public $notes;
-    public $services;
-    public $service_s;
-    public $comment;
-    public $productions = [];
-    public $category;
 
+    public $services;
+
+    public $service_s;
+
+    public $comment;
+
+    public $productions = [];
+
+    public $category;
 
     protected $listeners = [
         'getNotes',
@@ -28,18 +28,17 @@ class GoWaiting extends Component
         'closeAll',
     ];
 
-
     protected $rules = [
         'service_s' => 'required',
-        'category' => 'required',
-        'comment' => 'required|min:10',
+        'category'  => 'required',
+        'comment'   => 'required|min:10',
     ];
 
     protected $messages = [
         'service_s.required' => 'O campo serviço é obrigatório.',
-        'category.required' => 'O campo categoria é obrigatório.',
-        'comment.required' => 'O campo comentário é obrigatório.',
-        'comment.min' => 'O campo comentário deve ter no mínimo 10 caracteres.',
+        'category.required'  => 'O campo categoria é obrigatório.',
+        'comment.required'   => 'O campo comentário é obrigatório.',
+        'comment.min'        => 'O campo comentário deve ter no mínimo 10 caracteres.',
     ];
 
     public function mount()
@@ -56,11 +55,10 @@ class GoWaiting extends Component
 
             foreach ($this->notes as $key => $note) {
 
-                $this->productions[$key]['note'] = $note;
+                $this->productions[$key]['note']       = $note;
                 $this->productions[$key]['production'] = null;
 
             }
-
 
             $this->dispatchBrowserEvent('showModal', [
                 'id' => "return_modal",
@@ -98,12 +96,12 @@ class GoWaiting extends Component
     {
         $this->validate();
 
-        $count = count($this->notes);
+        $count   = count($this->notes);
         $service = Service::where('uuid', $this->service_s)->first();
 
         $this->dispatchBrowserEvent('alertar', [
-            'title'         => "RETORNAR PARA PROJETO",
-            'msg'           => "
+            'title' => "RETORNAR PARA PROJETO",
+            'msg'   => "
                 <p>Deseja enviar as <span class='fw-bold'> $count </span> nota(s) para a categoria <span class='fw-bold'> $this->category </span> em  <span class='fw-bold'> $service->service </span>?</p>
                 <div class='card'>
                     <div class='card-body text-left'>
@@ -121,7 +119,6 @@ class GoWaiting extends Component
 
         ]);
 
-        return;
     }
 
     public function retonar()
@@ -152,21 +149,21 @@ class GoWaiting extends Component
                     }
 
                     $waiting = HiringWaiting::Create([
-                        'note_id' => $production['note']['id'],
+                        'note_id'    => $production['note']['id'],
                         'service_id' => $this->service_s,
-                        'category' => $this->category,
-                        'comment' => $this->comment,
-                        'user_id' => auth()->user()->id,
+                        'category'   => $this->category,
+                        'comment'    => $this->comment,
+                        'user_id'    => auth()->user()->id,
                     ]);
 
                     if ($waiting) {
 
                         $reclaim = Reclaim::Create(
                             [
-                                'note_id' => $production['note']['id'],
+                                'note_id'    => $production['note']['id'],
                                 'service_id' => $this->service_s,
-                                'category' => $this->category,
-                                'complete' => false,
+                                'category'   => $this->category,
+                                'complete'   => false,
                             ]
                         );
 
@@ -176,35 +173,34 @@ class GoWaiting extends Component
                             ]);
 
                             $reclaim->Comments()->Create([
-                                'user_id' => auth()->user()->id,
-                                'message' => $this->comment,
-                                'restrict' => false,
-                                'granted' => false,
+                                'user_id'   => auth()->user()->id,
+                                'message'   => $this->comment,
+                                'restrict'  => false,
+                                'granted'   => false,
                                 'dismissed' => false,
                             ]);
                         }
 
                         if ($reclaim && !$reclaim->Production && $production['production']) {
 
-
                             $user = User::find($production['production']['user_id']);
 
                             if ($user) {
 
                                 $prod = Production::create([
-                                        'note_id' => $production['note']['id'],
-                                        'service_id' => $this->service_s,
-                                        'user_id' => $user->id,
-                                        'company_id' => $user->company_id,
-                                        'dispatch_by' => auth()->user()->id,
-                                        'att_by' => auth()->user()->id,
-                                        'dt_note' => $production['note']['dt_status'],
-                                        'dispatch_at' => date('Y-m-d H:i:s'),
-                                        'att_at' => date('Y-m-d H:i:s'),
-                                        'status' => 2,
-                                        'dt_status' => $production['note']['dt_status'],
-                                        'd5'    => true,
-                                        'status_note' => $production['note']['nstats'],
+                                    'note_id'     => $production['note']['id'],
+                                    'service_id'  => $this->service_s,
+                                    'user_id'     => $user->id,
+                                    'company_id'  => $user->company_id,
+                                    'dispatch_by' => auth()->user()->id,
+                                    'att_by'      => auth()->user()->id,
+                                    'dt_note'     => $production['note']['dt_status'],
+                                    'dispatch_at' => date('Y-m-d H:i:s'),
+                                    'att_at'      => date('Y-m-d H:i:s'),
+                                    'status'      => 2,
+                                    'dt_status'   => $production['note']['dt_status'],
+                                    'd5'          => true,
+                                    'status_note' => $production['note']['nstats'],
                                 ]);
 
                                 $reclaim->update([
@@ -212,7 +208,6 @@ class GoWaiting extends Component
                                 ]);
 
                             }
-
 
                         }
 
@@ -234,7 +229,6 @@ class GoWaiting extends Component
             $this->emitTo('construction.hiring.main', 'cloesAll');
             $this->closeAll();
 
-
         } catch (\Throwable $th) {
 
             DB::rollBack();
@@ -243,7 +237,7 @@ class GoWaiting extends Component
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'ERRO',
-                'html'     => 'Ocorreu um erro ao tentar retornar as notas para o projeto, tente novamente.<br><br>' . $th->getMessage(),
+                'html'     => 'Ocorreu um erro ao tentar retornar as notas para o projeto, tente novamente.<br><br>' . UnexpectedError::message($th, ErrorCode::HiringUnexpected, ['component' => static::class]),
 
             ]);
 
@@ -254,10 +248,10 @@ class GoWaiting extends Component
     public function closeAll()
     {
 
-        $this->notes = null;
-        $this->service_s = null;
-        $this->category = null;
-        $this->comment = null;
+        $this->notes       = null;
+        $this->service_s   = null;
+        $this->category    = null;
+        $this->comment     = null;
         $this->productions = [];
         $this->resetErrorBag();
         $this->resetValidation();
@@ -265,7 +259,6 @@ class GoWaiting extends Component
         $this->emitUp('closeAll');
         $this->dispatchBrowserEvent('hideModal');
     }
-
 
     public function render()
     {

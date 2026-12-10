@@ -6,6 +6,7 @@ use App\Models\{Company, EvidenceFile, FiveNote, Production, WorkReport, WorkRep
 use App\Services\D5\FiveNoteUnlinker;
 use App\Services\Files\EvidenceFileService;
 use App\Services\WorkReports\WorkReportCurrentStatusRefresher;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
@@ -335,7 +336,7 @@ class D5Edit extends Component
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'Nao foi possivel excluir a Production',
-                'text'     => $exception->getMessage(),
+                'text'     => UnexpectedError::message($exception, ErrorCode::PaymentUnexpected, ['component' => static::class]),
             ]);
 
             return;

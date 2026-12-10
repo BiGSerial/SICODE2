@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Services\Desenho\Actions;
 
 use App\Models\{File, Note, Production};
 use App\Services\Files\FileStorageService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Livewire\Component;
 use ZipArchive;
 
@@ -185,7 +186,7 @@ class Responserinfo extends Component
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'ERRO',
-                'html'     => 'Não conseguimos atualizar o prazo... nenhum dia foi adicionado.',
+                'html'     => 'Não conseguimos atualizar o prazo... nenhum dia foi adicionado.' . UnexpectedError::suffix($th, ErrorCode::ServiceUnexpected, ['component' => static::class]),
                 'timer'    => 5000,
             ]);
 

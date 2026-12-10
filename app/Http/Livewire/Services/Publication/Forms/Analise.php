@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Services\Publication\Forms;
 
 use App\Helpers\SelectOptions;
 use App\Models\{Analise as ModelsAnalise, Note, Notetimeline, Production, Reclaim};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -599,7 +600,7 @@ class Analise extends Component
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'NÃO FINALIZADO',
-                'html'     => 'Não COnseguimos encerrar a atividade, tente novamente.<br>' . $th->getMessage(),
+                'html'     => 'Não COnseguimos encerrar a atividade, tente novamente.<br>' . UnexpectedError::message($th, ErrorCode::ServiceUnexpected, ['component' => static::class]),
             ]);
 
             return;

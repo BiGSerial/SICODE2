@@ -1078,7 +1078,7 @@ class DispatchModal extends Component
     private function recordBulkAnyStatusAudit(Note $note, Production $production, User $actor): void
     {
         Notetimeline::create([
-            'note_id'       => $production->id,
+            'note_id'       => $note->id,
             'service_id'    => $production->service_id,
             'user_id'       => $actor->id,
             'info'          => "Usuario {$actor->name} despachou esta Nota/OV com a busca \"em qualquer situacao/todos os servicos\" ativa, fora do criterio padrao de elegibilidade da pilha.",

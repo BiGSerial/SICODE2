@@ -68,7 +68,7 @@ class SendModal extends Component
         try {
             $request = app(ClosureTransferService::class)->send(auth()->user(), User::query()->findOrFail($this->toUserId), $this->stateIds, $this->reason);
         } catch (ClosureTransferException $exception) {
-            $this->addError('send', $exception->getMessage());
+            $this->addError('send', $exception->userMessage());
 
             return;
         }

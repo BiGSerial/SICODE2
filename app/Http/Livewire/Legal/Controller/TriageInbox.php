@@ -5,6 +5,7 @@ namespace App\Http\Livewire\Legal\Controller;
 use App\Models\Legal\{LegalDemand, LegalImportBatch};
 use App\Models\User;
 use App\Services\Legal\LegalDemandWorkflowService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Livewire\Component;
 
 class TriageInbox extends Component
@@ -57,7 +58,7 @@ class TriageInbox extends Component
                 'timer' => 3000,
             ]);
         } catch (\InvalidArgumentException $e) {
-            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => 'Ação não permitida', 'html' => $e->getMessage()]);
+            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => 'Ação não permitida', 'html' => UnexpectedError::message($e, ErrorCode::GeneralUnexpected, ['component' => static::class])]);
         }
     }
 

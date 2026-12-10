@@ -2,14 +2,14 @@
 
 namespace App\Http\Livewire\Services\Payment\Cancellation;
 
+use App\Enum\CancellationRequestStatus;
 use App\Jobs\Dispatchs\ExportCancellationQueueJob;
 use App\Models\CancellationRequest;
-use App\Enum\CancellationRequestStatus;
 use App\Services\Payment\CancellationRequestService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
-use Livewire\Component;
-use Livewire\WithPagination;
+use Livewire\{Component, WithPagination};
 use RuntimeException;
 
 class ExecutionQueue extends Component
@@ -18,14 +18,19 @@ class ExecutionQueue extends Component
     use AuthorizesRequests;
 
     protected $paginationTheme = 'bootstrap';
+
     protected $listeners = [
         'confirm_cancellation_queue_claim_selected' => 'confirmClaimSelected',
     ];
 
     public string $service;
+
     public string $multiSearch = '';
+
     public bool $selectAll = false;
+
     public array $selected = [];
+
     public int $perPage = 20;
 
     protected $queryString = [
@@ -42,13 +47,14 @@ class ExecutionQueue extends Component
         if ($field === 'multiSearch') {
             $this->resetPage();
             $this->selectAll = false;
-            $this->selected = [];
+            $this->selected  = [];
         }
     }
 
     public function updatedPerPage($value): void
     {
         $value = (int) $value;
+
         if ($value <= 0) {
             $value = 20;
         }
@@ -56,7 +62,7 @@ class ExecutionQueue extends Component
         $this->perPage = min($value, 250);
         $this->resetPage();
         $this->selectAll = false;
-        $this->selected = [];
+        $this->selected  = [];
     }
 
     public function setSelectAll(array $ids): void
@@ -76,7 +82,7 @@ class ExecutionQueue extends Component
             $service->claimRequest($request, Auth::user());
             $this->dispatchBrowserEvent('swal', ['icon' => 'success', 'title' => 'Solicitação assumida.']);
         } catch (RuntimeException $e) {
-            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => $e->getMessage()]);
+            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => UnexpectedError::message($e, ErrorCode::PaymentUnexpected, ['component' => static::class])]);
         }
     }
 
@@ -84,18 +90,19 @@ class ExecutionQueue extends Component
     {
         if (empty($this->selected)) {
             $this->dispatchBrowserEvent('swal', ['icon' => 'warning', 'title' => 'Selecione ao menos uma solicitação.']);
+
             return;
         }
 
         $this->dispatchBrowserEvent('alertar', [
-            'title' => 'Confirmar ação',
-            'msg' => 'Assumir todas as solicitações selecionadas?',
-            'icon' => 'warning',
-            'btnOktxt' => 'Sim, assumir',
-            'btnCanceltxt' => 'Não, revisar',
-            'action' => 'confirm_cancellation_queue_claim_selected',
+            'title'         => 'Confirmar ação',
+            'msg'           => 'Assumir todas as solicitações selecionadas?',
+            'icon'          => 'warning',
+            'btnOktxt'      => 'Sim, assumir',
+            'btnCanceltxt'  => 'Não, revisar',
+            'action'        => 'confirm_cancellation_queue_claim_selected',
             'cancel_titulo' => 'Cancelado',
-            'cancel_msg' => 'Nenhuma solicitação foi alterada.',
+            'cancel_msg'    => 'Nenhuma solicitação foi alterada.',
         ]);
     }
 
@@ -103,16 +110,19 @@ class ExecutionQueue extends Component
     {
         if (empty($this->selected)) {
             $this->dispatchBrowserEvent('swal', ['icon' => 'warning', 'title' => 'Selecione ao menos uma solicitação.']);
+
             return;
         }
 
         $success = 0;
-        $failed = 0;
+        $failed  = 0;
 
         foreach ($this->selected as $id) {
             $request = CancellationRequest::find($id);
+
             if (!$request) {
                 $failed++;
+
                 continue;
             }
 
@@ -124,11 +134,11 @@ class ExecutionQueue extends Component
             }
         }
 
-        $this->selected = [];
+        $this->selected  = [];
         $this->selectAll = false;
 
         $this->dispatchBrowserEvent('swal', [
-            'icon' => 'success',
+            'icon'  => 'success',
             'title' => "Assumidas: {$success}. Falhas: {$failed}.",
         ]);
     }
@@ -136,14 +146,14 @@ class ExecutionQueue extends Component
     public function exportToExcel(): void
     {
         ExportCancellationQueueJob::dispatch([
-            'service_uuid' => $this->service,
-            'multiSearch' => $this->parseMultiSearch(),
-            'status' => CancellationRequestStatus::SUBMITTED->value,
+            'service_uuid'   => $this->service,
+            'multiSearch'    => $this->parseMultiSearch(),
+            'status'         => CancellationRequestStatus::SUBMITTED->value,
             'onlyUnassigned' => true,
         ], (string) Auth::id());
 
         $this->dispatchBrowserEvent('swal', [
-            'icon' => 'success',
+            'icon'  => 'success',
             'title' => 'Exportação iniciada. Você será notificado quando concluir.',
         ]);
     }

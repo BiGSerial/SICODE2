@@ -2,11 +2,11 @@
 
 namespace App\Http\Livewire\Protests\Dispatch\Actions;
 
-use App\Models\MedProtest;
-use App\Models\ProtestJob;
-use Livewire\Component;
-use Illuminate\Support\Facades\DB;
 use App\Enum\ProtestJobStatus;
+use App\Models\{MedProtest, ProtestJob};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
+use Illuminate\Support\Facades\DB;
+use Livewire\Component;
 
 class ViewProtestJob extends Component
 {
@@ -21,16 +21,22 @@ class ViewProtestJob extends Component
 
     // Objetos carregados
     public ?ProtestJob $job = null;
+
     public $protest = null;
+
     public $medProtest = null;
 
     public ?string $result = null;
+
     public array $resultOptions = [];
+
     public bool $showConfirmCard = false;
 
     // Exibição
     public array $outcome = [];
+
     public array $timeline = [];
+
     public array $commentsByOrigin = [
         'job'     => [],
         'med'     => [],
@@ -39,16 +45,17 @@ class ViewProtestJob extends Component
 
     // Envio de mensagem
     public string $newMessage = '';
+
     public bool   $restrict = false;
 
     // Confirmações (SweetAlert)
     protected $listeners = [
-        'refresh'            => '$refresh',
-        'open'               => 'open',
-        'confirmEscalate'    => 'doEscalate',
-        'confirmReopen'      => 'doReopen',
-        'confirmCancel'      => 'doCancel',
-        'confirmConfirm'     => 'doConfirm',
+        'refresh'         => '$refresh',
+        'open'            => 'open',
+        'confirmEscalate' => 'doEscalate',
+        'confirmReopen'   => 'doReopen',
+        'confirmCancel'   => 'doCancel',
+        'confirmConfirm'  => 'doConfirm',
     ];
 
     /** Abre e popula o modal deste componente */
@@ -77,7 +84,7 @@ class ViewProtestJob extends Component
         $this->medProtest = $this->job->medProtest;
         $this->outcome    = $this->job->outcome ?? [];
 
-        $this->result = $this->medProtest?->result;
+        $this->result        = $this->medProtest?->result;
         $this->resultOptions = MedProtest::resultOptions();
 
         // Listas por origem (desc)
@@ -101,12 +108,13 @@ class ViewProtestJob extends Component
     public function sendMessage(): void
     {
         $this->validate([
-            'newMessage'    => 'required|string|min:2',
+            'newMessage' => 'required|string|min:2',
         ], [], ['newMessage' => 'mensagem']);
 
         // Trava de segurança: garante que só envia se houver MedProtest
         if (!$this->medProtest) {
             $this->dispatchBrowserEvent('toast', ['type' => 'warning', 'msg' => 'Este ProtestJob não possui MedProtest associada.']);
+
             return;
         }
 
@@ -128,7 +136,7 @@ class ViewProtestJob extends Component
 
             $this->dispatchBrowserEvent('toast', ['type' => 'success', 'msg' => 'Mensagem enviada.']);
         } catch (\Throwable $e) {
-            $this->dispatchBrowserEvent('toast', ['type' => 'error', 'msg' => 'Erro ao enviar: ' . $e->getMessage()]);
+            $this->dispatchBrowserEvent('toast', ['type' => 'error', 'msg' => 'Erro ao enviar: ' . UnexpectedError::message($e, ErrorCode::ProtestUnexpected, ['component' => static::class])]);
         }
     }
 
@@ -178,7 +186,7 @@ class ViewProtestJob extends Component
             return;
         }
 
-        $this->result = MedProtest::normalizeResult($this->result ?? $this->medProtest?->result);
+        $this->result          = MedProtest::normalizeResult($this->result ?? $this->medProtest?->result);
         $this->showConfirmCard = true;
         $this->resetErrorBag('result');
     }
@@ -220,7 +228,7 @@ class ViewProtestJob extends Component
                 $newLevel = ($this->job->escalation_level ?? 0) + 1;
 
                 $this->job->update([
-                    'escalated_at'    => now(),
+                    'escalated_at'     => now(),
                     'escalation_level' => $newLevel,
                 ]);
 
@@ -241,7 +249,7 @@ class ViewProtestJob extends Component
         } catch (\Throwable $e) {
             $this->dispatchBrowserEvent('torrada', [
                 'status'   => 'error',
-                'menssage' => 'Falha ao reescalar: ' . $e->getMessage(),
+                'menssage' => 'Falha ao reescalar: ' . UnexpectedError::message($e, ErrorCode::ProtestUnexpected, ['component' => static::class]),
             ]);
         }
     }
@@ -268,7 +276,7 @@ class ViewProtestJob extends Component
         } catch (\Throwable $e) {
             $this->dispatchBrowserEvent('torrada', [
                 'status'   => 'danger',
-                'menssage' => 'Falha ao reabrir: ' . $e->getMessage(),
+                'menssage' => 'Falha ao reabrir: ' . UnexpectedError::message($e, ErrorCode::ProtestUnexpected, ['component' => static::class]),
             ]);
         }
     }
@@ -300,7 +308,7 @@ class ViewProtestJob extends Component
         } catch (\Throwable $e) {
             $this->dispatchBrowserEvent('torrada', [
                 'status'   => 'danger',
-                'menssage' => 'Falha ao confirmar: ' . $e->getMessage(),
+                'menssage' => 'Falha ao confirmar: ' . UnexpectedError::message($e, ErrorCode::ProtestUnexpected, ['component' => static::class]),
             ]);
         }
     }
@@ -323,7 +331,7 @@ class ViewProtestJob extends Component
         } catch (\Throwable $e) {
             $this->dispatchBrowserEvent('torrada', [
                 'status'   => 'danger',
-                'menssage' => 'Falha ao cancelar: ' . $e->getMessage(),
+                'menssage' => 'Falha ao cancelar: ' . UnexpectedError::message($e, ErrorCode::ProtestUnexpected, ['component' => static::class]),
             ]);
         }
     }
@@ -335,11 +343,13 @@ class ViewProtestJob extends Component
         if (!$this->job) {
             return false;
         }
+
         if ($this->job->escalated_at) {
             return false;
         }
 
         $imminent = $this->job->sla_due_at && $this->job->sla_due_at->lessThanOrEqualTo(now()->addMinutes(30));
+
         return (bool)($this->job->sla_breached_at) || $imminent;
     }
 
@@ -378,13 +388,14 @@ class ViewProtestJob extends Component
         if (!$val) {
             return '—';
         }
+
         return ucfirst(str_replace('_', ' ', strtolower($val)));
     }
 
     protected function mapEventToCard(\App\Models\ProtestJobEvent $e): array
     {
-        $type = $e->type;
-        $meta = $e->meta ?? [];
+        $type  = $e->type;
+        $meta  = $e->meta ?? [];
         $actor = $e->actor?->name ?? 'Sistema';
         $when  = ($e->occurred_at ?? $e->created_at)?->format('d/m/Y H:i');
 
@@ -401,29 +412,34 @@ class ViewProtestJob extends Component
 
         switch ($type) {
             case 'status_changed':
-                $from = $this->humanStatus($meta['from'] ?? null);
-                $to   = $this->humanStatus($meta['to']   ?? null);
+                $from            = $this->humanStatus($meta['from'] ?? null);
+                $to              = $this->humanStatus($meta['to'] ?? null);
                 $card['variant'] = 'primary';
                 $card['icon']    = 'bi-arrow-right-circle-fill';
                 $card['title']   = 'Status alterado';
                 $card['chips'][] = $from;
                 $card['chips'][] = '→';
                 $card['chips'][] = $to;
+
                 break;
 
             case 'updated':
                 $card['variant'] = 'info';
                 $card['icon']    = 'bi-pencil-square';
                 $card['title']   = 'Atualização';
+
                 if (!empty($meta['changes'])) {
                     $parts = is_string($meta['changes']) ? explode('|', $meta['changes']) : (array)$meta['changes'];
+
                     foreach ($parts as $p) {
                         $p = trim($p);
+
                         if ($p !== '') {
                             $card['chips'][] = $p;
                         }
                     }
                 }
+
                 break;
 
             case 'reassigned':
@@ -431,38 +447,46 @@ class ViewProtestJob extends Component
                 $card['icon']    = 'bi-person-arrows';
                 $card['title']   = 'Reatribuído';
                 $card['lines'][] = ['label' => 'De',   'value' => $meta['from_owner'] ?? '—'];
-                $card['lines'][] = ['label' => 'Para', 'value' => $meta['to_owner']   ?? '—'];
+                $card['lines'][] = ['label' => 'Para', 'value' => $meta['to_owner'] ?? '—'];
+
                 break;
 
             case 'sla_warning':
                 $card['variant'] = 'warning';
                 $card['icon']    = 'bi-exclamation-triangle-fill';
                 $card['title']   = 'Alerta de SLA';
+
                 if (!empty($meta['code'])) {
                     $card['chips'][] = "code: {$meta['code']}";
                 }
+
                 if (!empty($meta['reason'])) {
                     $card['lines'][] = $meta['reason'];
                 }
+
                 break;
 
             case 'sla_breached':
                 $card['variant'] = 'danger';
                 $card['icon']    = 'bi-alarm-exclamation';
                 $card['title']   = 'SLA Estourado';
+
                 if (!empty($meta['reason'])) {
                     $card['lines'][] = $meta['reason'];
                 }
+
                 break;
 
             case 'escalated':
-                $lvl = $meta['level'] ?? null;
+                $lvl             = $meta['level'] ?? null;
                 $card['variant'] = 'danger';
                 $card['icon']    = 'bi-arrow-up-right-circle-fill';
                 $card['title']   = 'Atividade reescalonada';
+
                 if ($lvl) {
                     $card['chips'][] = "Nível {$lvl}";
                 }
+
                 break;
 
             default:
@@ -522,12 +546,12 @@ class ViewProtestJob extends Component
     protected function resetState(): void
     {
         $this->reset([
-            'jobId','job','protest','medProtest',
-            'outcome','timeline','commentsByOrigin',
-            'newMessage','restrict',
-            'result','resultOptions','showConfirmCard',
+            'jobId', 'job', 'protest', 'medProtest',
+            'outcome', 'timeline', 'commentsByOrigin',
+            'newMessage', 'restrict',
+            'result', 'resultOptions', 'showConfirmCard',
         ]);
-        $this->restrict = false;
+        $this->restrict      = false;
         $this->messageTarget = 'med';
     }
 

@@ -5,7 +5,8 @@
 
 .ops-list,
 .ops-modal,
-.ops-informe-tag {
+.ops-informe-tag,
+.ops-swal {
     // ---------- Texto e linhas ----------
     --ops-ink: #0f172a;
     --ops-muted: #64748b;
@@ -89,6 +90,13 @@
     --ops-warn-border: #d9b400;
     --ops-warn-ink: #7a5d00;
     --ops-danger-ink: #a11d1d;
+
+    // ---------- Alerta de erro (SweetAlert2, `.ops-swal`) ----------
+    --ops-alert-error: #e32c2c;
+    --ops-alert-rule: #d9b400;
+    --ops-alert-copied: #0f766e;
+    --ops-alert-button: #0f766e;
+    --ops-alert-button-hover: #115e59;
 
     --ops-notice-danger-bg: rgba(227, 44, 44, .08);
     --ops-notice-danger-border: rgba(227, 44, 44, .35);

@@ -5,6 +5,7 @@ namespace App\Http\Livewire\Engineers\Actions;
 use App\Models\{Partial, PepBalanceAlert};
 use App\Services\Files\{AttachmentPolicy, EvidenceFileService};
 use App\Services\Partner\WorkReportBudgetGuard;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
 use Livewire\{Component, WithFileUploads};
 
@@ -208,7 +209,7 @@ class CheckPartial extends Component
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'ERRO AO APROVAR',
-                'html'     => 'A solicitação não foi Aprovada' . $th->getMessage(),
+                'html'     => 'A solicitação não foi Aprovada' . UnexpectedError::message($th, ErrorCode::EngineeringUnexpected, ['component' => static::class]),
                 'timer'    => 5000,
             ]);
         }
@@ -251,7 +252,7 @@ class CheckPartial extends Component
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'ERRO AO REJEITAR',
-                'html'     => 'A solicitação não foi rejeitada. <br>' . $th->getMessage(),
+                'html'     => 'A solicitação não foi rejeitada. <br>' . UnexpectedError::message($th, ErrorCode::EngineeringUnexpected, ['component' => static::class]),
                 'timer'    => 5000,
             ]);
         }

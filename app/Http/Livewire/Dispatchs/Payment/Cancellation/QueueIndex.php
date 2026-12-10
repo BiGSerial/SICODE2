@@ -3,13 +3,12 @@
 namespace App\Http\Livewire\Dispatchs\Payment\Cancellation;
 
 use App\Jobs\Dispatchs\ExportCancellationQueueJob;
-use App\Models\CancellationCategory;
-use App\Models\CancellationRequest;
+use App\Models\{CancellationCategory, CancellationRequest};
 use App\Services\Payment\CancellationRequestService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
-use Livewire\Component;
-use Livewire\WithPagination;
+use Livewire\{Component, WithPagination};
 use RuntimeException;
 
 class QueueIndex extends Component
@@ -20,12 +19,19 @@ class QueueIndex extends Component
     protected $paginationTheme = 'bootstrap';
 
     public string $service;
+
     public ?string $status = null;
+
     public ?int $categoryId = null;
+
     public string $noteSearch = '';
+
     public string $orderSearch = '';
+
     public string $requesterSearch = '';
+
     public ?string $dateFrom = null;
+
     public ?string $dateTo = null;
 
     public function mount(string $service): void
@@ -49,7 +55,7 @@ class QueueIndex extends Component
             $service->claimRequest($request, Auth::user());
             $this->dispatchBrowserEvent('swal', ['icon' => 'success', 'title' => 'Solicitação assumida.']);
         } catch (RuntimeException $e) {
-            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => $e->getMessage()]);
+            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => UnexpectedError::message($e, ErrorCode::PaymentUnexpected, ['component' => static::class])]);
         }
     }
 
@@ -60,7 +66,7 @@ class QueueIndex extends Component
         ExportCancellationQueueJob::dispatch($this->exportPayload(), (string) Auth::id());
 
         $this->dispatchBrowserEvent('swal', [
-            'icon' => 'success',
+            'icon'  => 'success',
             'title' => 'Exportação iniciada. Você será notificado quando concluir.',
         ]);
     }
@@ -68,14 +74,14 @@ class QueueIndex extends Component
     private function exportPayload(): array
     {
         return [
-            'service_uuid' => $this->service,
-            'status' => $this->status,
-            'categoryId' => $this->categoryId,
-            'noteSearch' => $this->noteSearch,
-            'orderSearch' => $this->orderSearch,
+            'service_uuid'    => $this->service,
+            'status'          => $this->status,
+            'categoryId'      => $this->categoryId,
+            'noteSearch'      => $this->noteSearch,
+            'orderSearch'     => $this->orderSearch,
             'requesterSearch' => $this->requesterSearch,
-            'dateFrom' => $this->dateFrom,
-            'dateTo' => $this->dateTo,
+            'dateFrom'        => $this->dateFrom,
+            'dateTo'          => $this->dateTo,
         ];
     }
 
@@ -104,7 +110,7 @@ class QueueIndex extends Component
         $categories = CancellationCategory::orderBy('display_order')->orderBy('name')->get();
 
         return view('livewire.dispatchs.payment.cancellation.queue-index', [
-            'requests' => $requests,
+            'requests'   => $requests,
             'categories' => $categories,
         ]);
     }

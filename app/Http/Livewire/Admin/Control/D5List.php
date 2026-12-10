@@ -5,6 +5,7 @@ namespace App\Http\Livewire\Admin\Control;
 use App\Helpers\TextFormatter;
 use App\Models\FiveNote;
 use App\Services\D5\FiveNoteUnlinker;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use App\Traits\WildcardFormmater;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Livewire\{Component, WithPagination};
@@ -172,15 +173,14 @@ class D5List extends Component
         try {
             app(FiveNoteUnlinker::class)->delete($five);
         } catch (\Throwable $exception) {
-            report($exception);
             $this->deleteId = null;
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'Nao foi possivel remover a D5',
                 'text'     => $exception instanceof \RuntimeException && !$exception instanceof \Illuminate\Database\QueryException
-                    ? $exception->getMessage()
-                    : 'Erro ao remover: ' . mb_substr($exception->getMessage(), 0, 200),
+                    ? UnexpectedError::message($exception, ErrorCode::PaymentUnexpected, ['component' => static::class])
+                    : 'Erro ao remover: ' . mb_substr(UnexpectedError::message($exception, ErrorCode::PaymentUnexpected, ['component' => static::class]), 0, 200),
             ]);
 
             return;

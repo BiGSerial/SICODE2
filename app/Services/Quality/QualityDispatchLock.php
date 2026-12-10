@@ -66,7 +66,7 @@ class QualityDispatchLock
     }
 
     /** Barra o despacho comum com o código DXX-101. */
-    public function assertDispatchable(Note|int $note, Service $service): void
+    public function assertDispatchable(Note|int $note, ?Service $service): void
     {
         if ($process = $this->processFor($note, $service)) {
             throw DispatchException::of(ErrorCode::NoteInQuality, $this->message($process, $service));

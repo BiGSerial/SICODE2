@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Config\Services;
 
 use App\Models\{Company, Contract, Service};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Livewire\Component;
 
 class Addrules extends Component
@@ -86,7 +87,7 @@ class Addrules extends Component
             if (env('APP_DEBUG')) {
                 $this->dispatchBrowserEvent('torrada', [
                     'status'   => 'warning',
-                    'menssage' => $th->getMessage(),
+                    'menssage' => UnexpectedError::message($th, ErrorCode::AdminUnexpected, ['component' => static::class]),
                 ]);
             }
         }

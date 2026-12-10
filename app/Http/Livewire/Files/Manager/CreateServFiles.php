@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Files\Manager;
 
 use App\Http\Livewire\Files\Manager\Concerns\{PersistsManagedFileUploads, ScreensAttachedFiles};
 use App\Models\{File, Note, Service};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\{DB};
 use Livewire\{Component, WithFileUploads};
 
@@ -236,13 +237,13 @@ class CreateServFiles extends Component
                     $saveFile['newName'] . "_Rev" . $rev,
                     ['service_id' => $this->service->uuid],
                 );
-            } catch (\Throwable) {
+            } catch (\Throwable $e) {
                 DB::rollback();
 
                 $this->dispatchBrowserEvent('swal', [
                     'position' => 'center',
                     'icon'     => 'warning',
-                    'title'    => 'ERRO AO SALVAR',
+                    'title'    => 'ERRO AO SALVAR' . UnexpectedError::suffix($e, ErrorCode::FileUnexpected, ['component' => static::class]),
                     'html'     => '<div class="card bg-primary text-white"><div class="card-body">
                         <p class="fw-bold">Ocorreu um erro ao salvar um dos, ou o arquivo. Aparentemente não foi concluído o upload. Remova-o(os) da lista e tente novamente. </p>
 

@@ -131,7 +131,7 @@ class Index extends Component
             $signal = app(ClosurePartnerSignalService::class)->releaseDeposit($signal, auth()->user(), $this->releaseNote);
         } catch (ClosureOrderWorkflowException $exception) {
             $this->cancelRelease();
-            session()->flash('success', $exception->getMessage());
+            session()->flash('success', $exception->userMessage());
 
             return;
         }

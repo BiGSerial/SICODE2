@@ -87,6 +87,24 @@ class QualityWorkflowFeatureTest extends TestCase
         // O N1 continua despachando pela Qualidade.
         $process = $this->workflow->assignDesigner($process, $this->n1, $this->designerA->id);
         $this->assertNotNull($process->production_id);
+
+        // A atividade criada pela Qualidade também não é reatribuída nem desatribuída pelo despacho comum.
+        $production = Production::find($process->production_id);
+        $dispatch   = app(\App\Services\Dispatch\DispatchWorkflowService::class);
+
+        foreach ([
+            fn () => $dispatch->assignProduction($production, $this->company, $this->designerB, $this->n2),
+            fn () => $dispatch->unassignProduction($production, $this->n2),
+            fn () => $dispatch->moveProductionToCompanyStack($production, $this->company, $this->n2),
+        ] as $action) {
+            try {
+                $action();
+                $this->fail('Atividade da Qualidade não pode ser mexida pelo despacho comum.');
+            } catch (\App\Services\Dispatch\DispatchException $e) {
+                $this->assertSame(\App\Support\Errors\ErrorCode::NoteInQuality, $e->errorCode());
+            }
+        }
+        $this->assertSame($this->designerA->id, $production->fresh()->user_id);
     }
 
     // ---------------------------------------------------------------- fluxo completo

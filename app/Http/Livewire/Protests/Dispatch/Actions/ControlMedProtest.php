@@ -6,6 +6,7 @@ use App\Enum\{ProtestJobPriority, ProtestJobStatus};
 use App\Models\{EvidenceFile, MedProtest, ProtestJob, Service, User};
 use App\Notifications\SystemNotification;
 use App\Services\Files\EvidenceFileService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\{Component, TemporaryUploadedFile, WithFileUploads};
@@ -580,7 +581,7 @@ class ControlMedProtest extends Component
 
                 $this->dispatch('showAlert', [
                     'type'    => 'error',
-                    'message' => 'Erro ao salvar um dos arquivos. Tente novamente.',
+                    'message' => 'Erro ao salvar um dos arquivos. Tente novamente.' . UnexpectedError::suffix($e, ErrorCode::ProtestUnexpected, ['component' => static::class]),
                 ]);
             }
         }

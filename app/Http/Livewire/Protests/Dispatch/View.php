@@ -5,6 +5,7 @@ namespace App\Http\Livewire\Protests\Dispatch;
 use App\Helpers\SelectOptions;
 use App\Models\{Comment, EvidenceFile, MedProtest, Noteable, Protest, ProtestJob};
 use App\Services\Files\EvidenceFileService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -125,7 +126,7 @@ class View extends Component
 
             return $service->download($file);
         } catch (\Throwable $e) {
-            $this->toast('danger', 'Erro ao baixar arquivo: ' . $e->getMessage());
+            $this->toast('danger', 'Erro ao baixar arquivo: ' . UnexpectedError::message($e, ErrorCode::ProtestUnexpected, ['component' => static::class]));
         }
     }
 
@@ -140,7 +141,7 @@ class View extends Component
             $this->toast('success', 'Arquivo removido com sucesso!');
             $this->emit('refreshComponent');
         } catch (\Throwable $e) {
-            $this->toast('danger', 'Erro ao remover arquivo: ' . $e->getMessage());
+            $this->toast('danger', 'Erro ao remover arquivo: ' . UnexpectedError::message($e, ErrorCode::ProtestUnexpected, ['component' => static::class]));
         }
     }
 
@@ -168,7 +169,7 @@ class View extends Component
             $this->toast('success', 'Nota removida do protesto com sucesso!');
             $this->emit('refreshComponent');
         } catch (\Throwable $e) {
-            $this->toast('danger', 'Erro ao remover nota: ' . $e->getMessage());
+            $this->toast('danger', 'Erro ao remover nota: ' . UnexpectedError::message($e, ErrorCode::ProtestUnexpected, ['component' => static::class]));
         }
     }
 
@@ -198,7 +199,7 @@ class View extends Component
             $this->emit('refreshComponent');
             $this->toast('success', 'Comentário adicionado com sucesso!');
         } catch (\Throwable $th) {
-            $this->toast('danger', 'Ooops.... ocorreu um erro ao adicionar o comentário: ' . $th->getMessage());
+            $this->toast('danger', 'Ooops.... ocorreu um erro ao adicionar o comentário: ' . UnexpectedError::message($th, ErrorCode::ProtestUnexpected, ['component' => static::class]));
         }
     }
 
@@ -242,7 +243,7 @@ class View extends Component
             $this->toast('success', 'Comentário removido com sucesso!');
             $this->emit('refreshComponent');
         } catch (\Throwable $e) {
-            $this->toast('danger', 'Erro ao remover comentário: ' . $e->getMessage());
+            $this->toast('danger', 'Erro ao remover comentário: ' . UnexpectedError::message($e, ErrorCode::ProtestUnexpected, ['component' => static::class]));
         }
     }
 
@@ -277,7 +278,7 @@ class View extends Component
             $this->showResumeEdit = false;
             $this->toast('success', 'Resumo atualizado com sucesso!');
         } catch (\Throwable $e) {
-            $this->toast('danger', 'Erro ao salvar resumo: ' . $e->getMessage());
+            $this->toast('danger', 'Erro ao salvar resumo: ' . UnexpectedError::message($e, ErrorCode::ProtestUnexpected, ['component' => static::class]));
         }
     }
 
@@ -310,7 +311,7 @@ class View extends Component
             $this->showTypeEdit = false;
             $this->toast('success', 'Tipo atualizado com sucesso!');
         } catch (\Throwable $e) {
-            $this->toast('danger', 'Erro ao salvar tipo: ' . $e->getMessage());
+            $this->toast('danger', 'Erro ao salvar tipo: ' . UnexpectedError::message($e, ErrorCode::ProtestUnexpected, ['component' => static::class]));
         }
     }
 
@@ -395,7 +396,7 @@ class View extends Component
             $this->toast('success', 'Medida concluída com sucesso!');
             $this->emit('refreshComponent');
         } catch (\Throwable $e) {
-            $this->toast('danger', 'Erro ao concluir medida: ' . $e->getMessage());
+            $this->toast('danger', 'Erro ao concluir medida: ' . UnexpectedError::message($e, ErrorCode::ProtestUnexpected, ['component' => static::class]));
         }
     }
 
@@ -458,7 +459,7 @@ class View extends Component
             $this->toast('success', 'Medida rejeitada com sucesso!');
             $this->emit('refreshComponent');
         } catch (\Throwable $e) {
-            $this->toast('danger', 'Erro ao rejeitar medida: ' . $e->getMessage());
+            $this->toast('danger', 'Erro ao rejeitar medida: ' . UnexpectedError::message($e, ErrorCode::ProtestUnexpected, ['component' => static::class]));
         }
     }
 
@@ -534,7 +535,7 @@ class View extends Component
             $this->jobTemp = null;
             $this->emit('refreshComponent');
         } catch (\Throwable $e) {
-            $this->toast('danger', 'Erro ao confirmar tarefa: ' . $e->getMessage());
+            $this->toast('danger', 'Erro ao confirmar tarefa: ' . UnexpectedError::message($e, ErrorCode::ProtestUnexpected, ['component' => static::class]));
         }
     }
 
@@ -586,7 +587,7 @@ class View extends Component
             $this->jobTemp = null;
             $this->emit('refreshComponent');
         } catch (\Throwable $e) {
-            $this->toast('danger', 'Erro ao cancelar tarefa: ' . $e->getMessage());
+            $this->toast('danger', 'Erro ao cancelar tarefa: ' . UnexpectedError::message($e, ErrorCode::ProtestUnexpected, ['component' => static::class]));
         }
     }
 
@@ -638,7 +639,7 @@ class View extends Component
             $this->jobTemp = null;
             $this->emit('refreshComponent');
         } catch (\Throwable $e) {
-            $this->toast('danger', 'Erro ao reabrir tarefa: ' . $e->getMessage());
+            $this->toast('danger', 'Erro ao reabrir tarefa: ' . UnexpectedError::message($e, ErrorCode::ProtestUnexpected, ['component' => static::class]));
         }
     }
 
@@ -662,7 +663,7 @@ class View extends Component
             $this->toast('success', 'Atividade deletada com sucesso!');
             $this->emit('refreshComponent');
         } catch (\Throwable $e) {
-            $this->toast('danger', 'Erro ao deletar atividade: ' . $e->getMessage());
+            $this->toast('danger', 'Erro ao deletar atividade: ' . UnexpectedError::message($e, ErrorCode::ProtestUnexpected, ['component' => static::class]));
         }
     }
 

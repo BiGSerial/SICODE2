@@ -3,15 +3,12 @@
 namespace App\Http\Livewire\Responsible\Actions;
 
 use App\Helpers\TextValidator;
-use App\Models\Note;
-use App\Models\Notetimeline;
-use App\Models\Production;
-use App\Models\Reclaim;
-use App\Models\Service;
+use App\Models\{Note, Notetimeline, Production, Reclaim, Service};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rules\Exists;
-use Livewire\Component;
-use Livewire\WithPagination; // Importe a trait WithPagination
+use Livewire\{Component, WithPagination};
+
+// Importe a trait WithPagination
 
 class RejectProject extends Component
 {
@@ -21,23 +18,30 @@ class RejectProject extends Component
     protected $paginationTheme = 'bootstrap'; // Define o tema da paginação
 
     public $note;
+
     public $service;
+
     public $serviceList;
+
     public $production;
+
     public $category;
+
     public $details;
+
     public $decision;
+
     public $hasFile = false;
 
     protected $listeners = [
         'getInfoResponse',
         'hasFile',
-        '9e2855529ed3d5bf67a254fe8061da6d' => 'saveReject',
+        '9e2855529ed3d5bf67a254fe8061da6d'     => 'saveReject',
         '9e2855529ed3d5bf67a254fe806sdsaw1212' => 'saveApproved',
         '9e2855529ed3d5bf67a254fe806sdsaw3333' => 'cancelReclaim',
         'clearAll',
         'filesFailed',
-        'savedFiles' => 'filesSaved',
+        'savedFiles'  => 'filesSaved',
         'update_list' => '$refresh',
     ];
 
@@ -61,7 +65,6 @@ class RejectProject extends Component
             },
             'Approval.Reclaims', // Eager load the reclaims relationship directly
         ]);
-
 
         $this->serviceList = Service::where('canReturn', true)->orderBy('service')->get();
 
@@ -94,7 +97,7 @@ class RejectProject extends Component
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'OOOPS',
-                'html'    => 'Não é mais possível tomar ação por esta OBRA. O Prazo definido para que seja analizado foi extrapolado.
+                'html'     => 'Não é mais possível tomar ação por esta OBRA. O Prazo definido para que seja analizado foi extrapolado.
                             O Sistema assumiu automáticamente a responsabilidade de aprovar ou reprovar esta Nota/Ov. Porém, está sendo computado em
                             em seu usuário como tácito.',
             ]);
@@ -108,7 +111,7 @@ class RejectProject extends Component
                     'position' => 'center',
                     'icon'     => 'warning',
                     'title'    => 'INFORME O TIPO DE REJEIÇÃO',
-                    'html'    => 'Informe o tipoa do motivo do retorno do projeto.',
+                    'html'     => 'Informe o tipoa do motivo do retorno do projeto.',
 
                 ]);
 
@@ -120,14 +123,12 @@ class RejectProject extends Component
                     'position' => 'center',
                     'icon'     => 'warning',
                     'title'    => 'INFORME O SERVIÇO',
-                    'html'    => 'Informe o serviço para devolver o projeto.',
+                    'html'     => 'Informe o serviço para devolver o projeto.',
 
                 ]);
 
                 return;
             }
-
-
 
             // $result = $this->isValidText((string)$this->details);
 
@@ -143,10 +144,9 @@ class RejectProject extends Component
             //     return;
             // }
 
-
             $this->dispatchBrowserEvent('alertar', [
-                'title'         => 'Confirmação de Rejeição',
-                'msg'           => "Você está prestes a rejeitar a Nota/Ov <strong>{$this->note->note}</strong> para {$this->category}.
+                'title' => 'Confirmação de Rejeição',
+                'msg'   => "Você está prestes a rejeitar a Nota/Ov <strong>{$this->note->note}</strong> para {$this->category}.
                     <p class='border border-1 rounded text-bg-secondary p-1 mt-2'>Uma vez rejeitada, ela continuará aqui na sua pilha contando o tempo de atividade. Mantenha a atenção ao tempo de resolução da atividade.</p>
 
                     <p class='fw-bold'>Deseja prosseguir?</p>
@@ -154,7 +154,7 @@ class RejectProject extends Component
                 'icon'          => 'warning',
                 'btnOktxt'      => 'Sim, Rejeitar!',
                 'btnCanceltxt'  => 'Não, Cancele!',
-                'action' => '9e2855529ed3d5bf67a254fe8061da6d',
+                'action'        => '9e2855529ed3d5bf67a254fe8061da6d',
                 'cancel_titulo' => 'Cancelado!',
                 'cancel_msg'    => 'Nenhuma Nota/Ov foi rejeitada.',
             ]);
@@ -164,8 +164,8 @@ class RejectProject extends Component
 
         if ($this->decision == 'APROVADO') {
             $this->dispatchBrowserEvent('alertar', [
-                'title'         => 'Aprovar Projeto',
-                'msg'           => "Você está prestes a aprovar a Nota/Ov <strong>{$this->note->note}</strong>.
+                'title' => 'Aprovar Projeto',
+                'msg'   => "Você está prestes a aprovar a Nota/Ov <strong>{$this->note->note}</strong>.
                     <p class='border border-1 rounded text-bg-secondary p-1 mt-2'>Uma vez aprovada, não será mais possível retornar a analise novamente.</p>
 
                     <p class='fw-bold'>Deseja prosseguir?</p>
@@ -173,7 +173,7 @@ class RejectProject extends Component
                 'icon'          => 'question',
                 'btnOktxt'      => 'Sim, Aprove!',
                 'btnCanceltxt'  => 'Não, Cancele!',
-                'action' => '9e2855529ed3d5bf67a254fe806sdsaw1212',
+                'action'        => '9e2855529ed3d5bf67a254fe806sdsaw1212',
                 'cancel_titulo' => 'Cancelado!',
                 'cancel_msg'    => 'Nenhuma Nota/Ov foi rejeitada.',
             ]);
@@ -186,8 +186,8 @@ class RejectProject extends Component
     {
 
         $this->dispatchBrowserEvent('alertar', [
-            'title'         => 'Cancelar Rejeição',
-            'msg'           => "Você está prestes a cancelar a a rejeição da <strong>{$this->note->note}</strong> em {$this->category}.
+            'title' => 'Cancelar Rejeição',
+            'msg'   => "Você está prestes a cancelar a a rejeição da <strong>{$this->note->note}</strong> em {$this->category}.
                 <p class='border border-1 rounded text-bg-secondary p-1 mt-2'>Ao cancelar a rejeição, a produção existente caso haja será marcada como cancelada e atividade completada.</p>
 
                 <p class='fw-bold'>Deseja prosseguir?</p>
@@ -195,13 +195,12 @@ class RejectProject extends Component
             'icon'          => 'warning',
             'btnOktxt'      => 'Sim, Cancelar rejaição!',
             'btnCanceltxt'  => 'Não, manter a rejeição!',
-            'action' => '9e2855529ed3d5bf67a254fe806sdsaw3333',
+            'action'        => '9e2855529ed3d5bf67a254fe806sdsaw3333',
             'cancel_titulo' => 'Mantido!',
             'cancel_msg'    => 'Nenhuma rejeição foi cancelada.',
         ]);
 
     }
-
 
     public function cancelReclaim()
     {
@@ -210,27 +209,27 @@ class RejectProject extends Component
                 if (!$reclaim->completed) {
                     if ($production = $reclaim->production) {
                         $production->update([
-                            'completed' => true,
+                            'completed'    => true,
                             'completed_at' => now(),
-                            'confirmed' => true,
+                            'confirmed'    => true,
                             'confirmed_at' => now(),
-                            'status' => 29,
+                            'status'       => 29,
                         ]);
 
                         $user = Auth()->User()->name;
 
                         Notetimeline::Create([
-                            'note_id'    => $this->note->id,
-                            'service_id' => $production->service_id,
+                            'note_id'       => $this->note->id,
+                            'service_id'    => $production->service_id,
                             'production_id' => $production->id,
-                            'user_id'    => Auth()->User()->id,
-                            'info'       => "Usuário {$user} cancelou a produção desta Nota/Ov.",
-                            'status'     => 29,
+                            'user_id'       => Auth()->User()->id,
+                            'info'          => "Usuário {$user} cancelou a produção desta Nota/Ov.",
+                            'status'        => 29,
                         ]);
                     }
 
                     $reclaim->update([
-                        'completed' => true,
+                        'completed'    => true,
                         'completed_at' => now(),
                     ]);
                 }
@@ -243,23 +242,19 @@ class RejectProject extends Component
 
         if ($this->note->approval->exists()) {
 
-
             if ($this->note->approval->tacit) {
 
                 $this->dispatchBrowserEvent('swal', [
                     'position' => 'center',
                     'icon'     => 'error',
                     'title'    => 'OOOPS',
-                    'html'    => 'Não é mais possível tomar ação por esta OBRA. O Prazo definido para que seja analizado foi extrapolado.
+                    'html'     => 'Não é mais possível tomar ação por esta OBRA. O Prazo definido para que seja analizado foi extrapolado.
                                 O Sistema assumiu automáticamente a responsabilidade de aprovar ou reprovar esta Nota/Ov. Porém, está sendo computado em
                                 em seu usuário como tácito.',
                 ]);
 
                 return;
             }
-
-
-
 
             DB::beginTransaction();
 
@@ -284,30 +279,30 @@ class RejectProject extends Component
                 if ($this->production->User && !$this->production->User->trashed()) {
 
                     $production = Production::create([
-                        'note_id' => $this->note->id,
-                        'service_id' => $this->service,
-                        'completed' => false,
-                        'd5' => true,
-                        'att_at' => now(),
-                        'att_by' => auth()->id(),
+                        'note_id'     => $this->note->id,
+                        'service_id'  => $this->service,
+                        'completed'   => false,
+                        'd5'          => true,
+                        'att_at'      => now(),
+                        'att_by'      => auth()->id(),
                         'dispatch_at' => now(),
                         'dispatch_by' => auth()->id(),
-                        'user_id' => $this->production->user_id,
-                        'company_id' => $this->production->company_id,
-                        'status' => 2,
-                        'dt_note' => $this->note->dt_status,
-                        'dhstats' => $this->note->dt_status,
+                        'user_id'     => $this->production->user_id,
+                        'company_id'  => $this->production->company_id,
+                        'status'      => 2,
+                        'dt_note'     => $this->note->dt_status,
+                        'dhstats'     => $this->note->dt_status,
                         'status_note' => $this->note->nstats,
-                        'centroTrab' => $this->note->centerjob,
+                        'centroTrab'  => $this->note->centerjob,
                     ]);
                 }
             }
 
             $reclaim = $this->note->approval->reclaims()->create([
-                'service_id' => $this->service,
-                'note_id' => $this->note->id,
+                'service_id'    => $this->service,
+                'note_id'       => $this->note->id,
                 'production_id' => $production ? $production->id : null,
-                'category' => $this->category,
+                'category'      => $this->category,
 
             ]);
 
@@ -318,17 +313,10 @@ class RejectProject extends Component
                     'message' => $this->details,
                 ]);
 
-
-
-
-
-
                 DB::commit();
 
                 if ($this->hasFile) {
                     $this->emitTo('files.manager.create-gen-files', 'saveFiles', Reclaim::class, $reclaim->id);
-
-
 
                 } else {
 
@@ -339,14 +327,10 @@ class RejectProject extends Component
                         'timer'    => 2500,
                     ]);
 
-
                     $this->clearAll();
-
 
                     $this->emitUp('refresh_list');
                 }
-
-
 
             } else {
                 DB::rollBack();
@@ -355,7 +339,7 @@ class RejectProject extends Component
                     'position' => 'center',
                     'icon'     => 'error',
                     'title'    => 'ERRO AO REJEITAR NOTA/OV',
-                    'html'    => 'Ocorreu um erro na etapa de adicionar comentário ao retorno da Nota/Ov. Por favor, tente novamente.',
+                    'html'     => 'Ocorreu um erro na etapa de adicionar comentário ao retorno da Nota/Ov. Por favor, tente novamente.',
                 ]);
 
                 return;
@@ -363,12 +347,11 @@ class RejectProject extends Component
 
         } else {
 
-
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'ERRO AO REJEITAR NOTA/OV',
-                'html'    => 'Ocorreu um erro na etapa de adicionar o retorno da Nota/Ov. Por favor, tente novamente.',
+                'html'     => 'Ocorreu um erro na etapa de adicionar o retorno da Nota/Ov. Por favor, tente novamente.',
             ]);
 
             return;
@@ -381,9 +364,9 @@ class RejectProject extends Component
         try {
             $this->note->approval->update([
 
-                'approved'     => true,
+                'approved'    => true,
                 'reason'      => 'APROVADO INDIVIDUALMENTE POR ' . auth()->user()->name,
-                'approved_at'   => now(),
+                'approved_at' => now(),
             ]);
 
         } catch (\Throwable $th) {
@@ -391,7 +374,7 @@ class RejectProject extends Component
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'Erro ao aprovar Notas/Ov',
-                'html'      => 'Erro: ' . $th->getMessage(),
+                'html'     => 'Erro: ' . UnexpectedError::message($th, ErrorCode::EngineeringUnexpected, ['component' => static::class]),
                 // 'timer'    => 2500,
             ]);
 
@@ -411,7 +394,6 @@ class RejectProject extends Component
         $this->emitUp('refresh_list');
     }
 
-
     public function filesSaved()
     {
 
@@ -426,17 +408,16 @@ class RejectProject extends Component
         $this->dispatchBrowserEvent('hideModal');
     }
 
-
     public function clearAll()
     {
 
-        $this->note = null;
-        $this->service = null;
+        $this->note        = null;
+        $this->service     = null;
         $this->serviceList = null;
-        $this->production = null;
-        $this->category = null;
-        $this->details = null;
-        $this->decision = null;
+        $this->production  = null;
+        $this->category    = null;
+        $this->details     = null;
+        $this->decision    = null;
 
         $this->hasFile = false;
 
@@ -449,17 +430,15 @@ class RejectProject extends Component
     public function cleanAll()
     {
 
-        $this->note = null;
-        $this->service = null;
+        $this->note        = null;
+        $this->service     = null;
         $this->serviceList = null;
-        $this->production = null;
-        $this->category = null;
-        $this->details = null;
-        $this->decision = null;
+        $this->production  = null;
+        $this->category    = null;
+        $this->details     = null;
+        $this->decision    = null;
 
         $this->hasFile = false;
-
-
 
     }
 
@@ -470,9 +449,8 @@ class RejectProject extends Component
         //     dd($this->note && $this->note->approval && $this->note->approval->reclaims);
         // }
 
-
         return view('livewire.responsible.actions.reject-project', [
-            'retornoInternos' =>  $this->note?->approval?->reclaims()->orderBy('id', 'DESC')->paginate(1, ['*'], 'reclaims_page'), // Passe a instancia de paginação para view
+            'retornoInternos' => $this->note?->approval?->reclaims()->orderBy('id', 'DESC')->paginate(1, ['*'], 'reclaims_page'), // Passe a instancia de paginação para view
         ]);
     }
     // Reseta a paginação quando o filtro é alterado

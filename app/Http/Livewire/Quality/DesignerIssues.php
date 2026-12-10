@@ -161,7 +161,7 @@ class DesignerIssues extends Component
             $workflow->startExecution($process, Auth::user());
             $workflow->submitExecution($process, Auth::user(), $fileIds, trim($this->observation) ?: null, $data);
         } catch (QualityWorkflowException $e) {
-            $this->addError('submit', $e->getMessage() . ' Use "Revisar o formulário antes" para corrigir.');
+            $this->addError('submit', $e->userMessage() . ' Use "Revisar o formulário antes" para corrigir.');
 
             return;
         }

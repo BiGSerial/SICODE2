@@ -6,6 +6,7 @@ use App\Enum\AdsRequestStatus;
 use App\Jobs\ResyncNoteInformFlowsJob;
 use App\Models\{AdsRequest, Company, File, FiveNote, Manualconfirm, MeasurementProductionContext, Order, Production, User, WorkReport, WorkReportFlowProduction};
 use App\Services\WorkReports\{WorkReportControlRowPresenter, WorkReportDataQuality, WorkReportFinalScopeResolver};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
@@ -521,12 +522,11 @@ class WorkReportEdit extends Component
         try {
             \Illuminate\Support\Facades\Artisan::call('sicode:sync-note-inform-flows', ['--note_id' => $this->workReport->note_id]);
         } catch (\Throwable $e) {
-            report($e);
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'warning',
                 'title'    => 'Escopo salvo, mas o fluxo da nota não foi recalculado agora.',
-                'text'     => 'O agendamento do sistema refaz o cálculo em instantes.',
+                'text'     => 'O agendamento do sistema refaz o cálculo em instantes.' . UnexpectedError::suffix($e, ErrorCode::AdminUnexpected, ['component' => static::class]),
             ]);
         }
     }
@@ -1392,7 +1392,7 @@ class WorkReportEdit extends Component
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'Não foi possível excluir a Production',
-                'text'     => $exception->getMessage(),
+                'text'     => UnexpectedError::message($exception, ErrorCode::AdminUnexpected, ['component' => static::class]),
             ]);
 
             return;

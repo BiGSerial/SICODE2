@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Services\Concerns;
 
 use App\Models\Production;
 use App\Services\Production\CanceledInformeService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 
 /**
  * Fila do usuário (Serviços) com produção cujo informe foi cancelado: o único comando é FINALIZAR. Pede a confirmação (SweetAlert) dizendo
@@ -72,12 +73,11 @@ trait FinishesCanceledInforme
         try {
             app(CanceledInformeService::class)->finish($production, auth()->user());
         } catch (\DomainException $e) {
-            $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'info', 'title' => 'Nada a finalizar', 'html' => e($e->getMessage())]);
+            $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'info', 'title' => 'Nada a finalizar', 'html' => e(UnexpectedError::message($e, ErrorCode::ServiceUnexpected, ['component' => static::class]))]);
 
             return;
         } catch (\Throwable $e) {
-            report($e);
-            $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'error', 'title' => 'NÃO FINALIZADO', 'html' => 'Não conseguimos finalizar a atividade. Tente novamente ou fale com o suporte.']);
+            $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'error', 'title' => 'NÃO FINALIZADO', 'html' => 'Não conseguimos finalizar a atividade. Tente novamente ou fale com o suporte.' . UnexpectedError::suffix($e, ErrorCode::ServiceUnexpected, ['component' => static::class])]);
 
             return;
         }

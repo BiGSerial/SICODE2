@@ -6,6 +6,7 @@ use App\Models\{Analise, Company, FiveNote, Notetimeline, Production};
 use App\Services\D5\D5WorkflowService;
 use App\Services\Payment\{MeasurementProductionContextService, PaymentD5CreationService};
 use App\Services\WorkReports\WorkReportScopedProductionSplitter;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
@@ -123,7 +124,7 @@ class Jobform extends Component
         try {
             app(PaymentD5CreationService::class)->resolveFiscal($this->production, $this->d5Fiscal);
         } catch (\DomainException $e) {
-            $this->addError('d5Fiscal', $e->getMessage());
+            $this->addError('d5Fiscal', UnexpectedError::message($e, ErrorCode::PaymentUnexpected, ['component' => static::class]));
 
             return;
         }
@@ -787,13 +788,13 @@ class Jobform extends Component
                 $this->analise->refresh();
             }
 
-            $this->addError('general', 'Não conseguimos encerrar a atividade. ' . $th->getMessage());
+            $this->addError('general', 'Não conseguimos encerrar a atividade. ' . UnexpectedError::message($th, ErrorCode::PaymentUnexpected, ['component' => static::class]));
 
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'NÃO FINALIZADO',
-                'html'     => 'Não Conseguimos encerrar a atividade, tente novamente.<br>' . $th->getMessage(),
+                'html'     => 'Não Conseguimos encerrar a atividade, tente novamente.<br>' . UnexpectedError::message($th, ErrorCode::PaymentUnexpected, ['component' => static::class]),
             ]);
 
             $this->emitSelf('refresh');

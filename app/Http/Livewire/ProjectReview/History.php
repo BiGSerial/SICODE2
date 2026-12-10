@@ -6,6 +6,7 @@ use App\Http\Livewire\Concerns\WithListFilters;
 use App\Jobs\Reports\ExportProjectReviewHistoryListJob;
 use App\Models\{Production, ProjectReviewCycle, User};
 use App\Services\ProjectReview\{ProjectReviewDecisions, ProjectReviewHistoryQuery, ProjectReviewHistoryRowPresenter, ProjectReviewQueueQuery, ProjectReviewScope};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Livewire\{Component, WithPagination};
 
 /**
@@ -196,10 +197,9 @@ class History extends Component
         try {
             app(ProjectReviewDecisions::class)->reopen($id, $this->scope());
         } catch (\Throwable $e) {
-            report($e);
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center', 'icon' => 'error', 'title' => 'Não foi possível retornar para a análise',
-                'html'     => $e->getMessage() ?: 'Tente novamente em instantes.', 'timer' => 3800,
+                'html'     => UnexpectedError::message($e, ErrorCode::GeneralUnexpected, ['component' => static::class]) ?: 'Tente novamente em instantes.', 'timer' => 3800,
             ]);
 
             return;

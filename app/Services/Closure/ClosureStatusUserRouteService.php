@@ -4,8 +4,8 @@ namespace App\Services\Closure;
 
 use App\Models\Closure\{ClosureOrderState, ClosureStatusUserRoute};
 use App\Models\User;
+use App\Support\Errors\ErrorCode;
 use Illuminate\Support\Facades\{Cache, DB};
-use InvalidArgumentException;
 
 /**
  * Mapa "status usuário → serviço" que alimenta a aba "Em acompanhamento" das caixas de Medição e Fiscalização.
@@ -94,7 +94,7 @@ class ClosureStatusUserRouteService
     public function sync(string $area, array $prefixes, User $actor): array
     {
         if (!ClosureArea::hasInbox($area)) {
-            throw new InvalidArgumentException('Este serviço não tem caixa de acompanhamento.');
+            throw ClosureSettingsException::of(ErrorCode::ClosureAreaWithoutInbox, 'Este serviço não tem caixa de acompanhamento.');
         }
 
         $wanted = collect($prefixes)
@@ -110,7 +110,7 @@ class ClosureStatusUserRouteService
                 $owner = $current[$prefix]->area ?? null;
 
                 if ($owner !== null && $owner !== $area) {
-                    throw new InvalidArgumentException("O status \"{$prefix}\" já pertence a " . ClosureArea::label($owner) . '. Libere-o lá antes.');
+                    throw ClosureSettingsException::of(ErrorCode::ClosureStatusAlreadyMapped, "O status \"{$prefix}\" já pertence a " . ClosureArea::label($owner) . '. Libere-o lá antes.');
                 }
             }
 

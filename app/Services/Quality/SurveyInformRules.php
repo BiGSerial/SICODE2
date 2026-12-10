@@ -5,6 +5,7 @@ namespace App\Services\Quality;
 use App\Helpers\SelectOptions;
 use App\Models\{Analise, Note, Production};
 use App\Services\Survey\{NotExecutedException, NotExecutedRules};
+use App\Support\Errors\ErrorCode;
 
 /**
  * Informe de encerramento do LEVANTAMENTO (1º ciclo), com os mesmos campos e opções do encerramento normal
@@ -23,21 +24,21 @@ class SurveyInformRules
         $conclusion  = trim((string) ($data['conclusion'] ?? ''));
 
         if (!in_array($conclusion, $conclusions, true)) {
-            throw new QualityWorkflowException('Informe a conclusão do Levantamento.');
+            throw QualityWorkflowException::of(ErrorCode::QualitySurveyInformIncomplete, 'Informe a conclusão do Levantamento.');
         }
 
         $postes = $data['postes'] ?? null;
 
         if (!is_numeric($postes) || (int) $postes < 0 || (int) $postes > 500) {
-            throw new QualityWorkflowException('Informe a quantidade de postes (0 a 500).');
+            throw QualityWorkflowException::of(ErrorCode::QualitySurveyInformIncomplete, 'Informe a quantidade de postes (0 a 500).');
         }
 
         if (!in_array($data['doe'] ?? '', collect(SelectOptions::getSurveyDoe())->pluck('value')->all(), true)) {
-            throw new QualityWorkflowException('Informe se depende de órgão externo.');
+            throw QualityWorkflowException::of(ErrorCode::QualitySurveyInformIncomplete, 'Informe se depende de órgão externo.');
         }
 
         if (!in_array($data['ma'] ?? '', collect(SelectOptions::getSurveyYesNo())->pluck('value')->all(), true)) {
-            throw new QualityWorkflowException('Informe se haverá interferência em vegetação.');
+            throw QualityWorkflowException::of(ErrorCode::QualitySurveyInformIncomplete, 'Informe se haverá interferência em vegetação.');
         }
 
         $info = trim((string) ($data['info'] ?? '')) ?: null;
@@ -45,14 +46,14 @@ class SurveyInformRules
         try {
             $ne = $this->notExecuted->validate($data);
         } catch (NotExecutedException $e) {
-            throw new QualityWorkflowException($e->getMessage());
+            throw QualityWorkflowException::of(ErrorCode::QualitySurveyInformIncomplete, $e->getMessage());
         }
 
         $cadastro = filter_var($data['cadastro'] ?? false, FILTER_VALIDATE_BOOLEAN);
         $postesC  = $cadastro ? ($data['postes_c'] ?? null) : 0;
 
         if ($cadastro && (!is_numeric($postesC) || (int) $postesC < 0 || (int) $postesC > 500)) {
-            throw new QualityWorkflowException('Informe a quantidade de postes do cadastro (0 a 500).');
+            throw QualityWorkflowException::of(ErrorCode::QualitySurveyInformIncomplete, 'Informe a quantidade de postes do cadastro (0 a 500).');
         }
 
         return [

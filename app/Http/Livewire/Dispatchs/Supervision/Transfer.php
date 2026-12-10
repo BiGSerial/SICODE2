@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Dispatchs\Supervision;
 
 use App\Models\{Note, Production, Service, Wpa};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Livewire\{Component, WithPagination};
 
 class Transfer extends Component
@@ -28,15 +29,15 @@ class Transfer extends Component
     protected $listeners = [
         'refresh_list'         => '$refresh',
         'to_complete_transfer' => 'go_complete_transfer',
-        'to_cancel_transfer'
+        'to_cancel_transfer',
     ];
 
     public function verify_transfer(Production $production)
     {
         $this->transfer   = Wpa::where('production_id', $production->id)->orderByDesc('id')->first();
         $this->production = $production;
-        $currentDd = $this->transfer?->dd;
-        $informedDd = trim((string) ($this->dd[$production->id] ?? ''));
+        $currentDd        = $this->transfer?->dd;
+        $informedDd       = trim((string) ($this->dd[$production->id] ?? ''));
 
         if ($informedDd === '') {
             $this->dispatchBrowserEvent('alertar', [
@@ -180,7 +181,6 @@ class Transfer extends Component
         ]);
     }
 
-
     public function to_cancel_transfer()
     {
         if ($this->production) {
@@ -188,13 +188,13 @@ class Transfer extends Component
             try {
                 $this->production->update([
                     'block_wpa' => false,
-                    'block' => false,
-                    'status' => 2,
+                    'block'     => false,
+                    'status'    => 2,
                 ]);
 
                 $this->production->load('Transfer')->Transfer?->update([
-                    'status' => 20,
-                    'read_to' => true,
+                    'status'    => 20,
+                    'read_to'   => true,
                     'read_from' => true,
                 ]);
 
@@ -202,7 +202,7 @@ class Transfer extends Component
                 $this->dispatchBrowserEvent('swal', [
                     'position' => 'center',
                     'icon'     => 'error',
-                    'title'    => 'Não conseguimos transferir a obra, verifique novamente.',
+                    'title'    => 'Não conseguimos transferir a obra, verifique novamente.' . UnexpectedError::suffix($th, ErrorCode::DispatchUnexpected, ['component' => static::class]),
                     'timer'    => 5000,
                 ]);
 

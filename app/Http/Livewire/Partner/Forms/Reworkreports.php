@@ -5,6 +5,7 @@ namespace App\Http\Livewire\Partner\Forms;
 use App\Models\WorkReport;
 use App\Services\Ads\AdsDeadlinePolicy;
 use App\Services\Files\FileStorageService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -289,7 +290,7 @@ class Reworkreports extends Workreports
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'Erro ao reenviar informe',
-                'html'     => $th->getMessage(),
+                'html'     => UnexpectedError::message($th, ErrorCode::PartnerUnexpected, ['component' => static::class]),
             ]);
         }
     }

@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Legal\Field;
 
 use App\Models\Legal\LegalDemandAssignment;
 use App\Services\Legal\LegalDemandWorkflowService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Livewire\{Component, WithPagination};
 
 class MyAssignments extends Component
@@ -54,7 +55,7 @@ class MyAssignments extends Component
                 'timer' => 2500,
             ]);
         } catch (\InvalidArgumentException $e) {
-            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => 'Erro', 'html' => $e->getMessage()]);
+            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => 'Erro', 'html' => UnexpectedError::message($e, ErrorCode::GeneralUnexpected, ['component' => static::class])]);
         }
     }
 

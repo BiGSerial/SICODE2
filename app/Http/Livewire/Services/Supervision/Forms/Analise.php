@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Services\Supervision\Forms;
 
 use App\Models\{Analise as ModelsAnalise, D5Return, Note, Notetimeline, Production};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
@@ -78,10 +79,12 @@ class Analise extends Component
     public $postes;
 
     public $d5 = 2;
-    public $d5note;
-    public $d5reason;
-    public $d5detail;
 
+    public $d5note;
+
+    public $d5reason;
+
+    public $d5detail;
 
     protected $listeners = [
         'open_analise_lev' => 'openAnalise',
@@ -169,11 +172,11 @@ class Analise extends Component
                 $user = Auth()->User()->name;
 
                 Notetimeline::Create([
-                    'note_id'      => $this->note->id,
-                    'service_id'   => $this->production->service_id,
-                    'user_id'      => Auth()->User()->id,
-                    'info'         => "Usuário {$user} iniciou a Nota/OV.",
-                    'status'       => 3,
+                    'note_id'       => $this->note->id,
+                    'service_id'    => $this->production->service_id,
+                    'user_id'       => Auth()->User()->id,
+                    'info'          => "Usuário {$user} iniciou a Nota/OV.",
+                    'status'        => 3,
                     'production_id' => $this->production->id,
                 ]);
             }
@@ -188,7 +191,6 @@ class Analise extends Component
     //     $this->save_info();
 
     //     $text = "";
-
 
     //     $this->info = $text;
 
@@ -327,11 +329,11 @@ class Analise extends Component
             if ($this->d5 == 1) {
                 $d5 = D5Return::create([
                     'production_id' => $this->production->id,
-                    'note_id' => $this->production->note_id,
-                    'user_id'    => Auth()->User()->id,
-                    'note' => trim($this->d5note),
-                    'reason' => $this->d5reason,
-                    'description' => $this->d5detail,
+                    'note_id'       => $this->production->note_id,
+                    'user_id'       => Auth()->User()->id,
+                    'note'          => trim($this->d5note),
+                    'reason'        => $this->d5reason,
+                    'description'   => $this->d5detail,
 
                 ]);
             }
@@ -357,7 +359,7 @@ class Analise extends Component
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'ERRO',
-                'html'     => 'Alguma coisa deu errado. verifique as informações e tente novamnete.'
+                'html'     => 'Alguma coisa deu errado. verifique as informações e tente novamnete.' . UnexpectedError::suffix($th, ErrorCode::ServiceUnexpected, ['component' => static::class]),
             ]);
 
             // dd($th->getMessage());

@@ -6,6 +6,7 @@ use App\Enum\CancellationEngineerApprovalStatus;
 use App\Models\{CancellationRequest, EvidenceFile};
 use App\Services\Files\EvidenceFileService;
 use App\Services\Payment\CancellationRequestService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\Auth;
 use Livewire\{Component, WithFileUploads};
 use RuntimeException;
@@ -62,7 +63,7 @@ class Show extends Component
             'EngineerApprovalDecider',
         ])->findOrFail($this->requestId);
 
-        $visibleUserIds = Auth::user()?->visibleUserIdsForWork() ?? collect();
+        $visibleUserIds     = Auth::user()?->visibleUserIdsForWork() ?? collect();
         $isEngineerApprover = $visibleUserIds->contains((string) $this->cancellationRequest->engineer_approver_id);
 
         $userBases = Auth::user()?->regionNames()
@@ -142,7 +143,7 @@ class Show extends Component
             $this->reason    = '';
             $this->loadRequest();
         } catch (RuntimeException $e) {
-            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => $e->getMessage()]);
+            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => UnexpectedError::message($e, ErrorCode::PaymentUnexpected, ['component' => static::class])]);
         }
     }
 

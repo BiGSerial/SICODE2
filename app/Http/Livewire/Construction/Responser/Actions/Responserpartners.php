@@ -2,26 +2,29 @@
 
 namespace App\Http\Livewire\Construction\Responser\Actions;
 
-use App\Models\File;
-use App\Models\Note;
-use App\Models\Production;
-use App\Models\Reclaim;
-use App\Models\Service;
+use App\Models\{File, Note, Production, Reclaim, Service};
 use App\Services\Files\FileStorageService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
-use Livewire\Component;
-use Livewire\WithFileUploads;
+use Livewire\{Component};
 use ZipArchive;
 
 class Responserpartners extends Component
 {
     public ?Note $note = null;
+
     public $selectedFiles = [];
+
     public $decision;
+
     public $responser;
+
     public $services;
+
     public $service;
+
     public $production;
+
     public $category;
 
     protected $listeners = [
@@ -62,18 +65,12 @@ class Responserpartners extends Component
     public function toResponser()
     {
 
-
         if ($this->note->Viabilities->where('completed', false)->last()->treplica) {
-
 
             $this->decision = 'CONCORDAR';
         }
 
-
-
-        if (!trim($this->responser) ||  !$this->decision) {
-
-
+        if (!trim($this->responser) || !$this->decision) {
 
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
@@ -98,25 +95,23 @@ class Responserpartners extends Component
         if ($this->isTextValid($this->responser)) {
 
             $this->dispatchBrowserEvent('alertar', [
-                'title'         => 'VIABILIDADE RESPOSTA',
-                'msg'           => "Você diz <strong>{$this->decision}</strong> com(da) decisão. Deseja Continuar o Envio?",
-                'icon'          => 'question',
-                'btnOktxt'      => 'Sim, Continue!',
-                'btnCanceltxt'  => 'Não, Cancele',
-                'action'        => 'confirm_response',
+                'title'        => 'VIABILIDADE RESPOSTA',
+                'msg'          => "Você diz <strong>{$this->decision}</strong> com(da) decisão. Deseja Continuar o Envio?",
+                'icon'         => 'question',
+                'btnOktxt'     => 'Sim, Continue!',
+                'btnCanceltxt' => 'Não, Cancele',
+                'action'       => 'confirm_response',
                 // 'chave'         => '',
                 'cancel_titulo' => 'Cancelado!',
                 'cancel_msg'    => 'Nenhuma Resposta foi Enviada.',
             ]);
-
-
 
         } else {
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'warning',
                 'title'    => 'ERRO DE TEXTO.',
-                'html'    => 'Um texto válido é obrigatório para entendimento entre as partes. Gentileza corrigir o texto e tentar novamente.',
+                'html'     => 'Um texto válido é obrigatório para entendimento entre as partes. Gentileza corrigir o texto e tentar novamente.',
                 'timer'    => 5000,
             ]);
 
@@ -128,10 +123,7 @@ class Responserpartners extends Component
     public function confirm_responser()
     {
 
-
         if ($this->decision === 'CONCORDAR') {
-
-
 
             DB::beginTransaction();
 
@@ -152,6 +144,7 @@ class Responserpartners extends Component
                 // $this->responser .= "\n\n >> EMPRESA CONTRATANTE CONCORDA COM O RESULTADO DA VIABILIDADE FEITO PELA PARECEIRA. <<";
 
                 $targetServiceId = $this->production ? $this->production->service_id : $this->service;
+
                 if ($targetServiceId && Reclaim::hasActiveForService($this->note->id, $targetServiceId)) {
                     DB::rollBack();
 
@@ -171,42 +164,41 @@ class Responserpartners extends Component
                     // dd($this->production);
 
                     $production = Production::Create([
-                        'note_id' => $this->production->note_id,
-                        'service_id' => $this->production->service_id,
-                        'company_id' => $this->production->company_id,
-                        'user_id' => $this->production->user_id,
-                        'att_by' => Auth()->User()->id,
+                        'note_id'     => $this->production->note_id,
+                        'service_id'  => $this->production->service_id,
+                        'company_id'  => $this->production->company_id,
+                        'user_id'     => $this->production->user_id,
+                        'att_by'      => Auth()->User()->id,
                         'dispatch_by' => Auth()->User()->id,
                         'dispatch_at' => date('Y-m-d H:i:s'),
-                        'att_at' => date('Y-m-d H:i:s'),
-                        'dt_note' => $this->note->dt_status,
+                        'att_at'      => date('Y-m-d H:i:s'),
+                        'dt_note'     => $this->note->dt_status,
                         'status_note' => $this->note->nstats,
-                        'status' => 2,
-                        'd5' => true,
+                        'status'      => 2,
+                        'd5'          => true,
                     ]);
 
                     if ($production) {
 
                         $return = Reclaim::create([
-                            'note_id' => $production->note_id,
-                            'service_id' => $production->service_id,
+                            'note_id'       => $production->note_id,
+                            'service_id'    => $production->service_id,
                             'production_id' => $production->id,
-                            'category' => $this->category,
+                            'category'      => $this->category,
                         ]);
 
                         $return->Comments()->create([
                             'user_id' => Auth()->User()->id,
-                            'message' => $this->responser
+                            'message' => $this->responser,
                         ]);
 
                         if ($return && $this->note->Viabilities->where('completed', false)->count()) {
 
-
                             foreach ($this->note->Viabilities->where('completed', false) as $viab) {
                                 // dd($viab);
                                 $viab->update([
-                                    'status' => 12,
-                                    'engineer' => true,
+                                    'status'      => 12,
+                                    'engineer'    => true,
                                     'engineer_at' => date('Y-m-d H:i:s'),
                                 ]);
 
@@ -216,7 +208,6 @@ class Responserpartners extends Component
                                     'message' => '>>> RRESPONSÁVEL INFORMOU CONFORMIDADE COM A VIABILIDADE <<<',
 
                                 ]);
-
 
                             }
 
@@ -239,10 +230,9 @@ class Responserpartners extends Component
                             'position' => 'center',
                             'icon'     => 'success',
                             'title'    => 'ACEITA CONTESTAÇÃO',
-                            'html'      => 'O Resultado da Viabilidade foi Acesita com sucesso, e obra despachada com sucesso.',
+                            'html'     => 'O Resultado da Viabilidade foi Acesita com sucesso, e obra despachada com sucesso.',
                             'timer'    => 5000,
                         ]);
-
 
                         $this->emitTo('construction.responser.main', 'refresh_main');
                         $this->closeAll();
@@ -252,24 +242,23 @@ class Responserpartners extends Component
                     try {
 
                         $return = Reclaim::create([
-                            'note_id' => $this->note->id,
+                            'note_id'    => $this->note->id,
                             'service_id' => $this->service,
-                            'category' => $this->category,
+                            'category'   => $this->category,
                         ]);
 
                         $return->Comments()->create([
                             'user_id' => Auth()->User()->id,
-                            'message' => $this->responser
+                            'message' => $this->responser,
                         ]);
 
                         if ($return && $this->note->Viabilities->where('completed', false)->count()) {
 
-
                             foreach ($this->note->Viabilities->where('completed', false) as $viab) {
                                 // dd($viab);
                                 $viab->update([
-                                    'status' => 12,
-                                    'engineer' => true,
+                                    'status'      => 12,
+                                    'engineer'    => true,
                                     'engineer_at' => date('Y-m-d H:i:s'),
                                 ]);
 
@@ -279,7 +268,6 @@ class Responserpartners extends Component
                                     'message' => '>>> RRESPONSÁVEL INFORMOU CONFORMIDADE COM A VIABILIDADE <<<',
 
                                 ]);
-
 
                             }
 
@@ -302,10 +290,9 @@ class Responserpartners extends Component
                             'position' => 'center',
                             'icon'     => 'success',
                             'title'    => 'ACEITA CONTESTAÇÃO',
-                            'html'      => 'O Resultado da Viabilidade foi Acesita com sucesso, e obra despachada com sucesso.',
+                            'html'     => 'O Resultado da Viabilidade foi Acesita com sucesso, e obra despachada com sucesso.',
                             'timer'    => 5000,
                         ]);
-
 
                         $this->emitTo('construction.responser.main', 'refresh_main');
                         $this->closeAll();
@@ -314,12 +301,11 @@ class Responserpartners extends Component
 
                         DB::rollback();
 
-                        dd($th->getMessage());
 
                         $this->dispatchBrowserEvent('swal', [
                             'position' => 'center',
                             'icon'     => 'warning',
-                            'title'    => 'Ocorreu um erro individual. tente novamente.',
+                            'title'    => 'Ocorreu um erro individual. tente novamente.' . UnexpectedError::suffix($th, ErrorCode::HiringUnexpected, ['component' => static::class]),
                             'timer'    => 8000,
                         ]);
 
@@ -327,20 +313,15 @@ class Responserpartners extends Component
                     }
                 }
 
-
-
             } catch (\Throwable $th) {
                 DB::rollback();
 
                 $this->dispatchBrowserEvent('swal', [
                     'position' => 'center',
                     'icon'     => 'warning',
-                    'title'    => 'Ocorreu uma Falha e Nao conseguimos registrar.',
+                    'title'    => 'Ocorreu uma Falha e Nao conseguimos registrar.' . UnexpectedError::suffix($th, ErrorCode::HiringUnexpected, ['component' => static::class]),
                     'timer'    => 8000,
                 ]);
-
-
-
 
                 return;
             }
@@ -350,8 +331,6 @@ class Responserpartners extends Component
 
             // Acrescenta decisão da Empreiteira a mensagem postada.
             // $this->responser .= "\n\n >> EMPRESA PARCEIRA MANTÉM A REJEIÇÃO DA VIABILIDADE TÉCNICA APRESENTADA. <<";
-
-
 
             if ($this->note->Viabilities->where('completed', false)->count()) {
 
@@ -363,8 +342,8 @@ class Responserpartners extends Component
                         // Atualize a viabilidade
                         $viability->update([
                             'approved' => false,
-                            'replica' => true,
-                            'status' => 5,
+                            'replica'  => true,
+                            'status'   => 5,
                         ]);
 
                         // Crie um novo comentário e associe-o à viabilidade
@@ -380,7 +359,7 @@ class Responserpartners extends Component
                             'position' => 'center',
                             'icon'     => 'success',
                             'title'    => 'CONTESTAÇÃO AO PARCEIRO',
-                            'html'      => 'Foi enviado sua contestação ao parceiro',
+                            'html'     => 'Foi enviado sua contestação ao parceiro',
                             'timer'    => 5000,
                         ]);
 
@@ -394,7 +373,7 @@ class Responserpartners extends Component
                             'position' => 'center',
                             'icon'     => 'danger',
                             'title'    => 'Erro',
-                            'html'      => 'Ocorreu algum problema no sistema. Nenhuma alteração foi realiazada..',
+                            'html'     => 'Ocorreu algum problema no sistema. Nenhuma alteração foi realiazada..' . UnexpectedError::suffix($th, ErrorCode::HiringUnexpected, ['component' => static::class]),
                             'timer'    => 5000,
                         ]);
 
@@ -405,7 +384,6 @@ class Responserpartners extends Component
             }
 
         }
-
 
     }
 
@@ -421,13 +399,15 @@ class Responserpartners extends Component
 
         // Verificação de caracteres repetidos
         $uniqueChars = count(array_unique(str_split($text)));
+
         if ($uniqueChars <= 2) {
             return false;
         }
 
         // Verificação de variação de caracteres
         $containsLetter = preg_match('/[a-z]/', $text); // Apenas letras minúsculas, pois o texto já foi convertido para minúsculas
-        $containsDigit = preg_match('/[0-9]/', $text);
+        $containsDigit  = preg_match('/[0-9]/', $text);
+
         if (!$containsLetter && !$containsDigit) {
             return false;
         }
@@ -453,7 +433,7 @@ class Responserpartners extends Component
             "zxcv", "vcxz",
             "xcvb", "bvcx",
             "cvbn", "nbvc",
-            "vbnm", "mnbv"
+            "vbnm", "mnbv",
         ];
 
         foreach ($commonPatterns as $pattern) {
@@ -464,7 +444,6 @@ class Responserpartners extends Component
 
         return true;
     }
-
 
     public function downloadFile(File $file)
     {
@@ -489,7 +468,7 @@ class Responserpartners extends Component
 
     public function zipFiles()
     {
-        if(!count($this->selectedFiles)) {
+        if (!count($this->selectedFiles)) {
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'warning',
@@ -500,14 +479,12 @@ class Responserpartners extends Component
             return;
         }
 
-        if(count($this->selectedFiles)) {
-
+        if (count($this->selectedFiles)) {
 
             $files = File::WhereIn('id', $this->selectedFiles)->get();
 
-
             if ($files) {
-                $zipFile = 'Arquivos-'.$this->note->note."-" . hash('crc32', time()) . '.zip';
+                $zipFile = 'Arquivos-' . $this->note->note . "-" . hash('crc32', time()) . '.zip';
                 $zip     = new ZipArchive();
                 $zip->open($zipFile, ZipArchive::CREATE | ZipArchive::OVERWRITE);
 
@@ -564,24 +541,20 @@ class Responserpartners extends Component
         }
     }
 
-
-
-
     public function closeAll()
     {
 
         $this->dispatchBrowserEvent('hideModal');
         $this->emitTo('construction.responser.main', 'refresh_main');
 
-        $this->note = null;
+        $this->note          = null;
         $this->selectedFiles = [];
-        $this->decision = "";
-        $this->responser = "";
-        $this->service = "";
-        $this->production = null;
+        $this->decision      = "";
+        $this->responser     = "";
+        $this->service       = "";
+        $this->production    = null;
 
     }
-
 
     public function render()
     {

@@ -93,6 +93,9 @@ class DispatchWorkflowService
                 throw DispatchException::of(ErrorCode::ActivityClosed, 'Esta atividade ja foi encerrada.');
             }
 
+            // Atividade de Nota em Qualidade: atribuir, mover ou desatribuir é com o N1 (DXX-101).
+            app(QualityDispatchLock::class)->assertDispatchable((int) $production->note_id, $production->Service);
+
             if (!SicodeRules::userCanAccessCompany($actor, $production->company_id)) {
                 throw DispatchException::of(ErrorCode::NoPermissionSourceCompany, 'Usuario sem permissao para atribuir atividade desta empresa.');
             }
@@ -142,6 +145,9 @@ class DispatchWorkflowService
             if ($production->completed) {
                 throw DispatchException::of(ErrorCode::ActivityClosed, 'Esta atividade ja foi encerrada.');
             }
+
+            // Atividade de Nota em Qualidade: atribuir, mover ou desatribuir é com o N1 (DXX-101).
+            app(QualityDispatchLock::class)->assertDispatchable((int) $production->note_id, $production->Service);
 
             if (!SicodeRules::userCanAccessCompany($actor, $production->company_id)) {
                 throw DispatchException::of(ErrorCode::NoPermissionSourceCompany, 'Usuario sem permissao para mover atividade desta empresa.');
@@ -201,6 +207,9 @@ class DispatchWorkflowService
             if ($production->completed) {
                 throw DispatchException::of(ErrorCode::ActivityClosed, 'Esta atividade ja foi encerrada.');
             }
+
+            // Atividade de Nota em Qualidade: atribuir, mover ou desatribuir é com o N1 (DXX-101).
+            app(QualityDispatchLock::class)->assertDispatchable((int) $production->note_id, $production->Service);
 
             if (!SicodeRules::userCanAccessCompany($actor, $production->company_id)) {
                 throw DispatchException::of(ErrorCode::NoPermissionSourceCompany, 'Usuario sem permissao para desatribuir atividade desta empresa.');

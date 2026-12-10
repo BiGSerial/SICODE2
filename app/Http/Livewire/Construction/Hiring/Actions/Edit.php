@@ -2,14 +2,12 @@
 
 namespace App\Http\Livewire\Construction\Hiring\Actions;
 
-use App\Models\Company;
-use App\Models\File;
-use App\Models\User;
-use App\Models\Viability;
+use App\Models\{Company, File, User, Viability};
 use App\Services\Files\FileStorageService;
+use App\Services\Viability\LogRehiring;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
-use App\Services\Viability\LogRehiring;
 
 class Edit extends Component
 {
@@ -18,18 +16,22 @@ class Edit extends Component
 
     /** Modo bulk */
     public array $ids = [];     // IDs selecionados
+
     public bool $isBulk = false;
 
     /** Selects */
     public $companies;
+
     public $users = [];
 
     /** Flags de edição */
     public bool $rehiring = false;
-    public bool $newsend  = false;
+
+    public bool $newsend = false;
 
     /** Selecionados no form */
     public $user_s;
+
     public $companyS; // camelCase para hook updatedCompanyS
 
     protected $listeners = [
@@ -93,6 +95,7 @@ class Edit extends Component
                 'title'    => 'É PRECISO DEFINIR EMPRESA E RESPONSÁVEL PARA ALTERAÇÃO',
                 'timer'    => 5000,
             ]);
+
             return;
         }
 
@@ -161,11 +164,13 @@ class Edit extends Component
     {
         if ($this->isBulk) {
             $this->alterBulk();
+
             return;
         }
 
         if (!$this->viability) {
             $this->toast('error', 'Viabilidade não carregada.');
+
             return;
         }
 
@@ -174,6 +179,7 @@ class Edit extends Component
 
         if ($this->newsend) {
             DB::beginTransaction();
+
             try {
                 $newViability = $this->createNewViabilityFrom($this->viability);
 
@@ -193,16 +199,19 @@ class Edit extends Component
                 $this->closeAll();
                 $this->emitUp('refresh_list');
                 $this->emitUp('clear_selection');
+
                 return;
             } catch (\Throwable $th) {
                 DB::rollBack();
-                $this->toast('error', 'Falha ao reenviar a viabilidade.');
+                $this->toast('error', 'Falha ao reenviar a viabilidade.' . UnexpectedError::suffix($th, ErrorCode::HiringUnexpected, ['component' => static::class]));
+
                 return;
             }
         }
 
         if (!$this->viability->completed && !$this->rehiring) {
             DB::beginTransaction();
+
             try {
                 $this->viability->update([
                     'engineer_id' => $this->user_s,
@@ -224,7 +233,7 @@ class Edit extends Component
                 $this->emitUp('clear_selection');
             } catch (\Throwable $th) {
                 DB::rollBack();
-                $this->toast('error', 'OOOPS! Algo deu errado.');
+                $this->toast('error', 'OOOPS! Algo deu errado.' . UnexpectedError::suffix($th, ErrorCode::HiringUnexpected, ['component' => static::class]));
             }
         }
     }
@@ -233,10 +242,12 @@ class Edit extends Component
     {
         if (empty($this->ids)) {
             $this->toast('warning', 'Nenhum item selecionado.');
+
             return;
         }
 
         DB::beginTransaction();
+
         try {
             $viabs = Viability::whereIn('id', $this->ids)->get();
 
@@ -255,6 +266,7 @@ class Edit extends Component
                             'source_viability_id' => $before->id,
                         ],
                     ]);
+
                     continue;
                 }
 
@@ -284,7 +296,7 @@ class Edit extends Component
             $this->emitUp('clear_selection');
         } catch (\Throwable $th) {
             DB::rollBack();
-            $this->toast('error', 'Falha ao aplicar alterações em massa.'.$th->getMessage());
+            $this->toast('error', 'Falha ao aplicar alterações em massa.' . UnexpectedError::message($th, ErrorCode::HiringUnexpected, ['component' => static::class]));
         }
     }
 
@@ -293,6 +305,7 @@ class Edit extends Component
         $newViability = Viability::create($this->payloadNewSend($source));
 
         $orderIds = $source->Orders()->pluck('orders.id')->all();
+
         if (empty($orderIds) && $source->order_id) {
             $orderIds = [$source->order_id];
         }
@@ -302,6 +315,7 @@ class Edit extends Component
         }
 
         $fileIds = $source->Files()->pluck('files.id')->all();
+
         if (!empty($fileIds)) {
             $newViability->Files()->sync($fileIds);
         }
@@ -312,32 +326,32 @@ class Edit extends Component
     protected function payloadNewSend(Viability $source): array
     {
         return [
-            'order_id'      => $source->order_id,
-            'note_id'       => $source->note_id,
-            'user_id'       => auth()->id(),
-            'engineer_id'   => $this->user_s,
-            'company_id'    => $this->companyS,
-            'rehired'       => $this->rehiring,
-            'sended_at'     => now(),
-            'hired'         => true,
-            'hired_at'      => now(),
-            'tacit'         => false,
-            'approved'      => false,
-            'rejected'      => false,
-            'completed'     => false,
-            'canceled'      => false,
-            'engineer'      => false,
-            'status'        => 1,
-            'init_at'       => null,
-            'tacit_at'      => null,
-            'completed_at'  => null,
-            'engineer_at'   => null,
-            'replica'       => false,
-            'treplica'      => false,
-            'inActivity'    => false,
-            'returned_at'   => null,
+            'order_id'        => $source->order_id,
+            'note_id'         => $source->note_id,
+            'user_id'         => auth()->id(),
+            'engineer_id'     => $this->user_s,
+            'company_id'      => $this->companyS,
+            'rehired'         => $this->rehiring,
+            'sended_at'       => now(),
+            'hired'           => true,
+            'hired_at'        => now(),
+            'tacit'           => false,
+            'approved'        => false,
+            'rejected'        => false,
+            'completed'       => false,
+            'canceled'        => false,
+            'engineer'        => false,
+            'status'          => 1,
+            'init_at'         => null,
+            'tacit_at'        => null,
+            'completed_at'    => null,
+            'engineer_at'     => null,
+            'replica'         => false,
+            'treplica'        => false,
+            'inActivity'      => false,
+            'returned_at'     => null,
             'visible_partner' => false,
-            'value'         => $source->value,
+            'value'           => $source->value,
         ];
     }
 
@@ -373,13 +387,13 @@ class Edit extends Component
         $this->resetErrorBag();
         $this->resetValidation();
 
-        $this->user_s    = null;
-        $this->companyS  = null;
-        $this->rehiring  = false;
-        $this->newsend   = false;
+        $this->user_s   = null;
+        $this->companyS = null;
+        $this->rehiring = false;
+        $this->newsend  = false;
 
-        $this->ids       = [];
-        $this->isBulk    = false;
+        $this->ids    = [];
+        $this->isBulk = false;
     }
 
     public function render()

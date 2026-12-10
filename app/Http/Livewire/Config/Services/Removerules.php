@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Config\Services;
 
 use App\Models\{Contract, Service};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
@@ -67,7 +68,7 @@ class Removerules extends Component
         } catch (\Throwable $th) {
             $this->dispatchBrowserEvent('torrada', [
                 'status'   => 'danger',
-                'menssage' => 'ERRO ao tentar remover a regra.',
+                'menssage' => 'ERRO ao tentar remover a regra.' . UnexpectedError::suffix($th, ErrorCode::AdminUnexpected, ['component' => static::class]),
             ]);
         }
     }
