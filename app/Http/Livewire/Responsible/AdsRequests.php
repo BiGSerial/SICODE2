@@ -15,6 +15,7 @@ use Livewire\{Component, WithPagination};
 /**
  * Solicitações de ADS internas (lista de controle: docs/PADRAO_LISTAS_OPERACIONAIS.md §10). Mesmo componente nas rotas
  * responsible.ads.requests e engineers.ads.requests (alias `responsible.ads-requests`), com as mesmas ações nos dois perfis.
+ * Também montada nas atividades: services.ads.requests e dispatch.ads.requests (Fiscalização), com activityService/activityAccess.
  * Pedido: notas -> pré-análise -> processar (espelho no SQL Server). Listas e Excel do histórico: App\Services\Ads\ResponsibleAdsRequestsQuery.
  */
 class AdsRequests extends Component
@@ -65,8 +66,19 @@ class AdsRequests extends Component
         'filters'       => ['except' => [], 'as' => 'f'],
     ];
 
-    public function mount()
+    /**
+     * Atividade de onde a tela foi aberta (uuid do serviço) e o tipo de acesso: `service` (/services/{s}/ads_requests)
+     * ou `dispatch` (/dispatch/{s}/ads_requests). Vazio nas rotas de Responsável e Engenharia.
+     */
+    public ?string $activityService = null;
+
+    public string $activityAccess = 'service';
+
+    public function mount(?string $activityService = null, string $activityAccess = 'service')
     {
+        $this->activityService = $activityService;
+        $this->activityAccess  = $activityAccess === 'dispatch' ? 'dispatch' : 'service';
+
         $this->authorizeScreen();
 
         $this->historyStart   = now()->subDays(30)->toDateString();
@@ -81,10 +93,31 @@ class AdsRequests extends Component
         $this->authorizeScreen();
     }
 
-    /** Responsável ou Engenharia (as duas rotas montam esta tela). */
+    /**
+     * Responsável, Engenharia ou quem tem a atividade de onde a tela foi aberta (Fiscalização em Serviços ou em Despacho):
+     * a mesma regra do middleware da rota (check.service.dispatch), conferida de novo pelo vínculo do próprio usuário,
+     * então trocar `activityService` no navegador não abre acesso a uma atividade que ele não tem.
+     */
     protected function authorizeScreen(): void
     {
-        abort_unless(Gate::allows('responsible') || Gate::allows('engineer'), 403);
+        abort_unless(Gate::allows('responsible') || Gate::allows('engineer') || $this->allowedByActivity(), 403);
+    }
+
+    private function allowedByActivity(): bool
+    {
+        $user = auth()->user();
+
+        if (!$user || !$this->activityService) {
+            return false;
+        }
+
+        if ($user->superadm) {
+            return true;
+        }
+
+        $link = $user->ToServices->firstWhere('service_id', $this->activityService);
+
+        return (bool) ($this->activityAccess === 'dispatch' ? $link?->dispatch : $link?->service);
     }
 
     /** Filtro Empresa do histórico: as empresas que o usuário usa para pedir (superadm/gerente: todas). */
