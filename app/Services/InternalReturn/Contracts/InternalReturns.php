@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Services\InternalReturn\Contracts;
+
+use App\Enum\InternalReturnCancelledAs;
+use App\Models\User;
+use App\Services\InternalReturn\Data\{ComplementData, DeliveryData, InternalReturnRef, RequestData};
+use Illuminate\Http\UploadedFile;
+
+/**
+ * Escrita do Retorno Interno: a ÚNICA forma de criar ou mudar um RI (docs/ri/PLANO_RI.md §3.4).
+ *
+ * Cada método é uma ação da matriz InternalReturnAction, numa transação: RI, produção do ciclo,
+ * evento e marcos. Avisos e callbacks da origem (InternalReturnOrigin) rodam após o commit.
+ * Ação fora da matriz ou regra violada → InternalReturnException, nada gravado.
+ */
+interface InternalReturns
+{
+    /** Abre o RI: conflito → fila marcada; candidato ativo → pilha dele; senão fila do despachante. */
+    public function request(RequestData $data): InternalReturnRef;
+
+    /** Despachante do destino atribui um RI da fila. */
+    public function assign(InternalReturnRef $ref, User $executor, User $dispatcher): void;
+
+    /** Despachante do destino troca o executor (o prazo congelado não muda). */
+    public function transfer(InternalReturnRef $ref, User $executor, User $dispatcher, ?string $reason = null): void;
+
+    public function start(InternalReturnRef $ref, User $executor): void;
+
+    /** Concluir a produção do RI = entregar à origem. */
+    public function deliver(InternalReturnRef $ref, User $executor, DeliveryData $data): void;
+
+    /** Origem aceita a entrega. */
+    public function validate(InternalReturnRef $ref, User $actor): void;
+
+    /** Origem devolve para correção: ciclo + 1, volta ao último executor ativo (ou à fila). */
+    public function returnForFix(InternalReturnRef $ref, User $actor, string $reason, array $attachments = []): void;
+
+    /** Despachante da origem encaminha um retorno sem ação a um usuário da origem (fecha o RI). */
+    public function route(InternalReturnRef $ref, User $dispatcher, User $user): void;
+
+    public function cancel(InternalReturnRef $ref, User $actor, InternalReturnCancelledAs $as, string $reason): void;
+
+    /** Só o solicitante, com o RI com o destino; reabre o prazo se o executor já iniciou (decisão 17). */
+    public function complement(InternalReturnRef $ref, User $actor, ComplementData $data): void;
+
+    /**
+     * Chat solicitante ↔ executor (e despachantes).
+     *
+     * @param list<UploadedFile> $attachments
+     */
+    public function postMessage(InternalReturnRef $ref, User $actor, string $message, array $attachments = []): void;
+}

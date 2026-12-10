@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Services\InternalReturn\Contracts;
+
+use App\Services\InternalReturn\Data\{InternalReturnAging, InternalReturnCounts, InternalReturnEventView, InternalReturnFilters, InternalReturnMessageView, InternalReturnRef, InternalReturnView};
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
+
+/**
+ * Leitura do Retorno Interno: tudo que qualquer tela, relatório ou origem pergunta sobre RI
+ * (docs/ri/PLANO_RI.md §3.4). Ninguém fora do módulo lê `reclaims` diretamente.
+ *
+ * Listas devolvem LengthAwarePaginator de InternalReturnView.
+ */
+interface InternalReturnQuery
+{
+    public function find(InternalReturnRef $ref): ?InternalReturnView;
+
+    /** Acompanhamento da origem: só os RIs dela. */
+    public function forOrigin(string $originKey, InternalReturnFilters $filters): LengthAwarePaginator;
+
+    /** Fila do despachante do destino (REQUESTED, com as marcas de conflito e executor excluído). */
+    public function queueFor(string $destinationServiceId, InternalReturnFilters $filters): LengthAwarePaginator;
+
+    /** Controle do despacho do RI no destino (todos os ativos). */
+    public function controlFor(string $destinationServiceId, InternalReturnFilters $filters): LengthAwarePaginator;
+
+    /** Retornos sem ação para os despachantes da origem. */
+    public function unattendedFor(string $originKey, InternalReturnFilters $filters): LengthAwarePaginator;
+
+    /** "Meus RIs": o que está com o executor. */
+    public function openFor(int $executorUserId, InternalReturnFilters $filters): LengthAwarePaginator;
+
+    public function countsFor(int $userId): InternalReturnCounts;
+
+    /** @return Collection<int, InternalReturnEventView> */
+    public function timeline(InternalReturnRef $ref): Collection;
+
+    /** Chat do RI, incluindo as conversas anteriores da mesma Nota × atividade de destino. @return Collection<int, InternalReturnMessageView> */
+    public function conversation(InternalReturnRef $ref): Collection;
+
+    /** RIs ativos da Nota (opcionalmente num destino). @return Collection<int, InternalReturnView> */
+    public function activeFor(int $noteId, ?string $destinationServiceId = null): Collection;
+
+    /** Envelhecimento por etapa para o painel. @return Collection<int, InternalReturnAging> */
+    public function agingByStage(InternalReturnFilters $filters): Collection;
+
+    /** A produção é o veículo de um RI? (substitui a leitura de `productions.d5` para RI) */
+    public function isInternalReturnProduction(int $productionId): bool;
+
+    /** Escopo único para relatórios de produção: tira as produções de RI (RI é produto, não produção). */
+    public function excludeInternalReturns(Builder $productions): Builder;
+}
