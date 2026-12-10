@@ -7,7 +7,7 @@
     <section class="ops-stats" aria-label="Resumo do retorno interno">
         <x-ops.stat tone="teal" icon="ri-inbox-unarchive-line" label="Destinos que recebem RI" :value="$enabledDestinations->count()" />
         <x-ops.stat tone="blue" icon="ri-share-forward-line" label="Origens registradas" :value="$origins->count()" />
-        <x-ops.stat tone="amber" icon="ri-toggle-line" label="Origens ligadas" :value="$origins->filter(fn ($o) => $o['setting']?->enabled)->count()" />
+        <x-ops.stat tone="amber" icon="ri-toggle-line" label="Origens ligadas" :value="$origins->filter(fn ($o) => !$o['setting'] || $o['setting']->enabled)->count()" />
     </section>
 
     <section class="mp-panel" aria-label="Origens">
@@ -41,20 +41,24 @@
                             <tr wire:key="ir-origin-{{ $row['key'] }}">
                                 <td class="is-left"><div class="fw-semibold">{{ $row['label'] }}</div></td>
                                 <td>
-                                    @if ($row['setting']?->enabled)
+                                    @if (!$row['setting'])
+                                        <x-ops.badge tone="green" icon="ri-check-line" label="Ligada (padrão)" hint="Sem configuração gravada: ligada" />
+                                    @elseif ($row['setting']->enabled)
                                         <x-ops.badge tone="green" icon="ri-check-line" label="Ligada" />
                                     @else
                                         <x-ops.badge tone="muted" icon="ri-close-line" label="Desligada" />
                                     @endif
                                 </td>
                                 <td>
-                                    @if ($row['setting'] && $row['setting']->validation_days)
+                                    @if (!$row['setting'])
+                                        2 dias úteis (padrão)
+                                    @elseif ($row['setting']->validation_days)
                                         {{ $row['setting']->validation_days }} {{ $row['setting']->validation_business_days ? 'dias úteis' : 'dias corridos' }}
                                     @else
                                         <x-ops.badge sm tone="muted" label="Sem prazo" hint="Sem aceite tácito: o RI espera o parecer da origem" />
                                     @endif
                                 </td>
-                                <td>{{ $row['routes'] ? $row['routes'] . ' ' . ($row['routes'] === 1 ? 'atividade' : 'atividades') : '—' }}</td>
+                                <td>{{ $row['routes'] ? $row['routes'] . ' ' . ($row['routes'] === 1 ? 'atividade' : 'atividades') : 'Qualquer destino ligado' }}</td>
                                 <td>
                                     <button type="button" class="btn btn-outline-secondary btn-sm ops-action" wire:click="openOrigin('{{ $row['key'] }}')">
                                         <i class="ri-edit-line" aria-hidden="true"></i> Editar
@@ -98,14 +102,16 @@
                         <tr wire:key="ir-dest-{{ $row['uuid'] }}">
                             <td class="is-left"><div class="fw-semibold">{{ $row['name'] }}</div></td>
                             <td>
-                                @if ($s?->enabled)
+                                @if (!$s)
+                                    <x-ops.badge tone="green" icon="ri-check-line" label="Sim (padrão)" hint="Sem configuração gravada: recebe RI" />
+                                @elseif ($s->enabled)
                                     <x-ops.badge tone="green" icon="ri-check-line" label="Sim" />
                                 @else
                                     <x-ops.badge tone="muted" icon="ri-close-line" label="Não" />
                                 @endif
                             </td>
-                            <td>{{ $s ? $s->deadline_days . ' ' . ($s->business_days ? 'dias úteis' : 'dias corridos') : '—' }}</td>
-                            <td>{{ $s ? 'Últimos ' . $s->active_window_days . ' dias' : '—' }}</td>
+                            <td>{{ $s ? $s->deadline_days . ' ' . ($s->business_days ? 'dias úteis' : 'dias corridos') : '2 dias úteis (padrão)' }}</td>
+                            <td>{{ $s ? 'Últimos ' . $s->active_window_days . ' dias' : 'Últimos 21 dias (padrão)' }}</td>
                             <td>{{ $row['types'] ?: '—' }}</td>
                             <td>
                                 <button type="button" class="btn btn-outline-secondary btn-sm ops-action" wire:click="openDestination('{{ $row['uuid'] }}')">
@@ -206,7 +212,7 @@
 
     @if ($origin)
         <x-ops.modal close="closeOrigin" eyebrow="Origem do RI" :title="$originLabel" size="modal-lg modal-dialog-scrollable">
-            <div class="ops-modal-note">Sem prazo de validação, o RI entregue espera o parecer da origem (sem aceite tácito), como na Contratação.</div>
+            <div class="ops-modal-note">Sem prazo de validação, o RI entregue espera o parecer da origem (sem aceite tácito), como na Contratação. Sem nenhuma rota marcada, a origem pode pedir a qualquer destino ligado.</div>
 
             <div class="row g-3">
                 <div class="col-12">

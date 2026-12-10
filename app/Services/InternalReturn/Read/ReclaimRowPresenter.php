@@ -1,9 +1,11 @@
 <?php
 
-namespace App\Services\Reclaims;
+namespace App\Services\InternalReturn\Read;
 
 use App\Custom\Notestatus;
+use App\Enum\InternalReturnStatus;
 use App\Models\Reclaim;
+use App\Services\InternalReturn\Support\InternalReturnOrigins;
 use App\Support\Ops\{RowState, Tone};
 use Carbon\CarbonInterface;
 
@@ -40,6 +42,14 @@ class ReclaimRowPresenter
         'Viabilities.Engineer.Company',
         'Waiting.User.Company',
         'Externals.User.Company',
+        'Requester:id,name,company_id',
+        'Requester.Company:id,name',
+    ];
+
+    /** Marcas da fila do despachante (RI do módulo). */
+    public const REQUEUE_LABELS = [
+        'executor_deleted'   => 'Executor excluído da plataforma',
+        'no_active_executor' => 'Sem executor ativo na atividade',
     ];
 
     /**
@@ -50,6 +60,17 @@ class ReclaimRowPresenter
      */
     public static function source(Reclaim $reclaim): array
     {
+        // RI do módulo: a origem é a registrada no pedido (quem pediu e onde pediu).
+        if ($reclaim->origin_key) {
+            $origins = app(InternalReturnOrigins::class);
+
+            return [
+                'origin'    => $origins->has($reclaim->origin_key) ? $origins->get($reclaim->origin_key)->label() : $reclaim->origin_key,
+                'color'     => 'text-bg-primary',
+                'requester' => $reclaim->Requester,
+            ];
+        }
+
         $origin    = self::ORIGIN_CONTRACT;
         $color     = 'text-bg-secondary';
         $requester = null;
@@ -88,6 +109,10 @@ class ReclaimRowPresenter
 
     public static function status(Reclaim $reclaim): string
     {
+        if ($reclaim->status instanceof InternalReturnStatus) {
+            return $reclaim->status->label();
+        }
+
         return $reclaim->Production
             ? Notestatus::status($reclaim->Production->status)->status
             : self::WAITING_ASSIGN;
@@ -100,6 +125,9 @@ class ReclaimRowPresenter
 
         return [
             'origin'              => $source['origin'],
+            'situation'           => $reclaim->status?->label(),
+            'cycle'               => (int) ($reclaim->cycle ?: 1),
+            'due_at'              => $reclaim->due_at,
             'note'                => $reclaim->Note?->note,
             'rubrica'             => $reclaim->Note?->rubrica,
             'municipality'        => $reclaim->Note?->lexp,
@@ -108,7 +136,7 @@ class ReclaimRowPresenter
             'requester'           => $source['requester']?->name ?? '',
             'requester_company'   => $source['requester']?->Company?->name ?? '',
             'category'            => $reclaim->category,
-            'text'                => $reclaim->Comments->last()?->message ?? '',
+            'text'                => $reclaim->request_message ?? $reclaim->Comments->last()?->message ?? '',
             'received_at'         => $reclaim->created_at,
             'status'              => self::status($reclaim),
             'responsible'         => $production ? ($production->User?->name ?? 'Desconhecido') : '',
@@ -134,28 +162,35 @@ class ReclaimRowPresenter
         $stale      = $reclaim->updated_at && $reclaim->updated_at->lt($now->copy()->subHours(self::STALE_AFTER_HOURS));
 
         return [
-            'id'          => $reclaim->id,
-            'note'        => $note?->note,
-            'express'     => $note?->pze == '25',
-            'expressDays' => $note?->pze,
-            'files'       => $note?->Files ?? collect(),
-            'origin'      => $source['origin'],
-            'originTone'  => self::ORIGIN_TONES[$source['origin']] ?? 'muted',
-            'requester'   => $source['requester']?->name,
-            'rubrica'     => $note?->rubrica,
-            'city'        => $note?->lexp,
-            'group5'      => $note?->group5,
-            'material'    => $note?->material,
-            'category'    => $reclaim->category,
-            'sentAt'      => $reclaim->created_at,
-            'activeFor'   => $reclaim->created_at?->diffForHumans($now, ['locale' => 'pt_BR', 'syntax' => CarbonInterface::DIFF_ABSOLUTE]),
-            'staleTone'   => $stale ? 'red' : 'muted',
-            'hasActivity' => $production !== null,
-            'status'      => self::status($reclaim),
-            'statusTone'  => $production ? Tone::forProductionStatus($production->status) : 'muted',
-            'responsible' => $production ? ($production->User?->name ?? 'Desconhecido') : null,
-            'company'     => $production ? ($production->Company?->name ?? 'Desconhecido') : null,
-            'state'       => match (true) {
+            'id'           => $reclaim->id,
+            'note'         => $note?->note,
+            'express'      => $note?->pze == '25',
+            'expressDays'  => $note?->pze,
+            'files'        => $note?->Files ?? collect(),
+            'origin'       => $source['origin'],
+            'originTone'   => self::ORIGIN_TONES[$source['origin']] ?? 'muted',
+            'requester'    => $source['requester']?->name,
+            'rubrica'      => $note?->rubrica,
+            'city'         => $note?->lexp,
+            'group5'       => $note?->group5,
+            'material'     => $note?->material,
+            'category'     => $reclaim->category,
+            'sentAt'       => $reclaim->created_at,
+            'activeFor'    => $reclaim->created_at?->diffForHumans($now, ['locale' => 'pt_BR', 'syntax' => CarbonInterface::DIFF_ABSOLUTE]),
+            'staleTone'    => $stale ? 'red' : 'muted',
+            'hasActivity'  => $production !== null,
+            'status'       => self::status($reclaim),
+            'statusTone'   => $production ? Tone::forProductionStatus($production->status) : 'muted',
+            'responsible'  => $production ? ($production->User?->name ?? 'Desconhecido') : null,
+            'company'      => $production ? ($production->Company?->name ?? 'Desconhecido') : null,
+            'module'       => $reclaim->status instanceof InternalReturnStatus,
+            'cycle'        => (int) ($reclaim->cycle ?: 1),
+            'dueAt'        => $reclaim->due_at,
+            'breached'     => $reclaim->breached_at !== null || ($reclaim->due_at && $reclaim->due_at->lt($now) && in_array($reclaim->status, [InternalReturnStatus::ASSIGNED, InternalReturnStatus::IN_PROGRESS], true)),
+            'conflictWith' => $reclaim->conflict_with_id,
+            'requeue'      => $reclaim->requeue_reason ? (self::REQUEUE_LABELS[$reclaim->requeue_reason] ?? $reclaim->requeue_reason) : null,
+            'request'      => $reclaim->request_message,
+            'state'        => match (true) {
                 $production === null        => RowState::FREE,
                 (bool) $production->user_id => RowState::ASSIGNED,
                 default                     => RowState::STACK,

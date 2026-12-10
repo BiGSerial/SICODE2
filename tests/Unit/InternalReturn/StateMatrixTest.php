@@ -94,5 +94,6 @@ it('cada ação humana tem um método no contrato de escrita', function () {
     $humanActions = array_filter(A::cases(), fn (A $a) => !$a->isSystem());
     $expected     = array_map(fn (A $a) => lcfirst(str_replace('_', '', ucwords($a->value, '_'))), $humanActions);
 
-    expect($methods)->toEqualCanonicalizing(array_values($expected));
+    // deliverForProduction: a mesma ação DELIVER, chamada pelos formulários do destino.
+    expect($methods)->toEqualCanonicalizing([...array_values($expected), 'deliverForProduction']);
 });

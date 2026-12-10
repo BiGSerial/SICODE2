@@ -140,12 +140,16 @@ class BlockEvaluator
         if ($note->relationLoaded('Productions')) {
             return $note->Productions
                 ->where('service_id', $serviceUuid)
+                ->reject(fn ($p) => (bool) $p->d5)
                 ->sortByDesc(fn ($p) => $p->updated_at ?? $p->created_at)
                 ->first();
         }
 
+        // Produção de RI (`d5`) é veículo do Retorno Interno, não a atividade da Nota: não bloqueia nem libera o
+        // trabalho normal (docs/ri/PLANO_RI.md §3.4 e §3.8).
         return Production::where('note_id', $note->id)
             ->where('service_id', $serviceUuid)
+            ->where(fn ($q) => $q->where('d5', false)->orWhereNull('d5'))
             ->orderByDesc('updated_at')
             ->orderByDesc('created_at')
             ->first();
@@ -156,11 +160,13 @@ class BlockEvaluator
         if ($note->relationLoaded('Productions')) {
             return $note->Productions
                 ->where('service_id', $serviceUuid)
+                ->reject(fn ($p) => (bool) $p->d5)
                 ->count();
         }
 
         return Production::where('note_id', $note->id)
             ->where('service_id', $serviceUuid)
+            ->where(fn ($q) => $q->where('d5', false)->orWhereNull('d5'))
             ->count();
     }
 

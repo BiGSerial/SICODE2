@@ -13,6 +13,10 @@ use Illuminate\Support\Collection;
  * O código registra quais origens existem (InternalReturnOrigins); aqui fica quais estão ligadas, para onde podem
  * devolver, prazos e tipos de solicitação. Leituras com memo por instância (scoped: uma por requisição ou job).
  * Toda gravação passa por aqui, valida e grava o autor; o AuditObserver registra antes/depois.
+ *
+ * Sem configuração gravada o padrão é PERMISSIVO, como antes do módulo: origem registrada vem ligada (validação em
+ * 2 dias úteis), destino sem linha recebe RI (2 dias úteis, janela de 21 dias) e origem sem nenhuma rota pode pedir a
+ * qualquer destino ligado. Restringir é decisão explícita do administrador (as migrations já gravam o retrato de hoje).
  */
 class InternalReturnSettings
 {
@@ -39,7 +43,7 @@ class InternalReturnSettings
     public function origin(string $originKey): OriginSetting
     {
         return $this->origins[$originKey] ??= OriginSetting::query()->where('origin_key', $originKey)->first()
-            ?? new OriginSetting(['origin_key' => $originKey, 'enabled' => false, 'validation_days' => null, 'validation_business_days' => true]);
+            ?? new OriginSetting(['origin_key' => $originKey, 'enabled' => true, 'validation_days' => 2, 'validation_business_days' => true]);
     }
 
     public function originEnabled(string $originKey): bool
@@ -47,13 +51,13 @@ class InternalReturnSettings
         return $this->registry->has($originKey) && $this->origin($originKey)->enabled;
     }
 
-    /** Configuração do destino; sem linha = desligado, com o padrão de 2 dias úteis e janela de 21 dias. */
+    /** Configuração do destino; sem linha = recebe RI, com o padrão de 2 dias úteis e janela de 21 dias. */
     public function destination(string $serviceId): DestinationSetting
     {
         return $this->destinations[$serviceId] ??= DestinationSetting::query()->where('service_id', $serviceId)->first()
             ?? new DestinationSetting([
                 'service_id'         => $serviceId,
-                'enabled'            => false,
+                'enabled'            => true,
                 'deadline_days'      => DestinationSetting::DEFAULT_DEADLINE_DAYS,
                 'business_days'      => true,
                 'active_window_days' => DestinationSetting::DEFAULT_ACTIVE_WINDOW,
@@ -62,8 +66,14 @@ class InternalReturnSettings
 
     public function canRoute(string $originKey, string $serviceId): bool
     {
-        return $this->routes["{$originKey}|{$serviceId}"] ??= RouteRule::query()
-            ->where('origin_key', $originKey)->where('service_id', $serviceId)->exists();
+        return $this->routes["{$originKey}|{$serviceId}"] ??= !$this->hasRoutes($originKey)
+            || RouteRule::query()->where('origin_key', $originKey)->where('service_id', $serviceId)->exists();
+    }
+
+    /** A origem tem rotas configuradas (sem nenhuma, pode pedir a qualquer destino ligado). */
+    public function hasRoutes(string $originKey): bool
+    {
+        return $this->routes["{$originKey}|*"] ??= RouteRule::query()->where('origin_key', $originKey)->exists();
     }
 
     /** Destinos que a origem pode usar agora: rota liberada e destino ligado. @return Collection<int, Service> */
@@ -73,10 +83,15 @@ class InternalReturnSettings
             return collect();
         }
 
-        $serviceIds = RouteRule::query()->where('origin_key', $originKey)->pluck('service_id');
-        $enabled    = DestinationSetting::query()->whereIn('service_id', $serviceIds)->where('enabled', true)->pluck('service_id');
+        $disabled = DestinationSetting::query()->where('enabled', false)->pluck('service_id');
 
-        return Service::query()->whereIn('uuid', $enabled)->orderBy('service')->get();
+        return Service::query()
+            ->when($this->hasRoutes($originKey),
+                fn ($q) => $q->whereIn('uuid', RouteRule::query()->where('origin_key', $originKey)->select('service_id')),
+                // sem rotas: os destinos ligados de forma explícita ou os que hoje recebem RI (`canReturn`)
+                fn ($q) => $q->where(fn ($w) => $w->where('canReturn', true)->orWhereIn('uuid', DestinationSetting::query()->where('enabled', true)->select('service_id'))))
+            ->whereNotIn('uuid', $disabled)
+            ->orderBy('service')->get();
     }
 
     /** @return Collection<int, RequestType> */
@@ -159,7 +174,7 @@ class InternalReturnSettings
             $route->delete();
         }
 
-        unset($this->routes["{$originKey}|{$serviceId}"]);
+        $this->routes = []; // a rota muda o padrão da origem inteira (com ou sem rotas)
     }
 
     /** Cria (id nulo) ou altera um tipo. Tipo nunca é apagado: desative (RIs antigos apontam para ele). */

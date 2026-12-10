@@ -2,30 +2,34 @@
 
 namespace App\Services\Closure;
 
+use App\Enum\{InternalReturnCancelledAs, InternalReturnClosureMode};
 use App\Models\Closure\{ClosureInternalReturn, ClosureOrderState};
 use App\Models\{Note, Reclaim, Service, Subcategory, User};
+use App\Services\InternalReturn\Contracts\{InternalReturns};
+use App\Services\InternalReturn\Data\{InternalReturnRef, RequestData};
+use App\Services\InternalReturn\Exceptions\InternalReturnException;
+use App\Support\Errors\ErrorCode;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\{Collection, Str};
 use Illuminate\Support\Facades\DB;
 
 /**
- * RI (Retorno Interno) enviado ao Desenho a partir do Encerramento. Contrato completo (ações × estados, invariantes, lista branca):
- * docs/encerramento/CONTRATO_RI_ENCERRAMENTO.md.
+ * Trava das Ordens do Encerramento por RI (Retorno Interno) com o Desenho. O RI em si é do módulo de Retorno Interno
+ * (docs/ri/PLANO_RI.md §3.10): o Encerramento é uma origem (ClosureInternalReturnOrigin) e só cuida da trava e do histórico das Ordens.
+ * Contrato: docs/encerramento/CONTRATO_RI_ENCERRAMENTO.md.
  *
  *  - O RI é da NOTA e vale para todas as Ordens dela: enquanto ativo (SENT), todas ficam travadas por um guard no
  *    ClosureOrderWorkflowService::transition() — trava SOBREPOSTA, o status/posse das Ordens não muda.
- *  - Criar o RI reproduz o fluxo existente de `ReturnD5` (Reclaim + comentário + viabilidades em status 11). O Desenho trata na tela dele.
- *  - O RI retorna quando o `Reclaim` fica `completed` (observer pós-save + varredura `closure:sync-internal-returns`); é idempotente.
- *  - Cancelar só DESTRAVA as Ordens do Encerramento. Não fecha o Reclaim nem mexe nas viabilidades: isso é de outra atividade.
- *  - Reabertura do Reclaim pelo Desenho avisa, mas NUNCA re-trava sozinha (novo RI é sempre explícito, ciclo +1).
+ *  - Enviar = pedir o RI ao módulo (InternalReturns::request). O Encerramento não mexe em viabilidade nem no Reclaim.
+ *  - A trava sai quando o módulo encerra o RI (validado pelo Encerramento, aceite tácito ou encaminhado) ou o cancela —
+ *    não mais quando o Desenho conclui: o Desenho ENTREGA, o Encerramento confere.
+ *  - RI antigo (aberto antes do módulo, Reclaim sem `status`): regra antiga — sai quando o Reclaim fica `completed`
+ *    (observer + varredura `closure:sync-internal-returns`).
  *  - `closed_at` é preenchido em todo encerramento do RI (libera o índice único de "um RI ativo por Nota").
  */
 class ClosureInternalReturnService
 {
     public const DESIGN_FOLDER = 'desenho';
-
-    /** Status da viabilidade "Criado RI" (App\Custom\Viabilitiesstatus), definido pelo fluxo existente ao criar o Reclaim. */
-    private const VIABILITY_STATUS_RI_CREATED = 11;
 
     public function __construct(private ?ClosureOrderWorkflowService $workflow = null)
     {
@@ -105,33 +109,25 @@ class ClosureInternalReturnService
                 throw new ClosureInternalReturnException('Já existe um RI ativo para esta obra.');
             }
 
-            if (Reclaim::hasActiveForService($note->id, $design->uuid)) {
-                throw new ClosureInternalReturnException('O Desenho já tem um retorno interno em andamento para esta obra. Aguarde a conclusão.');
-            }
-
-            if (!$note->Viabilities()->exists()) {
-                throw new ClosureInternalReturnException('A obra não tem viabilidade vinculada: não é possível abrir o RI.');
-            }
-
-            // Mesmo fluxo de Construction\Hiring\Actions\ReturnD5: Reclaim + comentário + viabilidades em "Criado RI".
-            // Categoria/subcategoria do Retorno Interno (as mesmas do RI da Contratação), para o Desenho saber o motivo.
-            $reclaim = Reclaim::create([
-                'note_id'        => $note->id,
-                'service_id'     => $design->uuid,
-                'subcategory_id' => $subcategory?->id,
-                'category'       => $subcategory?->Category?->name,
-            ]);
-            $reclaim->Comments()->create(['user_id' => $actor->id, 'message' => $message]);
-
-            foreach ($note->Viabilities as $viability) {
-                $viability->update(['status' => self::VIABILITY_STATUS_RI_CREATED]);
-                $viability->Reclaims()->attach($reclaim->id);
+            // O RI é do módulo: ele valida a rota, a duplicidade (mesmo solicitante) e o conflito com outros pedidos.
+            try {
+                $ref = app(InternalReturns::class)->request(new RequestData(
+                    noteId: $note->id,
+                    originKey: ClosureInternalReturnOrigin::KEY,
+                    requestedBy: $actor->id,
+                    destinationServiceId: $design->uuid,
+                    message: $message,
+                    category: $subcategory?->Category?->name,
+                    subcategoryId: $subcategory?->id,
+                ));
+            } catch (InternalReturnException $exception) {
+                throw ClosureInternalReturnException::of(ErrorCode::ClosureInternalReturnRule, $exception->getMessage(), $exception);
             }
 
             try {
                 $internalReturn = ClosureInternalReturn::query()->create([
                     'note_id'           => $note->id,
-                    'reclaim_id'        => $reclaim->id,
+                    'reclaim_id'        => $ref->id,
                     'design_service_id' => $design->uuid,
                     'status'            => ClosureInternalReturn::STATUS_SENT,
                     'cycle'             => (int) ClosureInternalReturn::query()->where('note_id', $note->id)->max('cycle') + 1,
@@ -170,7 +166,8 @@ class ClosureInternalReturnService
 
             $reclaim = $locked->reclaim_id ? Reclaim::query()->find($locked->reclaim_id) : null;
 
-            if (!$reclaim || !$reclaim->completed) {
+            // RI do módulo fecha pelo ClosureInternalReturnOrigin (validação), nunca pelo `completed` (que vale na entrega).
+            if (!$reclaim || $reclaim->status !== null || !$reclaim->completed) {
                 return null;
             }
 
@@ -232,7 +229,17 @@ class ClosureInternalReturnService
             ]);
 
             $reclaim = $locked->reclaim_id ? Reclaim::query()->find($locked->reclaim_id) : null;
-            $reclaim?->Comments()->create(['user_id' => $actor->id, 'message' => 'O Encerramento cancelou a espera por este RI (as Ordens foram destravadas). Motivo: ' . $reason]);
+
+            if ($reclaim && $reclaim->status !== null) {
+                // RI do módulo: a origem cancela o pedido (o Desenho é avisado). Entregue, o caminho é validar ou devolver.
+                try {
+                    app(InternalReturns::class)->cancel(InternalReturnRef::of($reclaim->id), $actor, InternalReturnCancelledAs::ORIGIN, $reason);
+                } catch (InternalReturnException $exception) {
+                    throw ClosureInternalReturnException::of(ErrorCode::ClosureInternalReturnRule, $exception->getMessage(), $exception);
+                }
+            } else {
+                $reclaim?->Comments()->create(['user_id' => $actor->id, 'message' => 'O Encerramento cancelou a espera por este RI (as Ordens foram destravadas). Motivo: ' . $reason]);
+            }
 
             $this->recordEvents(
                 $this->activeStates($locked->note_id, lock: true),
@@ -255,7 +262,7 @@ class ClosureInternalReturnService
     /** Reclaim salvo: conclusão fecha o RI; reabertura apenas avisa (nunca re-trava). */
     public function handleReclaimSaved(Reclaim $reclaim): void
     {
-        if (!$reclaim->wasChanged('completed')) {
+        if ($reclaim->status !== null || !$reclaim->wasChanged('completed')) {
             return;
         }
 
@@ -301,6 +308,82 @@ class ClosureInternalReturnService
         });
 
         return $summary;
+    }
+
+    // ------------------------------------------------------------------ reações ao módulo de RI (ClosureInternalReturnOrigin)
+
+    public function noteIdForReclaim(int $reclaimId): ?int
+    {
+        return ClosureInternalReturn::query()->where('reclaim_id', $reclaimId)->value('note_id');
+    }
+
+    /** O Desenho entregou: a trava continua até o Encerramento validar (ou o aceite tácito). */
+    public function deliveredByModule(int $reclaimId): void
+    {
+        $ri = ClosureInternalReturn::query()->active()->where('reclaim_id', $reclaimId)->first();
+
+        if ($ri) {
+            app(ClosureNotifier::class)->internalReturnChanged($ri, null, ClosureNotifier::RI_DELIVERED);
+        }
+    }
+
+    /** O módulo encerrou o RI: destrava as Ordens. Idempotente. */
+    public function closedByModule(int $reclaimId, InternalReturnClosureMode $mode): void
+    {
+        $closed = DB::transaction(function () use ($reclaimId, $mode) {
+            $locked = ClosureInternalReturn::query()->active()->where('reclaim_id', $reclaimId)->lockForUpdate()->first();
+
+            if (!$locked) {
+                return null;
+            }
+
+            $locked->update(['status' => ClosureInternalReturn::STATUS_RETURNED, 'returned_at' => now(), 'closed_at' => now()]);
+            $this->recordEvents(
+                $this->activeStates($locked->note_id, lock: true),
+                null,
+                ClosureOrderWorkflowService::EVENT_INTERNAL_RETURN_RETURNED,
+                'RI encerrado (' . $mode->label() . '); Ordens destravadas.',
+                (string) Str::uuid(),
+                $locked,
+                ClosureOrderWorkflowService::ORIGIN_SCHEDULER
+            );
+
+            return $locked;
+        }, 3);
+
+        if ($closed) {
+            app(ClosureNotifier::class)->internalReturnChanged($closed, null, ClosureNotifier::RI_RETURNED);
+        }
+    }
+
+    /** O módulo cancelou o RI (pela origem ou pelo despachante do Desenho): destrava as Ordens. Idempotente. */
+    public function cancelledByModule(int $reclaimId, InternalReturnCancelledAs $as, string $reason): void
+    {
+        $cancelled = DB::transaction(function () use ($reclaimId, $as, $reason) {
+            $locked = ClosureInternalReturn::query()->active()->where('reclaim_id', $reclaimId)->lockForUpdate()->first();
+
+            if (!$locked) {
+                return null;
+            }
+
+            $by = Reclaim::query()->whereKey($reclaimId)->value('cancelled_by');
+            $locked->update(['status' => ClosureInternalReturn::STATUS_CANCELLED, 'cancelled_by' => $by, 'cancelled_at' => now(), 'cancel_reason' => $as->label() . ': ' . $reason, 'closed_at' => now()]);
+            $this->recordEvents(
+                $this->activeStates($locked->note_id, lock: true),
+                $by ? User::query()->find($by) : null,
+                ClosureOrderWorkflowService::EVENT_INTERNAL_RETURN_CANCELLED,
+                'RI cancelado (' . $as->label() . '): ' . $reason,
+                (string) Str::uuid(),
+                $locked,
+                ClosureOrderWorkflowService::ORIGIN_UI
+            );
+
+            return $locked;
+        }, 3);
+
+        if ($cancelled) {
+            app(ClosureNotifier::class)->internalReturnChanged($cancelled, null, ClosureNotifier::RI_CANCELLED);
+        }
     }
 
     // ------------------------------------------------------------------ internos

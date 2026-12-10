@@ -21,10 +21,13 @@ beforeEach(function () {
     $this->service = Service::create(['service' => 'Desenho', 'folder' => 'desenho']);
 });
 
-it('usa o padrão de 2 dias úteis e destino desligado quando não há configuração', function () {
-    $setting = app(InternalReturnSettings::class)->destination($this->service->uuid);
+it('sem configuração é permissivo, como antes do módulo: destino recebe com 2 dias úteis e origem pede a qualquer destino', function () {
+    $settings = app(InternalReturnSettings::class);
+    $setting  = $settings->destination($this->service->uuid);
 
-    expect($setting->enabled)->toBeFalse()
+    expect($settings->originEnabled(FakeInternalReturnOrigin::KEY))->toBeTrue()
+        ->and($settings->canRoute(FakeInternalReturnOrigin::KEY, $this->service->uuid))->toBeTrue()
+        ->and($setting->enabled)->toBeTrue()
         ->and($setting->deadline_days)->toBe(2)
         ->and($setting->business_days)->toBeTrue()
         ->and($setting->active_window_days)->toBe(21);
@@ -59,18 +62,25 @@ it('libera destino para a origem só com origem ligada, rota e destino ligado', 
     $settings = app(InternalReturnSettings::class);
     $key      = FakeInternalReturnOrigin::KEY;
 
-    expect($settings->destinationsFor($key))->toHaveCount(0);
+    $other = Service::create(['service' => 'Levantamento', 'folder' => 'levantamento']);
+
+    $settings->saveOrigin($key, false, null, true, $this->admin);
+    expect($settings->destinationsFor($key))->toHaveCount(0); // origem desligada
 
     $settings->saveOrigin($key, true, null, true, $this->admin);
+    $settings->saveDestination($this->service->uuid, false, 2, true, 21, $this->admin);
     $settings->setRoute($key, $this->service->uuid, true, $this->admin);
-    expect($settings->destinationsFor($key))->toHaveCount(0); // destino ainda desligado
+    expect($settings->destinationsFor($key))->toHaveCount(0) // destino desligado
+        ->and($settings->canRoute($key, $other->uuid))->toBeFalse(); // com rota, só os destinos da rota
 
     $settings->saveDestination($this->service->uuid, true, 2, true, 21, $this->admin);
     expect($settings->destinationsFor($key)->pluck('uuid')->all())->toBe([$this->service->uuid])
         ->and($settings->origin($key)->validation_days)->toBeNull();
 
+    // tirar a última rota volta ao padrão: a origem pode pedir a qualquer destino ligado
     $settings->setRoute($key, $this->service->uuid, false, $this->admin);
-    expect($settings->canRoute($key, $this->service->uuid))->toBeFalse();
+    expect($settings->hasRoutes($key))->toBeFalse()
+        ->and($settings->canRoute($key, $other->uuid))->toBeTrue();
 });
 
 it('não repete nome de tipo de solicitação no mesmo destino', function () {

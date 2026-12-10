@@ -206,6 +206,22 @@ class RejectProject extends Component
     {
         if ($this->note->approval->Reclaims()->exists()) {
             foreach ($this->note->approval->reclaims as $reclaim) {
+                // RI do módulo: a origem cancela o pedido (o destino é avisado; a produção do RI sai da pilha).
+                if ($reclaim->status !== null) {
+                    try {
+                        app(\App\Services\InternalReturn\Contracts\InternalReturns::class)->cancel(
+                            \App\Services\InternalReturn\Data\InternalReturnRef::of((int) $reclaim->id),
+                            auth()->user(),
+                            \App\Enum\InternalReturnCancelledAs::ORIGIN,
+                            'Rejeição do projeto cancelada pelo Responsável.',
+                        );
+                    } catch (\App\Services\InternalReturn\Exceptions\InternalReturnException $e) {
+                        // RI já entregue ou encerrado: nada a cancelar.
+                    }
+
+                    continue;
+                }
+
                 if (!$reclaim->completed) {
                     if ($production = $reclaim->production) {
                         $production->update([
@@ -258,60 +274,29 @@ class RejectProject extends Component
 
             DB::beginTransaction();
 
-            if (Reclaim::hasActiveForService($this->note->id, $this->service)) {
+            // RI pelo módulo de Retorno Interno: último executor ativo (o desta produção, se ativo) ou fila do despachante.
+            try {
+                $ref = \App\Services\Viability\InternalReturn\ViabilityInternalReturn::forApproval(
+                    $this->note->approval,
+                    (int) $this->note->id,
+                    (string) $this->service,
+                    (string) $this->details,
+                    \App\Services\Viability\InternalReturn\ProjectAnalysisInternalReturnOrigin::KEY,
+                    auth()->user(),
+                    $this->category,
+                    null,
+                    $this->production?->user_id,
+                );
+            } catch (\App\Services\InternalReturn\Exceptions\InternalReturnException $e) {
                 DB::rollBack();
-
-                $this->dispatchBrowserEvent('swal', [
-                    'position' => 'center',
-                    'icon'     => 'warning',
-                    'title'    => 'RECLAIM JÁ EM ANDAMENTO',
-                    'html'     => 'Já existe uma atividade de retorno interno em aberto para esta obra e serviço.',
-                    'timer'    => 4000,
-                ]);
+                $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'warning', 'title' => 'RETORNO INTERNO NÃO ENVIADO', 'html' => e($e->userMessage()), 'timer' => 6000]);
 
                 return;
             }
 
-            $production = null;
-
-            if ($this->production) {
-
-                if ($this->production->User && !$this->production->User->trashed()) {
-
-                    $production = Production::create([
-                        'note_id'     => $this->note->id,
-                        'service_id'  => $this->service,
-                        'completed'   => false,
-                        'd5'          => true,
-                        'att_at'      => now(),
-                        'att_by'      => auth()->id(),
-                        'dispatch_at' => now(),
-                        'dispatch_by' => auth()->id(),
-                        'user_id'     => $this->production->user_id,
-                        'company_id'  => $this->production->company_id,
-                        'status'      => 2,
-                        'dt_note'     => $this->note->dt_status,
-                        'dhstats'     => $this->note->dt_status,
-                        'status_note' => $this->note->nstats,
-                        'centroTrab'  => $this->note->centerjob,
-                    ]);
-                }
-            }
-
-            $reclaim = $this->note->approval->reclaims()->create([
-                'service_id'    => $this->service,
-                'note_id'       => $this->note->id,
-                'production_id' => $production ? $production->id : null,
-                'category'      => $this->category,
-
-            ]);
+            $reclaim = (object) ['id' => $ref->id];
 
             if ($reclaim) {
-
-                $reclaim->comments()->create([
-                    'user_id' => auth()->id(),
-                    'message' => $this->details,
-                ]);
 
                 DB::commit();
 

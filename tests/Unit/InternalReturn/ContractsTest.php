@@ -32,6 +32,11 @@ function fakeInternalReturnOrigin(string $key): InternalReturnOrigin
             return null;
         }
 
+        public function dispatchers(): \Illuminate\Support\Collection
+        {
+            return collect();
+        }
+
         public function onDelivered(InternalReturnRef $ref): void
         {
         }

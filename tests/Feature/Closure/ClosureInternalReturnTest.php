@@ -1,15 +1,21 @@
 <?php
 
+use App\Enum\InternalReturnStatus;
 use App\Models\Closure\{ClosureInternalReturn, ClosureOrderEvent};
-use App\Models\{Reclaim, Service, Viability};
+use App\Models\{Reclaim, Service, ServiceUser, User, Viability};
 use App\Notifications\SystemNotification;
 use App\Services\Closure\{ClosureDispatchException, ClosureDispatchService, ClosureEventLabels, ClosureInternalReturnException, ClosureInternalReturnService, ClosureIssueWorkflowService, ClosureOrderWorkflowException, ClosureOrderWorkflowService};
+use App\Services\InternalReturn\Contracts\InternalReturns;
+use App\Services\InternalReturn\Data\InternalReturnRef;
+use App\Services\InternalReturn\Support\InternalReturnSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\{DB, Notification};
 
 require_once __DIR__ . '/ClosureScreenFixture.php';
 
-// Contrato do RI (Retorno Interno com o Desenho): docs/encerramento/CONTRATO_RI_ENCERRAMENTO.md.
+// Contrato do RI (Retorno Interno com o Desenho): docs/encerramento/CONTRATO_RI_ENCERRAMENTO.md. Desde a Fase 3 do módulo de RI
+// (docs/ri/PLANO_RI.md §3.10) o RI é do módulo e o Encerramento é uma origem: a trava sai na validação (ou no cancelamento).
+// Os testes "legado" cobrem os RIs abertos antes do módulo (Reclaim sem status), que seguem a regra antiga.
 
 uses(RefreshDatabase::class);
 
@@ -27,7 +33,37 @@ function riFixture(): array
     $f['service']     = app(ClosureInternalReturnService::class);
     $f['workflow']    = app(ClosureOrderWorkflowService::class);
 
+    // Configuração do módulo de RI: Encerramento pode devolver ao Desenho (a migration faz isso no deploy).
+    $settings = app(InternalReturnSettings::class);
+    $settings->saveOrigin('closure', true, 2, true, $f['dispatcher']);
+    $settings->saveDestination($f['design']->uuid, true, 2, true, 21, $f['dispatcher']);
+    $settings->setRoute('closure', $f['design']->uuid, true, $f['dispatcher']);
+
     return $f;
+}
+
+/** RI antigo do Encerramento (aberto antes do módulo): Reclaim legado + trava ativa. */
+function riLegacy(array $f): ClosureInternalReturn
+{
+    $reclaim = Reclaim::create(['note_id' => $f['note']->id, 'service_id' => $f['design']->uuid]);
+
+    return ClosureInternalReturn::query()->create([
+        'note_id' => $f['note']->id, 'reclaim_id' => $reclaim->id, 'design_service_id' => $f['design']->uuid,
+        'status'  => ClosureInternalReturn::STATUS_SENT, 'cycle' => (int) ClosureInternalReturn::query()->where('note_id', $f['note']->id)->max('cycle') + 1,
+        'message' => 'legado', 'sent_by' => $f['dispatcher']->id, 'sent_at' => now(),
+    ]);
+}
+
+/** Desenho atende o RI do módulo: o despachante atribui e o formulário conclui (entrega). */
+function riDeliver(array $f, ClosureInternalReturn $ri): void
+{
+    $designer   = User::factory()->create(['contract' => false, 'company_id' => $f['company']->id]);
+    $dispatcher = User::factory()->create(['contract' => false]);
+    ServiceUser::create(['user_id' => $dispatcher->id, 'service_id' => $f['design']->uuid, 'dispatch' => true]);
+
+    $api = app(InternalReturns::class);
+    $api->assign(InternalReturnRef::of($ri->reclaim_id), $designer, $dispatcher);
+    $api->deliverForProduction((int) Reclaim::query()->whereKey($ri->reclaim_id)->value('production_id'), $designer);
 }
 
 function riSend(array $f, string $message = 'Projeto divergente do executado.'): ClosureInternalReturn
@@ -79,7 +115,7 @@ function riActions(array $f): array
 
 // ---------------------------------------------------------------- enviar
 
-it('sends an RI reproducing the Reclaim flow and records it on every active Order of the note', function () {
+it('sends the RI through the RI module and records it on every active Order of the note', function () {
     $f  = riFixture();
     $ri = riSend($f);
 
@@ -93,10 +129,13 @@ it('sends an RI reproducing the Reclaim flow and records it on every active Orde
         ->and($reclaim->note_id)->toBe($f['note']->id)
         ->and($reclaim->service_id)->toBe($f['design']->uuid)
         ->and($reclaim->completed)->toBeFalse()
-        ->and($reclaim->Comments()->count())->toBe(1)
-        ->and($reclaim->Comments()->first()->message)->toBe('Projeto divergente do executado.')
-        ->and($f['viability']->fresh()->status)->toBe(11)
-        ->and($f['viability']->Reclaims()->pluck('reclaims.id')->all())->toBe([$reclaim->id]);
+        ->and($reclaim->status)->toBe(InternalReturnStatus::REQUESTED)
+        ->and($reclaim->origin_key)->toBe('closure')
+        ->and($reclaim->requested_by)->toBe($f['dispatcher']->id)
+        ->and($reclaim->request_message)->toBe('Projeto divergente do executado.')
+        // o Encerramento não mexe mais na viabilidade (é da Engenharia)
+        ->and($f['viability']->fresh()->status)->toBe(6)
+        ->and($f['viability']->Reclaims()->count())->toBe(0);
 
     $events = ClosureOrderEvent::query()->where('type', 'RI_SENT')->get();
 
@@ -111,7 +150,7 @@ it('sends an RI reproducing the Reclaim flow and records it on every active Orde
         ->and($f['state']->fresh()->assigned_user_id)->toBe($f['internal']->id);
 });
 
-it('refuses to send an RI without permission, comment, active Orders or viability', function () {
+it('refuses to send an RI without permission, comment or active Orders', function () {
     $f = riFixture();
 
     expect(fn () => $f['service']->send($f['note'], $f['outsider'], 'x'))->toThrow(ClosureInternalReturnException::class, 'permissão')
@@ -121,38 +160,35 @@ it('refuses to send an RI without permission, comment, active Orders or viabilit
     expect($f['service']->send($f['note'], $f['internal'], 'ok')->isActive())->toBeTrue();
 });
 
-it('refuses when there are no active Orders, no viability, or a canceled note', function () {
+it('refuses when there are no active Orders or a canceled note', function () {
     $f = riFixture();
     $f['state']->update(['operational_status' => 'CLOSED']);
     $f['secondState']->update(['operational_status' => 'CANCELLED']);
 
     expect(fn () => riSend($f))->toThrow(ClosureInternalReturnException::class, 'Ordens ativas');
 
-    $g = riFixture();
-    $g['viability']->delete();
-    expect(fn () => riSend($g))->toThrow(ClosureInternalReturnException::class, 'viabilidade');
-
     $h = riFixture();
     $h['note']->update(['canceled' => true]);
     expect(fn () => riSend($h))->toThrow(ClosureInternalReturnException::class, 'cancelada');
 });
 
-it('allows one active RI per note and respects a Reclaim already running at the Desenho', function () {
+it('allows one active RI per note; another RI already running at the Desenho is flagged as a possible conflict', function () {
     $f = riFixture();
     riSend($f);
 
     expect(fn () => riSend($f))->toThrow(ClosureInternalReturnException::class, 'RI ativo');
 
-    // Reclaim do Desenho já em andamento (aberto por outro fluxo) também bloqueia
-    $g = riFixture();
-    Reclaim::create(['note_id' => $g['note']->id, 'service_id' => $g['design']->uuid]);
+    // Reclaim do Desenho já em andamento (de outra origem) não bloqueia: o despachante do Desenho decide (decisão 24)
+    $g     = riFixture();
+    $other = Reclaim::create(['note_id' => $g['note']->id, 'service_id' => $g['design']->uuid]);
+    $ri    = riSend($g);
 
-    expect(fn () => riSend($g))->toThrow(ClosureInternalReturnException::class, 'em andamento');
+    expect(Reclaim::query()->find($ri->reclaim_id)->conflict_with_id)->toBe($other->id);
 });
 
 it('creates nothing when the send fails midway (atomic)', function () {
     $f = riFixture();
-    $f['viability']->delete();
+    app(InternalReturnSettings::class)->saveOrigin('closure', false, 2, true, $f['dispatcher']); // o módulo recusa (origem desligada)
 
     expect(fn () => riSend($f))->toThrow(ClosureInternalReturnException::class);
     expect(Reclaim::query()->count())->toBe(0)
@@ -243,9 +279,38 @@ it('refuses to dispatch Orders of a locked note', function () {
 
 // ---------------------------------------------------------------- retorno
 
-it('returns the RI when the Reclaim is completed, once, and unlocks the Orders', function () {
+it('module RI: the Desenho delivery keeps the lock; the Encerramento validation unlocks the Orders', function () {
     $f  = riFixture();
     $ri = riSend($f);
+    riDeliver($f, $ri);
+
+    expect($ri->fresh()->isActive())->toBeTrue()
+        ->and(riLockMessage(fn () => $f['workflow']->claim($f['state'], $f['internal'])))->not->toBeNull()
+        ->and($f['service']->syncFromReclaim($ri))->toBeFalse(); // `completed` do módulo não destrava
+
+    app(InternalReturns::class)->validate(InternalReturnRef::of($ri->reclaim_id), $f['dispatcher']);
+
+    expect($ri->fresh()->status)->toBe(ClosureInternalReturn::STATUS_RETURNED)
+        ->and(ClosureOrderEvent::query()->where('type', 'RI_RETURNED')->count())->toBe(2)
+        ->and(riLockMessage(fn () => $f['workflow']->claim($f['state'], $f['internal'])))->toBeNull();
+});
+
+it('module RI: the Desenho dispatcher cancelling unlocks the Orders', function () {
+    $f          = riFixture();
+    $ri         = riSend($f);
+    $dispatcher = User::factory()->create(['contract' => false]);
+    ServiceUser::create(['user_id' => $dispatcher->id, 'service_id' => $f['design']->uuid, 'dispatch' => true]);
+
+    app(InternalReturns::class)->cancel(InternalReturnRef::of($ri->reclaim_id), $dispatcher, \App\Enum\InternalReturnCancelledAs::DISPATCHER, 'Não procede');
+
+    expect($ri->fresh()->status)->toBe(ClosureInternalReturn::STATUS_CANCELLED)
+        ->and($ri->fresh()->cancel_reason)->toContain('Não procede')
+        ->and(riLockMessage(fn () => $f['workflow']->claim($f['state'], $f['internal'])))->toBeNull();
+});
+
+it('legacy: returns the RI when the Reclaim is completed, once, and unlocks the Orders', function () {
+    $f  = riFixture();
+    $ri = riLegacy($f);
 
     // Reclaim ainda aberto: nada muda
     expect($f['service']->syncFromReclaim($ri))->toBeFalse()
@@ -269,18 +334,18 @@ it('returns the RI when the Reclaim is completed, once, and unlocks the Orders',
         ->and(ClosureOrderEvent::query()->where('type', 'RI_RETURNED')->count())->toBe(2);
 });
 
-it('returns the RI through the Reclaim observer when the Desenho saves it as completed', function () {
+it('legacy: returns the RI through the Reclaim observer when the Desenho saves it as completed', function () {
     $f  = riFixture();
-    $ri = riSend($f);
+    $ri = riLegacy($f);
 
     Reclaim::query()->find($ri->reclaim_id)->update(['completed' => true, 'completed_at' => now()]);
 
     expect($ri->fresh()->status)->toBe(ClosureInternalReturn::STATUS_RETURNED);
 });
 
-it('never breaks the Reclaim save of another module when the closure sync fails', function () {
+it('legacy: never breaks the Reclaim save of another module when the closure sync fails', function () {
     $f  = riFixture();
-    $ri = riSend($f);
+    $ri = riLegacy($f);
 
     // Serviço de sincronização que falha ao tratar o Reclaim salvo.
     app()->instance(ClosureInternalReturnService::class, new class () extends ClosureInternalReturnService {
@@ -300,9 +365,9 @@ it('never breaks the Reclaim save of another module when the closure sync fails'
     expect((new ClosureInternalReturnService())->syncAll())->toMatchArray(['checked' => 1, 'returned' => 1]);
 });
 
-it('returns RIs through the safety sweep command and reports orphans', function () {
+it('legacy: returns RIs through the safety sweep command and reports orphans', function () {
     $f  = riFixture();
-    $ri = riSend($f);
+    $ri = riLegacy($f);
     riCompleteReclaimSilently($ri);
 
     $this->artisan('closure:sync-internal-returns')->expectsOutputToContain('1 ativos verificados, 1 retornados')->assertExitCode(0);
@@ -310,7 +375,7 @@ it('returns RIs through the safety sweep command and reports orphans', function 
     expect($ri->fresh()->status)->toBe(ClosureInternalReturn::STATUS_RETURNED);
 
     $g      = riFixture();
-    $orphan = riSend($g);
+    $orphan = riLegacy($g);
     DB::table('reclaims')->where('id', $orphan->reclaim_id)->delete();
 
     $this->artisan('closure:sync-internal-returns')->expectsOutputToContain('sem Reclaim')->assertExitCode(0);
@@ -318,9 +383,9 @@ it('returns RIs through the safety sweep command and reports orphans', function 
     expect($orphan->fresh()->isActive())->toBeTrue();
 });
 
-it('does not lock again when the Desenho reopens the Reclaim, and a new RI is a new cycle', function () {
+it('legacy: does not lock again when the Desenho reopens the Reclaim, and a new RI is a new cycle', function () {
     $f       = riFixture();
-    $ri      = riSend($f);
+    $ri      = riLegacy($f);
     $reclaim = Reclaim::query()->find($ri->reclaim_id);
 
     $reclaim->update(['completed' => true, 'completed_at' => now()]);
@@ -335,17 +400,15 @@ it('does not lock again when the Desenho reopens the Reclaim, and a new RI is a 
         ->and(collect(Notification::sent($f['dispatcher'], SystemNotification::class))->map(fn ($n) => $n->toDatabase($f['dispatcher'])['extras']['event'])->all())
         ->toContain('closure.internal_return_reopened');
 
-    // reaberto e ainda em andamento no Desenho: novo RI só depois de concluir; então é o ciclo 2
-    expect(fn () => riSend($f))->toThrow(ClosureInternalReturnException::class, 'em andamento');
-
-    $reclaim->update(['completed' => true, 'completed_at' => now()]);
-
-    expect(riSend($f)->cycle)->toBe(2);
+    // um novo RI é sempre explícito e é o ciclo 2 (o Reclaim reaberto vira "possível conflito" para o despachante do Desenho)
+    $next = riSend($f);
+    expect($next->cycle)->toBe(2)
+        ->and(Reclaim::query()->find($next->reclaim_id)->conflict_with_id)->toBe($reclaim->id);
 });
 
 // ---------------------------------------------------------------- cancelar
 
-it('lets only management cancel, which unlocks the Orders without touching the Reclaim or viability', function () {
+it('lets only management cancel, which cancels the RI in the module, warns the Desenho and unlocks the Orders', function () {
     $f  = riFixture();
     $ri = riSend($f);
 
@@ -360,20 +423,16 @@ it('lets only management cancel, which unlocks the Orders without touching the R
         ->and($cancelled->cancelled_by)->toBe($f['dispatcher']->id)
         ->and($cancelled->closed_at)->not->toBeNull()
         ->and($cancelled->isActive())->toBeFalse()
-        // nada de outra atividade foi alterado: Reclaim segue aberto e a viabilidade em "Criado RI"
-        ->and($reclaim->completed)->toBeFalse()
-        ->and($f['viability']->fresh()->status)->toBe(11)
-        ->and($reclaim->Comments()->count())->toBe(2)
+        // o pedido é cancelado no módulo (sai da fila do Desenho); a viabilidade não é tocada
+        ->and($reclaim->status)->toBe(InternalReturnStatus::CANCELLED)
+        ->and($reclaim->cancelled_as?->value)->toBe('origin')
+        ->and($f['viability']->fresh()->status)->toBe(6)
         ->and(ClosureOrderEvent::query()->where('type', 'RI_CANCELLED')->count())->toBe(2)
         ->and(riLockMessage(fn () => $f['workflow']->claim($f['state'], $f['internal'])))->toBeNull();
 
-    // já encerrado: não cancela de novo, e o Reclaim em andamento impede um novo RI duplicado
+    // já encerrado: não cancela de novo; um novo RI pode ser enviado (ciclo 2)
     expect(fn () => $f['service']->cancel($ri, $f['dispatcher'], 'de novo'))->toThrow(ClosureInternalReturnException::class, 'já foi encerrado')
-        ->and(fn () => riSend($f))->toThrow(ClosureInternalReturnException::class, 'em andamento');
-
-    // o Desenho concluindo depois não reabre nada
-    $reclaim->update(['completed' => true, 'completed_at' => now()]);
-    expect($cancelled->fresh()->status)->toBe(ClosureInternalReturn::STATUS_CANCELLED);
+        ->and(riSend($f)->cycle)->toBe(2);
 });
 
 // ---------------------------------------------------------------- consulta e avisos
@@ -405,9 +464,9 @@ it('notifies managers and assignees, never the author, on send, return and cance
         ->and($events($f['dispatcher']))->toBe([])
         ->and($events($f['outsider']))->toBe([]);
 
-    riCompleteReclaimSilently($ri);
-    $f['service']->syncFromReclaim($ri);
+    riDeliver($f, $ri);
+    app(InternalReturns::class)->validate(InternalReturnRef::of($ri->reclaim_id), $f['dispatcher']);
 
-    expect($events($f['internal']))->toBe(['closure.internal_return_sent', 'closure.internal_return_returned'])
-        ->and($events($f['dispatcher']))->toBe(['closure.internal_return_returned']);
+    expect($events($f['internal']))->toBe(['closure.internal_return_sent', 'closure.internal_return_delivered', 'closure.internal_return_returned'])
+        ->and($events($f['dispatcher']))->toContain('closure.internal_return_delivered', 'closure.internal_return_returned');
 });

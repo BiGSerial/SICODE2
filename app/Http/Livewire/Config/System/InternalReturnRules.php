@@ -212,7 +212,7 @@ class InternalReturnRules extends Component
             'routes'  => (int) ($routeCounts[$key] ?? 0),
         ])->values();
 
-        $enabledDestinations = $destinations->filter(fn ($d) => $d['setting']?->enabled)->values();
+        $enabledDestinations = $destinations->filter(fn ($d) => !$d['setting'] || $d['setting']->enabled)->values();
 
         return view('livewire.config.system.internal-return-rules', [
             'destinations'        => $destinations,

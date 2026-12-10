@@ -88,6 +88,24 @@ class Reclaim extends Model
             ->exists();
     }
 
+    /** Solicitante (módulo de RI). */
+    public function Requester()
+    {
+        return $this->belongsTo(User::class, 'requested_by')->withTrashed();
+    }
+
+    /** Executor atual (módulo de RI). */
+    public function Executor()
+    {
+        return $this->belongsTo(User::class, 'executor_user_id')->withTrashed();
+    }
+
+    /** Com quem está agora (módulo de RI). */
+    public function StageHolder()
+    {
+        return $this->belongsTo(User::class, 'stage_holder_user_id')->withTrashed();
+    }
+
     public function Note()
     {
         return $this->belongsTo(Note::class);

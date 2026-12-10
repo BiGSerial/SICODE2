@@ -128,6 +128,15 @@
                                         @if ($row['express'])
                                             <x-ops.badge sm tone="red" icon="ri-fire-line" label="Expressa" :hint="'Nota expressa: prazo de execução de ' . $row['expressDays'] . ' dias'" />
                                         @endif
+                                        @if ($row['cycle'] > 1)
+                                            <x-ops.badge sm tone="amber" icon="ri-loop-left-line" :label="$row['cycle'] . 'º ciclo'" hint="A origem devolveu para correção" />
+                                        @endif
+                                        @if ($row['conflictWith'])
+                                            <x-ops.badge sm tone="red" icon="ri-git-merge-line" :label="'Conflito com RI #' . $row['conflictWith']" hint="Outro RI ativo da mesma Nota nesta atividade: defina o destino ou cancele um dos pedidos" />
+                                        @endif
+                                        @if ($row['requeue'])
+                                            <x-ops.badge sm tone="red" icon="ri-user-unfollow-line" :label="$row['requeue']" hint="Voltou para a fila do despacho" />
+                                        @endif
                                     </x-ops.note>
                                 </td>
 
@@ -170,7 +179,14 @@
                                         :hint="$row['staleTone'] === 'red' ? 'Sem andamento há mais de 24 h (vermelho)' : 'Tempo desde o envio do retorno'" />
                                 </td>
 
-                                <td><x-ops.badge :tone="$row['statusTone']" :label="$row['status']" :hint="$row['hasActivity'] ? 'Situação da atividade de desenho' : 'Ainda não há atividade atribuída'" /></td>
+                                <td>
+                                    <div class="ops-cell-stack is-center">
+                                        <x-ops.badge :tone="$row['breached'] ? 'red' : $row['statusTone']" :label="$row['status']" :hint="$row['hasActivity'] ? 'Situação do RI' : 'Ainda não há atividade atribuída'" />
+                                        @if ($row['dueAt'])
+                                            <x-ops.date :date="$row['dueAt']" due :tone="$row['breached'] ? 'red' : 'muted'" hint="Prazo do RI (congelado no despacho)" />
+                                        @endif
+                                    </div>
+                                </td>
 
                                 <td class="is-left">
                                     @if ($row['hasActivity'])
@@ -182,15 +198,20 @@
                                 </td>
 
                                 <td>
-                                    @if ($row['hasActivity'])
-                                        <button type="button" class="btn btn-primary btn-sm ops-action" wire:click.prevent="$emitTo('dispatchs.users.richange-user', 'goChangeUser', {{ $row['id'] }})" title="Trocar o responsável desta atividade">
-                                            <i class="ri-arrow-left-right-line" aria-hidden="true"></i> Trocar
+                                    <div class="d-inline-flex flex-column gap-1">
+                                        @if ($row['hasActivity'])
+                                            <button type="button" class="btn btn-primary btn-sm ops-action" wire:click.prevent="$emitTo('dispatchs.users.richange-user', 'goChangeUser', {{ $row['id'] }})" title="Trocar o responsável desta atividade">
+                                                <i class="ri-arrow-left-right-line" aria-hidden="true"></i> Trocar
+                                            </button>
+                                        @else
+                                            <button type="button" class="btn btn-primary btn-sm ops-action" wire:click.prevent="$emitTo('dispatchs.users.riatt-user', 'goAttUser', {{ $row['id'] }})" title="Atribuir a um responsável">
+                                                <i class="ri-user-add-line" aria-hidden="true"></i> Atribuir
+                                            </button>
+                                        @endif
+                                        <button type="button" class="btn btn-outline-danger btn-sm ops-action" wire:click="openCancel({{ $row['id'] }})" title="Cancelar este RI (a origem é avisada com o motivo)">
+                                            <i class="ri-close-circle-line" aria-hidden="true"></i> Cancelar
                                         </button>
-                                    @else
-                                        <button type="button" class="btn btn-primary btn-sm ops-action" wire:click.prevent="$emitTo('dispatchs.users.riatt-user', 'goAttUser', {{ $row['id'] }})" title="Atribuir a um responsável">
-                                            <i class="ri-user-add-line" aria-hidden="true"></i> Atribuir
-                                        </button>
-                                    @endif
+                                    </div>
                                 </td>
                             </tr>
                         @endforeach
@@ -208,6 +229,21 @@
             <button type="button" class="btn btn-outline-light btn-sm btn-dash" wire:click.prevent="exportToExcel(true)"><i class="ri-file-excel-2-line" aria-hidden="true"></i> Exportar selecionadas</button>
         </x-ops.selection-bar>
     </div>
+
+    @if ($cancelRow)
+        <x-ops.modal close="closeCancel" eyebrow="Cancelar RI" :title="'Nota/OV ' . $cancelRow['note']">
+            <div class="ops-modal-note">O RI sai da fila e da pilha do executor. A origem é avisada e vê o motivo. Use para pedidos conflitantes ou que não procedem.</div>
+            @if ($cancelRow['request'])
+                <div class="ops-modal-card mb-3"><div class="ops-modal-card-body">{{ $cancelRow['request'] }}</div></div>
+            @endif
+            <label class="form-label text-uppercase small fw-bold" for="ri-cancel-reason">Motivo</label>
+            <textarea id="ri-cancel-reason" rows="3" maxlength="1000" class="form-control" wire:model.defer="cancelReason" placeholder="Por que este RI está sendo cancelado?"></textarea>
+            <x-slot name="footer">
+                <button type="button" class="btn btn-outline-secondary" wire:click="closeCancel">Fechar</button>
+                <button type="button" class="btn btn-danger" wire:click="confirmCancel"><i class="ri-close-circle-line" aria-hidden="true"></i> Cancelar RI</button>
+            </x-slot>
+        </x-ops.modal>
+    @endif
 
     {{-- Modais de atribuição (cada um é um componente com raiz própria) --}}
     @livewire('dispatchs.users.richange-user', key('change-users-intern-return'))

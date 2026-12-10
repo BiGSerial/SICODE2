@@ -34,6 +34,8 @@ final class InternalReturnArchitectureScanner
     public const OUTSIDE_ALLOWED = [
         'touch'       => ['app/Models/Reclaim.php'],
         'dispatch_ri' => ['app/Services/Dispatch/DispatchWorkflowService.php'],
+        // DispatchWorkflowService::dispatchInternalReturn cria o veículo do RI a pedido do módulo.
+        'd5_production' => ['app/Services/Dispatch/DispatchWorkflowService.php'],
     ];
 
     /** Regras para código DENTRO do módulo (sempre zero): o módulo não conhece UI nem as origens. */

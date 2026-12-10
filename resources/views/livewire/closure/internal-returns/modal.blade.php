@@ -12,7 +12,7 @@
                 </div>
                 <div class="cpop-body">
                     <div class="alert alert-warning small py-2">
-                        <strong>O RI vale para a obra inteira.</strong> Enquanto o Desenho não concluir, as <strong>{{ $states->count() }} Ordem(ns)</strong> abaixo ficam <strong>travadas</strong> (ninguém assume, inicia, finaliza ou transfere). Status e responsável não mudam; ao retornar, tudo continua de onde parou.
+                        <strong>O RI vale para a obra inteira.</strong> Enquanto o RI não for encerrado (o Encerramento valida a entrega do Desenho), as <strong>{{ $states->count() }} Ordem(ns)</strong> abaixo ficam <strong>travadas</strong> (ninguém assume, inicia, finaliza ou transfere). Status e responsável não mudam; ao retornar, tudo continua de onde parou.
                     </div>
                     <div class="mb-3 small">
                         @foreach ($states as $state)

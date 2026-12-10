@@ -3,7 +3,7 @@
 namespace App\Exports\Dispatchs;
 
 use App\Exports\Closure\Dashboard\{DashboardTableSheet, DashboardTheme};
-use App\Services\Reclaims\{ReclaimRowPresenter, ReturnD5Query};
+use App\Services\InternalReturn\Read\{DispatchListQuery, ReclaimRowPresenter};
 use App\Support\Ops\RowState;
 use Illuminate\Support\{Carbon, Collection};
 use Maatwebsite\Excel\Concerns\{WithMultipleSheets, WithProperties};
@@ -11,7 +11,7 @@ use PhpOffice\PhpSpreadsheet\Shared\Date;
 
 /**
  * Excel da lista de Retorno Interno (RI) do Despacho: uma aba por bloco (Resumo, Retornos, Por origem, Por responsável) e `Controle Exportacao`,
- * no mesmo visual dos demais painéis. Os retornos vêm da mesma consulta da tela (ReturnD5Query) e cada linha é lida pelo ReclaimRowPresenter,
+ * no mesmo visual dos demais painéis. Os retornos vêm da mesma consulta da tela (DispatchListQuery) e cada linha é lida pelo ReclaimRowPresenter,
  * a fonte única da leitura de um retorno; este arquivo só agrega e formata. A cor da linha segue a situação da tela (azul = com usuário,
  * âmbar = pilha da empresa, sem cor = sem atribuição).
  */
@@ -161,7 +161,7 @@ class ReturnD5Export implements WithMultipleSheets, WithProperties
         $rows  = collect($this->rows);
         $table = [];
 
-        foreach (ReturnD5Query::ORIGINS as $label) {
+        foreach (DispatchListQuery::ORIGINS as $label) {
             $group   = $rows->where('origin', $label);
             $table[] = [$label, $group->count(), $group->where('state', RowState::FREE)->count(), $group->where('staleTone', 'red')->count(), $group->max('days') ?? 0];
         }

@@ -2,16 +2,17 @@
 
 namespace App\Http\Livewire\Services\Oexterno\Actions;
 
-use App\Models\Entity;
-use App\Models\EntityType;
-use App\Models\External;
+use App\Models\{Entity, EntityType, External};
 use Livewire\Component;
 
 class EditEntityProtocol extends Component
 {
     public $external;
+
     public $search;
+
     public $selectedType;
+
     public $selectedEntity;
 
     protected $listeners = [
@@ -21,7 +22,7 @@ class EditEntityProtocol extends Component
     ];
 
     protected $rules = [
-        'external' => 'nullable',
+        'external'           => 'nullable',
         'external.entity_id' => 'required|integer',
     ];
 
@@ -32,7 +33,7 @@ class EditEntityProtocol extends Component
 
         if ($this->external) {
             $this->dispatchBrowserEvent('showModal', [
-            'id' => 'modalEditEntityProtocol',
+                'id' => 'modalEditEntityProtocol',
             ]);
         }
     }
@@ -42,7 +43,7 @@ class EditEntityProtocol extends Component
         return Entity::when(trim($this->selectedType), function ($q) {
             $q->where('entity_type_id', $this->selectedType);
         })->when(trim($this->search), function ($q) {
-            $q->where('name', 'like', '%'.trim($this->search).'%');
+            $q->where('name', 'like', '%' . trim($this->search) . '%');
         })->orderBy('name')->get();
     }
 
@@ -53,7 +54,7 @@ class EditEntityProtocol extends Component
 
     public function saveEdit()
     {
-        
+
         if ($this->external) {
             $this->external->entidade = Entity::find($this->external->entity_id)->nick;
             $this->external->save();
@@ -70,11 +71,10 @@ class EditEntityProtocol extends Component
         $this->emitUp('refreshComponent');
     }
 
-
     public function render()
     {
         return view('livewire.services.oexterno.actions.edit-entity-protocol', [
-            'entities' => $this->entities,
+            'entities'    => $this->entities,
             'entityTypes' => $this->entityTypes,
         ]);
     }

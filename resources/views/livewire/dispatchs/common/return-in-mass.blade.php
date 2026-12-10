@@ -60,9 +60,9 @@
                         </div>
                     </div>
                 </div>
-                @if ($reclaims)
+                @if ($rows)
                     <h6 class="px-2 py-1 mb-0 edp-bg-sprucegreen-70 text-edp-verde">
-                        DADOS DA TROCA ({{ $reclaims->count() }})
+                        DADOS DA TROCA ({{ count($rows) }})
                     </h6>
                     <div>
                         <table class="table table-sm table-striped-columns">
@@ -74,14 +74,14 @@
                                 <th class="text-center align-middle">Empresa Destino</th>
                             </thead>
                             <tbody>
-                                @foreach ($reclaims as $reclaim)
-                                    <tr wire:key="changeUsers-{{ $reclaim->id }}">
-                                        <td class="text-center align-middle">{{ $reclaim->Note->note }}</td>
+                                @foreach ($rows as $reclaim)
+                                    <tr wire:key="changeUsers-{{ $reclaim['id'] }}">
+                                        <td class="text-center align-middle">{{ $reclaim['note'] }}</td>
                                         <td class="text-center align-middle">
-                                            {{ $reclaim->Production?->User ? $reclaim->Production->User->name : '---' }}
+                                            {{ $reclaim['user'] ?? '---' }}
                                         </td>
                                         <td class="text-center align-middle">
-                                            {{ $reclaim->Production?->Company ? explode(' ', $reclaim->Production->Company?->name)[0] : '---' }}
+                                            {{ $reclaim['company'] ? explode(' ', $reclaim['company'])[0] : '---' }}
                                         </td>
                                         <td class="text-center align-middle">{{ $user ? $user->name : '' }}</td>
                                         <td class="text-center align-middle">

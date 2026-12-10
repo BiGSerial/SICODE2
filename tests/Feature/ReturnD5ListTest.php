@@ -2,7 +2,7 @@
 
 use App\Http\Livewire\Dispatchs\ReturnD5;
 use App\Models\{Note, Production, Reclaim};
-use App\Services\Reclaims\{ReclaimRowPresenter, ReturnD5Query};
+use App\Services\InternalReturn\Read\{DispatchListQuery, ReclaimRowPresenter};
 use App\Support\Ops\RowState;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -77,10 +77,10 @@ it('escreve o tempo de atividade em português e identifica nota expressa', func
 });
 
 it('declara as quatro origens e só as colunas de ordenação conhecidas', function () {
-    expect(array_keys(ReturnD5Query::ORIGINS))->toBe(['contract', 'project', 'viability', 'external'])
-        ->and(ReturnD5Query::ORIGINS['viability'])->toBe(ReclaimRowPresenter::ORIGIN_VIABILITY)
-        ->and(ReturnD5Query::SORTABLE)->not->toContain('id')
-        ->and(ReturnD5Query::SORTABLE)->toContain('created_at', 'note');
+    expect(array_keys(DispatchListQuery::ORIGINS))->toBe(['contract', 'project', 'viability', 'external'])
+        ->and(DispatchListQuery::ORIGINS['viability'])->toBe(ReclaimRowPresenter::ORIGIN_VIABILITY)
+        ->and(DispatchListQuery::SORTABLE)->not->toContain('id')
+        ->and(DispatchListQuery::SORTABLE)->toContain('created_at', 'note');
 });
 
 it('não zera a seleção em lote quando o navegador envia as caixas marcadas, mas zera ao mudar a busca', function () {
@@ -167,7 +167,7 @@ it('marca "sem andamento" só quando o retorno passa de 24 horas parado', functi
 it('mostra sempre as quatro origens na aba Por origem, mesmo sem retornos em algumas', function () {
     $rows = array_slice(exportWith([reclaimRow()])['Por origem'], 4);
 
-    expect(array_column($rows, 0))->toBe(array_values(ReturnD5Query::ORIGINS))
+    expect(array_column($rows, 0))->toBe(array_values(DispatchListQuery::ORIGINS))
         ->and(array_column($rows, 1))->toBe([1, 0, 0, 0]);
 });
 

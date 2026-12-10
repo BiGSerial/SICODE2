@@ -13,6 +13,9 @@ class ConfirmWorkReturn extends Component
 {
     public $reclaim;
 
+    /** Id do RI aberto no modal (o módulo de RI é consultado por ele). */
+    public ?int $reclaimId = null;
+
     public $service;
 
     public $openServiceId;
@@ -28,6 +31,7 @@ class ConfirmWorkReturn extends Component
 
     public function openConfirmWorkReturn(Reclaim $reclaim)
     {
+        $this->reclaimId = (int) $reclaim->id;
 
         $this->reclaim = $reclaim->load('externals', 'externals.entity', 'note.files', 'service', 'production.analise');
 
@@ -173,6 +177,14 @@ class ConfirmWorkReturn extends Component
     {
         DB::beginTransaction();
 
+        // RI do módulo: aprovar = validar a entrega (o adaptador da origem conclui o vínculo com o protocolo).
+        if ($ref = $this->moduleRef()) {
+            DB::rollBack();
+            $this->moduleDecision($ref, fn ($api, $ref) => $api->validate($ref, auth()->user()), 'RETORNO APROVADO COM SUCESSO!');
+
+            return;
+        }
+
         try {
             $this->reclaim->externals()->updateExistingPivot(
                 $this->reclaim->externals->last()->id,
@@ -209,9 +221,41 @@ class ConfirmWorkReturn extends Component
         }
     }
 
+    /** RI do módulo (com situação própria); null = RI legado, que segue o fluxo antigo. */
+    private function moduleRef(): ?\App\Services\InternalReturn\Data\InternalReturnRef
+    {
+        $ref  = $this->reclaimId ? \App\Services\InternalReturn\Data\InternalReturnRef::of($this->reclaimId) : null;
+        $view = $ref ? app(\App\Services\InternalReturn\Contracts\InternalReturnQuery::class)->find($ref) : null;
+
+        return $view && !$view->isLegacy() ? $ref : null;
+    }
+
+    private function moduleDecision(\App\Services\InternalReturn\Data\InternalReturnRef $ref, callable $action, string $title): void
+    {
+        try {
+            $action(app(\App\Services\InternalReturn\Contracts\InternalReturns::class), $ref);
+        } catch (\Throwable $e) {
+            $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'error', 'title' => 'NÃO FOI POSSÍVEL CONCLUIR', 'text' => UnexpectedError::message($e, ErrorCode::InternalReturnUnexpected, ['component' => static::class])]);
+
+            return;
+        }
+
+        $this->emit('refresh_list');
+        $this->dispatchBrowserEvent('hideModal');
+        $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'success', 'title' => $title, 'timer' => 2500]);
+    }
+
     public function confirm_reject_return()
     {
         DB::beginTransaction();
+
+        // RI do módulo: rejeitar = devolver para correção (novo ciclo, mesmo executor se ativo).
+        if ($ref = $this->moduleRef()) {
+            DB::rollBack();
+            $this->moduleDecision($ref, fn ($api, $ref) => $api->returnForFix($ref, auth()->user(), 'Retorno rejeitado pelo Órgão externo.'), 'RETORNO REJEITADO: VOLTOU PARA CORREÇÃO');
+
+            return;
+        }
 
         try {
             $this->reclaim->update([

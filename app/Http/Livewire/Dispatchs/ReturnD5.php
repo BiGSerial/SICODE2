@@ -2,20 +2,25 @@
 
 namespace App\Http\Livewire\Dispatchs;
 
-use App\Http\Livewire\Concerns\WithListFilters;
+use App\Enum\InternalReturnCancelledAs;
+use App\Http\Livewire\Concerns\{ShowsErrorAlert, WithListFilters};
 use App\Jobs\Dispatchs\ExportReturnD5Job;
-use App\Models\{City, File, Note, Service, User};
+use App\Models\{City, File, Service, User};
 use App\Services\Files\FileStorageService;
-use App\Services\Reclaims\{ReclaimRowPresenter, ReturnD5Query};
+use App\Services\InternalReturn\Contracts\{InternalReturnQuery, InternalReturns};
+use App\Services\InternalReturn\Data\InternalReturnRef;
+use App\Services\InternalReturn\Read\DispatchListQuery;
+use App\Support\Errors\ErrorCode;
 use Livewire\{Component, WithPagination};
 
 /**
- * Lista de Retorno Interno (RI) do Despacho. Lista operacional: padrão em docs/PADRAO_LISTAS_OPERACIONAIS.md.
- * O componente guarda o estado da tela (busca, origem, atalho, filtros, seleção) e as ações; a consulta é do ReturnD5Query (a mesma do Excel)
- * e a linha pronta é do ReclaimRowPresenter.
+ * Fila e controle do despacho do RI no destino (docs/ri/PLANO_RI.md §3.9). Lista operacional: docs/PADRAO_LISTAS_OPERACIONAIS.md.
+ * O componente guarda o estado da tela e as ações; leitura e gravação são do módulo de Retorno Interno (InternalReturnQuery::dispatchList,
+ * a mesma consulta do Excel, e InternalReturns para atribuir, transferir e cancelar).
  */
 class ReturnD5 extends Component
 {
+    use ShowsErrorAlert;
     use WithListFilters;
     use WithPagination;
 
@@ -29,7 +34,7 @@ class ReturnD5 extends Component
 
     public $search = '';
 
-    /** Origem do retorno (`ReturnD5Query::ORIGINS`); vazio = todas. */
+    /** Origem do retorno (`DispatchListQuery::ORIGINS`); vazio = todas. */
     public $origin = '';
 
     /** Atalho "Sem atribuição": só retornos que ainda não têm atividade. */
@@ -42,6 +47,11 @@ class ReturnD5 extends Component
     public $selected = [];
 
     public $sortField = 'created_at';
+
+    /** RI com o modal de cancelamento aberto. */
+    public ?int $cancelId = null;
+
+    public string $cancelReason = '';
 
     public $sortDirection = 'asc';
 
@@ -68,7 +78,7 @@ class ReturnD5 extends Component
         $this->service = Service::where('uuid', $service)->firstOrFail();
 
         $this->perPage = in_array((int) $this->perPage, self::PAGE_SIZES, true) ? (int) $this->perPage : 50;
-        $this->origin  = array_key_exists((string) $this->origin, ReturnD5Query::ORIGINS) ? $this->origin : '';
+        $this->origin  = array_key_exists((string) $this->origin, DispatchListQuery::ORIGINS) ? $this->origin : '';
         $this->filters = $this->normalizeFilters($this->filters);
     }
 
@@ -94,7 +104,7 @@ class ReturnD5 extends Component
 
     public function sortBy($field): void
     {
-        if (!in_array($field, ReturnD5Query::SORTABLE, true)) {
+        if (!in_array($field, DispatchListQuery::SORTABLE, true)) {
             return;
         }
 
@@ -151,6 +161,32 @@ class ReturnD5 extends Component
     }
 
     // ---------- Ações ----------
+
+    public function openCancel(int $id): void
+    {
+        $this->cancelId     = $id;
+        $this->cancelReason = '';
+    }
+
+    public function closeCancel(): void
+    {
+        $this->cancelId = null;
+    }
+
+    /** Despachante cancela o RI (decisões 13 e 24: inclusive pedido conflitante); a origem é avisada com o motivo. */
+    public function confirmCancel(): void
+    {
+        try {
+            app(InternalReturns::class)->cancel(InternalReturnRef::of((int) $this->cancelId), auth()->user(), InternalReturnCancelledAs::DISPATCHER, $this->cancelReason);
+        } catch (\Throwable $e) {
+            $this->errorAlert($e, 'Não foi possível cancelar o RI', ErrorCode::InternalReturnUnexpected, ['reclaim_id' => $this->cancelId]);
+
+            return;
+        }
+
+        $this->cancelId = null;
+        $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'success', 'title' => 'RI cancelado', 'html' => 'A origem foi avisada com o motivo.', 'timer' => 3000]);
+    }
 
     public function massAssign(): void
     {
@@ -231,10 +267,7 @@ class ReturnD5 extends Component
             ])->unique('v')->values()->all());
 
         return [
-            'rubrica' => $this->rememberFilterOptions('rubrica', fn () => Note::query()
-                ->whereIn('id', \App\Models\Reclaim::query()->where('completed', false)->where('service_id', $this->service->uuid)->select('note_id'))
-                ->whereNotNull('rubrica')->where('rubrica', '!=', '')
-                ->distinct()->orderBy('rubrica')->pluck('rubrica')
+            'rubrica' => $this->rememberFilterOptions('rubrica', fn () => collect(app(DispatchListQuery::class)->rubricas($this->service->uuid))
                 ->map(fn ($r) => ['v' => (string) $r, 'l' => (string) $r])->all()),
             'region' => collect($cities)->pluck('p.region')->filter()->unique()->sort()->values()
                 ->map(fn ($r) => ['v' => $r, 'l' => $r])->all(),
@@ -252,7 +285,7 @@ class ReturnD5 extends Component
 
     // ---------- Consulta ----------
 
-    /** @return array<string, mixed> critérios no formato do ReturnD5Query (tela e Excel) */
+    /** @return array<string, mixed> critérios no formato do DispatchListQuery (tela e Excel) */
     private function criteria(): array
     {
         return [
@@ -268,17 +301,17 @@ class ReturnD5 extends Component
 
     public function render()
     {
-        $query = app(ReturnD5Query::class);
-        $lists = $query->query($this->service->uuid, $this->criteria())->paginate((int) $this->perPage);
-        $now   = now();
+        $lists = app(InternalReturnQuery::class)->dispatchList($this->service->uuid, $this->criteria(), (int) $this->perPage);
+        $rows  = collect($lists->items());
 
         return view('livewire.dispatchs.return-d5', [
             'lists'       => $lists,
-            'rows'        => collect($lists->items())->map(fn ($reclaim) => ReclaimRowPresenter::listRow($reclaim, $now)),
+            'rows'        => $rows,
+            'cancelRow'   => $this->cancelId ? $rows->firstWhere('id', $this->cancelId) : null,
             'hasCriteria' => $this->hasListFilters() || filled($this->search) || $this->origin !== '' || $this->notAtt || filled($this->filterUser),
             'userName'    => filled($this->filterUser) ? User::whereKey($this->filterUser)->value('name') : null,
-            'origins'     => ReturnD5Query::ORIGINS,
-            'tacitFiles'  => $query->tacitFileIds($lists->getCollection()->flatMap(fn ($r) => $r->Note?->Files?->pluck('id') ?? [])),
+            'origins'     => DispatchListQuery::ORIGINS,
+            'tacitFiles'  => app(DispatchListQuery::class)->tacitFileIds($rows->flatMap(fn ($r) => $r['files']->pluck('id'))),
         ]);
     }
 }

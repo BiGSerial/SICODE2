@@ -5,6 +5,7 @@ namespace App\Services\InternalReturn\Contracts;
 use App\Enum\{InternalReturnCancelledAs, InternalReturnClosureMode};
 use App\Models\User;
 use App\Services\InternalReturn\Data\InternalReturnRef;
+use Illuminate\Support\Collection;
 
 /**
  * Implementado POR CADA ORIGEM, no módulo dela (Encerramento, Órgão externo, Engenharia…).
@@ -23,6 +24,9 @@ interface InternalReturnOrigin
 
     /** Link para o assunto na origem (a tela onde o pedido nasceu), se houver. */
     public function subjectUrl(InternalReturnRef $ref): ?string;
+
+    /** Despachantes da origem: recebem o "retorno sem ação" e podem encaminhá-lo (decisão 25). @return Collection<int, User> */
+    public function dispatchers(): Collection;
 
     public function onDelivered(InternalReturnRef $ref): void;
 

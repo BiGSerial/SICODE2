@@ -124,7 +124,9 @@ it('shows the RI stage for who is waiting: sent, working, returned and cancelled
     Livewire::actingAs($f['internal'])->test(Show::class, ['noteId' => $f['note']->id])
         ->call('setTab', 'ri')->assertSee('Em tratamento no Desenho')->assertSee('Corrigir trecho X')->assertSee('PROJETO');
 
-    $reclaim->update(['completed' => true, 'completed_at' => now()]);
+    // RI do módulo: o Desenho entrega e o Encerramento valida; só então o RI volta (e as Ordens destravam)
+    $reclaim->update(['status' => \App\Enum\InternalReturnStatus::DELIVERED, 'completed' => true, 'completed_at' => now()]);
+    app(\App\Services\InternalReturn\Contracts\InternalReturns::class)->validate(\App\Services\InternalReturn\Data\InternalReturnRef::of($reclaim->id), $f['dispatcher']);
     expect($dossier->internalReturns($f['note'])[0]['stage']['key'])->toBe('returned')
         ->and($ri->fresh()->status)->toBe('RETURNED');
 });

@@ -98,7 +98,7 @@ class Modal extends Component
             if ($this->mode === 'cancel') {
                 $service->cancel(ClosureInternalReturn::query()->findOrFail($this->internalReturnId), auth()->user(), $this->message);
                 $title = 'RI cancelado';
-                $text  = 'As Ordens da obra foram destravadas. O retorno do Desenho não foi alterado.';
+                $text  = 'O RI foi cancelado e as Ordens da obra foram destravadas. O Desenho foi avisado.';
             } else {
                 $subcategory = Subcategory::query()->with('Category')->where('category_id', (int) $this->categoryId)->find((int) $this->subcategoryId);
 
@@ -110,7 +110,7 @@ class Modal extends Component
 
                 $service->send(Note::query()->findOrFail($this->noteId), auth()->user(), $this->message, $subcategory);
                 $title = 'RI enviado ao Desenho';
-                $text  = 'Todas as Ordens da obra ficam travadas até o Desenho concluir.';
+                $text  = 'Todas as Ordens da obra ficam travadas até o RI ser encerrado (o Encerramento valida a entrega do Desenho).';
             }
         } catch (ClosureInternalReturnException $exception) {
             $this->addError('message', $exception->userMessage());

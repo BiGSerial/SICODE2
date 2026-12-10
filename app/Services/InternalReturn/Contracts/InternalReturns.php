@@ -30,6 +30,12 @@ interface InternalReturns
     /** Concluir a produção do RI = entregar à origem. */
     public function deliver(InternalReturnRef $ref, User $executor, DeliveryData $data): void;
 
+    /**
+     * Entrega pelos formulários do destino: concluir a produção do RI = entregar. Null se a produção não é de RI;
+     * idempotente. A permissão é a do formulário que concluiu a produção.
+     */
+    public function deliverForProduction(int $productionId, User $actor, ?DeliveryData $data = null): ?InternalReturnRef;
+
     /** Origem aceita a entrega. */
     public function validate(InternalReturnRef $ref, User $actor): void;
 

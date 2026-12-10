@@ -18,10 +18,14 @@ class FakeInternalReturnOrigin implements InternalReturnOrigin
 
     public static bool $resumes = true;
 
+    /** @var \Illuminate\Support\Collection<int, User> */
+    public static \Illuminate\Support\Collection $dispatchers;
+
     public static function install(): void
     {
-        self::$calls   = [];
-        self::$resumes = true;
+        self::$calls       = [];
+        self::$resumes     = true;
+        self::$dispatchers = collect();
         app()->instance(InternalReturnOrigins::class, new InternalReturnOrigins(app(), [self::class]));
         app()->forgetScopedInstances();
     }
@@ -39,6 +43,11 @@ class FakeInternalReturnOrigin implements InternalReturnOrigin
     public function subjectUrl(InternalReturnRef $ref): ?string
     {
         return '/teste/' . $ref->id;
+    }
+
+    public function dispatchers(): \Illuminate\Support\Collection
+    {
+        return self::$dispatchers;
     }
 
     public function onDelivered(InternalReturnRef $ref): void

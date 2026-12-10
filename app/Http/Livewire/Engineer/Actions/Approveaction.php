@@ -2,7 +2,7 @@
 
 namespace App\Http\Livewire\Engineer\Actions;
 
-use App\Models\{Production, Reclaim, Service, User};
+use App\Models\{Production, Service};
 use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
@@ -79,145 +79,39 @@ class Approveaction extends Component
             DB::beginTransaction();
 
             try {
-                if (Reclaim::hasActiveForService($this->list->id, $this->service_s)) {
+                // RI pelo módulo de Retorno Interno: último executor ativo (o último usuário da atividade, se ativo) ou fila do despachante.
+                try {
+                    \App\Services\Viability\InternalReturn\ViabilityInternalReturn::forViabilities(
+                        $this->list->Viabilities,
+                        (int) $this->list->id,
+                        (string) $this->service_s,
+                        (string) $this->comment,
+                        \App\Services\Viability\InternalReturn\EngineeringInternalReturnOrigin::KEY,
+                        auth()->user(),
+                        $this->category,
+                        null,
+                        $this->lastUser?->user_id,
+                    );
+                } catch (\App\Services\InternalReturn\Exceptions\InternalReturnException $e) {
                     DB::rollBack();
-
-                    $this->dispatchBrowserEvent('swal', [
-                        'position' => 'center',
-                        'icon'     => 'warning',
-                        'title'    => 'RECLAIM JÁ EM ANDAMENTO',
-                        'html'     => 'Já existe retorno interno ativo para esta obra e serviço.',
-                        'timer'    => 5000,
-                    ]);
+                    $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'warning', 'title' => 'RETORNO INTERNO NÃO ENVIADO', 'html' => e($e->userMessage()), 'timer' => 6000]);
 
                     return;
                 }
 
-                if ($this->lastUser) {
+                // Engenharia: a viabilidade fica marcada como conferida pelo engenheiro, com o comentário de conformidade.
+                $commentId = null;
 
-                    $production = Production::Create([
-                        'note_id'     => $this->list->id,
-                        'service_id'  => $this->service_s,
-                        'company_id'  => User::find($this->lastUser->user_id)?->company_id,
-                        'user_id'     => $this->lastUser->user_id,
-                        'att_by'      => Auth()->User()->id,
-                        'dispatch_by' => Auth()->User()->id,
-                        'dispatch_at' => date('Y-m-d H:i:s'),
-                        'att_at'      => date('Y-m-d H:i:s'),
-                        'dt_note'     => $this->list->dt_status,
-                        'status_note' => $this->list->nstats,
-                        'status'      => 2,
-                        'd5'          => true,
-                    ]);
+                foreach ($this->list->Viabilities as $viab) {
+                    $viab->update(['engineer' => true, 'engineer_at' => now()]);
 
-                    if ($production) {
-
-                        $return = Reclaim::create([
-                            'note_id'       => $this->list->id,
-                            'service_id'    => $this->service_s,
-                            'production_id' => $production->id,
-                            'category'      => $this->category,
-                        ]);
-
-                        $return->Comments()->create([
-                            'user_id' => Auth()->User()->id,
-                            'message' => $this->comment,
-                        ]);
-
-                        if ($return && $this->list->Viabilities->count()) {
-                            $block     = false;
-                            $commentId = "";
-
-                            foreach ($this->list->Viabilities as $viab) {
-                                // dd($viab);
-                                $viab->update([
-                                    'status'      => 12,
-                                    'engineer'    => true,
-                                    'engineer_at' => date('Y-m-d H:i:s'),
-                                ]);
-
-                                if (!$block) {
-                                    $viab->Reclaims()->attach($return->id);
-                                    $commentId = $viab->Comments()->create([
-                                        'user_id' => auth()->user()->id,
-                                        'message' => '>> Responsável informou em conformidade com a viabilidade. <<',
-
-                                    ]);
-
-                                    $block = true;
-                                } else {
-                                    $viab->Reclaims()->attach($return->id);
-                                    $viab->Comments()->attach($commentId);
-                                }
-
-                            }
-                        } else {
-                            DB::rollback();
-
-                            $this->dispatchBrowserEvent('swal', [
-                                'position' => 'center',
-                                'icon'     => 'warning',
-                                'title'    => 'Ocorreu um erro individual. tente novamente.',
-                                'timer'    => 8000,
-                            ]);
-
-                            return;
-                        }
-
-                    }
-
-                } else {
-
-                    $return = Reclaim::create([
-                        'note_id'    => $this->list->id,
-                        'service_id' => $this->service_s,
-                    ]);
-
-                    $return->Comments()->create([
-                        'user_id' => Auth()->User()->id,
-                        'message' => $this->comment,
-                    ]);
-
-                    if ($return && $this->list->Viabilities->count()) {
-
-                        $block     = false;
-                        $commentId = "";
-
-                        foreach ($this->list->Viabilities as $viab) {
-                            // dd($viab);
-                            $viab->update([
-                                'status'      => 11,
-                                'engineer'    => true,
-                                'engineer_at' => date('Y-m-d H:i:s'),
-                            ]);
-
-                            if (!$block) {
-                                $viab->Reclaims()->attach($return->id);
-                                $commentId = $viab->Comments()->create([
-                                    'user_id' => auth()->user()->id,
-                                    'message' => '>> Responsável informou em conformidade com a viabilidade. <<',
-
-                                ]);
-
-                                $block = true;
-                            } else {
-                                $viab->Reclaims()->attach($return->id);
-                                $viab->Comments()->attach($commentId);
-                            }
-                        }
-
+                    if (!$commentId) {
+                        $commentId = $viab->Comments()->create([
+                            'user_id' => auth()->user()->id,
+                            'message' => '>> Responsável informou em conformidade com a viabilidade. <<',
+                        ])->id;
                     } else {
-
-                        DB::rollback();
-
-                        $this->dispatchBrowserEvent('swal', [
-                            'position' => 'center',
-                            'icon'     => 'warning',
-                            'title'    => 'Ocorreu um erro individual. tente novamente.',
-                            'timer'    => 8000,
-                        ]);
-
-                        return;
+                        $viab->Comments()->attach($commentId);
                     }
                 }
 

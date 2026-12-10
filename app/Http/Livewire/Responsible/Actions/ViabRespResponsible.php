@@ -2,7 +2,7 @@
 
 namespace App\Http\Livewire\Responsible\Actions;
 
-use App\Models\{Production, Reclaim, Service, Viability};
+use App\Models\{Production, Service, Viability};
 use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
@@ -228,82 +228,14 @@ class ViabRespResponsible extends Component
                         ]);
 
                         if ($this->service) {
-                            if (Reclaim::hasActiveForService($this->viability->note_id, $this->service)) {
+                            // RI pelo módulo de Retorno Interno (docs/ri/PLANO_RI.md): último executor ativo ou fila do despachante.
+                            try {
+                                \App\Services\Viability\InternalReturn\ViabilityInternalReturn::forViability($this->viability, (string) $this->service, (string) $this->responser, 'responsible', auth()->user());
+                            } catch (\App\Services\InternalReturn\Exceptions\InternalReturnException $e) {
                                 DB::rollBack();
-                                $this->dispatchBrowserEvent('swal', [
-                                    'position' => 'center',
-                                    'icon'     => 'warning',
-                                    'title'    => 'RECLAIM JÁ EM ANDAMENTO',
-                                    'html'     => 'Já existe retorno interno ativo para esta obra e serviço.',
-                                    'timer'    => 5000,
-                                ]);
+                                $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'warning', 'title' => 'RETORNO INTERNO NÃO ENVIADO', 'html' => e($e->userMessage()), 'timer' => 6000]);
 
                                 return;
-                            }
-
-                            $production = Production::with(['Note', 'User'])
-                                ->where('note_id', $this->viability->note_id)
-                                ->where('service_id', $this->service)
-                                ->latest()
-                                ->first();
-
-                            // Verifica se o usuário foi excluído
-                            if (!$production || !$production->User || $production->User->trashed()) {
-
-                                $reclaim = $this->viability->Reclaims()->create([
-                                    'note_id'    => $production?->note_id ?? $this->viability->note_id,
-                                    'service_id' => $this->service,
-                                    'category'   => 'RESOLUÇAO DE VIABILIDADE',
-                                ]);
-
-                                if ($reclaim) {
-                                    $reclaim->Comments()->create([
-                                        'user_id'   => auth()->user()->id,
-                                        'message'   => $this->responser ?? null,
-                                        'dismissed' => false,
-                                        'granted'   => true,
-                                    ]);
-                                }
-
-                            } else {
-                                $pro = Production::create([
-                                    'note_id'     => $production->note_id,
-                                    'service_id'  => $this->service,
-                                    'user_id'     => $production->user_id,
-                                    'company_id'  => $production->company_id,
-                                    'dispatch_by' => Auth()->user()->id,
-                                    'dispatch_at' => now(),
-                                    'att_by'      => Auth()->user()->id,
-                                    'att_at'      => now(),
-                                    'status'      => 2,
-                                    'd5'          => true,
-                                    'dt_note'     => $production->dt_note,
-                                    'status_note' => $production->Note->nstats,
-                                    'centroTrab'  => $production->centroTrab,
-                                ]);
-
-                                if ($pro) {
-                                    $reclaim = $this->viability->Reclaims()->create([
-                                        'note_id'       => $production->note_id,
-                                        'service_id'    => $this->service,
-                                        'production_id' => $pro->id,
-                                        'category'      => $this->category,
-                                    ]);
-
-                                    if ($reclaim) {
-                                        $reclaim->Comments()->create([
-                                            'user_id'   => auth()->user()->id,
-                                            'message'   => $this->responser ?? null,
-                                            'dismissed' => false,
-                                            'granted'   => true,
-                                        ]);
-
-                                        $this->viability->update([
-                                            'status' => 11,
-                                        ]);
-                                    }
-                                }
-
                             }
                         }
                         DB::commit();

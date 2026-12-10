@@ -1,6 +1,6 @@
 # Retorno Interno (RI): plano do módulo
 
-> Situação: estudo concluído e arquitetura revista em 2026-12-10. **Fase 0 feita em 2026-12-10** (contratos, matriz estado × ação, guarda de arquitetura; sem mudança de comportamento). Próximo: Fase 1. Requisitos: [REQUISITOS_RI.md](REQUISITOS_RI.md).
+> Situação: estudo concluído e arquitetura revista em 2026-12-10. **Fases 0, 1 e 2 feitas e Fase 3 em andamento (2026-12-10)**: ver §8. Requisitos: [REQUISITOS_RI.md](REQUISITOS_RI.md).
 > Decisões do usuário (2026-11-30): todo RI do sistema passa para o módulo novo; o RI é robusto, rastreável, categorizado e
 > mensurável; não conta como produção normal, mas entra como **produto**; código limpo, centralizado e por contratos;
 > quem precisa de um RI **solicita e acompanha**, e quem entrega toda informação de RI é o módulo de RI.
@@ -227,8 +227,8 @@ substituem). O `CONTRATO_RI_ENCERRAMENTO.md` precisa ser revisto junto.
 |---|---|---|
 | 0 ✅ | Contratos, DTOs, `InternalReturnOrigin`, eventos, teste de arquitetura com **lista de exceções legadas** (que só pode diminuir). Feita em 2026-12-10 (§8) | Não |
 | 1 ✅ | Banco: colunas aditivas, `internal_return_events`, `internal_return_productions`, tabelas de configuração, backfill `legacy`; tela de configuração | Não (só a tela nova) |
-| 2 | Núcleo: `request` com despacho automático, `dispatchInternalReturn` no `DispatchWorkflowService`, entregar/validar/devolver/cancelar; fila e controle do despacho do RI; formulários do destino chamam `deliver()`; some o comando de conserto | Sim, no destino |
-| 3 | Origens migradas uma a uma para `request()` + `InternalReturnOrigin`: Encerramento → Órgão externo → Engenharia/Responsável → Contratação → `TacitInApproval` | Sim, por origem |
+| 2 ✅ | Núcleo: `request` com despacho automático, `dispatchInternalReturn` no `DispatchWorkflowService`, entregar/validar/devolver/cancelar; fila e controle do despacho do RI; formulários do destino chamam `deliver()`; some o comando de conserto | Sim, no destino |
+| 3 🔶 | Origens migradas uma a uma para `request()` + `InternalReturnOrigin`: Encerramento → Órgão externo → Engenharia/Responsável → Contratação → `TacitInApproval` | Sim, por origem |
 | 4 | `internal-returns:tick`: estouro, aceite tácito, retorno sem ação, executor excluído, lembrete diário; HOME e topbar | Sim |
 | 5 | Telas da origem e do executor, Detalhe com chat, Painel e Excel; relatórios antigos lendo o `InternalReturnAnalytics` | Sim |
 | 6 | Leitores antigos (`HiringStatus`, Wall, presenters) passam ao `InternalReturnQuery`; exceções legadas zeradas; `d5` deixa de significar RI | Não visível |
@@ -352,6 +352,7 @@ fonte de informação de RI.
 
 | Data | Feito | Próximo |
 |---|---|---|
+| 2026-12-10 | **Fase 2 feita e Fase 3 parcial** (§8): núcleo, despacho do RI transparente, entrega pelos formulários, fila do RI no módulo; origens Encerramento, Órgão externo, Engenharia/Responsável/Análise de Projeto. Guarda: criação fora do módulo de 15 para 5 arquivos. Comparado com a develop: nenhuma falha nova (o teste de menu `os menus de atividade…` falha só na suíte inteira, por ordem) | Terminar a Fase 3 (aprovação tácita e Contratação) |
 | 2026-12-10 | **Fase 1 feita** (§8): migrations aditivas + backfill, configuração e tela, catálogo de erros 400–499; 8 testes de Feature + guarda | Fase 2: núcleo, despacho do RI, destino |
 | 2026-12-10 | **Fase 0 feita** (§8): enums, matriz estado × ação, contratos, DTOs, registro de origens, provider, guarda com base legada; 48 testes verdes; Pint. Branch atualizada com a develop (ff). Falhas de Feature no ambiente: banco `sicode_teste` compartilhado sem a tabela `migrations` (não relacionado) | Fase 1: migrations aditivas, tabelas de eventos/produções/configuração, backfill `legacy`, tela de configuração |
 | 2026-12-10 | **Respostas 19 e 17:** origem = quem pediu e onde pediu (índice único Nota × atividade de origem × solicitante × destino); pedido repetido complementa o RI aberto, registrado, e reabre o prazo se já iniciado (§3.1–§3.4, §6.2, §6.3) | Aprovar a Fase 0 |
@@ -401,6 +402,31 @@ fonte de informação de RI.
   Retorno interno (`Config\System\InternalReturnRules`, rota `config.internal_return_rules`).
 - Erros: faixa **400–499** no `ErrorCode` e no `docs/ERROS.md` (401–414, 499) e 911 para não previsto; `InternalReturnException` estende `CodedException`.
 - IDs de usuário são UUID (`users.id`): DTOs e colunas usam string.
+
+**Fase 2 (2026-12-10):**
+- `InternalReturnService` (escrita, única porta) e `InternalReturnQueryService` (leitura), ligados aos contratos no provider.
+  `InternalReturnNotifier` (após o commit, sem o autor, dedupe), `Support\ExecutorResolver` (candidato = dono da última produção da Nota
+  no destino; ativo = não excluído + movimento na janela), `Support\InternalReturnDeadlines` (BusinessCalendar; vence no fim do dia).
+- `DispatchWorkflowService::dispatchInternalReturn` cria o veículo (produção `d5`, ainda lida pelos formulários) e a regra "já existe
+  atividade aberta" e o `Design\BlockEvaluator` passaram a **ignorar a produção de RI** (RI transparente).
+- Formulários do destino (Desenho, Levantamento, Publicação) e a Qualidade entregam por `InternalReturns::deliverForProduction` (idempotente).
+  RI legado entregue continua marcando as viabilidades como "Concluído RI" (13), dentro do módulo.
+- Fila/controle do despacho do RI (`Dispatchs\ReturnD5`, `RiattUser`, `RichangeUser`, `ReturnInMass`) lê pelo `InternalReturnQuery::dispatchList`
+  e age por `assign`/`transfer`/`cancel`; marcas de conflito, executor excluído e ciclo, prazo na linha, ação "Cancelar" com motivo.
+  A consulta e o apresentador foram para `App\Services\InternalReturn\Read`.
+- Comando `sicode:reclaims:close-completed-productions` fica só para RI legado (sai na Fase 6).
+- Padrão **permissivo** sem configuração gravada (origem ligada, destino recebe, origem sem rotas pede a qualquer destino ligado); as
+  migrations gravam o retrato de hoje e restringir é decisão do administrador.
+
+**Fase 3 (em andamento, 2026-12-10):** origens registradas em `config/internal_returns.php` (o módulo não conhece as origens).
+- **Encerramento** (`Closure\ClosureInternalReturnOrigin`): trava até encerrar/cancelar; contrato revisto em `docs/encerramento/CONTRATO_RI_ENCERRAMENTO.md`.
+- **Órgão externo** (`ExternalOrgan\ExternalOrganInternalReturnOrigin`): `InterReturn`/`Protocols` pedem (executor indicado = preferido);
+  `ConfirmWorkReturn` aprova = validar, rejeita = devolver para correção; encerrado conclui o vínculo `external_reclaim`.
+- **Engenharia, Responsável, Análise de Projeto** (`Viability\InternalReturn\*`): ajudante `ViabilityInternalReturn` (vínculo e status
+  11 "Criado RI" / 12 "Em resolução RI"; entregue → 13). `Engineers|Responsible\Actions\{ReturnInternResponse, ViabRespResponsible}`,
+  `Responsible\Actions\RejectProject` (pedido e cancelamento), `Engineer\Actions\Approveaction`, `ProjectValidationActions` (ANEXAR PDF).
+- Configuração semeada: `2026_12_10_200300` (Encerramento → Desenho) e `200400` (demais origens com as rotas de `canReturn`; Contratação sem prazo).
+- Falta: `TacitInApproval`/`TacitToApproval` (ANEXAR PDF automático), Contratação (`Hiring\Actions\ReturnD5`, `Waiting`, `Responserpartners`), `Main_bkp` (sem uso).
 
 **Guarda** (`ArchitectureGuardTest`): varre `app/` sem comentários (`token_get_all`) e conta por arquivo:
 

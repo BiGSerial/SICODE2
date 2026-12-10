@@ -49,7 +49,7 @@ it('lists every active order of the work before sending, requires category and c
     expect(ClosureInternalReturn::query()->count())->toBe(0);
 
     $component->set('message', 'Projeto divergente do executado.')->call('submit')
-        ->assertDispatchedBrowserEvent('notification:toast', ['title' => 'RI enviado ao Desenho', 'text' => 'Todas as Ordens da obra ficam travadas até o Desenho concluir.', 'icon' => 'success'])
+        ->assertDispatchedBrowserEvent('notification:toast', ['title' => 'RI enviado ao Desenho', 'text' => 'Todas as Ordens da obra ficam travadas até o RI ser encerrado (o Encerramento valida a entrega do Desenho).', 'icon' => 'success'])
         ->assertEmitted('closureRiChanged')->assertSet('mode', '');
 
     $ri = ClosureInternalReturn::query()->where('note_id', $f['note']->id)->where('status', 'SENT')->first();
@@ -96,7 +96,7 @@ it('lets only the management cancel an active RI', function () {
         ->call('openCancel', $ri->id)->assertSee('Cancelar RI')->assertSee('destrava')
         ->call('submit')->assertHasErrors(['message'])
         ->set('message', 'Enviado por engano')->call('submit')
-        ->assertDispatchedBrowserEvent('notification:toast', ['title' => 'RI cancelado', 'text' => 'As Ordens da obra foram destravadas. O retorno do Desenho não foi alterado.', 'icon' => 'success']);
+        ->assertDispatchedBrowserEvent('notification:toast', ['title' => 'RI cancelado', 'text' => 'O RI foi cancelado e as Ordens da obra foram destravadas. O Desenho foi avisado.', 'icon' => 'success']);
 
     expect($ri->fresh()->status)->toBe('CANCELLED');
 });

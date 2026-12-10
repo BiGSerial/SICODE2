@@ -29,6 +29,8 @@ final class RequestData
         public readonly ?Model $originSubject = null,
         public readonly ?int $originProductionId = null,
         array $attachments = [],
+        // Executor indicado pela origem (decisão 18): vale se estiver ativo na atividade; senão, a regra do último contato.
+        public readonly ?string $preferredExecutorId = null,
     ) {
         if ($noteId <= 0 || trim($requestedBy) === '') {
             throw InternalReturnException::invalidData('Nota/OV e solicitante são obrigatórios para abrir um RI.');

@@ -3,6 +3,17 @@
 > Fonte única das regras do RI no Encerramento. Código: `App\Services\Closure\ClosureInternalReturnService`, guard em `ClosureOrderWorkflowService::transition()`, observer `App\Observers\ClosureReclaimObserver`. Testes: `tests/Feature/Closure/ClosureInternalReturnTest.php` (a matriz abaixo é verificada lá).
 > Plano e fases: [CAIXAS_PENDENCIAS_E_RI_CHECKLIST.md](CAIXAS_PENDENCIAS_E_RI_CHECKLIST.md).
 
+> **Revisão de 2026-12-10 (módulo de Retorno Interno, [docs/ri/PLANO_RI.md](../ri/PLANO_RI.md) §3.10).** O RI passou a ser do módulo
+> `App\Services\InternalReturn`; o Encerramento é uma **origem** (`App\Services\Closure\ClosureInternalReturnOrigin`). O que muda:
+> - `send()` pede o RI ao módulo (`InternalReturns::request`): sem Reclaim criado à mão, sem comentário no Reclaim e **sem mexer em viabilidade**.
+> - A trava sai quando o módulo **encerra** o RI (o Encerramento **valida** a entrega do Desenho, aceite tácito em 2 dias úteis ou
+>   encaminhamento pela gestão) ou o **cancela** (pela gestão do Encerramento ou pelo despachante do Desenho). A entrega do Desenho só avisa.
+> - `cancel()` cancela o pedido no módulo (o Desenho é avisado e o RI sai da fila e da pilha); RI já entregue não se cancela: valida ou devolve.
+> - Outro RI aberto do Desenho na mesma Nota não bloqueia mais o envio: vira "possível conflito" para o despachante do Desenho.
+> - RI aberto **antes** do módulo (Reclaim sem `status`) segue as regras abaixo (observer + varredura).
+>
+> As seções seguintes descrevem a regra antiga, que vale só para esses RIs legados.
+
 ## 1. O que é
 
 O RI é um `Reclaim` (tabela `reclaims`) apontando para o serviço **Desenho**, criado pelo Encerramento pelo mesmo fluxo de `ReturnD5` (Reclaim + comentário + viabilidades em status 11 "Criado RI"). **O Desenho trata na tela dele.** O Encerramento só **envia, acompanha e fica travado enquanto espera**.

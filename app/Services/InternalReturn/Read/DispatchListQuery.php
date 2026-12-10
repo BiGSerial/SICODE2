@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Reclaims;
+namespace App\Services\InternalReturn\Read;
 
 use App\Models\{City, Reclaim};
 use Illuminate\Database\Eloquent\Builder;
@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
  * A origem do retorno segue a mesma precedência do ReclaimRowPresenter::source() (a última regra que casa vence):
  * Contratação (padrão) < Análise de Projeto < Contratação (aguardando) < Viabilidade < Órgão Externo.
  */
-class ReturnD5Query
+class DispatchListQuery
 {
     public const ORIGIN_CONTRACT  = 'contract';
     public const ORIGIN_PROJECT   = 'project';
@@ -84,6 +84,15 @@ class ReturnD5Query
         $this->applyOrigin($query, (string) ($criteria['origin'] ?? ''));
 
         return $query;
+    }
+
+    /** Rubricas das Notas com RI aberto no destino (opções do filtro). @return list<string> */
+    public function rubricas(string $serviceUuid): array
+    {
+        return \App\Models\Note::query()
+            ->whereIn('id', Reclaim::query()->where('completed', false)->where('service_id', $serviceUuid)->select('note_id'))
+            ->whereNotNull('rubrica')->where('rubrica', '!=', '')
+            ->distinct()->orderBy('rubrica')->pluck('rubrica')->map(fn ($r) => (string) $r)->all();
     }
 
     /**

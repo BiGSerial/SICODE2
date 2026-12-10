@@ -2,23 +2,36 @@
 
 namespace App\Services\InternalReturn\Data;
 
-use App\Enum\InternalReturnStatus;
+use App\Enum\{InternalReturnClosureMode, InternalReturnStatus};
 use Carbon\CarbonImmutable;
 
-/** Retrato de leitura de um RI: o que qualquer tela fora do módulo pode saber dele. */
+/**
+ * Retrato de leitura de um RI: o que qualquer tela fora do módulo pode saber dele (já com os nomes para exibir).
+ * `status` nulo = RI legado (aberto antes do módulo); `effectiveStatus` é a situação derivada para exibir e filtrar.
+ */
 final class InternalReturnView
 {
     public function __construct(
         public readonly InternalReturnRef $ref,
         public readonly int $noteId,
-        public readonly ?InternalReturnStatus $status,   // null = legado (antes do módulo)
+        public readonly ?string $noteNumber,
+        public readonly ?InternalReturnStatus $status,
+        public readonly InternalReturnStatus $effectiveStatus,
         public readonly int $cycle,
         public readonly ?string $originKey,
+        public readonly ?string $originLabel,
         public readonly ?string $requestedBy,
+        public readonly ?string $requesterName,
         public readonly string $destinationServiceId,
+        public readonly ?string $destinationName,
         public readonly ?int $requestTypeId,
+        public readonly ?string $requestTypeName,
+        public readonly ?string $category,
+        public readonly ?string $requestMessage,
         public readonly ?string $executorUserId,
+        public readonly ?string $executorName,
         public readonly ?string $stageHolderUserId,
+        public readonly ?string $stageHolderName,
         public readonly ?CarbonImmutable $stageEnteredAt,
         public readonly ?CarbonImmutable $dueAt,
         public readonly ?CarbonImmutable $validationDueAt,
@@ -26,7 +39,12 @@ final class InternalReturnView
         public readonly ?int $conflictWithId,
         public readonly ?string $requeueReason,
         public readonly int $complementCount,
+        public readonly ?InternalReturnClosureMode $closureMode,
+        public readonly ?string $cancelReason,
+        public readonly ?int $productionId,
         public readonly CarbonImmutable $createdAt,
+        public readonly ?CarbonImmutable $deliveredAt,
+        public readonly ?CarbonImmutable $closedAt,
     ) {
     }
 

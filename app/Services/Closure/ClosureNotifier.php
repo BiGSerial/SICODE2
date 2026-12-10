@@ -29,6 +29,7 @@ class ClosureNotifier
     public const RI_RETURNED  = 'returned';
     public const RI_CANCELLED = 'cancelled';
     public const RI_REOPENED  = 'reopened';
+    public const RI_DELIVERED = 'delivered';
 
     public function partnerResponded(ClosureIssue $issue, User $actor): void
     {
@@ -165,7 +166,8 @@ class ClosureNotifier
 
         [$title, $message, $status] = match ($kind) {
             self::RI_SENT      => ['RI enviado ao Desenho', "Obra {$note}: as Ordens ficam travadas até o Desenho retornar. " . $this->excerpt($internalReturn->message), 'warning'],
-            self::RI_RETURNED  => ['RI retornado pelo Desenho', "Obra {$note}: o Desenho concluiu o RI e as Ordens foram destravadas.", 'success'],
+            self::RI_RETURNED  => ['RI encerrado', "Obra {$note}: o RI foi encerrado e as Ordens foram destravadas.", 'success'],
+            self::RI_DELIVERED => ['RI entregue pelo Desenho', "Obra {$note}: o Desenho entregou o RI. Confira e valide (ou devolva para correção) para destravar as Ordens.", 'warning'],
             self::RI_CANCELLED => ['RI cancelado', "Obra {$note}: a gestão cancelou a espera pelo RI e as Ordens foram destravadas. " . $this->excerpt($internalReturn->cancel_reason), 'info'],
             default            => ['RI reaberto pelo Desenho', "Obra {$note}: o Desenho reabriu o retorno interno. As Ordens NÃO foram travadas de novo; se precisar aguardar, envie um novo RI.", 'warning'],
         };

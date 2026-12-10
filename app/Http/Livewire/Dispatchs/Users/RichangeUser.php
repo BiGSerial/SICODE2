@@ -2,34 +2,43 @@
 
 namespace App\Http\Livewire\Dispatchs\Users;
 
-use App\Models\Company;
-use App\Models\Reclaim;
-use App\Models\User;
-use Illuminate\Support\Facades\DB;
+use App\Http\Livewire\Concerns\ShowsErrorAlert;
+use App\Models\{Company, Production, User};
+use App\Services\InternalReturn\Contracts\{InternalReturnQuery, InternalReturns};
+use App\Services\InternalReturn\Data\InternalReturnRef;
+use App\Support\Errors\ErrorCode;
 use Livewire\Component;
 
+/** Trocar o executor de um RI: pelo módulo de Retorno Interno (InternalReturns::transfer). */
 class RichangeUser extends Component
 {
-    public ?Reclaim $reclaim = null;
-    public $selectAll = false;
-    public $selected = [];
-    public $user;
-    public $user_s;
-    public $search;
-    public $company;
-    public $companies;
+    use ShowsErrorAlert;
 
+    public ?int $reclaimId = null;
+
+    public $selectAll = false;
+
+    public $selected = [];
+
+    public $user;
+
+    public $user_s;
+
+    public $search;
+
+    public $company;
+
+    public $companies;
 
     protected $listeners = [
         'goChangeUser',
-        'confirm_transferUser'
+        'confirm_transferUser',
     ];
 
     public function mount()
     {
         $this->companies = Company::OrderBy('name')->get();
     }
-
 
     public function UpdatedUserS($user)
     {
@@ -40,17 +49,16 @@ class RichangeUser extends Component
     {
         return User::where('company_id', $this->company)
                     ->when(trim($this->search), function ($q) {
-                        $q->where('name', 'like', "%".trim($this->search)."%");
+                        $q->where('name', 'like', "%" . trim($this->search) . "%");
                     })
                     ->orderBy('name')->get();
     }
 
-
-    public function goChangeUser(Reclaim $reclaim)
+    public function goChangeUser($reclaim)
     {
-        $this->reclaim = $reclaim;
+        $this->reclaimId = (int) $reclaim;
 
-        if ($this->reclaim) {
+        if ($this->reclaimId) {
             $this->dispatchBrowserEvent('showModal', [
                 'id' => "ri_change_user",
             ]);
@@ -63,10 +71,8 @@ class RichangeUser extends Component
 
         $this->gotoPage(1);
 
-
         $this->selectAll = false;
-        $this->selected = [];
-
+        $this->selected  = [];
 
         $this->emit('refresh_list');
     }
@@ -86,7 +92,7 @@ class RichangeUser extends Component
 
         $this->dispatchBrowserEvent('alertar', [
             'title'         => 'Confirmar Transferência',
-            'msg'           => "Você está prestes a transferir {$this->reclaim->Note->note} para {$this->user->name}, Deseja continuar?",
+            'msg'           => "Você está prestes a transferir {$this->info()['note']} para {$this->user->name}, Deseja continuar?",
             'icon'          => 'warning',
             'btnOktxt'      => 'Sim, Transfira!',
             'btnCanceltxt'  => 'Não, Cancele',
@@ -96,59 +102,44 @@ class RichangeUser extends Component
 
         ]);
 
-        return;
     }
 
     public function confirm_transferUser()
     {
-        if (($user = User::find($this->user_s)) && $this->reclaim->Production) {
+        $user = User::find($this->user_s);
 
-            DB::beginTransaction();
+        if (!$user || !$this->reclaimId) {
+            $this->errorAlert('Selecione o usuário de destino.', 'Não foi possível transferir');
 
-            $check = $this->reclaim->Production->update([
-                'company_id' => $user->company_id,
-                'user_id' => $user->id,
-                'att_by' => Auth()->User()->id,
-                'att_at' => date('Y-m-d H:i:s'),
-                'status' => 2,
-            ]);
-
-            if ($check) {
-
-                $this->dispatchBrowserEvent('swal', [
-                    'position' => 'center',
-                    'icon'     => 'success',
-                    'title'    => 'USUARIO DO RI ALERADO COM SUCESSO',
-                    'timer'    => 5000,
-                ]);
-
-                DB::commit();
-
-                $this->cancelRIAction();
-
-                $this->emitUp('cleanAll');
-
-                return;
-
-            } else {
-
-                $this->dispatchBrowserEvent('swal', [
-                    'position' => 'center',
-                    'icon'     => 'werror',
-                    'title'    => 'FALHA AO ALTERAR USUARIO',
-                    'html'     => 'Ocorreu alguma falha no processo que não foi possível alterar o usuário. Cheque os dados e tente novamente.',
-                    'timer'    => 5000,
-                ]);
-
-                DB::rollback();
-
-
-
-                return;
-
-            }
-
+            return;
         }
+
+        try {
+            app(InternalReturns::class)->transfer(InternalReturnRef::of($this->reclaimId), $user, auth()->user());
+        } catch (\Throwable $e) {
+            $this->errorAlert($e, 'Não foi possível transferir o RI', ErrorCode::InternalReturnUnexpected, ['reclaim_id' => $this->reclaimId]);
+
+            return;
+        }
+
+        $this->dispatchBrowserEvent('swal', [
+            'position' => 'center',
+            'icon'     => 'success',
+            'title'    => 'RI transferido para ' . $user->name,
+            'timer'    => 3000,
+        ]);
+
+        $this->cancelRIAction();
+        $this->emitUp('cleanAll');
+    }
+
+    /** @return array{note: ?string, user: ?string, company: ?string} */
+    private function info(): array
+    {
+        $view       = $this->reclaimId ? app(InternalReturnQuery::class)->find(InternalReturnRef::of($this->reclaimId)) : null;
+        $production = $view?->productionId ? Production::query()->with(['User:id,name', 'Company:id,name'])->find($view->productionId) : null;
+
+        return ['note' => $view?->noteNumber, 'user' => $production?->User?->name, 'company' => $production?->Company?->name];
     }
 
     public function cancelRIAction()
@@ -158,26 +149,24 @@ class RichangeUser extends Component
         $this->emitUp('cleaAll');
         $this->emit('refreshComponent');
 
-
     }
 
     public function cleanThis()
     {
-        $this->reclaim = null;
+        $this->reclaimId = null;
         $this->selectAll = false;
-        $this->selected = [];
-        $this->user_s = "";
-        $this->search = "";
-        $this->company = "";
-
+        $this->selected  = [];
+        $this->user_s    = "";
+        $this->search    = "";
+        $this->company   = "";
 
     }
-
 
     public function render()
     {
         return view('livewire.dispatchs.users.richange-user', [
-            'users' => $this->users
+            'reclaim' => $this->reclaimId ? $this->info() : null,
+            'users'   => $this->users,
         ]);
     }
 }

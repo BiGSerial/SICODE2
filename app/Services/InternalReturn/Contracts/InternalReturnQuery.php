@@ -17,6 +17,9 @@ interface InternalReturnQuery
 {
     public function find(InternalReturnRef $ref): ?InternalReturnView;
 
+    /** RI de que a produção é veículo (de qualquer ciclo), se houver. */
+    public function findByProduction(int $productionId): ?InternalReturnView;
+
     /** Acompanhamento da origem: só os RIs dela. */
     public function forOrigin(string $originKey, InternalReturnFilters $filters): LengthAwarePaginator;
 
@@ -25,6 +28,15 @@ interface InternalReturnQuery
 
     /** Controle do despacho do RI no destino (todos os ativos). */
     public function controlFor(string $destinationServiceId, InternalReturnFilters $filters): LengthAwarePaginator;
+
+    /** Lista operacional do despacho do RI (tela e Excel): linhas prontas, com os critérios da tela. */
+    public function dispatchList(string $destinationServiceId, array $criteria, int $perPage): LengthAwarePaginator;
+
+    /** "Meus pedidos": RIs que o usuário pediu. */
+    public function requestedBy(string $userId, InternalReturnFilters $filters): LengthAwarePaginator;
+
+    /** Destinos (uuid) que o usuário despacha. @return Collection<int, string> */
+    public function dispatchServicesFor(string $userId): Collection;
 
     /** Retornos sem ação para os despachantes da origem. */
     public function unattendedFor(string $originKey, InternalReturnFilters $filters): LengthAwarePaginator;

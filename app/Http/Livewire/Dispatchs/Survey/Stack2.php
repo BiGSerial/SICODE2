@@ -3,13 +3,10 @@
 namespace App\Http\Livewire\Dispatchs\Survey;
 
 use App\Exports\Dispatchs\SurveyProductionExport;
-use App\Exports\ProductionControlExport;
 use App\Helpers\TextFormatter;
 use App\Models\{Analise, Company, Note, Notetimeline, Production, Service, User, Wpa};
-use Livewire\{Component, WithPagination};
-use Illuminate\Support\Facades\Auth;
-use Carbon\Carbon;
 use App\Support\SicodeRules;
+use Livewire\{Component, WithPagination};
 
 class Stack2 extends Component
 {
@@ -20,30 +17,45 @@ class Stack2 extends Component
 
     // VAr System
     public $service;
+
     public $search;
+
     public $perPage = 100;
+
     public $advanceSearch;
+
     public $multiSearch = [];
+
     public $selected = [];
+
     public $company_s;
+
     public $user_s;
+
     public $company_l;
+
     public $user_l;
+
     public $additionalData = [];
+
     public $enter_dd;
+
     public $forcar = false;
+
     public $production;
+
     public $productions;
+
     public $notes;
+
     public $existDD;
+
     public $selectall;
 
-
-
     protected $listeners = [
-        'refresh_list' => '$refresh',
-        'getCopy' => 'copy',
-        'confirm_mass_dd' => 'confirmed_mass_dd',
+        'refresh_list'         => '$refresh',
+        'getCopy'              => 'copy',
+        'confirm_mass_dd'      => 'confirmed_mass_dd',
         'confirm_des_att_mass' => 'confirm_des_att_mass',
         'confirm_dispatch'     => 'confirmed_att',
     ];
@@ -68,7 +80,7 @@ class Stack2 extends Component
     {
         if ($this->advanceSearch) {
             $this->gotoPage(1);
-            $this->search = '';
+            $this->search      = '';
             $this->multiSearch = $this->formatTextToArray($this->advanceSearch);
             $this->closeall();
         }
@@ -77,7 +89,7 @@ class Stack2 extends Component
     public function copy($msg)
     {
         $this->dispatchBrowserEvent('torrada', [
-            'status' => 'success',
+            'status'   => 'success',
             'menssage' => $msg,
         ]);
     }
@@ -87,10 +99,11 @@ class Stack2 extends Component
         if (!count($this->selected)) {
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
-                'icon' => 'warning',
-                'title' => 'Nenhuma nota foi selecionada para atribuição!',
-                'timer' => 2500,
+                'icon'     => 'warning',
+                'title'    => 'Nenhuma nota foi selecionada para atribuição!',
+                'timer'    => 2500,
             ]);
+
             return;
         }
 
@@ -99,7 +112,6 @@ class Stack2 extends Component
         $this->notes = Note::whereHas('Productions', function ($query) {
             return $query->whereIn('id', $this->selected);
         })->get();
-
 
         if ($this->notes->count()) {
             $this->dispatchBrowserEvent('showModal', [
@@ -113,25 +125,25 @@ class Stack2 extends Component
         if (!$this->user_s) {
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
-                'icon' => 'warning',
-                'title' => 'Nenhum usuário foi selecionado para despacho individual!',
-                'timer' => 2500,
+                'icon'     => 'warning',
+                'title'    => 'Nenhum usuário foi selecionado para despacho individual!',
+                'timer'    => 2500,
             ]);
+
             return;
         }
 
         $para = User::find($this->user_s)->name . ' da ' . (Company::find($this->company_s))->name;
 
-
         $this->dispatchBrowserEvent('alertar', [
-            'title' => 'Confirmar Atribuir',
-            'msg' => "Você está prestes a Atribuir {$this->notes->count()} nota(s) para {$para}",
-            'icon' => 'warning',
-            'btnOktxt' => 'Sim, Despache!',
-            'btnCanceltxt' => 'Não, Cancele',
-            'action' => 'confirm_dispatch',
+            'title'         => 'Confirmar Atribuir',
+            'msg'           => "Você está prestes a Atribuir {$this->notes->count()} nota(s) para {$para}",
+            'icon'          => 'warning',
+            'btnOktxt'      => 'Sim, Despache!',
+            'btnCanceltxt'  => 'Não, Cancele',
+            'action'        => 'confirm_dispatch',
             'cancel_titulo' => 'Cancelado!',
-            'cancel_msg' => 'Nenhuma nenhum usuário foi removido.',
+            'cancel_msg'    => 'Nenhuma nenhum usuário foi removido.',
 
         ]);
     }
@@ -141,9 +153,9 @@ class Stack2 extends Component
         if (!trim($this->enter_dd)) {
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
-                'icon' => 'warning',
-                'title' => 'Nenhum entrada para atribuição',
-                'timer' => 5000,
+                'icon'     => 'warning',
+                'title'    => 'Nenhum entrada para atribuição',
+                'timer'    => 5000,
             ]);
 
             return;
@@ -233,7 +245,6 @@ class Stack2 extends Component
 
             if ($count) {
 
-
                 $text = '';
 
                 foreach ($this->existDD as $dd_exist) {
@@ -290,15 +301,16 @@ class Stack2 extends Component
         if (!count($this->selected)) {
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
-                'icon' => 'warning',
-                'title' => 'Nenhuma nota foi selecionada para desatribuição!',
-                'timer' => 2500,
+                'icon'     => 'warning',
+                'title'    => 'Nenhuma nota foi selecionada para desatribuição!',
+                'timer'    => 2500,
             ]);
+
             return;
         }
 
         $this->productions = Production::with('Note')->find($this->selected);
-        $notes_not_valids = 0;
+        $notes_not_valids  = 0;
 
         if ($this->productions) {
             foreach ($this->productions as $production) {
@@ -310,25 +322,25 @@ class Stack2 extends Component
 
         if ($notes_not_valids > 0) {
             $this->dispatchBrowserEvent('alertar', [
-                'title' => 'Confirmar Desatribuição Parcial',
-                'msg' => "{$notes_not_valids} das Das {$this->productions->count()} selecionadas, não atende(m) o critério para Desatribuição. Deseja continuar?",
-                'icon' => 'warning',
-                'btnOktxt' => 'Sim, Desatribua!',
-                'btnCanceltxt' => 'Não, Cancele',
-                'action' => 'confirm_des_att_mass',
+                'title'         => 'Confirmar Desatribuição Parcial',
+                'msg'           => "{$notes_not_valids} das Das {$this->productions->count()} selecionadas, não atende(m) o critério para Desatribuição. Deseja continuar?",
+                'icon'          => 'warning',
+                'btnOktxt'      => 'Sim, Desatribua!',
+                'btnCanceltxt'  => 'Não, Cancele',
+                'action'        => 'confirm_des_att_mass',
                 'cancel_titulo' => 'Cancelado!',
-                'cancel_msg' => 'Nenhuma nota foi Desatribuída.',
+                'cancel_msg'    => 'Nenhuma nota foi Desatribuída.',
             ]);
         } else {
             $this->dispatchBrowserEvent('alertar', [
-                'title' => 'Confirmar Desatribuição em Massa',
-                'msg' => "{$this->productions->count()} NOTAS/OVs estão prontas para serem desatribuídas. Deseja continuar?",
-                'icon' => 'warning',
-                'btnOktxt' => 'Sim, Desatribua!',
-                'btnCanceltxt' => 'Não, Cancele',
-                'action' => 'confirm_des_att_mass',
+                'title'         => 'Confirmar Desatribuição em Massa',
+                'msg'           => "{$this->productions->count()} NOTAS/OVs estão prontas para serem desatribuídas. Deseja continuar?",
+                'icon'          => 'warning',
+                'btnOktxt'      => 'Sim, Desatribua!',
+                'btnCanceltxt'  => 'Não, Cancele',
+                'action'        => 'confirm_des_att_mass',
                 'cancel_titulo' => 'Cancelado!',
-                'cancel_msg' => 'Nenhuma nota foi Desatribuída.',
+                'cancel_msg'    => 'Nenhuma nota foi Desatribuída.',
 
             ]);
         }
@@ -363,15 +375,15 @@ class Stack2 extends Component
             if ($erros) {
                 $this->dispatchBrowserEvent('swal', [
                     'position' => 'center',
-                    'icon' => 'warning',
-                    'title' => "{$erros} de {$total} não foram desatribuídos.",
+                    'icon'     => 'warning',
+                    'title'    => "{$erros} de {$total} não foram desatribuídos.",
                 ]);
             } else {
                 $this->dispatchBrowserEvent('swal', [
                     'position' => 'center',
-                    'icon' => 'success',
-                    'title' => "{$total} Notas/Ovs Desatribídas com sucesso",
-                    'timer' => 2500,
+                    'icon'     => 'success',
+                    'title'    => "{$total} Notas/Ovs Desatribídas com sucesso",
+                    'timer'    => 2500,
                 ]);
 
                 $this->emit('refresh_list');
@@ -380,21 +392,20 @@ class Stack2 extends Component
         } else {
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
-                'icon' => 'warning',
-                'title' => 'Nenhum registro de desatribuição. Repita o procedimento.',
-                'timer' => 2500,
+                'icon'     => 'warning',
+                'title'    => 'Nenhum registro de desatribuição. Repita o procedimento.',
+                'timer'    => 2500,
             ]);
 
             return;
         }
     }
 
-
-
     public function confirmed_mass_dd()
     {
         if ($count = count($this->additionalData)) {
             $error = 0;
+
             foreach ($this->additionalData as $wpa) {
                 if (!Wpa::Create($wpa)) {
                     $error++;
@@ -404,87 +415,86 @@ class Stack2 extends Component
             if (!$error) {
                 $this->dispatchBrowserEvent('swal', [
                     'position' => 'center',
-                    'icon' => 'success',
-                    'title' => 'Notas DDs associadas com sucesso',
-                    'timer' => 2500,
+                    'icon'     => 'success',
+                    'title'    => 'Notas DDs associadas com sucesso',
+                    'timer'    => 2500,
                 ]);
                 $this->closeall();
                 $this->emit('refresh_list');
             } else {
                 $this->dispatchBrowserEvent('swal', [
                     'position' => 'center',
-                    'icon' => 'error',
-                    'title' => "OOPS!, Ocorreram {$error} de {$count} ao associar as DD às Notas.",
-                    'timer' => 8000,
+                    'icon'     => 'error',
+                    'title'    => "OOPS!, Ocorreram {$error} de {$count} ao associar as DD às Notas.",
+                    'timer'    => 8000,
                 ]);
             }
         }
     }
 
-
     public function confirmed_att()
     {
         if (SicodeRules::requiresDdForSurveyDispatch()) {
-        // Verifica se todas as entradas estão com DD atriobuídas.
-        if (count($this->additionalData)) {
+            // Verifica se todas as entradas estão com DD atriobuídas.
+            if (count($this->additionalData)) {
 
-            // Checa se existe DD não preenchida
-            foreach ($this->additionalData as $key => $value) {
-                if (!trim($value)) {
-                    $this->dispatchBrowserEvent('swal', [
-                        'position' => 'center',
-                        'icon'     => 'warning',
-                        'title'    => 'Todas as Notas/OVs precisam estar associadas a uma Nota DD',
-                        'timer'    => 5000,
-                    ]);
-
-                    return;
-                }
-            }
-
-            if (count(array_unique($this->additionalData)) !== count($this->additionalData)) {
-                $this->dispatchBrowserEvent('swal', [
-                    'position' => 'center',
-                    'icon'     => 'warning',
-                    'title'    => 'Existem Notas DD repetidas atribuídas a Nota/OVs diferentes',
-                    'timer'    => 5000,
-                ]);
-
-                return;
-            }
-
-            //Checa se existe DD Repetida
-
-            $dds = Wpa::whereIn('dd', $this->additionalData)->with('Note')->get();
-
-            if ($dds->count()) {
-
+                // Checa se existe DD não preenchida
                 foreach ($this->additionalData as $key => $value) {
-                    $chk = $dds->where('dd', $value)->first();
-
-                    if ($chk && $chk->Note->note != $this->notes[$key]->note) {
+                    if (!trim($value)) {
                         $this->dispatchBrowserEvent('swal', [
                             'position' => 'center',
-                            'icon'     => 'error',
-                            'title'    => "DD {$value} já foi associada a uma outra Nota/OV",
+                            'icon'     => 'warning',
+                            'title'    => 'Todas as Notas/OVs precisam estar associadas a uma Nota DD',
                             'timer'    => 5000,
                         ]);
 
                         return;
                     }
                 }
+
+                if (count(array_unique($this->additionalData)) !== count($this->additionalData)) {
+                    $this->dispatchBrowserEvent('swal', [
+                        'position' => 'center',
+                        'icon'     => 'warning',
+                        'title'    => 'Existem Notas DD repetidas atribuídas a Nota/OVs diferentes',
+                        'timer'    => 5000,
+                    ]);
+
+                    return;
+                }
+
+                //Checa se existe DD Repetida
+
+                $dds = Wpa::whereIn('dd', $this->additionalData)->with('Note')->get();
+
+                if ($dds->count()) {
+
+                    foreach ($this->additionalData as $key => $value) {
+                        $chk = $dds->where('dd', $value)->first();
+
+                        if ($chk && $chk->Note->note != $this->notes[$key]->note) {
+                            $this->dispatchBrowserEvent('swal', [
+                                'position' => 'center',
+                                'icon'     => 'error',
+                                'title'    => "DD {$value} já foi associada a uma outra Nota/OV",
+                                'timer'    => 5000,
+                            ]);
+
+                            return;
+                        }
+                    }
+                }
+
+            } else {
+                $this->dispatchBrowserEvent('swal', [
+                    'position' => 'center',
+                    'icon'     => 'warning',
+                    'title'    => 'Nenhuma Nota DD associada as Notas/OVs!',
+                    'timer'    => 5000,
+                ]);
+
+                return;
             }
-
-        } else {
-            $this->dispatchBrowserEvent('swal', [
-                'position' => 'center',
-                'icon'     => 'warning',
-                'title'    => 'Nenhuma Nota DD associada as Notas/OVs!',
-                'timer'    => 5000,
-            ]);
-
-            return;
-        }
         }
 
         foreach ($this->notes as $key => $note) {
@@ -493,12 +503,12 @@ class Stack2 extends Component
             if ($production) {
 
                 if ($production->update([
-                    'user_id' => $this->user_s,
+                    'user_id'    => $this->user_s,
                     'company_id' => $this->company_s,
-                    'att_by' => Auth()->User()->id,
-                    'att_at' => date('Y-m-d H:i:s'),
-                    'status' => 2,
-                    'block' => false,
+                    'att_by'     => Auth()->User()->id,
+                    'att_at'     => date('Y-m-d H:i:s'),
+                    'status'     => 2,
+                    'block'      => false,
                 ])) {
 
                     $user = Auth()->User()->name;
@@ -511,11 +521,11 @@ class Stack2 extends Component
 
                     if ($production) {
                         Notetimeline::Create([
-                            'note_id' => $production->note_id,
-                            'service_id' => $production->service_id,
-                            'user_id' => Auth()->User()->id,
-                            'info' => "Usuário {$user} {$user_info}",
-                            'status' => 2,
+                            'note_id'       => $production->note_id,
+                            'service_id'    => $production->service_id,
+                            'user_id'       => Auth()->User()->id,
+                            'info'          => "Usuário {$user} {$user_info}",
+                            'status'        => 2,
                             'production_id' => $production->id,
                         ]);
                     }
@@ -527,12 +537,11 @@ class Stack2 extends Component
                     );
                 } else {
 
-
                     $this->dispatchBrowserEvent('swal', [
                         'position' => 'center',
-                        'icon' => 'error',
-                        'title' => 'Erro ao atribuir as notas!',
-                        'timer' => 2500,
+                        'icon'     => 'error',
+                        'title'    => 'Erro ao atribuir as notas!',
+                        'timer'    => 2500,
                     ]);
 
                     return;
@@ -543,9 +552,9 @@ class Stack2 extends Component
 
                 $this->dispatchBrowserEvent('swal', [
                     'position' => 'center',
-                    'icon' => 'error',
-                    'title' => 'Erro ao atribuir as notas!',
-                    'timer' => 2500,
+                    'icon'     => 'error',
+                    'title'    => 'Erro ao atribuir as notas!',
+                    'timer'    => 2500,
                 ]);
 
                 return;
@@ -554,9 +563,9 @@ class Stack2 extends Component
 
         $this->dispatchBrowserEvent('swal', [
             'position' => 'center',
-            'icon' => 'success',
-            'title' => 'Notas Despachadas com sucesso!',
-            'timer' => 2500,
+            'icon'     => 'success',
+            'title'    => 'Notas Despachadas com sucesso!',
+            'timer'    => 2500,
         ]);
 
         $this->closeall();
@@ -564,15 +573,14 @@ class Stack2 extends Component
         $this->emit('refresh_list');
     }
 
-
     public function add_dd()
     {
         if (!trim($this->enter_dd)) {
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
-                'icon' => 'warning',
-                'title' => 'Nenhuma empresa foi selecionada para despacho!',
-                'timer' => 5000,
+                'icon'     => 'warning',
+                'title'    => 'Nenhuma empresa foi selecionada para despacho!',
+                'timer'    => 5000,
             ]);
 
             return;
@@ -646,13 +654,12 @@ class Stack2 extends Component
     {
         $this->emit('refresh_list');
         $this->dispatchBrowserEvent('hideModal');
-        $this->company_s = '';
-        $this->selected = [];
-        $this->user_s = '';
+        $this->company_s      = '';
+        $this->selected       = [];
+        $this->user_s         = '';
         $this->additionalData = [];
-        $this->enter_dd = '';
+        $this->enter_dd       = '';
     }
-
 
     public function render()
     {
