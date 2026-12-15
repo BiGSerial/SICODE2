@@ -5,7 +5,10 @@
 
     <x-ops.hero class="ops-hero--control" eyebrow="Retorno interno" title="Painel do RI"
         subtitle="O RI medido como produto: quantos, com que prazo, quanto retrabalho e onde ficam parados. Período pela data de abertura (estouros, entregas e encerramentos pela data do fato).">
-        <button type="button" class="btn btn-light btn-sm btn-dash" wire:click.prevent="exportExcel"><i class="ri-file-excel-2-line" aria-hidden="true"></i> Exportar Excel</button>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-light btn-sm btn-dash" data-tour="painel.voltar" href="{{ $back['url'] }}"><i class="ri-arrow-left-line" aria-hidden="true"></i> {{ $back['label'] }}</a>
+            <button type="button" class="btn btn-light btn-sm btn-dash" wire:click.prevent="exportExcel"><i class="ri-file-excel-2-line" aria-hidden="true"></i> Exportar Excel</button>
+        </div>
     </x-ops.hero>
 
     <section class="ops-toolbar" aria-label="Filtros">
@@ -31,7 +34,7 @@
     </section>
 
     <h2 class="mp-section-title">Agora</h2>
-    <section class="ops-stats" aria-label="Situação atual">
+    <section class="ops-stats" aria-label="Situação atual" data-tour="painel.agora">
         <x-ops.stat tone="blue" icon="ri-folder-open-line" label="RIs abertos" :value="$s['open_now']" />
         <x-ops.stat tone="red" icon="ri-alarm-warning-line" label="Com prazo estourado" :value="$s['late_now']" />
         <x-ops.stat tone="amber" icon="ri-inbox-line" label="Na fila do despacho" :value="$s['queue_now']" />
@@ -39,7 +42,7 @@
     </section>
 
     <h2 class="mp-section-title">No período</h2>
-    <section class="ops-stats" aria-label="Período">
+    <section class="ops-stats" aria-label="Período" data-tour="painel.periodo">
         <x-ops.stat tone="blue" icon="ri-add-circle-line" label="Abertos" :value="$s['opened']" />
         <x-ops.stat tone="green" icon="ri-send-plane-line" label="Entregues" :value="$s['delivered']" />
         <x-ops.stat tone="green" icon="ri-checkbox-circle-line" label="Encerrados" :value="$s['closed']" />
@@ -52,7 +55,7 @@
 
     <div class="row g-3">
         <div class="col-12 col-xl-6">
-            <section class="mp-panel h-100" aria-label="Tempo por etapa">
+            <section class="mp-panel h-100" aria-label="Tempo por etapa" data-tour="painel.parados">
                 <div class="mp-panel-head"><div><h2 class="mp-panel-title">Onde estão parados</h2><div class="mp-panel-sub">Quantos estão em cada etapa e há quanto tempo (agora)</div></div></div>
                 <table class="table mp-table align-middle mb-0">
                     <colgroup><col><col style="width: 110px"><col style="width: 130px"><col style="width: 130px"></colgroup>

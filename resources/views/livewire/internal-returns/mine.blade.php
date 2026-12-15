@@ -5,13 +5,13 @@
         :subtitle="$scope === 'solicitados' ? 'Os RIs que você pediu a outras atividades: acompanhe com quem está, há quanto tempo, e valide o que foi entregue.' : ($scope === 'resolver' ? 'Os RIs com você nesta atividade. RI tem prioridade e prazo curto.' : 'O que está com você para resolver, o que você pediu e os retornos que esperam um despachante. RI tem prioridade e prazo curto.')">
         <div class="d-flex flex-wrap gap-2 justify-content-end">
             @if ($canPanel)
-                <a class="btn btn-light btn-sm btn-dash" href="{{ route('internal_returns.panel') }}"><i class="ri-bar-chart-2-line" aria-hidden="true"></i> Painel do RI</a>
+                <a class="btn btn-light btn-sm btn-dash" href="{{ $service ? route('services.internal_returns.panel', ['service' => $service]) : route('internal_returns.panel') }}"><i class="ri-bar-chart-2-line" aria-hidden="true"></i> Painel do RI</a>
             @endif
         </div>
     </x-ops.hero>
 
     @if ($scoped)
-        <section class="ops-stats" aria-label="Resumo">
+        <section class="ops-stats" aria-label="Resumo" data-tour="ri.resumo">
             @if ($scope === 'resolver')
                 <x-ops.stat tone="blue" icon="ri-tools-line" label="Para resolver" :value="$scoped['open']" />
                 <x-ops.stat tone="red" icon="ri-alarm-warning-line" label="Com prazo estourado" :value="$scoped['breached']" />
@@ -82,14 +82,14 @@
                         @foreach ($list as $ri)
                             <tr wire:key="ri-mine-{{ $ri->ref->id }}" @class(['ops-row-late' => $ri->breached])>
                                 <td>
-                                    <x-ops.note :note="$ri->noteNumber" kind="ri" :tone="$ri->cycle > 1 ? 'green' : 'blue'" hint="Abrir o detalhe do RI"
+                                    <x-ops.note data-tour="ri.nota" :note="$ri->noteNumber" kind="ri" :tone="$ri->cycle > 1 ? 'green' : 'blue'" hint="Abrir o detalhe do RI"
                                         :sub="'RI #' . $ri->ref->id . ($ri->cycle > 1 ? ' · ' . $ri->cycle . 'º ciclo' : '')" wire:click="openRi({{ $ri->ref->id }})" />
                                 </td>
                                 <td class="is-left">
                                     <span class="fw-semibold d-block text-truncate">{{ $ri->originLabel }}</span>
                                     <span class="ops-sub text-truncate">{{ $ri->requesterName ?? '—' }}</span>
                                     @if (in_array($ri->ref->id, $ahead, true))
-                                        <x-ops.badge sm tone="teal" icon="ri-speed-line" label="Antecipado" :hint="'Aberto pelo despacho de ' . $ri->destinationName . ' antes de a origem pedir'" />
+                                        <x-ops.badge sm tone="teal" icon="ri-speed-line" label="Antecipado" data-tour="ri.antecipado" :hint="'Aberto pelo despacho de ' . $ri->destinationName . ' antes de a origem pedir'" />
                                     @endif
                                 </td>
                                 <td class="is-left">
@@ -110,7 +110,7 @@
                                         @endif
                                     </div>
                                 </td>
-                                <td class="is-left">
+                                <td class="is-left" data-tour="ri.com-quem">
                                     <span class="d-block text-truncate">{{ $ri->stageHolderName ?? ($ri->effectiveStatus === \App\Enum\InternalReturnStatus::REQUESTED ? 'Fila do despacho' : '—') }}</span>
                                     @if ($ri->stageEnteredAt)
                                         <x-ops.date :date="$ri->stageEnteredAt" since hint="Há quanto tempo nesta etapa" />

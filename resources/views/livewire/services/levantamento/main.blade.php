@@ -160,7 +160,7 @@
 
                                         <td>
                                             @if ($row['canAct'])
-                                                <div class="ops-actions" role="group" aria-label="Ações da atividade">
+                                                <div class="ops-actions" role="group" aria-label="Ações da atividade" data-tour="{{ $onlyRi ? 'ri.acoes' : 'linha.acoes' }}">
                                                     <x-ri.row-actions :service="$service" :id="$row['id']" :ids="$rows->pluck('id')" :is-ri="$onlyRi" :can="!$row['quality']">
                                                     @php $qi = $row['qualityIssues'] ?? null; @endphp
                                                     <x-ops.act primary class="btn-primary" icon="ri-play-circle-line" label="Iniciar" wire:click.prevent="getAnalise({{ $row['id'] }}, {{ $row['noteId'] }})" />

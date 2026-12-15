@@ -57,6 +57,21 @@ class ServicesController extends Controller
         ]);
     }
 
+    /** Painel do RI aberto de dentro da atividade: mantém o menu dela e volta para a lista de onde saiu. */
+    public function internalReturnsPanel(Request $request)
+    {
+        $service = Service::where('uuid', $request->route('service'))->firstOrFail();
+        abort_unless(app(InternalReturnSettings::class)->originsControlledBy($service->folder, \App\Services\InternalReturn\Models\OriginSetting::CONTROL_REQUESTER) !== [], 404);
+
+        return view('services.internal_returns', [
+            'service'   => $service,
+            'crumb'     => 'Painel do RI',
+            'parent'    => ['label' => 'RIs solicitados', 'url' => route('services.internal_returns.requested', ['service' => $service->uuid])],
+            'component' => 'internal-returns.panel',
+            'params'    => ['service' => $service->uuid],
+        ]);
+    }
+
     public function accompany(Request $request)
     {
         $service = Service::where('uuid', $request->route('service'))->first();

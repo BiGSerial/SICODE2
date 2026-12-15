@@ -14,6 +14,6 @@
 @else
     {{ $slot }}
     @if ($canOpen)
-        <x-ops.act class="btn-outline-warning" icon="ri-arrow-go-back-line" label="Abrir RI" wire:click.prevent="$emitTo('internal-returns.request', 'openRequestRi', {{ $id }})" />
+        <x-ops.act class="btn-outline-warning" icon="ri-arrow-go-back-line" label="Abrir RI" data-tour="ri.abrir" wire:click.prevent="$emitTo('internal-returns.request', 'openRequestRi', {{ $id }})" />
     @endif
 @endif

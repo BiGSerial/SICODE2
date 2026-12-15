@@ -150,6 +150,9 @@ Todo menu lateral, em qualquer área, segue `docs/PADRAO_MENU_LATERAL.md` (leia 
 - Já no padrão: Engenharia (`EngineerNav`, referência), Responsável (`ResponsibleNav`) e as atividades de despacho (`DispatchNav`) e de serviço (`ServiceNav`, com `service` + `variant` no contexto) Reclamações (`ProtestNav`, com `variant`) e Administração (`AdminNav`; o topo sai de `AdminNav::topNodes()`). Os `menu.blade.php` de atividade são só uma chamada ao componente; não escreva HTML de sidebar neles.
 - Menu novo ou migrado precisa de testes (`locate()`, rotas existentes, item ativo; o teste genérico varre todo `*Nav`) e de conferência no navegador.
 
+### Tutorial obrigatório em recurso novo (tour)
+**Todo recurso novo (tela, botão, mudança de rotina) sai com tutorial**; sem ele não está pronto. É uma entrada no `App\Support\Tours\TourRegistry` e `data-tour="…"` nos elementos (menu lateral já tem `nav.<chave>`). Se houver lista, formulário ou encerramento, crie a simulação em `resources/views/tours/<chave>.blade.php`: registro de exemplo e formulário fictícios, só HTML, **nunca gravados no banco** nem copiados de dado real. Recurso novo dentro de modal também: `<x-ops.modal tour="nome">` + `modal: 'nome'` no registro, e o tutorial abre com o modal. O "?" do topo lista os tutoriais da tela. Textos claros e objetivos, com a restrição de cada passo em `rule` (obrigatório, quem pode, prazo, limite), conferida no código. Sem JS por tela. **Toda modificação em tela, modal ou fluxo exige rever o tutorial dela** (passos, textos e simulação) na mesma entrega; se mudou o que o usuário faz, suba a `version`. Leia `docs/TOURS.md` antes.
+
 ### Wall V2 (monitoramento em tela cheia)
 Arquitetura em camadas dentro de `app/Services/Wall/`:
 - `WallDataOrchestrator` — ponto de entrada único para todas as telas

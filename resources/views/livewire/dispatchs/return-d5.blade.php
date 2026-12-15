@@ -9,7 +9,7 @@
             : 'Retornos internos (RI) aguardando atribuição. Marque as linhas para atribuir em massa ou use o botão de cada linha.'">
         <div class="d-flex flex-wrap gap-2 justify-content-end">
             <x-ops.legend />
-            <button type="button" class="btn btn-light btn-sm btn-dash" wire:click.prevent="exportToExcel" wire:loading.attr="disabled" wire:target="exportToExcel">
+            <button type="button" class="btn btn-light btn-sm btn-dash" data-tour="ri.excel" wire:click.prevent="exportToExcel" wire:loading.attr="disabled" wire:target="exportToExcel">
                 <i class="ri-file-excel-2-line" aria-hidden="true"></i> Exportar Excel
             </button>
         </div>
@@ -23,7 +23,7 @@
                 <x-ops.segmented name="returnOrigin" label="Origem do retorno" wire:model="origin" :options="['' => 'Todas'] + $origins" />
             @endunless
 
-            <x-ops.toggle label="Sem atribuição" icon="ri-user-unfollow-line" :on="$notAtt" wire:click.prevent="setNotAtt" title="Mostra só os retornos que ainda não têm atividade atribuída" />
+            <x-ops.toggle data-tour="ri.sem-atribuicao" label="Sem atribuição" icon="ri-user-unfollow-line" :on="$notAtt" wire:click.prevent="setNotAtt" title="Mostra só os retornos que ainda não têm atividade atribuída" />
 
             <span class="ops-toolbar-spacer"></span>
 
@@ -128,7 +128,7 @@
                                 </td>
 
                                 <td>
-                                    <x-ops.note :note="$row['note']" kind="ri" tone="blue" hint="Abrir o detalhe do RI" wire:click="openRi({{ $row['id'] }})">
+                                    <x-ops.note data-tour="ri.nota" :note="$row['note']" kind="ri" tone="blue" hint="Abrir o detalhe do RI" wire:click="openRi({{ $row['id'] }})">
                                         @if ($row['express'])
                                             <x-ops.badge sm tone="red" icon="ri-fire-line" label="Expressa" :hint="'Nota expressa: prazo de execução de ' . $row['expressDays'] . ' dias'" />
                                         @endif
@@ -213,7 +213,7 @@
                                 <td>
                                     {{-- O detalhe do RI abre pelo selo azul da nota. Quem só pediu acompanha: as ações são do despacho de quem recebe. --}}
                                     @unless ($asking)
-                                        <div class="ops-actions" role="group" aria-label="Ações do RI">
+                                        <div class="ops-actions" role="group" aria-label="Ações do RI" data-tour="ri.atribuir">
                                             @if ($row['hasActivity'])
                                                 <x-ops.act primary class="btn-primary" icon="ri-arrow-left-right-line" label="Trocar" wire:click.prevent="$emitTo('dispatchs.users.richange-user', 'goChangeUser', {{ $row['id'] }})" />
                                             @else

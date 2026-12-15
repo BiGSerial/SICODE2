@@ -1,7 +1,7 @@
 <?php
 
 use App\Http\Livewire\InternalReturns\Pool;
-use App\Models\{Company, Note, Production, Reclaim, Service, User};
+use App\Models\{Company, Note, Reclaim, Service, User};
 use App\Services\InternalReturn\Contracts\InternalReturns;
 use App\Services\InternalReturn\Data\RequestData;
 use Illuminate\Foundation\Testing\RefreshDatabase;

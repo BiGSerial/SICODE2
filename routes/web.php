@@ -53,6 +53,9 @@ Route::get('/exports/{user}/{file}', \App\Http\Controllers\ExportDownloadControl
 Route::get('/home', [App\Http\Controllers\HomeController::class, 'index'])->middleware('auth')->name('home');
 
 // Retorno Interno (módulo único, docs/ri/PLANO_RI.md §3.9).
+// Tutoriais de novidades: o que o usuário já viu (docs/TOURS.md).
+Route::post('/tutoriais/{tour}', [App\Http\Controllers\TourController::class, 'store'])->middleware(['auth', 'throttle:30,1'])->name('tours.store');
+
 Route::prefix('/retorno-interno')->middleware('auth')->name('internal_returns.')->controller(App\Http\Controllers\InternalReturnsController::class)->group(function () {
     Route::get('/', 'mine')->name('mine');
     Route::get('/painel', 'panel')->name('panel');
@@ -169,6 +172,7 @@ Route::prefix('/services/{service}')->controller(ServicesController::class)->nam
     // Retorno interno dentro da atividade (menu do Serviço → Retorno interno): os RIs com o usuário e os que ele pediu.
     Route::get('/retorno_interno', 'internalReturns')->name('internal_returns');
     Route::get('/retorno_interno/solicitados', 'internalReturnsRequested')->name('internal_returns.requested');
+    Route::get('/retorno_interno/painel', 'internalReturnsPanel')->name('internal_returns.panel');
 
     Route::prefix('/protests')->name('protests.')->group(function () {
         Route::get('/list', 'protests_list')->name('list');

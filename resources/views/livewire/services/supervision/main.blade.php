@@ -200,7 +200,7 @@
                                         <td>
                                             @php $canFinish = $row['canFinish'] ?? false; @endphp
                                             @if ($canFinish || $row['canPlay'] || $row['canReturn'])
-                                                <div class="ops-actions" role="group" aria-label="Ações da atividade">
+                                                <div class="ops-actions" role="group" aria-label="Ações da atividade" data-tour="{{ $onlyRi ? 'ri.acoes' : 'linha.acoes' }}">
                                                     <x-ri.row-actions :service="$service" :id="$row['id']" :ids="$rows->pluck('id')" :is-ri="$onlyRi" :can="$row['canPlay']">
                                                     @if ($canFinish)
                                                         {{-- Informe cancelado: finaliza a atividade por cancelamento e registra na análise quem cancelou e quando --}}

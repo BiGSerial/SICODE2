@@ -133,5 +133,5 @@ it('o Painel abre para a gerência e mostra os números do período', function (
     $this->actingAs($this->requester)->get(route('internal_returns.panel'))->assertForbidden();
 
     $manager = User::factory()->create(['contract' => false, 'admin' => false, 'superadm' => false, 'management' => true]);
-    Livewire::actingAs($manager)->test(Panel::class)->assertSee('Painel do RI')->assertSee('Origem de teste')->assertSee('Desenho');
+    Livewire::actingAs($manager)->test(Panel::class)->assertSee('Painel do RI')->assertSee('Origem de teste')->assertSee('Desenho')->assertSee('Ir para Meus RIs');
 });

@@ -209,3 +209,15 @@ it('Meus RIs da Fiscalização segue a Desenho: selo RI abre o modal e não há 
     expect($dom)->toContain("\$emitTo('internal-returns.show', 'openRi', {$ref->id})")
         ->and(substr_count($dom, 'openRi'))->toBe(1);
 });
+
+it('o Painel do RI aberto da atividade mantém o menu dela e volta para a lista', function () {
+    App\Models\Bancoupdate::create(['last_update' => now(), 'error' => 0, 'inserts' => 0, 'updates' => 0, 'info' => 'teste']); // rodapé do layout
+    $back  = route('services.internal_returns.requested', ['service' => $this->payment->uuid]);
+    $panel = route('services.internal_returns.panel', ['service' => $this->payment->uuid]);
+    $this->actingAs($this->asker)->get($panel)->assertForbidden();
+
+    $manager = User::factory()->create(['contract' => false, 'admin' => true, 'superadm' => true, 'management' => true, 'company_id' => $this->company->id]);
+    $this->actingAs($manager)->get($back)->assertOk()->assertSee($panel, false);
+    $this->get($panel)->assertOk()->assertSee('Voltar para RIs solicitados')->assertSee($back, false)->assertSee('snav-item', false);
+    $this->get(route('services.internal_returns.panel', ['service' => $this->design->uuid]))->assertNotFound();
+});

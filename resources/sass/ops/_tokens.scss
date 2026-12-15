@@ -7,6 +7,9 @@
 .ops-modal,
 .ops-informe-tag,
 .ops-copy,
+.ops-tour,
+.tour-help,
+.tour-list,
 .ops-swal {
     // ---------- Texto e linhas ----------
     --ops-ink: #0f172a;
@@ -22,6 +25,10 @@
 
     // ---------- Superfícies ----------
     --ops-surface: #fff;
+    --ops-tour-new: #fbbf24;
+    --ops-tour-rule-bg: #fef3c7;
+    --ops-tour-new-ink: #451a03;
+    --ops-tour-shadow: 0 18px 48px rgba(15, 23, 42, .32);
     --ops-surface-soft: #f1f5f9;
     --ops-surface-app: #f4f7fb;
     --ops-surface-chip: #eef5f6;

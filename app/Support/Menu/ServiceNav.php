@@ -119,7 +119,7 @@ final class ServiceNav extends SidebarNav
         }
 
         if ($settings->originsControlledBy($service->folder ?? null, \App\Services\InternalReturn\Models\OriginSetting::CONTROL_REQUESTER) !== []) { // configurador: quem pediu acompanha
-            $items[] = self::item('ris-solicitados', 'RIs solicitados', 'services.internal_returns.requested', 'ri-send-plane-line', [], [['components.count.internal-returns', ['service' => $service->uuid, 'mode' => 'requested']]], $params);
+            $items[] = self::item('ris-solicitados', 'RIs solicitados', 'services.internal_returns.requested', 'ri-send-plane-line', ['services.internal_returns.panel'], [['components.count.internal-returns', ['service' => $service->uuid, 'mode' => 'requested']]], $params);
         }
 
         return $items ? self::group('retorno-interno', 'Retorno interno', 'ri-arrow-go-back-line', $items) : null;

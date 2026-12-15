@@ -12,7 +12,7 @@
             $holder  = $ri->stageHolderName ?? ($ri->effectiveStatus === $S::REQUESTED ? 'Fila do despacho' : '—');
         @endphp
 
-        <x-ops.modal close="closeRi" size="modal-xl modal-dialog-scrollable"
+        <x-ops.modal tour="ri-detalhe" close="closeRi" size="modal-xl modal-dialog-scrollable"
             :eyebrow="'Retorno interno · ' . $ri->originLabel . ' → ' . ($ri->destinationName ?? '—')"
             :title="'RI #' . $ri->ref->id . ' · Nota/OV ' . $ri->noteNumber . ($acting ? ' · ' . $titles[$acting] : '')">
 
@@ -47,7 +47,7 @@
                     @endif
                 @else
                     {{-- Resumo: situação, com quem, prazo, ciclo e abertura numa faixa só. --}}
-                    <div class="rid-summary" aria-label="Situação do RI">
+                    <div class="rid-summary" data-tour="rid.resumo" aria-label="Situação do RI">
                         <div class="rid-fact">
                             <span class="rid-label">Situação</span>
                             <x-ops.badge :tone="$tone" :label="$ri->effectiveStatus->label()" :hint="$ri->isLegacy() ? 'RI anterior ao módulo' : 'Situação do RI'" />
@@ -79,7 +79,7 @@
                     <div class="row g-3">
                         {{-- Pedido: o que foi pedido, de quem para quem. --}}
                         <div class="col-12 col-lg-5">
-                            <section class="rid-card h-100" aria-label="Pedido">
+                            <section class="rid-card h-100" aria-label="Pedido" data-tour="rid.pedido">
                                 <header class="rid-card-head"><i class="ri-file-list-3-line" aria-hidden="true"></i> Pedido</header>
                                 <div class="rid-card-body">
                                     <div class="rid-tags">
@@ -118,7 +118,7 @@
 
                         {{-- Conversa entre quem pediu e quem executa, e o histórico do RI. --}}
                         <div class="col-12 col-lg-7">
-                            <section class="rid-card h-100" aria-label="Conversa e histórico">
+                            <section class="rid-card h-100" aria-label="Conversa e histórico" data-tour="rid.conversa">
                                 <header class="rid-card-head">
                                     <div class="ops-segmented" role="tablist" aria-label="Conversa ou histórico">
                                         <button type="button" role="tab" @class(['ops-segmented-item', 'is-active' => $tab === 'conversa']) wire:click="$set('tab', 'conversa')">
@@ -198,7 +198,7 @@
                     <button type="button" @class(['btn', 'btn-danger' => $acting === 'cancel', 'btn-primary' => $acting !== 'cancel']) wire:click="confirm" wire:loading.attr="disabled">Confirmar</button>
                 @else
                     @if ($hasActs)
-                        <div class="ops-actions me-auto" role="group" aria-label="Ações do RI">
+                        <div class="ops-actions me-auto" role="group" aria-label="Ações do RI" data-tour="rid.acoes">
                             @if ($can['validate'])
                                 <x-ops.act primary class="btn-success" icon="ri-checkbox-circle-line" label="Validar" wire:click="open('validate')" />
                             @endif

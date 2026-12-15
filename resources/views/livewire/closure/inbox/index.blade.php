@@ -32,7 +32,7 @@
                 </div>
             </section>
         @else
-            <section class="ops-stats" aria-label="Ordens por status usuário">
+            <section class="ops-stats" aria-label="Ordens por status usuário" data-tour="enc.status">
                 <x-ops.stat tone="teal" label="Em acompanhamento" :value="number_format(array_sum($counts), 0, ',', '.')" icon="ri-stack-line" :active="false" disabled />
                 @foreach ($counts as $prefix => $count)
                     <x-ops.stat tone="blue" :label="$prefix" :value="number_format($count, 0, ',', '.')" icon="ri-flag-line" :active="in_array((string) $prefix, $statusFilter, true)"
@@ -243,7 +243,7 @@
                                         <td>
                                             <div class="ops-cell-stack is-center">
                                                 @if ($canDispatch && $receivesRi && !$row['ri'])
-                                                    <button type="button" class="btn btn-primary btn-sm ops-action" wire:click="anticipate({{ $row['id'] }})" title="Despachar a obra a um usuário da atividade, para resolver antes que o Encerramento peça"><i class="ri-send-plane-line" aria-hidden="true"></i> Despachar</button>
+                                                    <button type="button" class="btn btn-primary btn-sm ops-action" data-tour="enc.antecipar" wire:click="anticipate({{ $row['id'] }})" title="Despachar a obra a um usuário da atividade, para resolver antes que o Encerramento peça"><i class="ri-send-plane-line" aria-hidden="true"></i> Despachar</button>
                                                 @endif
                                                 <button type="button" class="btn btn-outline-primary btn-sm ops-action" wire:click="openDetail({{ $row['id'] }})" title="Ver os dados da Ordem {{ $row['ordem'] }} (só leitura)"><i class="ri-eye-line" aria-hidden="true"></i> Detalhes</button>
                                             </div>

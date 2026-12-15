@@ -22,16 +22,20 @@ class Panel extends Component
 
     public string $destination = '';
 
+    /** Atividade de onde o painel foi aberto (menu dela em volta e "Voltar" para a lista); null = aberto pelo topo. */
+    public ?string $service = null;
+
     public function queryString(): array
     {
         return ['from' => ['as' => 'de'], 'to' => ['as' => 'ate'], 'origin' => ['except' => '', 'as' => 'origem'], 'destination' => ['except' => '', 'as' => 'destino']];
     }
 
-    public function mount(): void
+    public function mount(?string $service = null): void
     {
         abort_unless(auth()->user()->can('management') || auth()->user()->can('admin'), 403);
-        $this->from = $this->from ?: now()->subDays(29)->toDateString();
-        $this->to   = $this->to ?: now()->toDateString();
+        $this->service = $service;
+        $this->from    = $this->from ?: now()->subDays(29)->toDateString();
+        $this->to      = $this->to ?: now()->toDateString();
     }
 
     /** @return array<string, ?string> */
@@ -55,6 +59,9 @@ class Panel extends Component
     public function render()
     {
         return view('livewire.internal-returns.panel', [
+            'back' => $this->service
+                ? ['label' => 'Voltar para RIs solicitados', 'url' => route('services.internal_returns.requested', ['service' => $this->service])]
+                : ['label' => 'Ir para Meus RIs', 'url' => route('internal_returns.mine')],
             'r'            => app(InternalReturnAnalytics::class)->report($this->filters()),
             'origins'      => collect(app(InternalReturnOrigins::class)->all())->map(fn ($o) => $o->label())->sort()->all(),
             'destinations' => Service::query()->where(fn ($q) => $q->where('canReturn', true)->orWhereIn('uuid', \App\Services\InternalReturn\Models\DestinationSetting::query()->select('service_id')))
