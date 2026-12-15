@@ -7,22 +7,25 @@ use App\Http\Livewire\Concerns\ShowsErrorAlert;
 use App\Models\{File, Production, ServiceUser, User};
 use App\Services\Files\FileStorageService;
 use App\Services\InternalReturn\Contracts\{InternalReturnQuery, InternalReturns};
-use App\Services\InternalReturn\Data\{ComplementData, DeliveryData, InternalReturnRef, InternalReturnView};
+use App\Services\InternalReturn\Data\{ComplementData, InternalReturnRef, InternalReturnView};
 use App\Support\Errors\ErrorCode;
 use Livewire\{Component, WithFileUploads};
 use Throwable;
 
 /**
- * Detalhe do RI (docs/ri/PLANO_RI.md §3.9): o pedido, a situação, o histórico e a conversa solicitante ↔ executor (com anexos e as
- * conversas anteriores da mesma Nota × atividade). As ações aparecem conforme o papel de quem vê e a matriz estado × ação;
- * toda ação passa pelo contrato InternalReturns (que valida de novo a permissão).
+ * Detalhe do RI (docs/ri/PLANO_RI.md §3.9) num modal grande e global (layouts padrao/company, como o de prioridade): o pedido, a
+ * situação, o histórico e a conversa solicitante ↔ executor (com anexos e as conversas anteriores da mesma Nota × atividade).
+ * Abre pelo selo do RI em qualquer tela: `$emitTo('internal-returns.show', 'openRi', id)` (ou `?ri=id` na URL, usado pelos avisos).
+ * As ações aparecem conforme o papel de quem vê e a matriz estado × ação; toda ação passa pelo contrato InternalReturns.
  */
 class Show extends Component
 {
     use ShowsErrorAlert;
     use WithFileUploads;
 
-    public int $reclaimId;
+    public ?int $reclaimId = null;
+
+    protected $listeners = ['openRi'];
 
     public string $tab = 'conversa';
 
@@ -38,10 +41,33 @@ class Show extends Component
 
     public string $routeTo = '';
 
-    public function mount(int $reclaimId): void
+    public function mount(?int $reclaimId = null): void
     {
-        abort_unless(app(InternalReturnQuery::class)->canView(InternalReturnRef::of($reclaimId), (string) auth()->id()), 403);
-        $this->reclaimId = $reclaimId;
+        $reclaimId ??= is_numeric(request()->query('ri')) ? (int) request()->query('ri') : null;
+
+        if ($reclaimId) {
+            abort_unless(auth()->check() && app(InternalReturnQuery::class)->canView(InternalReturnRef::of($reclaimId), (string) auth()->id()), 403);
+            $this->reclaimId = $reclaimId;
+        }
+    }
+
+    /** Abre o modal (selo do RI em qualquer lista). Sem permissão: aviso, sem abrir. */
+    public function openRi(int $id): void
+    {
+        if (!app(InternalReturnQuery::class)->canView(InternalReturnRef::of($id), (string) auth()->id())) {
+            $this->errorAlert('Você não participa deste RI.', 'Não foi possível abrir o RI');
+
+            return;
+        }
+
+        $this->reset(['tab', 'message', 'attachments', 'acting', 'reason', 'routeTo']);
+        $this->resetErrorBag();
+        $this->reclaimId = $id;
+    }
+
+    public function closeRi(): void
+    {
+        $this->reset(['reclaimId', 'tab', 'message', 'attachments', 'acting', 'reason', 'routeTo']);
     }
 
     private function ref(): InternalReturnRef
@@ -51,9 +77,10 @@ class Show extends Component
 
     public function open(string $action): void
     {
-        $this->acting  = in_array($action, ['validate', 'return', 'complement', 'cancel', 'deliver', 'route'], true) ? $action : '';
-        $this->reason  = '';
-        $this->routeTo = '';
+        // `deliver` não é daqui: o RI é entregue ao encerrar a atividade dele no formulário (InternalReturns::deliverForProduction).
+        $this->acting      = in_array($action, ['validate', 'return', 'complement', 'cancel', 'route'], true) && ($this->actions(app(InternalReturnQuery::class)->find($this->ref()))[$action] ?? false) ? $action : '';
+        $this->reason      = '';
+        $this->routeTo     = '';
         $this->attachments = [];
     }
 
@@ -64,7 +91,8 @@ class Show extends Component
 
     public function start(): void
     {
-        $this->run(fn ($api, $ref, $user) => $api->start($ref, $user), 'RI iniciado');
+        // Quem executa inicia pelo formulário da atividade (Serviço → Meus RIs), como qualquer atividade da pilha.
+        abort(403);
     }
 
     public function confirm(): void
@@ -77,7 +105,6 @@ class Show extends Component
             'return'     => 'RI devolvido para correção',
             'complement' => 'Pedido complementado',
             'cancel'     => 'RI cancelado',
-            'deliver'    => 'RI entregue à origem',
             'route'      => 'Retorno encaminhado',
             default      => null,
         };
@@ -86,13 +113,16 @@ class Show extends Component
             return;
         }
 
+        // A ação precisa ser do papel de quem vê (o despacho só comenta).
+        $view = app(InternalReturnQuery::class)->find($this->ref());
+        abort_unless($view && ($this->actions($view)[$this->acting] ?? false), 403);
+
         $ok = $this->run(function (InternalReturns $api, InternalReturnRef $ref, User $user) use ($files) {
             match ($this->acting) {
                 'validate'   => $api->validate($ref, $user),
                 'return'     => $api->returnForFix($ref, $user, $this->reason, $files),
                 'complement' => $api->complement($ref, $user, new ComplementData($this->reason, null, null, $files)),
                 'cancel'     => $api->cancel($ref, $user, $this->cancelAs(), $this->reason),
-                'deliver'    => $api->deliver($ref, $user, new DeliveryData($this->reason ?: null, $files)),
                 'route'      => $api->route($ref, $user, User::query()->findOrFail($this->routeTo)),
             };
         }, $msg);
@@ -138,6 +168,7 @@ class Show extends Component
 
         if ($success) {
             $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'success', 'title' => $success, 'timer' => 2500]);
+            $this->emit('internalReturnChanged'); // listas abertas por trás se atualizam
         }
 
         return true;
@@ -159,33 +190,43 @@ class Show extends Component
     /** Ações disponíveis para quem vê (a regra final é do módulo). @return array<string, bool> */
     private function actions(InternalReturnView $view): array
     {
-        $user       = auth()->user();
-        $me         = (string) $user->id;
-        $status     = $view->effectiveStatus;
-        $admin      = (bool) ($user->admin || $user->superadm);
-        $requester  = (string) $view->requestedBy === $me;
-        $originDisp = $view->originKey && in_array($view->originKey, app(InternalReturnQuery::class)->originsDispatchedBy($me), true);
-        $destDisp   = $this->isDestinationDispatcher($view);
-        $prodUser   = $view->productionId ? (string) Production::query()->whereKey($view->productionId)->value('user_id') : null;
-        $executor   = (string) $view->executorUserId === $me || $prodUser === $me;
+        $user      = auth()->user();
+        $me        = (string) $user->id;
+        $status    = $view->effectiveStatus;
+        $admin     = (bool) ($user->admin || $user->superadm);
+        $requester = (string) $view->requestedBy === $me;
+        $prodUser  = $view->productionId ? (string) Production::query()->whereKey($view->productionId)->value('user_id') : null;
+        $executor  = (string) $view->executorUserId === $me || $prodUser === $me;
 
+        // O RI de quem executa é uma atividade de produção (D5) na pilha dele (Serviço → Meus RIs): inicia e encerra pelo formulário
+        // da atividade, como as demais, e encerrar entrega o RI. Aqui ele só ganha o atalho para a pilha.
+        // Despacho (de quem recebe ou de quem pede) é controle: observa e comenta; atribuir, trocar e cancelar ficam na fila do despacho.
+        // Quem pediu decide sobre a entrega (validar, devolver, complementar, cancelar o pedido).
         return [
-            'start'      => !$view->isLegacy() && $executor && Action::START->allowedFrom($status),
-            'deliver'    => ($executor || $destDisp || $admin) && Action::DELIVER->allowedFrom($status),
-            'validate'   => !$view->isLegacy() && ($requester || $originDisp || $admin) && Action::VALIDATE->allowedFrom($status),
-            'return'     => !$view->isLegacy() && ($requester || $originDisp || $admin) && Action::RETURN_FOR_FIX->allowedFrom($status),
+            'stack'      => $executor && in_array($status, [Status::ASSIGNED, Status::IN_PROGRESS], true),
+            'validate'   => !$view->isLegacy() && ($requester || $admin) && Action::VALIDATE->allowedFrom($status),
+            'return'     => !$view->isLegacy() && ($requester || $admin) && Action::RETURN_FOR_FIX->allowedFrom($status),
             'complement' => !$view->isLegacy() && $requester && Action::COMPLEMENT->allowedFrom($status),
-            'cancel'     => ($requester || $originDisp || $destDisp || $admin) && Action::CANCEL->allowedFrom($status),
-            'route'      => ($originDisp || $admin) && Action::ROUTE->allowedFrom($status),
+            'cancel'     => ($requester || $admin) && Action::CANCEL->allowedFrom($status),
+            'route'      => $admin && Action::ROUTE->allowedFrom($status),
             'message'    => Action::POST_MESSAGE->allowedFrom($status),
         ];
     }
 
     public function render()
     {
+        if (!$this->reclaimId) {
+            return view('livewire.internal-returns.show', ['ri' => null]);
+        }
+
         $query = app(InternalReturnQuery::class);
         $view  = $query->find($this->ref());
-        abort_unless($view, 404);
+
+        if (!$view) {
+            $this->reclaimId = null;
+
+            return view('livewire.internal-returns.show', ['ri' => null]);
+        }
 
         $timeline = $query->timeline($this->ref());
         $names    = User::withTrashed()->whereIn('id', $timeline->pluck('actorId')->merge($timeline->pluck('holderUserId'))->filter()->unique())->pluck('name', 'id');
@@ -199,7 +240,7 @@ class Show extends Component
             'routeOptions' => $this->acting === 'route' && $view->originKey
                 ? app(\App\Services\InternalReturn\Support\InternalReturnOrigins::class)->get($view->originKey)->dispatchers()->sortBy('name')
                 : collect(),
-            'states'       => Status::class,
+            'states' => Status::class,
         ]);
     }
 }

@@ -79,8 +79,8 @@
                         @foreach ($list as $ri)
                             <tr wire:key="ri-pool-{{ $ri->ref->id }}">
                                 <td>
-                                    <x-ops.note :note="$ri->noteNumber" kind="ri" :tone="$ri->cycle > 1 ? 'green' : 'blue'" :hint="'RI #' . $ri->ref->id" />
-                                    <span class="ops-sub">RI #{{ $ri->ref->id }}{{ $ri->cycle > 1 ? ' · ' . $ri->cycle . 'º ciclo' : '' }}</span>
+                                    <x-ops.note :note="$ri->noteNumber" kind="ri" :tone="$ri->cycle > 1 ? 'green' : 'blue'" hint="Abrir o detalhe do RI"
+                                        :sub="'RI #' . $ri->ref->id . ($ri->cycle > 1 ? ' · ' . $ri->cycle . 'º ciclo' : '')" wire:click="$emitTo('internal-returns.show', 'openRi', {{ $ri->ref->id }})" />
                                 </td>
                                 <td class="is-left">
                                     <span class="fw-semibold d-block text-truncate">{{ $ri->originLabel }}</span>
@@ -91,7 +91,7 @@
                                     <span class="ops-sub text-truncate">{{ $ri->executorName ?? 'Sem executor' }}</span>
                                 </td>
                                 <td class="is-left">
-                                    <span class="d-block text-truncate" title="{{ $ri->requestMessage }}">{{ $ri->requestTypeName ?? $ri->category ?? '—' }}</span>
+                                    <span class="d-block text-truncate" title="{{ $ri->requestMessage }}">{{ $ri->categoryLabel() ?? $ri->requestTypeName ?? '—' }}</span>
                                     <span class="ops-sub text-truncate">{{ \Illuminate\Support\Str::limit((string) $ri->requestMessage, 90) ?: '—' }}</span>
                                     @if ($ri->conflictWithId)
                                         <x-ops.badge sm tone="red" :label="'Conflito com RI #' . $ri->conflictWithId" />
@@ -117,7 +117,6 @@
                                     <div class="dropdown ops-row-actions">
                                         <button class="btn btn-outline-secondary btn-sm ops-row-menu dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Ações da linha"><i class="ri-more-2-fill" aria-hidden="true"></i></button>
                                         <ul class="dropdown-menu dropdown-menu-end">
-                                            <li><a class="dropdown-item" href="{{ route('internal_returns.show', $ri->ref->id) }}"><i class="ri-eye-line align-middle"></i> Abrir o RI</a></li>
                                             @if (isset($dispatches[$ri->destinationServiceId]) && !$ri->effectiveStatus->isFinal() && in_array($ri->effectiveStatus, [$S::REQUESTED, $S::ASSIGNED, $S::IN_PROGRESS], true))
                                                 <li><a class="dropdown-item" href="{{ route('dispatch.d5', ['service' => $ri->destinationServiceId]) }}"><i class="ri-user-shared-line text-primary align-middle"></i> Atribuir / trocar na fila de {{ $ri->destinationName }}</a></li>
                                             @endif

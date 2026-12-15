@@ -14,11 +14,12 @@
 @endsection
 
 @section('menu')
-    @include('dispatchs.menu')
+    {{-- O menu da própria atividade: abrir o RI não troca a navegação. --}}
+    @includeFirst(['dispatchs.' . $service->folder . '.menu', 'dispatchs.menu'])
 @endsection
 
 @section('content')
-    @livewire('dispatchs.return-d5', ['service' => $service->uuid])
+    @livewire('dispatchs.return-d5', ['service' => $service->uuid, 'asked' => $asked ?? false])
 @endsection
 
 @push('script')

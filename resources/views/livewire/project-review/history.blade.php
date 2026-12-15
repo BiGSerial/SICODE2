@@ -117,7 +117,7 @@
                     </colgroup>
                     <thead>
                         <tr>
-                            <th>Nota</th>
+                            <th class="is-left">Nota</th>
                             <th class="is-left">Desenhista · Empresa</th>
                             <th>Ordens</th>
                             <th title="Custo da última rodada; a seta compara com a rodada anterior">Custo total</th>
@@ -144,7 +144,7 @@
                                     <span class="ops-sub text-truncate">{{ $row['company'] ?: '—' }}</span>
                                 </td>
 
-                                <td><div class="ops-cell-stack is-center">@forelse ($row['orders'] as $order)<span class="fw-semibold copy-text" data-value="{{ $order['number'] }}">{{ $order['number'] }}</span>@empty<span class="ops-empty">—</span>@endforelse</div></td>
+                                <td><div class="ops-cell-stack is-center">@forelse ($row['orders'] as $order)<span class="ops-note-line"><x-ops.copy :value="$order['number']" label="ordem" /><span class="fw-semibold">{{ $order['number'] }}</span></span>@empty<span class="ops-empty">—</span>@endforelse</div></td>
 
                                 @foreach (['total', 'company', 'client'] as $cost)
                                     <td>

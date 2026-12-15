@@ -15,13 +15,33 @@
                 <div class="modal-body">
                     @if ($external)
                         <div class="row g-3 mb-3">
+                            <!-- Serviço para Retornar -->
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <select id="service"
+                                        class="form-select @error('serviceSelected') is-invalid @enderror"
+                                        wire:model="serviceSelected">
+                                        <option value="">Selecione...</option>
+                                        @foreach ($services ?? [] as $service)
+                                            <option value="{{ $service->uuid }}">{{ $service->service }}</option>
+                                        @endforeach
+                                    </select>
+                                    <label for="service">Serviço para Retornar</label>
+                                    @error('serviceSelected')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
                             <!-- Categoria -->
                             <div class="col-md-6">
                                 <div class="form-floating">
                                     <select id="category"
                                         class="form-select @error('categorySelected') is-invalid @enderror"
-                                        wire:model="categorySelected">
-                                        <option value="">Selecione...</option>
+                                        wire:model="categorySelected" @disabled(!$serviceSelected)>
+                                        <option value="">{{ $serviceSelected ? 'Selecione...' : 'Escolha primeiro o serviço...' }}</option>
                                         @foreach ($categories_s as $category)
                                             <option value="{{ $category->id }}">{{ $category->name }}</option>
                                         @endforeach
@@ -62,26 +82,6 @@
                                         placeholder="Observações..." wire:model.defer="observations" style="height: 100px;">{{ old('observations') }}</textarea>
                                     <label for="observations">Descrição</label>
                                     @error('observations')
-                                        <div class="invalid-feedback">{{ $message }}</div>
-                                    @enderror
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="row g-3 mb-3">
-                            <!-- Serviço para Retornar -->
-                            <div class="col-md-6">
-                                <div class="form-floating">
-                                    <select id="service"
-                                        class="form-select @error('serviceSelected') is-invalid @enderror"
-                                        wire:model="serviceSelected">
-                                        <option value="">Selecione...</option>
-                                        @foreach ($services ?? [] as $service)
-                                            <option value="{{ $service->uuid }}">{{ $service->service }}</option>
-                                        @endforeach
-                                    </select>
-                                    <label for="service">Serviço para Retornar</label>
-                                    @error('serviceSelected')
                                         <div class="invalid-feedback">{{ $message }}</div>
                                     @enderror
                                 </div>

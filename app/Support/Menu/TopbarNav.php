@@ -132,17 +132,6 @@ final class TopbarNav
                         ['label' => 'MINHA FILA', 'route' => 'protests.services.main', 'icon' => 'ri-account-pin-box-line', 'count' => 'protests'],
                     ],
                 ],
-                [
-                    'kind'  => 'group',
-                    'label' => 'RETORNO INTERNO',
-                    'open'  => true,
-                    'nodes' => [
-                        ['label' => 'MEUS RIs', 'route' => 'internal_returns.mine', 'icon' => 'ri-arrow-go-back-line', 'count' => 'internal_returns'],
-                        ['label' => 'MEU POOL', 'route' => 'internal_returns.pool', 'icon' => 'ri-list-check-2'],
-                        ['label' => 'POOL DO DESPACHO', 'route' => 'internal_returns.pool_dispatch', 'icon' => 'ri-stack-line', 'iconClass' => 'is-danger', 'can' => 'can_dispatch'],
-                        ['label' => 'PAINEL DO RI', 'route' => 'internal_returns.panel', 'icon' => 'ri-bar-chart-2-line', 'can' => 'management'],
-                    ],
-                ],
                 ['label' => 'OCORRÊNCIAS', 'route' => 'occurrences.index', 'icon' => 'ri-alarm-warning-line', 'can' => 'occ.access'],
                 ['label' => 'CANCELAMENTO DE NOTAS', 'route' => 'cancellations.index', 'icon' => 'ri-close-circle-line'],
             ],
@@ -238,6 +227,11 @@ final class TopbarNav
                 array_push($nodes, ...$items);
             }
         }
+
+        // Retorno interno: o trabalho mora no menu de cada atividade (Serviço e Despacho); aqui só as visões entre atividades.
+        $nodes[] = ['kind' => 'header', 'label' => 'Retorno interno'];
+        $nodes[] = ['label' => 'Painel do RI', 'route' => 'internal_returns.panel', 'can' => 'management', 'icon' => 'ri-bar-chart-2-line'];
+        $nodes[] = ['label' => 'Pool do RI (todas as atividades)', 'route' => 'internal_returns.pool_dispatch', 'can' => 'internal_returns.pool_dispatch', 'icon' => 'ri-stack-line'];
 
         return ['key' => 'relatorios', 'title' => 'RELATÓRIOS', 'width' => '340px', 'nodes' => $nodes];
     }

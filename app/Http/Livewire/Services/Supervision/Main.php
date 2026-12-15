@@ -23,6 +23,7 @@ class Main extends Component
 {
     use \App\Http\Livewire\Concerns\WithSapWaitingToggle;
     use WithPagination;
+    use \App\Http\Livewire\Concerns\SplitsInternalReturns;
     use WithNoteListFilters;
     use BuildsLegalNoteTags;
     use BuildsCanceledWorkReportTags;
@@ -68,8 +69,9 @@ class Main extends Component
         'checkOpen',
     ];
 
-    public function mount($service)
+    public function mount($service, bool $onlyRi = false)
     {
+        $this->onlyRi = $onlyRi;
         // Carrega o serviço e traz apenas os status úteis (sem exclusão)
         $this->service = Service::where('uuid', $service)
             ->with(['Status' => function ($q) {
@@ -335,6 +337,7 @@ class Main extends Component
                 $join->on('linked_work_reports.production_id', '=', 'productions.id');
             })
 
+            ->tap(fn ($q) => $this->splitInternalReturns($q))
             ->where('productions.service_id', $this->service->uuid)
             ->when(
                 $this->user_s,
@@ -495,8 +498,14 @@ class Main extends Component
         return view('livewire.services.supervision.main', [
             'sapWaiting' => $this->sapWaitingCounts(WorkReportFlowProduction::STAGE_FISCALIZATION, $this->user_s ?: auth()->id()),
             'lists'      => $lists,
+            'riViews'    => $this->internalReturnViews($lists->items()),
             'rows'       => $lists->getCollection()->map(function (Production $list) use ($canceled) {
                 $row = $this->presentRow($list);
+
+                // RI não tem "Devolver" (devolução do informe à parceira): resolve-se como na Desenho, pelo formulário da atividade.
+                if ($this->onlyRi) {
+                    $row['canReturn'] = false;
+                }
 
                 if (isset($canceled[$list->id]) && !$list->completed) {
                     $row['canPlay']   = $row['canReturn'] = false;

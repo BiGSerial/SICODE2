@@ -122,7 +122,7 @@ class ClosureDashboardExport implements WithMultipleSheets, WithProperties
 
         $add(
             'Por atividade',
-            'Parceiras, Medição, Fiscalização (pendências) e Desenho (RI) no período ' . $m['period'] . '. "Anterior" é o período imediatamente anterior, de mesma duração.',
+            'Parceiras (pendências) e atividades que recebem RI (Medição e Fiscalização somam as pendências antigas) no período ' . $m['period'] . '. "Anterior" é o período imediatamente anterior, de mesma duração.',
             ['Atividade', 'Unidade', 'Recebidas', 'Recebidas (anterior)', 'Variação', 'Resolvidas', 'Em aberto agora', 'Aguardando agora', 'Resposta média (dias)', 'Devoluções', 'Retrabalho (%)', 'Ordens na caixa'],
             $m['activities'],
             [

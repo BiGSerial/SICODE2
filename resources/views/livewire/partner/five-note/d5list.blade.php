@@ -92,7 +92,7 @@
                                 <th>Nota D5</th>
                                 <th>Informe</th>
                                 <th>Escopo</th>
-                                <th>Nota</th>
+                                <th class="is-left">Nota</th>
                                 <th>Ordem</th>
                                 <th>PEP</th>
                                 <th>Motivo</th>

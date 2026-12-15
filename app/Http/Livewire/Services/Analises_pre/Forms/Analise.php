@@ -149,11 +149,11 @@ class Analise extends Component
                 $user = Auth()->User()->name;
 
                 Notetimeline::Create([
-                    'note_id'      => $this->note->id,
-                    'service_id'   => $this->production->service_id,
-                    'user_id'      => Auth()->User()->id,
-                    'info'         => "Usuário {$user} iniciou a Nota/OV.",
-                    'status'       => 3,
+                    'note_id'       => $this->note->id,
+                    'service_id'    => $this->production->service_id,
+                    'user_id'       => Auth()->User()->id,
+                    'info'          => "Usuário {$user} iniciou a Nota/OV.",
+                    'status'        => 3,
                     'production_id' => $this->production->id,
                 ]);
             }
@@ -258,8 +258,8 @@ __________________________________________________
 
     public function updatedRestriction()
     {
-        $this->motivo = '';
-        $this->card = '';
+        $this->motivo  = '';
+        $this->card    = '';
         $this->reserva = '';
         $this->normalizeRuleFields();
     }
@@ -365,6 +365,9 @@ __________________________________________________
                 'status'     => 5,
             ]);
 
+            // Produção de RI concluída = RI entregue à origem (módulo de Retorno Interno).
+            app(\App\Services\InternalReturn\Contracts\InternalReturns::class)->deliverForProduction($this->production->id, auth()->user());
+
             $this->clean();
             $this->dispatchBrowserEvent('hideModal');
             $this->emit('refresh_accomany');
@@ -375,7 +378,7 @@ __________________________________________________
     {
         if (SicodeRules::analysisEnvironmentWithoutReason() && $this->restriction === 'AMBIENTE') {
             $this->motivo = '';
-            $this->card = '';
+            $this->card   = '';
 
             return;
         }
@@ -387,8 +390,8 @@ __________________________________________________
     private function normalizeRuleFields(): void
     {
         if (SicodeRules::analysisEnvironmentWithoutReason() && $this->restriction === 'AMBIENTE') {
-            $this->motivo = '';
-            $this->card = '';
+            $this->motivo  = '';
+            $this->card    = '';
             $this->reserva = '';
         }
 

@@ -90,7 +90,7 @@
                         <tr>
                             <th><input class="form-check-input" type="checkbox" wire:model="selectall" aria-label="Selecionar todas as linhas da página"></th>
                             <th>Tipo</th>
-                            <th>Nota · rubrica</th>
+                            <th class="is-left">Nota · rubrica</th>
                             <th>Inf. digitação</th>
                             <th class="is-left">Pedido · material</th>
                             <th class="is-left">Empresa</th>

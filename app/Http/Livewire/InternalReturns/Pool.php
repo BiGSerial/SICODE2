@@ -18,6 +18,9 @@ class Pool extends Component
 {
     use WithPagination;
 
+    /** Ação feita no modal do RI: a lista se atualiza. */
+    protected $listeners = ['internalReturnChanged' => '$refresh'];
+
     public const PAGE_SIZES = [25, 50, 100, 250];
 
     protected $paginationTheme = 'bootstrap';
@@ -57,9 +60,7 @@ class Pool extends Component
 
     public static function canSeeAll(): bool
     {
-        $user = auth()->user();
-
-        return $user && ($user->can('can_dispatch') || $user->can('management') || $user->can('admin'));
+        return (bool) auth()->user()?->can('internal_returns.pool_dispatch');
     }
 
     public function setSituacao(string $status): void

@@ -176,9 +176,7 @@
                             <select class="form-select border border-secondary" aria-label="Default select example"
                                 wire:model="conclusion">
                                 <option value="0" selected>Selecione</option>
-                                <option value="RUA CADASTRADA">RUA CADASTRADA</option>
-                                <option value="RUA NAO CADASTRADA">RUA NAO CADASTRADA</option>
-                                <option value="OV ARQUIVADA">OV ARQUIVADA</option>
+                                <x-conclusion-options list="cadastro" :current="$conclusion" />
                             </select>
                         </div>
 

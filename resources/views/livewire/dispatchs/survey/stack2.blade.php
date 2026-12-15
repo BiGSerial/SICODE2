@@ -113,16 +113,13 @@
                                     <td><input class="form-check-input border border-1 border-primary" type="checkbox"
                                             value="{{ $list->id }}" wire:model.defer="selected"></td>
                                     <td class="fw-bold @if ($list->priority) text-danger fw-bold @endif">
+                                        <x-ops.copy :value="$list->Note->note" label="Nota/OV" />
                                         @if ($list->d5)
                                             <span class="badge text-bg-primary fs-6"
                                                 wire:click.prevent="$emitTo('dispatchs.common.reclaim-info', 'getInfoByProduction', {{ $list->id }})"
                                                 style="cursor: pointer;">{{ $list->Note->note }} (RI)</span>
                                         @else
                                             {{ $list->Note->note }}
-                                            <span class="copy-text" data-value="{{ $list->Note->note }}"
-                                                style="cursor: pointer;">
-                                                <i class="ri-file-copy-line"></i>
-                                            </span>
                                         @endif
                                     </td>
 
@@ -380,26 +377,3 @@
     @livewire('components.status.show-status', key('show_status_note'))
 
 </div>
-
-@push('script')
-    <script>
-        const copyTextCells = document.querySelectorAll('.copy-text');
-
-        copyTextCells.forEach(cell => {
-            cell.addEventListener('click', () => {
-                const value = cell.getAttribute('data-value');
-                copyToClipboard(value);
-                Livewire.emit('getCopy', `Valor "${value}" copiado para a área de transferência.`);
-            });
-        });
-
-        function copyToClipboard(text) {
-            const textArea = document.createElement('textarea');
-            textArea.value = text;
-            document.body.appendChild(textArea);
-            textArea.select();
-            document.execCommand('copy');
-            document.body.removeChild(textArea);
-        }
-    </script>
-@endpush

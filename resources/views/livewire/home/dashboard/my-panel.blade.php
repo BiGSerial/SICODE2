@@ -135,8 +135,21 @@
                         @if ($riCounts->breached) <span class="badge text-bg-danger">{{ $riCounts->breached }} com prazo estourado</span> @endif
                         O RI tem prazo curto: resolva antes das outras atividades.
                     </p>
+                    @if ($riByService)
+                        <div class="d-flex flex-wrap gap-2 mt-2">
+                            @foreach ($riByService as $ri)
+                                <a href="{{ route('services.internal_returns', ['service' => $ri['service']]) }}" class="btn btn-light btn-sm btn-dash" title="Abrir Meus RIs de {{ $ri['name'] }}">
+                                    <i class="ri-arrow-go-back-line" aria-hidden="true"></i> {{ $ri['name'] }}
+                                    <x-ops.badge sm :tone="$ri['late'] ? 'red' : 'blue'" :label="(string) $ri['count']" />
+                                    @if ($ri['oldest'])
+                                        <x-ops.badge sm tone="amber" icon="ri-time-line" :label="'parado há ' . $ri['oldest']" />
+                                    @endif
+                                </a>
+                            @endforeach
+                        </div>
+                    @endif
                 </div>
-                <a href="{{ route('internal_returns.mine') }}" class="btn btn-danger btn-dash">Abrir meus RIs <i class="ri-arrow-right-line"></i></a>
+                <a href="{{ route('internal_returns.mine') }}" class="btn btn-danger btn-dash">Ver todos os RIs <i class="ri-arrow-right-line"></i></a>
             </section>
         @endif
 

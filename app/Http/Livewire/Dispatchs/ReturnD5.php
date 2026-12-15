@@ -55,6 +55,14 @@ class ReturnD5 extends Component
 
     public $sortDirection = 'asc';
 
+    /**
+     * Atividade que só pede RI (não recebe, ex.: Medição): a tela vira o controle dos RIs que ela pediu (origens da configuração),
+     * só leitura; atribuir, trocar e cancelar ficam com o despacho de quem recebe. Vazio = fila do destino (padrão).
+     *
+     * @var list<string>
+     */
+    public array $requestedOrigins = [];
+
     protected $queryString = [
         'search'        => ['except' => '', 'as' => 'busca'],
         'perPage'       => ['as' => 'pagina'],
@@ -68,14 +76,23 @@ class ReturnD5 extends Component
 
     protected $listeners = [
         'refresh_list',
-        'refreshComponent' => '$refresh',
-        'cleanAll'         => 'closeall',
-        'filterUser'       => 'filterUser',
+        'refreshComponent'      => '$refresh',
+        'internalReturnChanged' => '$refresh',
+        'cleanAll'              => 'closeall',
+        'filterUser'            => 'filterUser',
     ];
 
-    public function mount($service): void
+    public function mount($service, bool $asked = false): void
     {
         $this->service = Service::where('uuid', $service)->firstOrFail();
+
+        $settings = app(\App\Services\InternalReturn\Support\InternalReturnSettings::class);
+
+        // Lado de quem pede: pelo menu "RIs pedidos" ou porque a atividade não recebe RI.
+        if ($asked || !$settings->receives((string) $this->service->uuid)) {
+            $this->requestedOrigins = $settings->originsControlledBy($this->service->folder, \App\Services\InternalReturn\Models\OriginSetting::CONTROL_DISPATCH); // configurador: o despacho acompanha
+            abort_if(!$this->requestedOrigins, 404);
+        }
 
         $this->perPage = in_array((int) $this->perPage, self::PAGE_SIZES, true) ? (int) $this->perPage : 50;
         $this->origin  = array_key_exists((string) $this->origin, DispatchListQuery::ORIGINS) ? $this->origin : '';
@@ -164,6 +181,8 @@ class ReturnD5 extends Component
 
     public function openCancel(int $id): void
     {
+        abort_if((bool) $this->requestedOrigins, 403); // quem pede só acompanha: atribuir e cancelar são do despacho do destino
+
         $this->cancelId     = $id;
         $this->cancelReason = '';
     }
@@ -176,6 +195,8 @@ class ReturnD5 extends Component
     /** Despachante cancela o RI (decisões 13 e 24: inclusive pedido conflitante); a origem é avisada com o motivo. */
     public function confirmCancel(): void
     {
+        abort_if((bool) $this->requestedOrigins, 403); // quem pede só acompanha: atribuir e cancelar são do despacho do destino
+
         try {
             app(InternalReturns::class)->cancel(InternalReturnRef::of((int) $this->cancelId), auth()->user(), InternalReturnCancelledAs::DISPATCHER, $this->cancelReason);
         } catch (\Throwable $e) {
@@ -188,8 +209,16 @@ class ReturnD5 extends Component
         $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'success', 'title' => 'RI cancelado', 'html' => 'A origem foi avisada com o motivo.', 'timer' => 3000]);
     }
 
+    /** Clique no selo azul do RI: abre o Detalhe do RI do módulo (conversa, histórico e ações por papel). */
+    public function openRi(int $id)
+    {
+        $this->emitTo('internal-returns.show', 'openRi', $id);
+    }
+
     public function massAssign(): void
     {
+        abort_if((bool) $this->requestedOrigins, 403); // quem pede só acompanha: atribuir e cancelar são do despacho do destino
+
         if (!$this->selected) {
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
@@ -267,7 +296,7 @@ class ReturnD5 extends Component
             ])->unique('v')->values()->all());
 
         return [
-            'rubrica' => $this->rememberFilterOptions('rubrica', fn () => collect(app(DispatchListQuery::class)->rubricas($this->service->uuid))
+            'rubrica' => $this->rememberFilterOptions('rubrica', fn () => collect(app(DispatchListQuery::class)->rubricas($this->service->uuid, $this->requestedOrigins))
                 ->map(fn ($r) => ['v' => (string) $r, 'l' => (string) $r])->all()),
             'region' => collect($cities)->pluck('p.region')->filter()->unique()->sort()->values()
                 ->map(fn ($r) => ['v' => $r, 'l' => $r])->all(),
@@ -289,13 +318,14 @@ class ReturnD5 extends Component
     private function criteria(): array
     {
         return [
-            'search'    => $this->search,
-            'filters'   => $this->filters,
-            'origin'    => $this->origin,
-            'notAtt'    => (bool) $this->notAtt,
-            'user'      => $this->filterUser,
-            'sort'      => $this->sortField,
-            'direction' => $this->sortDirection,
+            'requestedOrigins' => $this->requestedOrigins,
+            'search'           => $this->search,
+            'filters'          => $this->filters,
+            'origin'           => $this->origin,
+            'notAtt'           => (bool) $this->notAtt,
+            'user'             => $this->filterUser,
+            'sort'             => $this->sortField,
+            'direction'        => $this->sortDirection,
         ];
     }
 
@@ -311,6 +341,8 @@ class ReturnD5 extends Component
             'hasCriteria' => $this->hasListFilters() || filled($this->search) || $this->origin !== '' || $this->notAtt || filled($this->filterUser),
             'userName'    => filled($this->filterUser) ? User::whereKey($this->filterUser)->value('name') : null,
             'origins'     => DispatchListQuery::ORIGINS,
+            'asking'      => (bool) $this->requestedOrigins,
+            'ahead'       => $this->requestedOrigins ? app(\App\Services\InternalReturn\Contracts\InternalReturnQuery::class)->withOriginEffect(collect($lists->items())->pluck('id')->map(fn ($id) => (int) $id)->all(), 'anticipated') : [],
             'tacitFiles'  => app(DispatchListQuery::class)->tacitFileIds($rows->flatMap(fn ($r) => $r['files']->pluck('id'))),
         ]);
     }

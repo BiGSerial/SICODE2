@@ -82,15 +82,27 @@ it('Meus RIs mostra o que está com o executor e o que o solicitante pediu', fun
         ->call('setTab', 'pedidos')->assertSee('4000000401');
 });
 
-it('o Detalhe só abre para participantes; o executor entrega e o solicitante valida pela tela', function () {
-    $ref = ($this->ri)();
+it('o Detalhe é um modal que só abre para participantes; o executor encerra pela atividade da pilha e o solicitante valida no modal', function () {
+    $ref      = ($this->ri)();
+    $outsider = User::factory()->create(['contract' => false, 'admin' => false, 'superadm' => false, 'management' => false]);
 
-    $this->actingAs(User::factory()->create(['contract' => false, 'admin' => false, 'superadm' => false, 'management' => false]))
-        ->get(route('internal_returns.show', $ref->id))->assertForbidden();
+    $this->actingAs($outsider)->get(route('internal_returns.show', $ref->id))->assertForbidden();
+    Livewire::actingAs($outsider)->test(Show::class)->call('openRi', $ref->id)->assertSet('reclaimId', null);
 
+    // O link antigo (avisos) abre Meus RIs com o modal aberto; o modal global abre pelo evento, sem trocar de página.
+    $this->actingAs($this->designer)->get(route('internal_returns.show', $ref->id))->assertRedirect(route('internal_returns.mine', ['ri' => $ref->id]));
+    Livewire::actingAs($this->designer)->test(Show::class)->assertDontSee('Nota/OV')
+        ->call('openRi', $ref->id)->assertSee('4000000401')->call('closeRi')->assertSet('reclaimId', null);
+
+    // No Detalhe o executor conversa; iniciar e entregar não são daqui (são da linha da pilha).
     Livewire::actingAs($this->designer)->test(Show::class, ['reclaimId' => $ref->id])
         ->set('message', 'Qual folha?')->call('send')
-        ->call('open', 'deliver')->set('reason', 'Corrigido')->call('confirm');
+        ->assertDontSee('Entregar')
+        ->call('open', 'deliver')->assertSet('acting', '')
+        ->call('start')->assertForbidden();
+
+    // Encerrar a atividade D5 no formulário entrega o RI (como antigamente).
+    app(InternalReturns::class)->deliverForProduction(Reclaim::find($ref->id)->production_id, $this->designer);
 
     expect(Reclaim::find($ref->id)->status)->toBe(InternalReturnStatus::DELIVERED);
 
@@ -99,6 +111,20 @@ it('o Detalhe só abre para participantes; o executor entrega e o solicitante va
         ->call('open', 'validate')->call('confirm');
 
     expect(Reclaim::find($ref->id)->status)->toBe(InternalReturnStatus::CLOSED);
+});
+
+it('o despacho de quem recebe só observa e comenta no Detalhe', function () {
+    $ref        = ($this->ri)();
+    $dispatcher = User::factory()->create(['contract' => false, 'admin' => false, 'superadm' => false, 'management' => false, 'company_id' => $this->company->id]);
+    ServiceUser::create(['user_id' => $dispatcher->id, 'service_id' => $this->service->uuid, 'dispatch' => true, 'service' => false]);
+
+    Livewire::actingAs($dispatcher)->test(Show::class, ['reclaimId' => $ref->id])
+        ->set('message', 'Acompanhando')->call('send')->assertSee('Acompanhando')
+        ->assertDontSee('Validar')->assertDontSee('Cancelar o RI')
+        ->call('open', 'cancel')->assertSet('acting', '')
+        ->set('acting', 'cancel')->call('confirm')->assertForbidden();
+
+    expect(Reclaim::find($ref->id)->status)->toBe(InternalReturnStatus::ASSIGNED);
 });
 
 it('o Painel abre para a gerência e mostra os números do período', function () {

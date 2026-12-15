@@ -2,7 +2,8 @@
 
 namespace App\Http\Livewire\Services\Oexterno\Actions;
 
-use App\Models\{Category, File, Note, Production, Service, Subcategory, User};
+use App\Models\{File, Note, Production, Service, User};
+use App\Services\InternalReturn\Support\RiCategoryCatalog;
 use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\{DB, Storage};
 use Livewire\Component;
@@ -61,8 +62,8 @@ class Protocols extends Component
 
     public function mount()
     {
-        $this->categories = Category::orderBy('name')->get();
-        $this->services   = Service::where('canReturn', true)->orderBy('service')->get();
+        $this->categories = collect();
+        $this->services   = app(\App\Services\InternalReturn\Support\InternalReturnSettings::class)->destinationsFor(\App\Services\ExternalOrgan\ExternalOrganInternalReturnOrigin::KEY); // destinos da configuração do RI (rotas da origem)
 
         $this->theService = Service::where('uuid', request()->route()->parameter('service'))->first();
 
@@ -75,6 +76,12 @@ class Protocols extends Component
                                     ->orderBy('completed_at', 'DESC')
                                     ->first();
 
+        // Só as categorias que valem para a atividade escolhida.
+        $this->categories = RiCategoryCatalog::categoriesFor($this->service_id ?: null);
+
+        if (!$this->categories->contains('id', (int) $this->category_id)) {
+            $this->category_id = $this->subcategory_id = '';
+        }
     }
 
     public function save()
@@ -338,9 +345,7 @@ class Protocols extends Component
 
     public function getSubcategoriesProperty()
     {
-        return Subcategory::where('category_id', $this->category_id)
-            ->orderBy('name')
-            ->get();
+        return RiCategoryCatalog::subcategoriesFor($this->category_id, $this->service_id ?: null);
     }
 
     public function returnReclaims()

@@ -94,9 +94,7 @@
                                 wire:model="conclusion">
                                 <option value="0" selected>Selecione</option>
 
-                                @foreach (SelectOptions::getComissionEnd() as $comission)
-                                    <option value="{{ $comission->value }}" selected>{{ $comission->reason }}</option>
-                                @endforeach
+                                <x-conclusion-options list="comissionamento" :current="$conclusion" />
                             </select>
                         </div>
 

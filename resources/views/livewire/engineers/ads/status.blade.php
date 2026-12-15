@@ -140,7 +140,7 @@
                     <thead>
                         <tr>
                             <th><span class="visually-hidden">Seleção</span></th>
-                            <th>Nota</th>
+                            <th class="is-left">Nota</th>
                             <th class="is-left">Empreiteira</th>
                             <th>UF</th>
                             <th>Informe</th>
@@ -161,7 +161,7 @@
                                 <td>
                                     <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['work_report_id'] }}" wire:model.defer="selected" aria-label="Selecionar {{ $row['note_number'] }}" @change="recount()">
                                 </td>
-                                <td class="copy-text" data-value="{{ $row['note_number'] }}"><x-ops.note :note="$row['note_number']" /></td>
+                                <td><x-ops.note :note="$row['note_number']" /></td>
                                 <td class="is-left">{{ $row['company_name'] }}</td>
                                 <td>{{ $row['state'] ?: '—' }}</td>
                                 <td><x-ops.date :date="$row['informed_at']" time hint="Data e hora do informe" /></td>

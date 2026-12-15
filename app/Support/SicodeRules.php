@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\{Company, Note, Production, SystemSetting, User};
 use App\Services\Dispatch\PartnerStackQuery;
+use App\Support\Conclusions\Conclusions;
 use Illuminate\Support\Collection;
 use Throwable;
 
@@ -296,7 +297,14 @@ class SicodeRules
         return self::boolRule('analysis.environment_without_reason', false);
     }
 
+    /** Opções em uso (cadastro Categorias e motivos → Conclusões). */
     public static function analysisConclusionOptions(): array
+    {
+        return Conclusions::options('analises');
+    }
+
+    /** Lista de fábrica da região (config + system_settings): semente e reserva do cadastro. */
+    public static function analysisConclusionDefaults(): array
     {
         return self::stringOptionsRule('analysis.conclusions', [
             'ISR - LIBERADO'           => 'ISR - LIBERADO',
@@ -308,7 +316,14 @@ class SicodeRules
         ]);
     }
 
+    /** Opções em uso (cadastro Categorias e motivos → Conclusões). */
     public static function preAnalysisConclusionOptions(): array
+    {
+        return Conclusions::options('analises_pre');
+    }
+
+    /** Lista de fábrica da região (config + system_settings): semente e reserva do cadastro. */
+    public static function preAnalysisConclusionDefaults(): array
     {
         return self::stringOptionsRule('analysis.pre_analysis_conclusions', [
             'ISR - LIBERADO'               => 'ISR - LIBERADO',

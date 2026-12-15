@@ -22,9 +22,9 @@
                 <tbody>
                     @forelse ($orders['comparison'] as $cmp)
                         <tr>
-                            <td class="copy-text" data-value="{{ $cmp['oldOrder'] }}">{{ $cmp['oldOrder'] ?? '—' }}</td>
+                            <td><x-ops.copy :value="$cmp['oldOrder']" label="ordem" />{{ $cmp['oldOrder'] ?? '—' }}</td>
                             <td class="is-right"><x-ops.money :value="$cmp['oldTotal']" /></td>
-                            <td class="copy-text" data-value="{{ $cmp['newOrder'] }}">{{ $cmp['newOrder'] ?? '—' }}</td>
+                            <td><x-ops.copy :value="$cmp['newOrder']" label="ordem" />{{ $cmp['newOrder'] ?? '—' }}</td>
                             <td class="is-right">
                                 <x-ops.money :value="$cmp['newTotal']" />
                                 <span class="ops-sub" title="{{ ucfirst($summary::deltaLabel($cmp['delta'])) }}">

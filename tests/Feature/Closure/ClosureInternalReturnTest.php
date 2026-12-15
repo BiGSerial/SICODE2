@@ -143,7 +143,7 @@ it('sends the RI through the RI module and records it on every active Order of t
         ->and($events->pluck('batch_id')->unique())->toHaveCount(1)
         ->and($events->pluck('order_id')->sort()->values()->all())->toBe(collect([$f['order']->id, $f['secondState']->order_id])->sort()->values()->all())
         ->and($events->first()->meta['internal_return_id'])->toBe($ri->id)
-        ->and(ClosureEventLabels::label('RI_SENT'))->toBe('RI enviado ao Desenho');
+        ->and(ClosureEventLabels::label('RI_SENT'))->toBe('RI enviado');
 
     // a trava é sobreposta: status e posse não mudaram
     expect($f['state']->fresh()->operational_status)->toBe('AVAILABLE')
@@ -447,7 +447,7 @@ it('exposes the lock for the UI and per-note lookups for lists', function () {
 
     $lock = $f['service']->lockFor($f['state']->fresh());
 
-    expect($lock['reason'])->toBe('RI com o Desenho')
+    expect($lock['reason'])->toBe('RI com Desenho')
         ->and($lock['internal_return_id'])->toBe($ri->id)
         ->and($f['service']->lockFor($f['secondState']->fresh()))->not->toBeNull()
         ->and($f['service']->activeForNotes([$f['note']->id, 999999])->keys()->all())->toBe([$f['note']->id]);

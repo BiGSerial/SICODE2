@@ -153,27 +153,7 @@
                             <select class="form-select border border-secondary" aria-label="Default select example"
                                 wire:model="conclusion">
                                 <option value="" selected>Selecione</option>
-                                {{-- <option value="ENVIADO PARA ATENDIMENTO">01 - ENVIADO PARA ATENDIMENTO</option> --}}
-                                @if ($production->d5)
-                                    {{-- <option value="ALTERAÇÃO DO PROJETO">(RI) ALTERAÇÃO DO PROJETO</option>
-                                    <option value="COLOCAR ANEXO DO PROJETO">(RI) COLOCAR ANEXO DO PROJETO</option>
-                                    <option value="ALTERAÇÃO DO PROJETO">(RI) LIBERAÇAO DO PROJETO NO EO</option> --}}
-                                    @foreach (SelectOptions::getReclaimsOptions() as $option)
-                                        <option value="{{ $option->value }}">{{ $option->info }}</option>
-                                    @endforeach
-                                @else
-                                    <option value="EM CONTATO COM CLIENTE">10 - EM CONTATO COM CLIENTE</option>
-                                    <option value="DEPENDE DE ORGAO EXTERNO">20 - DEPENDE DE ORGÃO EXTERNO</option>
-                                    <option value="RETORNADO LEVANTAMENTO">27 - RETORNADO LEVANTAMENTO</option>
-                                    <option value="EXECUCAO DE OBRAS DA EMPRESA">47 - EXECUÇÃO DE OBRAS DA EMPRESA
-                                    </option>
-                                    <option value="EXECUCAO DE OBRAS CUSTO EMPRESA">50 - EXECUÇÃO DE OBRAS CUSTO
-                                        EMPRESA
-                                    </option>
-                                    <option value="ORÇAMENTO ESTIMADO">68 - ORÇAMENTO ESTIMADO</option>
-                                    <option value="ORÇAMENTO PRÉVIO">70 - ORÇAMENTO PRÉVIO</option>
-                                    <option value="ARQUIVADO">99 - ARQUIVADO</option>
-                                @endif
+                                <x-conclusion-options :list="$production->d5 ? 'retorno_interno' : 'publicacao_projeto'" :current="$conclusion" />
 
                             </select>
                         </div>

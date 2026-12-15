@@ -9,7 +9,7 @@ use Illuminate\Support\{Collection, Str};
 
 /**
  * Dossiê da obra para o executor do Encerramento (somente leitura): informes registrados, todos os arquivos da Nota e o
- * histórico de Retorno Interno com o andamento no Desenho. Nada aqui altera dados de outras atividades.
+ * histórico de Retorno Interno com o andamento na atividade. Nada aqui altera dados de outras atividades.
  */
 class ClosureWorkDossier
 {
@@ -96,7 +96,7 @@ class ClosureWorkDossier
     }
 
     /**
-     * Histórico de RI da Nota com o andamento no Desenho (status do retorno, responsável, conclusão e comentários).
+     * Histórico de RI da Nota com o andamento na atividade (status do retorno, responsável, conclusão e comentários).
      *
      * @return Collection<int, array<string, mixed>>
      */
@@ -104,7 +104,7 @@ class ClosureWorkDossier
     {
         return ClosureInternalReturn::query()
             ->where('note_id', $note->id)
-            ->with(['SentBy:id,name', 'CancelledBy:id,name'])
+            ->with(['SentBy:id,name', 'CancelledBy:id,name', 'Destination'])
             ->orderByDesc('id')
             ->get()
             ->map(function (ClosureInternalReturn $ri) {
@@ -125,7 +125,7 @@ class ClosureWorkDossier
     }
 
     /**
-     * Situação do RI para quem espera: enviado, em tratamento (Desenho já pegou), retornado (Desenho concluiu e a obra foi liberada)
+     * Situação do RI para quem espera: enviado, em tratamento (a atividade já pegou), retornado (RI encerrado e a obra foi liberada)
      * ou cancelado (a gestão liberou as Ordens sem esperar).
      *
      * @return array{key: string, label: string, tone: string, hint: string}
@@ -133,10 +133,10 @@ class ClosureWorkDossier
     public function riStage(ClosureInternalReturn $ri, ?Reclaim $reclaim): array
     {
         return match (true) {
-            $ri->status === ClosureInternalReturn::STATUS_RETURNED  => ['key' => 'returned', 'label' => 'Retornado pelo Desenho', 'tone' => 'green', 'hint' => 'O Desenho concluiu e as Ordens foram destravadas.'],
-            $ri->status === ClosureInternalReturn::STATUS_CANCELLED => ['key' => 'cancelled', 'label' => 'Cancelado', 'tone' => 'muted', 'hint' => 'A gestão liberou as Ordens sem esperar o Desenho.'],
-            $reclaim?->production_id !== null                       => ['key' => 'working', 'label' => 'Em tratamento no Desenho', 'tone' => 'blue', 'hint' => 'O Desenho já assumiu o retorno. As Ordens seguem travadas.'],
-            default                                                 => ['key' => 'sent', 'label' => 'Aguardando o Desenho', 'tone' => 'amber', 'hint' => 'Enviado ao Desenho; ainda não foi assumido. As Ordens seguem travadas.'],
+            $ri->status === ClosureInternalReturn::STATUS_RETURNED  => ['key' => 'returned', 'label' => 'Encerrado', 'tone' => 'green', 'hint' => 'O RI foi encerrado e as Ordens foram destravadas.'],
+            $ri->status === ClosureInternalReturn::STATUS_CANCELLED => ['key' => 'cancelled', 'label' => 'Cancelado', 'tone' => 'muted', 'hint' => 'A gestão liberou as Ordens sem esperar o RI.'],
+            $reclaim?->production_id !== null                       => ['key' => 'working', 'label' => 'Em tratamento em ' . $ri->destinationName(), 'tone' => 'blue', 'hint' => $ri->destinationName() . ' já assumiu o retorno. As Ordens seguem travadas.'],
+            default                                                 => ['key' => 'sent', 'label' => 'Aguardando ' . $ri->destinationName(), 'tone' => 'amber', 'hint' => 'Enviado; ainda não foi assumido. As Ordens seguem travadas.'],
         };
     }
 

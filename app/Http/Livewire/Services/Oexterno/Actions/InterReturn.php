@@ -2,7 +2,8 @@
 
 namespace App\Http\Livewire\Services\Oexterno\Actions;
 
-use App\Models\{Category, External, Production, Service, Subcategory, User};
+use App\Models\{External, Production, Service, Subcategory, User};
+use App\Services\InternalReturn\Support\RiCategoryCatalog;
 use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
@@ -95,8 +96,8 @@ class InterReturn extends Component
     {
         $this->serviceId  = request()->route('service');
         $this->theService = Service::where('uuid', $this->serviceId)->first();
-        $this->categories = Category::orderBy('name')->get();
-        $this->services   = Service::where('canReturn', true)->orderBy('service')->get();
+        $this->categories = collect();
+        $this->services   = app(\App\Services\InternalReturn\Support\InternalReturnSettings::class)->destinationsFor(\App\Services\ExternalOrgan\ExternalOrganInternalReturnOrigin::KEY); // destinos da configuração do RI (rotas da origem)
 
     }
 
@@ -104,6 +105,14 @@ class InterReturn extends Component
     {
         $this->userList     = [];
         $this->userSelected = null;
+
+        // Só as categorias que valem para a atividade escolhida.
+        $this->categories = RiCategoryCatalog::categoriesFor($value ?: null);
+
+        if (!$this->categories->contains('id', (int) $this->categorySelected)) {
+            $this->categorySelected = $this->subcategorySelected = null;
+            $this->subcategories    = null;
+        }
 
         $this->userList = User::whereHas('ToServices', function ($query) use ($value) {
             $query->where('service_id', $value)
@@ -129,7 +138,7 @@ class InterReturn extends Component
     public function updatedCategorySelected($value)
     {
 
-        $this->subcategories = Subcategory::where('category_id', $value)->orderBy('name')->get();
+        $this->subcategories = RiCategoryCatalog::subcategoriesFor($value, $this->serviceSelected ?: null);
     }
 
     public function closeAll()

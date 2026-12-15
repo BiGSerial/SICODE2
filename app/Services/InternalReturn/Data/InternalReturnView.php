@@ -46,7 +46,17 @@ final class InternalReturnView
         public readonly ?CarbonImmutable $deliveredAt,
         public readonly ?CarbonImmutable $closedAt,
         public readonly ?int $originProductionId = null,
+        /** Subcategoria do catálogo (Categorias e motivos); a categoria vem dela quando há, senão de `category`. */
+        public readonly ?string $subcategory = null,
     ) {
+    }
+
+    /** "Categoria · Subcategoria" (o que houver); null quando o RI não tem nenhuma. */
+    public function categoryLabel(): ?string
+    {
+        $parts = array_values(array_filter([$this->category, $this->subcategory], fn ($v) => filled($v)));
+
+        return $parts ? implode(' · ', $parts) : null;
     }
 
     public function isLegacy(): bool

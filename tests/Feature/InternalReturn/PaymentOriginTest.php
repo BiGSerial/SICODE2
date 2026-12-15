@@ -1,7 +1,7 @@
 <?php
 
 use App\Enum\{InternalReturnClosureMode, InternalReturnStatus};
-use App\Http\Livewire\Services\Payment\Actions\SupervisionReturn;
+use App\Http\Livewire\InternalReturns\Request;
 use App\Models\{Company, Note, Production, Reclaim, Service, User};
 use App\Services\InternalReturn\Contracts\{InternalReturnQuery, InternalReturns};
 use App\Services\Payment\PaymentInternalReturnOrigin;
@@ -26,12 +26,20 @@ beforeEach(function () {
     Production::create(['note_id' => $this->note->id, 'service_id' => $this->supervision->uuid, 'company_id' => $this->company->id, 'user_id' => $this->inspector->id, 'completed' => true, 'confirmed' => true, 'completed_at' => now()->subDay(), 'status' => 5]);
 
     $this->measurement = Production::create(['note_id' => $this->note->id, 'service_id' => $this->payment->uuid, 'company_id' => $this->company->id, 'user_id' => $this->measurer->id, 'completed' => false, 'status' => 2]);
+
+    // O configurador liga Medição → Fiscalização.
+    app(\App\Services\InternalReturn\Support\InternalReturnSettings::class)->addTarget('payment', $this->supervision->uuid, $this->measurer);
+
+    $cat               = \App\Models\Category::firstOrCreate(['name' => 'PROJETO']);
+    $this->subcategory = \App\Models\Subcategory::firstOrCreate(['category_id' => $cat->id, 'name' => 'ALTERAR PROJETO']);
+    $this->subcategory->update(['needFile' => false]);
 });
 
 it('a Medição abre o RI para a Fiscalização: a atividade fica pausada com o motivo, e volta à pilha com o tempo parado ao validar', function () {
-    Livewire::actingAs($this->measurer)->test(SupervisionReturn::class)
+    Livewire::actingAs($this->measurer)->test(Request::class)
         ->call('open', $this->measurement->id)
         ->set('message', 'Fotos do poste 3 não conferem com o informe')
+        ->set('riCategoryId', $this->subcategory->category_id)->set('riSubcategoryId', $this->subcategory->id)
         ->call('submit')
         ->assertHasNoErrors();
 
@@ -50,7 +58,7 @@ it('a Medição abre o RI para a Fiscalização: a atividade fica pausada com o 
     // o motivo aparece no modal de status, como nas pausas
     Livewire::actingAs($this->measurer)->test(\App\Http\Livewire\Components\Status\ShowStatus::class)
         ->call('showStatus', $this->measurement->id, 4)
-        ->assertSee('Aguardando RI #' . $ri->id . ' da Fiscalização')
+        ->assertSee('Aguardando RI #' . $ri->id . ' de Fiscalização')
         ->assertSee('Fotos do poste 3');
 
     \Illuminate\Support\Carbon::setTestNow(now()->addHours(5));
@@ -70,8 +78,9 @@ it('a Medição abre o RI para a Fiscalização: a atividade fica pausada com o 
 });
 
 it('cancelar o RI também libera a atividade da Medição', function () {
-    Livewire::actingAs($this->measurer)->test(SupervisionReturn::class)
-        ->call('open', $this->measurement->id)->set('message', 'Conferir')->call('submit');
+    Livewire::actingAs($this->measurer)->test(Request::class)
+        ->call('open', $this->measurement->id)->set('message', 'Conferir')
+        ->set('riCategoryId', $this->subcategory->category_id)->set('riSubcategoryId', $this->subcategory->id)->call('submit');
 
     $ri = Reclaim::query()->where('origin_key', 'payment')->firstOrFail();
     app(InternalReturns::class)->cancel(\App\Services\InternalReturn\Data\InternalReturnRef::of($ri->id), $this->measurer, \App\Enum\InternalReturnCancelledAs::ORIGIN, 'Resolvido por telefone');
@@ -80,7 +89,7 @@ it('cancelar o RI também libera a atividade da Medição', function () {
 });
 
 it('só quem está com a atividade de Medição abre o RI', function () {
-    Livewire::actingAs($this->inspector)->test(SupervisionReturn::class)
+    Livewire::actingAs($this->inspector)->test(Request::class)
         ->call('open', $this->measurement->id)
         ->assertSet('productionId', null);
 });

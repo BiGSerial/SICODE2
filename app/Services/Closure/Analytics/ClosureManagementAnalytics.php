@@ -13,14 +13,16 @@ use Illuminate\Support\Facades\{Cache, DB};
  * Dados do painel GERENCIAL do Encerramento (tela e Excel leem daqui). Responde:
  *  - principais problemas (pendências por motivo, RI por motivo, depósitos bloqueados);
  *  - problemas por parceira;
- *  - problemas por atividade (Parceira, Medição, Fiscalização e Desenho/RI);
+ *  - problemas por atividade (Parceira, Medição, Fiscalização, Desenho e demais destinos de RI);
  *  - comparador mensal: melhoramos ou pioramos? (6 meses terminando no mês de `to`).
  *
  * Regras (documentadas em docs/encerramento/PAINEL_GERENCIAL.md):
  *  - mês de cada número = data do próprio fato (abertura, resolução, resposta, envio do RI, bloqueio do depósito, evento da Ordem);
  *  - indicador tem direção ("mais é melhor" ou "menos é melhor"); variação dentro de ±5% é "estável";
  *  - tempos em dias corridos (SQL em segundos / 86400); média só de quem tem as duas datas;
- *  - pendência sem `destination_area` é da Parceira (padrão histórico); RI é a atividade Desenho.
+ *  - pendência sem `destination_area` é da Parceira (padrão histórico); RI conta na atividade de destino
+ *    (Medição e Fiscalização somam as pendências antigas, de antes de o pedido virar RI). A antecipação pelo despacho da atividade não
+ *    entra aqui: aparece no Painel do RI.
  */
 class ClosureManagementAnalytics
 {
@@ -42,8 +44,8 @@ class ClosureManagementAnalytics
         'issues_resolved' => ['Pendências resolvidas', 'n', 'up', 'Pendências concluídas pelo Encerramento.'],
         'returns'         => ['Devoluções para correção', 'n', 'down', 'Vezes em que o Encerramento devolveu um retorno por estar errado ou incompleto (retrabalho).'],
         'response_days'   => ['Resposta média (dias)', 'days', 'down', 'Dias entre enviar a pendência e receber o retorno, das respondidas no mês.'],
-        'ri_sent'         => ['RI enviados ao Desenho', 'n', 'down', 'Retornos internos enviados ao Desenho (obra travada).'],
-        'ri_days'         => ['Retorno médio do RI (dias)', 'days', 'down', 'Dias entre enviar o RI e o Desenho devolver, dos devolvidos no mês.'],
+        'ri_sent'         => ['RI enviados', 'n', 'down', 'Retornos internos enviados a outras atividades (obra travada).'],
+        'ri_days'         => ['Retorno médio do RI (dias)', 'days', 'down', 'Dias entre enviar o RI e ele ser encerrado, dos devolvidos no mês.'],
         'deposits'        => ['Depósitos bloqueados', 'n', 'down', 'Bloqueios de depósito criados no mês.'],
     ];
 
@@ -238,15 +240,16 @@ class ClosureManagementAnalytics
         $riReasons = DB::table('closure_internal_returns as r')
             ->leftJoin('reclaims as rc', 'rc.id', '=', 'r.reclaim_id')
             ->leftJoin('subcategories as sc', 'sc.id', '=', 'rc.subcategory_id')
+            ->leftJoin('services as sv', 'sv.uuid', '=', 'r.design_service_id')
             ->whereBetween('r.sent_at', [$from, $to])
             ->selectRaw(
-                "coalesce(sc.name, rc.category, 'Sem motivo informado') as reason, count(*) as total, sum(r.status = 'SENT') as open_now,"
+                "coalesce(sc.name, rc.category, 'Sem motivo informado') as reason, sv.service as destination, count(*) as total, sum(r.status = 'SENT') as open_now,"
                 . " avg(case when r.status = 'RETURNED' then timestampdiff(SECOND, r.sent_at, r.returned_at) end) / 86400 as avg_days"
             )
-            ->groupBy('reason')->orderByDesc('total')->get()
+            ->groupBy('reason', 'destination')->orderByDesc('total')->get()
             ->map(fn ($r) => [
                 'label'    => $r->reason,
-                'source'   => 'RI · Desenho',
+                'source'   => 'RI · ' . ($r->destination ?? 'Outra atividade'),
                 'total'    => (int) $r->total,
                 'open'     => (int) $r->open_now,
                 'avg_days' => $r->avg_days !== null ? round((float) $r->avg_days, 1) : null,
@@ -366,7 +369,7 @@ class ClosureManagementAnalytics
     }
 
     /**
-     * Problemas por atividade: Parceira, Medição, Fiscalização (pendências por `destination_area`) e Desenho (RI).
+     * Problemas por atividade: Parceira, Medição, Fiscalização (pendências por `destination_area`) e os RIs, pela atividade de destino.
      * `received_prev` é o período imediatamente anterior, de mesma duração, para a variação.
      *
      * @return array<int, array<string, mixed>>
@@ -394,55 +397,84 @@ class ClosureManagementAnalytics
             ->where('e.type', 'RETURNED_FOR_CORRECTION')->whereBetween('e.created_at', [$from, $to])
             ->selectRaw("coalesce(i.destination_area, 'PARTNER') as a, count(*) as c")->groupBy('a')->pluck('c', 'a');
 
-        $ri = fn (Carbon $a, Carbon $b) => DB::table('closure_internal_returns')->whereBetween('sent_at', [$a, $b])->count();
-
-        $riNow = DB::table('closure_internal_returns')->selectRaw("sum(status = 'SENT') as open_now")->first();
-        $riAvg = DB::table('closure_internal_returns')->where('status', ClosureInternalReturn::STATUS_RETURNED)->whereBetween('returned_at', [$from, $to])
-            ->selectRaw('count(*) as c, avg(timestampdiff(SECOND, sent_at, returned_at)) / 86400 as d')->first();
-        $riResolved = (int) ($riAvg->c ?? 0);
-        $riReturns  = DB::table('closure_internal_returns')->whereBetween('sent_at', [$from, $to])->where('cycle', '>', 1)->count();
-
+        $ri   = $this->returnsByFolder($from, $to, $prevFrom, $prevTo);
         $rows = [];
 
         foreach ([ClosureArea::PARTNER, ClosureArea::MEASUREMENT, ClosureArea::SUPERVISION] as $code) {
             $boxOrders = ClosureArea::hasInbox($code) ? array_sum($this->inbox->accompanyingCounts($code)) : null;
-            $answers   = (int) ($answered[$code]->c ?? 0);
-            $back      = (int) ($returns[$code] ?? 0);
+            $folder    = (string) ClosureArea::serviceFolder($code);
+            $r         = $ri[$folder] ?? null;
+            $issues    = (int) ($answered[$code]->c ?? 0);
+            $riDone    = (int) ($r['resolved'] ?? 0);
+            $answers   = $issues + $riDone;
+            $back      = (int) ($returns[$code] ?? 0) + (int) ($r['returns'] ?? 0);
+            $days      = $issues * (float) ($answered[$code]->d ?? 0) + $riDone * (float) ($r['days'] ?? 0);
+            unset($ri[$folder]);
 
             $rows[] = [
                 'code'          => $code,
                 'name'          => self::areaLabel($code),
-                'received'      => (int) ($receivedNow[$code] ?? 0),
-                'received_prev' => (int) ($receivedPrev[$code] ?? 0),
-                'resolved'      => (int) ($resolved[$code] ?? 0),
-                'open'          => (int) ($now[$code]->open_now ?? 0),
-                'awaiting'      => (int) ($now[$code]->awaiting ?? 0),
+                'received'      => (int) ($receivedNow[$code] ?? 0) + (int) ($r['received'] ?? 0),
+                'received_prev' => (int) ($receivedPrev[$code] ?? 0) + (int) ($r['received_prev'] ?? 0),
+                'resolved'      => (int) ($resolved[$code] ?? 0) + $riDone,
+                'open'          => (int) ($now[$code]->open_now ?? 0) + (int) ($r['open'] ?? 0),
+                'awaiting'      => (int) ($now[$code]->awaiting ?? 0) + (int) ($r['open'] ?? 0),
                 'answered'      => $answers,
-                'avg_days'      => isset($answered[$code]) && $answered[$code]->d !== null ? round((float) $answered[$code]->d, 1) : null,
+                'avg_days'      => $answers > 0 ? round($days / $answers, 1) : null,
                 'returns'       => $back,
                 'rework'        => $answers > 0 ? round($back / $answers * 100, 1) : null,
                 'in_box'        => $boxOrders,
-                'unit'          => 'pendências',
+                'unit'          => $code === ClosureArea::PARTNER ? 'pendências' : 'RI e pendências',
             ];
         }
 
-        $rows[] = [
-            'code'          => self::AREA_DESIGN,
-            'name'          => self::areaLabel(self::AREA_DESIGN),
-            'received'      => $ri($from, $to),
-            'received_prev' => $ri($prevFrom, $prevTo),
-            'resolved'      => $riResolved,
-            'open'          => (int) ($riNow->open_now ?? 0),
-            'awaiting'      => (int) ($riNow->open_now ?? 0),
-            'answered'      => $riResolved,
-            'avg_days'      => $riAvg && $riAvg->d !== null ? round((float) $riAvg->d, 1) : null,
-            'returns'       => $riReturns,
-            'rework'        => $riResolved > 0 ? round($riReturns / $riResolved * 100, 1) : null,
-            'in_box'        => null,
-            'unit'          => 'RI',
-        ];
+        // Desenho aparece sempre; outro destino de RI, quando houver.
+        $ri = ['desenho' => $ri['desenho'] ?? ['name' => 'Desenho', 'received' => 0, 'received_prev' => 0, 'resolved' => 0, 'open' => 0, 'returns' => 0, 'days' => null]] + $ri;
+
+        foreach ($ri as $folder => $r) {
+            $rows[] = [
+                'code'          => $folder === 'desenho' ? self::AREA_DESIGN : 'RI_' . strtoupper($folder),
+                'name'          => $folder === 'desenho' ? self::areaLabel(self::AREA_DESIGN) : $r['name'] . ' (RI)',
+                'received'      => $r['received'],
+                'received_prev' => $r['received_prev'],
+                'resolved'      => $r['resolved'],
+                'open'          => $r['open'],
+                'awaiting'      => $r['open'],
+                'answered'      => $r['resolved'],
+                'avg_days'      => $r['days'] !== null ? round($r['days'], 1) : null,
+                'returns'       => $r['returns'],
+                'rework'        => $r['resolved'] > 0 ? round($r['returns'] / $r['resolved'] * 100, 1) : null,
+                'in_box'        => null,
+                'unit'          => 'RI',
+            ];
+        }
 
         return $rows;
+    }
+
+    /**
+     * RIs que travam a obra, pela pasta da atividade de destino (só as que têm algum no recorte ou em aberto).
+     *
+     * @return array<string, array{name: string, received: int, received_prev: int, resolved: int, open: int, returns: int, days: ?float}>
+     */
+    private function returnsByFolder(Carbon $from, Carbon $to, Carbon $prevFrom, Carbon $prevTo): array
+    {
+        return DB::table('closure_internal_returns as r')->join('services as s', 's.uuid', '=', 'r.design_service_id')
+            ->selectRaw('s.folder, max(s.service) as name, sum(r.sent_at between ? and ?) as received, sum(r.sent_at between ? and ?) as received_prev', [$from, $to, $prevFrom, $prevTo])
+            ->selectRaw("sum(r.status = 'SENT') as open_now, sum(r.cycle > 1 and r.sent_at between ? and ?) as returns", [$from, $to])
+            ->selectRaw("sum(r.status = 'RETURNED' and r.returned_at between ? and ?) as resolved", [$from, $to])
+            ->selectRaw("avg(case when r.status = 'RETURNED' and r.returned_at between ? and ? then timestampdiff(SECOND, r.sent_at, r.returned_at) end) / 86400 as days", [$from, $to])
+            ->groupBy('s.folder')->get()
+            ->filter(fn ($r) => (int) $r->received + (int) $r->received_prev + (int) $r->open_now + (int) $r->resolved > 0)
+            ->mapWithKeys(fn ($r) => [(string) $r->folder => [
+                'name'          => (string) $r->name,
+                'received'      => (int) $r->received,
+                'received_prev' => (int) $r->received_prev,
+                'resolved'      => (int) $r->resolved,
+                'open'          => (int) $r->open_now,
+                'returns'       => (int) $r->returns,
+                'days'          => $r->days !== null ? (float) $r->days : null,
+            ]])->all();
     }
 
     public static function areaLabel(string $code): string

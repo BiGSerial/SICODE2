@@ -156,7 +156,8 @@ Route::prefix('/services/{service}')->controller(ServicesController::class)->nam
     Route::get('/', 'main')->name('main');
     Route::get('/production/{prod}', 'production')->name('production');
     Route::get('/to_accompany', 'accompany')->name('accompany');
-    Route::get('/closure_inbox', 'closureInbox')->name('closure_inbox');
+    // A caixa do Encerramento saiu do Serviço: o pedido chega como RI (links antigos e avisos já enviados caem em Meus RIs).
+    Route::get('/closure_inbox', fn (string $service) => redirect()->route(app(\App\Services\InternalReturn\Support\InternalReturnSettings::class)->receives($service) ? 'services.internal_returns' : 'services.main', ['service' => $service]))->name('closure_inbox');
     Route::get('/closure_transfers', 'closureTransfers')->name('transfers');
     Route::get('/my_historic', 'historic')->name('historic');
     Route::get('/waiting_d5_create', 'waiting_d5_create')->name('waiting_d5_create');
@@ -165,6 +166,9 @@ Route::prefix('/services/{service}')->controller(ServicesController::class)->nam
     Route::get('/waiting_return', 'waiting_return')->name('waiting_return');
     Route::get('/protocolNote/{note}', 'protocolNote')->name('protocolNote');
     Route::get('/ads_requests', 'adsRequests')->name('ads.requests');
+    // Retorno interno dentro da atividade (menu do Serviço → Retorno interno): os RIs com o usuário e os que ele pediu.
+    Route::get('/retorno_interno', 'internalReturns')->name('internal_returns');
+    Route::get('/retorno_interno/solicitados', 'internalReturnsRequested')->name('internal_returns.requested');
 
     Route::prefix('/protests')->name('protests.')->group(function () {
         Route::get('/list', 'protests_list')->name('list');
@@ -221,6 +225,7 @@ Route::prefix('/dispatch/{service}')->controller(DispatchController::class)->nam
     Route::get('/stack2', 'survey_stack2')->name('stack2');
     Route::get('/transfer', 'survey_transfer')->name('transprod');
     Route::get('/intern_returns', 'returnD5')->name('d5');
+    Route::get('/intern_returns/pedidos', 'returnD5Asked')->name('d5.asked'); // controle dos RIs que a atividade pediu
     Route::get('/map_info', 'survey_map')->name('mapinfo');
     Route::get('/closure_inbox', 'closureInbox')->name('closure_inbox');
     Route::get('/dashboard', 'dashboard')->name('dashboard');

@@ -4,6 +4,7 @@ namespace App\Support\Menu;
 
 use App\Models\Service;
 use App\Services\Closure\{ClosureServiceLocator, ClosureSettings};
+use App\Services\InternalReturn\Support\InternalReturnSettings;
 use App\Services\SelfAssign\SelfAssignPolicy;
 use App\Support\Menu\Concerns\ActivityNavHelpers;
 
@@ -47,7 +48,7 @@ final class ServiceNav extends SidebarNav
         $notes  = [['components.count.countnotes', ['service' => $service->uuid]]];
 
         // Auto-atribuição bloqueada para o usuário: a lista some do menu (a rota leva ao Acompanhamento; SelfAssignPolicy).
-        $list      = app(SelfAssignPolicy::class)->hidesList(auth()->user(), $service instanceof Service ? $service : null)
+        $list = app(SelfAssignPolicy::class)->hidesList(auth()->user(), $service instanceof Service ? $service : null)
             ? null
             : self::item('lista', "Lista de {$name}", 'services.main', 'ri-list-check-2', [], [], $params);
         $activity  = self::item('atividade', "Atividade {$name}", 'services.main', 'ri-list-check-2', [], $notes, $params);
@@ -69,7 +70,6 @@ final class ServiceNav extends SidebarNav
             ])],
             'fiscalizacao' => array_values(array_filter([
                 $follow([$activity, $historic, self::item('ads', 'Solicitações ADS', 'services.ads.requests', 'ri-file-add-line', [], [], $params)]),
-                self::closureInboxGroup($service, 'services.closure_inbox'),
             ])),
             'levantamento' => [$follow([$activity, self::item('viabilidade', 'Em viabilidade', 'services.hiringsurvey', 'ri-radar-line', [], [], $params), $historic])],
             'oexterno'     => [self::group('entidade-externa', 'Entidade externa', 'ri-building-2-line', [
@@ -95,13 +95,34 @@ final class ServiceNav extends SidebarNav
                     self::item('des-andamento', 'Em andamento', 'services.uncancellations.ongoing', 'ri-loader-4-line', [], [], $params),
                     self::item('des-hist', 'Histórico', 'services.uncancellations.history', 'ri-history-line', [], [], $params),
                 ]),
-                self::closureInboxGroup($service, 'services.closure_inbox'),
             ])),
             'publicacao' => [$follow([$accompany, $historic])],
             default      => [$follow([$list, $accompany, self::item('espera', 'Lista de espera', 'services.waiting', 'ri-timer-line', [], [['components.count.countwaiting', ['service' => $service->uuid]]], $params), $historic])],
         };
 
-        return self::activityModule($service, 'Serviço', $groups);
+        return self::activityModule($service, 'Serviço', array_values(array_filter([...$groups, self::internalReturnGroup($service)])));
+    }
+
+    /**
+     * Retorno interno da atividade (dropdown como o Acompanhamento): "Meus RIs" se a atividade recebe RI (configuração de destinos)
+     * e "RIs solicitados" se ela pode pedir RI (origens da atividade em config/internal_returns.php, ligadas). O RI fica em cada
+     * atividade envolvida, separado da lista de atividade (docs/ri/PLANO_RI.md).
+     */
+    private static function internalReturnGroup(object $service): ?array
+    {
+        $settings = app(InternalReturnSettings::class);
+        $params   = ['service' => $service->uuid];
+        $items    = [];
+
+        if ($settings->receives((string) $service->uuid)) {
+            $items[] = self::item('meus-ris', 'Meus RIs', 'services.internal_returns', 'ri-arrow-go-back-line', [], [['components.count.internal-returns', ['service' => $service->uuid, 'mode' => 'mine']]], $params);
+        }
+
+        if ($settings->originsControlledBy($service->folder ?? null, \App\Services\InternalReturn\Models\OriginSetting::CONTROL_REQUESTER) !== []) { // configurador: quem pediu acompanha
+            $items[] = self::item('ris-solicitados', 'RIs solicitados', 'services.internal_returns.requested', 'ri-send-plane-line', [], [['components.count.internal-returns', ['service' => $service->uuid, 'mode' => 'requested']]], $params);
+        }
+
+        return $items ? self::group('retorno-interno', 'Retorno interno', 'ri-arrow-go-back-line', $items) : null;
     }
 
     /**
@@ -125,8 +146,9 @@ final class ServiceNav extends SidebarNav
         $items[] = self::item('transferencias', 'Transferências', 'services.transfers', 'ri-arrow-left-right-line', [], [['components.count.closure-transfers']], $params);
         $items[] = self::item('historico', 'Meu histórico', 'services.historic', 'ri-history-line', [], [], $params);
 
-        return self::activityModule($service, 'Serviço', [
+        return self::activityModule($service, 'Serviço', array_values(array_filter([
             ['can' => 'closure.work'] + self::group('acompanhamento', 'Acompanhamento', 'ri-list-check-2', $items),
-        ], 'ri-door-lock-line');
+            self::internalReturnGroup($service),
+        ])), 'ri-door-lock-line');
     }
 }

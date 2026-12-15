@@ -1,0 +1,143 @@
+// Modal do Detalhe do RI (livewire/internal-returns/show.blade.php): faixa de resumo, cartão do Pedido e cartão de Conversa/Histórico.
+// Prefixo `rid-` (nunca `ri-`: o Remix Icon aplica a fonte de ícones a toda classe que começa com `ri-`).
+// Só tokens (`var(--ops-*)`); nada de cor própria.
+
+.ops-modal .rid {
+    display: grid;
+    gap: 16px;
+
+    .rid-summary {
+        background: var(--ops-surface);
+        border: 1px solid var(--ops-line);
+        border-radius: 12px;
+        display: grid;
+        gap: 12px 24px;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        padding: 14px var(--ops-edge);
+    }
+
+    .rid-fact {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+
+        strong { color: var(--ops-ink); font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .ops-badge { align-self: flex-start; }
+    }
+
+    .rid-label {
+        color: var(--ops-muted);
+        font-size: .68rem;
+        font-weight: 800;
+        letter-spacing: .06em;
+        text-transform: uppercase;
+    }
+
+    .rid-card {
+        background: var(--ops-surface);
+        border: 1px solid var(--ops-line);
+        border-radius: 12px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .rid-card-head {
+        align-items: center;
+        border-bottom: 1px solid var(--ops-line);
+        color: var(--ops-ink);
+        display: flex;
+        font-size: .78rem;
+        font-weight: 800;
+        gap: 8px;
+        letter-spacing: .05em;
+        min-height: 52px;
+        padding: 8px var(--ops-edge);
+        text-transform: uppercase;
+
+        i { color: var(--ops-accent); font-size: 1rem; }
+    }
+
+    .rid-card-body {
+        display: grid;
+        gap: 16px;
+        padding: 16px var(--ops-edge);
+    }
+
+    .rid-tags {
+        align-items: center;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .rid-request {
+        background: var(--ops-accent-soft-weak);
+        border-left: 3px solid var(--ops-accent);
+        border-radius: 8px;
+        color: var(--ops-ink);
+        font-size: .9rem;
+        line-height: 1.5;
+        margin: 0;
+        padding: 10px 14px;
+        white-space: pre-line;
+    }
+
+    .rid-people {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: 1fr 1fr;
+        margin: 0;
+
+        dt { color: var(--ops-muted); font-size: .68rem; font-weight: 800; letter-spacing: .06em; margin-bottom: 2px; text-transform: uppercase; }
+        dd { color: var(--ops-ink); font-weight: 700; margin: 0; }
+        dd span { color: var(--ops-muted); display: block; font-size: .78rem; font-weight: 500; }
+    }
+
+    .rid-thread {
+        display: grid;
+        flex: 1;
+        gap: 10px;
+        max-height: 46vh;
+        overflow-y: auto;
+        padding: 16px var(--ops-edge);
+        align-content: start;
+    }
+
+    .rid-msg {
+        background: var(--ops-surface-soft);
+        border: 1px solid var(--ops-line-soft);
+        border-radius: 10px;
+        display: grid;
+        gap: 8px;
+        padding: 10px 14px;
+    }
+
+    .rid-msg-head {
+        align-items: center;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+
+        strong { color: var(--ops-ink); font-size: .86rem; }
+    }
+
+    .rid-msg-text { color: var(--ops-ink); font-size: .9rem; line-height: 1.5; overflow-wrap: anywhere; }
+
+    .rid-composer {
+        border-top: 1px solid var(--ops-line);
+        display: grid;
+        gap: 10px;
+        padding: 14px var(--ops-edge);
+    }
+
+    .rid-composer-bar {
+        align-items: center;
+        display: flex;
+        gap: 12px;
+
+        .form-control { flex: 1; min-width: 0; }
+        .btn { flex: none; }
+    }
+}

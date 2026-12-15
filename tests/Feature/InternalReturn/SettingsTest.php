@@ -3,7 +3,8 @@
 use App\Http\Livewire\Config\System\InternalReturnRules;
 use App\Models\{Audit, Note, Service, User};
 use App\Services\InternalReturn\Exceptions\InternalReturnException;
-use App\Services\InternalReturn\Support\InternalReturnSettings;
+use App\Services\InternalReturn\Support\{InternalReturnOrigins, InternalReturnSettings};
+use App\Services\Payment\PaymentInternalReturnOrigin;
 use App\Support\Errors\ErrorCode;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -83,15 +84,6 @@ it('libera destino para a origem só com origem ligada, rota e destino ligado', 
         ->and($settings->canRoute($key, $other->uuid))->toBeTrue();
 });
 
-it('não repete nome de tipo de solicitação no mesmo destino', function () {
-    $settings = app(InternalReturnSettings::class);
-    $settings->saveRequestType(null, $this->service->uuid, 'Anexar PDF', true, false, true, 1, $this->admin);
-
-    expect(fn () => $settings->saveRequestType(null, $this->service->uuid, 'Anexar PDF', false, true, true, 2, $this->admin))
-        ->toThrow(InternalReturnException::class)
-        ->and($settings->requestTypes($this->service->uuid))->toHaveCount(1);
-});
-
 it('o banco impede dois RIs ativos do mesmo solicitante, origem e destino na Nota', function () {
     $note = Note::create(['note' => '4000000101']);
     $row  = ['note_id' => $note->id, 'service_id' => $this->service->uuid, 'completed' => false, 'origin_key' => 'test_origin', 'requested_by' => $this->admin->id, 'created_at' => now(), 'updated_at' => now()];
@@ -103,22 +95,82 @@ it('o banco impede dois RIs ativos do mesmo solicitante, origem e destino na Not
     expect(fn () => DB::table('reclaims')->insert($row + ['status' => 'DELIVERED']))->toThrow(QueryException::class);
 });
 
-it('abre a tela só para administrador e salva o destino pelo modal', function () {
+it('abre a tela só para administrador e os prazos ficam no modal', function () {
     $this->actingAs(User::factory()->create(['admin' => false, 'superadm' => false]));
     Livewire::test(InternalReturnRules::class)->assertForbidden();
 
     $this->actingAs($this->admin);
+    app(InternalReturnSettings::class)->addTarget(FakeInternalReturnOrigin::KEY, $this->service->uuid, $this->admin);
+
     Livewire::test(InternalReturnRules::class)
         ->assertSee('Retorno interno')
         ->assertSee('Origem de teste')
         ->call('openDestination', $this->service->uuid)
-        ->set('destinationForm.enabled', true)
         ->set('destinationForm.deadline_days', 4)
         ->call('saveDestination')
-        ->call('resetType')
-        ->set('typeForm.name', 'Corrigir o croqui')
-        ->call('saveType')
-        ->assertSee('Corrigir o croqui');
+        ->assertDontSee('Tipos de solicitação')
+        ->call('openOrigin', FakeInternalReturnOrigin::KEY)
+        ->set('originForm.validation_days', 5)
+        ->call('saveOrigin');
 
     $this->assertDatabaseHas('internal_return_destination_settings', ['service_id' => $this->service->uuid, 'deadline_days' => 4, 'enabled' => 1]);
+    $this->assertDatabaseHas('internal_return_origin_settings', ['origin_key' => FakeInternalReturnOrigin::KEY, 'validation_days' => 5, 'enabled' => 1]);
+});
+
+it('configurador em poucos cliques: escolhe a atividade, para quem devolve (um ou mais) e já liga o RI em quem recebe', function () {
+    $this->actingAs($this->admin);
+    $key    = FakeInternalReturnOrigin::KEY;
+    $survey = Service::create(['service' => 'Levantamento', 'folder' => 'levantamento']);
+    $fresh  = function () {
+        app()->forgetScopedInstances(); // como numa nova requisição
+
+        return app(InternalReturnSettings::class);
+    };
+
+    expect($fresh()->receives($this->service->uuid))->toBeFalse();
+
+    $screen = Livewire::test(InternalReturnRules::class)->call('addOrigin', $key)->assertSee('Devolve para quem?');
+    $this->assertDatabaseMissing('internal_return_routes', ['origin_key' => $key]); // só grava com destino
+
+    $screen->call('addTarget', $key, $this->service->uuid)->assertSet('adding', null);
+    expect($fresh()->receives($this->service->uuid))->toBeTrue()
+        ->and($fresh()->targetsOf($key)->pluck('uuid')->all())->toBe([$this->service->uuid]);
+
+    $screen->call('addTarget', $key, $survey->uuid);
+    expect($fresh()->targetsOf($key))->toHaveCount(2);
+
+    // Tirar um destino que ninguém mais usa desliga o RI nele; o último não sai.
+    $screen->call('removeTarget', $key, $this->service->uuid);
+    expect($fresh()->targetsOf($key)->pluck('uuid')->all())->toBe([$survey->uuid])
+        ->and($fresh()->receives($this->service->uuid))->toBeFalse();
+    $screen->call('removeTarget', $key, $survey->uuid);
+    expect($fresh()->targetsOf($key)->pluck('uuid')->all())->toBe([$survey->uuid]);
+
+    // Controle no serviço: liga/desliga num clique.
+    $screen->call('toggleService', $key);
+    expect($fresh()->serviceControls($key))->toBeFalse();
+    $screen->call('toggleService', $key);
+    expect($fresh()->serviceControls($key))->toBeTrue();
+
+    $screen->call('removeOrigin', $key);
+    expect($fresh()->originEnabled($key))->toBeFalse()->and($fresh()->receives($survey->uuid))->toBeFalse();
+
+    // Voltar ao RI começa do zero, sem os destinos antigos.
+    $screen->call('addOrigin', $key)->call('addTarget', $key, $this->service->uuid);
+    expect($fresh()->targetsOf($key)->pluck('uuid')->all())->toBe([$this->service->uuid]);
+});
+
+it('adicionar um destino a uma atividade não o libera para as outras que valiam "qualquer um"', function () {
+    // Duas origens: a de teste (sem rota = qualquer um ligado) e a da Medição.
+    $other = 'payment';
+    app()->instance(InternalReturnOrigins::class, new InternalReturnOrigins(app(), [FakeInternalReturnOrigin::class, PaymentInternalReturnOrigin::class]));
+    app()->forgetScopedInstances();
+
+    $settings = app(InternalReturnSettings::class);
+    $settings->saveDestination($this->service->uuid, true, 2, true, 21, $this->admin);
+    $survey = Service::create(['service' => 'Levantamento', 'folder' => 'levantamento']);
+
+    $settings->addTarget($other, $survey->uuid, $this->admin);
+
+    expect($settings->targetsOf(FakeInternalReturnOrigin::KEY)->pluck('uuid')->all())->toBe([$this->service->uuid]);
 });

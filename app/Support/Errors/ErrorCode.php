@@ -108,21 +108,22 @@ enum ErrorCode: int
     case UncancellationRule        = 379;
 
     // Retorno Interno (App\Services\InternalReturn)
-    case RiInvalidData        = 401;
-    case RiActionNotAllowed   = 402;
-    case RiUnknownOrigin      = 403;
-    case RiDuplicateActive    = 404;
-    case RiOriginDisabled     = 405;
-    case RiRouteNotAllowed    = 406;
-    case RiRequestTypeInvalid = 407;
-    case RiNotRequester       = 408;
-    case RiNotExecutor        = 409;
-    case RiExecutorInactive   = 410;
-    case RiNotFound           = 411;
-    case RiFileRequired       = 412;
-    case RiNotDispatcher      = 413;
-    case RiSettingsRule       = 414;
-    case InternalReturnRule   = 499;
+    case RiInvalidData            = 401;
+    case RiActionNotAllowed       = 402;
+    case RiUnknownOrigin          = 403;
+    case RiDuplicateActive        = 404;
+    case RiOriginDisabled         = 405;
+    case RiRouteNotAllowed        = 406;
+    case RiRequestTypeInvalid     = 407;
+    case RiNotRequester           = 408;
+    case RiNotExecutor            = 409;
+    case RiExecutorInactive       = 410;
+    case RiNotFound               = 411;
+    case RiFileRequired           = 412;
+    case RiNotDispatcher          = 413;
+    case RiSettingsRule           = 414;
+    case RiCategoryNotForActivity = 415;
+    case InternalReturnRule       = 499;
 
     // Não previstos (sempre acompanhados de referência no log)
     case DispatchUnexpected       = 900;
@@ -189,7 +190,7 @@ enum ErrorCode: int
             self::ClosureNoOrderSelected        => 'Nenhuma Ordem selecionada.',
             self::ClosureUserNotInCompany       => 'Usuário não pertence à empresa de destino.',
             self::ClosureNoteCanceled           => 'Nota/OV cancelada.',
-            self::ClosureLockedByRi             => 'Obra travada por RI com o Desenho.',
+            self::ClosureLockedByRi             => 'Obra travada por RI em aberto.',
             self::ClosureServiceMissing         => 'Serviço de Encerramento não provisionado.',
             self::ClosureOrderNotFound          => 'Ordem inexistente.',
             self::ClosureOrderIneligible        => 'Ordem não elegível para o Encerramento.',
@@ -243,6 +244,7 @@ enum ErrorCode: int
             self::RiFileRequired                => 'Tipo de solicitação exige anexo.',
             self::RiNotDispatcher               => 'Ação só do despachante.',
             self::RiSettingsRule                => 'Regra da configuração do RI.',
+            self::RiCategoryNotForActivity      => 'Categoria do RI não vale para a atividade.',
             self::InternalReturnRule            => 'Regra do RI (sem código específico).',
             self::DispatchUnexpected            => 'Erro não previsto no despacho.',
             self::ClosureUnexpected             => 'Erro não previsto no Encerramento.',

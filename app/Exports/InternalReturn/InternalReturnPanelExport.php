@@ -40,16 +40,28 @@ class InternalReturnPanelExport implements WithMultipleSheets
                 ['Tempo médio até a entrega (h)', $num($s['avg_hours'])],
                 ['Origem parada esperando RI no período (h)', $s['origin_wait_hours']],
             ]),
-            new StyledArraySheetExport('Por etapa', ['Etapa', 'RIs', 'Tempo médio (h)', 'Mais antigo (h)'],
-                array_map(fn ($a) => [$a['stage'], $a['count'], $a['avg_hours'], $a['max_hours']], $this->report['aging'])),
+            new StyledArraySheetExport(
+                'Por etapa',
+                ['Etapa', 'RIs', 'Tempo médio (h)', 'Mais antigo (h)'],
+                array_map(fn ($a) => [$a['stage'], $a['count'], $a['avg_hours'], $a['max_hours']], $this->report['aging'])
+            ),
             $group($this->report['byDestination'], 'Destino'),
             $group($this->report['byOrigin'], 'Origem'),
-            new StyledArraySheetExport('Executores', ['Executor', 'Entregas', 'Estouros', 'Devoluções'],
-                array_map(fn ($e) => [$e['label'], $e['delivered'], $e['late'], $e['returned']], $this->report['byExecutor'])),
-            new StyledArraySheetExport('RIs', ['RI', 'Nota/OV', 'Origem', 'Solicitante', 'Destino', 'Executor', 'Situação', 'Encerramento', 'Ciclo', 'Aberto em', 'Prazo', 'Entregue em', 'Encerrado em', 'Estourou', 'Pedido'],
-                array_map(fn ($r) => array_values($r), $this->rows)),
-            new StyledArraySheetExport('Eventos', ['RI', 'Quando', 'Evento', 'Código', 'Ciclo', 'De', 'Para', 'Quem', 'Com quem ficou', 'Dados', 'Legado'],
-                array_map(fn ($e) => array_values($e), $this->events)),
+            new StyledArraySheetExport(
+                'Executores',
+                ['Executor', 'Entregas', 'Estouros', 'Devoluções'],
+                array_map(fn ($e) => [$e['label'], $e['delivered'], $e['late'], $e['returned']], $this->report['byExecutor'])
+            ),
+            new StyledArraySheetExport(
+                'RIs',
+                ['RI', 'Nota/OV', 'Origem', 'Solicitante', 'Destino', 'Executor', 'Categoria', 'Subcategoria', 'Situação', 'Encerramento', 'Ciclo', 'Aberto em', 'Prazo', 'Entregue em', 'Encerrado em', 'Estourou', 'Pedido'],
+                array_map(fn ($r) => array_values($r), $this->rows)
+            ),
+            new StyledArraySheetExport(
+                'Eventos',
+                ['RI', 'Quando', 'Evento', 'Código', 'Ciclo', 'De', 'Para', 'Quem', 'Com quem ficou', 'Dados', 'Legado'],
+                array_map(fn ($e) => array_values($e), $this->events)
+            ),
             new StyledArraySheetExport('Controle Exportacao', ['Campo', 'Valor'], $this->audit),
         ];
     }

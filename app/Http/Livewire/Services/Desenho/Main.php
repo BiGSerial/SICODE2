@@ -15,6 +15,7 @@ use Livewire\{Component, WithPagination};
 class Main extends Component
 {
     use WithListFilters;
+    use \App\Http\Livewire\Concerns\SplitsInternalReturns;
     use WithPagination;
     use \App\Http\Livewire\Concerns\WithSapWaitingToggle;
     use BuildsLegalNoteTags;
@@ -69,8 +70,9 @@ class Main extends Component
         'openProjectReviewFromNotification' => 'openProjectReviewFromNotification',
     ];
 
-    public function mount($service)
+    public function mount($service, bool $onlyRi = false)
     {
+        $this->onlyRi                      = $onlyRi;
         $this->service                     = Service::where('uuid', $service)->first();
         $this->showProjectReviewInProgress = (bool) session('desenho.show_project_review_in_progress', false);
         $this->tab                         = in_array($this->tab, self::TABS, true) ? $this->tab : 'producao';
@@ -503,7 +505,7 @@ class Main extends Component
 
     private function baseListQuery(bool $applyStatusFilter = true, array $exceptFilters = [], bool $respectProjectReviewInProgressPreference = true)
     {
-        return Production::where('service_id', $this->service->uuid)
+        return $this->splitInternalReturns(Production::where('service_id', $this->service->uuid))
             ->when($this->user_s, function ($q) {
                 return $q->where('user_id', $this->user_s);
             }, function ($q) {
@@ -612,6 +614,7 @@ class Main extends Component
         return view('livewire.services.desenho.main', [
             'lists'               => $lists,
             'rows'                => $lists->getCollection()->map(fn (Production $production) => $presenter->mine($production)),
+            'riViews'             => $this->internalReturnViews($lists->items()),
             'legalTagsByNoteId'   => $this->buildLegalTagsByNoteIds(collect($lists->items())->pluck('note_id')->all()),
             'statusFilterOptions' => $this->statusFilterOptions,
             'sapWaiting'          => $this->sapWaitingCounts(fn ($done) => SapUnchanged::applyNoteHold($done->where('productions.status', 5), $this->service), $this->user_s ?: auth()->id()),

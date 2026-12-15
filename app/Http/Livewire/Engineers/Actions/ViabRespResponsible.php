@@ -2,13 +2,15 @@
 
 namespace App\Http\Livewire\Engineers\Actions;
 
-use App\Models\{Production, Service, Viability};
+use App\Models\{Production, Viability};
 use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
 class ViabRespResponsible extends Component
 {
+    use \App\Http\Livewire\Concerns\PicksInternalReturnCategory;
+
     public ?Viability $viability = null;
 
     public $decision;
@@ -45,7 +47,7 @@ class ViabRespResponsible extends Component
     public function getInfoResponse(Viability $viability)
     {
         $this->viability   = $viability;
-        $this->serviceList = Service::where('canReturn', true)->orderBy('service')->get();
+        $this->serviceList = app(\App\Services\InternalReturn\Support\InternalReturnSettings::class)->destinationsFor(\App\Services\Viability\InternalReturn\EngineeringInternalReturnOrigin::KEY); // destinos da configuração do RI (rotas da origem)
 
         if ($this->viability) {
             $this->dispatchBrowserEvent('showModal', [
@@ -147,9 +149,7 @@ class ViabRespResponsible extends Component
             ]);
 
             if ($this->options === 'DEVOLVER') {
-                $this->validate([
-                    'service' => 'required',
-                ]);
+                $this->validate(['service' => 'required'] + $this->riCategoryRules(), $this->riCategoryMessages());
             }
 
             $this->dispatchBrowserEvent('alertar', [
@@ -225,7 +225,8 @@ class ViabRespResponsible extends Component
                         if ($this->service) {
                             // RI pelo módulo de Retorno Interno (docs/ri/PLANO_RI.md): último executor ativo ou fila do despachante.
                             try {
-                                \App\Services\Viability\InternalReturn\ViabilityInternalReturn::forViability($this->viability, (string) $this->service, (string) $this->responser, 'engineering', auth()->user());
+                                [$riCategory, $riSubcategory] = $this->riClassification();
+                                \App\Services\Viability\InternalReturn\ViabilityInternalReturn::forViability($this->viability, (string) $this->service, (string) $this->responser, 'engineering', auth()->user(), $riCategory, $riSubcategory);
                             } catch (\App\Services\InternalReturn\Exceptions\InternalReturnException $e) {
                                 DB::rollBack();
                                 $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'warning', 'title' => 'RETORNO INTERNO NÃO ENVIADO', 'html' => e($e->userMessage()), 'timer' => 6000]);

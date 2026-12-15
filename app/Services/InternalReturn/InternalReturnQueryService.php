@@ -20,7 +20,7 @@ use Illuminate\Support\Collection;
  */
 class InternalReturnQueryService implements InternalReturnQuery
 {
-    private const RELATIONS = ['Note:id,note', 'Service:id,uuid,service', 'Requester:id,name', 'Executor:id,name', 'StageHolder:id,name'];
+    private const RELATIONS = ['Note:id,note', 'Service:id,uuid,service', 'Requester:id,name', 'Executor:id,name', 'StageHolder:id,name', 'Subcategory:id,category_id,name', 'Subcategory.Category:id,name', 'Production:id,user_id,completed', 'Production.User:id,name'];
 
     public function __construct(private readonly InternalReturnOrigins $origins)
     {
@@ -93,9 +93,12 @@ class InternalReturnQueryService implements InternalReturnQuery
 
     public function countsFor(string $userId): InternalReturnCounts
     {
+        // Mesmo recorte de openFor: RIs do módulo com o executor e RIs legados abertos na produção D5 dele.
         $mine = Reclaim::query()
-            ->where('executor_user_id', $userId)
-            ->whereIn('status', [Status::ASSIGNED->value, Status::IN_PROGRESS->value])
+            ->where(fn ($q) => $q
+                ->where(fn ($m) => $m->where('executor_user_id', $userId)->whereIn('status', [Status::ASSIGNED->value, Status::IN_PROGRESS->value]))
+                ->orWhere(fn ($l) => $l->whereNull('status')->where('completed', false)
+                    ->whereHas('Production', fn ($p) => $p->where('user_id', $userId)->where('completed', false))))
             ->selectRaw('COUNT(*) as total, SUM(CASE WHEN breached_at IS NOT NULL OR due_at < ? THEN 1 ELSE 0 END) as late', [now()])
             ->first();
 
@@ -184,6 +187,29 @@ class InternalReturnQueryService implements InternalReturnQuery
             ->map(fn (Reclaim $r) => $this->view($r));
     }
 
+    public function forNotes(array $noteIds, ?string $originKey = null, ?string $destinationServiceId = null, bool $onlyOpen = true): Collection
+    {
+        if ($noteIds === []) {
+            return collect();
+        }
+
+        $query = Reclaim::query()->with(self::RELATIONS);
+
+        return ($onlyOpen ? $this->open($query) : $query)
+            ->whereIn('reclaims.note_id', $noteIds)
+            ->when($originKey, fn ($q) => $q->where('reclaims.origin_key', $originKey))
+            ->when($destinationServiceId, fn ($q) => $q->where('reclaims.service_id', $destinationServiceId))
+            ->orderByDesc('reclaims.id')->get()
+            ->map(fn (Reclaim $r) => $this->view($r))->groupBy('noteId');
+    }
+
+    public function withOriginEffect(array $reclaimIds, string $effect): array
+    {
+        return $reclaimIds === [] ? [] : EventRecord::query()->whereIn('reclaim_id', $reclaimIds)
+            ->where('event', \App\Enum\InternalReturnEvent::ORIGIN_EFFECT->value)->where('payload->effect', $effect)
+            ->distinct()->pluck('reclaim_id')->map(fn ($id) => (int) $id)->all();
+    }
+
     public function agingByStage(InternalReturnFilters $filters): Collection
     {
         $now  = now();
@@ -213,6 +239,15 @@ class InternalReturnQueryService implements InternalReturnQuery
         return $productions
             ->whereNotIn("{$table}.id", CycleProduction::query()->select('production_id'))
             ->whereNotIn("{$table}.id", Reclaim::query()->whereNotNull('production_id')->select('production_id'));
+    }
+
+    public function onlyInternalReturns(Builder $productions): Builder
+    {
+        $table = $productions->getModel()->getTable();
+
+        return $productions->where(fn ($q) => $q
+            ->whereIn("{$table}.id", CycleProduction::query()->select('production_id'))
+            ->orWhereIn("{$table}.id", Reclaim::query()->whereNotNull('production_id')->select('production_id')));
     }
 
     public function activeForOriginProductions(string $originKey, array $productionIds): Collection
@@ -339,6 +374,7 @@ class InternalReturnQueryService implements InternalReturnQuery
 
         return $query
             ->when($filters->originKey, fn ($q) => $q->where('reclaims.origin_key', $filters->originKey))
+            ->when($filters->originKeys, fn ($q) => $q->whereIn('reclaims.origin_key', $filters->originKeys))
             ->when($filters->destinationServiceId, fn ($q) => $q->where('reclaims.service_id', $filters->destinationServiceId))
             ->when($filters->requestedBy, fn ($q) => $q->where('reclaims.requested_by', $filters->requestedBy))
             ->when($filters->holderUserId, fn ($q) => $q->where('reclaims.stage_holder_user_id', $filters->holderUserId))
@@ -381,6 +417,9 @@ class InternalReturnQueryService implements InternalReturnQuery
 
         $date = fn ($d) => $d ? CarbonImmutable::instance($d) : null;
 
+        // RI legado na pilha: o executor é o dono da produção D5 (o módulo só grava executor nos RIs novos).
+        $legacyHolder = $ri->status === null && !$ri->completed && $ri->Production && !$ri->Production->completed ? $ri->Production->User : null;
+
         return new InternalReturnView(
             ref: InternalReturnRef::of($ri->id),
             noteId: (int) $ri->note_id,
@@ -398,12 +437,12 @@ class InternalReturnQueryService implements InternalReturnQuery
             destinationName: $ri->Service?->service,
             requestTypeId: $ri->request_type_id,
             requestTypeName: $typeName,
-            category: $ri->category,
+            category: $ri->Subcategory?->Category?->name ?? $ri->category,
             requestMessage: $ri->request_message,
-            executorUserId: $ri->executor_user_id,
-            executorName: $ri->Executor?->name,
-            stageHolderUserId: $ri->stage_holder_user_id,
-            stageHolderName: $ri->StageHolder?->name,
+            executorUserId: $ri->executor_user_id ?? $legacyHolder?->id,
+            executorName: $ri->Executor?->name ?? $legacyHolder?->name,
+            stageHolderUserId: $ri->stage_holder_user_id ?? $legacyHolder?->id,
+            stageHolderName: $ri->StageHolder?->name ?? $legacyHolder?->name,
             stageEnteredAt: $date($ri->stage_entered_at),
             dueAt: $date($ri->due_at),
             validationDueAt: $date($ri->validation_due_at),
@@ -418,6 +457,7 @@ class InternalReturnQueryService implements InternalReturnQuery
             deliveredAt: $date($ri->delivered_at),
             closedAt: $date($ri->closed_at),
             originProductionId: $ri->origin_production_id ? (int) $ri->origin_production_id : null,
+            subcategory: $ri->Subcategory?->name,
         );
     }
 }

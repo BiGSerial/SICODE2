@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\SelfAssign\SelfAssignPolicy;
 use App\Models\{Production, Service};
+use App\Services\InternalReturn\Support\InternalReturnSettings;
+use App\Services\SelfAssign\SelfAssignPolicy;
 use Illuminate\Http\Request;
 
 class ServicesController extends Controller
@@ -22,6 +23,40 @@ class ServicesController extends Controller
         ]);
     }
 
+    /**
+     * Lista de atividade de quem recebe RI: a mesma tela, recortada só para RI (mesmas ações). Atividade sem lista própria
+     * recortável cai na lista do módulo, filtrada pelo destino.
+     */
+    // Lista de RI de cada atividade: config/internal_returns.php → activity_lists (InternalReturnSettings::activityList).
+
+    public function internalReturns(Request $request)
+    {
+        $service  = Service::where('uuid', $request->route('service'))->firstOrFail();
+        $settings = app(InternalReturnSettings::class);
+        $list     = $settings->activityList($service->folder);
+        abort_unless($list && $settings->receives($service->uuid), 404);
+
+        return view('services.internal_returns', [
+            'service'   => $service,
+            'crumb'     => 'Meus RIs',
+            'component' => $list,
+            'params'    => ['service' => $service->uuid, 'onlyRi' => true],
+        ]);
+    }
+
+    public function internalReturnsRequested(Request $request)
+    {
+        $service = Service::where('uuid', $request->route('service'))->firstOrFail();
+        abort_unless(app(InternalReturnSettings::class)->originsControlledBy($service->folder, \App\Services\InternalReturn\Models\OriginSetting::CONTROL_REQUESTER) !== [], 404);
+
+        return view('services.internal_returns', [
+            'service'   => $service,
+            'crumb'     => 'RIs solicitados',
+            'component' => 'internal-returns.mine',
+            'params'    => ['service' => $service->uuid, 'scope' => 'solicitados'],
+        ]);
+    }
+
     public function accompany(Request $request)
     {
         $service = Service::where('uuid', $request->route('service'))->first();
@@ -35,18 +70,6 @@ class ServicesController extends Controller
         return view($view, [
             'service' => $service,
         ]);
-    }
-
-    /** Caixa do Encerramento dentro da atividade (Medição = pagamento, Fiscalização = fiscalizacao). */
-    public function closureInbox(Request $request)
-    {
-        $service = Service::where('uuid', $request->route('service'))->firstOrFail();
-        $area    = \App\Services\Closure\ClosureArea::forFolder((string) $service->folder);
-
-        abort_if($area === null, 404);
-        abort_unless(auth()->user()?->can('closure.inbox.' . strtolower($area)), 403);
-
-        return view('closure.inbox', ['service' => $service, 'area' => $area, 'menu' => 'services.' . $service->folder . '.menu']);
     }
 
     /** Transferências entre usuários do Encerramento (recebidas, enviadas, histórico). */

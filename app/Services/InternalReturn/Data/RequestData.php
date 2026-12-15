@@ -31,6 +31,8 @@ final class RequestData
         array $attachments = [],
         // Executor indicado pela origem (decisão 18): vale se estiver ativo na atividade; senão, a regra do último contato.
         public readonly ?string $preferredExecutorId = null,
+        // O solicitante é despachante do destino e já escolheu o executor: vai direto para ele, sem a regra do último contato.
+        public readonly bool $assignNow = false,
     ) {
         if ($noteId <= 0 || trim($requestedBy) === '') {
             throw InternalReturnException::invalidData('Nota/OV e solicitante são obrigatórios para abrir um RI.');

@@ -17,7 +17,8 @@ class InternalReturnsController extends Controller
     {
         abort_unless(app(InternalReturnQuery::class)->canView(InternalReturnRef::of($reclaim), (string) auth()->id()), 403);
 
-        return view('internal_returns.page', ['component' => 'internal-returns.show', 'params' => ['reclaimId' => $reclaim], 'crumb' => 'RI #' . $reclaim]);
+        // O Detalhe do RI é um modal global: o link (avisos, e-mail) abre Meus RIs com o modal aberto.
+        return redirect()->route('internal_returns.mine', ['ri' => $reclaim]);
     }
 
     public function pool()

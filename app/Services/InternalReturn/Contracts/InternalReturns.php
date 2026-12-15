@@ -51,6 +51,12 @@ interface InternalReturns
     public function complement(InternalReturnRef $ref, User $actor, ComplementData $data): void;
 
     /**
+     * Outra pessoa da origem passa a acompanhar e validar o RI (ex.: quem assumiu a atividade que o RI antecipou). Vale para
+     * o RI aberto ou encerrado (não o cancelado); quem pediu fica no histórico. Idempotente.
+     */
+    public function changeRequester(InternalReturnRef $ref, User $to, string $reason, ?User $actor = null): void;
+
+    /**
      * Registra no histórico do RI o que a origem fez no domínio dela por causa do RI (rastreabilidade e análise), ex.:
      * `production_paused`, `production_resumed` com `seconds`. Não muda o RI.
      *

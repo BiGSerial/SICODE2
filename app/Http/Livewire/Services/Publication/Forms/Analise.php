@@ -186,8 +186,11 @@ class Analise extends Component
 
             if ($this->production->d5) {
 
-                if ($this->production->Reclaim->category && ($this->production->Reclaim->category != 'LIBERAR EO')) {
-                    $this->conclusion = $this->production->Reclaim->category;
+                // Motivo do RI (texto antigo ou subcategoria do catálogo) vira a conclusão; LIBERAR EO não é conclusão de desenho.
+                $riMotive = \App\Services\InternalReturn\Support\RiCategoryCatalog::legacyMotive($this->production->Reclaim?->category, $this->production->Reclaim?->Subcategory?->name);
+
+                if ($riMotive && $riMotive !== 'LIBERAR EO') {
+                    $this->conclusion = $riMotive;
                     $this->needFiles  = true;
                     $this->updatedConclusion();
                 }

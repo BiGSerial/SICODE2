@@ -90,7 +90,7 @@
                     </colgroup>
                     <thead>
                         <tr>
-                            <th>Nota · rubrica</th>
+                            <th class="is-left">Nota · rubrica</th>
                             <th>Arquivos</th>
                             <th>Protocolo</th>
                             <th>Último protocolo</th>

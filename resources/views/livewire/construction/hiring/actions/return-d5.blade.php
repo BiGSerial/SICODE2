@@ -14,7 +14,7 @@
     <p class="fw-bold fs-6 my-0 py-0">Selecione o Serviço para Devolução (RI):</p>
     <p class="mb-2 mb-3 py-0">
         <select class="form-select border border-primary" aria-label="Default select example"
-            wire:model.defer="service_s">
+            wire:model="service_s">
             <option value="" selected>Selecione o Serviço</option>
             @if ($services)
                 @foreach ($services as $service)
@@ -25,6 +25,8 @@
             @endif
         </select>
     </p>
+
+    <x-ri.category-picker class="mb-3" :categories="$this->riCategories" :subcategories="$this->riSubcategories" />
 
     <div @click.away="confirm=false">
         <div class="text-center mb-3" x-show="!confirm">

@@ -143,16 +143,16 @@ it('escreve uma linha por retorno, com data real do Excel e dias em aberto como 
     $rows = exportWith([assignedReclaim(), reclaimRow()])['Retornos'];
 
     // As quatro primeiras linhas são marca, descrição, espaço e cabeçalho; os dados vêm depois.
-    expect($rows[3][0])->toBe('Origem')->and($rows[3][11])->toBe('Enviado em')->and($rows[3][12])->toBe('Dias em aberto')
+    expect($rows[3][0])->toBe('Origem')->and($rows[3][12])->toBe('Enviado em')->and($rows[3][13])->toBe('Dias em aberto')
         ->and(array_slice($rows, 4))->toHaveCount(2);
 
     [$first, $second] = array_slice($rows, 4);
 
-    expect($first[11])->toBeFloat()                       // data como número serial do Excel, não texto
-        ->and($first[12])->toBe(3)
-        ->and($first[15])->toBe('Ana Souza')
-        ->and($first[16])->toBe('Satel')
-        ->and($second[15])->toBe('—');                    // sem atribuição: traço, nunca vazio
+    expect($first[12])->toBeFloat()                       // data como número serial do Excel, não texto
+        ->and($first[13])->toBe(3)
+        ->and($first[16])->toBe('Ana Souza')
+        ->and($first[17])->toBe('Satel')
+        ->and($second[16])->toBe('—');                    // sem atribuição: traço, nunca vazio
 });
 
 it('marca "sem andamento" só quando o retorno passa de 24 horas parado', function () {
@@ -161,7 +161,7 @@ it('marca "sem andamento" só quando o retorno passa de 24 horas parado', functi
         assignedReclaim(updatedAt: now()->subHours(2)),
     ])['Retornos'], 4);
 
-    expect($rows[0][13])->toBe('Sim')->and($rows[1][13])->toBe('Não');
+    expect($rows[0][14])->toBe('Sim')->and($rows[1][14])->toBe('Não');
 });
 
 it('mostra sempre as quatro origens na aba Por origem, mesmo sem retornos em algumas', function () {

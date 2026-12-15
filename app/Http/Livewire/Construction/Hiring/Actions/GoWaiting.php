@@ -3,13 +3,15 @@
 namespace App\Http\Livewire\Construction\Hiring\Actions;
 
 use App\Http\Livewire\Reports\Productions;
-use App\Models\{HiringWaiting, Note, Production, Service, User};
+use App\Models\{HiringWaiting, Note, Production, Service};
 use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
 class GoWaiting extends Component
 {
+    use \App\Http\Livewire\Concerns\PicksInternalReturnCategory;
+
     public $notes;
 
     public $services;
@@ -29,21 +31,25 @@ class GoWaiting extends Component
     ];
 
     protected $rules = [
-        'service_s' => 'required',
-        'category'  => 'required',
-        'comment'   => 'required|min:10',
+        'service_s'       => 'required',
+        'category'        => 'required',
+        'riCategoryId'    => 'required',
+        'riSubcategoryId' => 'required',
+        'comment'         => 'required|min:10',
     ];
 
     protected $messages = [
-        'service_s.required' => 'O campo serviço é obrigatório.',
-        'category.required'  => 'O campo categoria é obrigatório.',
-        'comment.required'   => 'O campo comentário é obrigatório.',
-        'comment.min'        => 'O campo comentário deve ter no mínimo 10 caracteres.',
+        'service_s.required'       => 'O campo serviço é obrigatório.',
+        'category.required'        => 'O campo categoria é obrigatório.',
+        'riCategoryId.required'    => 'Escolha a categoria do RI.',
+        'riSubcategoryId.required' => 'Escolha a subcategoria do RI.',
+        'comment.required'         => 'O campo comentário é obrigatório.',
+        'comment.min'              => 'O campo comentário deve ter no mínimo 10 caracteres.',
     ];
 
     public function mount()
     {
-        $this->services = Service::where('canReturn', true)->orderBy('service')->get();
+        $this->services = app(\App\Services\InternalReturn\Support\InternalReturnSettings::class)->destinationsFor(\App\Services\Hiring\HiringInternalReturnOrigin::KEY); // destinos da configuração do RI (rotas da origem)
     }
 
     public function getNotes($notes_ids)
@@ -102,7 +108,7 @@ class GoWaiting extends Component
         $this->dispatchBrowserEvent('alertar', [
             'title' => "RETORNAR PARA PROJETO",
             'msg'   => "
-                <p>Deseja enviar as <span class='fw-bold'> $count </span> nota(s) para a categoria <span class='fw-bold'> $this->category </span> em  <span class='fw-bold'> $service->service </span>?</p>
+                <p>Deseja enviar as <span class='fw-bold'> $count </span> nota(s) para <span class='fw-bold'> {$this->riCategoryLabel()} </span> em  <span class='fw-bold'> $service->service </span>?</p>
                 <div class='card'>
                     <div class='card-body text-left'>
                         <p class='fw-bold'>Comentário:<span class='fw-normal'>  $this->comment </span></p>
@@ -139,7 +145,8 @@ class GoWaiting extends Component
 
         try {
 
-            $waiting = '';
+            $waiting                      = '';
+            [$riCategory, $riSubcategory] = $this->riClassification();
 
             foreach ($this->productions as $production) {
 
@@ -152,13 +159,13 @@ class GoWaiting extends Component
                     $waiting = HiringWaiting::Create([
                         'note_id'    => $production['note']['id'],
                         'service_id' => $this->service_s,
-                        'category'   => $this->category,
+                        'category'   => $this->category, // nome da subcategoria (o motivo, como as telas da Contratação mostram)
                         'comment'    => $this->comment,
                         'user_id'    => auth()->user()->id,
                     ]);
 
                     // RI pelo módulo de Retorno Interno: o executor da atividade (se ativo) ou a fila do despachante.
-                    \App\Services\Hiring\HiringInternalReturn::request($waiting, (string) $this->service_s, (string) $this->comment, $this->category, auth()->user(), $production['production']['user_id'] ?? null);
+                    \App\Services\Hiring\HiringInternalReturn::request($waiting, (string) $this->service_s, (string) $this->comment, $riCategory, auth()->user(), $production['production']['user_id'] ?? null, $riSubcategory);
                 }
 
             }

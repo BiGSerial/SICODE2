@@ -83,7 +83,7 @@
                     </colgroup>
                     <thead>
                         <tr>
-                            <th>Nota · rubrica</th>
+                            <th class="is-left">Nota · rubrica</th>
                             <th>Criado em</th>
                             <th class="is-left">{{ $manage ? 'Pedido · material' : 'Pedido' }}</th>
                             <th class="is-left">Município</th>

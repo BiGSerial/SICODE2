@@ -3,7 +3,7 @@
 namespace App\Http\Livewire\Responsible\Actions;
 
 use App\Helpers\TextValidator;
-use App\Models\{Note, Notetimeline, Production, Reclaim, Service};
+use App\Models\{Note, Notetimeline, Production, Reclaim};
 use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
 use Livewire\{Component, WithPagination};
@@ -12,6 +12,8 @@ use Livewire\{Component, WithPagination};
 
 class RejectProject extends Component
 {
+    use \App\Http\Livewire\Concerns\PicksInternalReturnCategory;
+
     use TextValidator;
     use WithPagination;
 
@@ -66,7 +68,7 @@ class RejectProject extends Component
             'Approval.Reclaims', // Eager load the reclaims relationship directly
         ]);
 
-        $this->serviceList = Service::where('canReturn', true)->orderBy('service')->get();
+        $this->serviceList = app(\App\Services\InternalReturn\Support\InternalReturnSettings::class)->destinationsFor(\App\Services\Viability\InternalReturn\ProjectAnalysisInternalReturnOrigin::KEY); // destinos da configuração do RI (rotas da origem)
 
         if ($this->note) {
             $this->dispatchBrowserEvent('showModal', [
@@ -276,15 +278,16 @@ class RejectProject extends Component
 
             // RI pelo módulo de Retorno Interno: último executor ativo (o desta produção, se ativo) ou fila do despachante.
             try {
-                $ref = \App\Services\Viability\InternalReturn\ViabilityInternalReturn::forApproval(
+                [$riCategory, $riSubcategory] = $this->riClassification();
+                $ref                          = \App\Services\Viability\InternalReturn\ViabilityInternalReturn::forApproval(
                     $this->note->approval,
                     (int) $this->note->id,
                     (string) $this->service,
                     (string) $this->details,
                     \App\Services\Viability\InternalReturn\ProjectAnalysisInternalReturnOrigin::KEY,
                     auth()->user(),
-                    $this->category,
-                    null,
+                    $riCategory,
+                    $riSubcategory,
                     $this->production?->user_id,
                 );
             } catch (\App\Services\InternalReturn\Exceptions\InternalReturnException $e) {

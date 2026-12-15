@@ -3,7 +3,7 @@
 use App\Http\Livewire\Closure\Inbox\Index as InboxIndex;
 use App\Http\Livewire\Closure\Settings\StatusUserMap;
 use App\Models\{Bancoupdate, Company, Service, ServiceUser, User};
-use App\Models\Closure\{ClosureIssue, ClosureStatusUserRoute};
+use App\Models\Closure\{ClosureStatusUserRoute};
 use App\Services\Closure\{ClosureArea, ClosureStatusUserRouteService};
 use App\Services\Closure\Queries\ClosureInboxQuery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -145,33 +145,6 @@ it('does not match a prefix that merely starts with the same letters', function 
     expect(inboxIds(ClosureArea::MEASUREMENT))->toBe([]);
 });
 
-it('lists dispatched issues only for the destination area', function () {
-    $f        = closureScreenFixture();
-    $taxonomy = closureIssueTaxonomy();
-
-    foreach ([[ClosureArea::MEASUREMENT, ClosureIssue::STATUS_REQUESTED], [ClosureArea::SUPERVISION, ClosureIssue::STATUS_REQUESTED], [ClosureArea::MEASUREMENT, ClosureIssue::STATUS_RESOLVED]] as [$area, $status]) {
-        ClosureIssue::query()->create([
-            'order_id'                     => $f['order']->id,
-            'closure_order_state_id'       => $f['state']->id,
-            'origin_area'                  => ClosureArea::CLOSURE,
-            'closure_issue_category_id'    => $taxonomy['category']->id,
-            'closure_issue_subcategory_id' => $taxonomy['subcategory']->id,
-            'destination_area'             => $area,
-            'status'                       => $status,
-            'opened_by'                    => $f['dispatcher']->id,
-            'description'                  => 'x',
-            'opened_at'                    => now(),
-        ]);
-    }
-
-    $query = app(ClosureInboxQuery::class);
-
-    expect($query->dispatched(ClosureArea::MEASUREMENT, 'open')->count())->toBe(1)
-        ->and($query->dispatched(ClosureArea::MEASUREMENT, 'done')->count())->toBe(1)
-        ->and($query->dispatched(ClosureArea::MEASUREMENT)->count())->toBe(2)
-        ->and($query->dispatched(ClosureArea::SUPERVISION, 'open')->count())->toBe(1);
-});
-
 it('lets only closure managers open the status map screen', function () {
     $manager = mapActor();
     $other   = mapActor(['closure_operator' => true]);
@@ -202,27 +175,25 @@ it('saves the map from the config screen and reports a conflict instead of steal
     expect(app(ClosureStatusUserRouteService::class)->prefixesFor(ClosureArea::MEASUREMENT))->toBe(['CCC DDD']);
 });
 
-it('opens the inbox inside the activity only for users linked to it', function () {
-    $linked = mapActor(['closure_manager' => false]);
-    $pay    = mapService('pagamento', $linked);
-    $fisc   = Service::query()->firstOrCreate(['folder' => 'fiscalizacao'], ['service' => 'Fiscalizacao', 'project' => true, 'construction' => true, 'icon' => 'ri-folder-line']);
+it('opens the accompaniment only in the dispatch of the activity; the service link falls on Meus RIs', function () {
+    \Illuminate\Support\Facades\DB::table('bancoupdates')->insertOrIgnore(['created_at' => now(), 'updated_at' => now()]);
+    $dispatcher = mapActor(['closure_manager' => false]);
+    $fisc       = mapService('fiscalizacao', $dispatcher, ['service' => false, 'dispatch' => true]);
+    $this->actingAs($dispatcher)->get(route('dispatch.closure_inbox', ['service' => $fisc->uuid]))
+        ->assertOk()->assertSee('Em acompanhamento — Fiscalização');
 
-    $this->actingAs($linked)->get(route('services.closure_inbox', ['service' => $pay->uuid]))
-        ->assertOk()->assertSee('Caixa do Encerramento — Medição');
-
-    // sem vínculo com a Fiscalização: o middleware do serviço já recusa
-    $this->actingAs($linked)->get(route('services.closure_inbox', ['service' => $fisc->uuid]))->assertForbidden();
+    // quem só executa não tem a caixa; o endereço antigo do serviço leva aos RIs dele
+    $worker = mapActor(['closure_manager' => false]);
+    $pay    = mapService('pagamento', $worker);
+    $pay->update(['canReturn' => true]);
+    $this->actingAs($worker)->get(route('services.closure_inbox', ['service' => $pay->uuid]))
+        ->assertRedirect(route('services.internal_returns', ['service' => $pay->uuid]));
+    Livewire::actingAs($worker)->test(InboxIndex::class, ['area' => ClosureArea::MEASUREMENT])->assertForbidden();
 
     // serviço sem caixa (Desenho) => 404
     $drafter = mapActor(['closure_manager' => false]);
-    $desenho = mapService('desenho', $drafter);
-    $this->actingAs($drafter)->get(route('services.closure_inbox', ['service' => $desenho->uuid]))->assertNotFound();
-
-    // despachante do serviço usa a rota de despacho
-    $dispatcher = mapActor(['closure_manager' => false]);
-    $fiscDisp   = mapService('fiscalizacao', $dispatcher, ['service' => false, 'dispatch' => true]);
-    $this->actingAs($dispatcher)->get(route('dispatch.closure_inbox', ['service' => $fiscDisp->uuid]))
-        ->assertOk()->assertSee('Caixa do Encerramento — Fiscalização');
+    $desenho = mapService('desenho', $drafter, ['service' => false, 'dispatch' => true]);
+    $this->actingAs($drafter)->get(route('dispatch.closure_inbox', ['service' => $desenho->uuid]))->assertNotFound();
 });
 
 it('renders the accompanying list with undispatched and dispatched orders, status and since when', function () {
@@ -241,9 +212,9 @@ it('renders the accompanying list with undispatched and dispatched orders, statu
         ->assertSee($taken->ordem)
         ->assertDontSee($other->ordem)
         ->assertSee('Não despachada')
-        ->assertSee('há 3 dias')
+        ->assertSee('3 dias')
         ->assertSee('sem registro')
-        ->assertSee('Só visão')
+        ->assertDontSee('Despachos para retorno')
         ->call('togglePrefix', 'JAND INVE')
         ->assertSee($free->ordem)
         ->set('search', $taken->ordem)
@@ -261,7 +232,7 @@ function allUserForInbox(): User
 it('explains an empty inbox without sending anyone to the Encerramento configuration', function () {
     $manager = mapActor();
     $linked  = mapActor(['closure_manager' => false]);
-    mapService('pagamento', $linked);
+    mapService('pagamento', $linked, ['service' => false, 'dispatch' => true]);
 
     Livewire::actingAs($manager)->test(InboxIndex::class, ['area' => ClosureArea::MEASUREMENT])
         ->assertSee('ainda não tem status configurados')
@@ -279,31 +250,6 @@ it('refuses the inbox component without the area gate or for an area without inb
 
     Livewire::actingAs($outsider)->test(InboxIndex::class, ['area' => ClosureArea::MEASUREMENT])->assertForbidden();
     Livewire::actingAs(mapActor())->test(InboxIndex::class, ['area' => ClosureArea::PARTNER])->assertNotFound();
-});
-
-it('shows the inbox shortcut in the menus of Medição and Fiscalização only to linked users', function () {
-    $linked = mapActor(['closure_manager' => false]);
-    $pay    = mapService('pagamento', $linked);
-
-    $this->actingAs($linked);
-    $html = view('closure.partials.inbox-menu-item', ['service' => $pay, 'inboxRoute' => 'services.closure_inbox'])->render();
-
-    expect($html)->toContain('EM ACOMPANHAMENTO')->toContain('DESPACHADAS PARA RESOLVER')
-        ->toContain(route('services.closure_inbox', ['service' => $pay->uuid]))
-        ->toContain(route('services.closure_inbox', ['service' => $pay->uuid, 'tab' => 'dispatched']));
-
-    // vínculo só com Desenho: o serviço não tem caixa => nada no menu
-    $desenhista = mapActor(['closure_manager' => false]);
-    $desenho    = mapService('desenho', $desenhista);
-    $this->actingAs($desenhista);
-
-    expect(view('closure.partials.inbox-menu-item', ['service' => $desenho, 'inboxRoute' => 'services.closure_inbox'])->render())->not->toContain('EM ACOMPANHAMENTO');
-
-    // vínculo com outra área não abre a caixa desta
-    $fisc = Service::query()->firstOrCreate(['folder' => 'fiscalizacao'], ['service' => 'Fiscalizacao', 'project' => true, 'construction' => true, 'icon' => 'x']);
-    $this->actingAs($linked);
-
-    expect(view('closure.partials.inbox-menu-item', ['service' => $fisc, 'inboxRoute' => 'services.closure_inbox'])->render())->not->toContain('EM ACOMPANHAMENTO');
 });
 
 it('filters the accompanying inbox by responsible and by status', function () {
@@ -336,47 +282,18 @@ it('shows the inbox filters on the screen', function () {
         ->call('clearFilters')->assertSet('search', '')->assertSet('filters', []);
 });
 
-it('counts the two menu badges: orders in accompaniment (blue) and dispatched issues to resolve (red)', function () {
-    $order = inboxOrder('JAND INVE BLOQ');
+it('counts in the menu badge the orders in accompaniment', function () {
+    inboxOrder('JAND INVE BLOQ');
     inboxOrder('JAND INVE LIBE', '2026-09-10');
     $admin = mapActor();
     app(ClosureStatusUserRouteService::class)->sync(ClosureArea::MEASUREMENT, ['JAND INVE'], $admin);
 
-    $f        = closureScreenFixture();
-    $taxonomy = closureIssueTaxonomy();
-
-    foreach ([ClosureIssue::STATUS_REQUESTED, ClosureIssue::STATUS_RESOLVED] as $status) {
-        ClosureIssue::query()->create([
-            'order_id'                  => $f['order']->id, 'closure_order_state_id' => $f['state']->id, 'origin_area' => ClosureArea::CLOSURE, 'destination_area' => ClosureArea::MEASUREMENT,
-            'closure_issue_category_id' => $taxonomy['category']->id, 'closure_issue_subcategory_id' => $taxonomy['subcategory']->id,
-            'status'                    => $status, 'opened_by' => $admin->id, 'description' => 'x', 'opened_at' => now(),
-        ]);
-    }
-
-    Livewire::actingAs($admin)->test(\App\Http\Livewire\Components\Count\ClosureInboxCount::class, ['area' => ClosureArea::MEASUREMENT, 'kind' => 'accompanying'])
+    Livewire::actingAs($admin)->test(\App\Http\Livewire\Components\Count\ClosureInboxCount::class, ['area' => ClosureArea::MEASUREMENT])
         ->assertSeeHtml('bg-primary')->assertSee('2');
 
-    Livewire::actingAs($admin)->test(\App\Http\Livewire\Components\Count\ClosureInboxCount::class, ['area' => ClosureArea::MEASUREMENT, 'kind' => 'dispatched'])
-        ->assertSeeHtml('bg-danger')->assertSee('1');
-
     // sem acesso à caixa, nenhum selo
-    Livewire::actingAs(mapActor(['closure_manager' => false]))->test(\App\Http\Livewire\Components\Count\ClosureInboxCount::class, ['area' => ClosureArea::MEASUREMENT, 'kind' => 'dispatched'])
+    Livewire::actingAs(mapActor(['closure_manager' => false]))->test(\App\Http\Livewire\Components\Count\ClosureInboxCount::class, ['area' => ClosureArea::MEASUREMENT])
         ->assertDontSeeHtml('badge');
-
-    // o link do menu abre direto na aba das despachadas
-    Livewire::actingAs($admin)->test(InboxIndex::class, ['area' => ClosureArea::MEASUREMENT, 'tab' => 'dispatched'])->assertSet('tab', 'dispatched')->assertSee('Despachos para retorno');
-    Livewire::actingAs($admin)->test(InboxIndex::class, ['area' => ClosureArea::MEASUREMENT, 'tab' => 'qualquer'])->assertSet('tab', 'accompanying');
-});
-
-it('keeps accompaniment (view only) and dispatches for return (needs a reply) clearly apart', function () {
-    $admin = mapActor();
-    app(ClosureStatusUserRouteService::class)->sync(ClosureArea::MEASUREMENT, ['JAND INVE'], $admin);
-
-    Livewire::actingAs($admin)->test(InboxIndex::class, ['area' => ClosureArea::MEASUREMENT])
-        ->assertSee('Em acompanhamento')->assertSee('Despachos para retorno')
-        ->assertSee('Só visão')->assertDontSee('Exige resposta')
-        ->call('setTab', 'dispatched')
-        ->assertSee('Exige resposta')->assertSee('esperam o seu retorno');
 });
 
 it('filters the inbox by several statuses, responsibles and companies through the shared list filters', function () {
@@ -400,23 +317,4 @@ it('filters the inbox by several statuses, responsibles and companies through th
         ->call('applyListFilters', ['responsavel' => [(string) $holder->id], 'status' => ['FORA DAQUI']])
         ->assertSet('filters', ['responsavel' => [(string) $holder->id]])
         ->assertSee($mine->ordem)->assertDontSee($free->ordem);
-});
-
-it('lists in Despachos para retorno only the orders the Encerramento dispatched, never the undispatched ones of the accompaniment', function () {
-    $free   = inboxOrder('JAND INVE BLOQ');
-    $taken  = inboxOrder('JAND INVE LIBE', '2026-09-10');
-    $admin  = mapActor();
-    $holder = allUserForInbox();
-
-    app(\App\Services\Closure\ClosureDispatchService::class)->dispatchOrders([$taken->id], $holder->Company, $holder, $admin);
-    app(ClosureStatusUserRouteService::class)->sync(ClosureArea::MEASUREMENT, ['JAND INVE'], $admin);
-
-    Livewire::actingAs($admin)->test(InboxIndex::class, ['area' => ClosureArea::MEASUREMENT, 'tab' => 'accompanying'])
-        ->assertSee($free->ordem)
-        ->assertSee($taken->ordem);
-
-    Livewire::actingAs($admin)->test(InboxIndex::class, ['area' => ClosureArea::MEASUREMENT, 'tab' => 'dispatched'])
-        ->assertSee($taken->ordem)
-        ->assertDontSee($free->ordem)
-        ->assertDontSee('Não despachada');
 });

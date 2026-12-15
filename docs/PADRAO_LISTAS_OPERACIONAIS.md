@@ -4,7 +4,7 @@
 
 Toda lista operacional nova, e toda lista antiga que for mexida, segue este padrão. Selos, datas, valores, cor de linha, filtros e paginação **são os mesmos componentes em todas as telas**: tamanho, raio, peso e cor não se redefinem por tela.
 
-Já no padrão: Despacho → Lista para Pagamento (`Dispatchs\Payment\Main`), a da parceira (`Dispatchs\Payment\PartnerMain`, valor = MOA aberto) e Serviços → Lista de Pagamento (`Services\Payment\Main`, ação "Assumir"). As três dividem filtros e "limpar tudo" no trait `Concerns\WithNoteListFilters` e o `PaymentListRowPresenter` (perfis `dispatch`, `partner`, `service`); Despacho e parceira dividem também o memo de bloqueio (`Payment\Concerns\HasPaymentListFilters`). O clique para copiar a nota é global (`resources/js/ops/copy.js`, `.copy-text` dentro de `.ops-list`).
+Já no padrão: Despacho → Lista para Pagamento (`Dispatchs\Payment\Main`), a da parceira (`Dispatchs\Payment\PartnerMain`, valor = MOA aberto) e Serviços → Lista de Pagamento (`Services\Payment\Main`, ação "Assumir"). As três dividem filtros e "limpar tudo" no trait `Concerns\WithNoteListFilters` e o `PaymentListRowPresenter` (perfis `dispatch`, `partner`, `service`); Despacho e parceira dividem também o memo de bloqueio (`Payment\Concerns\HasPaymentListFilters`). Copiar a nota/ordem é **só pelo ícone** `<x-ops.copy :value>` (já embutido no `<x-ops.note>`; comportamento global em `resources/js/ops/copy.js`, `[data-ops-copy]`, em qualquer tela): clicar no número ou num selo (RI, D5, prioridade, revisão) abre o detalhe, nunca copia. Não use mais `.copy-text`/`data-value` nem script de cópia na view.
 
 ## 1. Camadas
 
@@ -273,12 +273,11 @@ O selo mostra a data de vencimento e, embaixo, os dias úteis que faltam ("N d �
 
 A **Lista de Pagamento/Medição** (`Services\Payment\Main`, perfil `service` do `PaymentListRowPresenter`) usa o mesmo prazo, pelo `PaymentAccompanyRowPresenter::deadline()`: a coluna Vencimento é a data da regra acima, a coluna ADS mostra a data da ADS também na Parcial, e o atalho **Todos · Vencendo · Vencidos** (`prazo` na URL) filtra pelo tom do vencimento. Como o prazo é calculado em PHP, com o atalho ligado a lista inteira é apresentada e paginada depois.
 
-### Caixa do Encerramento (Medição e Fiscalização)
+### Encerramento · Em acompanhamento (Medição e Fiscalização)
 
-`Closure\Inbox\Index` (`services/{service}/closure_inbox`) é uma **lista de controle** com duas abas de natureza diferente, e a tela diz qual é qual (selo no hero e faixa explicativa):
+`Closure\Inbox\Index` (`dispatch/{service}/closure_inbox`) é uma **lista de controle** do despacho: Ordens do Encerramento em status mapeado para a área, despachadas ou não; a Ordem sai sozinha quando o status muda. Cartões de status (`<x-ops.stat>`) filtram; filtros Status usuário, Responsável (Encerramento) e Empresa (informe) pelo `WithListFilters` (na URL), busca com debounce, busca em massa e Excel. Linha pronta em `Closure\ClosureInboxRowPresenter`; a cor da linha é o `ClosureSignal`.
 
-- **Em acompanhamento (só visão):** Ordens do Encerramento em status mapeado para a área, despachadas ou não. Nada a responder; a Ordem sai sozinha quando o status muda. Cartões de status (`<x-ops.stat>`) filtram; filtros Status usuário, Responsável (Encerramento) e Empresa (informe) pelo `WithListFilters` (na URL), busca com debounce, busca em massa e Excel. Linha pronta em `Closure\ClosureInboxRowPresenter`; a cor da linha é o `ClosureSignal` do Encerramento (mesmas quatro situações do `RowState`).
-- **Despachos para retorno (exige resposta):** pendências que o Encerramento enviou para a área; situação (Aberta, Aguardando resposta, Respondida, Em validação, Devolvida, Resolvida) como selo.
+**Despachar** antecipa a obra por RI (`Closure\Inbox\Anticipate`); com RI aberto na atividade, a linha mostra o selo com quem está, no lugar do botão. O selo de antecipação nas listas do Encerramento é `<x-ri.ahead>`.
 
 ## 14. Situação da migração
 

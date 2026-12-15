@@ -15,8 +15,8 @@
 
     <x-ops.hero
         :eyebrow="'Serviços · ' . $activity"
-        :title="'Acompanhamento de ' . mb_strtolower($activity)"
-        subtitle="As Notas e OVs que estão com você. Inicie, continue ou transfira cada uma; o prazo real é a data de vencimento da nota, com os dias que faltam.">
+        :title="($onlyRi ? 'Meus RIs de ' : 'Acompanhamento de ') . mb_strtolower($activity)"
+        :subtitle="$onlyRi ? 'Retornos internos com você nesta atividade: têm prioridade e prazo curto (veja quanto tempo cada um está parado). Inicie, entregue pelo formulário e acompanhe o retorno.' : 'As Notas e OVs que estão com você. Inicie, continue ou transfira cada uma; o prazo real é a data de vencimento da nota, com os dias que faltam.'">
         <div class="d-flex flex-wrap gap-2 justify-content-end">
             <button type="button" class="btn btn-light btn-sm btn-dash" wire:click.prevent="exportExcel" wire:loading.attr="disabled" wire:target="exportExcel">
                 <i class="ri-file-excel-2-line" aria-hidden="true"></i> Exportar Excel
@@ -32,7 +32,9 @@
                 </button>
             </x-ops.search>
 
-            <x-ops.sap-wait-toggle :hidden="$hideSapWaiting" :counts="$sapWaiting" />
+            @unless ($onlyRi)
+                <x-ops.sap-wait-toggle :hidden="$hideSapWaiting" :counts="$sapWaiting" />
+            @endunless
 
             @if ($adminUsers)
                 <label class="ops-toolbar-label mb-0" for="acc-user">Ver fila de</label>
@@ -107,12 +109,12 @@
                 <div class="mp-panel-body">
                     <x-closure.empty-state
                         :title="$hasCriteria ? 'Nenhum resultado para os critérios escolhidos' : ($viewingName ? $viewingName . ' não tem tarefa atribuída em ' . $activity : 'Você não tem tarefa atribuída em ' . $activity)"
-                        :text="$hasCriteria ? 'Ajuste ou limpe os critérios para ver mais registros.' : 'Assuma Notas e OVs na lista da atividade para elas aparecerem aqui.'"
+                        :text="$hasCriteria ? 'Ajuste ou limpe os critérios para ver mais registros.' : ($onlyRi ? 'Quando um retorno interno chegar para você, ele aparece aqui.' : 'Assuma Notas e OVs na lista da atividade para elas aparecerem aqui.')"
                         icon="ri-inbox-line" />
                     <div class="text-center mt-2">
                         @if ($hasCriteria)
                             <button type="button" class="btn btn-outline-primary btn-sm btn-dash" wire:click="clearAllCriteria">Limpar critérios</button>
-                        @else
+                        @elseif (!$onlyRi)
                             <a class="btn btn-outline-primary btn-sm btn-dash" href="{{ route('services.main', ['service' => $service->uuid]) }}"><i class="ri-list-check-2" aria-hidden="true"></i> Ir para a lista de {{ mb_strtolower($activity) }}</a>
                         @endif
                     </div>
@@ -142,7 +144,7 @@
                                             @change="$root.querySelectorAll('input[data-ops-row]').forEach(c => { if (c.checked !== $event.target.checked) { c.checked = $event.target.checked; c.dispatchEvent(new Event('change', { bubbles: true })); } }); recount()">
                                     </th>
                                 @endif
-                                <th>Nota · rubrica</th>
+                                <th class="is-left">Nota · rubrica</th>
                                 <th>Criado em</th>
                                 <th class="is-left">Pedido · material</th>
                                 <th class="is-left">Município</th>
@@ -165,12 +167,21 @@
                                     @endif
 
                                     <td>
+                                        @if (isset($riViews[$row['id']]))
+                                        <x-ops.ri-note :ri="$riViews[$row['id']]" :note="$row['note']" :sub="$row['rubrica'] ?: null">
+                                            @if ($row['priority'])
+                                                <x-ops.badge sm tone="red" icon="ri-alert-fill" label="Prioridade" class="ops-clickable" hint="Clique para ver a informação da prioridade desta Nota/OV" wire:click.prevent="$emit('infoPriority', '{{ $row['id'] }}')" />
+                                            @endif
+                                            <x-legal.note-demand-tags :demands="$row['legal']" :row-key="'services-accompany-' . $profile['key'] . '-' . $row['id']" />
+                                        </x-ops.ri-note>
+                                        @else
                                         <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null">
                                             @if ($row['priority'])
                                                 <x-ops.badge sm tone="red" icon="ri-alert-fill" label="Prioridade" class="ops-clickable" hint="Clique para ver a informação da prioridade desta Nota/OV" wire:click.prevent="$emit('infoPriority', '{{ $row['id'] }}')" />
                                             @endif
                                             <x-legal.note-demand-tags :demands="$row['legal']" :row-key="'services-accompany-' . $profile['key'] . '-' . $row['id']" />
                                         </x-ops.note>
+                                        @endif
                                     </td>
 
                                     <td><x-ops.date :date="$row['createdAt']" :since="$row['createdDays']" hint="Data de criação da nota e dias desde então" /></td>
@@ -196,8 +207,10 @@
                                     <td>
                                         @if ($row['canAct'])
                                             <div class="ops-actions" role="group" aria-label="Ações da atividade">
+                                                <x-ri.row-actions :service="$service" :id="$row['id']" :ids="$rows->pluck('id')" :is-ri="$onlyRi">
                                                 <x-ops.act primary class="btn-primary" icon="ri-play-circle-line" :label="$row['actionLabel']" wire:click.prevent="getAnalise({{ $row['id'] }}, {{ $row['noteId'] }})" />
                                                 <x-ops.act class="btn-outline-secondary" icon="ri-exchange-fill" label="Transferir" wire:click.prevent="goTransferProd({{ $row['id'] }})" />
+                                                </x-ri.row-actions>
                                             </div>
                                         @elseif ($row['sap'])
                                             <x-ops.sap-wait :sap="$row['sap']" />

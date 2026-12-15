@@ -44,7 +44,9 @@ class ReclaimInfo extends Component
         $view = app(\App\Services\InternalReturn\Contracts\InternalReturnQuery::class)->findByProduction((int) $productionId);
 
         if ($view && !$view->isLegacy()) {
-            return redirect()->route('internal_returns.show', $view->ref->id);
+            $this->emitTo('internal-returns.show', 'openRi', $view->ref->id);
+
+            return;
         }
 
         $production = Production::query()

@@ -1,4 +1,4 @@
-# Contrato do RI (Retorno Interno com o Desenho)
+# Contrato do RI (Retorno Interno) do Encerramento
 
 > Fonte única das regras do RI no Encerramento. Código: `App\Services\Closure\ClosureInternalReturnService`, guard em `ClosureOrderWorkflowService::transition()`, observer `App\Observers\ClosureReclaimObserver`. Testes: `tests/Feature/Closure/ClosureInternalReturnTest.php` (a matriz abaixo é verificada lá).
 > Plano e fases: [CAIXAS_PENDENCIAS_E_RI_CHECKLIST.md](CAIXAS_PENDENCIAS_E_RI_CHECKLIST.md).
@@ -11,6 +11,24 @@
 > - `cancel()` cancela o pedido no módulo (o Desenho é avisado e o RI sai da fila e da pilha); RI já entregue não se cancela: valida ou devolve.
 > - Outro RI aberto do Desenho na mesma Nota não bloqueia mais o envio: vira "possível conflito" para o despachante do Desenho.
 > - RI aberto **antes** do módulo (Reclaim sem `status`) segue as regras abaixo (observer + varredura).
+>
+> **Revisão de 2026-12-15 (todo pedido a outra atividade é RI).**
+> - **Destinos:** Medição, Fiscalização, Desenho ou qualquer atividade ligada em Configurações → Retorno interno (Encerramento → …). O
+>   modal **Abrir RI** pergunta "Devolver para" e mostra só as categorias da atividade. `closure_internal_returns.design_service_id`
+>   guarda o destino, qualquer que seja (o nome da coluna é histórico). Sem migration.
+> - **Pendência (`closure_issues`) é só com a parceira.** "Devolver à Medição/Fiscalização" e a caixa de resposta saíram. Pendência
+>   antiga com uma área ainda pode ser resolvida ou liberada pelo Encerramento; não pode ser reenviada.
+> - **RI aberto pelo Encerramento trava a obra; antecipação não.** O despachante de Medição/Fiscalização, em Despacho → Encerramento →
+>   Em acompanhamento, despacha a obra a um usuário da atividade dele (`ClosureInternalReturnService::anticipate`). É um RI com origem
+>   `closure`, efeito `anticipated` no histórico e **sem linha em `closure_internal_returns`**: é essa ausência que o deixa sem trava.
+> - **Quem assume acompanha:** quando a Ordem ganha responsável (despacho, auto atribuição, transferência), o
+>   `ClosureOrderStateObserver` chama `adoptAnticipated`: ele vira o solicitante do RI (`InternalReturns::changeRequester`, evento
+>   `requester_changed`), é avisado, vê o RI com o selo **Antecipado** em "RIs solicitados" e é quem valida. Se outro responsável de
+>   Ordem da mesma obra já acompanha, nada muda. RI encerrado antes de alguém assumir vai para o primeiro que assumir e fica com ele.
+> - **Ninguém assumiu e foi entregue:** valida o despachante que antecipou, ou vale o aceite tácito.
+> - **Controle:** Despacho → Encerramento → Retorno interno → **RIs pedidos por Encerramento** (`dispatch.d5.asked`) lista todos os RIs da
+>   origem, com quem estão e os antecipados. Vale para qualquer atividade que pede; quem também recebe tem as duas listas.
+> - Um RI aberto por Nota e atividade: com antecipação em aberto, o Encerramento não abre outro igual para a mesma atividade, e vice-versa.
 >
 > As seções seguintes descrevem a regra antiga, que vale só para esses RIs legados.
 

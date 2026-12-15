@@ -3,6 +3,8 @@
 namespace App\Support\Menu;
 
 use App\Services\Closure\ClosureServiceLocator;
+use App\Services\InternalReturn\Models\OriginSetting;
+use App\Services\InternalReturn\Support\InternalReturnSettings;
 use App\Support\Menu\Concerns\ActivityNavHelpers;
 
 /**
@@ -48,7 +50,6 @@ final class DispatchNav extends SidebarNav
         $dash     = self::item('dashboard', "Painel de {$name}", 'dispatch.dashboard', 'ri-dashboard-3-line', [], [], $params);
         $historic = self::item('historic', 'Histórico de despachos', 'dispatch.historic', 'ri-history-line', [], [], $params);
         $transfer = self::item('transfer', "Transferência de {$name}", 'dispatch.transprod', 'ri-arrow-left-right-line', [], [['components.count.counttransferdispatch', ['service' => $service->uuid]]], $params);
-        $return   = self::item('return', "Retorno interno (RI) de {$name}", 'dispatch.d5', 'ri-arrow-go-back-line', [], [['components.count.count-return', ['service' => $service->uuid]]], $params);
         $ads      = self::item('ads', 'Solicitações ADS', 'dispatch.ads.requests', 'ri-file-add-line', [], [], $params);
 
         $follow = fn (array $items) => self::group('acompanhamento', 'Acompanhamento', 'ri-list-check-2', $items);
@@ -56,9 +57,9 @@ final class DispatchNav extends SidebarNav
         $groups = match ($variant) {
             'analises', 'analises_pre', 'desenho', 'fluxo_reverso' => [$follow([$main, $stack])],
             'default'         => [$follow([$main, $stack, $historic])],
-            'levantamento'    => [$follow([$dash, $main, $stack, $transfer, $return])],
+            'levantamento'    => [$follow([$dash, $main, $stack, $transfer])],
             'comissionamento' => [$follow([$main, $stack, $transfer])],
-            'fiscalizacao'    => array_values(array_filter([$follow([$main, $stack, $transfer, $ads]), self::closureInboxGroup($service, 'dispatch.closure_inbox')])),
+            'fiscalizacao'    => array_values(array_filter([$follow([$main, $stack, $transfer, $ads]), self::closureInboxGroup($service)])),
             'pagamento'       => array_values(array_filter([
                 $follow([$main, $stack, $transfer, self::item('waiting-d5', 'Aguardando D5', 'dispatch.waitingFiveNote', 'ri-timer-flash-line', [], [], $params)]),
                 self::group('cancelamento', 'Cancelamento', 'ri-close-circle-line', [
@@ -69,7 +70,7 @@ final class DispatchNav extends SidebarNav
                     self::item('can-categorias', 'Configuração de categorias', 'dispatch.cancellation.categories', 'ri-settings-3-line', [], [], $params),
                     self::item('can-hist', 'Histórico de cancelamento', 'dispatch.cancellation.history', 'ri-history-line', [], [], $params),
                 ]),
-                self::closureInboxGroup($service, 'dispatch.closure_inbox'),
+                self::closureInboxGroup($service),
             ])),
             'publicacao' => [$follow([$main, $stack, self::item('informes', 'Informes de obra', 'reports.workreport', 'ri-file-list-3-line')])],
             default      => [$follow(array_values(array_filter([
@@ -78,10 +79,13 @@ final class DispatchNav extends SidebarNav
                 auth()->user()?->usesContractDispatch() ? self::item('partner', 'Minhas atividades despachadas', 'dispatch.partner', 'ri-user-star-line', [], [], $params) : null,
                 $stack,
                 $historic,
-                $return,
                 $ads,
             ])))],
         };
+
+        if ($returns = self::internalReturnGroup($service)) {
+            $groups[] = $returns;
+        }
 
         return self::activityModule($service, 'Despacho', $groups);
     }
@@ -107,6 +111,10 @@ final class DispatchNav extends SidebarNav
                     ['components.count.closure-transfers'],
                 ], $params),
             ]);
+
+            if ($returns = self::internalReturnGroup($service)) {
+                $groups[] = ['can' => 'closure.dispatch'] + $returns;
+            }
         }
 
         $management = [];
@@ -122,5 +130,28 @@ final class DispatchNav extends SidebarNav
         $groups[] = self::group('gestao', 'Gestão do ciclo', 'ri-honour-line', $management);
 
         return self::activityModule($service, 'Despacho', $groups, 'ri-door-lock-line');
+    }
+
+    /**
+     * RI da atividade, num grupo próprio: a fila de quem recebe e o controle do que ela pediu (o configurador diz o que existe).
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function internalReturnGroup(object $service): ?array
+    {
+        $settings = app(InternalReturnSettings::class);
+        $name     = (string) $service->service;
+        $params   = ['service' => $service->uuid];
+        $items    = [];
+
+        if ($settings->receives((string) $service->uuid)) {
+            $items[] = self::item('return', "Retorno interno (RI) de {$name}", 'dispatch.d5', 'ri-arrow-go-back-line', [], [['components.count.count-return', ['service' => $service->uuid]]], $params);
+        }
+
+        if ($settings->originsControlledBy($service->folder ?? null, OriginSetting::CONTROL_DISPATCH)) {
+            $items[] = self::item('return-asked', "RIs pedidos por {$name}", 'dispatch.d5.asked', 'ri-share-forward-line', [], [['components.count.internal-returns', ['service' => $service->uuid, 'mode' => 'asked']]], $params);
+        }
+
+        return $items ? self::group('retorno-interno', 'Retorno interno', 'ri-arrow-go-back-line', $items) : null;
     }
 }

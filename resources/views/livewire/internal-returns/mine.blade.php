@@ -1,8 +1,8 @@
 {{-- MEUS RIs (lista operacional, docs/PADRAO_LISTAS_OPERACIONAIS.md). Leitura e regras: módulo de Retorno Interno (docs/ri/PLANO_RI.md). --}}
 <div class="closure-dash my-panel ops-list">
 
-    <x-ops.hero eyebrow="Retorno interno" title="Meus RIs"
-        subtitle="O que está com você para resolver, o que você pediu e os retornos que esperam um despachante. RI tem prioridade e prazo curto.">
+    <x-ops.hero eyebrow="Retorno interno" :title="$title"
+        :subtitle="$scope === 'solicitados' ? 'Os RIs que você pediu a outras atividades: acompanhe com quem está, há quanto tempo, e valide o que foi entregue.' : ($scope === 'resolver' ? 'Os RIs com você nesta atividade. RI tem prioridade e prazo curto.' : 'O que está com você para resolver, o que você pediu e os retornos que esperam um despachante. RI tem prioridade e prazo curto.')">
         <div class="d-flex flex-wrap gap-2 justify-content-end">
             @if ($canPanel)
                 <a class="btn btn-light btn-sm btn-dash" href="{{ route('internal_returns.panel') }}"><i class="ri-bar-chart-2-line" aria-hidden="true"></i> Painel do RI</a>
@@ -10,6 +10,17 @@
         </div>
     </x-ops.hero>
 
+    @if ($scoped)
+        <section class="ops-stats" aria-label="Resumo">
+            @if ($scope === 'resolver')
+                <x-ops.stat tone="blue" icon="ri-tools-line" label="Para resolver" :value="$scoped['open']" />
+                <x-ops.stat tone="red" icon="ri-alarm-warning-line" label="Com prazo estourado" :value="$scoped['breached']" />
+            @else
+                <x-ops.stat tone="blue" icon="ri-send-plane-line" label="Em andamento" :value="$scoped['open']" />
+                <x-ops.stat tone="green" icon="ri-checkbox-circle-line" label="Esperando sua validação" :value="$scoped['toValidate']" />
+            @endif
+        </section>
+    @else
     <section class="ops-stats" aria-label="Resumo dos seus RIs">
         <x-ops.stat tone="blue" icon="ri-tools-line" label="Para resolver" :value="$counts->toExecute" />
         <x-ops.stat tone="red" icon="ri-alarm-warning-line" label="Com prazo estourado" :value="$counts->breached" />
@@ -21,11 +32,12 @@
             <x-ops.stat tone="teal" icon="ri-question-line" label="Retornos sem ação" :value="$counts->unattended" />
         @endif
     </section>
+    @endif
 
     <section class="ops-toolbar" aria-label="Filtros">
         <div class="ops-toolbar-row">
             <div class="btn-group" role="tablist" aria-label="Abas">
-                @foreach (\App\Http\Livewire\InternalReturns\Mine::TABS as $key => $label)
+                @foreach ($tabs as $key => $label)
                     @if ($key !== 'sem-acao' || $hasOrigin)
                         <button type="button" role="tab" @class(['btn btn-sm', 'btn-primary' => $aba === $key, 'btn-outline-primary' => $aba !== $key]) wire:click="setTab('{{ $key }}')" aria-selected="{{ $aba === $key ? 'true' : 'false' }}">{{ $label }}</button>
                     @endif
@@ -39,7 +51,7 @@
     <section class="mp-panel" aria-label="RIs">
         <div class="mp-panel-head">
             <div>
-                <h2 class="mp-panel-title">{{ \App\Http\Livewire\InternalReturns\Mine::TABS[$aba] }}</h2>
+                <h2 class="mp-panel-title">{{ $tabs[$aba] ?? '' }}</h2>
                 <div class="mp-panel-sub">{{ number_format($list->total(), 0, ',', '.') }} {{ $list->total() === 1 ? 'RI' : 'RIs' }} · mais recentes primeiro</div>
             </div>
             <span class="mp-pill" wire:loading.delay>Atualizando…</span>
@@ -53,11 +65,11 @@
             <div class="ops-table-wrap">
                 <table class="table ops-table">
                     <colgroup>
-                        <col style="width: 130px"><col style="width: 170px"><col style="width: 170px"><col><col style="width: 170px"><col style="width: 150px"><col style="width: 110px">
+                        <col style="width: 190px"><col style="width: 170px"><col style="width: 170px"><col><col style="width: 170px"><col style="width: 150px"><col style="width: 110px">
                     </colgroup>
                     <thead>
                         <tr>
-                            <th>RI · Nota</th>
+                            <th class="is-left">RI · Nota</th>
                             <th class="is-left">Origem</th>
                             <th class="is-left">Destino</th>
                             <th class="is-left">Pedido</th>
@@ -70,19 +82,22 @@
                         @foreach ($list as $ri)
                             <tr wire:key="ri-mine-{{ $ri->ref->id }}" @class(['ops-row-late' => $ri->breached])>
                                 <td>
-                                    <x-ops.note :note="$ri->noteNumber" kind="ri" :tone="$ri->cycle > 1 ? 'green' : 'blue'" :hint="'RI #' . $ri->ref->id . ($ri->cycle > 1 ? ' · ' . $ri->cycle . 'º ciclo' : '')" />
-                                    <span class="ops-sub">RI #{{ $ri->ref->id }}{{ $ri->cycle > 1 ? ' · ' . $ri->cycle . 'º ciclo' : '' }}</span>
+                                    <x-ops.note :note="$ri->noteNumber" kind="ri" :tone="$ri->cycle > 1 ? 'green' : 'blue'" hint="Abrir o detalhe do RI"
+                                        :sub="'RI #' . $ri->ref->id . ($ri->cycle > 1 ? ' · ' . $ri->cycle . 'º ciclo' : '')" wire:click="openRi({{ $ri->ref->id }})" />
                                 </td>
                                 <td class="is-left">
                                     <span class="fw-semibold d-block text-truncate">{{ $ri->originLabel }}</span>
                                     <span class="ops-sub text-truncate">{{ $ri->requesterName ?? '—' }}</span>
+                                    @if (in_array($ri->ref->id, $ahead, true))
+                                        <x-ops.badge sm tone="teal" icon="ri-speed-line" label="Antecipado" :hint="'Aberto pelo despacho de ' . $ri->destinationName . ' antes de a origem pedir'" />
+                                    @endif
                                 </td>
                                 <td class="is-left">
                                     <span class="fw-semibold d-block text-truncate">{{ $ri->destinationName ?? '—' }}</span>
                                     <span class="ops-sub text-truncate">{{ $ri->executorName ?? 'Sem executor' }}</span>
                                 </td>
                                 <td class="is-left">
-                                    <span class="d-block text-truncate" title="{{ $ri->requestMessage }}">{{ $ri->requestTypeName ?? $ri->category ?? '—' }}</span>
+                                    <span class="d-block text-truncate" title="{{ $ri->requestMessage }}">{{ $ri->categoryLabel() ?? $ri->requestTypeName ?? '—' }}</span>
                                     <span class="ops-sub text-truncate">{{ \Illuminate\Support\Str::limit((string) $ri->requestMessage, 90) ?: '—' }}</span>
                                 </td>
                                 <td>
@@ -102,7 +117,11 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <a class="btn btn-primary btn-sm ops-action" href="{{ route('internal_returns.show', $ri->ref->id) }}"><i class="ri-eye-line" aria-hidden="true"></i> Abrir</a>
+                                    {{-- Quem executa resolve na pilha da atividade, como qualquer D5; o detalhe abre pelo selo. --}}
+                                    @if ($ri->executorUserId === (string) auth()->id() && in_array($ri->effectiveStatus, [\App\Enum\InternalReturnStatus::ASSIGNED, \App\Enum\InternalReturnStatus::IN_PROGRESS], true))
+                                        <a class="btn btn-primary btn-sm ops-action" href="{{ route('services.internal_returns', ['service' => $ri->destinationServiceId]) }}"
+                                            title="Abrir na pilha de RI da atividade, onde se encerra como as demais"><i class="ri-play-line" aria-hidden="true"></i> Resolver</a>
+                                    @endif
                                 </td>
                             </tr>
                         @endforeach

@@ -54,19 +54,19 @@ class InternalReturnAnalytics
         $closedTotal = (clone $closed)->count();
 
         $summary = [
-            'opened'         => (clone $opened)->count(),
-            'delivered'      => (clone $delivered)->count(),
-            'closed'         => $closedTotal,
-            'cancelled'      => $scope(Reclaim::query())->where('reclaims.status', Status::CANCELLED->value)->whereBetween('reclaims.closed_at', [$from, $to])->count(),
-            'breaches'       => (clone $breaches)->count(),
-            'rework_rate'    => $closedTotal ? round(100 * (clone $closed)->where('reclaims.cycle', '>', 1)->count() / $closedTotal, 1) : null,
-            'tacit'          => (clone $closed)->whereIn('reclaims.closure_mode', [InternalReturnClosureMode::TACIT->value, InternalReturnClosureMode::TACIT_UNATTENDED->value])->count(),
-            'avg_hours'      => $this->avgHours(clone $delivered),
-            'open_now'       => $scope(Reclaim::query())->whereIn('reclaims.status', array_map(fn ($s) => $s->value, Status::active()))->count(),
-            'late_now'       => $scope(Reclaim::query())->whereIn('reclaims.status', [Status::ASSIGNED->value, Status::IN_PROGRESS->value])
+            'opened'      => (clone $opened)->count(),
+            'delivered'   => (clone $delivered)->count(),
+            'closed'      => $closedTotal,
+            'cancelled'   => $scope(Reclaim::query())->where('reclaims.status', Status::CANCELLED->value)->whereBetween('reclaims.closed_at', [$from, $to])->count(),
+            'breaches'    => (clone $breaches)->count(),
+            'rework_rate' => $closedTotal ? round(100 * (clone $closed)->where('reclaims.cycle', '>', 1)->count() / $closedTotal, 1) : null,
+            'tacit'       => (clone $closed)->whereIn('reclaims.closure_mode', [InternalReturnClosureMode::TACIT->value, InternalReturnClosureMode::TACIT_UNATTENDED->value])->count(),
+            'avg_hours'   => $this->avgHours(clone $delivered),
+            'open_now'    => $scope(Reclaim::query())->whereIn('reclaims.status', array_map(fn ($s) => $s->value, Status::active()))->count(),
+            'late_now'    => $scope(Reclaim::query())->whereIn('reclaims.status', [Status::ASSIGNED->value, Status::IN_PROGRESS->value])
                 ->where(fn ($w) => $w->whereNotNull('reclaims.breached_at')->orWhere('reclaims.due_at', '<', now()))->count(),
-            'unattended_now' => $scope(Reclaim::query())->where('reclaims.status', Status::UNATTENDED->value)->count(),
-            'queue_now'      => $scope(Reclaim::query())->where('reclaims.status', Status::REQUESTED->value)->count(),
+            'unattended_now'    => $scope(Reclaim::query())->where('reclaims.status', Status::UNATTENDED->value)->count(),
+            'queue_now'         => $scope(Reclaim::query())->where('reclaims.status', Status::REQUESTED->value)->count(),
             'origin_wait_hours' => round((float) EventRecord::query()->where('event', Event::ORIGIN_EFFECT->value)
                 ->where('payload->effect', 'production_resumed')
                 ->whereBetween('internal_return_events.created_at', [$from, $to])
@@ -98,24 +98,26 @@ class InternalReturnAnalytics
         return Reclaim::query()->whereNotNull('status')->whereBetween('created_at', [$from, $to])
             ->when($filters['origin'] ?? null, fn ($w, $o) => $w->where('origin_key', $o))
             ->when($filters['destination'] ?? null, fn ($w, $d) => $w->where('service_id', $d))
-            ->with(['Note:id,note', 'Service:id,uuid,service', 'Requester:id,name', 'Executor:id,name'])
+            ->with(['Note:id,note', 'Service:id,uuid,service', 'Requester:id,name', 'Executor:id,name', 'Subcategory:id,category_id,name', 'Subcategory.Category:id,name'])
             ->orderBy('id')->get()
             ->map(fn (Reclaim $r) => [
-                'ri'          => $r->id,
-                'note'        => $r->Note?->note,
-                'origin'      => $r->origin_key && $this->origins->has($r->origin_key) ? $this->origins->get($r->origin_key)->label() : $r->origin_key,
-                'requester'   => $r->Requester?->name,
-                'destination' => $r->Service?->service,
-                'executor'    => $r->Executor?->name,
-                'status'      => $r->status?->label(),
-                'closure'     => $r->closure_mode?->label(),
-                'cycle'       => (int) $r->cycle,
-                'created_at'  => $r->created_at?->format('d/m/Y H:i'),
-                'due_at'      => $r->due_at?->format('d/m/Y'),
+                'ri'           => $r->id,
+                'note'         => $r->Note?->note,
+                'origin'       => $r->origin_key && $this->origins->has($r->origin_key) ? $this->origins->get($r->origin_key)->label() : $r->origin_key,
+                'requester'    => $r->Requester?->name,
+                'destination'  => $r->Service?->service,
+                'executor'     => $r->Executor?->name,
+                'category'     => $r->Subcategory?->Category?->name ?? $r->category,
+                'subcategory'  => $r->Subcategory?->name,
+                'status'       => $r->status?->label(),
+                'closure'      => $r->closure_mode?->label(),
+                'cycle'        => (int) $r->cycle,
+                'created_at'   => $r->created_at?->format('d/m/Y H:i'),
+                'due_at'       => $r->due_at?->format('d/m/Y'),
                 'delivered_at' => $r->delivered_at?->format('d/m/Y H:i'),
-                'closed_at'   => $r->closed_at?->format('d/m/Y H:i'),
-                'breached'    => $r->breached_at ? 'Sim' : 'Não',
-                'request'     => $r->request_message,
+                'closed_at'    => $r->closed_at?->format('d/m/Y H:i'),
+                'breached'     => $r->breached_at ? 'Sim' : 'Não',
+                'request'      => $r->request_message,
             ]);
     }
 

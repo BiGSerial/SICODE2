@@ -108,7 +108,7 @@
             </div>
             <div class="col-12 col-md-6 col-xl-3">
                 <x-home.hero-card tone="blue" icon="ri-chat-warning-line" label="Pendências em aberto" :value="$n($sum['open_issues'])"
-                    :note="$n($sum['awaiting']) . ' aguardando resposta · ' . $n($sum['ri_open']) . ' RI com o Desenho'"
+                    :note="$n($sum['awaiting']) . ' aguardando resposta · ' . $n($sum['ri_open']) . ' RI em aberto'"
                     :values="$cmp['series']['issues_opened']" :labels="array_column($cmp['months'], 'label')" />
             </div>
             <div class="col-12 col-md-6 col-xl-3">
@@ -314,7 +314,7 @@
         <div class="row g-3 mb-4">
             <div class="col-12 col-xl-4">
                 <section class="mp-panel h-100">
-                    <div class="mp-panel-head"><div><h3 class="mp-panel-title">Pendências por atividade</h3><div class="mp-panel-sub">Parceiras, Medição, Fiscalização e Desenho (RI)</div></div></div>
+                    <div class="mp-panel-head"><div><h3 class="mp-panel-title">Pendências por atividade</h3><div class="mp-panel-sub">Parceiras (pendências) e atividades que recebem RI</div></div></div>
                     <div class="mp-chart-wrap">
                         <div class="mp-chart" wire:ignore>
                             <canvas data-my-panel-chart="activities" data-config="{{ json_encode($charts['activities']) }}" role="img" aria-label="Barras por atividade: recebidas, resolvidas e em aberto"></canvas>

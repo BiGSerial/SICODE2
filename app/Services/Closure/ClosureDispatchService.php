@@ -165,7 +165,7 @@ class ClosureDispatchService
             }
 
             if (ClosureInternalReturn::query()->active()->where('note_id', $note->id)->exists()) {
-                throw ClosureDispatchException::of(ErrorCode::ClosureLockedByRi, 'A obra está travada: há um RI (Retorno Interno) com o Desenho. Aguarde o retorno antes de despachar.');
+                throw ClosureDispatchException::of(ErrorCode::ClosureLockedByRi, 'A obra está travada: há um RI (Retorno Interno) em aberto. Aguarde o retorno antes de despachar.');
             }
 
             if ($assignee && (string) $assignee->company_id !== (string) $company->id) {

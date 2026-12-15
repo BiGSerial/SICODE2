@@ -85,6 +85,24 @@ interface InternalReturnQuery
     /** RIs ativos da Nota (opcionalmente num destino). @return Collection<int, InternalReturnView> */
     public function activeFor(int $noteId, ?string $destinationServiceId = null): Collection;
 
+    /**
+     * RIs de várias Notas de uma vez (listas): note_id => RIs, do mais novo para o mais antigo.
+     *
+     * @param array<int, int> $noteIds
+     *
+     * @return Collection<int, Collection<int, InternalReturnView>>
+     */
+    public function forNotes(array $noteIds, ?string $originKey = null, ?string $destinationServiceId = null, bool $onlyOpen = true): Collection;
+
+    /**
+     * Dos RIs informados, os que têm um efeito registrado pela origem (recordOriginEffect), ex.: `anticipated`.
+     *
+     * @param array<int, int> $reclaimIds
+     *
+     * @return array<int, int>
+     */
+    public function withOriginEffect(array $reclaimIds, string $effect): array;
+
     /** Envelhecimento por etapa para o painel. @return Collection<int, InternalReturnAging> */
     public function agingByStage(InternalReturnFilters $filters): Collection;
 
@@ -93,4 +111,7 @@ interface InternalReturnQuery
 
     /** Escopo único para relatórios de produção: tira as produções de RI (RI é produto, não produção). */
     public function excludeInternalReturns(Builder $productions): Builder;
+
+    /** O contrário: só as produções que são veículo de RI (a lista "Meus RIs" da atividade, separada da lista normal). */
+    public function onlyInternalReturns(Builder $productions): Builder;
 }

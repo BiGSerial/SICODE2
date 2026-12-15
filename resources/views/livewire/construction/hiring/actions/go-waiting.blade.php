@@ -14,20 +14,7 @@
                 <div class="modal-body  edp-bg-stategrey-50">
 
                     <div class="row mb-3">
-                        <div class="col">
-                            <label for="category" class="form-label">Selecione o Motivo <span
-                                    class="text-danger fw-bold">*</span></label>
-                            <select class="form-select @error('category') is-invalid @enderror" id="category"
-                                wire:model.defer='category'>
-                                <option value="" selected>Selecione...</option>
-                                @foreach (SelectOptions::getReclaimsOptions() as $option)
-                                    <option value="{{ $option->value }}">{{ $option->info }}</option>
-                                @endforeach
-                            </select>
-                            @error('category')
-                                <span class="text-danger">{{ $message }}</span>
-                            @enderror
-                        </div>
+                        <x-ri.category-picker class="col" cols="col-12" :categories="$this->riCategories" :subcategories="$this->riSubcategories" />
                         <div class="col">
                             <label for="service_s" class="form-label">Selecione o Serviço <span
                                     class="text-danger fw-bold">*</span></label>

@@ -91,7 +91,7 @@
                     <thead>
                         <tr>
                             <th><span class="visually-hidden">Selecionar</span></th>
-                            <th>Nota</th>
+                            <th class="is-left">Nota</th>
                             <th>Situação</th>
                             <th class="is-left">Detalhe</th>
                             <th>Baixar ADS</th>
@@ -215,7 +215,7 @@
                             </colgroup>
                             <thead>
                                 <tr>
-                                    <th>Nota</th>
+                                    <th class="is-left">Nota</th>
                                     <th class="is-left">Empresa</th>
                                     <th class="is-left">Usuário</th>
                                     <th>Situação</th>
@@ -298,7 +298,7 @@
                             </colgroup>
                             <thead>
                                 <tr>
-                                    <th>Nota</th>
+                                    <th class="is-left">Nota</th>
                                     <th class="is-left">Empresa</th>
                                     <th class="is-left">Usuário</th>
                                     <th>Situação</th>

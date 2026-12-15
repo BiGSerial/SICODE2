@@ -1031,9 +1031,7 @@
                                                 class="form-select border border-secondary @error('analise.conclusion') is-invalid @enderror"
                                                 wire:model="analise.conclusion">
                                                 <option value="">Selecione...</option>
-                                                @foreach (SelectOptions::getPaymentsOptions() as $item)
-                                                    <option value="{{ $item->value }}">{{ $item->info }}</option>
-                                                @endforeach
+                                                <x-conclusion-options list="pagamento" :current="data_get($analise, 'conclusion')" />
                                             </select>
                                             @error('analise.conclusion')
                                                 <small class="text-danger">{{ $message }}</small>

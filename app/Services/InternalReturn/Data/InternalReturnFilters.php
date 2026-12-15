@@ -21,6 +21,8 @@ final class InternalReturnFilters
         public readonly ?string $from = null,
         public readonly ?string $to = null,
         public readonly int $perPage = 25,
+        /** Várias origens (atividade com mais de uma origem, ex.: Contratação). @var list<string> */
+        public readonly array $originKeys = [],
     ) {
     }
 }

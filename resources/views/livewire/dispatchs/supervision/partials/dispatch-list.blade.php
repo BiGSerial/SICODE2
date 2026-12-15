@@ -104,7 +104,7 @@
                         <tr>
                             <th><input class="form-check-input" type="checkbox" wire:model.defer="selectAll" wire:click="setSelectAll" @checked($this->checkAllSelect($lists)) aria-label="Selecionar todas as linhas da página"></th>
                             <th>Tipo</th>
-                            <th>Nota · rubrica</th>
+                            <th class="is-left">Nota · rubrica</th>
                             <th>Ordem</th>
                             <th>DD</th>
                             <th>MMGD</th>

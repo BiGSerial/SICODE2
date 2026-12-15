@@ -189,6 +189,8 @@ class Main extends Component
             )
             ->where('productions.service_id', $this->service->uuid)
             ->where('productions.user_id', auth()->id())
+            // RI fica em "Meus RIs" da atividade (Serviço → Retorno interno).
+            ->tap(fn ($q) => app(\App\Services\InternalReturn\Contracts\InternalReturnQuery::class)->excludeInternalReturns($q))
             // Finalizada fica até o SAP confirmar a 0050 em todas as ordens do informe (24 h sem isso = vermelha).
             ->tap(fn ($q) => $this->sapWaitingScope($q, WorkReportFlowProduction::STAGE_PAYMENT));
 
@@ -301,12 +303,6 @@ class Main extends Component
         }
     }
 
-    /** Abre o Detalhe do RI que a Medição pediu à Fiscalização. */
-    public function openInternalReturn(int $reclaimId)
-    {
-        return redirect()->route('internal_returns.show', $reclaimId);
-    }
-
     private function ownsProduction($productionId): bool
     {
         return Production::query()
@@ -383,7 +379,7 @@ class Main extends Component
                 ->values();
         }
 
-        // RI aberto pela Medição para a Fiscalização (módulo de Retorno Interno): marca a linha "Aguardando RI Fiscalização".
+        // RI que a Medição pediu (módulo de Retorno Interno): marca a linha "Pausada · aguardando RI".
         $riByProduction = app(\App\Services\InternalReturn\Contracts\InternalReturnQuery::class)
             ->activeForOriginProductions(\App\Services\Payment\PaymentInternalReturnOrigin::KEY, $rows->pluck('id')->map(fn ($id) => (int) $id)->all());
         // Enquanto o RI está aberto a atividade fica pausada por ele: não se inicia à mão (só o encerramento do RI libera).

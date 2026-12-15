@@ -1,40 +1,27 @@
 @php
-    $accompanyingTab = $tab === 'accompanying';
-    $statusFilter    = $this->filterValues('status');
+    $statusFilter = $this->filterValues('status');
 @endphp
 
-{{-- CAIXA DO ENCERRAMENTO. Lista de controle (só visão) + despachos para retorno (exige resposta). Padrão: docs/PADRAO_LISTAS_OPERACIONAIS.md §10. --}}
+{{-- ENCERRAMENTO no despacho da atividade: Ordens em acompanhamento, que o despachante pode antecipar por RI. Padrão: docs/PADRAO_LISTAS_OPERACIONAIS.md §13. --}}
 <div class="closure-dash my-panel ops-list ops-control">
 
     <x-ops.hero
         class="ops-hero--control"
         :eyebrow="'Encerramento · ' . $areaLabel"
-        :title="'Caixa do Encerramento — ' . $areaLabel"
-        :subtitle="'O que o Encerramento está acompanhando e o que enviou para ' . $areaLabel . '.'">
-        <div class="d-flex flex-wrap gap-2 justify-content-end align-items-center">
-            @if ($accompanyingTab)
-                <span class="ops-mode-pill" title="Nesta aba não há nada a responder: a Ordem sai da caixa sozinha quando o status muda."><i class="ri-eye-line" aria-hidden="true"></i> Só visão</span>
-            @else
-                <span class="ops-mode-pill" title="Nesta aba estão as pendências que o Encerramento enviou e que esperam resposta da área."><i class="ri-send-plane-line" aria-hidden="true"></i> Exige resposta</span>
-            @endif
-        </div>
+        :title="'Em acompanhamento — ' . $areaLabel"
+        :subtitle="'Ordens do Encerramento em status de ' . $areaLabel . ', despachadas ou não.'">
     </x-ops.hero>
 
-    <x-closure.inbox-tabs class="mb-2" :active="$tab" :tabs="[
-        ['key' => 'accompanying', 'label' => 'Em acompanhamento', 'count' => $totalWatched, 'tone' => 'blue', 'icon' => 'ri-eye-line'],
-        ['key' => 'dispatched', 'label' => 'Despachos para retorno', 'count' => $dispatched, 'tone' => 'blue', 'icon' => 'ri-send-plane-line'],
-    ]" />
-
-    {{-- Cada aba tem a própria raiz com chave: sem isso o diff do Livewire reaproveita o painel de filtros (wire:ignore) da outra aba. --}}
-    <div wire:key="inbox-tab-{{ $tab }}">
+    <div>
         <div class="inbox-note my-2">
-            @if ($accompanyingTab)
-                <i class="ri-eye-line" aria-hidden="true"></i>
-                <span><strong>Em acompanhamento: só visão.</strong> São as Ordens do Encerramento que estão em status de {{ $areaLabel }}, despachadas ou não. Nada a responder aqui: a Ordem sai da caixa sozinha quando o status muda.</span>
-            @else
-                <i class="ri-send-plane-line" aria-hidden="true"></i>
-                <span><strong>Despachos para retorno: só as Ordens que o Encerramento despachou</strong> e que estão em status de {{ $areaLabel }}. As não despachadas ficam só em "Em acompanhamento". As pendências que esperam a sua resposta aparecem abaixo.</span>
-            @endif
+            <i class="ri-speed-line" aria-hidden="true"></i>
+            <span>A Ordem sai desta lista sozinha quando o status muda.
+                @if ($canDispatch && $receivesRi)
+                    Para <strong>antecipar</strong>, despache a obra a um usuário da atividade: ele resolve em <strong>Meus RIs</strong>.
+                @elseif ($canDispatch)
+                    Para antecipar obras daqui, peça à gestão para ligar <strong>Encerramento → {{ $service?->service ?? $areaLabel }}</strong> em Configurações → Retorno interno.
+                @endif
+            </span>
         </div>
 
         @if (count($mapped) === 0)
@@ -46,7 +33,7 @@
             </section>
         @else
             <section class="ops-stats" aria-label="Ordens por status usuário">
-                <x-ops.stat tone="teal" :label="$accompanyingTab ? 'Em acompanhamento' : 'Despachadas'" :value="number_format(array_sum($counts), 0, ',', '.')" icon="ri-stack-line" :active="false" disabled />
+                <x-ops.stat tone="teal" label="Em acompanhamento" :value="number_format(array_sum($counts), 0, ',', '.')" icon="ri-stack-line" :active="false" disabled />
                 @foreach ($counts as $prefix => $count)
                     <x-ops.stat tone="blue" :label="$prefix" :value="number_format($count, 0, ',', '.')" icon="ri-flag-line" :active="in_array((string) $prefix, $statusFilter, true)"
                         wire:click.prevent="togglePrefix('{{ $prefix }}')" wire:key="inbox-kpi-{{ $prefix }}" :title="'Filtrar pelo status ' . $prefix" />
@@ -85,7 +72,7 @@
             <section class="mp-panel" aria-label="Ordens em acompanhamento">
                 <div class="mp-panel-head">
                     <div>
-                        <h2 class="mp-panel-title">{{ $accompanyingTab ? 'Ordens em acompanhamento' : 'Ordens despachadas' }}</h2>
+                        <h2 class="mp-panel-title">Ordens em acompanhamento</h2>
                         <div class="mp-panel-sub">{{ number_format($accompanying->total(), 0, ',', '.') }} {{ $accompanying->total() === 1 ? 'Ordem' : 'Ordens' }}@if ($hasCriteria) com os filtros atuais @endif @if (!$paymentView) · o tempo no status só existe para as já despachadas @endif</div>
                     </div>
                     <div class="d-flex align-items-center gap-2">
@@ -114,14 +101,14 @@
                     <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                         <table class="table ops-table">
                             <colgroup>
-                                @foreach ($paymentView ? [56, 120, 130, 230, 190, 120, 130, 170, 150, 170, 120] : [56, 120, 130, 90, 230, 130, 170, 130, 130, 170, 120] as $w)
+                                @foreach ($paymentView ? [56, 120, 130, 230, 190, 120, 130, 170, 150, 180, 130] : [56, 120, 130, 90, 230, 130, 170, 130, 130, 180, 130] as $w)
                                     <col style="width: {{ $w }}px">
                                 @endforeach
                             </colgroup>
                             <thead>
                                 <tr>
                                     <th>Tipo</th>
-                                    <th>Nota</th>
+                                    <th class="is-left">Nota</th>
                                     <th>Ordem</th>
                                     @unless ($paymentView)
                                         <th>Compet.</th>
@@ -247,10 +234,19 @@
                                                 @else
                                                     <x-ops.badge tone="muted" label="Não despachada" hint="Ainda não foi despachada a ninguém no Encerramento" />
                                                 @endif
+                                                @if ($row['ri'])
+                                                    <x-ops.badge sm class="ops-clickable" role="button" :tone="$row['ri']->breached ? 'red' : 'blue'" icon="ri-arrow-go-back-line" :label="'RI · ' . ($row['ri']->executorName ?? 'na fila do despacho')"
+                                                        :hint="'RI #' . $row['ri']->ref->id . ' · ' . $row['ri']->effectiveStatus->label() . '. Clique para abrir.'" wire:click.prevent="$emitTo('internal-returns.show', 'openRi', {{ $row['ri']->ref->id }})" />
+                                                @endif
                                             </div>
                                         </td>
                                         <td>
-                                            <button type="button" class="btn btn-outline-primary btn-sm ops-action" wire:click="openDetail({{ $row['id'] }})" title="Ver os dados da Ordem {{ $row['ordem'] }} (só leitura)"><i class="ri-eye-line" aria-hidden="true"></i> Ver detalhes</button>
+                                            <div class="ops-cell-stack is-center">
+                                                @if ($canDispatch && $receivesRi && !$row['ri'])
+                                                    <button type="button" class="btn btn-primary btn-sm ops-action" wire:click="anticipate({{ $row['id'] }})" title="Despachar a obra a um usuário da atividade, para resolver antes que o Encerramento peça"><i class="ri-send-plane-line" aria-hidden="true"></i> Despachar</button>
+                                                @endif
+                                                <button type="button" class="btn btn-outline-primary btn-sm ops-action" wire:click="openDetail({{ $row['id'] }})" title="Ver os dados da Ordem {{ $row['ordem'] }} (só leitura)"><i class="ri-eye-line" aria-hidden="true"></i> Detalhes</button>
+                                            </div>
                                         </td>
                                     </tr>
                                 @endforeach
@@ -262,84 +258,6 @@
             </section>
         @endif
     </div>
-    @if (!$accompanyingTab)
-    <div wire:key="inbox-issues">
-        <div class="inbox-note my-2">
-            <i class="ri-send-plane-line" aria-hidden="true"></i>
-            <span><strong>Pendências para retorno: exige resposta.</strong> São as pendências que o Encerramento enviou para {{ $areaLabel }} e que esperam o seu retorno.</span>
-        </div>
-
-        <section class="ops-toolbar" aria-label="Filtros dos despachos">
-            <div class="ops-toolbar-row">
-                <span class="ops-toolbar-label">Situação</span>
-                <x-ops.segmented name="inboxIssueStatus" label="Situação do despacho" wire:model="issueStatus" :options="['open' => 'Em aberto', 'done' => 'Concluídos', 'all' => 'Todos']" />
-            </div>
-        </section>
-
-        <section class="mp-panel" aria-label="Despachos para retorno">
-            <div class="mp-panel-head">
-                <div>
-                    <h2 class="mp-panel-title">Despachos para retorno</h2>
-                    <div class="mp-panel-sub">{{ number_format($issues->total(), 0, ',', '.') }} {{ $issues->total() === 1 ? 'despacho' : 'despachos' }}</div>
-                </div>
-                <span class="mp-pill" wire:loading.delay>Atualizando…</span>
-            </div>
-
-            @if ($issueRows->isEmpty())
-                <div class="mp-panel-body">
-                    <x-closure.empty-state icon="ri-send-plane-line" title="Nenhum despacho para retorno" :text="'Quando o Encerramento enviar uma pendência para ' . $areaLabel . ', ela aparece aqui.'" />
-                </div>
-            @else
-                <div class="ops-table-wrap">
-                    <table class="table ops-table">
-                        <colgroup>
-                            @foreach ([140, 150, 330, 190, 140, 130] as $w)
-                                <col style="width: {{ $w }}px">
-                            @endforeach
-                        </colgroup>
-                        <thead>
-                            <tr>
-                                <th>Nota</th>
-                                <th>Ordem</th>
-                                <th class="is-left">Assunto</th>
-                                <th>Situação</th>
-                                <th>Enviado</th>
-                                <th><span class="visually-hidden">Ação</span></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($issueRows as $row)
-                                <tr wire:key="inbox-issue-{{ $row['id'] }}">
-                                    <td>@if ($row['note']) <x-ops.note :note="$row['note']" /> @else <span class="ops-empty">—</span> @endif</td>
-                                    <td><span class="ops-note">{{ $row['ordem'] ?? '—' }}</span></td>
-                                    <td class="is-left">
-                                        <div class="ops-cell-stack">
-                                            <span>{{ $row['subject'] ?? '—' }}</span>
-                                            @if ($row['detail'])
-                                                <span class="ops-sub">{{ $row['detail'] }}</span>
-                                            @endif
-                                        </div>
-                                    </td>
-                                    <td><x-ops.badge :tone="$row['statusTone']" :label="$row['statusText']" :hint="$row['statusHint']" /></td>
-                                    <td><x-ops.date :date="$row['sentAt']" :since="$row['sentDays']" hint="Data em que o Encerramento enviou o despacho" /></td>
-                                    <td>
-                                        @if ($canRespond && in_array($row['status'], ['REQUESTED', 'RETURNED'], true))
-                                            <button type="button" class="btn btn-primary btn-sm ops-action" wire:click="openIssue({{ $row['id'] }})" title="Ler a solicitação e finalizar com o seu retorno"><i class="ri-check-double-line" aria-hidden="true"></i> Finalizar</button>
-                                        @else
-                                            <button type="button" class="btn btn-outline-primary btn-sm ops-action" wire:click="openIssue({{ $row['id'] }})" title="Ver a solicitação e o andamento (só leitura)"><i class="ri-eye-line" aria-hidden="true"></i> Ver</button>
-                                        @endif
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-                <x-ops.pager :paginator="$issues" :per-page="$perPage" />
-            @endif
-        </section>
-    </div>
-    @endif
-
     {{-- Detalhe da Ordem: só leitura, dentro da atividade (não leva ao Encerramento). --}}
     @if ($detail)
         @php $pay = $detail['payment']; @endphp
@@ -399,34 +317,7 @@
         </x-ops.modal>
     @endif
 
-    {{-- Resolução do despacho para retorno: a área lê a solicitação e a finaliza com o próprio retorno (o Encerramento valida depois). --}}
-    @if ($issueDetail)
-        <x-ops.modal :title="$issueDetail['subject'] ?? 'Solicitação'" :eyebrow="'Nota ' . ($issueDetail['note'] ?? '—') . ' · Ordem ' . ($issueDetail['ordem'] ?? '—')" close="closeIssue" size="modal-lg">
-            <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
-                <x-ops.badge :tone="$issueDetail['statusTone']" :label="$issueDetail['statusText']" :hint="$issueDetail['statusHint']" />
-                @if ($issueDetail['detail'])<span class="ops-sub">{{ $issueDetail['detail'] }}</span>@endif
-                @if ($issueDetail['openedBy'])<span class="ops-sub ms-auto">Enviado por {{ $issueDetail['openedBy'] }}</span>@endif
-            </div>
-            @if ($issueDetail['description'])
-                <div class="ops-modal-card mb-3"><div class="ops-modal-card-head tone-blue"><i class="ri-message-3-line" aria-hidden="true"></i> O que foi pedido</div><div class="ops-modal-card-body">{!! nl2br(e($issueDetail['description'])) !!}</div></div>
-            @endif
-            @if ($issueDetail['requirements'])
-                <div class="ops-modal-card mb-3"><div class="ops-modal-card-head tone-amber"><i class="ri-list-check-2" aria-hidden="true"></i> Exigências</div><div class="ops-modal-card-body"><ul class="mb-0 ps-3">@foreach ($issueDetail['requirements'] as $requirement)<li>{{ is_array($requirement) ? ($requirement['text'] ?? '') : $requirement }}</li>@endforeach</ul></div></div>
-            @endif
-            @if ($issueDetail['timeline'])
-                <x-closure.timeline :items="$issueDetail['timeline']" />
-            @endif
-            @if ($issueDetail['canFinalize'] && $canRespond)
-                <label class="form-label fw-semibold mt-3" for="inbox-issue-reply">Seu retorno <span class="text-danger">*</span></label>
-                <textarea id="inbox-issue-reply" class="form-control @error('issueReply') is-invalid @enderror" rows="4" wire:model.defer="issueReply" placeholder="Conte o que foi feito para atender a solicitação"></textarea>
-                @error('issueReply')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
-            @endif
-            <x-slot name="footer">
-                <button type="button" class="btn btn-outline-secondary" wire:click="closeIssue">Fechar</button>
-                @if ($issueDetail['canFinalize'] && $canRespond)
-                    <button type="button" class="btn btn-primary" wire:click="finalizeIssue" wire:loading.attr="disabled" wire:target="finalizeIssue"><i class="ri-check-double-line" aria-hidden="true"></i> Finalizar solicitação</button>
-                @endif
-            </x-slot>
-        </x-ops.modal>
+    @if ($canDispatch && $receivesRi)
+        @livewire('closure.inbox.anticipate', ['area' => $area], key('closure-anticipate-' . $area))
     @endif
 </div>

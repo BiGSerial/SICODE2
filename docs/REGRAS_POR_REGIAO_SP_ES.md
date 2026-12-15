@@ -117,7 +117,7 @@ Fonte: `config/sicode.php`. Padrão = o valor assumido quando o ruleset não dec
 | `work_report.final_scope_order_prefixes.network` | `150, 170, 190` | `150, 170, 190` | Igual. |
 | `work_report.dd_mode` | `required` | `required` | Igual (`required`, `optional` ou `hidden`). |
 | `analysis.environment_without_reason` | `false` | **`true`** | Ambiente sem motivo permitido só no SP. |
-| `analysis.conclusions` e `pre_analysis_conclusions` | com **status 21** (análise) | com **status 3 e 4** | Listas de conclusão diferentes; validadas no backend (`isValidAnalysisConclusion`). |
+| `analysis.conclusions` e `pre_analysis_conclusions` | com **status 21** (análise) | com **status 3 e 4** | Só a **semente** do cadastro: depois da migration, vale Categorias e motivos → Conclusões (docs/admin/CATALOGOS.md). Validadas no backend (`isValidAnalysisConclusion`). |
 | `ov_phases.order_by_date` | `false` | **`true`** | Ver 6.3. |
 
 ---

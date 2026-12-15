@@ -172,9 +172,7 @@
                             <select class="form-select border border-secondary" aria-label="Default select example"
                                 wire:model.defer="conclusion">
                                 <option value="0" selected>Selecione</option>
-                                <option value="CANCELAMENTO">10 - CANCELAMENTO</option>
-                                <option value="AGUARDANDO LIBERAÇÃO">11 - AGUARDANDO LIBERAÇAO</option>
-                                <option value="ENVIADO PARA ORÇAMENTO">28 - ENVIADO PARA ORÇAMENTO</option>
+                                <x-conclusion-options list="oexterno" :current="$conclusion" />
                             </select>
                         </div>
 

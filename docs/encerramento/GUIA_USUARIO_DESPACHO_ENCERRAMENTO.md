@@ -147,7 +147,7 @@ O menu **Ações** agrupa por intenção:
 
 - **Trabalhar a Ordem:** Iniciar, Finalizar.
 - **Alterar o status:** Voltar a Em andamento, Pausa, Depósito Bloqueado/Liberado.
-- **Devolver / pedir correção:** *Enviar à parceira…* (pendência para a parceira responder), *Enviar RI ao Desenho…* (devolve a **obra inteira** ao Desenho) e *Devolver à pilha* (sai de você e volta à fila da empresa).
+- **Devolver / pedir correção:** *Enviar à parceira…* (pendência para a parceira responder), *Abrir RI…* (devolve a **obra inteira** a outra atividade: Medição, Fiscalização, Desenho) e *Devolver à pilha* (sai de você e volta à fila da empresa).
 - **Passar para outra pessoa:** Transferir para outro usuário… (ele aceita ou rejeita).
 - **Abrir:** obra e ordem.
 
@@ -165,5 +165,5 @@ Abra a obra (Ações › Abrir obra). Além da **Visão geral** (Ordens, convers
 - **Informes:** todos os informes registrados (empresa, data, situação, Ordens, valor da ADS e ADS tácita).
 - **Arquivos:** todos os arquivos da obra, de qualquer atividade, com busca e filtro por tipo; baixe um a um ou marque vários e use **Baixar ZIP** (você é avisado na Central de Notificações). Os arquivos de ADS tácita também ficam disponíveis aqui.
 
-Na tela **Minha atividade** não há "Devolver à pilha": para devolver use *Enviar à parceira*, *RI ao Desenho* ou *Transferir*. As cores da linha são só vermelho (sem baixa no SAP) e verde (concluída).
+Na tela **Minha atividade** não há "Devolver à pilha": para devolver use *Enviar à parceira*, *Abrir RI* ou *Transferir*. As cores da linha são só vermelho (sem baixa no SAP) e verde (concluída).
 

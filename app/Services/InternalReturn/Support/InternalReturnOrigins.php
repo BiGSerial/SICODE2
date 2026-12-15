@@ -18,22 +18,25 @@ final class InternalReturnOrigins
     /** @var array<string, InternalReturnOrigin> */
     private array $resolved = [];
 
-    /** @param list<class-string<InternalReturnOrigin>> $classes */
+    /** @param list<class-string<InternalReturnOrigin>|array{0: class-string<InternalReturnOrigin>, 1: array<string, mixed>}> $classes classe, ou [classe, parâmetros] */
     public function __construct(private readonly Container $container, array $classes = [])
     {
         foreach ($classes as $class) {
-            $this->register($class);
+            $this->register(...(array) $class);
         }
     }
 
-    /** @param class-string<InternalReturnOrigin> $class */
-    public function register(string $class): void
+    /**
+     * @param class-string<InternalReturnOrigin> $class
+     * @param array<string, mixed>               $parameters parâmetros do construtor (a mesma classe pode servir a várias origens)
+     */
+    public function register(string $class, array $parameters = []): void
     {
         if (!is_subclass_of($class, InternalReturnOrigin::class)) {
             throw InternalReturnException::invalidData("{$class} não implementa InternalReturnOrigin.");
         }
 
-        $origin = $this->container->make($class);
+        $origin = $this->container->make($class, $parameters);
         $key    = $origin->key();
 
         if (!preg_match('/^[a-z][a-z0-9_]{1,39}$/', $key)) {

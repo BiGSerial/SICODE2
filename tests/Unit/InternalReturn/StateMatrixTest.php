@@ -95,6 +95,6 @@ it('cada ação humana tem um método no contrato de escrita', function () {
     $expected     = array_map(fn (A $a) => lcfirst(str_replace('_', '', ucwords($a->value, '_'))), $humanActions);
 
     // deliverForProduction: a mesma ação DELIVER, chamada pelos formulários do destino.
-    // deliverForProduction: a mesma ação DELIVER pelos formulários; recordOriginEffect: só histórico (efeito na origem).
-    expect($methods)->toEqualCanonicalizing([...array_values($expected), 'deliverForProduction', 'recordOriginEffect']);
+    // deliverForProduction: a mesma ação DELIVER pelos formulários; recordOriginEffect: só histórico (efeito na origem). changeRequester: só troca quem acompanha, não muda o estado.
+    expect($methods)->toEqualCanonicalizing([...array_values($expected), 'deliverForProduction', 'recordOriginEffect', 'changeRequester']);
 });

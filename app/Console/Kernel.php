@@ -394,7 +394,7 @@ class Kernel extends ConsoleKernel
             'closure-sync-closed'                      => 'Encerramento: detectar encerradas SAP',
             'closure-promote-waiting'                  => 'Encerramento: promover aguardando',
             'closure-sync-status-user'                 => 'Encerramento: data do status usuário',
-            'closure-sync-internal-returns'            => 'Encerramento: sincronizar RI com o Desenho',
+            'closure-sync-internal-returns'            => 'Encerramento: sincronizar RI',
             'sync-peps'                                => 'Sincronizar PEPs',
             'pep-alerts-reconcile'                     => 'Lista de observação de PEP',
             'upd-base-ep'                              => 'Base EP',

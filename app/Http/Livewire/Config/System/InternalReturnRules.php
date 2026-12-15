@@ -4,30 +4,27 @@ namespace App\Http\Livewire\Config\System;
 
 use App\Http\Livewire\Concerns\ShowsErrorAlert;
 use App\Models\Service;
-use App\Services\InternalReturn\Models\{DestinationSetting, OriginSetting, RequestType, RouteRule};
 use App\Services\InternalReturn\Support\{InternalReturnOrigins, InternalReturnSettings};
 use App\Support\Errors\ErrorCode;
 use Livewire\Component;
 use Throwable;
 
 /**
- * Administração → Configurações → Retorno interno (docs/ri/PLANO_RI.md §3.6). Lista de controle com edição em modal.
- * Destinos: recebe RI, prazo de execução, janela de "executor ativo" e tipos de solicitação.
- * Origens: pode abrir RI, prazo de validação ("sem prazo" = sem aceite tácito) e rotas para os destinos.
- * Toda gravação passa pelo InternalReturnSettings (valida, grava o autor; auditoria pelo AuditObserver).
+ * Administração → Configurações → Retorno interno (docs/ri/PLANO_RI.md §3.6). Uma lista só, gravada no clique: a atividade que
+ * pede RI, para quem ela devolve (um ou mais serviços) e se o serviço também acompanha. Escolher um destino já liga o RI nele.
+ * Os prazos são opcionais (menu da linha); o motivo do RI é a categoria do catálogo, não se configura aqui. Toda gravação passa pelo InternalReturnSettings.
  */
 class InternalReturnRules extends Component
 {
     use ShowsErrorAlert;
 
-    public string $search = '';
+    /** Origem escolhida em "Adicionar atividade", à espera do primeiro destino (só grava quando houver um). */
+    public ?string $adding = null;
 
     /** Serviço (uuid) com o modal do destino aberto. */
     public ?string $destination = null;
 
     public array $destinationForm = [];
-
-    public array $typeForm = [];
 
     /** Chave da origem com o modal aberto. */
     public ?string $origin = null;
@@ -37,6 +34,58 @@ class InternalReturnRules extends Component
     public function mount(): void
     {
         abort_unless(auth()->user()?->can('admin'), 403);
+    }
+
+    // ---- Lista ----------------------------------------------------------------------------------------------------
+
+    public function addOrigin(string $key): void
+    {
+        $this->adding = app(InternalReturnOrigins::class)->has($key) ? $key : null;
+    }
+
+    public function addTarget(string $key, string $serviceId): void
+    {
+        if ($serviceId === '') {
+            return;
+        }
+
+        $this->change($key, fn (InternalReturnSettings $s) => $s->addTarget($key, $serviceId, auth()->user()));
+
+        if ($this->adding === $key && app(InternalReturnSettings::class)->originEnabled($key)) {
+            $this->adding = null;
+        }
+    }
+
+    public function removeTarget(string $key, string $serviceId): void
+    {
+        $this->change($key, fn (InternalReturnSettings $s) => $s->removeTarget($key, $serviceId, auth()->user()));
+    }
+
+    public function removeOrigin(string $key): void
+    {
+        if ($this->adding === $key) {
+            $this->adding = null;
+
+            return;
+        }
+
+        $this->change($key, fn (InternalReturnSettings $s) => $s->removeOrigin($key, auth()->user()));
+    }
+
+    public function toggleService(string $key): void
+    {
+        $this->change($key, fn (InternalReturnSettings $s) => $s->setServiceControl($key, !$s->serviceControls($key), auth()->user()));
+    }
+
+    private function change(string $key, callable $save): void
+    {
+        abort_unless(auth()->user()?->can('admin'), 403);
+
+        try {
+            $save(app(InternalReturnSettings::class));
+        } catch (Throwable $e) {
+            $this->errorAlert($e, 'Não foi possível salvar', ErrorCode::InternalReturnUnexpected, ['origin_key' => $key]);
+        }
     }
 
     // ---- Destino --------------------------------------------------------------------------------------------------
@@ -49,12 +98,10 @@ class InternalReturnRules extends Component
 
         $this->destination     = $serviceId;
         $this->destinationForm = [
-            'enabled'            => (bool) $setting->enabled,
             'deadline_days'      => (int) $setting->deadline_days,
             'business_days'      => (bool) $setting->business_days,
             'active_window_days' => (int) $setting->active_window_days,
         ];
-        $this->resetType();
     }
 
     public function saveDestination(): void
@@ -62,58 +109,18 @@ class InternalReturnRules extends Component
         abort_unless(auth()->user()?->can('admin') && $this->destination, 403);
 
         try {
-            app(InternalReturnSettings::class)->saveDestination(
+            $settings = app(InternalReturnSettings::class);
+            $settings->saveDestination(
                 $this->destination,
-                (bool) ($this->destinationForm['enabled'] ?? false),
+                $settings->accepts($this->destination), // ligar e desligar é pela lista
                 (int) ($this->destinationForm['deadline_days'] ?? 0),
                 (bool) ($this->destinationForm['business_days'] ?? true),
                 (int) ($this->destinationForm['active_window_days'] ?? 0),
                 auth()->user(),
             );
-            $this->toast('Destino salvo', 'Vale para os próximos RIs; os que estão em curso mantêm o prazo do despacho.');
+            $this->toast('Prazos salvos', 'Vale para os próximos RIs; os que estão em curso mantêm o prazo do despacho.');
         } catch (Throwable $e) {
-            $this->errorAlert($e, 'Não foi possível salvar o destino', ErrorCode::InternalReturnUnexpected, ['service_id' => $this->destination]);
-        }
-    }
-
-    public function editType(int $id): void
-    {
-        $type = RequestType::query()->where('service_id', $this->destination)->findOrFail($id);
-
-        $this->typeForm = [
-            'id'               => $type->id,
-            'name'             => $type->name,
-            'requires_file'    => $type->requires_file,
-            'requires_comment' => $type->requires_comment,
-            'active'           => $type->active,
-            'sort'             => $type->sort,
-        ];
-    }
-
-    public function resetType(): void
-    {
-        $this->typeForm = ['id' => null, 'name' => '', 'requires_file' => false, 'requires_comment' => true, 'active' => true, 'sort' => 0];
-    }
-
-    public function saveType(): void
-    {
-        abort_unless(auth()->user()?->can('admin') && $this->destination, 403);
-
-        try {
-            app(InternalReturnSettings::class)->saveRequestType(
-                $this->typeForm['id'] ? (int) $this->typeForm['id'] : null,
-                $this->destination,
-                (string) ($this->typeForm['name'] ?? ''),
-                (bool) ($this->typeForm['requires_file'] ?? false),
-                (bool) ($this->typeForm['requires_comment'] ?? true),
-                (bool) ($this->typeForm['active'] ?? true),
-                (int) ($this->typeForm['sort'] ?? 0),
-                auth()->user(),
-            );
-            $this->resetType();
-            $this->toast('Tipo de solicitação salvo');
-        } catch (Throwable $e) {
-            $this->errorAlert($e, 'Não foi possível salvar o tipo', ErrorCode::InternalReturnUnexpected, ['service_id' => $this->destination]);
+            $this->errorAlert($e, 'Não foi possível salvar os prazos', ErrorCode::InternalReturnUnexpected, ['service_id' => $this->destination]);
         }
     }
 
@@ -133,11 +140,9 @@ class InternalReturnRules extends Component
 
         $this->origin     = $key;
         $this->originForm = [
-            'enabled'                  => (bool) $setting->enabled,
             'no_deadline'              => $setting->validation_days === null,
             'validation_days'          => $setting->validation_days ?? 2,
             'validation_business_days' => (bool) $setting->validation_business_days,
-            'routes'                   => RouteRule::query()->where('origin_key', $key)->pluck('service_id')->all(),
         ];
     }
 
@@ -147,30 +152,17 @@ class InternalReturnRules extends Component
 
         try {
             $settings = app(InternalReturnSettings::class);
-            $user     = auth()->user();
-
             $settings->saveOrigin(
                 $this->origin,
-                (bool) ($this->originForm['enabled'] ?? false),
+                $settings->originEnabled($this->origin), // ligar e desligar é pela lista
                 !empty($this->originForm['no_deadline']) ? null : (int) ($this->originForm['validation_days'] ?? 0),
                 (bool) ($this->originForm['validation_business_days'] ?? true),
-                $user,
+                auth()->user(),
             );
 
-            $wanted  = array_values(array_unique(array_filter((array) ($this->originForm['routes'] ?? []))));
-            $current = RouteRule::query()->where('origin_key', $this->origin)->pluck('service_id')->all();
-
-            foreach (array_diff($wanted, $current) as $serviceId) {
-                $settings->setRoute($this->origin, $serviceId, true, $user);
-            }
-
-            foreach (array_diff($current, $wanted) as $serviceId) {
-                $settings->setRoute($this->origin, $serviceId, false, $user);
-            }
-
-            $this->toast('Origem salva');
+            $this->toast('Prazo de validação salvo');
         } catch (Throwable $e) {
-            $this->errorAlert($e, 'Não foi possível salvar a origem', ErrorCode::InternalReturnUnexpected, ['origin_key' => $this->origin]);
+            $this->errorAlert($e, 'Não foi possível salvar o prazo', ErrorCode::InternalReturnUnexpected, ['origin_key' => $this->origin]);
         }
     }
 
@@ -186,41 +178,31 @@ class InternalReturnRules extends Component
 
     public function render()
     {
-        $search   = trim($this->search);
-        $services = Service::query()
-            ->when($search !== '', fn ($q) => $q->where('service', 'like', "%{$search}%"))
-            ->orderBy('service')
-            ->get(['id', 'uuid', 'service', 'folder']);
+        $settings  = app(InternalReturnSettings::class);
+        $registry  = collect(app(InternalReturnOrigins::class)->all());
+        $resolvers = $settings->resolvers();
+        $inService = collect((array) config('internal_returns.activity_origins.services', []))->flatten()->all();
 
-        $destinationSettings = DestinationSetting::query()->get()->keyBy('service_id');
-        $typeCounts          = RequestType::query()->where('active', true)->selectRaw('service_id, COUNT(*) as total')->groupBy('service_id')->pluck('total', 'service_id');
+        [$on, $off] = $registry->partition(fn ($origin, $key) => $key === $this->adding || $settings->targetsOf($key)->isNotEmpty());
 
-        $destinations = $services->map(fn (Service $s) => [
-            'uuid'    => $s->uuid,
-            'name'    => $s->service,
-            'setting' => $destinationSettings[$s->uuid] ?? null,
-            'types'   => (int) ($typeCounts[$s->uuid] ?? 0),
-        ]);
+        $rows = $on->map(function ($origin, $key) use ($settings, $resolvers, $inService) {
+            $targets = $settings->targetsOf($key);
 
-        $originSettings = OriginSetting::query()->get()->keyBy('origin_key');
-        $routeCounts    = RouteRule::query()->selectRaw('origin_key, COUNT(*) as total')->groupBy('origin_key')->pluck('total', 'origin_key');
-
-        $origins = collect(app(InternalReturnOrigins::class)->all())->map(fn ($origin, $key) => [
-            'key'     => $key,
-            'label'   => $origin->label(),
-            'setting' => $originSettings[$key] ?? null,
-            'routes'  => (int) ($routeCounts[$key] ?? 0),
-        ])->values();
-
-        $enabledDestinations = $destinations->filter(fn ($d) => !$d['setting'] || $d['setting']->enabled)->values();
+            return [
+                'key'       => $key,
+                'label'     => $origin->label(),
+                'targets'   => $targets,
+                'options'   => $resolvers->whereNotIn('uuid', $targets->pluck('uuid')->all())->filter(fn ($s) => $s->folder !== $settings->folderOf($key))->values(),
+                'service'   => $settings->serviceControls($key),
+                'inService' => in_array($key, $inService, true), // Engenharia e Responsável têm menu próprio, sem despacho nem serviço
+            ];
+        });
 
         return view('livewire.config.system.internal-return-rules', [
-            'destinations'        => $destinations,
-            'origins'             => $origins,
-            'enabledDestinations' => $enabledDestinations,
-            'destinationName'     => $this->destination ? $services->firstWhere('uuid', $this->destination)?->service ?? Service::query()->where('uuid', $this->destination)->value('service') : null,
-            'types'               => $this->destination ? app(InternalReturnSettings::class)->requestTypes($this->destination, false) : collect(),
-            'originLabel'         => $this->origin ? app(InternalReturnOrigins::class)->get($this->origin)->label() : null,
+            'rows'            => $rows->sortBy(fn ($row) => $row['targets']->isEmpty() ? 0 : 1)->values(),
+            'available'       => $off->map(fn ($origin) => $origin->label())->sort(),
+            'destinationName' => $this->destination ? Service::query()->where('uuid', $this->destination)->value('service') : null,
+            'originLabel'     => $this->origin ? app(InternalReturnOrigins::class)->get($this->origin)->label() : null,
         ]);
     }
 }

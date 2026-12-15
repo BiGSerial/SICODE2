@@ -13,7 +13,7 @@ use App\Services\InternalReturn\Data\{InternalReturnRef, RequestData};
  */
 class HiringInternalReturn
 {
-    public static function request(HiringWaiting $waiting, string $serviceId, string $message, ?string $category, User $actor, ?string $preferredExecutorId = null): InternalReturnRef
+    public static function request(HiringWaiting $waiting, string $serviceId, string $message, ?string $category, User $actor, ?string $preferredExecutorId = null, ?int $subcategoryId = null): InternalReturnRef
     {
         $ref = app(InternalReturns::class)->request(new RequestData(
             noteId: (int) $waiting->note_id,
@@ -22,6 +22,7 @@ class HiringInternalReturn
             destinationServiceId: $serviceId,
             message: trim($message) !== '' ? trim($message) : 'Retorno interno da Contratação.',
             category: $category,
+            subcategoryId: $subcategoryId,
             originSubject: $waiting,
             preferredExecutorId: $preferredExecutorId,
         ));

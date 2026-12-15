@@ -2,10 +2,12 @@
 
 namespace App\Services\InternalReturn;
 
+use App\Models\User;
 use App\Observers\AuditObserver;
 use App\Services\InternalReturn\Contracts\{InternalReturnQuery, InternalReturns};
 use App\Services\InternalReturn\Models\{DestinationSetting, OriginSetting, RequestType, RouteRule};
 use App\Services\InternalReturn\Support\{InternalReturnOrigins, InternalReturnSettings};
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -28,5 +30,9 @@ class InternalReturnServiceProvider extends ServiceProvider
         foreach ([OriginSetting::class, DestinationSetting::class, RouteRule::class, RequestType::class] as $model) {
             $model::observe(AuditObserver::class);
         }
+
+        // Pool do despacho: quem despacha (marca geral ou algum serviço, como as filas do RI), gerência e administração.
+        Gate::define('internal_returns.pool_dispatch', fn (User $user) => $user->superadm || $user->admin || $user->management || $user->can_dispatch
+            || $this->app->make(InternalReturnQuery::class)->dispatchServicesFor((string) $user->id)->isNotEmpty());
     }
 }

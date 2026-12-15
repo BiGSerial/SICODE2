@@ -10,8 +10,8 @@
 
     <x-ops.hero
         :eyebrow="'Serviços · ' . $service->service"
-        :title="'Minha produção em ' . mb_strtolower($service->service)"
-        subtitle="Notas e OVs atribuídas a você. Inicie a análise, acompanhe os prazos pela cor ou transfira para outro usuário."
+        :title="$onlyRi ? 'Meus RIs de ' . mb_strtolower($service->service) : 'Minha produção em ' . mb_strtolower($service->service)"
+        :subtitle="$onlyRi ? 'Retornos internos com você nesta atividade: têm prioridade e prazo curto (veja quanto tempo cada um está parado). Inicie, entregue pelo formulário da atividade e acompanhe o retorno.' : 'Notas e OVs atribuídas a você. Inicie a análise, acompanhe os prazos pela cor ou transfira para outro usuário.'"
         :updated-at="null">
         <div class="d-flex flex-wrap gap-2 justify-content-end">
             <button type="button" class="btn btn-light btn-sm btn-dash" data-bs-toggle="modal" data-bs-target="#quality_available_modal">
@@ -82,7 +82,7 @@
                             </colgroup>
                             <thead>
                                 <tr>
-                                    <th>Nota · rubrica</th>
+                                    <th class="is-left">Nota · rubrica</th>
                                     <th>DD</th>
                                     <th class="is-left">Município</th>
                                     <th>Grupo 2</th>
@@ -97,12 +97,21 @@
                                 @foreach ($rows as $row)
                                     <tr wire:key="svc-{{ $row['id'] }}" @class(['ops-row-late' => $row['qualityReturn'] ?? null])>
                                         <td>
-                                            <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null">
+                                            @if (isset($riViews[$row['id']]))
+                                                <x-ops.ri-note :ri="$riViews[$row['id']]" :note="$row['note']" :sub="$row['rubrica'] ?: null">
+                                                @if ($row['priority'])
+                                                    <x-ops.badge sm tone="red" icon="ri-alert-fill" class="ops-clickable" label="Prioridade" hint="Nota com prioridade – clique para ver o motivo"
+                                                        wire:click="$emit('infoPriority', '{{ $row['id'] }}')" />
+                                                @endif
+                                            </x-ops.ri-note>
+                                            @else
+                                                <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null">
                                                 @if ($row['priority'])
                                                     <x-ops.badge sm tone="red" icon="ri-alert-fill" class="ops-clickable" label="Prioridade" hint="Nota com prioridade – clique para ver o motivo"
                                                         wire:click="$emit('infoPriority', '{{ $row['id'] }}')" />
                                                 @endif
                                             </x-ops.note>
+                                            @endif
                                         </td>
 
                                         <td>
@@ -152,6 +161,7 @@
                                         <td>
                                             @if ($row['canAct'])
                                                 <div class="ops-actions" role="group" aria-label="Ações da atividade">
+                                                    <x-ri.row-actions :service="$service" :id="$row['id']" :ids="$rows->pluck('id')" :is-ri="$onlyRi" :can="!$row['quality']">
                                                     @php $qi = $row['qualityIssues'] ?? null; @endphp
                                                     <x-ops.act primary class="btn-primary" icon="ri-play-circle-line" label="Iniciar" wire:click.prevent="getAnalise({{ $row['id'] }}, {{ $row['noteId'] }})" />
                                                     {{-- Apontamentos do checklist do N1: só com item a responder ou resposta aguardando o N1 --}}
@@ -164,6 +174,7 @@
                                                     @if (!$row['quality'])
                                                         <x-ops.act class="btn-outline-secondary" icon="ri-exchange-fill" label="Transferir" wire:click.prevent="goTransferProd({{ $row['id'] }})" />
                                                     @endif
+                                                    </x-ri.row-actions>
                                                 </div>
                                             @endif
                                         </td>

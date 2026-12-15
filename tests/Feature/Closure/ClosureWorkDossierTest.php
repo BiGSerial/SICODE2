@@ -105,7 +105,7 @@ it('queues one ZIP with the selected files of the note', function () {
 
 it('shows the RI stage for who is waiting: sent, working, returned and cancelled', function () {
     $f = closureScreenFixture();
-    \App\Models\Service::query()->firstOrCreate(['folder' => 'desenho'], ['service' => 'Desenho', 'project' => true, 'construction' => false, 'icon' => 'ri-pencil-ruler-line']);
+    \App\Models\Service::query()->firstOrCreate(['folder' => 'desenho'], ['service' => 'Desenho', 'project' => true, 'construction' => false, 'icon' => 'ri-pencil-ruler-line', 'canReturn' => true]);
     \App\Models\Viability::query()->create(['note_id' => $f['note']->id, 'company_id' => $f['company']->id, 'user_id' => $f['internal']->id, 'status' => 6]);
     $cat = \App\Models\Category::query()->create(['name' => 'PROJETO']);
     $sub = \App\Models\Subcategory::query()->create(['name' => 'ALTERAR PROJETO', 'category_id' => $cat->id]);
@@ -122,7 +122,7 @@ it('shows the RI stage for who is waiting: sent, working, returned and cancelled
     expect($dossier->internalReturns($f['note'])[0]['stage']['key'])->toBe('working');
 
     Livewire::actingAs($f['internal'])->test(Show::class, ['noteId' => $f['note']->id])
-        ->call('setTab', 'ri')->assertSee('Em tratamento no Desenho')->assertSee('Corrigir trecho X')->assertSee('PROJETO');
+        ->call('setTab', 'ri')->assertSee('Em tratamento em Desenho')->assertSee('Corrigir trecho X')->assertSee('PROJETO');
 
     // RI do módulo: o Desenho entrega e o Encerramento valida; só então o RI volta (e as Ordens destravam)
     $reclaim->update(['status' => \App\Enum\InternalReturnStatus::DELIVERED, 'completed' => true, 'completed_at' => now()]);
@@ -133,15 +133,15 @@ it('shows the RI stage for who is waiting: sent, working, returned and cancelled
 
 it('shows the lock banner and the summary cards on the overview while a RI is active', function () {
     $f = closureScreenFixture();
-    \App\Models\Service::query()->firstOrCreate(['folder' => 'desenho'], ['service' => 'Desenho', 'project' => true, 'construction' => false, 'icon' => 'ri-pencil-ruler-line']);
+    \App\Models\Service::query()->firstOrCreate(['folder' => 'desenho'], ['service' => 'Desenho', 'project' => true, 'construction' => false, 'icon' => 'ri-pencil-ruler-line', 'canReturn' => true]);
     \App\Models\Viability::query()->create(['note_id' => $f['note']->id, 'company_id' => $f['company']->id, 'user_id' => $f['internal']->id, 'status' => 6]);
 
     $component = Livewire::actingAs($f['internal'])->test(Show::class, ['noteId' => $f['note']->id])
-        ->assertSee('Enviar RI ao Desenho')->assertSee('Ordem(ns) concluída(s)')->assertDontSee('Obra travada por RI');
+        ->assertSee('Abrir RI')->assertSee('Ordem(ns) concluída(s)')->assertDontSee('Obra travada por RI');
 
     app(ClosureInternalReturnService::class)->send($f['note'], $f['dispatcher'], 'x');
 
-    $component->call('$refresh')->assertSee('Obra travada por RI com o Desenho')->assertSee('Aguardando o Desenho')->assertDontSee('Enviar RI ao Desenho</button>', false);
+    $component->call('$refresh')->assertSee('Obra travada por RI com Desenho')->assertSee('Aguardando Desenho')->assertDontSee('Abrir RI</button>', false);
 });
 
 it('counts orders already closed in SAP as concluded in the progress bar', function () {

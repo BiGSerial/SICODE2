@@ -1,28 +1,37 @@
-// Clique no número da nota/ordem (`.copy-text[data-value]`) copia o valor e mostra o toast (`torrada`) sem chamar o servidor.
-// Delegado no documento: continua funcionando depois de cada atualização do Livewire. Só dentro de `.ops-list`.
+// Ícone de cópia (`<x-ops.copy>` → `[data-ops-copy]`): copia o valor e mostra o toast (`torrada`) sem chamar o servidor.
+// Clicar no número ou num selo NÃO copia (o selo abre o detalhe: RI, prioridade, revisão…). Delegado no documento: vale em
+// qualquer tela e continua funcionando depois de cada atualização do Livewire.
 document.addEventListener('click', (event) => {
-    const cell = event.target.closest('.ops-list .copy-text');
-    if (!cell || event.target.closest('a, button, input')) { return; }
+    const button = event.target.closest('[data-ops-copy]');
+    if (!button) { return; }
 
-    const value = cell.getAttribute('data-value');
+    // O ícone fica dentro de células e selos clicáveis: a cópia não abre o detalhe da linha.
+    event.preventDefault();
+    event.stopPropagation();
+
+    const value = button.getAttribute('data-ops-copy');
     if (!value) { return; }
 
-    // Aviso só no navegador (mesmo evento `torrada` do layout): emitir `getCopy` ao Livewire fazia uma ida ao servidor e um novo
-    // render da lista inteira a cada clique, sem que nenhum dado mudasse.
-    const done = () => window.dispatchEvent(new CustomEvent('torrada', {
-        detail: { status: 'success', menssage: `Valor "${value}" copiado para a área de transferência.` },
-    }));
+    const done = () => {
+        button.classList.add('is-copied');
+        window.setTimeout(() => button.classList.remove('is-copied'), 1200);
+        window.dispatchEvent(new CustomEvent('torrada', {
+            detail: { status: 'success', menssage: `Valor "${value}" copiado para a área de transferência.` },
+        }));
+    };
 
-    if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(value).then(done);
-        return;
-    }
-
+    // Cópia síncrona no próprio clique (vale em qualquer navegador, com ou sem foco/HTTPS); a API assíncrona só se ela falhar.
     const area = document.createElement('textarea');
     area.value = value;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
     document.body.appendChild(area);
     area.select();
-    document.execCommand('copy');
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
     document.body.removeChild(area);
-    done();
-});
+
+    if (ok) { done(); return; }
+    if (navigator.clipboard) { navigator.clipboard.writeText(value).then(done); }
+}, true);

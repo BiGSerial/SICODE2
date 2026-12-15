@@ -20,7 +20,6 @@ class TopbarCounts
         $counts = $this->services($user);
 
         $counts['protests'] = $this->protests($user);
-        $counts['internal_returns'] = app(\App\Services\InternalReturn\Contracts\InternalReturnQuery::class)->countsFor((string) $user->id)->total();
 
         if ($user->can('engineer')) {
             $counts['engineer.informes']      = (new CountParcial())->getCountProperty() + (new PepAlertsCount())->getCountProperty();

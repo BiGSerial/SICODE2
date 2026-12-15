@@ -55,6 +55,19 @@ class InternalReturnNotifier
         );
     }
 
+    public function requesterChanged(Reclaim $ri, ?User $actor, string $reason): void
+    {
+        $this->send(
+            'ri.requester_changed',
+            $ri,
+            $actor,
+            [$ri->requested_by],
+            'Um RI passou para o seu acompanhamento',
+            $this->context($ri) . ': ' . $reason,
+            'assignment'
+        );
+    }
+
     public function returnedForFix(Reclaim $ri, ?User $actor): void
     {
         $this->send(
@@ -122,15 +135,29 @@ class InternalReturnNotifier
 
     public function breached(Reclaim $ri): void
     {
-        $this->send('ri.breached', $ri, null, [$ri->executor_user_id], 'Prazo do RI estourado',
-            $this->context($ri) . ' passou do prazo (' . $ri->due_at?->format('d/m/Y') . '). Entregue assim que possível.', 'error');
+        $this->send(
+            'ri.breached',
+            $ri,
+            null,
+            [$ri->executor_user_id],
+            'Prazo do RI estourado',
+            $this->context($ri) . ' passou do prazo (' . $ri->due_at?->format('d/m/Y') . '). Entregue assim que possível.',
+            'error'
+        );
     }
 
     /** Retorno sem ação: sobe para os despachantes da origem (decisão 25). */
     public function unattended(Reclaim $ri, callable $originDispatchers): void
     {
-        $this->sendTo('ri.unattended', $ri, null, $originDispatchers, 'Retorno sem ação',
-            $this->context($ri) . ' foi entregue e o solicitante não está mais ativo: encaminhe a um usuário da origem.', 'warning');
+        $this->sendTo(
+            'ri.unattended',
+            $ri,
+            null,
+            $originDispatchers,
+            'Retorno sem ação',
+            $this->context($ri) . ' foi entregue e o solicitante não está mais ativo: encaminhe a um usuário da origem.',
+            'warning'
+        );
     }
 
     /** Lembrete diário (um por pessoa por dia). $role: executor | requester. */
@@ -155,7 +182,10 @@ class InternalReturnNotifier
         $link = Route::has('internal_returns.mine') ? route('internal_returns.mine', $role === 'requester' ? ['aba' => 'pedidos'] : []) : null;
 
         $user->notify(new SystemNotification(new UserNotificationData(
-            title: $title, message: $message, link: $link, status: $late ? 'error' : 'warning',
+            title: $title,
+            message: $message,
+            link: $link,
+            status: $late ? 'error' : 'warning',
             extras: ['toast' => true, 'event' => 'ri.reminder.' . $role, 'dedupe' => $dedupe],
         )));
     }

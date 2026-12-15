@@ -14,8 +14,8 @@
 
     <x-ops.hero
         :eyebrow="'Serviços · ' . $service->service"
-        :title="'Minhas atividades em ' . mb_strtolower($service->service)"
-        subtitle="Notas e OVs atribuídas a você. Inicie a atividade ou transfira para outra pessoa."
+        :title="($onlyRi ? 'Meus RIs de ' : 'Minhas atividades em ') . mb_strtolower($service->service)"
+        :subtitle="$onlyRi ? 'Retornos internos com você nesta atividade. Inicie, entregue pelo formulário e acompanhe o retorno.' : 'Notas e OVs atribuídas a você. Inicie a atividade ou transfira para outra pessoa.'"
         :updated-at="null">
         <div class="d-flex flex-wrap gap-2 justify-content-end">
             <button type="button" class="btn btn-light btn-sm btn-dash" wire:click.prevent="export_excel" wire:loading.attr="disabled" wire:target="export_excel">
@@ -93,7 +93,7 @@
                             </colgroup>
                             <thead>
                                 <tr>
-                                    <th>Nota · rubrica</th>
+                                    <th class="is-left">Nota · rubrica</th>
                                     <th>DD</th>
                                     <th>MMGD</th>
                                     <th>Grupo 2</th>
@@ -110,12 +110,21 @@
                                 @foreach ($rows as $row)
                                     <tr wire:key="prod-{{ $row['id'] }}" @class(['ops-row-priority' => $row['priority']])>
                                         <td>
+                                            @if (isset($riViews[$row['id']]))
+                                            <x-ops.ri-note :ri="$riViews[$row['id']]" :note="$row['note']" :sub="$row['rubrica'] ?: null">
+                                                @if ($row['priority'])
+                                                    <x-ops.badge sm tone="red" icon="ri-alert-fill" class="ops-clickable" label="Prioridade" hint="Prioritária – clique para ver o motivo"
+                                                        wire:click.prevent="$emit('infoPriority', '{{ $row['id'] }}')" />
+                                                @endif
+                                            </x-ops.ri-note>
+                                            @else
                                             <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null">
                                                 @if ($row['priority'])
                                                     <x-ops.badge sm tone="red" icon="ri-alert-fill" class="ops-clickable" label="Prioridade" hint="Prioritária – clique para ver o motivo"
                                                         wire:click.prevent="$emit('infoPriority', '{{ $row['id'] }}')" />
                                                 @endif
                                             </x-ops.note>
+                                            @endif
                                         </td>
 
                                         <td>
@@ -154,8 +163,10 @@
                                         <td>
                                             @if ($row['canAct'])
                                                 <div class="ops-actions" role="group" aria-label="Ações da atividade">
+                                                    <x-ri.row-actions :service="$service" :id="$row['id']" :ids="$rows->pluck('id')" :is-ri="$onlyRi">
                                                     <x-ops.act primary class="btn-primary" icon="ri-play-circle-line" label="Iniciar" wire:click.prevent="getAnalise({{ $row['id'] }}, {{ $row['noteId'] }})" />
                                                     <x-ops.act class="btn-outline-secondary" icon="ri-exchange-fill" label="Transferir" wire:click.prevent="goTransferProd({{ $row['id'] }})" />
+                                                    </x-ri.row-actions>
                                                 </div>
                                             @endif
                                         </td>

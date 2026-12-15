@@ -183,6 +183,11 @@ class Manager extends Component
             $this->form[$flag] = (bool) $model->{$flag};
         }
 
+        foreach (array_keys($config['links'] ?? []) as $relation) {
+            $related               = $model->{$relation}();
+            $this->form[$relation] = $related->pluck($related->getRelated()->qualifyColumn($related->getRelatedKeyName()))->map(fn ($id) => (string) $id)->all();
+        }
+
         foreach (array_keys($config['numbers'] ?? []) as $field) {
             $this->form[$field] = (int) $model->{$field};
         }

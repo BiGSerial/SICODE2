@@ -258,6 +258,10 @@ $version = (object) json_decode(file_get_contents(base_path('appver.json')));
     </main><!-- End #main -->
 
     @livewire('components.modal.priority', key('modal.priority.sicode'))
+    @auth
+        @livewire('internal-returns.show', key('modal.internal-return.sicode'))
+        @livewire('internal-returns.request', key('modal.internal-return-request.sicode'))
+    @endauth
     @livewire('components.notify.all-notifies', key('notify.all.sicode'))
 
 

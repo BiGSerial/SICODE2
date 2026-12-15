@@ -2,13 +2,15 @@
 
 namespace App\Http\Livewire\Engineer\Actions;
 
-use App\Models\{Production, Service};
+use App\Models\{Production};
 use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
 class Approveaction extends Component
 {
+    use \App\Http\Livewire\Concerns\PicksInternalReturnCategory;
+
     public $list;
 
     public $comment;
@@ -27,11 +29,9 @@ class Approveaction extends Component
 
     public $newReturn = false;
 
-    public $category;
-
     public function mount()
     {
-        $this->services = Service::orderBy('service')->get();
+        $this->services = app(\App\Services\InternalReturn\Support\InternalReturnSettings::class)->destinationsFor(\App\Services\Viability\InternalReturn\EngineeringInternalReturnOrigin::KEY); // destinos da configuração do RI (rotas da origem)
     }
 
     public function updatedServiceS()
@@ -60,13 +60,13 @@ class Approveaction extends Component
 
         }
 
-        if (!$this->service_s || !$this->category) {
+        if (!$this->service_s || !$this->riSubcategoryId) {
 
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'warning',
                 'title'    => 'Informações Faltantes',
-                'html'     => 'O SERVIÇO para RETORNO e a CATEGORIA (Motivo) precisam ser selecionadas. Revise e tente novamente.',
+                'html'     => 'O SERVIÇO para RETORNO, a CATEGORIA e a SUBCATEGORIA do RI precisam ser selecionadas. Revise e tente novamente.',
                 'timer'    => 5000,
             ]);
 
@@ -81,6 +81,7 @@ class Approveaction extends Component
             try {
                 // RI pelo módulo de Retorno Interno: último executor ativo (o último usuário da atividade, se ativo) ou fila do despachante.
                 try {
+                    [$riCategory, $riSubcategory] = $this->riClassification();
                     \App\Services\Viability\InternalReturn\ViabilityInternalReturn::forViabilities(
                         $this->list->Viabilities,
                         (int) $this->list->id,
@@ -88,8 +89,8 @@ class Approveaction extends Component
                         (string) $this->comment,
                         \App\Services\Viability\InternalReturn\EngineeringInternalReturnOrigin::KEY,
                         auth()->user(),
-                        $this->category,
-                        null,
+                        $riCategory,
+                        $riSubcategory,
                         $this->lastUser?->user_id,
                     );
                 } catch (\App\Services\InternalReturn\Exceptions\InternalReturnException $e) {

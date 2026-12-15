@@ -102,7 +102,7 @@
                     </colgroup>
                     <thead>
                         <tr>
-                            <th>Nota/OV</th>
+                            <th class="is-left">Nota/OV</th>
                             <th class="is-left">Despachante</th>
                             <th class="is-left">Atribuidor</th>
                             <th class="is-left">Usuário</th>

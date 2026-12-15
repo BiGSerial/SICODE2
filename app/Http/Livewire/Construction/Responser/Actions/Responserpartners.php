@@ -2,7 +2,7 @@
 
 namespace App\Http\Livewire\Construction\Responser\Actions;
 
-use App\Models\{File, Note, Production, Service};
+use App\Models\{File, Note, Production};
 use App\Services\Files\FileStorageService;
 use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
@@ -11,6 +11,8 @@ use ZipArchive;
 
 class Responserpartners extends Component
 {
+    use \App\Http\Livewire\Concerns\PicksInternalReturnCategory;
+
     public ?Note $note = null;
 
     public $selectedFiles = [];
@@ -35,7 +37,7 @@ class Responserpartners extends Component
 
     public function mount()
     {
-        $this->services = Service::where('canReturn', true)->orderBy('service')->get();
+        $this->services = app(\App\Services\InternalReturn\Support\InternalReturnSettings::class)->destinationsFor(\App\Services\Hiring\PartnerReplyInternalReturnOrigin::KEY); // destinos da configuração do RI (rotas da origem)
     }
 
     public function updatedService($service)
@@ -129,11 +131,12 @@ class Responserpartners extends Component
 
             try {
 
-                if (!$this->category) {
+                if (!$this->riSubcategoryId) {
+                    DB::rollBack();
                     $this->dispatchBrowserEvent('swal', [
                         'position' => 'center',
                         'icon'     => 'warning',
-                        'title'    => 'Informar a Categoria é obrigatório',
+                        'title'    => 'Informar a categoria e a subcategoria é obrigatório',
                         'timer'    => 2500,
                     ]);
 
@@ -156,9 +159,17 @@ class Responserpartners extends Component
                 }
 
                 try {
+                    [$riCategory, $riSubcategory] = $this->riClassification();
                     \App\Services\Viability\InternalReturn\ViabilityInternalReturn::forViabilities(
-                        $open, (int) $this->note->id, (string) $targetServiceId, (string) $this->responser,
-                        \App\Services\Hiring\PartnerReplyInternalReturnOrigin::KEY, auth()->user(), $this->category, null, $this->production?->user_id,
+                        $open,
+                        (int) $this->note->id,
+                        (string) $targetServiceId,
+                        (string) $this->responser,
+                        \App\Services\Hiring\PartnerReplyInternalReturnOrigin::KEY,
+                        auth()->user(),
+                        $riCategory,
+                        $riSubcategory,
+                        $this->production?->user_id,
                     );
                 } catch (\App\Services\InternalReturn\Exceptions\InternalReturnException $e) {
                     DB::rollBack();

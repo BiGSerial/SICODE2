@@ -17,6 +17,20 @@ Tela única: **Administração → Cadastros → Catálogos → Categorias e mot
 - Qualidade: ao menos um ciclo (Projeto/Orçamento) ligado; `code` único.
 - Toda ação revalida o acesso do catálogo (`can` no registro); o estado Livewire vem do navegador.
 
+## Conclusões das atividades
+
+Tabelas `conclusion_lists` (uma por atividade ou decisão; nascem com o código) e `activity_conclusions`. A migration semeia com as listas que eram fixas no código e, na Análise/Pré-análise, com a lista da região (inclusive a editada em Configurações).
+
+- **Valor × texto**: `value` é o que vai para `analises.conclusion` e nunca muda; `name` é o texto da tela. Ao criar "15 - Aguardando cliente", grava "AGUARDANDO CLIENTE".
+- **Regra do sistema** (`ConclusionDefaults::RULES`): valores que o código usa. Não são excluídos; em Fiscalização também não são desativados. As decisões de duas saídas (D5 e informe parcial) só mudam texto e ordem.
+- Uma lista nunca fica sem opção ativa. Conclusão já usada não é excluída: desative. A obra que já tinha a conclusão desativada continua mostrando-a.
+- **Ler**: `<x-conclusion-options list="…" :current="$conclusion" />` ou `Conclusions::options()`. Nenhuma view lista conclusão à mão (há teste que barra).
+- Lista nova: entrada em `ConclusionDefaults::all()` e migration que insere a lista; regra nova no código sobre um valor: entrada em `RULES`.
+
+## Opções do registro usadas por esses cadastros
+
+`links` (marcação N:N, ex.: *Vale para* da categoria de RI), `uniqueAcross` (nome único no nível inteiro), `fixed` (nível só de leitura), `guard` (recusa com motivo) e `badges` (etiquetas da linha).
+
 ## Como adicionar um catálogo
 
 1. Entrada em `CatalogRegistry::all()` (níveis, flags, `usage` com relações que existam no model).
@@ -31,7 +45,8 @@ Tela única: **Administração → Cadastros → Catálogos → Categorias e mot
 | Catálogo | Tabelas | Atividade que usa |
 |---|---|---|
 | Análise de projetos | `project_review_categories/subcategories/items` | Engenharia: fila, histórico, governança |
-| Retorno interno | `categories`, `subcategories` (+ `needFile`) | Órgão externo (retorno e protocolos), Encerramento |
+| Retorno interno | `categories`, `subcategories` (+ `needFile`) | Todo pedido de RI (`<x-ri.category-picker>`: Engenharia, Responsável, Contratação, parceira, Medição, Órgão externo, Encerramento); motivos antigos em texto ligados pelo `RiCategoryCatalog` |
+| Conclusões | `conclusion_lists`, `activity_conclusions` | Encerramento de todas as atividades e encerramento em massa |
 | Cancelamento de pagamento | `cancellation_categories` | Serviços e Despacho de pagamento |
 | Rejeição da Qualidade | `quality_rejection_categories` (auto-relação) | Qualidade |
 | Pendências do Encerramento | `closure_issue_categories/subcategories` | Encerramento e portal da parceira (antes **sem tela**, só seed) |
@@ -40,7 +55,7 @@ Tela única: **Administração → Cadastros → Catálogos → Categorias e mot
 
 - `ProtestMeasureCodes` (código → classificação CIP/Construção): formato diferente, tela própria em `admin.protests.measure_codes`.
 - `entity_types` (tipos de entidade do órgão externo): tabela sem tela de admin.
-- Listas fixas em `app/Helpers/SelectOptions.php`, candidatas a virar catálogo: motivos de D5 e códigos D5 (`getD5Reasons`, `getD5codify`), motivos de devolução de obra (`getReasonPublication`, `getReasonSmcPublication`), motivos de protocolo (tem cor e prefixo), categoria de protesto, ações/rejeições do retorno interno (`getReclaimsOptions` duplica `Subcategory.needFile`), conclusões de Desenho/Levantamento/Comissionamento/Supervisão, tipos de arquivo. `getNewRejectOptions` e `getPauseNotesCategory` parecem sem uso.
+- Listas fixas em `app/Helpers/SelectOptions.php`, candidatas a virar catálogo: motivos de D5 e códigos D5 (`getD5Reasons`, `getD5codify`), motivos de devolução de obra (`getReasonPublication`, `getReasonSmcPublication`), motivos de protocolo (tem cor e prefixo), categoria de protesto, ações/rejeições do retorno interno (`getReclaimsOptions` duplica `Subcategory.needFile`), tipos de arquivo. `getNewRejectOptions` e `getPauseNotesCategory` parecem sem uso.
 - Texto livre sem catálogo: motivo de pausa/devolução do Encerramento, áreas e tipos de demanda do Jurídico.
 - Enums de fluxo (status, estágio, prioridade) não são catálogo: não devem ser editáveis.
 

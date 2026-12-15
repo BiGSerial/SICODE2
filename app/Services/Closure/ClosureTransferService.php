@@ -259,7 +259,7 @@ class ClosureTransferService
         }
 
         if ($this->internalReturns->lockFor($state) !== null) {
-            throw new ClosureTransferException("A Ordem {$label} está travada por um RI com o Desenho.");
+            throw new ClosureTransferException("A Ordem {$label} está travada por um RI (Retorno Interno).");
         }
 
         $pending = ClosureTransferRequestItem::query()

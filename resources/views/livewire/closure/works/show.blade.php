@@ -1,6 +1,6 @@
 @php
     use App\Enum\ClosureOperationalStatus;
-    use App\Services\Closure\{ClosureArea, ClosureMetaClassifier};
+    use App\Services\Closure\{ClosureMetaClassifier};
 
     $note = $overview['note'];
     $issueStatusLabels = [
@@ -70,9 +70,9 @@
                     <button type="button" class="btn btn-light btn-sm fw-semibold" wire:click="openPartnerModal"><i class="ri-send-plane-2-line"></i> Enviar à parceira</button>
                 @endif
                 @if ($internal && $activeRi)
-                    <span class="work-lock" title="Enviado em {{ $activeRi->sent_at?->format('d/m/Y H:i') }}"><i class="ri-lock-line"></i> RI com o Desenho</span>
+                    <span class="work-lock" title="Enviado em {{ $activeRi->sent_at?->format('d/m/Y H:i') }}"><i class="ri-lock-line"></i> RI com {{ $activeRi->destinationName() }}</span>
                 @elseif ($internal && $canSendRi)
-                    <button type="button" class="btn btn-outline-light btn-sm fw-semibold" wire:click="$emit('closureRiOpen', {{ $noteId }})"><i class="ri-draft-line"></i> Enviar RI ao Desenho</button>
+                    <button type="button" class="btn btn-outline-light btn-sm fw-semibold" wire:click="$emit('closureRiOpen', {{ $noteId }})"><i class="ri-draft-line"></i> Abrir RI</button>
                 @endif
                 @if ($internal && $canFinishAny)
                     <button type="button" class="btn btn-success btn-sm fw-semibold" wire:click="askFinish('all')"><i class="ri-checkbox-circle-line"></i> Finalizar obra</button>
@@ -100,7 +100,7 @@
         @if ($internal && $activeRi && $riStage)
             <div class="work-banner" role="status">
                 <i class="ri-lock-line" aria-hidden="true"></i>
-                <div class="flex-grow-1"><strong>Obra travada por RI com o Desenho</strong> · {{ $riStage['label'] }}<span class="d-none d-md-inline"> — {{ $riStage['hint'] }} Enviado em {{ $activeRi->sent_at?->format('d/m/Y H:i') }}.</span></div>
+                <div class="flex-grow-1"><strong>Obra travada por RI com {{ $activeRi->destinationName() }}</strong> · {{ $riStage['label'] }}<span class="d-none d-md-inline"> — {{ $riStage['hint'] }} Enviado em {{ $activeRi->sent_at?->format('d/m/Y H:i') }}.</span></div>
                 <button type="button" class="btn btn-sm btn-light" wire:click="setTab('ri')">Acompanhar</button>
             </div>
         @endif
@@ -278,9 +278,9 @@
                                                     <li><button type="button" class="dropdown-item" wire:click="askFinish('{{ $row['state_id'] }}')"><i class="ri-checkbox-circle-line me-2 text-success"></i>Finalizar</button></li>
                                                 @endif
                                                 <li><button type="button" class="dropdown-item" wire:click="openPartnerModal({{ $row['state_id'] }})"><i class="ri-send-plane-2-line me-2"></i>Enviar à parceira</button></li>
-                                                @foreach (ClosureArea::inboxOptions() as $areaKey => $areaLabel)
-                                                    <li><button type="button" class="dropdown-item text-danger" wire:click="openAreaModal({{ $row['state_id'] }}, '{{ $areaKey }}')"><i class="ri-arrow-go-back-line me-2"></i>Devolver à {{ $areaLabel }}…</button></li>
-                                                @endforeach
+                                                @if ($canSendRi)
+                                                    <li><button type="button" class="dropdown-item text-danger" wire:click="$emit('closureRiOpen', {{ $noteId }})"><i class="ri-arrow-go-back-line me-2"></i>Abrir RI…</button></li>
+                                                @endif
                                             @endif
                                         </ul>
                                     </div>
@@ -446,11 +446,11 @@
     @if ($internal && $partnerModal)
         @php $subs = $categories->firstWhere('id', (int) $issueCategoryId)?->Subcategories ?? collect(); @endphp
         <div class="cpop-overlay" wire:click.self="closePartnerModal" x-data @keydown.escape.window="$wire.closePartnerModal()" id="closure-send-partner">
-            <div class="cpop" style="max-width: 1060px; --tone: #263cc8;" role="dialog" aria-modal="true" aria-label="{{ $issueArea ? 'Devolver à ' . ClosureArea::label($issueArea) : 'Enviar à parceira' }}">
+            <div class="cpop" style="max-width: 1060px; --tone: #263cc8;" role="dialog" aria-modal="true" aria-label="Enviar à parceira">
                 <div class="cpop-head">
                     <span class="cpop-icon"><i class="ri-send-plane-2-line"></i></span>
                     <div>
-                        <h3 class="cpop-title">{{ $issueArea ? 'Devolver à ' . ClosureArea::label($issueArea) . ' para corrigir' : 'Enviar à parceira para resolver' }}</h3>
+                        <h3 class="cpop-title">Enviar à parceira para resolver</h3>
                         <div class="cpop-sub">Obra {{ $note['number'] }}@if ($note['city']) · {{ $note['city'] }}@endif</div>
                     </div>
                     <button type="button" class="cpop-close" aria-label="Fechar" wire:click="closePartnerModal"><i class="ri-close-line"></i></button>
@@ -480,7 +480,6 @@
                                 @error('issueOrderIds') <div class="text-danger small">{{ $message }}</div> @enderror
                             </div>
                             <div class="row g-3 mb-3">
-                                @if ($issueArea === '')
                                 <div class="col-12">
                                     <label class="cpop-label">Parceira <span class="text-danger">*</span></label>
                                     <select class="form-select @error('issueCompanyId') is-invalid @enderror" wire:model.defer="issueCompanyId">
@@ -491,7 +490,6 @@
                                     </select>
                                     @error('issueCompanyId') <div class="invalid-feedback">{{ $message }}</div> @enderror
                                 </div>
-                                @endif
                                 <div class="col-12 col-md-6">
                                     <label class="cpop-label">Categoria <span class="text-danger">*</span></label>
                                     <select class="form-select @error('issueCategoryId') is-invalid @enderror" wire:model="issueCategoryId">
@@ -547,7 +545,7 @@
                 </div>
                 <div class="cpop-foot">
                     <button type="button" class="btn btn-outline-secondary btn-sm px-3" wire:click="closePartnerModal">Cancelar</button>
-                    <button type="button" class="btn btn-sm px-3 text-white fw-semibold" style="background: #263cc8;" wire:click="sendToPartner" wire:loading.attr="disabled" wire:target="sendToPartner"><i class="ri-send-plane-line"></i> {{ $issueArea ? 'Devolver à ' . ClosureArea::label($issueArea) : 'Enviar à parceira' }}</button>
+                    <button type="button" class="btn btn-sm px-3 text-white fw-semibold" style="background: #263cc8;" wire:click="sendToPartner" wire:loading.attr="disabled" wire:target="sendToPartner"><i class="ri-send-plane-line"></i> Enviar à parceira</button>
                 </div>
             </div>
         </div>

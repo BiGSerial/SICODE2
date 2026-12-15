@@ -109,7 +109,7 @@ Como entra no padrão:
 | D{UF}-201 | Nenhuma Ordem selecionada para o despacho. | Selecionar ao menos uma Ordem. |
 | D{UF}-202 | O usuário escolhido não pertence à empresa de destino. | Escolher um usuário da empresa. |
 | D{UF}-203 | A Nota/OV está cancelada. | Não despachar. |
-| D{UF}-204 | Obra travada: há RI (Retorno Interno) aberto com o Desenho. | Aguardar o retorno do Desenho. |
+| D{UF}-204 | Obra travada: há RI (Retorno Interno) em aberto com outra atividade. | Aguardar o encerramento do RI (ou a gestão cancelar). |
 | D{UF}-205 | O serviço técnico de Encerramento não está provisionado. | Abrir chamado (configuração). |
 | D{UF}-206 | A Ordem não existe mais. | Fechar e selecionar de novo. |
 | D{UF}-207 | Ordem cancelada, encerrada no SAP, fora da meta, não elegível (LIB, Nota válida, 0020 CONF) ou de outra Nota. | Ler a mensagem. |
@@ -172,14 +172,15 @@ Módulo único do RI (`App\Services\InternalReturn`, plano em `docs/ri/PLANO_RI.
 | D{UF}-404 | O solicitante já tem RI ativo desta atividade para o mesmo serviço na Nota/OV. | Complementar o RI aberto. |
 | D{UF}-405 | A atividade não está habilitada para abrir RI. | Administração → Configurações → Retorno interno. |
 | D{UF}-406 | A origem não pode devolver para este serviço. | Administração → Configurações → Retorno interno (rotas). |
-| D{UF}-407 | Tipo de solicitação inexistente, inativo ou de outro serviço. | Escolher um tipo do serviço de destino. |
+| D{UF}-407 | Tipo de solicitação inválido. Não é mais emitido: o motivo do RI é a categoria do catálogo. | — |
 | D{UF}-408 | Ação só do solicitante do RI (validar, devolver, complementar). | Pedir ao solicitante. |
 | D{UF}-409 | Ação só do executor do RI (iniciar, entregar). | Pedir ao executor ou ao despachante. |
 | D{UF}-410 | O executor escolhido está excluído ou sem movimento recente na atividade. | Escolher um executor ativo. |
 | D{UF}-411 | O RI não existe mais. | Atualizar a tela. |
 | D{UF}-412 | O tipo de solicitação exige anexo (ou comentário). | Anexar o arquivo. |
 | D{UF}-413 | Ação só do despachante (do destino ou da origem). | Pedir ao despachante. |
-| D{UF}-414 | Configuração do RI inválida (prazo, janela, rota ou tipo). | Ler a mensagem. |
+| D{UF}-414 | Configuração do RI inválida (prazo, janela ou rota). | Ler a mensagem. |
+| D{UF}-415 | A categoria escolhida não vale para a atividade que recebe o RI. | Escolher outra, ou marcar a atividade na categoria (Categorias e motivos). |
 | D{UF}-499 | Regra do RI sem código específico. | Ler a mensagem. |
 
 ## Não previstos (900–999)

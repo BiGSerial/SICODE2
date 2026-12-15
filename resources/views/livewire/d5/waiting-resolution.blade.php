@@ -155,7 +155,7 @@
                         <tr>
                             <th><input class="form-check-input" type="checkbox" :checked="pageChecked()" @change="togglePage($event.target.checked)" aria-label="Marcar todas as D5 da página"></th>
                             <th>Nota D5</th>
-                            <th>Nota</th>
+                            <th class="is-left">Nota</th>
                             @if ($tracking)
                                 <th>Informe</th>
                                 <th>Ordens</th>

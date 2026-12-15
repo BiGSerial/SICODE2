@@ -10,7 +10,7 @@ use App\Services\InternalReturn\Contracts\{InternalReturnOrigin, InternalReturns
 use App\Services\InternalReturn\Data\{Attachments, ComplementData, DeliveryData, InternalReturnRef, RequestData};
 use App\Services\InternalReturn\Exceptions\InternalReturnException;
 use App\Services\InternalReturn\Models\{CycleProduction, EventRecord, Message};
-use App\Services\InternalReturn\Support\{ExecutorResolver, InternalReturnDeadlines, InternalReturnOrigins, InternalReturnSettings};
+use App\Services\InternalReturn\Support\{ExecutorResolver, InternalReturnDeadlines, InternalReturnOrigins, InternalReturnSettings, RiCategoryCatalog};
 use App\Support\Errors\ErrorCode;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -56,7 +56,9 @@ class InternalReturnService implements InternalReturns
             throw InternalReturnException::of(ErrorCode::RiRouteNotAllowed, $origin->label() . ' não pode devolver para esta atividade.');
         }
 
-        $this->assertRequestType($data);
+        if ($data->subcategoryId && !RiCategoryCatalog::validFor($data->subcategoryId, $data->destinationServiceId)) {
+            throw InternalReturnException::of(ErrorCode::RiCategoryNotForActivity, 'A categoria escolhida não vale para esta atividade.');
+        }
 
         $requester = User::query()->find($data->requestedBy) ?? throw InternalReturnException::invalidData('Solicitante inexistente.');
         $service   = Service::query()->where('uuid', $data->destinationServiceId)->firstOrFail();
@@ -85,13 +87,16 @@ class InternalReturnService implements InternalReturns
                 ->where(fn ($q) => $q->where('d5', false)->orWhereNull('d5'))
                 ->orderByDesc('completed_at')->orderByDesc('id')->first(['id', 'user_id']);
 
+            // Categoria/subcategoria sempre pelo catálogo; motivo antigo em texto vira a subcategoria correspondente.
+            [$category, $subcategoryId] = RiCategoryCatalog::resolve($data->category, $data->subcategoryId);
+
             $now = now();
             $ri  = Reclaim::create([
                 'note_id'              => $note->id,
                 'service_id'           => $service->uuid,
                 'completed'            => false,
-                'category'             => $data->category,
-                'subcategory_id'       => $data->subcategoryId,
+                'category'             => $category,
+                'subcategory_id'       => $subcategoryId,
                 'status'               => Status::REQUESTED,
                 'origin_key'           => $data->originKey,
                 'origin_type'          => $data->originSubject?->getMorphClass(),
@@ -113,6 +118,15 @@ class InternalReturnService implements InternalReturns
                 $this->event($ri, Event::REQUESTED, $requester, null, Status::REQUESTED, ['request_type_id' => $data->requestTypeId]);
                 $this->event($ri, Event::CONFLICT_FLAGGED, null, Status::REQUESTED, Status::REQUESTED, ['with' => $conflict]);
                 $this->notifier->queued($ri, $requester, 'possível conflito com o RI #' . $conflict . '; o despachante decide.');
+
+                return InternalReturnRef::of($ri->id);
+            }
+
+            if ($data->assignNow && $data->preferredExecutorId) {
+                $this->assertDestinationDispatcher($ri, $requester);
+                $executor = User::query()->find($data->preferredExecutorId) ?? throw InternalReturnException::of(ErrorCode::RiExecutorInactive, 'O usuário escolhido não está mais na plataforma.');
+                $this->event($ri, Event::REQUESTED, $requester, null, Status::REQUESTED, ['request_type_id' => $data->requestTypeId]);
+                $this->assignTo($ri, $note, $service, $executor, $requester, Event::ASSIGNED);
 
                 return InternalReturnRef::of($ri->id);
             }
@@ -423,11 +437,15 @@ class InternalReturnService implements InternalReturns
             $now = now();
             $this->message($ri, $actor, Message::KIND_COMPLEMENT, $data->message, $data->attachments);
 
+            [$category, $subcategoryId] = $data->category !== null || $data->subcategoryId !== null
+                ? RiCategoryCatalog::resolve($data->category, $data->subcategoryId)
+                : [$ri->category, $ri->subcategory_id];
+
             $ri->fill([
                 'complement_count'     => $ri->complement_count + 1,
                 'last_complemented_at' => $now,
-                'category'             => $data->category ?? $ri->category,
-                'subcategory_id'       => $data->subcategoryId ?? $ri->subcategory_id,
+                'category'             => $category,
+                'subcategory_id'       => $subcategoryId,
             ]);
 
             $extended = $ri->status === Status::IN_PROGRESS && $ri->deadline_days;
@@ -471,6 +489,29 @@ class InternalReturnService implements InternalReturns
             $this->message($ri, $actor, Message::KIND_MESSAGE, $message, $attachments);
             $this->event($ri, Event::MESSAGE, $actor, $ri->status, $ri->status, ['attachments' => count($attachments)], $ri->stage_holder_user_id);
             $this->notifier->message($ri, $actor);
+        });
+    }
+
+    public function changeRequester(InternalReturnRef $ref, User $to, string $reason, ?User $actor = null): void
+    {
+        DB::transaction(function () use ($ref, $to, $reason, $actor) {
+            $ri = $this->lock($ref);
+
+            if ((string) $ri->requested_by === (string) $to->id || !$ri->status || $ri->status === Status::CANCELLED) {
+                return;
+            }
+
+            $this->assertExecutorUsable($to);
+            $from = $ri->requested_by;
+            $ri->fill(['requested_by' => $to->id]);
+
+            if ($ri->status === Status::DELIVERED) {
+                $ri->fill(['stage_holder_user_id' => $to->id]);
+            }
+
+            $ri->save();
+            $this->event($ri, Event::REQUESTER_CHANGED, $actor, $ri->status, $ri->status, ['from' => $from, 'to' => $to->id, 'reason' => $reason], $ri->stage_holder_user_id);
+            $this->notifier->requesterChanged($ri, $actor, $reason);
         });
     }
 
@@ -702,26 +743,6 @@ class InternalReturnService implements InternalReturns
                 report($e); // o RI já está gravado; a reação da origem é reprocessável pelo histórico
             }
         });
-    }
-
-    private function assertRequestType(RequestData $data): void
-    {
-        $types = $this->settings->requestTypes($data->destinationServiceId);
-
-        if ($data->requestTypeId === null) {
-            if ($types->isNotEmpty()) {
-                throw InternalReturnException::of(ErrorCode::RiRequestTypeInvalid, 'Escolha o tipo de solicitação.');
-            }
-
-            return;
-        }
-
-        $type = $types->firstWhere('id', $data->requestTypeId)
-            ?? throw InternalReturnException::of(ErrorCode::RiRequestTypeInvalid, 'Tipo de solicitação inexistente ou inativo para esta atividade.');
-
-        if ($type->requires_file && !$data->attachments) {
-            throw InternalReturnException::of(ErrorCode::RiFileRequired, "\"{$type->name}\" exige anexo.");
-        }
     }
 
     private function candidatePayload(array $candidate): array

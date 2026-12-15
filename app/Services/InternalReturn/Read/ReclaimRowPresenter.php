@@ -44,6 +44,8 @@ class ReclaimRowPresenter
         'Externals.User.Company',
         'Requester:id,name,company_id',
         'Requester.Company:id,name',
+        'Subcategory:id,category_id,name',
+        'Subcategory.Category:id,name',
     ];
 
     /** Marcas da fila do despachante (RI do módulo). */
@@ -135,7 +137,8 @@ class ReclaimRowPresenter
             'material'            => $reclaim->Note?->material,
             'requester'           => $source['requester']?->name ?? '',
             'requester_company'   => $source['requester']?->Company?->name ?? '',
-            'category'            => $reclaim->category,
+            'category'            => $reclaim->Subcategory?->Category?->name ?? $reclaim->category,
+            'subcategory'         => $reclaim->Subcategory?->name,
             'text'                => $reclaim->request_message ?? $reclaim->Comments->last()?->message ?? '',
             'received_at'         => $reclaim->created_at,
             'status'              => self::status($reclaim),
@@ -170,11 +173,13 @@ class ReclaimRowPresenter
             'origin'       => $source['origin'],
             'originTone'   => self::ORIGIN_TONES[$source['origin']] ?? 'muted',
             'requester'    => $source['requester']?->name,
+            'destination'  => $reclaim->Service?->service,
             'rubrica'      => $note?->rubrica,
             'city'         => $note?->lexp,
             'group5'       => $note?->group5,
             'material'     => $note?->material,
-            'category'     => $reclaim->category,
+            'category'     => $reclaim->Subcategory?->Category?->name ?? $reclaim->category,
+            'subcategory'  => $reclaim->Subcategory?->name,
             'sentAt'       => $reclaim->created_at,
             'activeFor'    => $reclaim->created_at?->diffForHumans($now, ['locale' => 'pt_BR', 'syntax' => CarbonInterface::DIFF_ABSOLUTE]),
             'staleTone'    => $stale ? 'red' : 'muted',
