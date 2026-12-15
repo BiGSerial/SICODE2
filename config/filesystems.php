@@ -1,10 +1,11 @@
 <?php
 
-// Base dos discos Azure Blob. AZURE_STORAGE_AUTH_MODE: shared_key | service_principal_certificate | managed_identity
+// Base dos discos Azure Blob. AZURE_STORAGE_AUTH_MODE: shared_key | service_principal_certificate (ou `certificate`) |
+// managed_identity. Nomes curtos aceitos: AZURE_STORAGE_AUTH_METHOD, AZURE_CERT_PATH, AZURE_KEY_PATH, AZURE_TOKEN_REFRESH_MARGIN.
 // (sem fallback entre modos). AZURE_STORAGE_URL_MODE: proxy (rota autenticada do SICODE) | sas (URL direta do Blob).
 $azureBlob = [
     'driver'    => 'azure-blob',
-    'auth_mode' => env('AZURE_STORAGE_AUTH_MODE', 'shared_key'),
+    'auth_mode' => env('AZURE_STORAGE_AUTH_METHOD') ?: env('AZURE_STORAGE_AUTH_MODE', 'shared_key'),
     'account'   => env('AZURE_STORAGE_ACCOUNT'),
     'container' => env('AZURE_STORAGE_CONTAINER'),
     'endpoint'  => env('AZURE_STORAGE_ENDPOINT'),
@@ -13,21 +14,30 @@ $azureBlob = [
     // service_principal_certificate
     'tenant_id'                     => env('AZURE_TENANT_ID'),
     'client_id'                     => env('AZURE_CLIENT_ID'),
-    'client_certificate_path'       => env('AZURE_CLIENT_CERTIFICATE_PATH'),
-    'client_private_key_path'       => env('AZURE_CLIENT_PRIVATE_KEY_PATH'),
+    'client_certificate_path'       => env('AZURE_CLIENT_CERTIFICATE_PATH') ?: env('AZURE_CERT_PATH'),
+    'client_private_key_path'       => env('AZURE_CLIENT_PRIVATE_KEY_PATH') ?: env('AZURE_KEY_PATH'),
     'client_private_key_passphrase' => env('AZURE_CLIENT_PRIVATE_KEY_PASSPHRASE'),
     'client_assertion_alg'          => env('AZURE_CLIENT_ASSERTION_ALG', 'PS256'),
-    'authority_host'                => env('AZURE_AUTHORITY_HOST', 'https://login.microsoftonline.com'),
+    // vazio = PS256 no próprio PHP; preenchido = assina com este executável (o homologado: /usr/local/ssl/bin/openssl)
+    'openssl_binary' => env('AZURE_OPENSSL_BINARY'),
+    'authority_host' => env('AZURE_AUTHORITY_HOST', 'https://login.microsoftonline.com'),
     // managed_identity (App Service define IDENTITY_ENDPOINT/IDENTITY_HEADER; sem eles, IMDS da VM)
     'managed_identity_client_id' => env('AZURE_MANAGED_IDENTITY_CLIENT_ID'),
     'identity_endpoint'          => env('IDENTITY_ENDPOINT'),
     'identity_header'            => env('IDENTITY_HEADER'),
     // URLs
-    'url_mode'             => env('AZURE_STORAGE_URL_MODE', 'proxy'),
-    'url_ttl'              => (int) env('AZURE_STORAGE_URL_TTL', 3600),
-    'delegation_key_ttl'   => (int) env('AZURE_STORAGE_DELEGATION_KEY_TTL', 86400),
-    'token_refresh_before' => 300,
-    'throw'                => false,
+    'url_mode'           => env('AZURE_STORAGE_URL_MODE', 'proxy'),
+    'url_ttl'            => (int) env('AZURE_STORAGE_URL_TTL', 3600),
+    'delegation_key_ttl' => (int) env('AZURE_STORAGE_DELEGATION_KEY_TTL', 86400),
+    // token em cache: vazio = cache padrão do Laravel
+    'token_cache_store'    => env('AZURE_TOKEN_CACHE_STORE'),
+    'token_refresh_before' => (int) (env('AZURE_TOKEN_REFRESH_MARGIN') ?: 300),
+    'connect_timeout'      => (int) (env('AZURE_STORAGE_CONNECT_TIMEOUT') ?: 10),
+    'timeout'              => (int) (env('AZURE_STORAGE_TIMEOUT') ?: 60),
+    // true = nada é gravado, movido ou apagado no Blob (fase só de leitura); arquivo novo vai para o disco do servidor
+    'read_only' => (bool) env('AZURE_STORAGE_READ_ONLY', false),
+    // falha ao gravar/ler vira exceção: com false, o Laravel devolveria false/null e o upload se perderia em silêncio
+    'throw' => true,
 ];
 
 return [

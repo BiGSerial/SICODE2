@@ -1,81 +1,155 @@
 # Implantação do Azure Blob no SICODE2
 
-Passo a passo para ligar o SICODE ao Blob. Detalhes técnicos em [AZURE_BLOB.md](AZURE_BLOB.md). Exemplo com a conta `sicoddevst01` e o container `sicode-sp`; troque pelos valores do ambiente. **Nenhum valor real de credencial vai para o Git nem para este documento.**
+Passo a passo para ligar o SICODE ao Blob. Detalhes técnicos em [AZURE_BLOB.md](AZURE_BLOB.md). **Nenhum valor real de credencial vai para o Git nem para este documento.**
+
+> **Antes de tudo: versão do PHP.** Esta branch é Laravel 13 e **não roda em PHP 8.2.4** (exige 8.4). Confira no servidor com `php -v` e no PHP-FPM. O módulo do Azure é compatível com 8.2 e foi testado com o Laravel 10 da develop, então há dois caminhos: servidor em 8.4 com esta branch, ou levar só o módulo para a develop.
 
 ## Parte A: on-premises (servidor da EDP), service principal com certificado
 
+Ambiente: conta `sicoddevst01`, containers `sicode-sp` e `sicode-es`, aplicação `sicode-br-onprem-storage-dev`. Já homologado pela EDP em 2026-12: obtenção do token e listagem dos dois containers. **Ainda não homologado:** leitura de arquivo, escrita, exclusão, URLs, driver do Laravel e PHP-FPM.
+
 ### A1. No Azure (equipe de nuvem/segurança)
 
-1. **App Registration** (Entra ID → App registrations → New registration), ex.: `sicode-sp-storage`. Anotar o *Application (client) ID* e o *Directory (tenant) ID*.
-2. **Certificado**: gerar o par no servidor (a chave privada nunca sai de lá) e subir só o certificado público:
-   ```bash
-   sudo install -d -m 0750 -o root -g apache /etc/sicode/azure
-   cd /etc/sicode/azure
-   sudo openssl req -x509 -newkey rsa:3072 -sha256 -days 365 -nodes \
-        -keyout sicode-storage.key -out sicode-storage.crt -subj "/CN=sicode-sp-storage"
-   sudo chown root:apache sicode-storage.* && sudo chmod 0640 sicode-storage.*
-   ```
-   No App Registration → *Certificates & secrets* → *Certificates* → *Upload certificate* → `sicode-storage.crt`. Não criar *client secret*. (Se a política exigir certificado da PKI corporativa, usar o PFX emitido; o SICODE aceita PEM ou PFX.)
-3. **RBAC no container** (Storage account → Containers → `sicode-sp` → Access control (IAM) → Add role assignment):
-   - **Storage Blob Data Contributor** para o service principal `sicode-sp-storage`.
-   - Só se for usar `AZURE_STORAGE_URL_MODE=sas`: **Storage Blob Delegator** na **conta** de armazenamento.
-4. **Rede**: com Private Endpoint, o DNS do servidor precisa resolver `sicoddevst01.blob.core.windows.net` para o IP privado (zona `privatelink.blob.core.windows.net`). O servidor precisa de saída HTTPS (443) para `login.microsoftonline.com` (token) e para o Blob.
-5. (Recomendado) Desabilitar o Shared Key na conta, quando nenhum ambiente depender mais dele: o SICODE em modo Entra ID não usa a chave.
+1. **App Registration** com o certificado **público** cadastrado em *Certificates & secrets*. Sem *client secret*.
+2. **RBAC no container:** Storage Blob Data Contributor. Durante a fase só de leitura, Storage Blob Data Reader bastaria. Storage Blob Delegator na conta só para `AZURE_STORAGE_URL_MODE=sas`.
+3. **Storage Account:** containers privados, acesso anônimo desabilitado, TLS 1.2 ou maior. Soft delete recomendado.
+4. **Rede:** o servidor resolve `sicoddevst01.blob.core.windows.net` para o IP privado e alcança `login.microsoftonline.com` em 443. Use sempre o nome oficial, nunca IP nem `privatelink`.
 
 ### A2. No servidor
 
-1. **Pré-requisitos:** PHP 8.4 com `openssl`, `curl`, `mbstring`, `simplexml` e `fileinfo`; relógio sincronizado (NTP/chrony: o Azure recusa diferença acima de 15 min); CA corporativa no trust store do sistema, se houver inspeção TLS.
-2. **Remover a rota `/info`** (`phpinfo()` aberto em `routes/web.php`) antes de pôr credenciais no `.env`.
-3. **`.env`** (só as linhas do armazenamento):
-   ```dotenv
-   AZURE_STORAGE_AUTH_MODE=service_principal_certificate
-   AZURE_STORAGE_ACCOUNT=sicoddevst01
-   AZURE_STORAGE_CONTAINER=sicode-sp
-   AZURE_STORAGE_ENDPOINT=
-   AZURE_STORAGE_KEY=
+- PHP com `openssl`, `curl`, `mbstring`, `simplexml` e `fileinfo`; relógio sincronizado (chrony); CA corporativa no trust store, se houver inspeção TLS.
+- Certificado em `/etc/sicode/certs/azure-storage.crt` e chave em `/etc/sicode/certs/azure-storage.key`, legíveis pelo usuário `apache`. **Não copiar para o projeto nem mudar as permissões atuais.**
+- Com `AZURE_OPENSSL_BINARY`, `proc_open` não pode estar em `disable_functions` do PHP-FPM. Se estiver, deixe a variável vazia: a assinatura é feita no PHP.
+- **Redis** (`AZURE_TOKEN_CACHE_STORE=redis`): precisa do store `redis` em `config/cache.php` e de `REDIS_*` no `.env`. ES e SP podem dividir o mesmo Redis. Sem Redis, deixe vazio: vale o cache padrão, que no servidor precisa ser gravável pelo `apache`.
+- Rode os comandos como o usuário do PHP-FPM (`sudo -u apache`): como root, o teste passaria mesmo sem o `apache` conseguir ler a chave, e deixaria cache e log com dono errado.
 
-   AZURE_TENANT_ID=<Directory (tenant) ID>
-   AZURE_CLIENT_ID=<Application (client) ID>
-   AZURE_CLIENT_CERTIFICATE_PATH=/etc/sicode/azure/sicode-storage.crt
-   AZURE_CLIENT_PRIVATE_KEY_PATH=/etc/sicode/azure/sicode-storage.key
-   AZURE_CLIENT_PRIVATE_KEY_PASSPHRASE=
-   AZURE_CLIENT_ASSERTION_ALG=PS256
+### A3. Configuração do SICODE SP (fase 2: só autenticação, nada muda para o usuário)
 
-   AZURE_MANAGED_IDENTITY_CLIENT_ID=
+```dotenv
+AZURE_STORAGE_AUTH_METHOD=certificate
+AZURE_STORAGE_ACCOUNT=sicoddevst01
+AZURE_STORAGE_CONTAINER=sicode-sp
+AZURE_STORAGE_ENDPOINT=https://sicoddevst01.blob.core.windows.net
+AZURE_STORAGE_KEY=
 
-   AZURE_STORAGE_URL_MODE=proxy
-   AZURE_STORAGE_URL_TTL=3600
+AZURE_TENANT_ID=<Directory (tenant) ID>
+AZURE_CLIENT_ID=<Application (client) ID>
+AZURE_CERT_PATH=/etc/sicode/certs/azure-storage.crt
+AZURE_KEY_PATH=/etc/sicode/certs/azure-storage.key
+AZURE_OPENSSL_BINARY=/usr/local/ssl/bin/openssl
 
-   AZURE_STORAGE_PREFIX=
-   AZURE_STORAGE_LOCAL_PREFIX=
-   AZURE_STORAGE_PUBLIC_PREFIX=public
+AZURE_TOKEN_CACHE_STORE=redis
+AZURE_TOKEN_REFRESH_MARGIN=300
+AZURE_STORAGE_CONNECT_TIMEOUT=10
+AZURE_STORAGE_TIMEOUT=60
+AZURE_CERT_ALERT_DAYS=60,30,15,7
 
-   SICODE_FILES_DISK=azure
-   SICODE_FILES_DISK_SP=azure
-   SICODE_EVIDENCE_DISK_SP=azure
-   SICODE_STORAGE_ALIAS_LOCAL=azure_local
-   SICODE_STORAGE_ALIAS_PUBLIC=azure_public
-   SICODE_STORAGE_LOCAL_FALLBACK=false
-   SICODE_STORAGE_STATE=sp
-   LIVEWIRE_TEMPORARY_FILE_UPLOAD_DISK=local
-   ```
-   Os apelidos **não podem ficar vazios**: os registros antigos estão gravados com `disk=local`/`public`. Com eles vazios e o fallback desligado, o SICODE dá erro em vez de procurar no disco do servidor. `SICODE_FILES_DISK_SP` e `SICODE_EVIDENCE_DISK_SP`, se existirem no `.env`, têm prioridade sobre `SICODE_FILES_DISK`.
-4. **Aplicar e conferir:**
-   ```bash
-   php artisan config:clear
-   php artisan sicode:storage-probe --sample=40 --discover    # não destrutivo
-   php artisan sicode:storage-probe --write                   # escrita só em _sicode-homologacao/
-   php artisan config:cache
-   php artisan queue:restart                                  # os workers leem o .env novo
-   ```
-   Esperado: DNS com IP privado (se houver Private Endpoint), TLS válido, token obtido, listagem autorizada, amostra sem "faltando" e URL proxy gerada.
-5. **No navegador:** abrir notas com anexos (download e visualização), miniaturas, evidências de reclamação e cancelamento e documentos do Jurídico; fazer um upload novo e abri-lo.
+AZURE_STORAGE_URL_MODE=proxy
+AZURE_STORAGE_URL_TTL=3600
 
-### A3. Renovação do certificado
+AZURE_STORAGE_PREFIX=
+AZURE_STORAGE_LOCAL_PREFIX=
+AZURE_STORAGE_PUBLIC_PREFIX=public
 
-Gerar o novo par, subir o certificado novo no App Registration **antes** de remover o antigo (os dois valem ao mesmo tempo), trocar os arquivos em `/etc/sicode/azure/`, rodar `php artisan cache:clear` (descarta o token em cache) e `sicode:storage-probe`. O diagnóstico avisa quando faltam menos de 30 dias.
+AZURE_STORAGE_READ_ONLY=true
+SICODE_RULESET=sp
+SICODE_STORAGE_STATE=sp
+SICODE_FILES_DISK=local
+SICODE_FILES_DISK_SP=local
+SICODE_EVIDENCE_DISK_SP=local
+SICODE_STORAGE_ALIAS_LOCAL=
+SICODE_STORAGE_ALIAS_PUBLIC=
+SICODE_STORAGE_LOCAL_FALLBACK=true
+```
 
-### A4. Problemas comuns
+`FILESYSTEM_DISK` continua `local` em todas as fases. Se a instância usa `SESSION_*`, banco etc., nada disso muda.
+
+### A4. Configuração do SICODE ES (só depois do SP validado)
+
+O mesmo bloco, trocando apenas:
+
+```dotenv
+AZURE_STORAGE_CONTAINER=sicode-es
+SICODE_RULESET=es
+SICODE_STORAGE_STATE=es
+SICODE_FILES_DISK=local
+SICODE_FILES_DISK_ES=local
+SICODE_EVIDENCE_DISK_ES=local
+```
+
+Confirme os prefixos do ES com `--discover`: a cópia pode ter ido para outra pasta. Com o container do SP, a instância ES recusa abrir o disco (e vice-versa).
+
+## Fases e rollback
+
+Depois de **qualquer** mudança no `.env`:
+
+```bash
+sudo -u apache php artisan config:cache
+sudo -u apache php artisan queue:restart
+sudo systemctl reload php-fpm
+```
+
+| Fase | O que muda | Rollback |
+|---|---|---|
+| 1. Código | Deploy do código, sem nenhuma variável do Azure. Tudo segue no disco do servidor | Voltar o código |
+| 2. Autenticação | Bloco A3. Apelidos vazios: o usuário não percebe nada | Remover as variáveis `AZURE_*` |
+| 3. Leitura do SP | `SICODE_STORAGE_ALIAS_LOCAL=azure_local` e `SICODE_STORAGE_ALIAS_PUBLIC=azure_public`. Continua `READ_ONLY=true` e `LOCAL_FALLBACK=true` | Esvaziar os dois apelidos. **Nada se perde:** os uploads da fase ficaram no servidor |
+| 4. Novos uploads | `AZURE_STORAGE_READ_ONLY=false`, `SICODE_FILES_DISK_SP=azure`, `SICODE_EVIDENCE_DISK_SP=azure` | Ver abaixo: há arquivos que só existem no Azure |
+| 5. ES | Fases 2 a 4 com o bloco A4 | Igual |
+
+`SICODE_STORAGE_LOCAL_FALLBACK=false` só depois da fase 4 estável **e** de o probe não apontar nenhum arquivo fora do Blob. Não apague os arquivos do servidor antes disso.
+
+### Fase 2: validar a autenticação e os arquivos
+
+```bash
+cd <pasta do SICODE SP>
+sudo -u apache php artisan config:clear
+sudo -u apache php artisan sicode:storage-probe --certificate
+sudo -u apache php artisan sicode:storage-probe --auth
+sudo -u apache php artisan sicode:storage-probe --discover --sample=100
+sudo -u apache php artisan sicode:storage-probe --path="sp/arquivos/PROJETO/<arquivo>.pdf"
+sudo -u apache php artisan sicode:storage-probe --verify --per-type=3
+```
+
+Passe para a fase 3 quando `--certificate` mostrar CN `sicode-br-onprem-storage-dev` e SHA-1 `C62150BCDA5A1FA0A0A509BEACFEB8896BA2E3A8`, `--auth` disser que o token está no cache e `--verify` terminar com saída 0 e o container `sicode-sp` em todas as linhas. O caminho do `--path` é o da coluna `path` do banco.
+
+### Fase 3: abrir os documentos históricos pelo SICODE
+
+1. Ligue os dois apelidos e aplique.
+2. `sicode:storage-probe --sample=100`: "o SICODE lê hoje de" deve mostrar `azure_local`/`azure_public`.
+3. **No navegador** (é o que prova o PHP-FPM): abrir e baixar PDF, JPG, PNG, XLSX e DOCX antigos, miniaturas, evidências de reclamação e de cancelamento, documentos do Jurídico e um ZIP.
+4. Fazer um upload e abri-lo: deve funcionar e ficar no servidor.
+5. Entrar com um usuário de parceira e confirmar que só vê o que já via.
+6. Acompanhar os erros: `grep "azure-blob:" storage/logs/laravel.log | tail`.
+
+### Fase 4: novos uploads no Azure
+
+Com `AZURE_STORAGE_READ_ONLY=false` aplicado e **antes** de trocar `SICODE_FILES_DISK_SP`:
+
+```bash
+sudo -u apache php artisan sicode:storage-probe --write-test
+```
+
+Os arquivos criados durante a fase 3 continuam no servidor e são achados pelo fallback, por isso ele fica ligado. Copiá-los para o Blob é uma tarefa separada.
+
+**Rollback da fase 4.** Arquivos gravados nessa fase existem **só no Azure**. Volte `SICODE_FILES_DISK_SP` e `SICODE_EVIDENCE_DISK_SP` para `local` e ligue `AZURE_STORAGE_READ_ONLY=true`, mas **mantenha as credenciais e os apelidos**: é a fase 3, os novos passam ao servidor e tudo continua abrindo. Só esvazie os apelidos ou as credenciais depois de trazer esses arquivos de volta. Para saber quantos são:
+
+```sql
+SELECT disk, COUNT(*) FROM files WHERE disk LIKE 'azure%' GROUP BY disk;
+SELECT disk, COUNT(*) FROM evidence_files WHERE disk LIKE 'azure%' GROUP BY disk;
+SELECT disk, COUNT(*) FROM legal_demand_files WHERE disk LIKE 'azure%' GROUP BY disk;
+```
+
+## Rotação do certificado (sem parada)
+
+1. Gere o novo par em arquivos **com outro nome** em `/etc/sicode/certs/` e cadastre o público no App Registration, **sem remover o antigo**: os dois valem ao mesmo tempo.
+2. Aponte `AZURE_CERT_PATH` e `AZURE_KEY_PATH` para os novos, rode `config:cache` e recarregue o PHP-FPM e a fila.
+3. Confira com `--certificate` e `--auth`.
+4. Remova o antigo do App Registration só depois de ES e SP validados. O token já emitido segue válido até vencer (cerca de 1 h).
+
+O aviso sai sozinho a 60, 30, 15 e 7 dias do vencimento (o atual vence em 27/11/2027). Para consultar: `php artisan sicode:azure-certificate-check --dry-run`.
+
+## Problemas comuns
 
 | Sintoma no diagnóstico | Causa provável |
 |---|---|
@@ -87,6 +161,10 @@ Gerar o novo par, subir o certificado novo no App Registration **antes** de remo
 | `AuthorizationPermissionMismatch` (403) | Falta o papel Storage Blob Data Contributor/Reader no container |
 | `AuthorizationFailure` (403) | Firewall da conta ou Private Endpoint barrando o servidor |
 | `InvalidAuthenticationInfo` (401) | Token de outro tenant/recurso, ou relógio errado |
+| `não aponta para um arquivo legível` no navegador, mas não no terminal | O terminal rodou como root; o `apache` não lê a chave (ou o SELinux barrou) |
+| `AZURE_OPENSSL_BINARY falhou ao assinar` | Chave com senha, sem permissão para o `apache` ou biblioteca do OpenSSL 3 não encontrada pelo PHP-FPM. Deixar a variável vazia assina pelo PHP |
+| `container … é de outra região` | `AZURE_STORAGE_CONTAINER` não combina com `SICODE_STORAGE_STATE` |
+| `cache do token não está guardando` | Redis fora do ar ou store inexistente em `config/cache.php` |
 | SAS: 403 no `user_delegation_key` | Falta Storage Blob Delegator na conta (só modo `sas`) |
 
 ## Parte B: Azure App Service, identidade gerenciada
@@ -94,7 +172,7 @@ Gerar o novo par, subir o certificado novo no App Registration **antes** de remo
 1. App Service → *Identity* → *System assigned* → **On** (ou associar uma *User assigned*).
 2. RBAC no container `sicode-sp`: **Storage Blob Data Contributor** para a identidade do App Service (e Storage Blob Delegator na conta só se usar `URL_MODE=sas`).
 3. Rede: App Service com *VNet integration* e DNS privado resolvendo o Private Endpoint do Storage.
-4. *Configuration → Application settings* (mesmas linhas da A2, trocando a autenticação):
+4. *Configuration → Application settings* (mesmas linhas da A3, trocando a autenticação):
    ```dotenv
    AZURE_STORAGE_AUTH_MODE=managed_identity
    AZURE_MANAGED_IDENTITY_CLIENT_ID=          # vazio = system-assigned; client id da user-assigned

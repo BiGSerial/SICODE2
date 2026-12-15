@@ -5,7 +5,7 @@ namespace App\Services\Files;
 use App\Models\File;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\{Log, Storage};
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class FileStorageService
@@ -34,6 +34,12 @@ class FileStorageService
     public function disk(?string $disk = null): FilesystemAdapter
     {
         return Storage::disk($disk ?: $this->diskName(null));
+    }
+
+    /** Disco do Blob em modo somente leitura (AZURE_STORAGE_READ_ONLY): não recebe, move nem perde arquivo. */
+    public function isReadOnly(string $disk): bool
+    {
+        return config("filesystems.disks.{$disk}.driver") === 'azure-blob' && (bool) config("filesystems.disks.{$disk}.read_only");
     }
 
     public function fileDisk(File $file): FilesystemAdapter
@@ -72,6 +78,14 @@ class FileStorageService
         return $this->disk($disk)->download($path, self::safeDownloadName($file->exists ? $file->display_name : ($name ?: $file->stored_name)));
     }
 
+    /** Arquivo na tela (inline) ou para baixar, em fluxo e com suporte a Range. Ver FileResponder. */
+    public function respond(File $file, string $name, string $disposition = 'inline', array $headers = [], ?string $mime = null): \Symfony\Component\HttpFoundation\Response
+    {
+        [$disk, $path] = $this->requireLocation($file);
+
+        return FileResponder::make($this->disk($disk), $path, $name, $disposition, $headers, $mime ?: ($file->mime ?: null));
+    }
+
     /** Nome válido para salvar em qualquer sistema (sem \ / : * ? " < > | nem controle); vazio vira "arquivo". */
     public static function safeDownloadName(?string $name): string
     {
@@ -89,6 +103,12 @@ class FileStorageService
         }
 
         [$disk, $path] = $location;
+
+        if ($this->isReadOnly($disk)) {
+            Log::info('azure-blob: exclusão ignorada (somente leitura); o arquivo continua no container', ['disk' => $disk, 'file_id' => $file->id]);
+
+            return true;
+        }
 
         return $this->disk($disk)->delete($path);
     }
@@ -114,12 +134,16 @@ class FileStorageService
             return null;
         }
 
-        $temp  = tempnam(sys_get_temp_dir(), 'sicode-file-');
         $read  = $this->stream($file);
+        $temp  = tempnam(sys_get_temp_dir(), 'sicode-file-');
         $write = fopen($temp, 'wb');
 
         try {
             stream_copy_to_stream($read, $write);
+        } catch (\Throwable $e) {
+            @unlink($temp);
+
+            throw $e;
         } finally {
             if (is_resource($read)) {
                 fclose($read);
@@ -192,10 +216,16 @@ class FileStorageService
     {
         $diskName = $this->diskName($disk);
         $path     = trim($directory, '/') . '/' . $name;
-        $stream   = fopen($upload->getRealPath(), 'rb');
+
+        if ($this->isReadOnly($diskName)) {
+            [$diskName, $path] = $this->writableLocation($disk, $diskName, $path);
+        }
+        $stream = fopen($upload->getRealPath(), 'rb');
 
         try {
-            $this->disk($diskName)->put($path, $stream);
+            if ($this->disk($diskName)->put($path, $stream) === false) {
+                throw new \RuntimeException("Não foi possível gravar o arquivo no disco '{$diskName}'.");
+            }
         } finally {
             if (is_resource($stream)) {
                 fclose($stream);
@@ -209,6 +239,28 @@ class FileStorageService
             'size'   => $upload->getSize(),
             'sha256' => hash_file('sha256', $upload->getRealPath()),
         ];
+    }
+
+    /**
+     * Upload durante a fase só de leitura: vai para o disco do servidor. Se o Blob já tem um arquivo com o mesmo caminho,
+     * o novo ganha um sufixo; senão a leitura (que procura primeiro no Blob) devolveria o conteúdo antigo.
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function writableLocation(?string $disk, string $blobDisk, string $path): array
+    {
+        $local = $disk ?: 'local';
+
+        if (config("filesystems.disks.{$local}.driver") !== 'local' || config('sicode.storage.local_fallback', true) === false) {
+            throw new \RuntimeException('O Azure está em modo somente leitura (AZURE_STORAGE_READ_ONLY=true) e não há disco local para o arquivo novo. Nesta fase use SICODE_FILES_DISK=local e SICODE_STORAGE_LOCAL_FALLBACK=true.');
+        }
+
+        if ($this->disk($blobDisk)->exists($path)) {
+            $extension = pathinfo($path, PATHINFO_EXTENSION);
+            $path      = ($extension !== '' ? substr($path, 0, -strlen($extension) - 1) : $path) . '-' . bin2hex(random_bytes(4)) . ($extension !== '' ? '.' . $extension : '');
+        }
+
+        return [$local, $path];
     }
 
     public function resolvedDiskName(File $file): string

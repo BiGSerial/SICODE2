@@ -4,104 +4,162 @@ namespace App\Console\Commands\Files;
 
 use App\Models\{EvidenceFile, File};
 use App\Models\Legal\LegalDemandFile;
-use App\Services\Files\Azure\Auth\{BearerTokenAuth, ClientCertificateCredential};
-use App\Services\Files\Azure\{AzureBlobAdapter, AzureBlobClient};
-use App\Services\Files\{EvidenceFileService, FileStorageService};
+use App\Services\Files\Azure\Auth\BearerTokenAuth;
+use App\Services\Files\Azure\{AzureBlobClient, AzureCertificateMonitor, AzureFileVerifier};
+use App\Services\Files\{EvidenceFileService, FileStorageService, StorageContextResolver};
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\{Schema, Storage};
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
  * Diagnóstico e homologação do Azure Blob (docs/storage/AZURE_BLOB.md). NÃO DESTRUTIVO por padrão: só lê.
- *  1. configuração: modo de autenticação, conta, container, modo de URL, apelidos e fallback;
- *  2. rede: DNS (IP privado = Private Endpoint), conexão HTTPS e certificado TLS do Storage (e do Entra ID);
- *  3. credencial: token do Entra ID / identidade gerenciada (validade, nunca o valor) ou Shared Key;
- *  4. autorização no container (listagem) e raiz do container;
- *  5. amostra do banco (files, evidências, Jurídico): onde cada arquivo foi achado e leitura do conteúdo;
- *  6. --discover: em que pasta do container estão os que faltam;
- *  7. URL temporária (proxy ou SAS; com Entra ID, a SAS usa a User Delegation Key);
- *  8. --write: grava, lê e apaga um arquivo SÓ no prefixo de homologação (padrão `_sicode-homologacao/`).
+ *
+ *  (sem opção)      tudo: configuração, rede/TLS, credencial, container, amostra do banco e URL temporária
+ *  --certificate    só o certificado (validade, par com a chave), sem rede
+ *  --auth           configuração, rede, certificado e token do Entra ID
+ *  --path=…         lê UM arquivo inteiro do Blob e confere tamanho, tipo e SHA-256
+ *  --verify         o mesmo para arquivos do banco, variando os formatos (PDF, JPG, PNG, XLSX, DOCX…)
+ *  --discover       em que pasta do container estão os arquivos que faltam
+ *  --write-test     cria, atualiza e apaga um blob próprio em `_sicode_storage_probe/{uuid}/`
+ *
+ * A leitura conta como "do Azure" só quando veio do Blob: o disco do servidor serve apenas para comparar.
+ * Saída: 0 = sem problemas, 1 = há pontos a conferir, 2 = configuração inválida.
  * Nunca imprime chave, token, senha ou a assinatura de URL.
  */
 class StorageProbe extends Command
 {
+    private const DEFAULT_READ = 3;
+
+    private const MAX_SAMPLE = 500;
+
     protected $signature = 'sicode:storage-probe
         {--disk=azure : Disco Azure para conexão, credencial e URL}
-        {--sample=30 : Registros por tabela (metade mais recentes, metade mais antigos)}
-        {--read=3 : Quantos arquivos achados ler de verdade (conteúdo)}
+        {--auth : Só configuração, rede, certificado e token}
+        {--certificate : Só o certificado (sem rede)}
+        {--sample=30 : Registros por tabela (metade mais recentes, metade mais antigos; máx. 500)}
+        {--read=3 : Quantos arquivos achados ler do Blob (primeiros bytes)}
+        {--path= : Lê e confere um arquivo, pelo caminho gravado no banco}
+        {--verify : Lê arquivos inteiros do Blob e confere tamanho, tipo e SHA-256, por formato}
+        {--per-type=2 : Com --verify, quantos arquivos de cada formato}
         {--discover : Para os que faltam, procura o caminho em outras pastas do container}
         {--prefixes= : Prefixos extras para o --discover, separados por vírgula}
-        {--write : Grava, lê e apaga um arquivo de teste (só no prefixo de homologação)}
-        {--write-prefix=_sicode-homologacao : Pasta isolada para o --write}';
+        {--write-test : Cria, atualiza e apaga um blob de teste (só no prefixo do probe)}
+        {--write : O mesmo que --write-test}
+        {--write-prefix=_sicode_storage_probe : Pasta isolada para o teste de escrita}';
 
-    protected $description = 'Diagnóstico do Azure Blob: rede, TLS, credencial, autorização, arquivos migrados e URLs (não destrutivo)';
+    protected $description = 'Diagnóstico do Azure Blob: rede, TLS, certificado, autorização, leitura dos arquivos migrados e URLs (não destrutivo)';
 
     private int $problems = 0;
 
-    public function handle(FileStorageService $storage, EvidenceFileService $evidences): int
+    public function handle(FileStorageService $storage, EvidenceFileService $evidences, AzureFileVerifier $verifier): int
     {
         $diskName = (string) $this->option('disk');
         $config   = (array) config("filesystems.disks.{$diskName}", []);
 
-        $this->section('1. Configuração');
+        $this->section('Configuração');
 
         if (($config['driver'] ?? null) !== 'azure-blob') {
             $this->bad("O disco '{$diskName}' não existe ou não usa o driver azure-blob.");
 
-            return self::FAILURE;
+            return self::INVALID;
         }
-        $this->line('  autenticação: <comment>' . ($config['auth_mode'] ?: 'shared_key') . '</comment> · conta ' . ($config['account'] ?: '(vazia)') . ' · container ' . ($config['container'] ?: '(vazio)') . ' · URL: ' . ($config['url_mode'] ?? 'proxy'));
-        $this->line('  endpoint: ' . (($config['endpoint'] ?? '') ?: 'https://' . ($config['account'] ?? '') . '.blob.core.windows.net (padrão)'));
-        $this->line('  apelidos: local → ' . $this->safe(fn () => $storage->diskName('local')) . ' · public → ' . $this->safe(fn () => $storage->diskName('public'))
-            . ' · fallback local: ' . (config('sicode.storage.local_fallback', true) ? 'sim' : 'não') . ' · arquivos novos: ' . $this->safe(fn () => app(\App\Services\Files\StorageContextResolver::class)->filesDisk()));
+        $this->configuration($storage, $config);
+
+        if ($this->option('certificate')) {
+            $this->section('Certificado');
+            $this->certificate($config);
+
+            return $this->finish();
+        }
 
         try {
             $disk    = Storage::disk($diskName);
             $adapter = $disk->getAdapter();
-            $client  = $adapter instanceof AzureBlobAdapter ? $adapter->client() : null;
+            $client  = $adapter->client();
         } catch (Throwable $e) {
             $this->bad('Configuração inválida: ' . $e->getMessage());
 
-            return self::FAILURE;
+            return self::INVALID;
         }
 
-        $this->section('2. Rede e TLS');
+        $this->section('Rede e TLS');
         $this->network($client->endpoint(), 'Storage');
-        $auth = $client->auth();
 
-        if ($auth instanceof BearerTokenAuth && ($config['auth_mode'] ?? '') === 'service_principal_certificate') {
+        if (AzureCertificateMonitor::applies($config)) {
             $this->network((string) ($config['authority_host'] ?? 'https://login.microsoftonline.com'), 'Entra ID');
         }
 
-        $this->section('3. Credencial');
+        $this->section('Credencial');
 
-        if (!$this->credential($client, $config)) {
+        if (!$this->credential($client, $config) || $this->option('auth')) {
             return $this->finish();
         }
 
-        $this->section('4. Autorização no container');
+        if ((string) $this->option('path') !== '') {
+            $this->section('Arquivo');
+            $this->verifyPath($verifier, $storage, (string) $this->option('path'));
+
+            return $this->finish();
+        }
+
+        $this->section('Autorização no container');
 
         if (!$this->container($client)) {
             return $this->finish();
         }
 
-        $this->section('5. Arquivos do banco (amostra)');
-        $missing = $this->sampleDatabase($storage, $evidences);
+        if ($this->option('verify')) {
+            $this->section('Leitura completa por formato (só do Blob)');
+            $this->verifyByType($verifier, $storage);
+        } else {
+            $this->section('Arquivos do banco (amostra)');
+            $missing = $this->sampleDatabase($verifier, $storage, $evidences);
 
-        if ($missing && $this->option('discover')) {
-            $this->section('6. Onde estão os que faltam');
-            $this->discover($client, $missing);
+            if ($missing && $this->option('discover')) {
+                $this->section('Onde estão os que faltam');
+                $this->discover($client, $missing);
+            }
+
+            $this->section('URL temporária');
+            $this->temporaryUrl($disk, $adapter, $config);
         }
 
-        $this->section('7. URL temporária');
-        $this->temporaryUrl($disk, $adapter, $config);
-
-        if ($this->option('write')) {
-            $this->section('8. Escrita (homologação)');
+        if ($this->option('write-test') || $this->option('write')) {
+            $this->section('Escrita (blob próprio do teste)');
             $this->writeTest($disk);
         }
 
         return $this->finish();
+    }
+
+    private function configuration(FileStorageService $storage, array $config): void
+    {
+        $context  = app(StorageContextResolver::class);
+        $local    = $this->safe(fn () => $storage->diskName('local'));
+        $public   = $this->safe(fn () => $storage->diskName('public'));
+        $fallback = (bool) config('sicode.storage.local_fallback', true);
+        $readOnly = (bool) ($config['read_only'] ?? false);
+        $prefix   = fn (string $disk) => ((string) config("filesystems.disks.{$disk}.prefix")) ?: '(raiz)';
+
+        $this->line('  região: <comment>' . strtoupper($context->state()) . '</comment> · container: <comment>' . ($config['container'] ?: '(vazio)') . '</comment> · conta: ' . ($config['account'] ?: '(vazia)'));
+        $this->line('  endpoint: ' . (($config['endpoint'] ?? '') ?: 'https://' . ($config['account'] ?? '') . '.blob.core.windows.net (padrão)'));
+        $this->line('  autenticação: <comment>' . ($config['auth_mode'] ?: 'shared_key') . '</comment> · assinatura: ' . (($config['openssl_binary'] ?? '') ?: 'PHP') . ' · cache do token: ' . (($config['token_cache_store'] ?? '') ?: config('cache.default')));
+        $this->line('  URL: ' . ($config['url_mode'] ?? 'proxy') . ' · somente leitura: ' . ($readOnly ? 'sim' : 'não') . ' · configuração do Laravel em cache: ' . (app()->configurationIsCached() ? 'sim' : 'não'));
+        $this->line('  prefixos: azure → ' . $prefix('azure') . ' · azure_local → ' . $prefix('azure_local') . ' · azure_public → ' . $prefix('azure_public'));
+        $this->line("  apelidos: local → {$local} · public → {$public} · fallback local: " . ($fallback ? 'sim' : 'não') . ' · arquivos novos: ' . $this->safe(fn () => $context->filesDisk()));
+
+        if ($context->state() !== strtolower((string) config('sicode.ruleset', 'es'))) {
+            $this->bad('SICODE_STORAGE_STATE (' . $context->state() . ') e SICODE_RULESET (' . config('sicode.ruleset') . ') apontam regiões diferentes.');
+        }
+
+        if ($readOnly && !$fallback) {
+            $this->bad('Somente leitura com SICODE_STORAGE_LOCAL_FALLBACK=false: upload novo vai dar erro. Na fase de leitura use fallback true.');
+        }
+
+        if ($readOnly && $storage->isReadOnly($this->safe(fn () => $context->filesDisk()))) {
+            $this->bad('Somente leitura com SICODE_FILES_DISK no Azure: upload novo vai dar erro. Na fase de leitura use SICODE_FILES_DISK=local.');
+        }
     }
 
     private function network(string $url, string $label): void
@@ -147,31 +205,17 @@ class StorageProbe extends Command
             return true;
         }
 
-        if (($config['auth_mode'] ?? '') === 'service_principal_certificate') {
-            try {
-                $sp   = new ClientCertificateCredential((string) $config['tenant_id'], (string) $config['client_id'], (string) $config['client_certificate_path'], (string) ($config['client_private_key_path'] ?? ''), (string) ($config['client_private_key_passphrase'] ?? ''), publicDir: public_path());
-                $cert = $sp->certificate();
-                $days = (int) floor(($cert->validTo - time()) / 86400);
-                $this->ok("certificado: {$cert->subject} · vence em {$days} dias · x5t#S256 {$cert->thumbprintSha256()}");
-
-                if ($days < 30) {
-                    $this->warn("  O certificado vence em {$days} dias: renove e cadastre o novo no App Registration antes.");
-                }
-                $real = realpath((string) $config['client_certificate_path']) ?: '';
-
-                if (str_starts_with($real, base_path() . '/')) {
-                    $this->warn('  O certificado está dentro da pasta da aplicação. Mova para fora (ex.: /etc/sicode/azure/), longe do deploy e do Git.');
-                }
-            } catch (Throwable $e) {
-                $this->bad('certificado: ' . $e->getMessage());
-
-                return false;
-            }
+        if (AzureCertificateMonitor::applies($config) && !$this->certificate($config)) {
+            return false;
         }
 
         try {
             $token = $auth->token();
-            $this->ok('token obtido (' . $auth->mode() . '), válido por mais ' . (int) floor($token->secondsLeft() / 60) . ' min; em cache para os próximos pedidos.');
+            $this->ok('token obtido (' . $auth->mode() . '), válido por mais ' . (int) floor($token->secondsLeft() / 60) . ' min · guardado no cache: ' . ($auth->isCached() ? 'sim' : 'não'));
+
+            if (!$auth->isCached()) {
+                $this->bad('O cache do token não está guardando: cada requisição pediria um token novo. Confira AZURE_TOKEN_CACHE_STORE/Redis.');
+            }
 
             return true;
         } catch (Throwable $e) {
@@ -179,6 +223,39 @@ class StorageProbe extends Command
 
             return false;
         }
+    }
+
+    private function certificate(array $config): bool
+    {
+        if (!AzureCertificateMonitor::applies($config)) {
+            $this->line('  A autenticação configurada não usa certificado.');
+
+            return true;
+        }
+
+        try {
+            $certificate = AzureCertificateMonitor::load($config);
+        } catch (Throwable $e) {
+            $this->bad('certificado: ' . $e->getMessage());
+
+            return false;
+        }
+        $status = AzureCertificateMonitor::status($certificate);
+        $this->ok("certificado lido; a chave privada corresponde a ele. CN: {$certificate->commonName}");
+        $this->line('  validade: ' . gmdate('d/m/Y H:i', $certificate->validFrom) . ' a ' . gmdate('d/m/Y H:i', $certificate->validTo) . " UTC · {$status['days']} dias restantes · situação: {$status['state']}");
+        $this->line("  SHA-1 (portal do Azure): {$certificate->fingerprintSha1()} · x5t#S256: {$certificate->thumbprintSha256()}");
+
+        if (str_starts_with(realpath((string) $config['client_certificate_path']) ?: '', base_path() . '/')) {
+            $this->warn('  O certificado está dentro da pasta da aplicação. Mova para fora (ex.: /etc/sicode/certs/).');
+        }
+
+        if (!$status['ok']) {
+            $this->bad("certificado {$status['state']}: o Entra ID vai recusar a autenticação.");
+        } elseif ($status['state'] !== 'válido') {
+            $this->warn('  Renove e cadastre o novo no App Registration antes do vencimento.');
+        }
+
+        return $status['ok'];
     }
 
     private function container(AzureBlobClient $client): bool
@@ -203,42 +280,149 @@ class StorageProbe extends Command
         }
     }
 
-    /** @return list<array{table: string, id: int, disk: ?string, path: string}> */
-    private function sampleDatabase(FileStorageService $storage, EvidenceFileService $evidences): array
+    /**
+     * Cada registro é procurado SÓ no Blob (mesmo com os apelidos desligados) e, à parte, mostra-se de onde o SICODE o
+     * leria hoje.
+     *
+     * @return list<array{table: string, id: int, disk: ?string, path: string}> os que não estão no Blob
+     */
+    private function sampleDatabase(AzureFileVerifier $verifier, FileStorageService $storage, EvidenceFileService $evidences): array
     {
-        $sample  = max(2, (int) $this->option('sample'));
-        $toRead  = max(0, (int) $this->option('read'));
+        $sample  = min(self::MAX_SAMPLE, max(2, (int) $this->option('sample')));
+        $toRead  = max(0, (int) ($this->option('read') ?? self::DEFAULT_READ));
         $missing = [];
 
-        $missing = array_merge($missing, $this->probe('files', $this->sampleOf(File::query(), $sample), function (File $f) use ($storage, &$toRead) {
-            if (!$storage->exists($f)) {
-                return null;
+        foreach ($this->tables($storage, $evidences) as $table => [$query, $origin, $disk]) {
+            $azure = $app = $absent = [];
+            $total = 0;
+
+            foreach ($this->sampleOf($query, $sample) as $record) {
+                $total++;
+
+                try {
+                    $location = $verifier->locate($disk($record), (string) $record->path);
+                    $source   = $origin($record) ?? 'não acha';
+
+                    if ($location && $toRead > 0) {
+                        $toRead--;
+                        $stream = Storage::disk($location['disk'])->readStream($location['path']);
+                        $bytes  = strlen((string) fread($stream, 1024));
+                        fclose($stream);
+                        $this->line("    leu {$table}#{$record->id} do Blob: {$bytes} de {$location['size']} bytes, container {$location['container']}");
+                    }
+                } catch (Throwable $e) {
+                    $this->bad("{$table}#{$record->id}: " . $e->getMessage());
+
+                    continue;
+                }
+                $app[$source] = ($app[$source] ?? 0) + 1;
+
+                if ($location) {
+                    $azure[$location['disk']] = ($azure[$location['disk']] ?? 0) + 1;
+                } else {
+                    $absent[] = ['table' => $table, 'id' => $record->id, 'disk' => $disk($record), 'path' => ltrim((string) $record->path, '/'), 'source' => $source];
+                }
             }
+            $count = fn (array $by) => collect($by)->map(fn ($n, $name) => "{$name}: {$n}")->implode(' · ') ?: '0';
+            $line  = "{$table}: {$total} conferidos · no Blob " . $count($azure) . ' · fora do Blob ' . count($absent) . ' | o SICODE lê hoje de ' . $count($app);
+            $lost  = array_filter($absent, fn ($m) => $m['source'] === 'não acha');
+            $lost ? $this->bad($line) : ($absent ? $this->warn('  ' . $line) : $this->ok($line));
 
-            if ($toRead > 0) {
-                $toRead--;
-                $stream = $storage->stream($f);
-                $bytes  = strlen((string) fread($stream, 1024));
-                fclose($stream);
-                $this->line("    leu #{$f->id} ({$bytes} bytes iniciais) de " . $storage->resolvedDiskName($f));
+            foreach (array_slice($absent, 0, 10) as $m) {
+                $this->line("    fora do Blob: #{$m['id']} disk=" . ($m['disk'] ?? 'null') . " {$m['path']} (hoje: {$m['source']})");
             }
-
-            return $storage->resolvedDiskName($f);
-        }));
-
-        if (Schema::hasTable('evidence_files')) {
-            $missing = array_merge($missing, $this->probe('evidence_files', $this->sampleOf(EvidenceFile::query(), $sample), fn (EvidenceFile $f) => $evidences->location($f)[0] ?? null));
-        }
-
-        if (Schema::hasTable('legal_demand_files')) {
-            $missing = array_merge($missing, $this->probe('legal_demand_files', $this->sampleOf(LegalDemandFile::query(), $sample), function (LegalDemandFile $f) use ($storage) {
-                $file = new File(['path' => $f->path, 'disk' => $f->storageDisk()]);
-
-                return $storage->exists($file) ? $storage->resolvedDiskName($file) : null;
-            }));
+            $missing = array_merge($missing, $absent);
         }
 
         return $missing;
+    }
+
+    /**
+     * Tabelas com arquivo: consulta, de onde o SICODE lê hoje (null = não acha) e disco gravado no registro.
+     *
+     * @return array<string, array{0: \Illuminate\Database\Eloquent\Builder, 1: callable, 2: callable}>
+     */
+    private function tables(FileStorageService $storage, EvidenceFileService $evidences): array
+    {
+        $tables = ['files' => [File::query(), fn (File $f) => $storage->exists($f) ? $storage->resolvedDiskName($f) : null, fn (File $f) => $f->disk]];
+
+        if (Schema::hasTable('evidence_files')) {
+            $tables['evidence_files'] = [EvidenceFile::query(), fn (EvidenceFile $f) => $evidences->location($f)[0] ?? null, fn (EvidenceFile $f) => $f->disk];
+        }
+
+        if (Schema::hasTable('legal_demand_files')) {
+            $tables['legal_demand_files'] = [LegalDemandFile::query(), function (LegalDemandFile $f) use ($storage) {
+                $file = new File(['path' => $f->path, 'disk' => $f->storageDisk()]);
+
+                return $storage->exists($file) ? $storage->resolvedDiskName($file) : null;
+            }, fn (LegalDemandFile $f) => $f->storageDisk()];
+        }
+
+        return $tables;
+    }
+
+    private function verifyPath(AzureFileVerifier $verifier, FileStorageService $storage, string $path): void
+    {
+        foreach ($this->tables($storage, app(EvidenceFileService::class)) as $table => [$query, $origin, $disk]) {
+            if ($record = $query->where('path', $path)->first()) {
+                $this->verifyOne($verifier, "{$table}#{$record->id}", $disk($record), $path, $record, $origin);
+
+                return;
+            }
+        }
+        $this->line('  Sem registro no banco com esse caminho: conferindo só o Blob.');
+        $this->verifyOne($verifier, 'caminho informado', 'local', $path);
+    }
+
+    private function verifyByType(AzureFileVerifier $verifier, FileStorageService $storage): void
+    {
+        $perType = min(20, max(1, (int) $this->option('per-type')));
+        $sample  = self::MAX_SAMPLE;
+        $checked = 0;
+
+        foreach ($this->tables($storage, app(EvidenceFileService::class)) as $table => [$query, $origin, $disk]) {
+            $byType = $this->sampleOf($query, $sample)->groupBy(fn ($f) => strtolower(pathinfo((string) $f->path, PATHINFO_EXTENSION)) ?: 'sem extensão')->take(20);
+
+            foreach ($byType as $records) {
+                foreach ($records->take($perType) as $record) {
+                    $this->verifyOne($verifier, "{$table}#{$record->id}", $disk($record), (string) $record->path, $record, $origin);
+                    $checked++;
+                }
+            }
+        }
+        $checked === 0 ? $this->warn('  Nenhum arquivo no banco para conferir.') : $this->line("  {$checked} arquivo(s) conferidos, até {$perType} por formato.");
+    }
+
+    private function verifyOne(AzureFileVerifier $verifier, string $label, ?string $disk, string $path, $record = null, ?callable $origin = null): void
+    {
+        try {
+            $location = $verifier->locate($disk, $path);
+
+            if ($location === null) {
+                $this->bad("{$label} (disk=" . ($disk ?? 'null') . ") não está no Blob: {$path}");
+
+                return;
+            }
+            $size   = $record?->getRawOriginal('size');
+            $result = $verifier->verify($location, $disk, $path, $record?->getRawOriginal('sha256'), is_numeric($size) ? (int) $size : null);
+            $today  = $origin ? ($origin($record) ?? 'não acha') : null;
+        } catch (Throwable $e) {
+            $this->bad("{$label}: " . $e->getMessage());
+
+            return;
+        }
+        $checks = collect($result['checks'])->map(fn (?bool $ok, string $name) => $name . ': ' . match ($ok) {
+            true    => 'ok',
+            false   => 'DIVERGE',
+            default => 'sem referência',
+        })->implode(' · ');
+
+        $result['ok'] ? $this->ok("{$label} lido do Azure") : $this->bad("{$label} lido do Azure, com divergência");
+        $this->line('    registro: disk=' . ($disk ?? 'null') . " {$path}");
+        $this->line("    blob: {$location['container']}/{$location['key']} (disco {$location['disk']})");
+        $this->line("    {$result['bytes']} bytes · tipo no Blob: " . ($location['mime'] ?: '—') . " · tipo pelo conteúdo: {$result['mime']}");
+        $this->line("    SHA-256: {$result['sha256']}");
+        $this->line("    {$checks}" . ($today ? " · o SICODE entrega hoje de: {$today}" : ''));
     }
 
     private function sampleOf($query, int $sample)
@@ -249,40 +433,6 @@ class StorageProbe extends Command
         return (clone $base)->latest('id')->limit($half)->get()
             ->merge((clone $base)->oldest('id')->limit($sample - $half)->get())
             ->unique('id')->values();
-    }
-
-    /** @return list<array{table: string, id: int, disk: ?string, path: string}> */
-    private function probe(string $table, $records, callable $locate): array
-    {
-        $found   = [];
-        $missing = [];
-
-        foreach ($records as $record) {
-            try {
-                $disk = $locate($record);
-            } catch (Throwable $e) {
-                $disk = null;
-                $this->warn("  {$table}#{$record->id}: " . $e->getMessage());
-                $this->problems++;
-            }
-
-            if ($disk !== null) {
-                $found[$disk] = ($found[$disk] ?? 0) + 1;
-            } else {
-                $missing[] = ['table' => $table, 'id' => $record->id, 'disk' => $record->disk, 'path' => ltrim((string) $record->path, '/')];
-            }
-        }
-
-        $summary = collect($found)->map(fn ($n, $disk) => "{$disk}: {$n}")->implode(' · ');
-        $line    = sprintf('%s: %d conferidos · achados %s · faltando %d', $table, count($records), $summary ?: '0', count($missing));
-        $missing ? $this->warn('  ' . $line) : $this->ok($line);
-        $this->problems += $missing ? 1 : 0;
-
-        foreach (array_slice($missing, 0, 10) as $m) {
-            $this->line("    falta #{$m['id']} disk=" . ($m['disk'] ?? 'null') . " {$m['path']}");
-        }
-
-        return $missing;
     }
 
     /** @param list<array{table: string, id: int, disk: ?string, path: string}> $missing */
@@ -353,20 +503,51 @@ class StorageProbe extends Command
         }
     }
 
+    /** Só mexe no blob que ele mesmo criou (nome único + criação condicional). Nunca roda sem a opção explícita. */
     private function writeTest($disk): void
     {
-        $prefix = trim((string) $this->option('write-prefix'), '/') ?: '_sicode-homologacao';
-        $path   = $prefix . '/' . now()->format('YmdHis') . '-' . bin2hex(random_bytes(3)) . '.txt';
-        $body   = 'sicode homologacao ' . now()->toIso8601String();
+        $prefix  = trim((string) $this->option('write-prefix'), '/') ?: '_sicode_storage_probe';
+        $path    = $prefix . '/' . Str::uuid() . '/probe.bin';
+        $first   = random_bytes(2048);
+        $second  = random_bytes(3072);
+        $created = false;
 
         try {
-            $disk->put($path, $body);
-            $ok = $disk->get($path) === $body && $disk->size($path) === strlen($body);
+            $disk->put($path, $first, ['only_if_absent' => true]);
+            $created = true;
+            $this->ok("criado: {$path}");
+            $this->check('metadados (tamanho)', $disk->size($path) === strlen($first));
+            $this->check('download com o mesmo SHA-256', hash_equals(hash('sha256', $first), hash('sha256', (string) $disk->get($path))));
+
+            try {
+                $disk->put($path, $second, ['only_if_absent' => true]);
+                $this->bad('a criação condicional sobrescreveu um blob existente');
+            } catch (Throwable) {
+                $this->ok('criação condicional recusa sobrescrever');
+            }
+            $disk->put($path, $second);
+            $this->check('atualizado, com o SHA-256 novo', hash_equals(hash('sha256', $second), hash('sha256', (string) $disk->get($path))));
             $disk->delete($path);
-            $ok && !$disk->exists($path) ? $this->ok("gravar/ler/apagar em {$prefix}/: ok") : $this->bad("gravar/ler/apagar em {$prefix}/: conteúdo divergente");
+            $created = $disk->exists($path);
+            $this->check('apagado', !$created);
+            $this->line('  Com soft delete ou versionamento na conta, as versões deste blob de teste ficam retidas pelo prazo da política.');
         } catch (Throwable $e) {
-            $this->bad("escrita em {$prefix}/: " . $e->getMessage());
+            $this->bad('escrita: ' . $e->getMessage() . ($e->getPrevious() ? ' ' . $e->getPrevious()->getMessage() : ''));
+        } finally {
+            if ($created) {
+                try {
+                    $disk->delete($path);
+                    $this->line('  Limpeza: blob de teste apagado.');
+                } catch (Throwable) {
+                    $this->warn("  Limpeza não concluída. Apague manualmente só este blob: {$path}");
+                }
+            }
         }
+    }
+
+    private function check(string $label, bool $ok): void
+    {
+        $ok ? $this->ok($label) : $this->bad("{$label}: falhou");
     }
 
     private function section(string $title): void

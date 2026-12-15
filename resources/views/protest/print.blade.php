@@ -281,7 +281,7 @@
                         );
                     @endphp
                     @forelse ($images as $image)
-                        <img src="{{ asset('storage/' . $image->path) }}" class="evidence-img"
+                        <img src="{{ route('files.evidence.preview', $image) }}" class="evidence-img"
                             alt="Evidência {{ $loop->iteration }}">
 
                     @empty

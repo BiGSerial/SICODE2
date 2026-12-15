@@ -52,6 +52,10 @@ class Kernel extends ConsoleKernel
         $this->scheduleCommand($schedule, 'partner-users:disable-inactive', 'partner-users-disable-inactive')
             ->dailyAt('00:30');
 
+        // Validade do certificado do Azure Blob (avisa 60/30/15/7 dias antes, uma vez por marco). Sem certificado, não faz nada.
+        $this->scheduleCommand($schedule, 'sicode:azure-certificate-check', 'azure-certificate-check')
+            ->dailyAt('07:30');
+
         /*
         |--------------------------------------------------------------------------
         | Checagens principais
@@ -376,6 +380,7 @@ class Kernel extends ConsoleKernel
     {
         return [
             'exports-clear-old'                        => 'Limpar Exports',
+            'azure-certificate-check'                  => 'Validade do certificado do Azure',
             'chk-integridade'                          => 'Base OV',
             'confirm-prod'                             => 'Confirmar Productions concluídas',
             'wpas-log'                                 => 'Log de WPAs',

@@ -37,6 +37,11 @@ class FileThumbnailService
             return $file->thumbnail;
         }
 
+        // Blob em modo somente leitura: não dá para guardar a miniatura; a tela usa a imagem original.
+        if ($this->storage->isReadOnly($this->storage->resolvedDiskName($file))) {
+            return null;
+        }
+
         $source = null;
         $target = null;
 

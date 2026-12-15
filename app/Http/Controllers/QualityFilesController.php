@@ -54,10 +54,7 @@ class QualityFilesController extends Controller
 
         abort_unless($this->storage->exists($file), 404, 'Arquivo não encontrado.');
 
-        return response($this->storage->get($file), 200, [
-            'Content-Type'        => $this->storage->mimeType($file), 'Cache-Control' => 'private, max-age=300',
-            'Content-Disposition' => 'inline; filename="' . addslashes($name) . '"',
-        ]);
+        return $this->storage->respond($file, $name);
     }
 
     /** Todos os arquivos da Nota em um único .zip (limite de 300 arquivos). */

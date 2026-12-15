@@ -257,7 +257,7 @@
                             <div class="evidence-grid mb-3">
                                 @foreach($imageFiles as $file)
                                     <div class="evidence-card">
-                                        <img src="{{ \Illuminate\Support\Facades\Storage::disk($file->disk)->url($file->path) }}"
+                                        <img src="{{ route('files.evidence.preview', $file) }}"
                                             class="evidence-thumb" alt="{{ $file->original_name }}">
                                         <small class="evidence-name mt-2">{{ $file->original_name }}</small>
                                         <button class="btn btn-sm btn-outline-primary mt-2"

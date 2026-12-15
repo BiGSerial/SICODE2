@@ -17,6 +17,9 @@ Os documentos de negócio (anexos, evidências, documentos do Jurídico, miniatu
 5. **URLs por rota autenticada (`proxy`) como padrão.** Com Private Endpoint o navegador do usuário não alcança o Storage, e a rota do SICODE (assinada, com validade e só para usuário logado) funciona em qualquer rede. A SAS direta continua disponível (`sas`): com Entra ID é **SAS de delegação de usuário**, nunca assinada com a chave da conta, e sempre só de leitura.
 6. **Compatibilidade pelos apelidos de disco**, não por migração de dados: `local`/`public` gravados no banco viram `azure_local`/`azure_public`, cada um com o prefixo do container. Os arquivos novos vão para o disco `azure`, que grava o nome real no registro.
 7. **Trava do disco local:** com `SICODE_STORAGE_LOCAL_FALLBACK=false`, um documento de negócio que resolveria para disco local gera erro, em vez de ser lido ou gravado em silêncio no servidor. O armazenamento operacional (temporário do Livewire, exportações, cache, sessão, logs) continua local.
+8. **Fase só de leitura no driver** (`AZURE_STORAGE_READ_ONLY`, 2026-12-15): a recusa de gravar e apagar fica no adaptador, não nas telas, para valer para qualquer chamador. Permite abrir o histórico do SP com rollback sem perda.
+9. **Isolamento ES × SP na aplicação** (2026-12-15): a identidade enxerga os dois containers, então o disco recusa o container da outra região. Uma identidade por região é a melhoria futura.
+10. **Assinatura pelo OpenSSL externo é opcional** (2026-12-15): existe porque foi a rota homologada no servidor. Sem troca automática entre as duas.
 
 ## Consequências
 
@@ -24,8 +27,8 @@ Os documentos de negócio (anexos, evidências, documentos do Jurídico, miniatu
 - A chave da conta pode ser desabilitada no Azure assim que nenhum ambiente usar `shared_key`.
 - Menor privilégio: Storage Blob Data Contributor no container; Storage Blob Delegator na conta só se o modo de URL for `sas`.
 - O modo `proxy` passa o download pelo servidor (mais tráfego no SICODE). Se o Storage for alcançável pelos usuários e o volume pesar, trocar para `sas` muda só a configuração.
-- O certificado vence: renovação documentada em `IMPLANTACAO_AZURE_BLOB.md` (A3), e o diagnóstico avisa 30 dias antes.
-- Ainda existem pontos que leem `storage/` direto (inventário em `AZURE_BLOB.md` §9): com o fallback desligado eles falham para documentos que só estão no Blob, e devem ser migrados para o `FileStorageService`.
+- O certificado vence: renovação documentada em `IMPLANTACAO_AZURE_BLOB.md`, com aviso a 60, 30, 15 e 7 dias.
+- As telas que liam `storage/` direto foram corrigidas (ver `AZURE_BLOB.md` §9).
 
 ## Alternativas descartadas
 

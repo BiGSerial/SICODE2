@@ -172,7 +172,7 @@
                                                             </thead>
                                                             <tbody>
                                                                 @foreach ($files as $file)
-                                                                    @php $exists = Storage::exists($file->path); @endphp
+                                                                    @php $exists = $file->size > 0; @endphp
                                                                     <tr wire:key="file-{{ $file->id }}">
                                                                         <td class="text-center align-middle">
                                                                             <input
@@ -192,7 +192,7 @@
                                                                             {{ $file->created_at->format('d/m/Y H:i:s') }}
                                                                         </td>
                                                                         <td class="text-center align-middle">
-                                                                            {{ $exists ? number_format(Storage::size($file->path) / 1024, 0) . ' KB' : '---' }}
+                                                                            {{ $exists ? number_format($file->size / 1024, 0) . ' KB' : '---' }}
                                                                         </td>
                                                                         <td class="text-center align-middle">
                                                                             @can('admin')

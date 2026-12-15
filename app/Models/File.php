@@ -6,7 +6,6 @@ use App\Models\Files\FileDerivative;
 use App\Services\Files\FileStorageService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Storage;
 
 class File extends Model
 {
@@ -168,11 +167,7 @@ class File extends Model
 
             return $storage->exists($this) ? $storage->size($this) : 0;
         } catch (\Throwable) {
-            $disk = (string) ($this->disk ?: 'local');
-
-            return Storage::disk($disk)->exists($this->path)
-                ? (int) Storage::disk($disk)->size($this->path)
-                : 0;
+            return 0; // storage fora do ar ou sem permissão: já registrado no log; a tela não cai por causa do tamanho
         }
     }
 }

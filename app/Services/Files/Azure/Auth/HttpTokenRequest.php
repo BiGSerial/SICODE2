@@ -20,7 +20,7 @@ trait HttpTokenRequest
             [$method, $url, $options] = $build(); // monta a cada tentativa (o client assertion tem jti único)
 
             try {
-                $response = $http->request($method, $url, $options + ['http_errors' => false]);
+                $response = $http->request($method, $url, $options + ['http_errors' => false, 'allow_redirects' => false]);
             } catch (GuzzleException $e) {
                 if ($attempt >= $maxRetries) {
                     throw new AzureAuthException("Azure: {$source} inacessível (" . self::transportReason($e) . ').', 0, null, null, null, $e);

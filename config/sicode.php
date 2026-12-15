@@ -30,6 +30,9 @@ return [
 
         // Durante a migração: arquivo que não está no Blob ainda é procurado no disco local/public de verdade.
         'local_fallback' => (bool) env('SICODE_STORAGE_LOCAL_FALLBACK', true),
+
+        // Dias antes do vencimento do certificado do Azure em que os superadministradores são avisados (uma vez cada).
+        'certificate_alert_days' => env('AZURE_CERT_ALERT_DAYS', '60,30,15,7'),
     ],
 
     // Cada valor lido via SicodeRules já tem um default (o comportamento padrão/histórico).

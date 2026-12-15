@@ -15,7 +15,7 @@ FileStorageService / EvidenceFileService        (apelidos local/public → Blob,
         ▼
 AzureBlobAdapter (Flysystem)                     prefixo no container, MIME, listagem, mover/copiar, url()/temporaryUrl()
         │
-AzureBlobClient (REST, x-ms-version 2021-08-06)  put (bloco único/blocos), get, HEAD, delete, list, SAS, User Delegation Key
+AzureBlobClient (REST, x-ms-version 2021-08-06)  put (bloco único/blocos, condicional), get (inteiro/faixa), HEAD, delete, list, SAS
         │  AzureBlobAuth (estratégia, escolhida por AZURE_STORAGE_AUTH_MODE)
         ├─ SharedKeyAuth                         chave da conta (dev/Azurite)
         └─ BearerTokenAuth + TokenProvider       token em cache (Laravel Cache, criptografado), renovação antecipada, trava
@@ -32,11 +32,18 @@ AzureBlobClient (REST, x-ms-version 2021-08-06)  put (bloco único/blocos), get,
 | Autenticação | `app/Services/Files/Azure/Auth/*` (fábrica: `AzureBlobAuthFactory`) |
 | SAS | `AzureSas.php` (serviço e delegação de usuário), `UserDelegationKeys.php` (cache da chave) |
 | Rota do modo proxy | `FilesController::blob` (`files.blob`, `routes/web.php`) |
-| Diagnóstico | `app/Console/Commands/Files/StorageProbe.php` (`sicode:storage-probe`) |
+| Entrega ao navegador (fluxo, Range) | `app/Services/Files/FileResponder.php` |
+| Isolamento ES × SP | `app/Services/Files/Azure/AzureContainerGuard.php` |
+| Diagnóstico | `app/Console/Commands/Files/StorageProbe.php` (`sicode:storage-probe`), conferência em `AzureFileVerifier.php` |
+| Validade do certificado | `AzureCertificateMonitor.php`, `sicode:azure-certificate-check` (diário, 07:30) |
 
-Sem SDK e sem dependência nova: só Guzzle e OpenSSL (já no projeto). Sem Azure CLI e sem Redis obrigatório.
+Sem SDK e sem dependência nova: só Guzzle e OpenSSL (já no projeto). Sem Azure CLI, sem AzCopy e sem Redis obrigatório.
+
+**Versão do PHP.** O módulo usa só sintaxe do PHP 8.2 (um teste barra constante tipada, que é do 8.3). Em 2026-12-15 ele foi executado em PHP 8.2.36 com o Laravel 10.48 da develop: 66 testes unitários e gravação, leitura, faixa e exclusão no Azurite. A **branch** do Laravel 13, porém, exige PHP 8.4.
 
 ## 2. Modos de autenticação
+
+Nomes curtos aceitos no `.env`: `AZURE_STORAGE_AUTH_METHOD` (tem prioridade sobre `AZURE_STORAGE_AUTH_MODE`), valor `certificate` (= `service_principal_certificate`), `AZURE_CERT_PATH` e `AZURE_KEY_PATH`.
 
 Escolhido por `AZURE_STORAGE_AUTH_MODE`, **sem fallback**: configuração incompleta é erro explícito que cita só o nome das variáveis faltantes, nunca troca silenciosa para a chave da conta.
 
@@ -48,32 +55,39 @@ Escolhido por `AZURE_STORAGE_AUTH_MODE`, **sem fallback**: configuração incomp
 
 **Service principal com certificado.** OAuth 2.0 client credentials no endpoint `https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token`, escopo `https://storage.azure.com/.default`, `client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer`. O client assertion é um JWT com:
 - cabeçalho `alg=PS256` (RSA-PSS, o que a documentação normativa pede), `typ=JWT` e `x5t#S256` (SHA-256 do certificado DER). Com `AZURE_CLIENT_ASSERTION_ALG=RS256` vai também o `x5t` (SHA-1);
-- claims `aud` (endpoint de token v2.0), `iss`=`sub`=client id, `jti` único, `nbf`=`iat`=agora e `exp`=agora+10 min.
+- claims `aud` (endpoint de token v2.0), `iss`=`sub`=client id, `jti` único, `iat`=agora, `nbf`=agora−30 s (tolerância de relógio) e `exp`=agora+5 min.
 
-O PHP não tem RSA-PSS no `openssl_sign`, então a codificação EMSA-PSS (RFC 8017) é feita em PHP (`RsaPss.php`) e a operação RSA usa o OpenSSL. Conferido com a biblioteca `cryptography` (Python): 210 de 210 assinaturas válidas com chaves de 2048, 3072 e 4096 bits. Também conferido contra o Entra ID real, que aceitou a asserção e respondeu `AADSTS90002` (tenant de teste inexistente).
+O PHP não tem RSA-PSS no `openssl_sign`, então a codificação EMSA-PSS (RFC 8017) é feita em PHP (`RsaPss.php`) e a operação RSA usa a extensão OpenSSL (funciona com o 1.1.1 do servidor). Conferido com a biblioteca `cryptography` (Python): 210 de 210 assinaturas válidas com chaves de 2048, 3072 e 4096 bits. Também conferido contra o Entra ID real, que aceitou a asserção e respondeu `AADSTS90002` (tenant de teste inexistente).
 
-O certificado pode ser PEM separado (certificado + chave), um PEM único ou PFX/P12. É recusado se estiver dentro de `public/`, se a chave não for do certificado ou se não for RSA. O diagnóstico avisa se estiver dentro da pasta da aplicação ou se vencer em menos de 30 dias.
+**Assinatura pelo executável (opcional).** Com `AZURE_OPENSSL_BINARY=/usr/local/ssl/bin/openssl` a asserção é assinada por esse programa (`OpensslCliPss.php`), o caminho homologado no servidor. `proc_open` com argumentos em array (sem shell), texto por STDIN, assinatura por STDOUT, limite de 10 s, sem arquivo temporário e com ambiente mínimo. Na linha de comando vai só o caminho da chave; por isso chave com senha não é aceita nesse modo. Se falhar é erro: não troca para o PHP nem para RS256.
+
+O certificado pode ser PEM separado (certificado + chave), um PEM único ou PFX/P12. É recusado se estiver dentro de `public/`, se a chave não for do certificado ou se não for RSA. Vencido ou ainda não válido, o erro sai antes de pedir o token. O diagnóstico avisa se estiver dentro da pasta da aplicação.
+
+**Aviso de vencimento.** `sicode:azure-certificate-check` roda todo dia às 07:30 e notifica os superadministradores a 60, 30, 15 e 7 dias do fim e quando vence (`AZURE_CERT_ALERT_DAYS`), uma vez por marco e por certificado. Fora do modo certificado não faz nada.
 
 **Identidade gerenciada.** App Service: `GET {IDENTITY_ENDPOINT}?resource=https://storage.azure.com/&api-version=2019-08-01[&client_id=…]` com o cabeçalho `X-IDENTITY-HEADER`. Sem `IDENTITY_ENDPOINT` (VM/VMSS): IMDS `http://169.254.169.254/metadata/identity/oauth2/token` com `Metadata: true`. É o mesmo mecanismo, escolhido pelo ambiente. Sair do on-premises para o App Service é **só configuração**: `AZURE_STORAGE_AUTH_MODE=managed_identity`, sem mudar código.
 
 **Token.** Enviado como `Authorization: Bearer` (x-ms-version 2021-08-06, acima do mínimo 2017-11-09). O token fica em cache em três camadas:
 1. memória do processo;
-2. Laravel Cache, em qualquer store (file, database ou redis), **criptografado com a `APP_KEY`** e guardado como string (regra do projeto);
+2. Laravel Cache, no store de `AZURE_TOKEN_CACHE_STORE` (vazio = padrão; file, database ou redis), **criptografado com a `APP_KEY`** e guardado como string (regra do projeto);
 3. `Cache::lock` durante a renovação, para vários workers não pedirem token ao mesmo tempo.
 
-A renovação acontece 5 minutos antes do vencimento. Um 401 descarta o token e repete **uma** vez com um token novo; 403 não é repetido. 408/429/5xx são repetidos com backoff, respeitando `Retry-After`, no Blob e no pedido de token.
+A chave do cache inclui ambiente, região e `APP_KEY`: ES e SP no mesmo Redis não disputam o token. Com o cache fora do ar a autenticação continua, com um token por processo. O certificado e a chave privada nunca vão para o cache.
+
+A renovação acontece 5 minutos antes do vencimento (`AZURE_TOKEN_REFRESH_MARGIN`). Se outro processo já renovou, o token novo é aproveitado. Um 401 descarta o token e repete **uma** vez com um token novo; 403 não é repetido. 408/429/5xx são repetidos com backoff, respeitando `Retry-After`, no Blob e no pedido de token.
 
 ## 3. URLs de arquivo (`url()` / `temporaryUrl()`)
 
 | `AZURE_STORAGE_URL_MODE` | Resultado | Quando usar |
 |---|---|---|
-| `proxy` (padrão) | Rota do SICODE `GET /files/blob/{disco}/{caminho}`, **assinada** (`signed`, com validade) e só para **usuário logado** (`auth`). O servidor lê o Blob e entrega. | Storage com Private Endpoint (o navegador do usuário não alcança o Blob) ou sempre que não se quiser expor URL do Storage. |
+| `proxy` (padrão) | Rota do SICODE `GET /files/blob/{disco}/{caminho}`, **assinada** (`signed`, com validade), só para **usuário logado** (`auth`) e só para **quem a recebeu** (`u`). O servidor lê o Blob e entrega em fluxo. | Storage com Private Endpoint (o navegador do usuário não alcança o Blob) ou sempre que não se quiser expor URL do Storage. |
 | `sas` | URL direta do Blob com SAS **só de leitura** (`sp=r`, `spr=https`). Shared Key gera SAS de serviço; Entra ID gera **SAS de delegação de usuário** (User Delegation Key). | Navegador com acesso ao Storage e preferência por descarregar o tráfego do servidor. |
 
 - Validade: `AZURE_STORAGE_URL_TTL` (padrão 3600 s) para `url()`, ou o prazo pedido no `temporaryUrl()`.
 - A User Delegation Key é pedida via REST (`POST /?restype=service&comp=userdelegationkey`). Validade: `AZURE_STORAGE_DELEGATION_KEY_TTL`, padrão 1 dia, máximo 7. Sempre cobre o fim da URL pedida. Fica em cache criptografado e é reaproveitada enquanto cobrir.
 - String-to-sign da SAS de delegação: os 24 campos da documentação (sv de 2020-12-06 a 2025-07-05). A assinatura é idêntica à do SDK oficial `azure-storage-blob` 12.19.0 nos vetores de teste, com sv 2021-08-06 e 2023-11-03, incluindo nomes com acento, espaço, `+`, `#`, `%`, `rscd` e `rsct`. O `Value` da chave é decodificado de base64 antes do HMAC; a documentação não diz isso, o SDK confirma.
 - Nenhuma URL dá escrita ou exclusão. A SAS de escrita (`cw`) só existe no cliente, para uso interno; nenhuma tela a gera.
+- **Entrega em fluxo** (`FileResponder`): visualização e proxy não carregam o arquivo na memória e aceitam `Range` (206/416); no Blob, só a faixa pedida é baixada. SVG, HTML e XML saem com `Content-Security-Policy: sandbox`, para não executarem script na origem do SICODE.
 - Operações internas (ler, gravar, listar, apagar) **não usam SAS**: vão autenticadas pelo modo configurado.
 
 ## 4. Discos, apelidos e caminhos migrados
@@ -102,6 +116,18 @@ O banco grava `files.disk` = `null`/`local`/`public` e o caminho relativo ao dis
 
 **Trava do disco local.** Com `SICODE_STORAGE_LOCAL_FALLBACK=false`, se um nome de disco de documento resolver para um disco com driver `local` (por exemplo, apelido esquecido), o `FileStorageService` **lança erro** em vez de ler ou gravar no servidor. O que só existe no disco local não é achado. Com `true` (migração), o que não está no Blob ainda é procurado no disco local.
 
+**Somente leitura (`AZURE_STORAGE_READ_ONLY=true`).** Para abrir os documentos migrados sem que o SICODE grave nada no container:
+- o driver recusa gravar, mover e apagar, seja qual for o chamador;
+- upload novo vai para o disco do servidor (o registro guarda `disk=local`). Se o Blob já tiver o mesmo caminho, o novo ganha um sufixo;
+- apagar um documento no SICODE remove o registro e deixa o blob no container, com log;
+- miniatura que ainda não existe não é gerada: a tela usa a imagem original.
+
+Exige `SICODE_FILES_DISK=local` e `SICODE_STORAGE_LOCAL_FALLBACK=true`; o probe acusa a combinação errada.
+
+**Isolamento ES × SP.** A mesma identidade enxerga os dois containers, então a trava é da aplicação: container terminado em `-es`/`-sp` só abre na instância daquela região (`SICODE_STORAGE_STATE`, senão `SICODE_RULESET`). O container só vem da configuração, nunca de parâmetro HTTP, e não há busca no outro. Melhoria futura: uma identidade por região, com RBAC só no próprio container.
+
+**Integridade.** Download cortado no meio é erro, não arquivo menor. Mover só apaga a origem depois de conferir o tamanho da cópia, que preserva tipo e `Content-Disposition`. Falha de rede, 401 ou 403 nunca vira "arquivo não existe" (só o 404 vira), então não aciona o fallback local. Falha ao gravar é exceção (`throw=true` nos discos do Blob).
+
 **Fica no disco local, por ser operacional e não documento de negócio:** temporário de upload do Livewire (`LIVEWIRE_TEMPORARY_FILE_UPLOAD_DISK=local`), exportações (`app/Jobs/*Export*`, `ExportStorage`, `ClearOldExports`), ZIP temporário, cache, sessões, views compiladas e logs. Cópias temporárias para bibliotecas que exigem caminho físico usam `FileStorageService::temporaryLocalCopy()` e são apagadas depois.
 
 ## 5. Permissões RBAC (menor privilégio)
@@ -121,47 +147,47 @@ O SICODE grava (uploads e miniaturas), então em produção o papel é **Storage
 
 - Credenciais só em variáveis de ambiente. Certificado e chave fora de `public/`, da pasta da aplicação e do Git (ex.: `/etc/sicode/azure/`, dono `root:apache`, `0640`).
 - Nada sensível em log ou exceção: as mensagens carregam só status, código (`x-ms-error-code`, `AADSTS…`), `x-ms-request-id`, `trace_id` e `correlation_id`. Nunca o corpo da resposta (o `AuthenticationFailed` do Azure devolve o string-to-sign), o client assertion, o token, a chave ou a URL assinada. `print_r`/`var_dump` das credenciais mostra `***` (`__debugInfo`). Parâmetros sensíveis têm `#[SensitiveParameter]`.
-- TLS sempre validado (`verify=true`). `http` só é aceito para emulador local e rede privada.
+- TLS sempre validado (`verify=true`). `http` só é aceito para emulador local e rede privada, com Shared Key. O token do Entra ID só vai para `https://{conta}.blob.core.windows.net` (nome oficial; IP é recusado) e redirecionamento nunca é seguido.
+- Caminho com `..`, caractere de controle ou endereço externo é recusado.
+- Log estruturado (`azure-blob: …`): operação, região, container, status, código, request id, tentativas e tempo. Sem caminho do arquivo, URL ou credencial.
 - Compatível com Private Endpoint: nada exige acesso público ao Storage, e o modo `proxy` não exige que o navegador alcance o Blob.
-- **Atenção:** `routes/web.php` tem `Route::get('/info', fn () => phpinfo())` **sem autenticação**. O `phpinfo()` exibe as variáveis de ambiente, incluindo chave, senha do certificado e `IDENTITY_HEADER`. Remover antes de configurar credenciais em qualquer servidor.
+- **Pendente de decisão:** `files.download` e `files.preview` exigem login e barram a ADS tácita, mas não conferem se o usuário (ex.: de uma parceira) tem relação com a Nota do arquivo. É anterior ao Blob e vale também para o disco local.
 
 ## 7. Diagnóstico: `php artisan sicode:storage-probe`
 
-Não destrutivo por padrão. Etapas:
+Só lê, salvo com `--write-test`. Saída: 0 sem problemas, 1 com pontos a conferir, 2 configuração inválida.
 
-1. **Configuração:** modo, conta, container, modo de URL, apelidos, fallback e disco dos arquivos novos.
-2. **Rede:** DNS do Storage (IP privado indica Private Endpoint) e conexão HTTPS com certificado TLS validado (emissor, validade). No modo certificado, também `login.microsoftonline.com`.
-3. **Credencial:** certificado (assunto, validade, `x5t#S256`, aviso de localização) e token obtido (validade, nunca o valor).
-4. **Autorização** no container (listagem) e raiz do container.
-5. **Amostra do banco** (`files`, `evidence_files`, `legal_demand_files`): onde cada arquivo foi achado e leitura real do conteúdo de alguns (`--read=3`).
-6. **`--discover`:** em que prefixo do container estão os que faltam, já com o nome da variável a ajustar.
-7. **URL temporária:** proxy ou SAS (com Entra ID, obtém a User Delegation Key). A assinatura sai mascarada.
-8. **`--write`:** grava, lê e apaga um arquivo **só** em `_sicode-homologacao/` (`--write-prefix`).
+| Opção | O que faz |
+|---|---|
+| *(nenhuma)* | Configuração efetiva, DNS e TLS, certificado e token, listagem do container (até 20 nomes), amostra do banco e URL temporária |
+| `--certificate` | CN, início e fim da validade, dias restantes, SHA-1, par com a chave. Sem rede |
+| `--auth` | Configuração, rede, certificado, token do Entra ID e se o cache está guardando o token |
+| `--path="sp/arquivos/…/x.pdf"` | Lê **um** arquivo inteiro do Blob e confere tamanho, MD5, SHA-256 e tipo com o banco e com o original no servidor, se existir |
+| `--verify [--per-type=2]` | O mesmo para arquivos do banco, com alguns de cada formato |
+| `--discover [--prefixes=a,b]` | Em que pasta do container estão os que faltam, com o nome da variável a ajustar |
+| `--sample=30` `--read=3` | Registros por tabela (máx. 500) e quantos abrir |
+| `--write-test` | Cria, atualiza, confere e apaga um blob próprio em `_sicode_storage_probe/{uuid}/` (`--write` é o mesmo) |
 
-Sai com código 1 se houver ponto a conferir. Exemplo: `php artisan sicode:storage-probe --sample=40 --discover`.
+- **A leitura só conta como "do Azure" se veio do Blob**, mesmo com os apelidos desligados. O disco do servidor serve apenas para comparar. À parte, o comando mostra de onde o SICODE entrega o arquivo hoje.
+- O teste de escrita usa nome único e criação condicional (`If-None-Match: *`): não sobrescreve nem apaga nada que já existia. Com soft delete ou versionamento na conta, as versões do blob de teste ficam retidas pelo prazo da política.
 
 ## 8. Testes
 
 | Arquivo | O que prova |
 |---|---|
-| `tests/Unit/Files/AzureRestAuthTest.php` | Shared Key e SAS de serviço contra os exemplos da Microsoft e o SDK oficial; transporte, 503/Retry-After, 403, 404, blocos |
-| `tests/Unit/Files/AzureEntraAuthTest.php` | SAS de delegação idêntica ao SDK oficial (4 vetores); JWT PS256/RS256 (cabeçalho, claims, assinatura verificada); certificado (PEM, PEM único, PFX, senha errada, chave trocada, `public/`); pedido de token (form, escopo, sem segredo); erros AADSTS sem vazar a asserção; 429/5xx/DNS; identidade gerenciada (App Service user-assigned e IMDS); cache, renovação antecipada, cache entre processos criptografado; 401 renova uma vez, 401 repetido falha, 403 com dica de RBAC, 429; fábrica sem fallback e configuração incompleta; `print_r` sem segredo |
-| `tests/Feature/Files/AzureBlobStorageTest.php` | Apelidos, caminhos legados (`storage/`, `disk=null`), fallback, **trava do disco local** com fallback desligado; contra o Azurite (`AZURE_TEST_ENDPOINT`): gravar/ler/listar/mover/apagar, download, SAS 200/403 e a **rota proxy** (só logado, assinatura obrigatória, adulteração e disco fora do Blob recusados) |
+| `tests/Unit/Files/AzureRestAuthTest.php` | Shared Key e SAS de serviço contra os exemplos da Microsoft e o SDK oficial; 503/Retry-After, 403, 404, blocos |
+| `tests/Unit/Files/AzureEntraAuthTest.php` | JWT PS256 (PHP e executável), claims, certificado (inválido, vencido, ainda não válido, chave trocada), pedido de token, cache (renovação antecipada, concorrência, queda, ambientes separados), 401/403/429, identidade gerenciada, SAS de delegação, fábrica sem fallback, nada de segredo em erro ou `print_r` |
+| `tests/Unit/Files/AzureBlobSafetyTest.php` | Isolamento de região, download truncado, faixa, mover com conferência, escrita condicional, somente leitura, caminhos inválidos, erro ≠ ausente, sem redirecionamento, paginação, log sem dado sensível, sintaxe 8.2 |
+| `tests/Feature/Files/AzureBlobStorageTest.php` | Apelidos, legados, fallback e trava do disco local; no Azurite: operações, download, SAS e rota proxy |
+| `tests/Feature/Files/AzureRolloutTest.php` | Nomes do `.env`, config em cache, ES × SP, fase só de leitura, Range, CSP, aviso do certificado; no Azurite: `--path`, `--verify`, `--write-test` e arquivo de 48 MB sem encher a memória |
 
-Rodar: `./vendor/bin/pest tests/Unit/Files tests/Feature/Files` (com o Azurite: `AZURE_TEST_ENDPOINT=http://azurite:10000/devstoreaccount1`).
+Rodar: `./vendor/bin/pest tests/Unit/Files tests/Feature/Files`. Sem `AZURE_TEST_ENDPOINT`, os que precisam do Azurite são pulados. Nenhum teste usa o Azure corporativo nem credencial real.
 
-## 9. Ainda acessa o disco local direto (corrigir aos poucos)
+## 9. Ainda acessa o disco local direto
 
-Esses pontos chamam `Storage::`, `storage_path()` ou `asset('storage/...')` sem passar pelo `FileStorageService`, então **não enxergam o Blob**. Com o fallback desligado eles falham para documentos que só estão no Blob.
+As telas com evidência, tamanho ou logo quebrados no Blob foram corrigidas em 2026-12-15. Resta `Partner\Forms\ReceiveAdsfomrm::removeTempFile($path)` (229): método público do Livewire que apaga, no disco padrão do servidor, o caminho recebido do navegador. Não alcança o Blob, mas deve deixar de aceitar o caminho do cliente.
 
-**Prioridade alta (imagem ou arquivo quebrado na tela):**
-- Evidências de cancelamento com `Storage::disk($file->disk)->url(...)` direto: `dispatchs/payment/cancellation/queue-show` (288, 291), `history-index` (260), `services/payment/cancellation/my-requests-index` (300), `execution-show` (397), `execution-history` (263), `engineers/cancellation-approvals/show` (370). Trocar por `$storage->disk($storage->diskName($file->disk))->url(...)`, que no modo proxy vira a rota autenticada.
-- `asset('storage/...')` (link `public/storage`, que não existe no Blob): `components/files/attachments.blade.php` (81, 84), `protest/print.blade.php` (284) e logos em `pdf/novo.blade.php` (154, 156) e `pdf/chk_list_fiscal.blade.php` (154). Para PDF (dompdf), embutir a imagem em base64 lida pelo serviço.
-- `App\Models\Legal\LegalDemandFile::storageUrl()` (98): `Storage::disk('public')->url(...)` direto.
-
-**Prioridade média (tamanho/existência na tela, sem quebrar o download):** `Storage::exists/size($file->path)` em `partner/actions/worked-return-form`, `btzero/actions/worked-return-form`, `services/oexterno/actions/confirm-work-return` e `exports/files/fileslist`; candidatos montados à mão com `Storage::exists` + `storage_path()` em `partner/actions/responserviab`, `engineers/actions/check-partial`, `responsible/actions/reject-project` e `services/oexterno/protocols/main` (815); `Partner\Forms\ReceiveAdsfomrm` (229, `Storage::delete`); `GenerateFileDownloadBatchJob` (61, `->path()` local, trocar por `temporaryLocalCopy()`); `File::getSizeAttribute()` (173, só no `catch`).
-
-**Legado inofensivo:** os fallbacks finais de `FilesController::preview()` só rodam quando o serviço não achou o arquivo. Os `file_exists`/`unlink` em `Files\*`, `ViabList`, `ReclaimInfo` e outros limpam as cópias de `temporaryLocalCopy()` (uso correto).
+`LegalDemandFile::legacyPublicUrl()` não tem chamador. Os fallbacks finais de `FilesController::preview()` só rodam com o fallback local ligado.
 
 ## 10. Histórico
 
@@ -169,3 +195,4 @@ Esses pontos chamam `Storage::`, `storage_path()` ou `asset('storage/...')` sem 
 |---|---|
 | 2026-12-01 | Driver `azure-blob` (Shared Key), discos, apelidos e fallback, `sicode:storage-probe`, testes no Azurite. |
 | 2026-12-01 | Autenticação Entra ID: service principal com certificado (PS256) e identidade gerenciada; token em cache criptografado; SAS de delegação de usuário; modo de URL `proxy` (rota autenticada); trava do disco local; diagnóstico de rede/TLS/token/autorização; 22 testes novos de autenticação (vetores do SDK oficial) e 4 de feature. |
+| 2026-12-15 | Revisão para a homologação do SP: modo somente leitura, isolamento ES × SP, PHP 8.2, assinatura opcional pelo OpenSSL externo, validade e aviso do certificado, cache do token por ambiente, conferência de integridade, entrega em fluxo com Range, URL proxy presa ao usuário, log estruturado, probe `--certificate/--auth/--path/--verify/--write-test` e telas de evidência. **Nada foi executado no Azure real.** |

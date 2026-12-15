@@ -151,7 +151,7 @@
         <div class="header">
             <div class="logo">
                 @if (isset(Auth()->User()->Company->img_w_path) && !empty(Auth()->User()->Company->img_w_path))
-                    <img src="{{ asset('storage/' . Auth()->User()->Company->img_w_path) }}" alt="Logo">
+                    <img src="{{ app(\App\Services\Files\EntityImageService::class)->url(Auth()->User()->Company->img_w_path) }}" alt="Logo">
                 @else
                     <h4 class="fw-bold align-middle">{{ mb_strToUpper(explode(' ', Auth()->User()->Company->name)[0]) }}
                     </h4>

@@ -79,6 +79,11 @@ class LegalDemandUploadService
         return $this->storage->download($this->toStorageFile($file), $name ?: $file->downloadName());
     }
 
+    public function respond(LegalDemandFile $file, string $name, ?string $mime = null): \Symfony\Component\HttpFoundation\Response
+    {
+        return $this->storage->respond($this->toStorageFile($file), $name, 'inline', [], $mime);
+    }
+
     public function content(LegalDemandFile $file): string
     {
         return $this->storage->get($this->toStorageFile($file));

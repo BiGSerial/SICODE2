@@ -3,7 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\{EvidenceFile, File, FileDownloadBatch};
-use App\Services\Files\{EvidenceFileService, EvidenceThumbnailService, FileStorageService, FileThumbnailService};
+use App\Providers\AzureBlobStorageServiceProvider;
+use App\Services\Files\{EvidenceFileService, EvidenceThumbnailService, FileResponder, FileStorageService, FileThumbnailService};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -28,19 +29,19 @@ class FilesController extends Controller
 
     /**
      * Arquivo do Azure Blob servido pelo SICODE (modo proxy de url()/temporaryUrl()): o navegador não precisa alcançar
-     * o Storage (Private Endpoint). A URL é assinada e com validade (rota `signed`) e só abre para usuário logado.
+     * o Storage (Private Endpoint). A URL é assinada, tem validade (rota `signed`) e só abre para o usuário logado que a
+     * recebeu (`u`): repassada a outra pessoa, não funciona. O disco vem da configuração; não há parâmetro de container.
      */
     public function blob(Request $request, string $disk, string $path)
     {
         abort_unless(config("filesystems.disks.{$disk}.driver") === 'azure-blob', 404);
         abort_if($path === '' || str_contains('/' . $path . '/', '/../'), 404);
+        abort_unless(hash_equals(AzureBlobStorageServiceProvider::userMark(auth()->id()), (string) $request->query('u')), 403);
 
         $storage = Storage::disk($disk);
         abort_unless($storage->exists($path), 404, 'Arquivo não encontrado.');
 
-        $name = FileStorageService::safeDownloadName($request->query('name') ?: basename($path));
-
-        return $storage->response($path, $name, ['Cache-Control' => 'private, max-age=300', 'X-Content-Type-Options' => 'nosniff'], $request->boolean('dl') ? 'attachment' : 'inline');
+        return FileResponder::make($storage, $path, (string) ($request->query('name') ?: basename($path)), $request->boolean('dl') ? 'attachment' : 'inline');
     }
 
     public function download(File $file, FileStorageService $storage)
@@ -81,12 +82,11 @@ class FilesController extends Controller
         }
 
         if ($storage->exists($file)) {
-            return response($storage->get($file), 200, [
-                'Content-Type'        => $storage->mimeType($file),
-                'Content-Disposition' => 'inline; filename="' . addslashes($name) . '"',
-                'Cache-Control'       => 'private, max-age=300',
-            ]);
+            return $storage->respond($file, $name);
         }
+
+        // Caminhos do servidor antigo: só enquanto o disco local ainda pode ter documentos.
+        abort_unless(config('sicode.storage.local_fallback', true), 404, 'Arquivo não encontrado para visualização.');
 
         $storageCandidates = array_values(array_unique(array_filter([
             $rawPath,
@@ -174,12 +174,7 @@ class FilesController extends Controller
         $mime   = strtolower((string) $evidence->mimeType($file));
         $inline = in_array($mime, ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'application/pdf'], true);
 
-        return response($evidence->get($file), 200, [
-            'Content-Type'           => $inline ? $mime : 'application/octet-stream',
-            'Content-Disposition'    => ($inline ? 'inline' : 'attachment') . '; filename="' . addslashes($name) . '"',
-            'X-Content-Type-Options' => 'nosniff',
-            'Cache-Control'          => 'private, max-age=300',
-        ]);
+        return $evidence->respond($file, $name, $inline ? 'inline' : 'attachment', [], $inline ? $mime : 'application/octet-stream');
     }
 
     public function zipSelected(Request $request)

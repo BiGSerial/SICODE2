@@ -66,6 +66,14 @@ class EvidenceFileService
         return Storage::disk($disk)->get($path);
     }
 
+    /** Evidência na tela, em fluxo e com suporte a Range. */
+    public function respond(EvidenceFile $file, string $name, string $disposition = 'inline', array $headers = [], ?string $mime = null): \Symfony\Component\HttpFoundation\Response
+    {
+        [$disk, $path] = $this->requireLocation($file);
+
+        return FileResponder::make(Storage::disk($disk), $path, $name, $disposition, $headers, $mime);
+    }
+
     public function mimeType(EvidenceFile $file): string
     {
         if ($file->mime) {
@@ -96,6 +104,11 @@ class EvidenceFileService
         }
 
         [$disk, $path] = $location;
+
+        // Mesma regra do FileStorageService::delete(): no Blob somente leitura o arquivo continua no container.
+        if ($this->storage->isReadOnly($disk)) {
+            return true;
+        }
 
         return Storage::disk($disk)->delete($path);
     }

@@ -394,7 +394,7 @@
                         @if($imageFiles->count())
                             <div class="evidence-grid mb-3">
                                 @foreach($imageFiles as $file)
-                                    @php($fileUrl = \Illuminate\Support\Facades\Storage::disk($file->disk)->url($file->path))
+                                    @php($fileUrl = route('files.evidence.preview', $file))
                                     <div class="evidence-card">
                                         <img src="{{ $fileUrl }}" class="evidence-thumb" alt="{{ $file->original_name }}"
                                              data-evidence-src="{{ $fileUrl }}" data-evidence-name="{{ $file->original_name }}"

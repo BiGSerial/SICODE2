@@ -186,12 +186,15 @@ describe('disco azure-blob contra o Azurite', function () {
         $disk = Storage::disk('azure_test');
         $disk->put('sp/arquivos/Relatório 1.pdf', '%PDF proxy');
 
+        $user = User::factory()->create();
+        $this->actingAs($user);
         $url = $disk->temporaryUrl('sp/arquivos/Relatório 1.pdf', now()->addMinutes(5), ['ResponseContentDisposition' => 'attachment; filename="Relatorio.pdf"']);
         expect($url)->toContain('/files/blob/azure_test/')->toContain('signature=')->not->toContain('blob.core')->not->toContain('sig=');
 
+        auth()->logout();
         $this->get($url)->assertRedirect(); // sem login: vai para o login
+        $this->actingAs(User::factory()->create())->get($url)->assertForbidden(); // repassada a outra pessoa
 
-        $user = User::factory()->create();
         $this->actingAs($user)->get($url)
             ->assertOk()
             ->assertHeader('Content-Type', 'application/pdf')
@@ -202,6 +205,6 @@ describe('disco azure-blob contra o Azurite', function () {
         $this->actingAs($user)->get(strtok($url, '?'))->assertForbidden();
         $this->actingAs($user)->get(str_replace('Relat', 'Outro', $url))->assertForbidden();
         $this->actingAs($user)->get(URL::temporarySignedRoute('files.blob', now()->addMinute(), ['disk' => 'local', 'path' => '.env']))->assertNotFound();
-        $this->actingAs($user)->get(URL::temporarySignedRoute('files.blob', now()->addMinute(), ['disk' => 'azure_test', 'path' => 'nao/existe.pdf']))->assertNotFound();
+        $this->actingAs($user)->get(URL::temporarySignedRoute('files.blob', now()->addMinute(), ['disk' => 'azure_test', 'path' => 'nao/existe.pdf', 'u' => \App\Providers\AzureBlobStorageServiceProvider::userMark($user->id)]))->assertNotFound();
     });
 });

@@ -812,12 +812,7 @@
                                                                 <td class="text-break">{{ $file->file_name }}</td>
                                                                 <td class="text-break">
                                                                     @php
-                                                                        $filePath = storage_path(
-                                                                            'app/public/' . $file->path,
-                                                                        );
-                                                                        $fileSize = file_exists($filePath)
-                                                                            ? round(filesize($filePath) / 1024, 2)
-                                                                            : 0;
+                                                                        $fileSize = round($file->size / 1024, 2);
                                                                     @endphp
                                                                     <div class="small text-muted">{{ $fileSize }}
                                                                         KB</div>

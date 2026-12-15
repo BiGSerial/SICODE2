@@ -47,10 +47,7 @@ class LegalController extends Controller
             return $storage->download($file, $name);
         }
 
-        return response($storage->content($file), 200, [
-            'Content-Type'        => $file->mime_type ?: $storage->mimeType($file) ?: 'application/octet-stream',
-            'Content-Disposition' => 'inline; filename="' . addslashes($name) . '"',
-        ]);
+        return $storage->respond($file, $name, $file->mime_type ?: null);
     }
 
     public function subdemandMonitor()

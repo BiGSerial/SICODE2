@@ -414,8 +414,8 @@ class User extends Authenticatable
                 return $this->avatar;
             }
 
-            if (app(EntityImageService::class)->exists($this->avatar)) {
-                return asset('storage/' . $this->avatar);
+            if ($url = app(EntityImageService::class)->url($this->avatar)) {
+                return $url;
             }
         }
 

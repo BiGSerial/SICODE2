@@ -4,9 +4,11 @@ declare(strict_types = 1);
 
 namespace App\Services\Files\Azure\Auth;
 
+use GuzzleHttp\Client;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Contracts\Encryption\Encrypter;
 use InvalidArgumentException;
+use Psr\Log\LoggerInterface;
 
 /**
  * Monta a autenticação do disco a partir da configuração (config/filesystems.php, disco `azure-blob`).
@@ -19,6 +21,8 @@ final class AzureBlobAuthFactory
         private readonly ?Cache $cache = null,
         private readonly ?Encrypter $encrypter = null,
         private readonly ?string $publicDir = null,
+        private readonly ?LoggerInterface $logger = null,
+        private readonly string $cacheScope = '',
     ) {
     }
 
@@ -26,6 +30,7 @@ final class AzureBlobAuthFactory
     public function make(array $config): AzureBlobAuth
     {
         $mode = strtolower(trim((string) ($config['auth_mode'] ?? ''))) ?: AzureBlobAuth::SHARED_KEY;
+        $mode = $mode === 'certificate' ? AzureBlobAuth::SERVICE_PRINCIPAL_CERTIFICATE : $mode; // nome curto aceito no .env
         $v    = static fn (string $key): string => trim((string) ($config[$key] ?? ''));
 
         return match ($mode) {
@@ -44,7 +49,9 @@ final class AzureBlobAuthFactory
                 (string) ($config['client_private_key_passphrase'] ?? ''),
                 $v('authority_host') ?: 'https://login.microsoftonline.com',
                 strtoupper($v('client_assertion_alg') ?: 'PS256'),
+                http: new Client(['timeout' => max(1, (int) ($config['timeout'] ?? 30)), 'connect_timeout' => max(1, (int) ($config['connect_timeout'] ?? 10)), 'verify' => true]),
                 publicDir: $this->publicDir,
+                opensslBinary: $v('openssl_binary'),
             ), $config),
 
             AzureBlobAuth::MANAGED_IDENTITY => $this->bearer($mode, new ManagedIdentityCredential(
@@ -53,7 +60,7 @@ final class AzureBlobAuthFactory
                 (string) ($config['identity_header'] ?? ''),
             ), $config),
 
-            default => throw new InvalidArgumentException("Azure: AZURE_STORAGE_AUTH_MODE='{$mode}' inválido (shared_key, service_principal_certificate ou managed_identity)."),
+            default => throw new InvalidArgumentException("Azure: AZURE_STORAGE_AUTH_MODE='{$mode}' inválido (shared_key, service_principal_certificate/certificate ou managed_identity)."),
         };
     }
 
@@ -64,7 +71,7 @@ final class AzureBlobAuthFactory
             throw new InvalidArgumentException('Azure: IDENTITY_ENDPOINT definido sem IDENTITY_HEADER (o App Service define os dois).');
         }
 
-        return new BearerTokenAuth($mode, $provider, $this->cache, $this->encrypter, (int) ($config['token_refresh_before'] ?? 300));
+        return new BearerTokenAuth($mode, $provider, $this->cache, $this->encrypter, min(1800, max(0, (int) ($config['token_refresh_before'] ?? 300))), null, $this->logger, $this->cacheScope);
     }
 
     /**

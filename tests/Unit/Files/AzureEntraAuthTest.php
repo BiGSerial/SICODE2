@@ -4,7 +4,7 @@ declare(strict_types = 1);
 
 namespace Tests\Unit\Files;
 
-use App\Services\Files\Azure\Auth\{AccessToken, AzureAuthException, AzureBlobAuth, AzureBlobAuthFactory, BearerTokenAuth, ClientAssertion, ClientCertificate, ClientCertificateCredential, ManagedIdentityCredential, SharedKeyAuth, TokenProvider};
+use App\Services\Files\Azure\Auth\{AccessToken, AzureAuthException, AzureBlobAuth, AzureBlobAuthFactory, BearerTokenAuth, ClientAssertion, ClientCertificate, ClientCertificateCredential, ManagedIdentityCredential, OpensslCliPss, SharedKeyAuth, TokenProvider};
 use App\Services\Files\Azure\{AzureBlobClient, AzureBlobException, AzureSas, AzureSharedKey, UserDelegationKeys};
 use GuzzleHttp\{Client, HandlerStack, Middleware};
 use GuzzleHttp\Exception\ConnectException;
@@ -124,7 +124,7 @@ final class AzureEntraAuthTest extends TestCase
         self::assertSame(['alg' => 'PS256', 'typ' => 'JWT', 'x5t#S256' => ClientAssertion::base64Url(hash('sha256', $pki['der'], true))], $header);
         self::assertSame('https://login.microsoftonline.com/' . self::TENANT . '/oauth2/v2.0/token', $claims['aud']);
         self::assertSame([self::CLIENT, self::CLIENT], [$claims['iss'], $claims['sub']]);
-        self::assertSame([1_767_268_800, 1_767_268_800, 1_767_268_800 + 600], [$claims['nbf'], $claims['iat'], $claims['exp']]);
+        self::assertSame([1_767_268_800 - 30, 1_767_268_800, 1_767_268_800 + 300], [$claims['nbf'], $claims['iat'], $claims['exp']]);
         self::assertMatchesRegularExpression('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/', $claims['jti']);
         self::assertTrue(self::pssVerify("{$h}.{$p}", self::b64($s), $pki['public']), 'EMSA-PSS-VERIFY (RFC 8017 §9.1.2)');
 
@@ -385,6 +385,7 @@ final class AzureEntraAuthTest extends TestCase
 
         $cases = [
             [['auth_mode' => 'service_principal_certificate', 'key' => base64_encode('chave-que-nao-deve-ser-usada')], 'AZURE_TENANT_ID, AZURE_CLIENT_ID, AZURE_CLIENT_CERTIFICATE_PATH'],
+            [['auth_mode' => 'certificate', 'key' => base64_encode('chave-que-nao-deve-ser-usada')], 'AZURE_TENANT_ID'],
             [['auth_mode' => 'shared_key'], 'AZURE_STORAGE_KEY'],
             [['auth_mode' => 'sas_magico'], 'inválido'],
             [['auth_mode' => 'managed_identity', 'identity_endpoint' => 'http://127.0.0.1/msi'], 'IDENTITY_HEADER'],
@@ -413,6 +414,201 @@ final class AzureEntraAuthTest extends TestCase
         foreach (['segredo-da-conta', base64_encode('segredo-da-conta'), 'token-secreto', 'header-secreto', 'senha-teste', 'PRIVATE KEY'] as $secret) {
             self::assertStringNotContainsString($secret, $dumps);
         }
+    }
+
+    // ------------------------------------------------------------------ Assinatura pelo executável do OpenSSL
+
+    public function test_openssl_binary_signs_ps256_without_shell_or_temporary_files(): void
+    {
+        $pki    = self::pki();
+        $binary = self::opensslBinary();
+        file_put_contents("{$pki['dir']}/plain.key", self::plainKey());
+        $history    = [];
+        $credential = new ClientCertificateCredential(
+            self::TENANT,
+            self::CLIENT,
+            "{$pki['dir']}/cert.pem",
+            "{$pki['dir']}/plain.key",
+            http: $this->http([new Response(200, [], json_encode(['expires_in' => 3599, 'access_token' => 'tok']))], $history),
+            opensslBinary: $binary,
+        );
+
+        self::assertSame('tok', $credential->fetch()->token);
+        parse_str((string) $history[0]['request']->getBody(), $form);
+        [$h, $p, $signature] = explode('.', $form['client_assertion']);
+        self::assertSame('PS256', json_decode(self::b64($h), true)['alg']);
+        self::assertTrue(self::pssVerify("{$h}.{$p}", self::b64($signature), $pki['public']));
+    }
+
+    public function test_openssl_binary_is_validated_and_never_replaced_silently(): void
+    {
+        $pki = self::pki();
+
+        foreach (['openssl', '/nao/existe/openssl', '/bin/sh', $pki['dir']] as $binary) {
+            try {
+                new OpensslCliPss($binary, "{$pki['dir']}/key-enc.pem");
+                self::fail("binário aceito: {$binary}");
+            } catch (AzureAuthException $e) {
+                self::assertStringContainsString('AZURE_OPENSSL_BINARY', $e->getMessage());
+            }
+        }
+
+        // chave ilegível para o openssl: erro, sem citar o caminho nem cair para outra assinatura
+        file_put_contents("{$pki['dir']}/lixo.key", 'nao e chave');
+
+        try {
+            (new OpensslCliPss(self::opensslBinary(), "{$pki['dir']}/lixo.key"))->sign('x');
+            self::fail('assinou com chave inválida');
+        } catch (\RuntimeException $e) {
+            self::assertStringNotContainsString('lixo.key', $e->getMessage());
+        }
+
+        // chave com senha não vai para a linha de comando
+        $history = [];
+        $this->expectException(AzureAuthException::class);
+        $this->expectExceptionMessage('não aceita chave com senha');
+        (new ClientCertificateCredential(self::TENANT, self::CLIENT, "{$pki['dir']}/cert.pem", "{$pki['dir']}/key-enc.pem", 'senha-teste', http: $this->http([], $history), opensslBinary: self::opensslBinary()))->fetch();
+    }
+
+    // ------------------------------------------------------------------ Validade do certificado
+
+    public function test_certificate_outside_its_validity_is_refused_before_asking_for_a_token(): void
+    {
+        $certificate = self::pki()['certificate'];
+        $certificate->assertValidAt($certificate->validFrom);
+        self::assertSame('sicode-test', $certificate->commonName);
+        self::assertMatchesRegularExpression('/^[0-9A-F]{40}$/', $certificate->fingerprintSha1());
+        self::assertSame(-1, $certificate->daysLeft($certificate->validTo + 1));
+
+        foreach ([[$certificate->validFrom - 1, 'ainda não é válido'], [$certificate->validTo, 'venceu em']] as [$now, $message]) {
+            try {
+                $certificate->assertValidAt($now);
+                self::fail('certificado fora da validade aceito');
+            } catch (AzureAuthException $e) {
+                self::assertStringContainsString($message, $e->getMessage());
+            }
+        }
+
+        $dir     = self::pki()['dir'];
+        $key     = openssl_pkey_get_private(self::plainKey());
+        $expired = openssl_csr_sign(openssl_csr_new(['commonName' => 'vencido'], $key, ['digest_alg' => 'sha256']), null, $key, 0, ['digest_alg' => 'sha256']);
+        openssl_x509_export_to_file($expired, "{$dir}/expired.pem");
+        file_put_contents("{$dir}/plain.key", self::plainKey());
+        $history = [];
+
+        try {
+            (new ClientCertificateCredential(self::TENANT, self::CLIENT, "{$dir}/expired.pem", "{$dir}/plain.key", http: $this->http([], $history)))->fetch();
+            self::fail('certificado vencido aceito');
+        } catch (AzureAuthException $e) {
+            self::assertStringContainsString('venceu em', $e->getMessage());
+            self::assertCount(0, $history, 'nenhum pedido ao Entra ID');
+        }
+    }
+
+    // ------------------------------------------------------------------ Cache do token: concorrência, queda e ambientes
+
+    public function test_rejected_token_does_not_discard_the_one_another_process_already_renewed(): void
+    {
+        $cache     = new Repository(new ArrayStore());
+        $encrypter = new Encrypter(random_bytes(32), 'AES-256-CBC');
+        $provider  = $this->countingProvider();
+        $auth      = fn (string $scope = '') => new BearerTokenAuth(AzureBlobAuth::SERVICE_PRINCIPAL_CERTIFICATE, $provider, $cache, $encrypter, 300, null, null, $scope);
+
+        [$a, $b] = [$auth(), $auth()];
+        self::assertSame('token-1', $a->token()->token);
+        self::assertSame('token-1', $b->token()->token);
+        self::assertTrue($a->isCached());
+
+        $a->invalidate();
+        self::assertSame('token-2', $a->token()->token);
+        $b->invalidate(); // o token-1 de B foi recusado, mas o cache já tem o token-2
+        self::assertSame('token-2', $b->token()->token);
+        self::assertSame(2, $provider->calls);
+
+        self::assertSame('token-3', $auth('production|sp')->token()->token, 'outro ambiente/região não reaproveita');
+        self::assertSame('token-2', $auth()->token()->token, 'e não apaga o daqui');
+    }
+
+    public function test_cache_outage_does_not_block_authentication(): void
+    {
+        $broken = new class () extends ArrayStore {
+            public function get($key)
+            {
+                throw new \RuntimeException('Redis fora do ar');
+            }
+
+            public function put($key, $value, $seconds)
+            {
+                throw new \RuntimeException('Redis fora do ar');
+            }
+
+            public function forget($key)
+            {
+                throw new \RuntimeException('Redis fora do ar');
+            }
+
+            public function lock($name, $seconds = 0, $owner = null)
+            {
+                throw new \RuntimeException('Redis fora do ar');
+            }
+        };
+        $provider = $this->countingProvider();
+        $auth     = new BearerTokenAuth(AzureBlobAuth::SERVICE_PRINCIPAL_CERTIFICATE, $provider, new Repository($broken), new Encrypter(random_bytes(32), 'AES-256-CBC'));
+
+        self::assertSame('token-1', $auth->token()->token);
+        self::assertSame('token-1', $auth->token()->token, 'continua na memória do processo');
+        self::assertFalse($auth->isCached());
+        self::assertTrue($auth->invalidate());
+        self::assertSame('token-2', $auth->token()->token);
+    }
+
+    public function test_bearer_token_only_goes_to_the_official_storage_host_over_https(): void
+    {
+        $make = fn (string $endpoint) => new AzureBlobClient('myaccount', new BearerTokenAuth(AzureBlobAuth::MANAGED_IDENTITY, $this->countingProvider()), 'mycontainer', $endpoint);
+
+        foreach (['http://myaccount.blob.core.windows.net', 'https://10.0.0.4', 'https://outra.blob.core.windows.net', 'https://myaccount.blob.core.windows.net.atacante.com', 'https://myaccount.blob.core.windows.net?sv=1&sig=x'] as $endpoint) {
+            try {
+                $make($endpoint);
+                self::fail("endpoint aceito: {$endpoint}");
+            } catch (InvalidArgumentException $e) {
+                self::assertStringNotContainsString('sig=x', $e->getMessage());
+            }
+        }
+        self::assertSame('myaccount', $make('https://myaccount.blob.core.windows.net')->account());
+    }
+
+    private function countingProvider(): TokenProvider
+    {
+        return new class () implements TokenProvider {
+            public int $calls = 0;
+
+            public function fetch(): AccessToken
+            {
+                return new AccessToken('token-' . ++$this->calls, time() + 3600);
+            }
+
+            public function cacheKey(): string
+            {
+                return 'counting';
+            }
+        };
+    }
+
+    private static function plainKey(): string
+    {
+        $pem = (string) file_get_contents(self::pki()['dir'] . '/both.pem');
+
+        return substr($pem, (int) strpos($pem, '-----BEGIN PRIVATE KEY'));
+    }
+
+    private static function opensslBinary(): string
+    {
+        foreach (['/usr/local/ssl/bin/openssl', '/usr/bin/openssl'] as $binary) {
+            if (is_executable($binary)) {
+                return $binary;
+            }
+        }
+        self::markTestSkipped('openssl não instalado neste ambiente.');
     }
 
     // ------------------------------------------------------------------ apoio

@@ -7,6 +7,7 @@ namespace App\Services\Files\Azure\Auth;
 use Closure;
 use Illuminate\Contracts\Cache\{LockProvider, Repository as Cache};
 use Illuminate\Contracts\Encryption\Encrypter;
+use Psr\Log\LoggerInterface;
 use Throwable;
 
 /**
@@ -18,6 +19,8 @@ use Throwable;
  *     array/escalar (regra do projeto para cache);
  *  3. trava (`Cache::lock`) enquanto busca um token novo, para vários workers não pedirem ao mesmo tempo. Store sem
  *     trava: busca sem ela (só custa pedidos a mais, nunca erro).
+ * `cacheScope` separa ambientes que dividem o mesmo cache: ES e SP usam a mesma identidade mas APP_KEYs diferentes, e
+ * sem isso um invalidaria o token do outro a cada pedido.
  * Renovação antecipada: o token é trocado `refreshBefore` segundos antes de vencer (padrão 5 min).
  */
 final class BearerTokenAuth implements AzureBlobAuth
@@ -34,6 +37,8 @@ final class BearerTokenAuth implements AzureBlobAuth
         private readonly ?Encrypter $encrypter = null,
         private readonly int $refreshBefore = 300,
         ?Closure $clock = null,
+        private readonly ?LoggerInterface $logger = null,
+        private readonly string $cacheScope = '',
     ) {
         $this->clock = $clock ?? static fn (): int => time();
     }
@@ -50,10 +55,36 @@ final class BearerTokenAuth implements AzureBlobAuth
 
     public function invalidate(): bool
     {
+        $rejected     = $this->memory;
         $this->memory = null;
-        $this->cache?->forget($this->key());
+        $cached       = $this->fromCache();
+
+        // outro processo já trocou o token recusado: aproveita o novo em vez de descartá-lo
+        if ($rejected && $cached && $cached->token !== $rejected->token && $this->fresh($cached)) {
+            $this->memory = $cached;
+
+            return true;
+        }
+
+        try {
+            $this->cache?->forget($this->key());
+        } catch (Throwable) {
+            // cache fora do ar: a memória já foi limpa
+        }
+        $this->logger?->warning('azure-blob: token recusado (401), renovando', ['auth_mode' => $this->mode]);
 
         return true;
+    }
+
+    public function provider(): TokenProvider
+    {
+        return $this->provider;
+    }
+
+    /** O token em uso está guardado no cache compartilhado (diagnóstico). */
+    public function isCached(): bool
+    {
+        return $this->fresh($this->fromCache());
     }
 
     /** Token válido por pelo menos `refreshBefore` segundos (do cache ou novo). */
@@ -72,8 +103,22 @@ final class BearerTokenAuth implements AzureBlobAuth
             if ($this->fresh($cached = $this->fromCache())) {
                 return $cached;
             }
-            $token = $this->provider->fetch();
+            $started = microtime(true);
+
+            try {
+                $token = $this->provider->fetch();
+            } catch (AzureAuthException $e) {
+                $this->logger?->error('azure-blob: falha ao obter o token', [
+                    'auth_mode'      => $this->mode, 'status' => $e->status, 'error_code' => $e->errorCode, 'trace_id' => $e->traceId,
+                    'correlation_id' => $e->correlationId, 'reason' => $e->getMessage(),
+                ]);
+
+                throw $e;
+            }
             $this->toCache($token);
+            $this->logger?->info('azure-blob: token renovado', [
+                'auth_mode' => $this->mode, 'expires_in' => $token->secondsLeft(($this->clock)()), 'duration_ms' => (int) round((microtime(true) - $started) * 1000),
+            ]);
 
             return $token;
         };
@@ -100,7 +145,7 @@ final class BearerTokenAuth implements AzureBlobAuth
 
     private function key(): string
     {
-        return 'azure-blob:token:' . hash('sha256', $this->mode . '|' . $this->provider->cacheKey());
+        return 'azure-blob:token:' . hash('sha256', $this->cacheScope . '|' . $this->mode . '|' . $this->provider->cacheKey());
     }
 
     private function fromCache(): ?AccessToken

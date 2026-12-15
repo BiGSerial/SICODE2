@@ -257,8 +257,8 @@
                                                             </td>
 
                                                             <td class="align-middle text-center">
-                                                                @if (Storage::exists($file->path))
-                                                                    {{ round(Storage::size($file->path) / 1024, 2) }}
+                                                                @if ($file->size > 0)
+                                                                    {{ round($file->size / 1024, 2) }}
                                                                     KB
                                                                 @else
                                                                     NA

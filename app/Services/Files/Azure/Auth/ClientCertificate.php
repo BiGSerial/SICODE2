@@ -22,6 +22,8 @@ final class ClientCertificate
         private readonly OpenSSLAsymmetricKey $key,
         public readonly int $validTo,
         public readonly string $subject,
+        public readonly int $validFrom = 0,
+        public readonly string $commonName = '',
     ) {
     }
 
@@ -69,12 +71,36 @@ final class ClientCertificate
         $der  = (string) base64_decode((string) preg_replace('/-----[^-]+-----|\s+/', '', $pem), true);
         $info = openssl_x509_parse($x509) ?: [];
 
-        return new self($der, $key, (int) ($info['validTo_time_t'] ?? 0), (string) ($info['name'] ?? ''));
+        return new self($der, $key, (int) ($info['validTo_time_t'] ?? 0), (string) ($info['name'] ?? ''), (int) ($info['validFrom_time_t'] ?? 0), (string) (is_array($cn = $info['subject']['CN'] ?? '') ? reset($cn) : $cn));
     }
 
     public function privateKey(): OpenSSLAsymmetricKey
     {
         return $this->key;
+    }
+
+    /** Dias inteiros até vencer (negativo = vencido). */
+    public function daysLeft(?int $now = null): int
+    {
+        return (int) floor(($this->validTo - ($now ?? time())) / 86400);
+    }
+
+    /** Fora da validade, o Entra ID recusaria a asserção: erro claro antes de assinar. */
+    public function assertValidAt(int $now): void
+    {
+        if ($now < $this->validFrom) {
+            throw new AzureAuthException('Azure: o certificado ainda não é válido (início em ' . gmdate('d/m/Y H:i', $this->validFrom) . ' UTC). Confira o relógio do servidor.');
+        }
+
+        if ($now >= $this->validTo) {
+            throw new AzureAuthException('Azure: o certificado venceu em ' . gmdate('d/m/Y H:i', $this->validTo) . ' UTC. Renove e cadastre o novo no App Registration.');
+        }
+    }
+
+    /** SHA-1 em hexadecimal, como o portal do Azure e o `openssl x509 -fingerprint` mostram (só identificação). */
+    public function fingerprintSha1(): string
+    {
+        return strtoupper(sha1($this->der));
     }
 
     /** base64url(SHA-256(DER)) — cabeçalho `x5t#S256`. */

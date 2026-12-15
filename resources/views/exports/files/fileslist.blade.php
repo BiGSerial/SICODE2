@@ -17,7 +17,7 @@
 
             @foreach ($lists as $list)
                 @php
-                    $f_exists = Storage::exists($list->path);
+                    $f_exists = app(\App\Services\Files\FileStorageService::class)->exists($list);
                 @endphp
                 <tr wire:key="fileRow-{{ $list->id }}"
                     class="
@@ -31,7 +31,7 @@
                     <td class="text-center align-middle">{{ $list->ext }}</td>
                     <td class="text-center align-middle">
                         @if ($f_exists)
-                            {{ number_format(Storage::size($list->path) / 1024, 2) }} KB
+                            {{ number_format($list->size / 1024, 2) }} KB
                         @else
                             ---
                         @endif

@@ -6,7 +6,8 @@ namespace App\Services\Files\Azure;
 
 use Closure;
 use DateTimeInterface;
-use League\Flysystem\{Config, DirectoryAttributes, FileAttributes, FilesystemAdapter, UnableToCheckFileExistence, UnableToCopyFile, UnableToDeleteDirectory, UnableToDeleteFile, UnableToReadFile, UnableToRetrieveMetadata, UnableToWriteFile, Visibility};
+use InvalidArgumentException;
+use League\Flysystem\{Config, DirectoryAttributes, FileAttributes, FilesystemAdapter, UnableToCheckDirectoryExistence, UnableToCheckFileExistence, UnableToCopyFile, UnableToDeleteDirectory, UnableToDeleteFile, UnableToMoveFile, UnableToReadFile, UnableToRetrieveMetadata, UnableToWriteFile, Visibility};
 use League\MimeTypeDetection\{FinfoMimeTypeDetector, MimeTypeDetector};
 use Throwable;
 
@@ -16,11 +17,14 @@ use Throwable;
  * - `prefix`: pasta virtual dentro do container (ex.: `app/public` quando o conteúdo de storage/app foi copiado inteiro).
  *   Os caminhos gravados no banco (`files.path`) continuam relativos ao disco, como no disco local.
  * - Diretórios são virtuais no Blob: createDirectory não faz nada; directoryExists/deleteDirectory usam a listagem.
+ * - `readOnly` (AZURE_STORAGE_READ_ONLY): nada é gravado, movido ou apagado no container, seja qual for o chamador.
  * - Visibilidade não existe por arquivo (o container é privado): leitura sempre "private"; `url()` devolve uma SAS
  *   de leitura com validade curta (`url_ttl`), e `temporaryUrl()` uma SAS com a validade pedida.
  */
 final class AzureBlobAdapter implements FilesystemAdapter
 {
+    private const READ_ONLY = 'armazenamento do Azure em modo somente leitura (AZURE_STORAGE_READ_ONLY=true)';
+
     private readonly string $prefix;
 
     public function __construct(
@@ -29,6 +33,7 @@ final class AzureBlobAdapter implements FilesystemAdapter
         private readonly int $urlTtl = 3600,
         private readonly MimeTypeDetector $mime = new FinfoMimeTypeDetector(),
         private readonly ?Closure $proxyUrl = null,
+        private readonly bool $readOnly = false,
     ) {
         $prefix       = trim($prefix, '/');
         $this->prefix = $prefix === '' ? '' : $prefix . '/';
@@ -37,6 +42,17 @@ final class AzureBlobAdapter implements FilesystemAdapter
     public function client(): AzureBlobClient
     {
         return $this->client;
+    }
+
+    public function isReadOnly(): bool
+    {
+        return $this->readOnly;
+    }
+
+    /** Nome completo do blob no container (com o prefixo do disco). */
+    public function blobKey(string $path): string
+    {
+        return $this->key($path);
     }
 
     public function prefix(): string
@@ -55,8 +71,12 @@ final class AzureBlobAdapter implements FilesystemAdapter
 
     public function directoryExists(string $path): bool
     {
-        foreach ($this->client->list($this->dirKey($path), null, 1) as $ignored) {
-            return true;
+        try {
+            foreach ($this->client->list($this->dirKey($path), null, 1) as $ignored) {
+                return true;
+            }
+        } catch (Throwable $e) {
+            throw UnableToCheckDirectoryExistence::forLocation($path, $e);
         }
 
         return false;
@@ -77,10 +97,13 @@ final class AzureBlobAdapter implements FilesystemAdapter
 
     public function writeStream(string $path, $contents, Config $config): void
     {
+        if ($this->readOnly) {
+            throw UnableToWriteFile::atLocation($path, self::READ_ONLY);
+        }
         $mime = (string) ($config->get('mimetype') ?: $this->mime->detectMimeTypeFromPath($path) ?: 'application/octet-stream');
 
         try {
-            $this->client->put($this->key($path), $contents, $mime);
+            $this->client->put($this->key($path), $contents, $mime, $config->get('disposition'), (bool) $config->get('only_if_absent'));
         } catch (Throwable $e) {
             throw UnableToWriteFile::atLocation($path, 'azure: ' . $e->getMessage(), $e);
         }
@@ -108,8 +131,28 @@ final class AzureBlobAdapter implements FilesystemAdapter
         }
     }
 
+    /**
+     * Faixa de bytes (download parcial), `$from` e `$to` inclusive.
+     *
+     * @return resource
+     */
+    public function readRange(string $path, int $from, int $to)
+    {
+        try {
+            return $this->client->get($this->key($path), $from, $to) ?? throw UnableToReadFile::fromLocation($path, 'inexistente no Blob');
+        } catch (UnableToReadFile $e) {
+            throw $e;
+        } catch (Throwable $e) {
+            throw UnableToReadFile::fromLocation($path, 'azure: ' . $e->getMessage(), $e);
+        }
+    }
+
     public function delete(string $path): void
     {
+        if ($this->readOnly) {
+            throw UnableToDeleteFile::atLocation($path, self::READ_ONLY);
+        }
+
         try {
             $this->client->delete($this->key($path));
         } catch (Throwable $e) {
@@ -119,6 +162,14 @@ final class AzureBlobAdapter implements FilesystemAdapter
 
     public function deleteDirectory(string $path): void
     {
+        if ($this->readOnly) {
+            throw UnableToDeleteDirectory::atLocation($path, self::READ_ONLY);
+        }
+
+        if ($this->dirKey($path) === '') {
+            throw UnableToDeleteDirectory::atLocation($path, 'apagar o container inteiro não é permitido');
+        }
+
         try {
             foreach ($this->client->list($this->dirKey($path)) as $item) {
                 $this->client->delete($item['name']);
@@ -181,14 +232,19 @@ final class AzureBlobAdapter implements FilesystemAdapter
     public function copy(string $source, string $destination, Config $config): void
     {
         try {
+            $props  = $this->properties($source, 'copy');
             $stream = $this->readStream($source);
 
             try {
-                $this->writeStream($destination, $stream, $config);
+                $this->writeStream($destination, $stream, $config->extend(array_filter(['mimetype' => $props['mime'], 'disposition' => $props['disposition']])));
             } finally {
                 if (is_resource($stream)) {
                     fclose($stream);
                 }
+            }
+
+            if ($this->properties($destination, 'copy')['size'] !== $props['size']) {
+                throw new AzureBlobException('Azure: a cópia ficou com tamanho diferente da origem.');
             }
         } catch (Throwable $e) {
             throw UnableToCopyFile::fromLocationTo($source, $destination, $e);
@@ -201,8 +257,13 @@ final class AzureBlobAdapter implements FilesystemAdapter
             return;
         }
 
-        $this->copy($source, $destination, $config);
-        $this->delete($source);
+        // A origem só é apagada depois da cópia conferida (o copy() lança se algo falhar).
+        try {
+            $this->copy($source, $destination, $config);
+            $this->delete($source);
+        } catch (Throwable $e) {
+            throw UnableToMoveFile::fromLocationTo($source, $destination, $e);
+        }
     }
 
     /**
@@ -246,7 +307,7 @@ final class AzureBlobAdapter implements FilesystemAdapter
         );
     }
 
-    /** @return array{size: int, mime: ?string, last_modified: ?int} */
+    /** @return array{size: int, mime: ?string, last_modified: ?int, md5: ?string, disposition: ?string} */
     private function properties(string $path, string $operation): array
     {
         try {
@@ -258,16 +319,30 @@ final class AzureBlobAdapter implements FilesystemAdapter
         return $props ?? throw UnableToRetrieveMetadata::create($path, $operation, 'inexistente no Blob');
     }
 
+    /**
+     * Caminho relativo ao disco → nome do blob. O Flysystem já barra `..`, mas url()/temporaryUrl() chegam aqui direto.
+     * Endereço externo e caminho que sairia do prefixo são recusados.
+     */
     private function key(string $path): string
     {
+        $this->assertSafe($path);
+
         return $this->prefix . ltrim($path, '/');
     }
 
     private function dirKey(string $path): string
     {
+        $this->assertSafe($path);
         $path = trim($path, '/');
 
         return $this->prefix . ($path === '' ? '' : $path . '/');
+    }
+
+    private function assertSafe(string $path): void
+    {
+        if (preg_match('#(^|[/\\\\])\.\.([/\\\\]|$)|^[a-z][a-z0-9+.-]*://|[\x00-\x1F]#i', $path) === 1) {
+            throw new InvalidArgumentException('Azure: caminho de arquivo inválido.');
+        }
     }
 
     private function relative(string $key): string

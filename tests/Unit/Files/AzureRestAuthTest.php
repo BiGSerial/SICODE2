@@ -26,11 +26,11 @@ use Psr\Http\Message\RequestInterface;
 final class AzureRestAuthTest extends TestCase
 {
     /** base64 de 'sicode-fil-test-vector-key-32byt' (chave de teste, sem valor fora destes vetores). */
-    private const string KEY = 'c2ljb2RlLWZpbC10ZXN0LXZlY3Rvci1rZXktMzJieXQ=';
+    private const KEY = 'c2ljb2RlLWZpbC10ZXN0LXZlY3Rvci1rZXktMzJieXQ=';
 
-    private const string HOST = 'https://myaccount.blob.core.windows.net';
+    private const HOST = 'https://myaccount.blob.core.windows.net';
 
-    private const string DATE = 'Fri, 26 Jun 2015 23:39:12 GMT';
+    private const DATE = 'Fri, 26 Jun 2015 23:39:12 GMT';
 
     // ---- Shared Key: exemplos literais da doc ----
 

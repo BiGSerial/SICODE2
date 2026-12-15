@@ -37,6 +37,7 @@ final class ClientCertificateCredential implements TokenProvider
         private readonly ?string $publicDir = null,
         private readonly int $maxRetries = 2,
         ?Closure $sleep = null,
+        private readonly string $opensslBinary = '',
     ) {
         if (preg_match('/^[0-9a-fA-F-]{36}$|^[a-z0-9.-]+\.[a-z]{2,}$/', $tenantId) !== 1) {
             throw new InvalidArgumentException('Azure: AZURE_TENANT_ID inválido (GUID do tenant ou domínio).');
@@ -72,12 +73,14 @@ final class ClientCertificateCredential implements TokenProvider
     public function fetch(): AccessToken
     {
         $certificate = $this->certificate();
-        $requested   = time();
-        $response    = $this->send($this->http, fn () => ['POST', $this->tokenUrl(), ['form_params' => [
+        $certificate->assertValidAt(time());
+        $signer    = $this->pssSigner();
+        $requested = time();
+        $response  = $this->send($this->http, fn () => ['POST', $this->tokenUrl(), ['form_params' => [
             'client_id'             => $this->clientId,
             'scope'                 => self::SCOPE,
             'client_assertion_type' => 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer',
-            'client_assertion'      => ClientAssertion::create($this->clientId, $this->tokenUrl(), $certificate, $this->alg),
+            'client_assertion'      => ClientAssertion::create($this->clientId, $this->tokenUrl(), $certificate, $this->alg, pssSigner: $signer),
             'grant_type'            => 'client_credentials',
         ]]], 'Entra ID', $this->maxRetries, $this->sleep);
 
@@ -91,6 +94,20 @@ final class ClientCertificateCredential implements TokenProvider
         }
 
         return new AccessToken($data['access_token'], $requested + (int) $data['expires_in']);
+    }
+
+    /** AZURE_OPENSSL_BINARY preenchido: PS256 pelo executável. Vazio: no próprio PHP. Sem troca automática. */
+    private function pssSigner(): ?Closure
+    {
+        if ($this->opensslBinary === '' || $this->alg !== 'PS256') {
+            return null;
+        }
+
+        if ($this->passphrase !== '') {
+            throw new AzureAuthException('Azure: AZURE_OPENSSL_BINARY não aceita chave com senha. Deixe-o vazio para assinar pelo PHP.');
+        }
+
+        return (new OpensslCliPss($this->opensslBinary, $this->privateKeyPath))->sign(...);
     }
 
     public function __debugInfo(): array

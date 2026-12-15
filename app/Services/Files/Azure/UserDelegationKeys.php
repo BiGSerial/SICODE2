@@ -27,6 +27,7 @@ final class UserDelegationKeys
         private readonly ?Encrypter $encrypter = null,
         private readonly int $validity = 86400,
         ?Closure $clock = null,
+        private readonly string $cacheScope = '',
     ) {
         $this->clock = $clock ?? static fn (): int => time();
     }
@@ -42,7 +43,7 @@ final class UserDelegationKeys
         if ($this->covers($this->memory, $until)) {
             return $this->memory;
         }
-        $cacheKey = 'azure-blob:udk:' . hash('sha256', $scope);
+        $cacheKey = 'azure-blob:udk:' . hash('sha256', $this->cacheScope . '|' . $scope);
 
         if ($this->covers($cached = $this->fromCache($cacheKey), $until)) {
             return $this->memory = $cached;

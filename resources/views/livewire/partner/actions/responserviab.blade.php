@@ -1,7 +1,5 @@
 @php
     use App\Helpers\FileIcon;
-    use Illuminate\Support\Facades\Storage;
-    use Illuminate\Support\Str;
 
     $imageExtensions = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'tif', 'tiff'];
     $canPreviewImage = function ($file) use ($imageExtensions) {
@@ -9,32 +7,7 @@
             return false;
         }
 
-        $rawPath = ltrim((string) $file->path, '/');
-        $storageCandidates = array_values(array_unique(array_filter([
-            $rawPath,
-            Str::startsWith($rawPath, 'storage/') ? Str::after($rawPath, 'storage/') : null,
-        ])));
-
-        foreach ($storageCandidates as $candidate) {
-            if (Storage::exists($candidate) || Storage::disk('public')->exists($candidate)) {
-                return true;
-            }
-        }
-
-        $fsCandidates = array_values(array_unique(array_filter([
-            public_path($rawPath),
-            public_path('storage/' . $rawPath),
-            storage_path('app/public/' . $rawPath),
-            storage_path('app/' . $rawPath),
-        ])));
-
-        foreach ($fsCandidates as $candidate) {
-            if (is_file($candidate)) {
-                return true;
-            }
-        }
-
-        return false;
+        return app(\App\Services\Files\FileStorageService::class)->exists($file);
     };
 @endphp
 
