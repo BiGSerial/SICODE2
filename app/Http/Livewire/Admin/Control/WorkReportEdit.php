@@ -903,7 +903,7 @@ class WorkReportEdit extends Component
             return null;
         }
 
-        $seconds = $from->diffInSeconds($to, false);
+        $seconds = (int) $from->diffInSeconds($to, false);
 
         if ($seconds < 0) {
             return '0m';

@@ -130,7 +130,7 @@
                                     @if ($canRespond)
                                         <td class="text-end">
                                             <button type="button" class="btn btn-primary btn-sm ops-action"
-                                                wire:click.prevent="$emitTo('responsible.actions.return-intern-response', 'getInfoResponse', '{{ $viab->id }}')"
+                                                wire:click.prevent="$dispatchTo('responsible.actions.return-intern-response', 'getInfoResponse', ['{{ $viab->id }}'])"
                                                 title="Responder ao retorno interno da viabilidade">
                                                 <i class="ri-reply-line" aria-hidden="true"></i> Responder
                                             </button>

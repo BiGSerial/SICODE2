@@ -56,7 +56,7 @@
             </div>
             <div class="col-12 col-md-auto">
                 <span class="form-label small d-block mb-1">Ciclo</span>
-                <x-ops.segmented name="qrCycle" label="Ciclo da Qualidade" wire:model="cycle" :options="Data::CYCLE_FILTERS" />
+                <x-ops.segmented name="qrCycle" label="Ciclo da Qualidade" wire:model.live="cycle" :options="Data::CYCLE_FILTERS" />
             </div>
             @if ($this->hasCustomFilters())
                 <div class="col-12 col-md-auto">
@@ -133,7 +133,7 @@
                     <div class="mp-panel-head">
                         <div>
                             <h3 class="mp-panel-title">Entradas, aprovações e devoluções</h3>
-                            <div class="mp-panel-sub">Devoluções em barras; despachadas, ciclos aprovados e concluídas em linhas{{ $f['from']->diffInDays($f['to']) + 1 > Data::DAILY_MAX_DAYS ? ', agrupadas por mês' : ', por dia' }}</div>
+                            <div class="mp-panel-sub">Devoluções em barras; despachadas, ciclos aprovados e concluídas em linhas{{ (int) $f['from']->diffInDays($f['to'], true) + 1 > Data::DAILY_MAX_DAYS ? ', agrupadas por mês' : ', por dia' }}</div>
                         </div>
                     </div>
                     <div class="mp-chart-wrap">

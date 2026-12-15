@@ -11,7 +11,7 @@
             </div>
             <div class="modal-body">
                 <label class="form-label" for="{{ $massId }}Text">Notas ou ordens</label>
-                <textarea class="form-control" id="{{ $massId }}Text" rows="8" wire:model.defer="massText" placeholder="Cole um código por linha ou separe por espaço, vírgula ou ponto e vírgula."></textarea>
+                <textarea class="form-control" id="{{ $massId }}Text" rows="8" wire:model="massText" placeholder="Cole um código por linha ou separe por espaço, vírgula ou ponto e vírgula."></textarea>
                 <p class="ops-modal-note mt-2 mb-0">A busca compara o código inteiro (nota ou ordem).</p>
             </div>
             <div class="modal-footer">

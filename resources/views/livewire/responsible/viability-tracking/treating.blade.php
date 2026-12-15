@@ -29,13 +29,13 @@
 
     <section class="ops-toolbar" aria-label="Filtros da lista">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar por nota ou ordem…" label="Buscar">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar por nota ou ordem…" label="Buscar">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#viabTreatingMultiNotes" title="Buscar várias notas ou ordens de uma vez" aria-label="Buscar várias notas ou ordens">
                     <i class="ri-file-copy-line" aria-hidden="true"></i>
                 </button>
             </x-ops.search>
 
-            <x-ops.segmented name="viabTreatingTab" label="Situação da tratativa" wire:model="tab"
+            <x-ops.segmented name="viabTreatingTab" label="Situação da tratativa" wire:model.live="tab"
                 :options="['awaiting' => 'Aguardando resposta (' . $fmt($counts['awaiting']) . ')', 'treating' => 'Em tratativa (' . $fmt($counts['treating']) . ')']" />
 
             <span class="ops-toolbar-spacer"></span>

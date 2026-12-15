@@ -8,7 +8,8 @@ use App\Services\Files\EvidenceFileService;
 use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use Livewire\{Component, TemporaryUploadedFile, WithFileUploads};
+use Livewire\{Component, WithFileUploads};
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class EditControlMedProtest extends Component
 {

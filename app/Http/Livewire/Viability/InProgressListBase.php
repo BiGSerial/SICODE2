@@ -95,7 +95,7 @@ abstract class InProgressListBase extends Component
     /** "Adicionar prazo" vale enquanto a viabilidade está aberta e foi enviada há até 21 dias (regra da tela antiga). */
     public function canAddTime(Viability $viability): bool
     {
-        return !$viability->completed && $viability->sended_at && $viability->sended_at->diffInDays(now()) <= self::ADD_TIME_UNTIL_DAYS;
+        return !$viability->completed && $viability->sended_at && (int) $viability->sended_at->diffInDays(now(), true) <= self::ADD_TIME_UNTIL_DAYS;
     }
 
     // ---------- Estado da tela ----------

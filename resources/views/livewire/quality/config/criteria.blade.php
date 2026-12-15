@@ -107,7 +107,7 @@
                                 <div class="quality-hint">Aberta quando o N1 despacha a obra ao usuário.</div>
                             </div>
                         </div>
-                        <select class="form-select @error('activityProject') is-invalid @enderror" wire:model="activityProject" aria-label="Atividade do 1º ciclo">
+                        <select class="form-select @error('activityProject') is-invalid @enderror" wire:model.live="activityProject" aria-label="Atividade do 1º ciclo">
                             <option value="">Selecione a atividade</option>
                             @foreach ($services as $service)<option value="{{ $service->uuid }}">{{ $service->service }}</option>@endforeach
                         </select>
@@ -124,7 +124,7 @@
                                 <div class="quality-hint">Ao aprovar o 2º ciclo, a atividade e a Qualidade são encerradas.</div>
                             </div>
                         </div>
-                        <select class="form-select @error('activityBudget') is-invalid @enderror" wire:model="activityBudget" aria-label="Atividade do 2º ciclo">
+                        <select class="form-select @error('activityBudget') is-invalid @enderror" wire:model.live="activityBudget" aria-label="Atividade do 2º ciclo">
                             <option value="">Selecione a atividade</option>
                             @foreach ($services as $service)<option value="{{ $service->uuid }}">{{ $service->service }}</option>@endforeach
                         </select>
@@ -143,7 +143,7 @@
     @if ($editing)
         <x-ops.modal eyebrow="Critérios do Pool" :title="$editId ? 'Editar critério' : 'Novo critério'" close="close" size="modal-lg">
             <label class="form-label text-uppercase small fw-bold d-block">Tipo</label>
-            <x-ops.segmented name="ruleType" label="Tipo do critério" wire:model="form.exclusion" :options="['0' => 'Entrada: a Nota entra no Pool', '1' => 'Saída: a Nota sai do Pool']" />
+            <x-ops.segmented name="ruleType" label="Tipo do critério" wire:model.live="form.exclusion" :options="['0' => 'Entrada: a Nota entra no Pool', '1' => 'Saída: a Nota sai do Pool']" />
 
             @php $isList = fn ($c) => in_array($c, $listConditions, true); @endphp
             @foreach (array_filter([['', $isExclusion ? 'Sai do Pool se' : 'Entra no Pool se'], $second ? ['2', $isExclusion ? 'ou se' : 'e também'] : null]) as [$suffix, $label])
@@ -157,7 +157,7 @@
                     <div class="row g-2 mt-1">
                         <div class="col-md-4">
                             <label class="form-label small mb-1" for="rule-col{{ $suffix }}">Campo da Nota</label>
-                            <select id="rule-col{{ $suffix }}" class="form-select @error('form.column_search' . $suffix) is-invalid @enderror" wire:model="form.column_search{{ $suffix }}">
+                            <select id="rule-col{{ $suffix }}" class="form-select @error('form.column_search' . $suffix) is-invalid @enderror" wire:model.live="form.column_search{{ $suffix }}">
                                 <option value="">Selecione</option>
                                 @foreach ($columns as $column => $columnLabel)<option value="{{ $column }}">{{ $columnLabel }}</option>@endforeach
                             </select>
@@ -165,7 +165,7 @@
                         </div>
                         <div class="col-md-3">
                             <label class="form-label small mb-1" for="rule-cond{{ $suffix }}">Condição</label>
-                            <select id="rule-cond{{ $suffix }}" class="form-select @error('form.condition' . $suffix) is-invalid @enderror" wire:model="form.condition{{ $suffix }}">
+                            <select id="rule-cond{{ $suffix }}" class="form-select @error('form.condition' . $suffix) is-invalid @enderror" wire:model.live="form.condition{{ $suffix }}">
                                 <option value="">Selecione</option>
                                 @foreach ($conditions as $key => $conditionLabel)<option value="{{ $key }}">{{ $conditionLabel }}</option>@endforeach
                             </select>
@@ -174,7 +174,7 @@
                         <div class="col-md-5">
                             @php $listMode = $isList($form['condition' . $suffix] ?? ''); @endphp
                             <label class="form-label small mb-1" for="rule-val{{ $suffix }}">{{ $listMode ? 'Valores (separe por vírgula)' : 'Valor' }}</label>
-                            <input id="rule-val{{ $suffix }}" type="text" maxlength="500" class="form-control @error('form.value' . $suffix) is-invalid @enderror" wire:model.debounce.600ms="form.value{{ $suffix }}"
+                            <input id="rule-val{{ $suffix }}" type="text" maxlength="500" class="form-control @error('form.value' . $suffix) is-invalid @enderror" wire:model.live.debounce.600ms="form.value{{ $suffix }}"
                                 placeholder="{{ $listMode ? 'Ex.: 21, 27' : 'Ex.: 1' }}">
                             @error('form.value' . $suffix)<div class="invalid-feedback">{{ $message }}</div>@enderror
                             @if ($listMode && trim((string) ($form['value' . $suffix] ?? '')) !== '')

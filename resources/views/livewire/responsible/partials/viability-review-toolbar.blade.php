@@ -2,7 +2,7 @@
      busca em massa (modal ops-modal), filtros do WithListFilters na URL e chips. Variáveis: $hasCriteria, $modalId. --}}
 <section class="ops-toolbar" aria-label="Filtros da lista">
     <div class="ops-toolbar-row">
-        <x-ops.search wire:model.debounce.500ms="search" placeholder="Nota/OV ou ordem…" label="Buscar por nota ou ordem">
+        <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Nota/OV ou ordem…" label="Buscar por nota ou ordem">
             <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#{{ $modalId }}"
                 title="Buscar vários registros de uma vez" aria-label="Buscar vários registros">
                 <i class="ri-file-copy-line" aria-hidden="true"></i>
@@ -41,7 +41,7 @@
             <div class="modal-body">
                 <p class="ops-modal-note">Cole uma Nota/OV ou ordem por linha, ou separe por vírgula, ponto e vírgula ou espaço. Com vários números, a busca é pelo número exato.</p>
                 <label for="{{ $modalId }}Text" class="form-label text-uppercase">Notas/OVs ou ordens</label>
-                <textarea id="{{ $modalId }}Text" class="form-control" rows="8" wire:model.defer="multiSearch"></textarea>
+                <textarea id="{{ $modalId }}Text" class="form-control" rows="8" wire:model="multiSearch"></textarea>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-secondary btn-dash" data-bs-dismiss="modal">Fechar</button>

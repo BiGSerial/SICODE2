@@ -6,7 +6,8 @@ use App\Models\{EvidenceFile, MedProtest};
 use App\Services\Files\EvidenceFileService;
 use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Validation\ValidationException;
-use Livewire\{Component, TemporaryUploadedFile, WithFileUploads};
+use Livewire\{Component, WithFileUploads};
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class UploadMedProtestFiles extends Component
 {

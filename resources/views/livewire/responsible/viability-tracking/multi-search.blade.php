@@ -12,7 +12,7 @@
             <div class="modal-body">
                 <p class="ops-modal-note">Informe um valor por linha, ou separe por vírgula ou ponto e vírgula. Colar direto do Excel também funciona.</p>
                 <label class="form-label fw-semibold text-uppercase small" for="{{ $modalId }}Text">Notas ou ordens</label>
-                <textarea class="form-control" id="{{ $modalId }}Text" rows="10" wire:model.defer="advanceSearch"></textarea>
+                <textarea class="form-control" id="{{ $modalId }}Text" rows="10" wire:model="advanceSearch"></textarea>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-secondary btn-dash" data-bs-dismiss="modal">Fechar</button>

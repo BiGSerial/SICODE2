@@ -13,14 +13,14 @@
 
     <section class="ops-toolbar" aria-label="Filtros dos informes">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Nota, OV ou ordem (início do número)…" label="Buscar informe">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Nota, OV ou ordem (início do número)…" label="Buscar informe">
                 <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#workreportsMultiSearch" title="Buscar vários registros de uma vez" aria-label="Buscar vários registros">
                     <i class="ri-file-copy-line" aria-hidden="true"></i>
                 </button>
             </x-ops.search>
 
             <label class="ops-toolbar-label" for="workreportsDateBy">Período por</label>
-            <select id="workreportsDateBy" class="form-select form-select-sm w-auto" wire:model="dateBy">
+            <select id="workreportsDateBy" class="form-select form-select-sm w-auto" wire:model.live="dateBy">
                 @foreach ($dateColumns as $value => $label)
                     <option value="{{ $value }}">{{ $label }}</option>
                 @endforeach
@@ -164,7 +164,7 @@
                                     <td><x-ops.date :date="$list->date" hint="Data em que a obra foi concluída (informada pela empreiteira)" /></td>
                                     <td><x-ops.date :date="$list->informed_at ?? $list->created_at" :time="true" hint="Quando o informe foi enviado" /></td>
                                     <td class="text-end">
-                                        <button type="button" class="btn btn-outline-primary btn-sm ops-action" wire:click="$emitTo('partner.show.show-work-form', 'show_form', {{ $list->id }})"><i class="ri-eye-line" aria-hidden="true"></i> Detalhes</button>
+                                        <button type="button" class="btn btn-outline-primary btn-sm ops-action" wire:click="$dispatchTo('partner.show.show-work-form', 'show_form', [{{ $list->id }}])"><i class="ri-eye-line" aria-hidden="true"></i> Detalhes</button>
                                     </td>
                                 </tr>
                             @endforeach
@@ -192,7 +192,7 @@
                 <div class="modal-body">
                     <p class="ops-modal-note">Cole uma nota, OV ou ordem por linha (ou separe por vírgula, ponto e vírgula ou espaço). A busca é pelo número exato.</p>
                     <label for="workreportsMultiSearchText" class="form-label text-uppercase">Notas, OVs ou ordens</label>
-                    <textarea id="workreportsMultiSearchText" class="form-control" rows="8" wire:model.defer="advanceSearch"></textarea>
+                    <textarea id="workreportsMultiSearchText" class="form-control" rows="8" wire:model="advanceSearch"></textarea>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary btn-dash" data-bs-dismiss="modal">Fechar</button>

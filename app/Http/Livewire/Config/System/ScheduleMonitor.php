@@ -285,7 +285,7 @@ class ScheduleMonitor extends Component
             'finished_at'       => $finishedAt,
             'stopped_at'        => $finishedAt,
             'stop_signal'       => 'TERM',
-            'duration_seconds'  => $log->started_at ? $log->started_at->diffInSeconds($finishedAt) : null,
+            'duration_seconds'  => $log->started_at ? (int) $log->started_at->diffInSeconds($finishedAt, true) : null,
             'exception_message' => 'Execucao interrompida manualmente pelo monitor do schedule.',
         ]);
 
@@ -941,7 +941,7 @@ class ScheduleMonitor extends Component
                 $log->update([
                     'status'            => ScheduleExecutionLog::STATUS_FAIL,
                     'finished_at'       => $finishedAt,
-                    'duration_seconds'  => $log->started_at ? $log->started_at->diffInSeconds($finishedAt) : null,
+                    'duration_seconds'  => $log->started_at ? (int) $log->started_at->diffInSeconds($finishedAt, true) : null,
                     'exception_message' => "Processo PID {$pid} nao esta mais em execucao no sistema.",
                 ]);
             });
@@ -1190,7 +1190,7 @@ class ScheduleMonitor extends Component
         }
 
         $end     = $end ?: now();
-        $seconds = Carbon::parse($start)->diffInSeconds(Carbon::parse($end));
+        $seconds = (int) Carbon::parse($start)->diffInSeconds(Carbon::parse($end), true);
 
         if ($seconds < 60) {
             return $seconds . 's';

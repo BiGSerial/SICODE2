@@ -95,7 +95,7 @@
                         @foreach ($rows as $row)
                             <tr wire:key="pv-control-{{ $row['id'] }}">
                                 <td>
-                                    <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model.defer="selected" aria-label="Selecionar {{ $row['note'] }}" @change="recount()">
+                                    <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model="selected" aria-label="Selecionar {{ $row['note'] }}" @change="recount()">
                                 </td>
                                 @if ($showValidator)
                                     <td class="is-left"><span class="fw-semibold d-block text-truncate" title="{{ $row['validator'] }}">{{ $row['validator'] ?: '—' }}</span></td>
@@ -146,7 +146,7 @@
                                 </td>
                                 <td>
                                     <div class="d-flex align-items-center gap-1 justify-content-center">
-                                        <button type="button" class="btn btn-primary btn-sm ops-action" wire:click.prevent="$emitTo('responsible.actions.reject-project', 'getInfoResponse', {{ $row['id'] }})">
+                                        <button type="button" class="btn btn-primary btn-sm ops-action" wire:click.prevent="$dispatchTo('responsible.actions.reject-project', 'getInfoResponse', [{{ $row['id'] }}])">
                                             <i class="ri-shield-check-line" aria-hidden="true"></i> Validar
                                         </button>
                                         <div class="dropdown ops-row-actions">

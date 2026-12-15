@@ -24,20 +24,20 @@
 
     <section class="ops-toolbar" aria-label="Filtros da equipe">
         <div class="ops-toolbar-row">
-            <x-ops.segmented name="teamView" label="Ver por" wire:model="view" :options="['pessoas' => 'Pessoas', 'empresas' => 'Por empresa']" />
+            <x-ops.segmented name="teamView" label="Ver por" wire:model.live="view" :options="['pessoas' => 'Pessoas', 'empresas' => 'Por empresa']" />
 
             @if ($view === 'pessoas')
-                <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar por nome, e-mail ou empresa…" label="Buscar na equipe" />
+                <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar por nome, e-mail ou empresa…" label="Buscar na equipe" />
 
-                <select class="form-select form-select-sm quality-config-select" wire:model="company" aria-label="Empresa">
+                <select class="form-select form-select-sm quality-config-select" wire:model.live="company" aria-label="Empresa">
                     <option value="">Todas as empresas</option>
                     @foreach ($companyOptions as $option)
                         <option value="{{ $option->id }}">{{ $option->name }}</option>
                     @endforeach
                 </select>
 
-                <x-ops.segmented name="teamRole" label="Papel" wire:model="role" :options="['' => 'N1 e N2', 'N1' => 'Só N1', 'N2' => 'Só N2']" />
-                <x-ops.segmented name="teamStatus" label="Situação" wire:model="status" :options="['active' => 'Na equipe', 'inactive' => 'Sem papel', 'all' => 'Todos']" />
+                <x-ops.segmented name="teamRole" label="Papel" wire:model.live="role" :options="['' => 'N1 e N2', 'N1' => 'Só N1', 'N2' => 'Só N2']" />
+                <x-ops.segmented name="teamStatus" label="Situação" wire:model.live="status" :options="['active' => 'Na equipe', 'inactive' => 'Sem papel', 'all' => 'Todos']" />
             @endif
 
             <span class="ops-toolbar-spacer"></span>
@@ -211,7 +211,7 @@
             <p class="ops-modal-note">Escolha a empresa, marque as pessoas e o papel. Quem já está na equipe e ganha um papel novo só tem esse papel ligado; nada é desligado aqui.</p>
 
             <label class="form-label text-uppercase small fw-bold" for="team-add-company">1. Empresa</label>
-            <select id="team-add-company" class="form-select @error('addCompany') is-invalid @enderror" wire:model="addCompany">
+            <select id="team-add-company" class="form-select @error('addCompany') is-invalid @enderror" wire:model.live="addCompany">
                 <option value="">Selecione a empresa</option>
                 @foreach ($allCompanies as $option)
                     <option value="{{ $option->id }}">{{ $option->name }}</option>
@@ -222,7 +222,7 @@
             <div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mt-3">
                 <label class="form-label text-uppercase small fw-bold mb-0">2. Pessoas @if (count($addUsers))<x-ops.badge sm tone="blue" :label="count($addUsers) . ' marcada(s)'" />@endif</label>
                 <div class="form-check form-switch mb-0">
-                    <input class="form-check-input" type="checkbox" role="switch" id="team-add-any" wire:model="addAnyCompany" @disabled(!$addCompany)>
+                    <input class="form-check-input" type="checkbox" role="switch" id="team-add-any" wire:model.live="addAnyCompany" @disabled(!$addCompany)>
                     <label class="form-check-label small" for="team-add-any">Mostrar usuários de outras empresas</label>
                 </div>
             </div>
@@ -231,7 +231,7 @@
                 <div class="ops-notice mt-2"><i class="ri-arrow-up-line" aria-hidden="true"></i> Escolha a empresa para ver as pessoas.</div>
             @else
                 <div class="mt-2">
-                    <x-ops.search wire:model.debounce.400ms="addSearch" placeholder="Filtrar por nome ou e-mail…" label="Filtrar pessoas" />
+                    <x-ops.search wire:model.live.debounce.400ms="addSearch" placeholder="Filtrar por nome ou e-mail…" label="Filtrar pessoas" />
                 </div>
                 @if ($candidates->isEmpty())
                     <div class="ops-notice mt-2"><i class="ri-information-line" aria-hidden="true"></i>
@@ -241,7 +241,7 @@
                     <div class="ops-settings-list quality-config-people mt-2">
                         @foreach ($candidates as $candidate)
                             <label class="ops-settings-item" wire:key="cand-{{ $candidate->id }}">
-                                <input class="form-check-input mt-0" type="checkbox" value="{{ $candidate->id }}" wire:model.defer="addUsers">
+                                <input class="form-check-input mt-0" type="checkbox" value="{{ $candidate->id }}" wire:model="addUsers">
                                 <span class="ops-avatar" aria-hidden="true">{{ $initials($candidate->name) }}</span>
                                 <span class="min-w-0">
                                     <span class="ops-person-name d-block text-truncate">{{ $candidate->name }}</span>
@@ -261,7 +261,7 @@
             <div class="quality-config-choices">
                 <label class="ops-status-card">
                     <span class="ops-status-card-head">
-                        <input class="form-check-input mt-0" type="checkbox" value="N1" wire:model.defer="addRoles">
+                        <input class="form-check-input mt-0" type="checkbox" value="N1" wire:model="addRoles">
                         <x-ops.badge tone="blue" label="N1" />
                         <span class="ops-status-card-name">Despacha e analisa</span>
                     </span>
@@ -269,7 +269,7 @@
                 </label>
                 <label class="ops-status-card">
                     <span class="ops-status-card-head">
-                        <input class="form-check-input mt-0" type="checkbox" value="N2" wire:model.defer="addRoles">
+                        <input class="form-check-input mt-0" type="checkbox" value="N2" wire:model="addRoles">
                         <x-ops.badge tone="teal" label="N2" />
                         <span class="ops-status-card-name">Aprova e encerra</span>
                     </span>

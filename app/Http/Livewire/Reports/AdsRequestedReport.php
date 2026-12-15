@@ -318,7 +318,7 @@ class AdsRequestedReport extends Component
             [$from, $to] = [$to, $from];
         }
 
-        if ($from->diffInDays($to) >= self::MAX_DAYS) {
+        if ((int) $from->diffInDays($to, true) >= self::MAX_DAYS) {
             $from = $to->copy()->subDays(self::MAX_DAYS - 1);
         }
 

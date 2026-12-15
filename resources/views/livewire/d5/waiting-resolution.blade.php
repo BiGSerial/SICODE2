@@ -32,16 +32,16 @@
 
     <section class="ops-toolbar" aria-label="Busca e filtros das D5">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar D5, nota, motivo, codificação ou empreiteira" label="Buscar D5">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar D5, nota, motivo, codificação ou empreiteira" label="Buscar D5">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#d5MultiSearchModal" title="Busca em massa: cole vários números de D5 ou de nota" aria-label="Busca em massa">
                     <i class="ri-list-check-2" aria-hidden="true"></i>
                 </button>
             </x-ops.search>
 
-            <x-ops.segmented name="d5TypeNote" label="Tipo de nota" wire:model="type" :options="['' => 'Ambos', '1' => 'Nota', '2' => 'OV']" />
+            <x-ops.segmented name="d5TypeNote" label="Tipo de nota" wire:model.live="type" :options="['' => 'Ambos', '1' => 'Nota', '2' => 'OV']" />
 
             @if ($profile->canFilterPassive())
-                <x-ops.segmented name="d5PassiveMode" label="Meta ou passivo" wire:model="passiveMode" :options="['' => 'Meta + Passivo', 'meta' => 'Meta', 'passive' => 'Passivo']" />
+                <x-ops.segmented name="d5PassiveMode" label="Meta ou passivo" wire:model.live="passiveMode" :options="['' => 'Meta + Passivo', 'meta' => 'Meta', 'passive' => 'Passivo']" />
             @endif
 
             <span class="ops-toolbar-spacer"></span>
@@ -68,7 +68,7 @@
         <div class="ops-toolbar-row">
             <span class="ops-toolbar-label">Período</span>
             @if ($profile->canChoosePeriodColumn())
-                <select class="form-select form-select-sm w-auto" wire:model="periodColumn" aria-label="Período pela data de">
+                <select class="form-select form-select-sm w-auto" wire:model.live="periodColumn" aria-label="Período pela data de">
                     <option value="dispatch">Despacho</option>
                     <option value="completed">Conclusão</option>
                     <option value="both">Despacho ou conclusão</option>
@@ -176,7 +176,7 @@
                         @foreach ($rows as $row)
                             <tr wire:key="d5-{{ $row['id'] }}">
                                 <td>
-                                    <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model.defer="selected" @change="recount()" aria-label="Selecionar a D5 {{ $row['d5'] }}">
+                                    <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model="selected" @change="recount()" aria-label="Selecionar a D5 {{ $row['d5'] }}">
                                 </td>
 
                                 <td>
@@ -258,7 +258,7 @@
                                         @if ($row['assignee']['productionId'] ?? null)
                                             <x-ops.badge sm class="ops-clickable" :tone="$row['assignee']['tone']" :label="$row['assignee']['status']"
                                                 hint="Clique para ver o histórico de status (quando mudou, quem registrou e o motivo, ex.: da pausa)"
-                                                wire:click="$emitTo('components.status.show-status', 'showStatus', {{ $row['assignee']['productionId'] }}, {{ $row['assignee']['productionStatus'] }})" />
+                                                wire:click="$dispatchTo('components.status.show-status', 'showStatus', [{{ $row['assignee']['productionId'] }}, {{ $row['assignee']['productionStatus'] }}])" />
                                         @else
                                             <x-ops.badge sm :tone="$row['assignee']['tone']" :label="$row['assignee']['status']" hint="Situação da atividade de quem segura a D5 nesta etapa" />
                                         @endif
@@ -268,7 +268,7 @@
                                 @endif
 
                                 <td>
-                                    <button type="button" class="btn btn-primary btn-sm ops-action" wire:click="$emitTo('components.d5.d5details', 'openD5Details', {{ $row['noteId'] }}, {{ $row['id'] }})" title="Ver os detalhes e as evidências desta D5">
+                                    <button type="button" class="btn btn-primary btn-sm ops-action" wire:click="$dispatchTo('components.d5.d5details', 'openD5Details', [{{ $row['noteId'] }}, {{ $row['id'] }}])" title="Ver os detalhes e as evidências desta D5">
                                         <i class="ri-eye-line" aria-hidden="true"></i> Ver D5
                                     </button>
                                 </td>
@@ -302,7 +302,7 @@
                 <div class="modal-body">
                     <p class="ops-modal-note">Cole um número por linha, ou separe por vírgula. A busca respeita a etapa e os filtros da lista.</p>
                     <label class="form-label" for="d5AdvanceSearch">Números</label>
-                    <textarea class="form-control" id="d5AdvanceSearch" rows="10" wire:model.defer="advanceSearch" placeholder="Cole aqui as D5 ou notas"></textarea>
+                    <textarea class="form-control" id="d5AdvanceSearch" rows="10" wire:model="advanceSearch" placeholder="Cole aqui as D5 ou notas"></textarea>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary btn-dash" data-bs-dismiss="modal">Fechar</button>

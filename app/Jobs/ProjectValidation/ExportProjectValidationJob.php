@@ -126,7 +126,7 @@ class ExportProjectValidationJob implements ShouldQueue
     private function line(string $kind, array $row, ProjectValidationProfile $profile, User $user): array
     {
         $date = fn ($d) => $d ? $d->format('d/m/Y') : '';
-        $days = fn ($d) => $d ? (int) $d->copy()->startOfDay()->diffInDays(now()->startOfDay()) : '';
+        $days = fn ($d) => $d ? (int) $d->copy()->startOfDay()->diffInDays(now()->startOfDay(), true) : '';
         $base = [
             $row['note'], $row['isOv'] ? 'OV' : 'Nota', implode("\n", $row['orders']), $row['rubrica'], $row['city'],
             $row['contractor'], $row['status'], $date($row['statusAt']),

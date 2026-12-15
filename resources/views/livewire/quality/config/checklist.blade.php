@@ -20,16 +20,16 @@
 
     <section class="ops-toolbar" aria-label="Filtros do checklist">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar por código ou pergunta…" label="Buscar item" />
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar por código ou pergunta…" label="Buscar item" />
 
-            <select class="form-select form-select-sm quality-config-select" wire:model="section" aria-label="Seção">
+            <select class="form-select form-select-sm quality-config-select" wire:model.live="section" aria-label="Seção">
                 <option value="">Todas as seções</option>
                 @foreach ($template->Sections as $option)
                     <option value="{{ $option->id }}">{{ $option->name }}</option>
                 @endforeach
             </select>
 
-            <x-ops.segmented name="checklistStatus" label="Situação" wire:model="status" :options="['active' => 'Ativos', 'inactive' => 'Inativos', 'all' => 'Todos']" />
+            <x-ops.segmented name="checklistStatus" label="Situação" wire:model.live="status" :options="['active' => 'Ativos', 'inactive' => 'Inativos', 'all' => 'Todos']" />
 
             <span class="ops-toolbar-spacer"></span>
 
@@ -109,7 +109,7 @@
             <div class="row g-3">
                 <div class="col-md-6">
                     <label class="form-label text-uppercase small fw-bold" for="chk-section">Seção</label>
-                    <select id="chk-section" class="form-select @error('form.section') is-invalid @enderror" wire:model.defer="form.section">
+                    <select id="chk-section" class="form-select @error('form.section') is-invalid @enderror" wire:model="form.section">
                         @foreach ($template->Sections as $option)
                             <option value="{{ $option->id }}">{{ $option->name }}</option>
                         @endforeach
@@ -118,29 +118,29 @@
                 </div>
                 <div class="col-md-3">
                     <label class="form-label text-uppercase small fw-bold" for="chk-code">Código</label>
-                    <input id="chk-code" type="text" maxlength="20" class="form-control @error('form.code') is-invalid @enderror" placeholder="EDP-74" wire:model.defer="form.code">
+                    <input id="chk-code" type="text" maxlength="20" class="form-control @error('form.code') is-invalid @enderror" placeholder="EDP-74" wire:model="form.code">
                     @error('form.code')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
                 <div class="col-md-3">
                     <label class="form-label text-uppercase small fw-bold" for="chk-order">Posição</label>
-                    <input id="chk-order" type="number" min="0" class="form-control" wire:model.defer="form.sort_order" title="Ordem em que o item aparece no checklist">
+                    <input id="chk-order" type="number" min="0" class="form-control" wire:model="form.sort_order" title="Ordem em que o item aparece no checklist">
                 </div>
                 <div class="col-12">
                     <label class="form-label text-uppercase small fw-bold" for="chk-question">Pergunta</label>
-                    <textarea id="chk-question" rows="4" maxlength="5000" class="form-control @error('form.question') is-invalid @enderror" placeholder="O que o N1 deve conferir na obra?" wire:model.defer="form.question"></textarea>
+                    <textarea id="chk-question" rows="4" maxlength="5000" class="form-control @error('form.question') is-invalid @enderror" placeholder="O que o N1 deve conferir na obra?" wire:model="form.question"></textarea>
                     @error('form.question')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
                 <div class="col-md-6">
                     <label class="form-label text-uppercase small fw-bold d-block">Gravidade para o N1 <span class="quality-hint text-lowercase">ao preencher</span></label>
-                    <x-ops.segmented name="chkSeverityN1" label="Gravidade para o N1" wire:model.defer="form.severity_sp" :options="['Grave' => 'Grave', 'Atenção' => 'Atenção']" />
+                    <x-ops.segmented name="chkSeverityN1" label="Gravidade para o N1" wire:model="form.severity_sp" :options="['Grave' => 'Grave', 'Atenção' => 'Atenção']" />
                 </div>
                 <div class="col-md-6">
                     <label class="form-label text-uppercase small fw-bold d-block">Gravidade para o N2 <span class="quality-hint text-lowercase">ao revisar</span></label>
-                    <x-ops.segmented name="chkSeverityN2" label="Gravidade para o N2" wire:model.defer="form.severity_qa" :options="['Grave' => 'Grave', 'Atenção' => 'Atenção']" />
+                    <x-ops.segmented name="chkSeverityN2" label="Gravidade para o N2" wire:model="form.severity_qa" :options="['Grave' => 'Grave', 'Atenção' => 'Atenção']" />
                 </div>
                 <div class="col-12">
                     <div class="form-check form-switch">
-                        <input class="form-check-input" type="checkbox" role="switch" id="chk-active" wire:model.defer="form.active">
+                        <input class="form-check-input" type="checkbox" role="switch" id="chk-active" wire:model="form.active">
                         <label class="form-check-label" for="chk-active">Ativo <span class="quality-hint">entra nos próximos checklists</span></label>
                     </div>
                 </div>

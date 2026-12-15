@@ -206,11 +206,11 @@ it('Responder abre o modal de resposta pelo servidor, só para viabilidade visí
 
     Livewire::actingAs($this->resp)->test(ResponsibleTreating::class)
         ->call('openResponse', $mine->id)
-        ->assertEmittedTo('responsible.actions.viab-resp-responsible', 'getInfoResponse', $mine->id);
+        ->assertDispatchedTo('responsible.actions.viab-resp-responsible', 'getInfoResponse', $mine->id);
 
     Livewire::actingAs($this->resp)->test(ResponsibleTreating::class)
         ->call('openResponse', $other->id)
-        ->assertNotEmitted('getInfoResponse')
+        ->assertNotDispatched('getInfoResponse')
         ->assertDispatchedBrowserEvent('swal');
 });
 
@@ -221,12 +221,12 @@ it('abrir a viabilidade já em tratativa é só do Responsável; a Engenharia n�
     Livewire::actingAs($this->resp)->test(ResponsibleTreating::class)->call('setTab', 'treating')
         ->assertSee('730001')->assertSeeHtml('openResponse(' . $resp->id . ')')
         ->call('openResponse', $resp->id)
-        ->assertEmittedTo('responsible.actions.viab-resp-responsible', 'getInfoResponse', $resp->id);
+        ->assertDispatchedTo('responsible.actions.viab-resp-responsible', 'getInfoResponse', $resp->id);
 
     Livewire::actingAs($this->engineer)->test(EngineerTreating::class)->call('setTab', 'treating')
         ->assertSee('730002')->assertDontSeeHtml('openResponse(')
         ->call('openResponse', $eng->id)
-        ->assertNotEmitted('getInfoResponse');
+        ->assertNotDispatched('getInfoResponse');
 });
 
 it('filtros da URL e busca filtram o Em tratativa; o Responsável não filtra por Empreiteira/Responsável', function () {

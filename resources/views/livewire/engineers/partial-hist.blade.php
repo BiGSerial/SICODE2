@@ -40,14 +40,14 @@
 
     <section class="ops-toolbar" aria-label="Filtros do histórico">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Nota, OV, ordem ou DR…" label="Buscar parcial">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Nota, OV, ordem ou DR…" label="Buscar parcial">
                 <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#partialHistMultiSearch" title="Buscar vários registros de uma vez" aria-label="Buscar vários registros">
                     <i class="ri-file-copy-line" aria-hidden="true"></i>
                 </button>
             </x-ops.search>
 
             <label class="ops-toolbar-label" for="partialHistMonth">Mês de envio</label>
-            <input type="month" id="partialHistMonth" class="form-control form-control-sm w-auto" wire:model="month" max="{{ now()->format('Y-m') }}">
+            <input type="month" id="partialHistMonth" class="form-control form-control-sm w-auto" wire:model.live="month" max="{{ now()->format('Y-m') }}">
             <label class="ops-toolbar-label" for="partialHistFrom">De</label>
             <input type="date" id="partialHistFrom" class="form-control form-control-sm w-auto" wire:model.lazy="dt_in">
             <label class="ops-toolbar-label" for="partialHistTo">Até</label>
@@ -162,9 +162,9 @@
                                     </td>
                                     <td class="text-end">
                                         @if ($can['dossier'])
-                                            <button type="button" class="btn btn-outline-primary btn-sm ops-action" wire:click.prevent="$emitTo('engineers.inform-detail', 'open_inform', 'partial', {{ $list->id }})"><i class="ri-eye-line" aria-hidden="true"></i> Detalhes</button>
+                                            <button type="button" class="btn btn-outline-primary btn-sm ops-action" wire:click.prevent="$dispatchTo('engineers.inform-detail', 'open_inform', ['partial', {{ $list->id }}])"><i class="ri-eye-line" aria-hidden="true"></i> Detalhes</button>
                                         @else
-                                            <button type="button" class="btn btn-outline-primary btn-sm ops-action" wire:click.prevent="$emitTo('partner.show.show-partial-info', 'show_form', {{ $list->id }})"><i class="ri-eye-line" aria-hidden="true"></i> Detalhes</button>
+                                            <button type="button" class="btn btn-outline-primary btn-sm ops-action" wire:click.prevent="$dispatchTo('partner.show.show-partial-info', 'show_form', [{{ $list->id }}])"><i class="ri-eye-line" aria-hidden="true"></i> Detalhes</button>
                                         @endif
                                     </td>
                                 </tr>
@@ -197,7 +197,7 @@
                 <div class="modal-body">
                     <p class="ops-modal-note">Cole notas, OVs, ordens ou DRs: um por linha, ou separados por vírgula, ponto e vírgula ou espaço.</p>
                     <label for="partialHistMultiSearchText" class="form-label text-uppercase">Notas, OVs, ordens ou DRs</label>
-                    <textarea id="partialHistMultiSearchText" class="form-control" rows="8" wire:model.defer="bulk_search"></textarea>
+                    <textarea id="partialHistMultiSearchText" class="form-control" rows="8" wire:model="bulk_search"></textarea>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary btn-dash" data-bs-dismiss="modal">Fechar</button>

@@ -34,14 +34,14 @@
 
     <section class="ops-toolbar" aria-label="Filtros dos informes">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Nota, ordem ou empreiteira…" label="Buscar informe">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Nota, ordem ou empreiteira…" label="Buscar informe">
                 <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#informListMultiSearch" title="Buscar várias notas ou ordens de uma vez" aria-label="Buscar várias notas ou ordens">
                     <i class="ri-file-copy-line" aria-hidden="true"></i>
                 </button>
             </x-ops.search>
 
             @if ($can['situation'])
-                <x-ops.segmented name="informListSituation" label="Situação do informe" wire:model="situacao" :options="\App\Services\Engineers\WorkedListQuery::SITUATIONS" />
+                <x-ops.segmented name="informListSituation" label="Situação do informe" wire:model.live="situacao" :options="\App\Services\Engineers\WorkedListQuery::SITUATIONS" />
             @endif
 
             <span class="ops-toolbar-spacer"></span>
@@ -209,9 +209,9 @@
                                     </td>
                                     <td class="text-end">
                                         @if ($can['dossier'])
-                                            <button type="button" class="btn btn-outline-primary btn-sm ops-action" wire:click.prevent="$emitTo('engineers.inform-detail', 'open_inform', 'final', {{ $report->id }})"><i class="ri-eye-line" aria-hidden="true"></i> Ver informe</button>
+                                            <button type="button" class="btn btn-outline-primary btn-sm ops-action" wire:click.prevent="$dispatchTo('engineers.inform-detail', 'open_inform', ['final', {{ $report->id }}])"><i class="ri-eye-line" aria-hidden="true"></i> Ver informe</button>
                                         @else
-                                            <button type="button" class="btn btn-outline-primary btn-sm ops-action" wire:click.prevent="$emitTo('partner.show.show-work-form', 'show_form', {{ $report->id }})"><i class="ri-eye-line" aria-hidden="true"></i> Ver informe</button>
+                                            <button type="button" class="btn btn-outline-primary btn-sm ops-action" wire:click.prevent="$dispatchTo('partner.show.show-work-form', 'show_form', [{{ $report->id }}])"><i class="ri-eye-line" aria-hidden="true"></i> Ver informe</button>
                                         @endif
                                     </td>
                                 </tr>
@@ -244,7 +244,7 @@
                 <div class="modal-body">
                     <p class="ops-modal-note">Cole uma nota ou ordem por linha, ou separe por vírgula, ponto e vírgula ou espaço. A busca em lote usa o número inteiro.</p>
                     <label for="informListMultiSearchText" class="form-label text-uppercase">Notas ou ordens</label>
-                    <textarea id="informListMultiSearchText" class="form-control" rows="8" wire:model.defer="advanceSearch"></textarea>
+                    <textarea id="informListMultiSearchText" class="form-control" rows="8" wire:model="advanceSearch"></textarea>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary btn-dash" data-bs-dismiss="modal">Fechar</button>

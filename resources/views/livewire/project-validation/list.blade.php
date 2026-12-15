@@ -87,7 +87,7 @@
                         @foreach ($rows as $row)
                             <tr wire:key="pv-list-{{ $row['id'] }}" @class(['ops-row-' . $row['state'] => $row['state'] !== \App\Support\Ops\RowState::FREE])>
                                 <td>
-                                    <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model.defer="selected" aria-label="Selecionar {{ $row['note'] }}" @change="recount()">
+                                    <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model="selected" aria-label="Selecionar {{ $row['note'] }}" @change="recount()">
                                 </td>
 
                                 @include('livewire.project-validation.partials.note-cells')

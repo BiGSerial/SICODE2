@@ -38,7 +38,7 @@ final class QualityReportCharts
      */
     public static function timeline(array $timeline, array $filters): array
     {
-        $monthly = $filters['from']->diffInDays($filters['to']) + 1 > QualityReportAnalytics::DAILY_MAX_DAYS;
+        $monthly = (int) $filters['from']->diffInDays($filters['to'], true) + 1 > QualityReportAnalytics::DAILY_MAX_DAYS;
         $keys    = ['dispatched', 'returns_n1', 'returns_n2', 'approved', 'completed'];
         $groups  = [];
 

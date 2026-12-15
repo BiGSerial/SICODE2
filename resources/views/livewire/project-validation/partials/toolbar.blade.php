@@ -2,13 +2,13 @@
      "Limpar filtros", filtros na URL e chips. Variáveis: $hasCriteria, $multiSearch, $massId; `$extraView` (opcional) = atalhos/período da tela. --}}
 <section class="ops-toolbar" aria-label="Filtros da lista">
     <div class="ops-toolbar-row">
-        <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota ou ordem" label="Buscar nota ou ordem">
+        <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota ou ordem" label="Buscar nota ou ordem">
             <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#{{ $massId }}" title="Buscar várias notas ou ordens de uma vez" aria-label="Buscar várias notas de uma vez">
                 <i class="ri-list-check-2" aria-hidden="true"></i>
             </button>
         </x-ops.search>
 
-        <x-ops.segmented :name="$massId . 'Type'" label="Tipo de nota" wire:model="type" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
+        <x-ops.segmented :name="$massId . 'Type'" label="Tipo de nota" wire:model.live="type" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
         @isset($extraView)
             @include($extraView)

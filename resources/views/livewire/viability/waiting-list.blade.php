@@ -12,13 +12,13 @@
 
     <section class="ops-toolbar" aria-label="Filtros da lista">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar por nota ou ordem…" label="Buscar">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar por nota ou ordem…" label="Buscar">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#viabWaitingMulti" title="Buscar várias notas ou ordens de uma vez" aria-label="Buscar várias notas ou ordens">
                     <i class="ri-file-copy-line" aria-hidden="true"></i>
                 </button>
             </x-ops.search>
 
-            <x-ops.segmented name="viabWaitingType" label="Tipo de nota" wire:model="typeNote" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
+            <x-ops.segmented name="viabWaitingType" label="Tipo de nota" wire:model.live="typeNote" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
             <span class="ops-toolbar-spacer"></span>
 
@@ -29,8 +29,8 @@
 
         <div class="ops-toolbar-row">
             <span class="ops-toolbar-label">Entrada</span>
-            <input type="date" class="form-control form-control-sm w-auto" wire:model="dtStart" max="{{ $dtEnd ?: '' }}" aria-label="Data de entrada inicial" title="Data de entrada inicial">
-            <input type="date" class="form-control form-control-sm w-auto" wire:model="dtEnd" min="{{ $dtStart ?: '' }}" aria-label="Data de entrada final" title="Data de entrada final">
+            <input type="date" class="form-control form-control-sm w-auto" wire:model.live="dtStart" max="{{ $dtEnd ?: '' }}" aria-label="Data de entrada inicial" title="Data de entrada inicial">
+            <input type="date" class="form-control form-control-sm w-auto" wire:model.live="dtEnd" min="{{ $dtStart ?: '' }}" aria-label="Data de entrada final" title="Data de entrada final">
             @if ($multiSearch)
                 <button type="button" class="ops-chip" wire:click="clearMultiSearch" title="Remover a busca por várias notas">
                     {{ count($multiSearch) }} notas/ordens na busca <i class="ri-close-line" aria-hidden="true"></i>
@@ -113,7 +113,7 @@
                                 @endphp
                                 <tr wire:key="viab-waiting-{{ $viability->id }}">
                                     <td>
-                                        <input class="form-check-input" type="checkbox" data-ops-row value="{{ $viability->id }}" wire:model.defer="selected"
+                                        <input class="form-check-input" type="checkbox" data-ops-row value="{{ $viability->id }}" wire:model="selected"
                                             @change="recount()" aria-label="Selecionar a nota {{ $note?->note }}">
                                     </td>
                                     <td><x-ops.note :note="$note?->note" /></td>
@@ -172,7 +172,7 @@
                 <div class="modal-body">
                     <p class="ops-modal-note">Informe um valor por linha, ou separe por vírgula ou ponto e vírgula. Colar direto do Excel também funciona.</p>
                     <label class="form-label fw-semibold text-uppercase small" for="viabWaitingMultiText">Notas ou ordens</label>
-                    <textarea class="form-control" id="viabWaitingMultiText" rows="10" wire:model.defer="advanceSearch"></textarea>
+                    <textarea class="form-control" id="viabWaitingMultiText" rows="10" wire:model="advanceSearch"></textarea>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary btn-dash" data-bs-dismiss="modal">Fechar</button>

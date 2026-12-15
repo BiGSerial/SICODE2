@@ -63,7 +63,7 @@
                                             };
                                         @endphp
                                         <tr wire:key="partial-{{ $partial->id }}"
-                                            wire:dblclick="$emitTo('partner.show.show-partial-info','show_form',{{ $partial->id }})">
+                                            wire:dblclick="$dispatchTo('partner.show.show-partial-info', 'show_form', [{{ $partial->id }}])">
                                             <td>
                                                 <x-ops.informe-tag :id="$partial->id" partial :scopes="$partial->scopeTags()" />
                                             </td>
@@ -87,7 +87,7 @@
                                             </td>
                                             <td class="text-end">
                                                 <button type="button" class="btn btn-outline-secondary btn-sm" title="Abrir informe parcial"
-                                                    wire:click.prevent="$emitTo('partner.show.show-partial-info','show_form',{{ $partial->id }})">
+                                                    wire:click.prevent="$dispatchTo('partner.show.show-partial-info', 'show_form', [{{ $partial->id }}])">
                                                     <i class="ri-eye-line" aria-hidden="true"></i>
                                                 </button>
                                             </td>
@@ -141,7 +141,7 @@
                                 </thead>
                                 <tbody>
                                     <tr wire:key="ramal-{{ $lists->RamalForm?->id }}"
-                                        wire:dblclick="$emitTo('btzero.view.compare-form','showCompareForm',{{ $lists->id }})">
+                                        wire:dblclick="$dispatchTo('btzero.view.compare-form', 'showCompareForm', [{{ $lists->id }}])">
                                         <td>
                                             <div class="rs-inf-orders">
                                                 @foreach ($lists->RamalForm?->Orders as $o)
@@ -162,7 +162,7 @@
                                         <td>
                                             @if ($ramalReturns?->count())
                                                 <button type="button" class="btn btn-link p-0 border-0 rs-click" title="Ver motivos das rejeições"
-                                                    wire:click.prevent="$emitTo('components.workform.view-reason-return', 'workReturnViews', {{ $lists->id }})">
+                                                    wire:click.prevent="$dispatchTo('components.workform.view-reason-return', 'workReturnViews', [{{ $lists->id }}])">
                                                     <x-ops.badge tone="amber" :label="$ramalReturns->count()" icon="ri-arrow-go-back-line" sm />
                                                 </button>
                                             @else
@@ -179,7 +179,7 @@
                                         </td>
                                         <td class="text-end">
                                             <button type="button" class="btn btn-outline-secondary btn-sm" title="Comparar informe de ramal"
-                                                wire:click.prevent="$emitTo('btzero.view.compare-form','showCompareForm',{{ $lists->id }})">
+                                                wire:click.prevent="$dispatchTo('btzero.view.compare-form', 'showCompareForm', [{{ $lists->id }}])">
                                                 <i class="ri-eye-line" aria-hidden="true"></i>
                                             </button>
                                         </td>
@@ -251,7 +251,7 @@
                                         @endphp
                                         <tr wire:key="work-{{ $workForm->id }}"
                                             @unless($workFormCanceled)
-                                                wire:dblclick="$emitTo('partner.show.show-work-form','show_form',{{ $workForm->id }})"
+                                                wire:dblclick="$dispatchTo('partner.show.show-work-form', 'show_form', [{{ $workForm->id }}])"
                                             @endunless
                                             @class([
                                                 'rs-workform-canceled-row' => $workFormCanceled,
@@ -289,7 +289,7 @@
                                             <td>
                                                 @if ($workReturns->count())
                                                     <button type="button" class="btn btn-link p-0 border-0 rs-click" title="Ver motivos das rejeições"
-                                                        wire:click.prevent="$emitTo('components.workform.view-reason-return', 'workReturnViews', {{ $workForm->id }})">
+                                                        wire:click.prevent="$dispatchTo('components.workform.view-reason-return', 'workReturnViews', [{{ $workForm->id }}])">
                                                         <x-ops.badge tone="amber" :label="$workReturns->count()" icon="ri-arrow-go-back-line" sm />
                                                     </button>
                                                 @else
@@ -331,7 +331,7 @@
                                                     <div class="rs-inf-stack">
                                                         <x-ops.badge tone="green" label="ACEITO" icon="ri-check-line" sm />
                                                         <button type="button" class="btn btn-outline-secondary btn-sm" title="Ver aceite"
-                                                            wire:click.prevent="$emitTo('components.workform.acceptance-info', 'openAcceptanceInfo', {{ $workForm->id }})">
+                                                            wire:click.prevent="$dispatchTo('components.workform.acceptance-info', 'openAcceptanceInfo', [{{ $workForm->id }}])">
                                                             <i class="ri-file-search-line" aria-hidden="true"></i> Ver aceite
                                                         </button>
                                                     </div>
@@ -339,7 +339,7 @@
                                                     <div class="rs-inf-stack">
                                                         <x-ops.badge tone="amber" label="PENDENTE" icon="ri-time-line" sm />
                                                         <button type="button" class="btn btn-outline-secondary btn-sm" title="Ver aceite"
-                                                            wire:click.prevent="$emitTo('components.workform.acceptance-info', 'openAcceptanceInfo', {{ $workForm->id }})">
+                                                            wire:click.prevent="$dispatchTo('components.workform.acceptance-info', 'openAcceptanceInfo', [{{ $workForm->id }}])">
                                                             <i class="ri-file-search-line" aria-hidden="true"></i> Ver aceite
                                                         </button>
                                                     </div>
@@ -351,7 +351,7 @@
                                             <td class="text-end">
                                                 @unless ($workFormCanceled)
                                                     <button type="button" class="btn btn-outline-secondary btn-sm" title="Abrir informe final"
-                                                        wire:click.prevent="$emitTo('partner.show.show-work-form','show_form',{{ $workForm->id }})">
+                                                        wire:click.prevent="$dispatchTo('partner.show.show-work-form', 'show_form', [{{ $workForm->id }}])">
                                                         <i class="ri-eye-line" aria-hidden="true"></i>
                                                     </button>
                                                 @endunless

@@ -99,7 +99,7 @@ class QualityReportExportService
                     $r['note'], $r['company'], $r['n1'], $r['designer'], QualityReportAnalytics::cycleLabel($r['phase']),
                     QualityProcessState::tryFrom((string) $r['state'])?->label() ?? $r['state'], (int) $r['round_number'],
                     $this->excelDate($r['dispatched_at']), $this->excelDate($r['completed_at']), (int) $r['returns_n1'], (int) $r['returns_n2'],
-                    $r['completed_at'] || !$r['state_changed_at'] ? null : (int) Carbon::parse($r['state_changed_at'])->diffInDays(now()),
+                    $r['completed_at'] || !$r['state_changed_at'] ? null : (int) Carbon::parse($r['state_changed_at'])->diffInDays(now(), true),
                 ], $this->analytics->processDetail($filters)),
             ],
         ];

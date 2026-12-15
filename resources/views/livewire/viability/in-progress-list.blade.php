@@ -18,7 +18,7 @@
 
     <section class="ops-toolbar" aria-label="Filtros da lista">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar por nota ou ordem…" label="Buscar">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar por nota ou ordem…" label="Buscar">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#viabInProgressMulti" title="Buscar várias notas ou ordens de uma vez" aria-label="Buscar várias notas ou ordens">
                     <i class="ri-file-copy-line" aria-hidden="true"></i>
                 </button>
@@ -125,7 +125,7 @@
                                     $addTime  = $this->canAddTime($viability);
                                 @endphp
                                 <tr wire:key="viab-progress-{{ $viability->id }}" @class(['ops-clickable' => $canDetails])
-                                    @if ($canDetails) wire:dblclick="$emitTo('partner.actions.responserviab', 'getInfoResponse', {{ $viability->id }})" title="Duplo clique para mais opções" @endif>
+                                    @if ($canDetails) wire:dblclick="$dispatchTo('partner.actions.responserviab', 'getInfoResponse', [{{ $viability->id }}])" title="Duplo clique para mais opções" @endif>
                                     <td><x-ops.note :note="$note?->note" /></td>
                                     <td class="text-center">
                                         @if ($note?->Files?->isNotEmpty())
@@ -166,10 +166,10 @@
                                                 <button class="btn btn-outline-secondary btn-sm ops-row-menu dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Mais ações para a nota {{ $note?->note }}"><i class="ri-more-2-fill" aria-hidden="true"></i></button>
                                                 <ul class="dropdown-menu dropdown-menu-end">
                                                     @if ($addTime)
-                                                        <li><button type="button" class="dropdown-item" wire:click="$emitTo('responsible.actions.add-time-to-viab', 'addTime', '{{ $viability->id }}')" title="Estende o prazo da viabilidade (até 21 dias depois do envio)"><i class="ri-map-pin-time-line text-primary align-middle"></i> Adicionar prazo</button></li>
+                                                        <li><button type="button" class="dropdown-item" wire:click="$dispatchTo('responsible.actions.add-time-to-viab', 'addTime', ['{{ $viability->id }}'])" title="Estende o prazo da viabilidade (até 21 dias depois do envio)"><i class="ri-map-pin-time-line text-primary align-middle"></i> Adicionar prazo</button></li>
                                                     @endif
                                                     @if ($canDetails)
-                                                        <li><button type="button" class="dropdown-item" wire:click="$emitTo('partner.actions.responserviab', 'getInfoResponse', {{ $viability->id }})"><i class="ri-eye-line text-primary align-middle"></i> Ver detalhes</button></li>
+                                                        <li><button type="button" class="dropdown-item" wire:click="$dispatchTo('partner.actions.responserviab', 'getInfoResponse', [{{ $viability->id }}])"><i class="ri-eye-line text-primary align-middle"></i> Ver detalhes</button></li>
                                                     @endif
                                                 </ul>
                                             </div>
@@ -202,7 +202,7 @@
                 <div class="modal-body">
                     <p class="ops-modal-note">Informe um valor por linha, ou separe por vírgula ou ponto e vírgula. Colar direto do Excel também funciona.</p>
                     <label class="form-label fw-semibold text-uppercase small" for="viabInProgressMultiText">Notas ou ordens</label>
-                    <textarea class="form-control" id="viabInProgressMultiText" rows="10" wire:model.defer="advanceSearch"></textarea>
+                    <textarea class="form-control" id="viabInProgressMultiText" rows="10" wire:model="advanceSearch"></textarea>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary btn-dash" data-bs-dismiss="modal">Fechar</button>
