@@ -6,6 +6,7 @@ use App\Models\{Company, Note, Order, WorkReport};
 use App\Services\Partner\{BlockEvaluator, PepBudgetWatchService, WorkReportBudgetGuard};
 use App\Services\PartnerAccess\PartnerAccessGate;
 use App\Services\WorkReports\{FinalWorkReportCreationGuard, WorkReportAcceptanceSignature, WorkReportFinalScopeResolver};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use App\Support\SicodeRules;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -642,7 +643,7 @@ class Workreports extends Component
 
             DB::rollback();
 
-            dd($th->getMessage());
+            dd(UnexpectedError::message($th, ErrorCode::PartnerUnexpected, ['component' => static::class]));
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'error',

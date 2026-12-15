@@ -233,3 +233,13 @@ it('"Não atribuídos" nunca compara user_id (UUID) com o número 0: no MariaDB 
         expect(file_get_contents(app_path($file)))->not->toMatch("/latest_user_id',\s*0\)/", "{$file} compara UUID com 0");
     }
 });
+
+it('não envolve ops-table em table-responsive (o cabeçalho fixo grudaria dentro do contêiner e cobriria a 1ª linha)', function () {
+    $offenders = collect(\Illuminate\Support\Facades\File::allFiles(resource_path('views/livewire')))
+        ->filter(fn ($file) => preg_match('/table-responsive"[^>]*>\s*<table[^>]*class="[^"]*\bops-table\b/', $file->getContents()))
+        ->map(fn ($file) => $file->getRelativePathname())
+        ->values()
+        ->all();
+
+    expect($offenders)->toBe([], 'Use <div class="ops-table-wrap"> em volta de .ops-table: ' . implode(', ', $offenders));
+});

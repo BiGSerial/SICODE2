@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Partner\Actions;
 
 use App\Http\Livewire\Partner\Concerns\AuthorizesPartnerAccess;
 use App\Models\Viability;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
@@ -12,9 +13,10 @@ class TacitJustify extends Component
     use AuthorizesPartnerAccess;
 
     public $viability;
-    public $description;
-    public $hasFile = false;
 
+    public $description;
+
+    public $hasFile = false;
 
     protected $listeners = [
         'getResponse',
@@ -33,7 +35,7 @@ class TacitJustify extends Component
 
     protected $messages = [
         'description.required' => 'A Justificativa é obrigatória.',
-        'description.min' => 'O Texto é muito curto.',
+        'description.min'      => 'O Texto é muito curto.',
     ];
 
     public function getResponse(Viability $viability)
@@ -54,25 +56,23 @@ class TacitJustify extends Component
         }
     }
 
-
     public function goJustify()
     {
         $this->authorizePartnerAccess('viability.tacit');
         $this->validate();
 
         $this->dispatchBrowserEvent('alertar', [
-            'title'         => 'JUSTIFICATIVA AO VENCIMENTO TÁCITO',
-            'msg'           => "<p class='fw-bold'>Você deseja enviar a justificativa para avaliação?</p>",
-            'icon'          => 'question',
-            'btnOktxt'      => 'Sim, Envie!',
-            'btnCanceltxt'  => 'Não, Cancele',
-            'action'        => 'ba7a1cd1b224c9f50a4745a56cafc9b4',
+            'title'        => 'JUSTIFICATIVA AO VENCIMENTO TÁCITO',
+            'msg'          => "<p class='fw-bold'>Você deseja enviar a justificativa para avaliação?</p>",
+            'icon'         => 'question',
+            'btnOktxt'     => 'Sim, Envie!',
+            'btnCanceltxt' => 'Não, Cancele',
+            'action'       => 'ba7a1cd1b224c9f50a4745a56cafc9b4',
             // 'chave'         => '',
             'cancel_titulo' => 'Cancelado!',
             'cancel_msg'    => 'Nenhuma Justificativa foi Enviada.',
         ]);
 
-        return;
     }
 
     public function justify()
@@ -87,19 +87,15 @@ class TacitJustify extends Component
                     'viability_id' => $this->viability->id,
                 ],
                 [
-                'user_id' => auth()->id(),
-                'justification' => $this->description,
-                'justified_at' => now(),
+                    'user_id'       => auth()->id(),
+                    'justification' => $this->description,
+                    'justified_at'  => now(),
                 ]
             );
-
-
-
 
             if ($this->hasFile) {
                 $this->emitTo('files.manager.create-gen-files', 'saveFiles');
             }
-
 
             DB::commit();
 
@@ -120,7 +116,7 @@ class TacitJustify extends Component
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'ERRO AO CONCLUIR A TRANSAÇÂO',
-                'html'     => 'Ocorreu um erro ao tentar enviar a Justificativa.',
+                'html'     => 'Ocorreu um erro ao tentar enviar a Justificativa.' . UnexpectedError::suffix($th, ErrorCode::PartnerUnexpected, ['component' => static::class]),
                 'timer'    => 5000,
             ]);
         }
@@ -129,7 +125,7 @@ class TacitJustify extends Component
     public function closeAll()
     {
         $this->description = '';
-        $this->viability = null;
+        $this->viability   = null;
         $this->clearValidation();
 
         if ($this->hasFile) {

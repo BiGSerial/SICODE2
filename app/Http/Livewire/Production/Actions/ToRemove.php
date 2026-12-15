@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Production\Actions;
 
 use App\Models\Production;
 use App\Services\D5\D5WorkflowService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Livewire\Component;
 
 class ToRemove extends Component
@@ -24,8 +25,8 @@ class ToRemove extends Component
         if ($this->production) {
 
             $this->dispatchBrowserEvent('alertar', [
-                'title'         => 'Remover Atividade',
-                'msg'           => "
+                'title' => 'Remover Atividade',
+                'msg'   => "
                     <p class='fw-bold'>Deseja remover atividade <strong>{$this->production->note->note}</strong> de <strong>{$this->production->user?->name}</strong>?</p>
                     <div class='card shadow edp-bg-sprucegreen-70 text-white'>
                     <div class='card-body'>
@@ -49,7 +50,7 @@ class ToRemove extends Component
     public function executeToRemove()
     {
         $previousUserId = $this->production->user_id;
-        $five = $this->production->note?->FiveNote;
+        $five           = $this->production->note?->FiveNote;
 
         try {
             if ($five && $previousUserId) {
@@ -78,7 +79,7 @@ class ToRemove extends Component
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'Erro',
-                'text'     => 'Erro ao remover a atividade.',
+                'text'     => 'Erro ao remover a atividade.' . UnexpectedError::suffix($e, ErrorCode::DispatchUnexpected, ['component' => static::class]),
                 'timer'    => 2500,
             ]);
 

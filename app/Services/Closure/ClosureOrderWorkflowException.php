@@ -2,8 +2,12 @@
 
 namespace App\Services\Closure;
 
-use RuntimeException;
+use App\Support\Errors\{CodedException, ErrorCode};
 
-class ClosureOrderWorkflowException extends RuntimeException
+class ClosureOrderWorkflowException extends CodedException
 {
+    protected function defaultErrorCode(): ErrorCode
+    {
+        return ErrorCode::ClosureOrderRule;
+    }
 }

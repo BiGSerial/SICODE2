@@ -1,330 +1,183 @@
-{{-- Livewire 3: um elemento raiz por componente (envolve as raízes que o v2 aceitava). --}}
-<div>
 @php
-    use App\Custom\Viabilitiesstatus;
-    use App\Custom\Notestatus;
-    use Carbon\Carbon;
-    use App\Helpers\DaysLeft;
+    use App\Services\Partner\ViabilityListRowPresenter as Row;
+
+    $canDecide = $this->can('decide_justification');
 @endphp
 
-@push('css')
-    <style>
-        .item {
-            animation: slideIn 0.5s forwards;
-            opacity: 0;
-        }
+{{-- AVALIAÇÃO DE JUSTIFICATIVAS (ADS tácita), Responsável e Engenharia (uma view só para os dois componentes).
+     Padrão: docs/PADRAO_LISTAS_OPERACIONAIS.md. Perfis: App\Services\Viability\ViabilityReviewProfile. --}}
+<div class="closure-dash my-panel ops-list">
 
-        .item.hidden {
-            animation: slideOut 0.5s forwards;
-        }
+    <x-ops.hero :eyebrow="$profile->label() . ' · Viabilidade'" title="Avaliação de justificativas"
+        subtitle="Justificativas da parceira para a viabilidade que venceu tacitamente: defira (sem penalidade) ou indefira (com as penalidades do contrato).">
+        <button type="button" class="btn btn-light btn-sm btn-dash" wire:click.prevent="exportToExcel" wire:loading.attr="disabled" wire:target="exportToExcel">
+            <i class="ri-file-excel-2-line" aria-hidden="true"></i> Exportar Excel
+        </button>
+    </x-ops.hero>
 
-        .detail-item {
-            opacity: 0;
-            animation: growDown 0.5s forwards;
-            transform-origin: top;
-        }
+    @include('livewire.responsible.partials.viability-review-toolbar', ['modalId' => 'justifyViabMultiSearch'])
 
-        @keyframes growDown {
-            from {
-
-                transform: scaleY(0);
-                /* Escala vertical inicial: 0 */
-            }
-
-            to {
-
-                transform: scaleY(1);
-                /* Escala vertical final: 1 (sem mudança de tamanho) */
-            }
-        }
-
-        @keyframes slideIn {
-            0% {
-                opacity: 0;
-                transform: translateX(100%);
-            }
-
-            100% {
-                opacity: 1;
-                transform: translateX(0);
-            }
-        }
-
-        @keyframes blink {
-            0% {
-                opacity: 1;
-            }
-
-            50% {
-                opacity: 0;
-            }
-
-            100% {
-                opacity: 1;
-            }
-        }
-
-        .blink {
-            animation: blink 2s infinite;
-        }
-    </style>
-@endpush
-
-<div>
-    <x-show-loading />
-
-    {{-- START SearchBar and Filters --}}
-    <div class="card mb-3">
-        <div class="card-body">
-            <div class="row">
-                <div class="col-1">
-                    <select name="" id="" class="form-select border border-secondary" wire:model.live="perPage">
-                        <option value="25">25</option>
-                        <option value="50">50</option>
-                        <option value="100">100</option>
-                        <option value="250">250</option>
-                        <option value="500">500</option>
-                    </select>
-                </div>
-
-                <div class="col-2">
-                    <input type="text" class="form-control border border-secondary" placeholder="Buscar"
-                        wire:model.live.debounce.2s="search">
-                </div>
-
-                <div class="col-3">
-
-                </div>
-
-                <div class="col-6 d-flex justify-content-end">
-                    @livewire('components.filter.filter', ['myKey' => 'rubrica', 'sendFilter' => '', 'model' => 'App\Models\Note', 'column' => 'rubrica', 'filter' => 'Rubrica', 'group_filter' => 'partner', 'values' => 'rubrica', 'direction' => 'ASC', 'query' => ''], key('rubrica'))
-                    @livewire('components.filter.filter', ['myKey' => 'region', 'sendFilter' => 'city', 'model' => 'App\Models\City', 'column' => 'regiao', 'filter' => 'Regiao', 'group_filter' => 'partner', 'values' => 'regiao', 'direction' => 'ASC', 'query' => ''], key('region'))
-                    @livewire('components.filter.filter', ['myKey' => 'city', 'sendFilter' => '', 'model' => 'App\Models\City', 'column' => 'cidade', 'filter' => 'Municipio', 'group_filter' => 'partner', 'values' => 'municipio', 'direction' => 'ASC', 'query' => ''], key('city'))
-                    @livewire('components.filter.remove-all', ['group_filter' => 'partner'], key('removeAll'))
-                </div>
+    <section class="mp-panel" aria-label="Justificativas a avaliar">
+        <div class="mp-panel-head">
+            <div>
+                <h2 class="mp-panel-title">Justificativas a avaliar</h2>
+                <div class="mp-panel-sub">{{ number_format($lists->total(), 0, ',', '.') }} {{ $lists->total() === 1 ? 'justificativa' : 'justificativas' }}@if ($hasCriteria) com os filtros atuais @endif</div>
             </div>
+            <span class="mp-panel-sub" wire:loading.delay>Atualizando…</span>
         </div>
-    </div>
-    {{-- END SearchBar and Filters --}}
 
-    {{-- START LIST --}}
-    @if (!$lists->count())
-        <div class="text-center my-5 py-3">
-            <h3>NENHUMA OBRA JUSTICADA ENCONTRADA</h3>
-        </div>
-    @endif
+        <x-ops.skeleton wire:loading.delay.class.remove="d-none" class="d-none" :rows="8" :cols="10" />
 
-    @if ($lists->count())
-        {{-- Paginador --}}
-        <div class="row mt-3">
-            <div class="col-6">
-                {{ $lists->links() }}
-            </div>
-            <div class="col-6 d-flex justify-content-end align-middle">
-                <span class="align-middle"> Exibindo {{ $lists->firstItem() }} até
-                    {{ $lists->lastItem() }}
-                    de {{ $lists->total() }}
-                    registros.</span>
-            </div>
-        </div>
-        {{-- FIM Paginador --}}
-        <div class="card mb-2 edp-bg-gray">
-
-            <div class="card-header edp-bg-seoweedgreen-100 text-white">
-                <div class="row">
-                    <div class="col">
-                        <h4 class="my-0">Justificativas a Avaliar</h4>
+        <div wire:loading.delay.class="d-none">
+            @if ($lists->isEmpty())
+                <x-closure.empty-state icon="ri-checkbox-circle-line"
+                    :title="$hasCriteria ? 'Nenhuma justificativa com esses filtros' : 'Nenhuma justificativa aguardando avaliação'"
+                    :text="$hasCriteria ? 'Ajuste ou limpe os filtros para ver mais justificativas.' : 'Quando a parceira justificar uma viabilidade vencida tacitamente, ela aparece aqui para avaliação.'" />
+                @if ($hasCriteria)
+                    <div class="text-center pb-3">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" wire:click="clearAllCriteria"><i class="ri-filter-off-line" aria-hidden="true"></i> Limpar filtros</button>
                     </div>
-                    <div class="col-3 d-flex justify-content-end">
-
-                        <button class="btn btn-sm btn-primary me-2" wire:click.prevent='export_excel'><i
-                                class="ri-file-excel-2-line align-middle"></i> Exportar</button>
-
-                    </div>
-                </div>
-            </div>
-            <div class="table-responsive">
-                <table class="table table-sm table-condensed table-striped table-hover">
-                    <thead>
-                        <tr>
-                            <th scope="col" class="text-center align-middle"></th>
-                            <th scope="col" class="text-center align-middle">Nota/OV</th>
-                            <th scope="col" class="text-center align-middle">Arquivos</th>
-                            <th scope="col" class="text-center align-middle">Ordem</th>
-                            <th scope="col" class="text-center align-middle">Contratado</th>
-                            <th scope="col" class="text-center align-middle">Recebido</th>
-                            <th scope="col" class="text-center align-middle">Prazo Viab</th>
-                            <th scope="col" class="text-center align-middle">Venc Tácito</th>
-                            <th scope="col" class="text-center align-middle">Justificado Em</th>
-                            <th scope="col" class="text-center align-middle">Rubrica</th>
-                            <th scope="col" class="text-center align-middle">Municipio</th>
-                            <th scope="col" class="text-center align-middle">Status</th>
-                            <th scope="col" class="text-center align-middle">Empreiteira</th>
-                            <th scope="col" class="text-center align-middle">Tempo</th>
-
-                        </tr>
-                    </thead>
-                    <tbody class="table-group-divider">
-                        @foreach ($lists as $index => $viability)
-                            @php
-                                $status = null;
-
-                                $dueDate = Carbon::parse($viability->sended_at)->addDays($viability->getDays() + 7);
-
-                                $today = Carbon::now();
-                                $daysDifference = 0;
-
-                                if ($dueDate) {
-                                    $daysDifference = (int) $today->diffInDays($dueDate, true);
-
-                                    if ($dueDate->isBefore($today)) {
-                                        $daysDifference *= -1;
-                                    }
-
-                                    if ($daysDifference < 1) {
-                                        $status = [
-                                            'color' => 'text-bg-danger',
-                                            'info' => 'VENCIDO',
-                                        ];
-                                    } elseif ($daysDifference >= 1 && $daysDifference < 3) {
-                                        $status = [
-                                            'color' => 'text-bg-warning',
-                                            'info' => 'VENCENDO',
-                                        ];
-                                    } elseif ($daysDifference >= 3) {
-                                        $status = [
-                                            'color' => 'text-bg-success',
-                                            'info' => 'NO PRAZO',
-                                        ];
-                                    }
-                                }
-
-                                $block = null;
-                                $color = 'grey';
-                                $days_left = (new DaysLeft($viability->Note))->getDaysLeft();
-                                $count = 0;
-
-                                if ($viability->approved) {
-                                    $count++;
-                                    $block = [
-                                        'color' => 'success',
-                                        'command' => true,
-                                    ];
-
-                                    $color = 'green';
-                                } elseif ($viability->rejected) {
-                                    $count++;
-                                    $block = [
-                                        'color' => 'danger',
-                                        'command' => true,
-                                    ];
-
-                                    $color = 'red';
-                                }
-
-                                if (($viability->rejected || $viability->approved) && !$viability->completed) {
-                                    $status = [
-                                        'color' => 'text-bg-primary',
-                                        'info' => 'EM AVALIAÇÂO',
-                                    ];
-                                }
-
-                                $color = '';
-
-                                if ($viability->approved && !$viability->rejected && !$viability->tacit) {
-                                    $color = 'green';
-                                } elseif (!$viability->approved && $viability->rejected && !$viability->tacit) {
-                                    $color = 'red';
-                                } elseif ($viability->tacit) {
-                                    $color = 'yellow';
-                                }
-
-                                $tcolor = '';
-
-                                if ($viability->hired) {
-                                    $tcolor = 'table-success';
-                                }
-                            @endphp
-                            <tr wire:key="viability-{{ $viability->id }}"
-                                wire:dblclick="$dispatchTo('responsible.actions.tacit-justify', 'getResponse', [{{ $viability->id }}])"
-                                style="cursor: pointer; border-left: 8px solid {{ $color }};"
-                                data-bs-toggle="tooltip" data-bs-placement="left"
-                                data-bs-title="Duplo Clique para mais Opções">
-                                <td>
-                                </td>
-                                <td class="text-center align-middle">{{ $viability->Note->note }}</td>
-                                <td class="text-center align-middle">
-                                    {{-- Componente para gerar a lista de arquivos, precisa do array de Arquivos --}}
-                                    <x-files.select-download-list :files='$viability->Note->Files' />
-                                </td>
-                                <td class="text-center align-middle">
-                                    @if ($viability->Note->Orders->isNotEmpty())
-                                        @foreach ($viability->Note->Orders->filter(function ($order) {
-        return !(strpos($order->statusSist, 'ENT') === 0 || strpos($order->statusSist, 'ENC') === 0);
-    }) as $order)
-                                            <p class="p-0 m-1">
-                                                {{ $order->ordem }}
-                                            </p>
-                                        @endforeach
-                                    @endif
-                                </td>
-
-                                <td class="text-center align-middle">
-                                    {{ $viability->hired ? 'SIM' : 'NÃO' }}</td>
-                                <td class="text-center align-middle fw-bold">
-                                    {{ Carbon::parse($viability->sended_at)->format('d/m/Y H:i:s') }}
-                                </td>
-                                <td class="text-center align-middle fw-bold">
-                                    <span>
-                                        {{ $dueDate->format('d/m/Y H:i:s') }}
-                                    </span>
-                                </td>
-                                <td class="text-center align-middle text-primary fw-bold">
-                                    {{ Carbon::parse($viability->tacit_at)->format('d/m/Y H:i:s') }}
-                                </td>
-                                <td class="text-center align-middle text-danger fw-bold">
-                                    {{ Carbon::parse($viability->Justification->justified_at)->format('d/m/Y H:i:s') }}
-                                </td>
-                                <td class="text-center align-middle">{{ $viability->Note->rubrica }}</td>
-                                {{-- <td class="text-center align-middle">
-                                    {{ $cities->Where('rdMunicipio', $viability->Note->nexp)->first() ? $cities->Where('rdMunicipio', $viability->Note->nexp)->first()->regiao : '' }}
-                                </td> --}}
-                                <td class="text-center align-middle">{{ $viability->Note->lexp }}</td>
-
-                                <td class="text-center align-middle"><span
-                                        class="badge {{ Viabilitiesstatus::status($viability->status)->colorbg }} word-wrap">{{ Viabilitiesstatus::status($viability->status)->status }}</span>
-                                </td>
-                                <td class="text-center align-middle">{{ $viability->Company->name }}</span></td>
-                                <td class="text-center align-middle text-danger fw-bold">
-                                    {{ Carbon::parse($viability->Justification->justified_at)->diffForHumans(['short' => false, 'syntax' => Carbon::DIFF_ABSOLUTE]) }}
-                                </td>
-
+                @endif
+            @else
+                <div class="ops-table-wrap">
+                    <table class="table ops-table">
+                        <colgroup>
+                            <col style="width: 110px">
+                            <col style="width: 70px">
+                            <col style="width: 110px">
+                            <col style="width: 100px">
+                            <col style="width: 120px">
+                            <col style="width: 120px">
+                            <col style="width: 120px">
+                            <col style="width: 130px">
+                            <col style="width: 100px">
+                            <col style="width: 140px">
+                            <col style="width: 150px">
+                            <col style="width: 160px">
+                            @if ($canDecide)
+                                <col style="width: 120px">
+                            @endif
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th>Nota/OV</th>
+                                <th class="text-center">Arquivos</th>
+                                <th>Ordem</th>
+                                <th>Contratado</th>
+                                <th>Recebido</th>
+                                <th>Prazo da viabilidade</th>
+                                <th>Vencimento tácito</th>
+                                <th>Justificado em</th>
+                                <th>Rubrica</th>
+                                <th>Município</th>
+                                <th>Status</th>
+                                <th class="is-left">Empreiteira</th>
+                                @if ($canDecide)
+                                    <th><span class="visually-hidden">Ações</span></th>
+                                @endif
                             </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
+                        </thead>
+                        <tbody>
+                            @foreach ($lists as $viability)
+                                @php
+                                    $orders = Row::orders($viability, false);
+                                    $due    = Row::due($viability);
+                                    $status = Row::status($viability);
+                                    $files  = $filesSource === 'viability' ? $viability->Files : $viability->Note?->Files;
+                                @endphp
+                                <tr wire:key="justify-viab-{{ $viability->id }}">
+                                    <td><x-ops.note :note="$viability->Note?->note" /></td>
+                                    <td class="text-center">
+                                        @if ($files?->isNotEmpty())
+                                            <x-files.select-download-list :files="$files" :tacit-file-ids="$tacitFiles" />
+                                        @else
+                                            <span class="ops-empty">—</span>
+                                        @endif
+                                    </td>
+                                    <td>
+                                        @forelse ($orders as $order)
+                                            <div>{{ $order }}</div>
+                                        @empty
+                                            <span class="ops-empty">—</span>
+                                        @endforelse
+                                    </td>
+                                    <td><x-ops.badge sm :tone="$viability->hired ? 'green' : 'muted'" :label="$viability->hired ? 'Sim' : 'Não'" hint="Se a obra desta viabilidade já foi contratada" /></td>
+                                    <td><x-ops.date :date="$viability->sended_at" time hint="Quando a parceira recebeu a viabilidade" /></td>
+                                    <td><x-ops.date :date="$due['date']" :hint="$due['hint']" /></td>
+                                    <td><x-ops.date :date="$viability->tacit_at" time hint="Quando a viabilidade venceu tacitamente" /></td>
+                                    <td><x-ops.date :date="$viability->Justification?->justified_at" since hint="Quando a parceira justificou e há quanto tempo aguarda avaliação" /></td>
+                                    <td>{{ $viability->Note?->rubrica ?: '—' }}</td>
+                                    <td>{{ $viability->Note?->lexp ?: '—' }}</td>
+                                    <td><x-ops.badge :tone="$status['tone']" :label="$status['label']" hint="Situação da viabilidade" /></td>
+                                    <td class="is-left">{{ $viability->Company?->name ?? '—' }}</td>
+                                    @if ($canDecide)
+                                        <td class="text-end">
+                                            <button type="button" class="btn btn-primary btn-sm ops-action" wire:click="openDecision({{ $viability->id }})"
+                                                wire:loading.attr="disabled" wire:target="openDecision" title="Deferir ou indeferir a justificativa da parceira">
+                                                <i class="ri-scales-3-line" aria-hidden="true"></i> Avaliar
+                                            </button>
+                                        </td>
+                                    @endif
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
 
-
+                <x-ops.pager :paginator="$lists" :per-page="$perPage" />
+            @endif
         </div>
+    </section>
 
-        {{-- Paginador --}}
-        <div class="row mt-3">
-            <div class="col-6">
-                {{ $lists->links() }}
+    @if ($decision && $canDecide)
+        @php
+            $decisionOrders = Row::orders($decision, false);
+        @endphp
+        <x-ops.modal eyebrow="Avaliação da justificativa" :title="'Nota/OV ' . ($decision->Note?->note ?? '—')" close="closeDecision" size="modal-lg">
+            <p class="ops-modal-note">Deferir = acatar a justificativa e não aplicar penalidade à parceira. Indeferir = aplicar as penalidades previstas em contrato. Justifique a decisão com clareza.</p>
+
+            <div class="ops-modal-card">
+                <div class="ops-modal-meta">
+                    <span><strong>Ordem:</strong> {{ $decisionOrders->isNotEmpty() ? $decisionOrders->implode(', ') : '—' }}</span>
+                    <span><strong>Cliente:</strong> {{ $decision->Note?->client ?: '—' }}</span>
+                    <span><strong>Descrição:</strong> {{ $decision->Note?->material ?: '—' }}</span>
+                    <span><strong>Grupo 2:</strong> {{ $decision->Note?->group2 ?: '—' }}</span>
+                    <span><strong>Rubrica:</strong> {{ $decision->Note?->rubrica ?: '—' }}</span>
+                    <span><strong>Envio:</strong> {{ $decision->sended_at?->format('d/m/Y') ?? '—' }} · <strong>Vencimento tácito:</strong> {{ $decision->tacit_at?->format('d/m/Y') ?? '—' }}</span>
+                </div>
             </div>
-            <div class="col-6 d-flex justify-content-end align-middle">
-                <span class="align-middle"> Exibindo {{ $lists->firstItem() }} até
-                    {{ $lists->lastItem() }}
-                    de {{ $lists->total() }}
-                    registros.</span>
+
+            <div class="ops-modal-card tone-amber mt-3">
+                <div class="ops-modal-card-head"><i class="ri-chat-quote-line" aria-hidden="true"></i> Justificativa da parceira</div>
+                <div class="ops-modal-card-body">{{ $decision->Justification?->justification ?: '—' }}</div>
+                <div class="ops-modal-meta">
+                    <span><i class="ri-user-line" aria-hidden="true"></i>{{ $decision->Justification?->User?->name ?? '—' }}</span>
+                    <span><i class="ri-time-line" aria-hidden="true"></i>{{ $decision->Justification?->justified_at ? \Carbon\Carbon::parse($decision->Justification->justified_at)->format('d/m/Y H:i') : '—' }}</span>
+                </div>
             </div>
-        </div>
-        {{-- FIM Paginador --}}
+
+            <div class="mt-3">
+                <label for="justifyViabDecisionText" class="form-label text-uppercase">Justificativa da decisão</label>
+                <textarea id="justifyViabDecisionText" class="form-control @error('decisionText') is-invalid @enderror" rows="6" wire:model="decisionText"
+                    placeholder="Explique detalhadamente a motivação da decisão"></textarea>
+                @error('decisionText')
+                    <div class="invalid-feedback">{{ $message }}</div>
+                @enderror
+            </div>
+
+            <x-slot name="footer">
+                <button type="button" class="btn btn-outline-secondary" wire:click="closeDecision">Fechar</button>
+                <button type="button" class="btn btn-outline-danger" wire:click="dismissJustification" wire:loading.attr="disabled"
+                    data-confirm="Você está indeferindo a justificativa da parceira: serão aplicadas as penalidades previstas em contrato. Deseja continuar?"
+                    data-confirm-title="Indeferir justificativa" data-confirm-ok="Indeferir" data-confirm-danger>
+                    <i class="ri-close-circle-line" aria-hidden="true"></i> Indeferir
+                </button>
+                <button type="button" class="btn btn-primary" wire:click="grantJustification" wire:loading.attr="disabled"
+                    data-confirm="Você está deferindo a justificativa da parceira: nenhuma penalidade prevista em contrato será aplicada. Deseja continuar?"
+                    data-confirm-title="Deferir justificativa" data-confirm-ok="Deferir">
+                    <i class="ri-checkbox-circle-line" aria-hidden="true"></i> Deferir
+                </button>
+            </x-slot>
+        </x-ops.modal>
     @endif
-    {{-- END LIST --}}
-
-    {{-- Livewire Components --}}
-    @livewire('responsible.actions.tacit-justify', key('justiFyResponsibleTavit'))
-</div>
 </div>

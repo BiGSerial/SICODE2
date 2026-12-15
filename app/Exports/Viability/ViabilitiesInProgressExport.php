@@ -2,34 +2,29 @@
 
 namespace App\Exports\Viability;
 
-use App\Custom\Notestatus;
 use App\Custom\Viabilitiesstatus;
 use App\Models\Viability;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Support\Facades\Auth;
-use Maatwebsite\Excel\Concerns\Exportable;
-use Maatwebsite\Excel\Concerns\FromQuery;
-use Maatwebsite\Excel\Concerns\WithChunkReading;
-use Maatwebsite\Excel\Concerns\WithEvents;
-use Maatwebsite\Excel\Concerns\WithHeadings;
-use Maatwebsite\Excel\Concerns\WithMapping;
-use Maatwebsite\Excel\Concerns\WithProperties;
+use App\Services\Partner\ViabilityListRowPresenter;
+use Maatwebsite\Excel\Concerns\{Exportable, FromQuery, WithChunkReading, WithEvents, WithHeadings, WithMapping, WithProperties};
 use Maatwebsite\Excel\Events\AfterSheet;
 
-class ViabilitiesInProgressExport implements FromQuery, WithMapping, WithHeadings, WithProperties, WithEvents, WithChunkReading, ShouldQueue
+/**
+ * Excel de "Em viabilidade" (Responsável e Engenharia). Gerado pelo `ExportViabilityInProgressJob` com a mesma consulta
+ * da tela (`ViabilityWorkQuery::inProgress`). Não é `ShouldQueue`: o Job já roda na fila e grava o arquivo de uma vez.
+ */
+class ViabilitiesInProgressExport implements FromQuery, WithMapping, WithHeadings, WithProperties, WithEvents, WithChunkReading
 {
     use Exportable;
 
-    /**
-     * Se quiser filtrar pelo mesmo builder do seu método,
-     * basta injetar um Builder no construtor.
-     */
     protected $baseQuery;
 
-    public function __construct($baseQuery = null)
+    protected string $creator;
+
+    public function __construct($baseQuery = null, string $creator = 'SICODE')
     {
         // se não vier, usa todo o modelo Viability
         $this->baseQuery = $baseQuery ?: Viability::query();
+        $this->creator   = $creator;
     }
 
     /**
@@ -37,8 +32,13 @@ class ViabilitiesInProgressExport implements FromQuery, WithMapping, WithHeading
      */
     public function query()
     {
-        return $this->baseQuery
-        ->with(['Note', 'Orders', 'Justification', 'Engineer']);
+        $query = $this->baseQuery
+            ->with(['Note.Orders:id,note_id,ordem,statusSist', 'Orders:orders.id,orders.note_id,orders.ordem', 'Form', 'Engineer:id,name', 'Company:id,name']);
+
+        // A consulta da tela já traz a soma dos dias concedidos; só acrescenta quando vier um builder sem ela.
+        $hasDays = collect($query->getQuery()->columns ?? [])->contains(fn ($c) => str_contains((string) ($c instanceof \Illuminate\Contracts\Database\Query\Expression ? $c->getValue($query->getQuery()->getGrammar()) : $c), 'days_sum'));
+
+        return $hasDays ? $query : $query->withSum('Days as days_sum', 'days');
     }
 
     /**
@@ -46,21 +46,20 @@ class ViabilitiesInProgressExport implements FromQuery, WithMapping, WithHeading
      */
     public function map($viab): array
     {
-
-
+        $days = (int) ($viab->days_sum ?? 0);
 
         return [
             $viab->Note->note,
-            // ordens concatenadas
-            $viab->Orders->pluck('ordem')->implode("\n"),
+            // ordens concatenadas (as da viabilidade; sem elas, as da nota ainda abertas, como na tela)
+            ViabilityListRowPresenter::orders($viab)->implode("\n"),
             $viab->Note->rubrica,
             $viab->hired ? 'SIM' : 'NÃO',
             $viab->hired_at?->format('d/m/Y'),
             $viab->hired_at?->format('H:i'),
             $viab->sended_at?->format('d/m/Y'),
             $viab->sended_at?->format('H:i'),
-            $viab->sended_at?->addDays($viab->getDays() + 7)->format('d/m/Y'),
-            $viab->getDays(),
+            $viab->sended_at?->copy()->addDays($days + 7)->format('d/m/Y'),
+            $days,
             $viab->returned_at?->format('d/m/Y'),
             $viab->returned_at?->format('H:i'),
             $viab->Form?->reason,
@@ -110,8 +109,8 @@ class ViabilitiesInProgressExport implements FromQuery, WithMapping, WithHeading
     public function properties(): array
     {
         return [
-            'creator'        => Auth::user()->name,
-            'lastModifiedBy' => Auth::user()->name,
+            'creator'        => $this->creator,
+            'lastModifiedBy' => $this->creator,
             'title'          => 'Engineers Not Realized',
             'description'    => 'SICODE - Relatório Automático',
             'subject'        => 'Engineers Not Realized',
@@ -154,7 +153,6 @@ class ViabilitiesInProgressExport implements FromQuery, WithMapping, WithHeading
                 // $sheet->getStyle("F1:F{$lastRow}")->getNumberFormat()->setFormatCode('hh:mm');
                 // $sheet->getStyle("H1:H{$lastRow}")->getNumberFormat()->setFormatCode('hh:mm');
                 // $sheet->getStyle("P1:P{$lastRow}")->getNumberFormat()->setFormatCode('hh:mm');
-
 
                 $sheet->getStyle("B1:B{$lastRow}")->getAlignment()->setWrapText(true);
 

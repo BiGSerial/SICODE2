@@ -4,6 +4,7 @@ namespace App\Services\Quality;
 
 use App\Enum\{QualityEventType, QualityProcessState, QualityProcessStatus, QualityStageKind, QualityStageLevel, QualityStageStatus, QualityStageType};
 use App\Models\{Company, File, Note, Notetimeline, Production, QualityEvent, QualityMember, QualityProcess, QualityRejection, QualityRejectionCategory, QualityStage, QualityStageFile, Reclaim, User};
+use App\Support\Errors\ErrorCode;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\{DB, Schema};
 
@@ -37,22 +38,22 @@ class QualityWorkflowService
             $result = collect();
 
             if (!$this->roles->canDispatch($actor)) {
-                throw new QualityWorkflowException('Somente a gestão da Qualidade pode despachar Notas do Pool para o N1 da empresa.');
+                throw QualityWorkflowException::of(ErrorCode::QualityManagerOnly, 'Somente a gestão da Qualidade pode despachar Notas do Pool para o N1 da empresa.');
             }
 
             if ($missing = $this->activities->missing()) {
-                throw new QualityWorkflowException('Defina a atividade de cada ciclo em Qualidade > Critérios e atividades (' . implode(', ', $missing) . ').');
+                throw QualityWorkflowException::of(ErrorCode::QualityActivityNotConfigured, 'Defina a atividade de cada ciclo em Qualidade > Critérios e atividades (' . implode(', ', $missing) . ').');
             }
 
             if (!QualityMember::query()->where('company_id', $company->id)->where('role', QualityMember::N1)->where('active', true)->exists()) {
-                throw new QualityWorkflowException("A empresa {$company->name} não possui N1 cadastrado em Qualidade > Equipe.");
+                throw QualityWorkflowException::of(ErrorCode::QualityNoN1, "A empresa {$company->name} não possui N1 cadastrado em Qualidade > Equipe.");
             }
 
             foreach (collect($notes) as $item) {
                 $note = Note::query()->lockForUpdate()->findOrFail($item instanceof Note ? $item->id : $item);
 
                 if (!$this->eligibility->eligible($note)) {
-                    throw new QualityWorkflowException("A Nota {$note->note} não é elegível para Qualidade.");
+                    throw QualityWorkflowException::of(ErrorCode::QualityNoteNotEligible, "A Nota {$note->note} não é elegível para Qualidade.");
                 }
 
                 $process = QualityProcess::create([
@@ -92,7 +93,7 @@ class QualityWorkflowService
             $designerId ??= $process->current_designer_id;
 
             if (!$this->designers->isEligible($process, $designerId)) {
-                throw new QualityWorkflowException('O usuário precisa ser da mesma empresa do processo e estar habilitado na atividade configurada para este ciclo.');
+                throw QualityWorkflowException::of(ErrorCode::QualityUserNotEnabled, 'O usuário precisa ser da mesma empresa do processo e estar habilitado na atividade configurada para este ciclo.');
             }
 
             $from     = $process->state;
@@ -134,7 +135,7 @@ class QualityWorkflowService
             $this->assertState($process, [QualityProcessState::AWAITING_N1_DISPATCH]);
 
             if (!$this->designers->isEligible($process, $actor->id)) {
-                throw new QualityWorkflowException('Seu usuário não está habilitado na atividade configurada para este ciclo.');
+                throw QualityWorkflowException::of(ErrorCode::QualityUserNotEnabled, 'Seu usuário não está habilitado na atividade configurada para este ciclo.');
             }
 
             $from    = $process->state;
@@ -175,7 +176,7 @@ class QualityWorkflowService
                 $this->assignDesigner(QualityProcess::findOrFail($id), $actor, $designerId, $observation);
                 $result['done']++;
             } catch (QualityWorkflowException $e) {
-                $result['failed'][$id] = $e->getMessage();
+                $result['failed'][$id] = $e->userMessage();
             }
         }
 
@@ -194,14 +195,14 @@ class QualityWorkflowService
             $this->assertN1($actor, $process);
 
             if (!$this->designers->isEligible($process, $designerId)) {
-                throw new QualityWorkflowException('O usuário precisa ser da mesma empresa do processo e estar habilitado na atividade configurada para este ciclo.');
+                throw QualityWorkflowException::of(ErrorCode::QualityUserNotEnabled, 'O usuário precisa ser da mesma empresa do processo e estar habilitado na atividade configurada para este ciclo.');
             }
 
             $stage    = $this->currentStage($process, [QualityStageKind::EXECUTION]);
             $previous = $stage->assigned_user_id;
 
             if ((string) $previous === $designerId) {
-                throw new QualityWorkflowException('A atividade já está com este usuário.');
+                throw QualityWorkflowException::of(ErrorCode::QualityAlreadyWithUser, 'A atividade já está com este usuário.');
             }
 
             $designer = User::findOrFail($designerId);
@@ -362,7 +363,7 @@ class QualityWorkflowService
             $observation = trim((string) $observation) ?: null;
 
             if (!$reasons) {
-                throw new QualityWorkflowException('Informe ao menos um motivo (categoria e subcategoria) da ' . ($isN1 ? 'rejeição.' : 'devolução.'));
+                throw QualityWorkflowException::of(ErrorCode::QualityReasonInvalid, 'Informe ao menos um motivo (categoria e subcategoria) da ' . ($isN1 ? 'rejeição.' : 'devolução.'));
             }
             $this->validateRejectionReasons($process->phase, $reasons);
 
@@ -415,13 +416,13 @@ class QualityWorkflowService
         $service = $this->activities->serviceFor(QualityStageType::BUDGET);
 
         if (!$service) {
-            throw new QualityWorkflowException('A atividade do 2º ciclo não está configurada em Qualidade > Critérios e atividades.');
+            throw QualityWorkflowException::of(ErrorCode::QualityActivityNotConfigured, 'A atividade do 2º ciclo não está configurada em Qualidade > Critérios e atividades.');
         }
 
         $designer = User::findOrFail($process->current_designer_id);
 
         if (Production::query()->where('note_id', $process->note_id)->where('service_id', $service->uuid)->where('completed', false)->exists()) {
-            throw new QualityWorkflowException("A Nota já possui atividade aberta no serviço {$service->service}.");
+            throw QualityWorkflowException::of(ErrorCode::QualityOpenActivityExists, "A Nota já possui atividade aberta no serviço {$service->service}.");
         }
 
         $this->closeProduction($process, $actor, 'Qualidade: 1º ciclo aprovado pelo N2; atividade encerrada.', applySurveyToNote: true);
@@ -446,7 +447,7 @@ class QualityWorkflowService
         $justification = trim($justification);
 
         if ($justification === '') {
-            throw new QualityWorkflowException('Explique por que a devolução do N2 está sendo questionada.');
+            throw QualityWorkflowException::of(ErrorCode::QualityCommentRule, 'Explique por que a devolução do N2 está sendo questionada.');
         }
 
         return DB::transaction(function () use ($process, $actor, $justification) {
@@ -477,14 +478,14 @@ class QualityWorkflowService
         $comment = trim($comment);
 
         if ($comment === '') {
-            throw new QualityWorkflowException('Escreva o comentário.');
+            throw QualityWorkflowException::of(ErrorCode::QualityCommentRule, 'Escreva o comentário.');
         }
 
         return DB::transaction(function () use ($process, $actor, $comment, $visibility) {
             $process = $this->lock($process);
 
             if ($process->status !== QualityProcessStatus::ACTIVE) {
-                throw new QualityWorkflowException('Processo encerrado não aceita comentários.');
+                throw QualityWorkflowException::of(ErrorCode::QualityCommentRule, 'Processo encerrado não aceita comentários.');
             }
 
             $stage = QualityStage::query()->where('quality_process_id', $process->id)->latest('id')->first();
@@ -492,7 +493,7 @@ class QualityWorkflowService
                 $this->roles->canActAsN2($actor, $process)               => 'N2',
                 $this->roles->canActAsN1($actor, $process)               => 'N1',
                 $stage && $this->roles->canActAsDesigner($actor, $stage) => 'DESIGNER',
-                default                                                  => throw new QualityWorkflowException('Usuário sem participação neste processo.'),
+                default                                                  => throw QualityWorkflowException::of(ErrorCode::QualityCommentRule, 'Usuário sem participação neste processo.'),
             };
 
             if ($role === 'DESIGNER') {
@@ -552,7 +553,7 @@ class QualityWorkflowService
         $service = $this->activities->serviceFor($process->phase);
 
         if (!$service) {
-            throw new QualityWorkflowException('A atividade do ' . $process->phase->short() . ' não está configurada em Qualidade > Critérios e atividades.');
+            throw QualityWorkflowException::of(ErrorCode::QualityActivityNotConfigured, 'A atividade do ' . $process->phase->short() . ' não está configurada em Qualidade > Critérios e atividades.');
         }
 
         if ($process->production_id) {
@@ -560,7 +561,7 @@ class QualityWorkflowService
         }
 
         if (Production::query()->where('note_id', $process->note_id)->where('service_id', $service->uuid)->where('completed', false)->exists()) {
-            throw new QualityWorkflowException("A Nota já possui atividade aberta no serviço {$service->service}. Encerre ou transfira antes de despachar pela Qualidade.");
+            throw QualityWorkflowException::of(ErrorCode::QualityOpenActivityExists, "A Nota já possui atividade aberta no serviço {$service->service}. Encerre ou transfira antes de despachar pela Qualidade.");
         }
 
         $note = $process->Note()->first();
@@ -592,28 +593,28 @@ class QualityWorkflowService
     private function assertState(QualityProcess $process, array $allowed): void
     {
         if ($process->status !== QualityProcessStatus::ACTIVE || !in_array($process->state, $allowed, true)) {
-            throw new QualityWorkflowException('Ação indisponível: o processo está em "' . $process->state->label() . '".');
+            throw QualityWorkflowException::of(ErrorCode::QualityStepUnavailable, 'Ação indisponível: o processo está em "' . $process->state->label() . '".');
         }
     }
 
     private function assertN1(User $actor, QualityProcess $process): void
     {
         if (!$this->roles->canActAsN1($actor, $process)) {
-            throw new QualityWorkflowException('Somente o N1 da empresa do processo pode executar esta ação.');
+            throw QualityWorkflowException::of(ErrorCode::QualityN1Only, 'Somente o N1 da empresa do processo pode executar esta ação.');
         }
     }
 
     private function assertN2(User $actor, QualityProcess $process): void
     {
         if (!$this->roles->canActAsN2($actor, $process)) {
-            throw new QualityWorkflowException('Somente o N2 pode executar esta ação.');
+            throw QualityWorkflowException::of(ErrorCode::QualityN2Only, 'Somente o N2 pode executar esta ação.');
         }
     }
 
     private function assertDesigner(User $actor, QualityStage $stage): void
     {
         if (!$this->roles->canActAsDesigner($actor, $stage)) {
-            throw new QualityWorkflowException('Esta atividade foi despachada a outro usuário.');
+            throw QualityWorkflowException::of(ErrorCode::QualityOtherAssignee, 'Esta atividade foi despachada a outro usuário.');
         }
     }
 
@@ -629,7 +630,7 @@ class QualityWorkflowService
             ->first();
 
         if (!$stage) {
-            throw new QualityWorkflowException('Etapa antiga ou já tratada.');
+            throw QualityWorkflowException::of(ErrorCode::QualityStepUnavailable, 'Etapa antiga ou já tratada.');
         }
 
         return $stage;
@@ -656,7 +657,7 @@ class QualityWorkflowService
             $file = File::findOrFail($fileId);
 
             if ((int) $file->note_id !== (int) $process->note_id) {
-                throw new QualityWorkflowException('Arquivo não pertence à Nota da Production.');
+                throw QualityWorkflowException::of(ErrorCode::QualityFileNotFromNote, 'Arquivo não pertence à Nota da Production.');
             }
 
             QualityStageFile::firstOrCreate(['quality_stage_id' => $stage->id, 'file_id' => $file->id], [
@@ -679,20 +680,20 @@ class QualityWorkflowService
             $category = $categories->get((int) ($reason['category_id'] ?? 0));
 
             if (!$category || $category->parent_id || !$category->active || !$category->{$column}) {
-                throw new QualityWorkflowException('O motivo selecionado está inativo ou não se aplica a este ciclo.');
+                throw QualityWorkflowException::of(ErrorCode::QualityReasonInvalid, 'O motivo selecionado está inativo ou não se aplica a este ciclo.');
             }
 
             $hasChildren = QualityRejectionCategory::query()->where('parent_id', $category->id)->where('active', true)->where($column, true)->exists();
 
             if ($hasChildren && empty($reason['subcategory_id'])) {
-                throw new QualityWorkflowException("Informe a subcategoria do motivo \"{$category->name}\".");
+                throw QualityWorkflowException::of(ErrorCode::QualityReasonInvalid, "Informe a subcategoria do motivo \"{$category->name}\".");
             }
 
             if (!empty($reason['subcategory_id'])) {
                 $sub = QualityRejectionCategory::find($reason['subcategory_id']);
 
                 if (!$sub || !$sub->active || (int) $sub->parent_id !== (int) $category->id || !$sub->{$column}) {
-                    throw new QualityWorkflowException('A subcategoria selecionada não pertence ao motivo informado ou não se aplica a este ciclo.');
+                    throw QualityWorkflowException::of(ErrorCode::QualityReasonInvalid, 'A subcategoria selecionada não pertence ao motivo informado ou não se aplica a este ciclo.');
                 }
             }
         }

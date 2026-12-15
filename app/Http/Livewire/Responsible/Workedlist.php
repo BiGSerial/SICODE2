@@ -2,150 +2,25 @@
 
 namespace App\Http\Livewire\Responsible;
 
-use App\Models\City;
-use App\Models\{File, WorkReport};
-use App\Services\Files\FileStorageService;
-use Livewire\{Component, WithPagination};
+use App\Http\Livewire\Engineers\Workedlist as InformList;
 
-class Workedlist extends Component
+/**
+ * Lista de informes do Responsável (rota responsible.inform_list): a mesma tela da Engenharia (`Engineers\Workedlist`),
+ * no perfil `responsible`. Sem nada exclusivo da Engenharia: só informes não rejeitados (sem o seletor de situação) e o detalhe
+ * enxuto do informe (`partner.show.show-work-form`) no lugar do dossiê com PEP e operações.
+ */
+class Workedlist extends InformList
 {
-    use WithPagination;
-
-    protected $paginationTheme = 'bootstrap';
-
-    public $perPage = 50;
-
-    public $cities;
-
-    public $files_selected = [];
-
-    public $search;
-
-    // search by date
-    public $date_in;
-
-    public $date_out;
-    // public $dateBy = 'sended_at';
-
-    // Filters
-    private $filter_group = 'partner_forms';
-
-    private $filter;
-
-    protected $queryString = [
-        'search'  => ['except' => '', 'as' => 'buscar'],
-        'page'    => ['except' => 1, 'as' => 'p'],
-        'perPage' => ['as' => 'pp'],
-    ];
-
-    protected $listeners = [
-        'refresh_list' => '$refresh',
-    ];
-
-    public function mount()
+    protected function profile(): string
     {
-        $this->cities = City::orderBy('cidade')->get();
+        return 'responsible';
     }
 
-    public function cleanAll()
+    protected function screenTexts(): array
     {
-        $this->search   = '';
-        $this->date_in  = '';
-        $this->date_out = '';
-    }
-
-    public function downloadFile($id)
-    {
-        if ($file = File::find($id)) {
-
-            $storage = app(FileStorageService::class);
-
-            if ($storage->exists($file)) {
-                return $storage->download($file);
-            } else {
-                $this->dispatchBrowserEvent('swal', [
-                    'position' => 'center',
-                    'icon'     => 'error',
-                    'title'    => 'ARQUIVO INEXISTENTE!',
-                    'timer'    => 5000,
-                ]);
-
-                return;
-            }
-        }
-    }
-
-    public function getListsProperty()
-    {
-        if (!(session_status() == PHP_SESSION_ACTIVE)) {
-            if (!session()->isStarted()) {
-                session()->start();
-            }
-        }
-
-        if (isset($_SESSION['filter'][$this->filter_group])) {
-            $this->filter = $_SESSION['filter'][$this->filter_group];
-        }
-
-        $query = WorkReport::query()->active();
-
-        $query->where('rejected', false);
-
-        if (!auth()->user()->superadm) {
-
-            if (Auth()->user()->Companies->isNotEmpty()) {
-                $query->where(function ($q) {
-                    $q->whereIn('company_id', Auth()->user()->Companies->pluck('id')->toArray())
-                    ->orWhere('company_id', Auth()->user()->Company->id);
-                });
-            } else {
-                $query->where('company_id', Auth()->user()->Company->id);
-            }
-        }
-
-        if (($this->date_in || $this->date_out)) {
-
-            if ($this->date_in && !$this->date_out) {
-                $query->whereDate('informed_at', '>=', $this->date_in);
-            }
-
-            if (!$this->date_in && $this->date_out) {
-                $query->whereDate('informed_at', '<=', $this->date_out);
-            }
-
-            if ($this->date_in && $this->date_out) {
-                $query->whereBetween('informed_at', [$this->date_in, $this->date_out]);
-            }
-        }
-
-        if ($this->search) {
-            $query->where(function ($q) {
-                $q->WhereRelation('Note', 'note', 'like', "%$this->search%")
-                    ->orWhereRelation('Orders', 'ordem', 'like', "%$this->search%");
-            });
-        }
-
-        if (isset($this->filter['city'])) {
-            $query->whereRelation('Note', function ($q) {
-                $q->whereIn('lexp', $this->filter['city']);
-            });
-        }
-
-        if (isset($this->filter['rubrica'])) {
-            $query->whereRelation('Note', function ($q) {
-                $q->whereIn('rubrica', $this->filter['rubrica']);
-            });
-        }
-
-        $query->orderBy('created_at', 'DESC');
-
-        return $query;
-    }
-
-    public function render()
-    {
-        return view('livewire.responsible.workedlist', [
-            'lists' => $this->lists->paginate($this->perPage),
-        ]);
+        return [
+            'eyebrow'  => 'Controle · Responsável · Informes finais',
+            'subtitle' => 'Informes finais de obra das suas empreiteiras, do mais recente para o mais antigo: onde foi, de quem é, em que situação está e se a ADS chegou.',
+        ];
     }
 }

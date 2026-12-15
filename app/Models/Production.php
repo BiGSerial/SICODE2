@@ -105,7 +105,12 @@ class Production extends Model
             $serviceIds = app(\App\Services\Quality\QualityActivities::class)->serviceIds();
 
             if ($serviceIds && in_array($production->service_id, $serviceIds, true) && QualityProcess::query()->where('note_id', $production->note_id)->active()->exists()) {
-                throw new \App\Services\Quality\QualityWorkflowException('Esta Nota está em processo de Qualidade: somente o N1 da Qualidade pode despachá-la ao desenhista.');
+                $activity = Service::query()->where('uuid', $production->service_id)->value('service') ?: 'esta atividade';
+
+                throw \App\Services\Quality\QualityWorkflowException::of(
+                    \App\Support\Errors\ErrorCode::NoteInQuality,
+                    "Esta Nota está em processo de Qualidade: somente o N1 da Qualidade pode despachar {$activity}."
+                );
             }
         });
 

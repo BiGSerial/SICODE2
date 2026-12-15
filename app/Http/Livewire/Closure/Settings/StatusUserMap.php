@@ -2,8 +2,7 @@
 
 namespace App\Http\Livewire\Closure\Settings;
 
-use App\Services\Closure\{ClosureArea, ClosureStatusUserRouteService};
-use InvalidArgumentException;
+use App\Services\Closure\{ClosureArea, ClosureSettingsException, ClosureStatusUserRouteService};
 use Livewire\Component;
 
 /**
@@ -36,8 +35,8 @@ class StatusUserMap extends Component
 
         try {
             $result = app(ClosureStatusUserRouteService::class)->sync($area, $this->selected[$area] ?? [], auth()->user());
-        } catch (InvalidArgumentException $exception) {
-            $this->toast('Não foi possível salvar', $exception->getMessage(), 'error');
+        } catch (ClosureSettingsException $exception) {
+            $this->toast('Não foi possível salvar', $exception->userMessage(), 'error');
             $this->reload();
 
             return;

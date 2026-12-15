@@ -46,7 +46,7 @@ class ProcessChat extends Component
         try {
             $workflow->addComment($process, auth()->user(), $this->text, $this->visibility);
         } catch (QualityWorkflowException $e) {
-            $this->addError('text', $e->getMessage());
+            $this->addError('text', $e->userMessage());
 
             return;
         }

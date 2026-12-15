@@ -56,7 +56,7 @@ class D5ConsultScreenTest extends TestCase
         $five->update(['work_report_id' => $report->id]);
 
         Livewire::test(WaitingFiveNotes::class)
-            ->assertSee('DT Informe')
+            ->assertSee('Data de entrega do informe')
             ->assertSee('ops-informe-tag', false)
             ->assertSee('#' . $report->id)
             ->assertSee('13/10/2026')

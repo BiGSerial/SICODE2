@@ -5,6 +5,7 @@ namespace App\Http\Livewire\Partner\FiveNote\Actions;
 use App\Models\{EvidenceFile, FiveNote};
 use App\Services\D5\D5WorkflowService;
 use App\Services\Files\EvidenceFileService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\{DB, Log};
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
@@ -334,7 +335,7 @@ class FinishD5 extends Component
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'OPERAÇÃO FALHOU',
-                'html'     => 'Não foi possível encerrar a D5. Tente novamente. Se o problema continuar, entre em contato com o suporte e informe: ' . class_basename($th) . ' — ' . e(\Illuminate\Support\Str::limit($th->getMessage(), 160)),
+                'html'     => 'Não foi possível encerrar a D5. Tente novamente. Se o problema continuar, entre em contato com o suporte e informe: ' . class_basename($th) . ' — ' . e(\Illuminate\Support\Str::limit(UnexpectedError::message($th, ErrorCode::PaymentUnexpected, ['component' => static::class]), 160)),
             ]);
         }
     }
@@ -371,7 +372,7 @@ class FinishD5 extends Component
 
             $this->dispatchBrowserEvent('torrada', [
                 'status'   => 'error',
-                'menssage' => 'Falha ao atualizar os detalhes do passivo.',
+                'menssage' => 'Falha ao atualizar os detalhes do passivo.' . UnexpectedError::suffix($th, ErrorCode::PaymentUnexpected, ['component' => static::class]),
             ]);
         }
     }

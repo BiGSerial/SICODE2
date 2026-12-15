@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Files\Manager;
 
 use App\Models\{File, Note, Service};
 use App\Services\Files\{FileStorageService, FileUploadService};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Livewire\{Component, WithFileUploads};
 
 class Fileedit extends Component
@@ -86,7 +87,7 @@ class Fileedit extends Component
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'error',
-                'title'    => 'ERRO AO REMOVER ARQUIVO',
+                'title'    => 'ERRO AO REMOVER ARQUIVO' . UnexpectedError::suffix($th, ErrorCode::FileUnexpected, ['component' => static::class]),
                 'timer'    => 3000,
 
             ]);
@@ -139,11 +140,11 @@ class Fileedit extends Component
                     $this->file->file_name,
                     $extension,
                 );
-            } catch (\Throwable) {
+            } catch (\Throwable $e) {
                 $this->dispatchBrowserEvent('swal', [
                     'position' => 'center',
                     'icon'     => 'warning',
-                    'title'    => 'ERRO AO SALVAR',
+                    'title'    => 'ERRO AO SALVAR' . UnexpectedError::suffix($e, ErrorCode::FileUnexpected, ['component' => static::class]),
                     'html'     => '<div class="card bg-primary text-white"><div class="card-body">
                     <p class="fw-bold">Ocorreu um erro ao salvar o arquivo. Aparentemente não foi concluído o upload. Tente novamente. </p>
 

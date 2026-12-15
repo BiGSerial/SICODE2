@@ -226,7 +226,7 @@ class DepositCalendar extends Component
                 $entry,
             );
         } catch (ClosureOrderWorkflowException $exception) {
-            $this->addError('confirmReason', $exception->getMessage());
+            $this->addError('confirmReason', $exception->userMessage());
 
             return;
         }
@@ -283,7 +283,7 @@ class DepositCalendar extends Component
             $signal = app(ClosurePartnerSignalService::class)->releaseDeposit($entry->Signal, auth()->user(), $this->releaseNote);
         } catch (ClosureOrderWorkflowException $exception) {
             $this->cancelRelease();
-            $this->toast('Não foi possível liberar', $exception->getMessage(), 'warning');
+            $this->toast('Não foi possível liberar', $exception->userMessage(), 'warning');
 
             return;
         }
@@ -374,7 +374,7 @@ class DepositCalendar extends Component
 
                 $done++;
             } catch (ClosureOrderWorkflowException $exception) {
-                $refused[] = "Depósito {$entry->deposit} ({$entry->scheduled_date->format('d/m/Y')}): {$exception->getMessage()}";
+                $refused[] = "Depósito {$entry->deposit} ({$entry->scheduled_date->format('d/m/Y')}): {$exception->userMessage()}";
             }
         }
 

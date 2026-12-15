@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Monitor\Services;
 
 use App\Models\Edp_depc\{BaseEP, BaseOV};
 use App\Models\{Manualconfirm, Production};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Carbon\Carbon;
 use Livewire\{Component, WithPagination};
 
@@ -162,7 +163,7 @@ class Inconsistencylist extends Component
             if (env('APP_DEBUG')) {
                 $this->dispatchBrowserEvent('torrada', [
                     'status'   => 'wawrning',
-                    'menssage' => $th->getMessage(),
+                    'menssage' => UnexpectedError::message($th, ErrorCode::GeneralUnexpected, ['component' => static::class]),
                 ]);
             }
         }

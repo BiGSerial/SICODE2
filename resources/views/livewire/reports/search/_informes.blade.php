@@ -30,17 +30,14 @@
                             <span class="mp-pill">{{ $lists->Partials->count() }}</span>
                         </div>
                         <div class="table-responsive">
-                            <table class="table table-sm align-middle mb-0 mp-table rs-inf-table">
+                            <table class="table table-sm align-middle mb-0 mp-table rs-inf-table pstep-table">
                                 <colgroup>
-                                    <col class="col-pct-8">
+                                    <col class="col-pct-9">
                                     <col class="col-pct-10">
-                                    <col class="col-pct-14">
-                                    <col class="col-pct-14">
-                                    <col class="col-pct-9">
-                                    <col class="col-pct-9">
-                                    <col class="col-pct-9">
-                                    <col class="col-pct-9">
-                                    <col class="col-pct-12">
+                                    <col class="col-pct-13">
+                                    <col class="col-pct-13">
+                                    <col class="col-pct-34">
+                                    <col class="col-pct-15">
                                     <col class="col-pct-6">
                                 </colgroup>
                                 <thead>
@@ -49,21 +46,26 @@
                                         <th>Ordens</th>
                                         <th>Empresa</th>
                                         <th>Responsável</th>
-                                        <th>Entregue em</th>
-                                        <th>Aprovação</th>
-                                        <th>Fiscalização</th>
-                                        <th>Pagamento</th>
+                                        <th class="text-center">Linha do tempo</th>
                                         <th>Status atual</th>
                                         <th class="text-end">Ações</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    @foreach ($lists->Partials as $partial)
+                                    @foreach ($lists->Partials->sortBy(fn ($p) => [$p->created_at?->timestamp ?? PHP_INT_MAX, $p->id]) as $partial)
+                                        @php
+                                            $pState = match (true) {
+                                                (bool) $partial->deny                    => ['tone' => 'red', 'icon' => 'ri-close-circle-line', 'label' => 'REJEITADO'],
+                                                $partial->allow && $partial->payment     => ['tone' => 'green', 'icon' => 'ri-checkbox-circle-line', 'label' => 'PAGO'],
+                                                $partial->allow && $partial->supervision => ['tone' => 'amber', 'icon' => 'ri-ruler-line', 'label' => 'EM MEDIÇÃO'],
+                                                (bool) $partial->allow                   => ['tone' => 'amber', 'icon' => 'ri-search-eye-line', 'label' => 'EM FISCALIZAÇÃO'],
+                                                default                                  => ['tone' => 'blue', 'icon' => 'ri-hourglass-line', 'label' => 'AGUARDANDO APROVAÇÃO'],
+                                            };
+                                        @endphp
                                         <tr wire:key="partial-{{ $partial->id }}"
                                             wire:dblclick="$dispatchTo('partner.show.show-partial-info', 'show_form', [{{ $partial->id }}])">
                                             <td>
                                                 <x-ops.informe-tag :id="$partial->id" partial :scopes="$partial->scopeTags()" />
-                                                </span>
                                             </td>
                                             <td>
                                                 <div class="rs-inf-orders">
@@ -74,23 +76,14 @@
                                             </td>
                                             <td>{{ $partial->Company->name }}</td>
                                             <td>{{ $partial->responsible ?? 'Desconhecido' }}</td>
-                                            {{-- Linha do tempo do informe: cada data só aparece se a etapa aconteceu (aprovado, fiscalizado, pago). --}}
-                                            <td><x-ops.date :date="$partial->created_at" :time="true" hint="Entrega do informe pelo parceiro" /></td>
-                                            <td><x-ops.date :date="$partial->allow ? $partial->decision_at : null" :time="true" hint="Aprovação pelo engenheiro" /></td>
-                                            <td><x-ops.date :date="$partial->supervision ? $partial->supervision_at : null" :time="true" hint="Fiscalização" /></td>
-                                            <td><x-ops.date :date="$partial->payment ? $partial->payment_at : null" :time="true" hint="Pagamento" /></td>
+                                            {{-- Entregue → Aprovação → Fiscalização → Medição → Concluído, com a data de cada etapa (a decisão aparece
+                                                 também na rejeição) e a etapa ativa pulsando. --}}
+                                            <td class="text-center"><x-engineers.partial-steps :partial="$partial" /></td>
                                             <td>
-                                                @if ($partial->deny)
-                                                    <x-ops.badge tone="red" label="REJEITADO" icon="ri-close-circle-line" sm />
-                                                @elseif($partial->allow && !$partial->supervision)
-                                                    <x-ops.badge tone="amber" label="EM FISCALIZAÇÃO" icon="ri-search-eye-line" sm />
-                                                @elseif($partial->allow && $partial->supervision && !$partial->payment)
-                                                    <x-ops.badge tone="amber" label="EM MEDIÇÃO" icon="ri-ruler-line" sm />
-                                                @elseif($partial->allow && $partial->complete)
-                                                    <x-ops.badge tone="green" label="PAGO" icon="ri-checkbox-circle-line" sm />
-                                                @else
-                                                    <x-ops.badge tone="muted" label="DESCONHECIDO" sm />
-                                                @endif
+                                                <div class="ops-cell-stack">
+                                                    <x-ops.badge :tone="$pState['tone']" :label="$pState['label']" :icon="$pState['icon']" sm />
+                                                    <span class="ops-sub">{{ \App\Services\Engineers\PartialProgress::headline($partial) }}</span>
+                                                </div>
                                             </td>
                                             <td class="text-end">
                                                 <button type="button" class="btn btn-outline-secondary btn-sm" title="Abrir informe parcial"

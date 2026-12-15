@@ -16,6 +16,11 @@ class ProductionFiveNoteResolver
 {
     public function resolve(Production $production): ?FiveNote
     {
+        // Parcial não tem D5: vínculos legados (dfive/pivot em produção de parcial) são ignorados.
+        if ($production->partial) {
+            return null;
+        }
+
         // Para as novas Productions de Medição, este é o vínculo autoritativo.
         // Pivots e links de fluxo abaixo permanecem apenas para o histórico.
         $contextFive = $production->relationLoaded('measurementContext')

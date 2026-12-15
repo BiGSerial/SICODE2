@@ -259,7 +259,7 @@ class Show extends Component
         try {
             $this->work()->postMessage($this->note(), auth()->user(), $this->chatBody, $visibility, null, null);
         } catch (ClosureWorkException $e) {
-            $this->notify($e->getMessage(), 'warning');
+            $this->notify($e->userMessage(), 'warning');
 
             return;
         }
@@ -369,7 +369,7 @@ class Show extends Component
                     : app(ClosureIssueWorkflowService::class)->requestToArea($state, $this->issueArea, $category, $subcategory, auth()->user(), $this->issueDescription, $message, $this->issueBlocking, $requirements);
                 $ok++;
             } catch (ClosureIssueWorkflowException|ClosureOrderWorkflowException $e) {
-                $errors[] = 'Ordem ' . ($state->Order?->ordem ?? $state->id) . ': ' . $e->getMessage();
+                $errors[] = 'Ordem ' . ($state->Order?->ordem ?? $state->id) . ': ' . $e->userMessage();
             }
         }
 
@@ -437,7 +437,7 @@ class Show extends Component
                 default                                     => abort(403),
             };
         } catch (ClosureIssueWorkflowException $e) {
-            $this->notify($e->getMessage(), 'warning');
+            $this->notify($e->userMessage(), 'warning');
 
             return;
         }
@@ -477,7 +477,7 @@ class Show extends Component
         try {
             app(ClosurePriorityService::class)->request($this->note(), $this->priorityReason, auth()->user());
         } catch (ClosurePriorityException $e) {
-            $this->notify($e->getMessage(), 'warning');
+            $this->notify($e->userMessage(), 'warning');
 
             return;
         }
@@ -499,7 +499,7 @@ class Show extends Component
                 ? $service->accept($request, auth()->user(), $this->priorityDecisionNote)
                 : $service->decline($request, auth()->user(), $this->priorityDecisionNote);
         } catch (ClosurePriorityException $e) {
-            $this->notify($e->getMessage(), 'warning');
+            $this->notify($e->userMessage(), 'warning');
 
             return;
         }
@@ -560,7 +560,7 @@ class Show extends Component
             app(ClosureOrderWorkflowService::class)->changeStatus($state, $this->statusTarget, auth()->user(), $this->statusReason ?: null, null, $this->statusPauseCategoryId !== '' ? (int) $this->statusPauseCategoryId : null);
         } catch (ClosureOrderWorkflowException $e) {
             $this->statusConfirming = false;
-            $this->notify($e->getMessage(), 'warning');
+            $this->notify($e->userMessage(), 'warning');
 
             return;
         }
@@ -617,7 +617,7 @@ class Show extends Component
                 $result    = $workflow->finish($state, auth()->user());
                 $receipt[] = ['ordem' => $state->Order?->ordem, 'ok' => true, 'message' => ClosureOperationalStatus::labelFor($result->operational_status)];
             } catch (ClosureOrderWorkflowException $e) {
-                $receipt[] = ['ordem' => $state->Order?->ordem, 'ok' => false, 'message' => $e->getMessage()];
+                $receipt[] = ['ordem' => $state->Order?->ordem, 'ok' => false, 'message' => $e->userMessage()];
             }
         }
 

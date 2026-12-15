@@ -4,6 +4,7 @@ namespace App\Services\Quality;
 
 use App\Enum\{QualityStageLevel};
 use App\Models\{QualityChecklistEntry, QualityChecklistRun, QualityChecklistTemplate, QualityProcess, QualityStage, User};
+use App\Support\Errors\ErrorCode;
 use Illuminate\Support\Facades\DB;
 
 class QualityChecklistService
@@ -67,7 +68,7 @@ class QualityChecklistService
                 }
 
                 if ($status === 'ISSUE' && trim((string) ($data['observation'] ?? '')) === '') {
-                    throw new QualityWorkflowException("Descreva o apontamento do item {$entry->code}.");
+                    throw QualityWorkflowException::of(ErrorCode::QualityChecklistPending, "Descreva o apontamento do item {$entry->code}.");
                 }
                 $entry->update(['status' => $status, 'observation' => $status === 'ISSUE' ? trim($data['observation']) : null]);
             }
@@ -94,7 +95,7 @@ class QualityChecklistService
     public function resolve(QualityChecklistEntry $entry, User $user, string $resolution): void
     {
         if ($entry->status !== 'ISSUE') {
-            throw new QualityWorkflowException('Este apontamento não está disponível para resolução.');
+            throw QualityWorkflowException::of(ErrorCode::QualityChecklistPending, 'Este apontamento não está disponível para resolução.');
         }
         $entry->update(['status' => 'RESOLVED', 'resolution' => trim($resolution), 'resolved_by' => $user->id, 'resolved_at' => now()]);
     }
@@ -103,7 +104,7 @@ class QualityChecklistService
     public function reopenResolution(QualityChecklistEntry $entry): void
     {
         if ($entry->status !== 'RESOLVED') {
-            throw new QualityWorkflowException('Somente respostas ainda não validadas podem ser refeitas.');
+            throw QualityWorkflowException::of(ErrorCode::QualityChecklistPending, 'Somente respostas ainda não validadas podem ser refeitas.');
         }
         $entry->update(['status' => 'ISSUE', 'resolved_by' => null, 'resolved_at' => null]);
     }
@@ -130,7 +131,7 @@ class QualityChecklistService
     public function validate(QualityChecklistEntry $entry, User $user, bool $accepted): void
     {
         if ($entry->status !== 'RESOLVED') {
-            throw new QualityWorkflowException('Somente apontamentos resolvidos podem ser validados.');
+            throw QualityWorkflowException::of(ErrorCode::QualityChecklistPending, 'Somente apontamentos resolvidos podem ser validados.');
         }
         $entry->update(['status' => $accepted ? 'VALIDATED' : 'ISSUE', 'validated_by' => $user->id, 'validated_at' => now()]);
     }
@@ -142,7 +143,7 @@ class QualityChecklistService
             ->whereIn('quality_stage_id', $this->cycleStageIds($process))->latest('id')->first();
 
         if ($run && $run->Entries()->whereIn('status', ['ISSUE', 'RESOLVED'])->exists()) {
-            throw new QualityWorkflowException('Existem apontamentos do checklist aguardando correção ou validação.');
+            throw QualityWorkflowException::of(ErrorCode::QualityChecklistPending, 'Existem apontamentos do checklist aguardando correção ou validação.');
         }
     }
 }

@@ -2,59 +2,66 @@
 
 namespace App\Http\Livewire\Btzero\Forms;
 
-use App\Models\Company;
-use App\Models\Note;
-use App\Models\Order;
-use App\Models\RamalReport;
-use App\Models\WorkReport;
+use App\Models\{Company, Note, Order, RamalReport};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
 class Workreports extends Component
 {
     public ?Note $note = null;
+
     public $preNote;
+
     public $notes;
+
     public $search;
+
     public $s_order;
+
     public bool $hasFiles = false;
 
     public $companies;
+
     public $company;
 
     public $equipment;
+
     public $meeters;
+
     public $model_equipment = [
-        'type' => null,
+        'type'      => null,
         'patrimony' => null,
-        'fases' => null,
-        'pole' => null,
+        'fases'     => null,
+        'pole'      => null,
         'installed' => false,
     ];
 
     public $model_meeter = [
         'number' => null,
-        'borne' => null,
-        'fases' => null,
+        'borne'  => null,
+        'fases'  => null,
     ];
 
     public $form = [
-        'note_id' => null,
-        'company_id' => null,
-        'user_id' => null,
-        'date' => null,
-        'equipment' => null,
-        'connection' => null,
-        'changes' => null,
+        'note_id'     => null,
+        'company_id'  => null,
+        'user_id'     => null,
+        'date'        => null,
+        'equipment'   => null,
+        'connection'  => null,
+        'changes'     => null,
         'observation' => null,
-        'damage' => null,
+        'damage'      => null,
         'description' => '',
-        'team' => null,
-        'responsible' => null
+        'team'        => null,
+        'responsible' => null,
     ];
 
     public $temp_orders = [];
+
     public $temp_equipment = [];
+
     public $temp_meeters = [];
 
     protected $listeners = [
@@ -65,49 +72,49 @@ class Workreports extends Component
     ];
 
     protected $rules = [
-        'company' => 'required',
-        'form.date' => 'nullable|date|before_or_equal:today',
+        'company'        => 'required',
+        'form.date'      => 'nullable|date|before_or_equal:today',
         'form.equipment' => 'required|boolean',
         // 'form.changes' => 'boolean',
         'form.observation' => 'nullable|string|max:5000',
         // 'form.damage' => 'nullable|boolean',
         'form.description' => 'nullable|string|min:10|max:5000',
-        'form.connection' => 'nullable|boolean',
-        'form.team' => 'nullable|string|max:255',
-        'form.dd' => 'nullable|string|max:255',
+        'form.connection'  => 'nullable|boolean',
+        'form.team'        => 'nullable|string|max:255',
+        'form.dd'          => 'nullable|string|max:255',
         'form.responsible' => 'nullable|string|max:255',
-        'form.informer' => 'nullable|string|max:255',
+        'form.informer'    => 'nullable|string|max:255',
 
     ];
 
     public function messages()
     {
         return [
-            'company.required' => 'O campo [Empresa] é obrigatório.',
-            'form.date.required' => 'O campo [data de conclusão] é obrigatório.',
-            'form.date.date' => 'O campo [data de conclusão] deve ser uma data válida.',
-            'form.date.before_or_equal' => 'O campo data de conclusão deve ser uma data anterior ou igual a hoje.',
-            'form.equipment.required' => 'O campo [Equipamento Instalados] é obrigatório.',
-            'form.equipment.boolean' => 'O campo [Equipamento Instalados] deve ser verdadeiro ou falso.',
-            'form.changes.required' => 'O campo [Houveram Mudanças] é obrigatório.',
-            'form.changes.boolean' => 'O campo [Houveram Mudanças] deve ser verdadeiro ou falso.',
-            'form.observation.string' => 'O campo [Observações] deve ser uma string.',
-            'form.damage.required' => 'O campo [Houve Dano] é obrigatório.',
-            'form.damage.boolean' => 'O campo [Houve Dano] deve ser verdadeiro ou falso.',
+            'company.required'             => 'O campo [Empresa] é obrigatório.',
+            'form.date.required'           => 'O campo [data de conclusão] é obrigatório.',
+            'form.date.date'               => 'O campo [data de conclusão] deve ser uma data válida.',
+            'form.date.before_or_equal'    => 'O campo data de conclusão deve ser uma data anterior ou igual a hoje.',
+            'form.equipment.required'      => 'O campo [Equipamento Instalados] é obrigatório.',
+            'form.equipment.boolean'       => 'O campo [Equipamento Instalados] deve ser verdadeiro ou falso.',
+            'form.changes.required'        => 'O campo [Houveram Mudanças] é obrigatório.',
+            'form.changes.boolean'         => 'O campo [Houveram Mudanças] deve ser verdadeiro ou falso.',
+            'form.observation.string'      => 'O campo [Observações] deve ser uma string.',
+            'form.damage.required'         => 'O campo [Houve Dano] é obrigatório.',
+            'form.damage.boolean'          => 'O campo [Houve Dano] deve ser verdadeiro ou falso.',
             'form.description.required_if' => 'A descrição do DANO é obrigatório quado for informado a existência de DANO.',
-            'form.description.string' => 'O campo [Descrição] deve ser uma string.',
-            'form.connection.required' => 'O campo [Houve Ligação] é obrigatório.',
-            'form.connection.boolean' => 'O campo [Houve Ligação] deve ser verdadeiro ou falso.',
-            'form.meeters.required' => 'O campo [Medidores Istalados] é obrigatório.',
-            'form.meeters.boolean' => 'O campo [Medidores Istalados] deve ser verdadeiro ou falso.',
-            'form.dd.required' => 'O campo [Numero da DD] é obrigatório.',
-            'form.dd.string' => 'O campo [Numero da DD] deve ser uma string.',
-            'form.team.required' => 'O campo [Nome da Equipe] é obrigatório.',
-            'form.team.string' => 'O campo [Nome da Equipe] deve ser uma string.',
-            'form.responsible.required' => 'O campo [Encarregado Responsável] é obrigatório.',
-            'form.responsible.string' => 'O campo [Encarregado Responsável] deve ser uma string.',
-            'form.informer.required' => 'O campo [Informante Responsável] é obrigatório.',
-            'form.informer.string' => 'O campo [Informante Responsável] deve ser uma string.',
+            'form.description.string'      => 'O campo [Descrição] deve ser uma string.',
+            'form.connection.required'     => 'O campo [Houve Ligação] é obrigatório.',
+            'form.connection.boolean'      => 'O campo [Houve Ligação] deve ser verdadeiro ou falso.',
+            'form.meeters.required'        => 'O campo [Medidores Istalados] é obrigatório.',
+            'form.meeters.boolean'         => 'O campo [Medidores Istalados] deve ser verdadeiro ou falso.',
+            'form.dd.required'             => 'O campo [Numero da DD] é obrigatório.',
+            'form.dd.string'               => 'O campo [Numero da DD] deve ser uma string.',
+            'form.team.required'           => 'O campo [Nome da Equipe] é obrigatório.',
+            'form.team.string'             => 'O campo [Nome da Equipe] deve ser uma string.',
+            'form.responsible.required'    => 'O campo [Encarregado Responsável] é obrigatório.',
+            'form.responsible.string'      => 'O campo [Encarregado Responsável] deve ser uma string.',
+            'form.informer.required'       => 'O campo [Informante Responsável] é obrigatório.',
+            'form.informer.string'         => 'O campo [Informante Responsável] deve ser uma string.',
         ];
     }
 
@@ -168,10 +175,9 @@ class Workreports extends Component
 
             $this->validate();
 
-
             $this->dispatchBrowserEvent('alertar', [
-                'title'         => 'CONFIRMAR INFORME DE PATRIMONIO SMC ' . $this->note->note,
-                'msg'           => '
+                'title' => 'CONFIRMAR INFORME DE PATRIMONIO SMC ' . $this->note->note,
+                'msg'   => '
                     <div class="card">
                         <div class="card-body text-start">
                            <p>Você está preste a confirmar os patrimônios para a obra ' . $this->note->note . '. Este procedimento liberará a etapa de Publicação. Porém a mesma não terá confirmação da 20 até o informe de conclusão da Obra.</p>
@@ -188,7 +194,8 @@ class Workreports extends Component
             ]);
         } catch (\Illuminate\Validation\ValidationException $e) {
             $errors = $e->validator->errors()->all();
-            $html = '<ul>';
+            $html   = '<ul>';
+
             foreach ($errors as $error) {
                 $html .= '<li>' . $error . '</li>';
             }
@@ -207,9 +214,9 @@ class Workreports extends Component
 
     public function send_informe()
     {
-        $this->form['note_id'] = $this->note->id;
-        $this->form['company_id'] = Auth()->User()->company_id;
-        $this->form['user_id'] = Auth()->User()->id;
+        $this->form['note_id']     = $this->note->id;
+        $this->form['company_id']  = Auth()->User()->company_id;
+        $this->form['user_id']     = Auth()->User()->id;
         $this->form['informed_at'] = date('Y-m-d H:i:s');
 
         if ($this->form['equipment'] == true && empty($this->temp_equipment)) {
@@ -287,11 +294,11 @@ class Workreports extends Component
             $form = RamalReport::updateOrCreate(
                 ['note_id' => $this->form['note_id']],
                 [
-                    'user_id' => Auth()->User()->id,
-                    'company_id' => $this->company,
-                    'equipment' => $this->form['equipment'],
-                    'connection' => $this->form['connection'],
-                    'changes' => $this->form['changes'],
+                    'user_id'     => Auth()->User()->id,
+                    'company_id'  => $this->company,
+                    'equipment'   => $this->form['equipment'],
+                    'connection'  => $this->form['connection'],
+                    'changes'     => $this->form['changes'],
                     'observation' => $this->form['observation'],
                     'informed_at' => date('Y-m-d H:i:s'),
                 ]
@@ -328,8 +335,6 @@ class Workreports extends Component
                     'title'    => 'Informe Entregue com Sucesso',
                 ]);
 
-
-
                 DB::commit();
 
                 if ($this->hasFiles) {
@@ -346,13 +351,12 @@ class Workreports extends Component
 
                 // return;
 
-
             }
         } catch (\Throwable $th) {
 
             DB::rollback();
 
-            dd($th->getMessage());
+            dd(UnexpectedError::message($th, ErrorCode::GeneralUnexpected, ['component' => static::class]));
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'error',
@@ -395,15 +399,16 @@ class Workreports extends Component
 
         if (empty($this->temp_equipment)) {
 
-
             $this->temp_equipment[] = array_map('trim', $this->model_equipment);
         } else {
             $add = true;
 
             $this->model_equipment = array_map('trim', $this->model_equipment);
+
             foreach ($this->temp_equipment as $equip) {
                 if ($equip['type'] == $this->model_equipment['type'] && $equip['patrimony'] == $this->model_equipment['patrimony']) {
                     $add = false;
+
                     break;
                 }
             }
@@ -430,11 +435,13 @@ class Workreports extends Component
 
             $this->temp_meeters[] = array_map('trim', $this->model_meeter);
         } else {
-            $add = true;
+            $add                = true;
             $this->model_meeter = array_map('trim', $this->model_meeter);
+
             foreach ($this->temp_meeters as $equip) {
                 if ($equip['number'] == $this->model_meeter['number']) {
                     $add = false;
+
                     break;
                 }
             }
@@ -456,11 +463,9 @@ class Workreports extends Component
     {
         $this->note = $this->preNote;
 
-
         $filteredOrders = $this->note->Orders->filter(function ($order) {
             return !(strpos($order->statusSist, 'ENT') === 0 || strpos($order->statusSist, 'ENC') === 0);
         });
-
 
         if (count($filteredOrders)) {
             foreach ($filteredOrders as $order) {
@@ -499,8 +504,8 @@ class Workreports extends Component
         $this->preNote = $note;
 
         $this->dispatchBrowserEvent('alertar', [
-            'title'         => 'INFORMAR EQUIPAMENTOS PARA ' . $note->note,
-            'msg'           => '
+            'title' => 'INFORMAR EQUIPAMENTOS PARA ' . $note->note,
+            'msg'   => '
                 <div class="card">
                     <div class="card-body text-start">
                        <p> Você selecionou a Nota/OV ' . $note->note . ' para informar. </p>
@@ -520,8 +525,8 @@ class Workreports extends Component
     public function cleanAll()
     {
         $this->preNote = "";
-        $this->search = "";
-        $this->notes = "";
+        $this->search  = "";
+        $this->notes   = "";
     }
 
     public function calcelForm()
@@ -535,41 +540,39 @@ class Workreports extends Component
     public function initForm()
     {
 
-        $this->s_order = '';
-        $this->equipment = '';
-        $this->temp_orders = [];
+        $this->s_order        = '';
+        $this->equipment      = '';
+        $this->temp_orders    = [];
         $this->temp_equipment = [];
-        $this->form = [
-            'note_id' => null,
-            'company_id' => null,
-            'user_id' => null,
-            'date' => null,
-            'equipment' => null,
-            'connection' => null,
-            'changes' => null,
+        $this->form           = [
+            'note_id'     => null,
+            'company_id'  => null,
+            'user_id'     => null,
+            'date'        => null,
+            'equipment'   => null,
+            'connection'  => null,
+            'changes'     => null,
             'observation' => null,
-            'damage' => null,
+            'damage'      => null,
             'description' => null,
-            'team' => null,
-            'responsible' => null
+            'team'        => null,
+            'responsible' => null,
         ];
         $this->model_equipment = [
-            'type' => null,
+            'type'      => null,
             'patrimony' => null,
-            'fases' => null,
-            'pole' => null,
+            'fases'     => null,
+            'pole'      => null,
             'installed' => null,
         ];
 
         $this->model_meeter = [
             'number' => null,
-            'borne' => null,
-            'fases' => null,
+            'borne'  => null,
+            'fases'  => null,
         ];
 
-
     }
-
 
     public function render()
     {

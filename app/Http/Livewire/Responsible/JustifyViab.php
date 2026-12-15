@@ -2,94 +2,20 @@
 
 namespace App\Http\Livewire\Responsible;
 
-use App\Models\{City, File, Viability};
-use App\Services\Files\FileStorageService;
-use Livewire\{Component, WithPagination};
+use App\Http\Livewire\Responsible\Concerns\ListsViabilityJustifications;
+use App\Services\Viability\ViabilityReviewProfile;
+use Livewire\Component;
 
+/**
+ * Avaliação de justificativas de ADS tácita (Responsável). Tela, consulta e decisão compartilhadas com a gêmea
+ * (`Engineers\JustifyViab`) em `ListsViabilityJustifications`; o que difere por perfil está em `ViabilityReviewProfile`.
+ */
 class JustifyViab extends Component
 {
-    use WithPagination;
+    use ListsViabilityJustifications;
 
-    protected $paginationTheme = 'bootstrap';
-
-    public $search;
-
-    public $perPage = 50;
-
-    public $cities;
-
-    protected $queryString = [
-        'search'  => ['except' => '', 'as' => 'buscar'],
-        'page'    => ['except' => 1, 'as' => 'p'],
-        'perPage' => ['as' => 'pp'],
-    ];
-
-    protected $listeners = [
-        'refresh' => '$refresh',
-    ];
-
-    public function mount()
+    protected function viabilityProfileKey(): string
     {
-        $this->cities = City::orderBy('cidade')->get();
-    }
-
-    public function updatedPerPage()
-    {
-        $this->gotoPage(1);
-    }
-
-    public function downloadFile($id)
-    {
-
-        if ($file = File::find($id)) {
-
-            $storage = app(FileStorageService::class);
-
-            if ($storage->exists($file)) {
-                return $storage->download($file);
-            } else {
-                $this->dispatchBrowserEvent('swal', [
-                    'position' => 'center',
-                    'icon'     => 'error',
-                    'title'    => 'ARQUIVO INEXISTENTE!',
-                    'timer'    => 5000,
-                ]);
-
-                return;
-            }
-        }
-    }
-
-    public function getListsProperty()
-    {
-        $query = Viability::query();
-
-        $query->whereHas('Justification', function ($query) {
-            $query->where('granted', false)
-            ->where('dismissed', false)
-            ->orderBy('justified_at', 'desc');
-        })->where('tacit', true);
-
-        if (!auth()->user()->superadm) {
-
-            // if (Auth()->user()->Companies->isNotEmpty()) {
-            //     $query->whereIn('company_id', Auth()->user()->Companies->pluck('id')->toArray());
-            // } else {
-            //     $query->where('company_id', Auth()->user()->Company->id);
-            // }
-
-            $query->whereIn('engineer_id', auth()->user()->visibleUserIdsForWork());
-
-        }
-
-        // return $query->select('viabilities.*', 'tacit_comments.justified_at as comment_justified_at');
-        return $query;
-    }
-
-    public function render()
-    {
-        return view('livewire.responsible.justify-viab', [
-            'lists' => $this->lists->paginate($this->perPage),
-        ]);
+        return ViabilityReviewProfile::RESPONSIBLE;
     }
 }

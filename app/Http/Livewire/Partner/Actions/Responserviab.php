@@ -3,8 +3,8 @@
 namespace App\Http\Livewire\Partner\Actions;
 
 use App\Http\Livewire\Partner\Concerns\AuthorizesPartnerAccess;
-use App\Models\Note;
-use App\Models\Viability;
+use App\Models\{Viability};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
@@ -13,7 +13,9 @@ class Responserviab extends Component
     use AuthorizesPartnerAccess;
 
     public ?Viability $viability = null;
+
     public $decision;
+
     public $responser;
 
     protected $listeners = [
@@ -22,7 +24,6 @@ class Responserviab extends Component
         'savedFiles',
         'continue',
     ];
-
 
     public function getInfoResponse(Viability $viability)
     {
@@ -65,7 +66,7 @@ class Responserviab extends Component
     {
         $this->authorizePartnerAccess('viability.respond');
 
-        if (!trim($this->responser) ||  !$this->decision) {
+        if (!trim($this->responser) || !$this->decision) {
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'warning',
@@ -89,12 +90,12 @@ class Responserviab extends Component
         if ($this->isTextValid($this->responser)) {
 
             $this->dispatchBrowserEvent('alertar', [
-                'title'         => 'VIABILIDADE RESPOSTA',
-                'msg'           => "Você diz <strong>{$this->decision}</strong> com(da) decisão. Deseja Continuar o Envio?",
-                'icon'          => 'question',
-                'btnOktxt'      => 'Sim, Continue!',
-                'btnCanceltxt'  => 'Não, Cancele',
-                'action'        => 'confirm_response',
+                'title'        => 'VIABILIDADE RESPOSTA',
+                'msg'          => "Você diz <strong>{$this->decision}</strong> com(da) decisão. Deseja Continuar o Envio?",
+                'icon'         => 'question',
+                'btnOktxt'     => 'Sim, Continue!',
+                'btnCanceltxt' => 'Não, Cancele',
+                'action'       => 'confirm_response',
                 // 'chave'         => '',
                 'cancel_titulo' => 'Cancelado!',
                 'cancel_msg'    => 'Nenhuma Resposta foi Enviada.',
@@ -106,7 +107,7 @@ class Responserviab extends Component
                 'position' => 'center',
                 'icon'     => 'warning',
                 'title'    => 'ERRO DE TEXTO.',
-                'html'    => 'Um texto válido é obrigatório para entendimento entre as partes. Gentileza corrigir o texto e tentar novamente.',
+                'html'     => 'Um texto válido é obrigatório para entendimento entre as partes. Gentileza corrigir o texto e tentar novamente.',
                 'timer'    => 5000,
             ]);
 
@@ -124,7 +125,6 @@ class Responserviab extends Component
             // Acrescenta decisão da Empreiteira a mensagem postada.
             $this->responser .= "\n\n >> EMPRESA PARCEIRA CONCORDA COM SEGUIMENTO PARA CONTRATAÇÃO. <<";
 
-
             if ($this->viability) {
 
                 DB::beginTransaction();
@@ -132,12 +132,12 @@ class Responserviab extends Component
                 try {
                     // Atualize a viabilidade
                     $this->viability->update([
-                        'approved' => true,
-                        'rejected' => false,
-                        'treplica' => true,
-                        'completed' => $this->viability->hired ? true : false,
+                        'approved'     => true,
+                        'rejected'     => false,
+                        'treplica'     => true,
+                        'completed'    => $this->viability->hired ? true : false,
                         'completed_at' => $this->viability->hired ? date('Y-m-d H:i:s') : null,
-                        'status' => $this->viability->hired ? 9 : 6,
+                        'status'       => $this->viability->hired ? 9 : 6,
                     ]);
 
                     // Crie um novo comentário e associe-o à viabilidade
@@ -153,7 +153,7 @@ class Responserviab extends Component
                         'position' => 'center',
                         'icon'     => 'success',
                         'title'    => 'Contestação Aceita',
-                        'html'      => 'Foi confirmado junto a contratante o parecer da viabilidade.',
+                        'html'     => 'Foi confirmado junto a contratante o parecer da viabilidade.',
                         'timer'    => 5000,
                     ]);
 
@@ -167,7 +167,7 @@ class Responserviab extends Component
                         'position' => 'center',
                         'icon'     => 'danger',
                         'title'    => 'Erro',
-                        'html'      => 'Ocorreu algum problema no sistema. Nenhuma alteração foi realizada..',
+                        'html'     => 'Ocorreu algum problema no sistema. Nenhuma alteração foi realizada..' . UnexpectedError::suffix($th, ErrorCode::PartnerUnexpected, ['component' => static::class]),
                         'timer'    => 5000,
                     ]);
                     $this->clean();
@@ -189,7 +189,7 @@ class Responserviab extends Component
                     $this->viability->update([
                         'approved' => false,
                         'treplica' => true,
-                        'status' => 4,
+                        'status'   => 4,
                     ]);
 
                     // Crie um novo comentário e associe-o à viabilidade
@@ -205,7 +205,7 @@ class Responserviab extends Component
                         'position' => 'center',
                         'icon'     => 'success',
                         'title'    => 'Contestação Mantida',
-                        'html'      => 'Foi confirmado junto a contratante o parecer da viabilidade.',
+                        'html'     => 'Foi confirmado junto a contratante o parecer da viabilidade.',
                         'timer'    => 5000,
                     ]);
 
@@ -219,7 +219,7 @@ class Responserviab extends Component
                         'position' => 'center',
                         'icon'     => 'danger',
                         'title'    => 'Erro',
-                        'html'      => 'Ocorreu algum problema no sistema. Nenhuma alteração foi realiazada..',
+                        'html'     => 'Ocorreu algum problema no sistema. Nenhuma alteração foi realiazada..' . UnexpectedError::suffix($th, ErrorCode::PartnerUnexpected, ['component' => static::class]),
                         'timer'    => 5000,
                     ]);
                     $this->clean();
@@ -227,7 +227,6 @@ class Responserviab extends Component
             }
 
         }
-
 
     }
 
@@ -240,13 +239,15 @@ class Responserviab extends Component
 
         // Verificação de caracteres repetidos
         $uniqueChars = count(array_unique(str_split($text)));
+
         if ($uniqueChars <= 2) {
             return false;
         }
 
         // Verificação de variação de caracteres
         $containsLetter = preg_match('/[a-zA-Z]/', $text);
-        $containsDigit = preg_match('/[0-9]/', $text);
+        $containsDigit  = preg_match('/[0-9]/', $text);
+
         if (!$containsLetter && !$containsDigit) {
             return false;
         }
@@ -273,19 +274,17 @@ class Responserviab extends Component
             "zxcv", "vcxz",
             "xcvb", "bvcx",
             "cvbn", "nbvc",
-            "vbnm", "mnbv"
+            "vbnm", "mnbv",
         ];
+
         foreach ($commonPatterns as $pattern) {
             if (strpos($text, $pattern) !== false) {
                 return false;
             }
         }
 
-
         return true;
     }
-
-
 
     public function clean()
     {

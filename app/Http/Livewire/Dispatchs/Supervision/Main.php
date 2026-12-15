@@ -6,8 +6,9 @@ use App\Helpers\TextFormatter;
 use App\Http\Livewire\Dispatchs\Supervision\Concerns\HasSupervisionList;
 use App\Jobs\ExportSupervisionList;
 use App\Models\{Company, Note, Production, Service, User, WorkReport, Wpa};
-use App\Services\Dispatch\{DispatchException, DispatchWorkflowService};
+use App\Services\Dispatch\DispatchWorkflowService;
 use App\Services\Supervision\{BlockEvaluator, SupervisionDispatchListQuery, SupervisionListRowPresenter};
+use App\Support\Errors\{CodedException, ErrorCode, UnexpectedError};
 use App\Support\SicodeRules;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\{LengthAwarePaginator, Paginator};
@@ -739,23 +740,21 @@ class Main extends Component
                     }
                 }
             });
-        } catch (DispatchException $e) {
+        } catch (CodedException $e) {
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'warning',
-                'title'    => $e->getMessage(),
+                'title'    => $e->userMessage(),
                 'timer'    => 6000,
             ]);
 
             return;
         } catch (\Throwable $e) {
-            report($e);
-
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'error',
-                'title'    => 'Erro ao despachar as Notas/OVs.',
-                'timer'    => 5000,
+                'title'    => UnexpectedError::report($e, ErrorCode::DispatchUnexpected, ['component' => static::class]),
+                'timer'    => 10000,
             ]);
 
             return;

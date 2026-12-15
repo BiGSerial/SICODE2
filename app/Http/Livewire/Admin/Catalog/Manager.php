@@ -46,15 +46,19 @@ class Manager extends Component
 
     public ?string $surveyService = null;
 
+    /** Cabeçalho próprio do atalho de uma atividade (ex.: Qualidade → Motivos de rejeição); vazio = o do cadastro único. */
+    public array $heading = [];
+
     protected $queryString = [
         'catalog'  => ['except' => '', 'as' => 'c'],
         'selected' => ['except' => [], 'as' => 's'],
         'search'   => ['except' => '', 'as' => 'q'],
     ];
 
-    public function mount(?string $only = null): void
+    public function mount(?string $only = null, array $heading = []): void
     {
-        $this->only = $only;
+        $this->only    = $only;
+        $this->heading = $heading;
 
         $allowed = $this->allowed();
         abort_if($allowed === [], 403);

@@ -6,6 +6,7 @@ use App\Models\{Company, Note, Notetimeline, Production, Service, User, WorkRepo
 use App\Services\Dispatch\{DispatchContextResolver, DispatchException, DispatchWorkflowService};
 use App\Services\Payment\MeasurementEligibilityService;
 use App\Services\WorkReports\WorkReportFinalScopeOptions;
+use App\Support\Errors\{CodedException, ErrorCode, UnexpectedError};
 use App\Support\SicodeRules;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\DB;
@@ -473,7 +474,7 @@ class DispatchModal extends Component
                 $this->dispatchBrowserEvent('swal', [
                     'position' => 'center',
                     'icon'     => 'warning',
-                    'title'    => "Nota {$note->note}: " . $e->getMessage(),
+                    'title'    => "Nota {$note->note}: " . $e->userMessage(),
                     'timer'    => 6000,
                 ]);
 
@@ -572,13 +573,13 @@ class DispatchModal extends Component
 
                     $succeededNoteIds[]      = (int) $note->id;
                     $this->dispatchResults[] = ['label' => $this->resultLabelFor($note), 'ok' => true, 'reason' => null];
-                } catch (DispatchException $e) {
+                } catch (CodedException $e) {
+                    // Regra de negócio (despacho, Qualidade...): mostra o motivo com o código.
                     $failedKeys[]            = $key;
-                    $this->dispatchResults[] = ['label' => $this->resultLabelFor($note), 'ok' => false, 'reason' => $e->getMessage()];
+                    $this->dispatchResults[] = ['label' => $this->resultLabelFor($note), 'ok' => false, 'reason' => $e->userMessage()];
                 } catch (\Throwable $e) {
-                    report($e);
                     $failedKeys[]            = $key;
-                    $this->dispatchResults[] = ['label' => $this->resultLabelFor($note), 'ok' => false, 'reason' => 'Erro inesperado ao despachar este item.'];
+                    $this->dispatchResults[] = ['label' => $this->resultLabelFor($note), 'ok' => false, 'reason' => UnexpectedError::report($e, ErrorCode::DispatchUnexpected, $this->errorContext($note, $company, $targetUser))];
                 }
             }
 
@@ -609,27 +610,32 @@ class DispatchModal extends Component
             }
 
             $this->dispatchResults = [];
-        } catch (DispatchException $e) {
+        } catch (CodedException $e) {
             // A tela pode ter permanecido aberta enquanto outro usuário alterou
             // a demanda. Recarrega a fila mesmo quando o backend a recusou.
             $this->refreshOriginLists();
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'warning',
-                'title'    => $e->getMessage(),
+                'title'    => $e->userMessage(),
                 'timer'    => 6000,
             ]);
 
             return;
         } catch (\Throwable $e) {
-            report($e);
+            $message = UnexpectedError::report($e, ErrorCode::DispatchUnexpected, [
+                'service_id' => $this->service?->uuid,
+                'company_id' => $this->company_s,
+                'user_s'     => $this->user_s,
+                'note_ids'   => $this->notes?->pluck('id')->all(),
+            ]);
             $this->refreshOriginLists();
 
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'error',
-                'title'    => 'Erro ao despachar as Notas/OVs.',
-                'timer'    => 5000,
+                'title'    => $message,
+                'timer'    => 10000,
             ]);
 
             return;
@@ -671,6 +677,20 @@ class DispatchModal extends Component
         if ($note->getAttribute('dispatch_bulk_any_status')) {
             $this->recordBulkAnyStatusAudit($note, $production, $actor);
         }
+    }
+
+    private function errorContext(Note $note, Company $company, ?User $targetUser): array
+    {
+        return [
+            'note_id'        => $note->id,
+            'note'           => $note->note,
+            'service_id'     => $this->service?->uuid,
+            'company_id'     => $company->id,
+            'target_user_id' => $targetUser?->id,
+            'work_report_id' => $note->dispatch_work_report_id,
+            'partial_id'     => $note->dispatch_partial_id,
+            'five_note_id'   => $note->dispatch_five_note_id,
+        ];
     }
 
     private function resultLabelFor(Note $note): string
@@ -1058,7 +1078,7 @@ class DispatchModal extends Component
     private function recordBulkAnyStatusAudit(Note $note, Production $production, User $actor): void
     {
         Notetimeline::create([
-            'note_id'       => $production->id,
+            'note_id'       => $note->id,
             'service_id'    => $production->service_id,
             'user_id'       => $actor->id,
             'info'          => "Usuario {$actor->name} despachou esta Nota/OV com a busca \"em qualquer situacao/todos os servicos\" ativa, fora do criterio padrao de elegibilidade da pilha.",

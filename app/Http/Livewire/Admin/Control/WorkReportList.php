@@ -6,6 +6,7 @@ use App\Helpers\TextFormatter;
 use App\Http\Livewire\Concerns\WithListFilters;
 use App\Models\{Company, WorkReport};
 use App\Services\WorkReports\{WorkReportControlRowPresenter, WorkReportDataQuality};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use App\Traits\WildcardFormmater;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -321,12 +322,11 @@ class WorkReportList extends Component
                 $workReport->delete();
             });
         } catch (\Throwable $e) {
-            report($e);
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'Não foi possível remover',
-                'text'     => 'O informe tem vínculos que impedem a remoção (ex.: produções ou D5). Desfaça-os no editor e tente de novo.',
+                'text'     => 'O informe tem vínculos que impedem a remoção (ex.: produções ou D5). Desfaça-os no editor e tente de novo.' . UnexpectedError::suffix($e, ErrorCode::AdminUnexpected, ['component' => static::class]),
             ]);
 
             return;

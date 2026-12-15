@@ -67,19 +67,15 @@
                     :text="$hasCriteria ? 'Ajuste ou limpe os filtros para ver mais parciais.' : 'Quando a sua empresa informar uma obra parcial, ela aparece aqui.'" />
             @else
                 <div class="table-responsive">
-                    <table class="table mp-table align-middle mb-0">
+                    <table class="table mp-table align-middle mb-0 pstep-table">
                         <colgroup>
                             <col style="width: 120px">
                             <col style="width: 90px">
                             <col style="width: 110px">
                             <col style="width: 70px">
-                            <col style="width: 130px">
-                            <col style="width: 130px">
-                            <col style="width: 130px">
-                            <col style="width: 130px">
+                            <col style="width: 420px">
                             <col style="width: 120px">
                             <col style="width: 140px">
-                            <col style="width: 90px">
                             <col style="width: 110px">
                         </colgroup>
                         <thead>
@@ -88,13 +84,9 @@
                                 <th>Escopo</th>
                                 <th>Ordem</th>
                                 <th>Arquivos</th>
-                                <th>Envio</th>
-                                <th>Aprovação</th>
-                                <th>Fiscalização</th>
-                                <th>Pagamento</th>
+                                <th class="text-center">Linha do tempo</th>
                                 <th>Valor ADS</th>
                                 <th>Situação</th>
-                                <th>Finalizado</th>
                                 <th><span class="visually-hidden">Ações</span></th>
                             </tr>
                         </thead>
@@ -114,37 +106,10 @@
                                         @endforelse
                                     </td>
                                     <td><x-files.select-download-list :files="$list->Note->Files" :tacit-file-ids="$tacitFiles" /></td>
-                                    <td><x-ops.date :date="$list->created_at" :time="true" hint="Quando a parcial foi enviada" /></td>
-                                    <td>
-                                        @if (!$list->allow && !$list->deny)
-                                            <x-ops.badge tone="blue" icon="ri-hourglass-line" :label="(int) $list->created_at->diffInDays(null, true) . ' d'" :hint="'Aguardando aprovação há ' . (int) $list->created_at->diffInDays(null, true) . ' dias'" />
-                                        @else
-                                            <x-ops.date :date="$list->decision_at" :time="true" hint="Quando a parcial foi aprovada ou rejeitada" />
-                                        @endif
-                                    </td>
-                                    <td>
-                                        @if ($list->allow && !$list->supervision)
-                                            <x-ops.badge tone="blue" icon="ri-hourglass-line" :label="(int) ($list->decision_at?->diffInDays(null, true) ?? 0) . ' d'" :hint="'Aguardando fiscalização há ' . (int) ($list->decision_at?->diffInDays(null, true) ?? 0) . ' dias'" />
-                                        @else
-                                            <x-ops.date :date="$list->supervision_at" :time="true" hint="Quando a parcial foi fiscalizada" />
-                                        @endif
-                                    </td>
-                                    <td>
-                                        @if ($list->supervision && !$list->payment)
-                                            <x-ops.badge tone="blue" icon="ri-hourglass-line" :label="(int) ($list->supervision_at?->diffInDays(null, true) ?? 0) . ' d'" :hint="'Aguardando pagamento há ' . (int) ($list->supervision_at?->diffInDays(null, true) ?? 0) . ' dias'" />
-                                        @else
-                                            <x-ops.date :date="$list->payment_at" :time="true" hint="Quando a parcial foi paga" />
-                                        @endif
-                                    </td>
+                                    {{-- Entregue → Aprovação → Fiscalização → Medição → Concluído, com a data de cada etapa e a ativa pulsando. --}}
+                                    <td><x-engineers.partial-steps :partial="$list" /></td>
                                     <td><x-ops.money :value="$list->value" /></td>
                                     <td><x-ops.badge :tone="$status['tone']" :label="$status['status']" hint="Onde a parcial está no fluxo" /></td>
-                                    <td>
-                                        @if ($list->complete)
-                                            <x-ops.badge sm tone="green" label="Sim" hint="Parcial finalizada" />
-                                        @else
-                                            <span class="ops-empty">—</span>
-                                        @endif
-                                    </td>
                                     <td class="text-end">
                                         <button type="button" class="btn btn-outline-primary btn-sm ops-action" wire:click.prevent="$dispatchTo('partner.show.show-partial-info', 'show_form', [{{ $list->id }}])"><i class="ri-eye-line" aria-hidden="true"></i> Detalhes</button>
                                     </td>

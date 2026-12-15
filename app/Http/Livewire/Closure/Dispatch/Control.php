@@ -6,6 +6,7 @@ use App\Http\Livewire\Closure\Work\Index as WorkIndex;
 use App\Models\Closure\ClosureOrderState;
 use App\Models\{Company, User};
 use App\Services\Closure\{ClosureOrderWorkflowService, ClosurePartnerSignalService};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -172,7 +173,7 @@ class Control extends WorkIndex
 
             $this->cancelManage();
         } catch (\Throwable $exception) {
-            $this->toast('Não foi possível atualizar a Ordem', $exception->getMessage() ?: 'Tente novamente.', 'warning');
+            $this->toast('Não foi possível atualizar a Ordem', UnexpectedError::message($exception, ErrorCode::ClosureUnexpected, ['component' => static::class]), 'warning');
         }
     }
 

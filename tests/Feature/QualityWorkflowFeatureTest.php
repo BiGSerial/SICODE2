@@ -57,6 +57,56 @@ class QualityWorkflowFeatureTest extends TestCase
         $this->workflow = app(QualityWorkflowService::class);
     }
 
+    // ---------------------------------------------------------------- trava do despacho comum
+
+    public function test_note_waiting_n1_dispatch_is_locked_in_the_common_dispatch_lists(): void
+    {
+        $lock = app(\App\Services\Quality\QualityDispatchLock::class);
+        $this->assertNull($lock->processFor($this->note, $this->service), 'sem processo, a Nota é livre');
+
+        $process = $this->dispatchToN1();
+        $this->app->forgetScopedInstances();
+        $lock = app(\App\Services\Quality\QualityDispatchLock::class);
+
+        // Aguardando o N1 e ainda sem atividade: trava nas duas atividades da Qualidade, não nas outras.
+        $this->assertSame($process->id, $lock->processFor($this->note, $this->service)?->id);
+        $this->assertSame($process->id, $lock->processFor($this->note, $this->service2)?->id);
+        $other = Service::create(['service' => 'Fiscalização', 'project' => false, 'folder' => 'fiscalizacao']);
+        $this->assertNull($lock->processFor($this->note, $other));
+        $this->assertStringContainsString('Aguardando despacho do N1', $lock->message($process, $this->service));
+
+        // Despacho comum barrado com código próprio, sem criar atividade.
+        try {
+            app(\App\Services\Dispatch\DispatchWorkflowService::class)->dispatchToUser($this->note, $this->service, $this->company, $this->designerA, $this->n2);
+            $this->fail('Nota aguardando o N1 não pode ser despachada pela lista comum.');
+        } catch (\App\Services\Dispatch\DispatchException $e) {
+            $this->assertSame(\App\Support\Errors\ErrorCode::NoteInQuality, $e->errorCode());
+        }
+        $this->assertSame(0, Production::where('note_id', $this->note->id)->count());
+
+        // O N1 continua despachando pela Qualidade.
+        $process = $this->workflow->assignDesigner($process, $this->n1, $this->designerA->id);
+        $this->assertNotNull($process->production_id);
+
+        // A atividade criada pela Qualidade também não é reatribuída nem desatribuída pelo despacho comum.
+        $production = Production::find($process->production_id);
+        $dispatch   = app(\App\Services\Dispatch\DispatchWorkflowService::class);
+
+        foreach ([
+            fn () => $dispatch->assignProduction($production, $this->company, $this->designerB, $this->n2),
+            fn () => $dispatch->unassignProduction($production, $this->n2),
+            fn () => $dispatch->moveProductionToCompanyStack($production, $this->company, $this->n2),
+        ] as $action) {
+            try {
+                $action();
+                $this->fail('Atividade da Qualidade não pode ser mexida pelo despacho comum.');
+            } catch (\App\Services\Dispatch\DispatchException $e) {
+                $this->assertSame(\App\Support\Errors\ErrorCode::NoteInQuality, $e->errorCode());
+            }
+        }
+        $this->assertSame($this->designerA->id, $production->fresh()->user_id);
+    }
+
     // ---------------------------------------------------------------- fluxo completo
 
     public function test_full_flow_n2_n1_designer_two_passes_with_rejections_and_production_closing(): void
@@ -794,6 +844,8 @@ class QualityWorkflowFeatureTest extends TestCase
             $this->fail('Nota com Qualidade aberta não aceita novo pedido.');
         } catch (QualityWorkflowException $e) {
             $this->assertStringContainsString('processo de Qualidade', $e->getMessage());
+            $this->assertStringContainsString($this->service->service, $e->getMessage());
+            $this->assertSame(\App\Support\Errors\ErrorCode::NoteInQuality, $e->errorCode());
         }
         $this->assertSame(1, Production::where('note_id', $this->note->id)->count());
 

@@ -978,6 +978,20 @@ html:not(.ops-fit-ready) .ops-list .ops-table {
     }
 }
 
+// Carimbo tempo + previsão (<x-ops.forecast-tag>): mesma etiqueta do informe; a faixa de cima leva o tom da previsão.
+.ops-forecast-seg {
+    background: var(--ops-surface-soft);
+    color: var(--ops-muted);
+
+    &.tone-green { background: var(--ops-tag-final); color: var(--ops-tag-final-ink); }
+    &.tone-amber { background: var(--ops-tag-connection); color: var(--ops-tag-connection-ink); }
+    &.tone-red { background: var(--ops-tag-canceled); color: var(--ops-tag-final-ink); }
+}
+
+.ops-forecast-tag .ops-informe-tag-id {
+    white-space: nowrap;
+}
+
 .ops-informe-tag-id {
     color: var(--ops-muted);
     font-size: .72rem;

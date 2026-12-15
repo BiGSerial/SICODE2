@@ -9,6 +9,7 @@ use App\Models\AdsNonWorkingDayAdjustment;
 use App\Models\{Company, WorkReport};
 use App\Services\Ads\{AdsDeadlinePolicy, OrderServiceCostResolver};
 use App\Services\Engineers\AdsSituationService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\{Cache, Log};
 use Livewire\{Component, WithPagination};
 use Throwable;
@@ -153,7 +154,7 @@ class Status extends Component
             app(OrderServiceCostResolver::class)->refresh($orderIds);
         } catch (Throwable $e) {
             Log::warning('Situação de ADS: base de custos indisponível ao atualizar custo', ['work_report_id' => $workReportId, 'error' => $e->getMessage()]);
-            $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'error', 'title' => 'Base de custos indisponível agora. Tente de novo em alguns minutos.', 'timer' => 4000]);
+            $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'error', 'title' => 'Base de custos indisponível agora. Tente de novo em alguns minutos.' . UnexpectedError::suffix($e, ErrorCode::EngineeringUnexpected, ['component' => static::class]), 'timer' => 4000]);
 
             return;
         }

@@ -68,7 +68,7 @@ it('maps each status prefix to a single service and refuses a prefix owned by an
         ->and($service->prefixesFor(ClosureArea::MEASUREMENT))->toBe(['ENC PEND', 'JAND INVE']);
 
     expect(fn () => $service->sync(ClosureArea::SUPERVISION, ['ENC PEND'], $actor))
-        ->toThrow(InvalidArgumentException::class, 'já pertence a Medição');
+        ->toThrow(\App\Services\Closure\ClosureSettingsException::class, 'já pertence a Medição');
 
     expect(ClosureStatusUserRoute::query()->where('area', ClosureArea::SUPERVISION)->count())->toBe(0);
 });
@@ -93,7 +93,7 @@ it('replaces the area selection, adding and removing prefixes', function () {
 
 it('refuses areas without an inbox', function () {
     expect(fn () => app(ClosureStatusUserRouteService::class)->sync(ClosureArea::PARTNER, ['AAA BBB'], mapActor()))
-        ->toThrow(InvalidArgumentException::class);
+        ->toThrow(\App\Services\Closure\ClosureSettingsException::class);
 });
 
 it('lists every status prefix of the SAP orders (not only the Encerramento ones) with counts and owners', function () {
@@ -196,7 +196,8 @@ it('saves the map from the config screen and reports a conflict instead of steal
     Livewire::actingAs($manager)->test(StatusUserMap::class)
         ->set('selected.MEASUREMENT', ['CCC DDD', 'AAA BBB'])
         ->call('save', 'MEASUREMENT')
-        ->assertDispatchedBrowserEvent('notification:toast', ['title' => 'Não foi possível salvar', 'text' => 'O status "AAA BBB" já pertence a Fiscalização. Libere-o lá antes.', 'icon' => 'error']);
+        ->assertDispatchedBrowserEvent('notification:toast', fn ($event, $data) => $data['title'] === 'Não foi possível salvar' && $data['icon'] === 'error'
+            && preg_match('/^O status "AAA BBB" já pertence a Fiscalização\. Libere-o lá antes\. \(' . \App\Support\Errors\ErrorCode::ClosureStatusAlreadyMapped->code() . '-\d{12}-[A-Z2-9]{4}\)$/', $data['text']));
 
     expect(app(ClosureStatusUserRouteService::class)->prefixesFor(ClosureArea::MEASUREMENT))->toBe(['CCC DDD']);
 });

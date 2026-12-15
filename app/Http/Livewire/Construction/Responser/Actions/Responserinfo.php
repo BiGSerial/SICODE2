@@ -2,21 +2,23 @@
 
 namespace App\Http\Livewire\Construction\Responser\Actions;
 
-use App\Models\File;
-use App\Models\Note;
+use App\Models\{File, Note};
 use App\Services\Files\FileStorageService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Livewire\Component;
 use ZipArchive;
 
 class Responserinfo extends Component
 {
     public ?Note $note = null;
+
     public $selectedFiles = [];
+
     public $setDays;
 
     protected $listeners = [
         'getInfoResponse',
-        'refreshDays' => '$refresh'
+        'refreshDays' => '$refresh',
     ];
 
     public function getInfoResponse(Note $note)
@@ -29,7 +31,6 @@ class Responserinfo extends Component
             ]);
         }
     }
-
 
     public function downloadFile(File $file)
     {
@@ -54,7 +55,7 @@ class Responserinfo extends Component
 
     public function zipFiles()
     {
-        if(!count($this->selectedFiles)) {
+        if (!count($this->selectedFiles)) {
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'warning',
@@ -65,14 +66,12 @@ class Responserinfo extends Component
             return;
         }
 
-        if(count($this->selectedFiles)) {
-
+        if (count($this->selectedFiles)) {
 
             $files = File::WhereIn('id', $this->selectedFiles)->get();
 
-
             if ($files) {
-                $zipFile = 'Arquivos-'.$this->note->note."-" . hash('crc32', time()) . '.zip';
+                $zipFile = 'Arquivos-' . $this->note->note . "-" . hash('crc32', time()) . '.zip';
                 $zip     = new ZipArchive();
                 $zip->open($zipFile, ZipArchive::CREATE | ZipArchive::OVERWRITE);
 
@@ -140,7 +139,7 @@ class Responserinfo extends Component
                 'position' => 'center',
                 'icon'     => 'warning',
                 'title'    => 'PRAZO INDISPONÌVEL',
-                'msg'    => 'O PRAZO NAO PODE SER MAIOR QUE 15 DIAS, NEM MENOR QUE 0 DIAS.',
+                'msg'      => 'O PRAZO NAO PODE SER MAIOR QUE 15 DIAS, NEM MENOR QUE 0 DIAS.',
                 'timer'    => 5000,
             ]);
 
@@ -150,7 +149,7 @@ class Responserinfo extends Component
         try {
             foreach ($this->note->Viabilities->where('completed', false) as $viab) {
                 $viab->Days()->create([
-                    'days' => $this->setDays,
+                    'days'    => $this->setDays,
                     'user_id' => auth()->user()->id,
                 ]);
 
@@ -161,7 +160,7 @@ class Responserinfo extends Component
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'ERRO',
-                'html'    => 'Não conseguimos atualizar o prazo... nenhum dia foi adicionado.',
+                'html'     => 'Não conseguimos atualizar o prazo... nenhum dia foi adicionado.' . UnexpectedError::suffix($th, ErrorCode::HiringUnexpected, ['component' => static::class]),
                 'timer'    => 5000,
             ]);
 
@@ -172,14 +171,14 @@ class Responserinfo extends Component
             'position' => 'center',
             'icon'     => 'success',
             'title'    => 'NOVO PRAZO',
-            'html'    => 'Foram alterado o prazo para entrega da viabilidade.',
+            'html'     => 'Foram alterado o prazo para entrega da viabilidade.',
             'timer'    => 2500,
         ]);
 
         $this->emitSelf('refreshDays');
         $this->emitUp('refresh_main');
 
-        $this->note = $this->note->fresh();
+        $this->note    = $this->note->fresh();
         $this->setDays = 0;
 
     }

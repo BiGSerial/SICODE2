@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Components\Transprod;
 
 use App\Models\{Company, Notify, Prodtransfer, Production, User};
 use App\Notifications\SystemNotification;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use App\Support\SicodeRules;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
@@ -225,7 +226,7 @@ class Transprodlev extends Component
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'error',
-                'title'    => 'OOOPS, Algo de errado aconteceu....',
+                'title'    => 'OOOPS, Algo de errado aconteceu....' . UnexpectedError::suffix($th, ErrorCode::GeneralUnexpected, ['component' => static::class]),
                 'timer'    => 2500,
             ]);
         }

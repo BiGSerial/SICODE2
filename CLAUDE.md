@@ -99,6 +99,16 @@ $user->notify(new SystemNotification(
 ```
 Não usar o construtor legado com 5 parâmetros soltos.
 
+### Códigos de erro (sem erro genérico)
+Toda mensagem de erro ao usuário tem código `D{UF}-NNN` (`DSP-` em SP, `DES-` em ES), definido em `App\Support\Errors\ErrorCode` e documentado em `docs/ERROS.md` (leia antes de criar erro novo).
+- Regra de negócio: exceção que estende `CodedException`, lançada com `::of(ErrorCode::X, 'msg')`; a tela mostra `$e->userMessage()`.
+- `catch (\Throwable)` em tela nunca mostra texto genérico: usa `UnexpectedError::report($e, ErrorCode::…Unexpected, $contexto)` (código + referência no log).
+- Código novo entra no enum e na tabela do `docs/ERROS.md` (teste confere); número publicado não muda de significado.
+- Tela antiga com texto próprio no `catch`: cole `UnexpectedError::suffix($e, ErrorCode::…Unexpected, $ctx)` no fim do texto. Nunca exiba `$e->getMessage()` cru nem use `dd()` em `catch` (há teste que barra).
+- Toda mensagem sai com o id único `DES-307-261210143205-K3XQ` (código + momento + sufixo), gravado numa linha do log (`ErrorRef`); o suporte faz `grep` pelo id.
+- Alerta de erro no padrão SweetAlert2 (`resources/js/ops/error-alert.js`, `_alert.scss`): telas antigas entram sozinhas quando o texto traz o id; código novo usa o trait `ShowsErrorAlert` (`$this->errorAlert($e, 'Título', ErrorCode::…Unexpected)`). Não monte HTML de erro à mão no `swal`.
+- Inventário do que ainda falta: `python3 scripts/errors/levantamento.py` regera `docs/ERROS_LEVANTAMENTO.md`.
+
 ### Armazenamento de arquivos (Storage)
 Toda operação física de storage (gravação, leitura, download/stream, delete, move, URL/preview) é centralizada em `app/Services/Files/`, para funcionar igualmente em disco local, Azure Blob e S3:
 - `FileStorageService` — camada base física; opera sobre um model (`File`, ou uma instância transitória `new File(['path' => ..., 'disk' => ...])` para arquivos fora da tabela `files`). Métodos: `exists`, `get`, `stream`, `download`, `delete`, `move`, `mimeType`, `putUploadedAs`, `temporaryLocalCopy` (copia o conteúdo para um arquivo local temporário quando uma lib externa exige caminho físico, ex. `ZipArchive::addFile`; o chamador remove o temporário depois).
@@ -165,6 +175,9 @@ Antes de mexer em pendências entre áreas, RI (Retorno Interno) ou em qualquer 
 
 ### Regras por região (SP × ES)
 Cada região é um deployment/banco próprio (`SICODE_RULESET`). Antes de mexer em **prazo, data, feriado, lista de despacho, formulário do informe ou conclusões de análise**, leia `docs/REGRAS_POR_REGIAO_SP_ES.md` (prazos lado a lado, mapa por serviço, UF do feriado, armadilhas e checklist). Leia a regra sempre por `SicodeRules`, nunca direto de `config('sicode.rules…')`; `system_settings` sobrescreve o `config/sicode.php`. Achou regra regional nova? Acrescente ao documento.
+
+### Barras de rolagem (regra de layout)
+Toda barra de rolagem é **fina e complementa o layout onde está**: nunca a barra padrão larga, com setas. A regra global é `resources/sass/_scrollbars.scss` (fina, sem setas, verde-petróleo sobre fundo claro; Chrome/Edge por `::-webkit-scrollbar`, Firefox por `scrollbar-width: thin`). Área com fundo próprio (menu lateral escuro, topo) só troca a cor com `scrollbar-color` no SCSS dela, mantendo `scrollbar-width: thin`. Proibido `<style>` de scrollbar em view, barra mais grossa ou com setas.
 
 ### Pint (formatação)
 Preset PSR-12 com regras adicionais: `=` e `=>` alinhados por coluna, imports agrupados, trailing comma obrigatória em multiline. Executar `./vendor/bin/pint --dirty` antes de commitar.

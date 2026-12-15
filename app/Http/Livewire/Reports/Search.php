@@ -380,8 +380,11 @@ class Search extends Component
                     $q->with([
                         'Orders:id,ordem',
                         'Company:id,name',
+                        // Quem fez cada etapa (dica da linha do tempo <x-engineers.partial-steps>).
+                        'user:id,name', 'engineer:id,name', 'supervisor:id,name', 'payer:id,name',
                     ])->select([
                         'id', 'note_id', 'scope', 'company_id', 'responsible', 'deny', 'allow', 'supervision', 'payment', 'complete', 'created_at', 'decision_at', 'supervision_at', 'payment_at',
+                        'user_id', 'engineer_id', 'supervision_id', 'payment_id',
                     ]);
                 },
             ],

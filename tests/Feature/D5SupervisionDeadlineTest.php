@@ -66,6 +66,15 @@ it('a linha de D5 do controle traz a conclusão e o prazo; a linha comum não', 
         ->and($plainRow['d5Deadline'])->toBeNull();
 });
 
+it('no controle o prazo da D5 é só informativo: mostra a contagem, mas sem tom de vencido', function () {
+    // Mesmo caso do primeiro teste (2 dias vencidos): no Controle a linha mantém a contagem e fica neutra.
+    $d5Row = app(SupervisionControlRowPresenter::class)->present(d5SupervisionProduction('4000069007', '2026-11-28 15:00:00'));
+
+    expect($d5Row['d5Deadline']['left'])->toBe(-2)
+        ->and($d5Row['d5Deadline']['tone'])->toBe('muted')
+        ->and($d5Row['d5Deadline']['hint'])->toContain('só informativo');
+});
+
 it('na Lista para Fiscalização a linha de D5 vence pela conclusão e os cartões de prazo (SQL) contam igual à linha', function () {
     $this->actingAs(User::factory()->create(['contract' => false]));
     $service = Service::firstOrCreate(['service' => 'Fiscalizacao'], ['folder' => 'fiscalizacao']);

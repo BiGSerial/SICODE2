@@ -71,7 +71,7 @@
 }"
     x-on:evidence-upload-accepted.window="if ($event.detail.componentId === @js($this->getId())) showFeedback(`${$event.detail.count} arquivo(s) adicionado(s) à fila. Clique em Encerrar para salvar e concluir a D5.`, 'success')"
     x-on:evidence-upload-rejected.window="if ($event.detail.componentId === @js($this->getId())) showFeedback($event.detail.message, 'warning')"
-    x-on:evidence-save-failed.window="if ($event.detail.componentId === @js($this->getId())) showFeedback('Não foi possível salvar as evidências. Revise os arquivos e tente novamente.', 'danger')"
+    x-on:evidence-save-failed.window="if ($event.detail.componentId === @js($this->getId())) showFeedback('Não foi possível salvar as evidências. Revise os arquivos e tente novamente.' + ($event.detail.code || ''), 'danger')"
     class="w-100">
 
     <div class="upload-zone border border-2 border-dashed rounded-3 p-4 text-center position-relative"

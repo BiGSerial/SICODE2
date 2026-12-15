@@ -146,7 +146,7 @@ class Detail extends Component
                 is_array($this->attachments) ? $this->attachments : [],
             );
         } catch (ClosureIssueWorkflowException $exception) {
-            $this->addError('form', $exception->getMessage());
+            $this->addError('form', $exception->userMessage());
 
             return;
         }

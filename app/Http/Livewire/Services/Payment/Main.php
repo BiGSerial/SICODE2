@@ -7,9 +7,10 @@ use App\Http\Livewire\Concerns\Services\BulkSelfAssignable;
 use App\Http\Livewire\Concerns\WithNoteListFilters;
 use App\Jobs\Dispatchs\ExportDispatchPaymentJob;
 use App\Models\{Bancoupdate, Company, Note, Production, Service, User, WorkReport};
-use App\Services\Dispatch\{DispatchException, DispatchWorkflowService};
+use App\Services\Dispatch\DispatchWorkflowService;
 use App\Services\Payment\{BlockEvaluator, NoteFilter, PaymentListRowPresenter};
 use App\Services\WorkReports\{WorkReportFinalScopeOptions};
+use App\Support\Errors\{CodedException, ErrorCode, UnexpectedError};
 use App\Support\SicodeRules;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\{Auth, Cache, DB};
@@ -549,10 +550,10 @@ class Main extends Component
                 $targetWorkReportId,
                 $targetPartialId
             ));
-        } catch (DispatchException $exception) {
-            return ['ok' => false, 'note' => $note->note, 'reason' => $exception->getMessage()];
+        } catch (CodedException $exception) {
+            return ['ok' => false, 'note' => $note->note, 'reason' => $exception->userMessage()];
         } catch (\DomainException $exception) {
-            return ['ok' => false, 'note' => $note->note, 'reason' => $exception->getMessage()];
+            return ['ok' => false, 'note' => $note->note, 'reason' => UnexpectedError::message($exception, ErrorCode::PaymentUnexpected, ['component' => static::class])];
         }
 
         return ['ok' => true, 'note' => $note->note, 'reason' => null];

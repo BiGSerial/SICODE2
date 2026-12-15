@@ -85,12 +85,12 @@ class QualityRoles
     }
 
     /**
-     * Quem vê a Qualidade no menu Atividades: só o superadm e quem está cadastrado como N1 ou N2 (ativo). Admin e gerência continuam
-     * acessando o módulo (Pool, despacho e configuração) pelo endereço, mas não ganham o atalho no menu.
+     * Quem vê a Qualidade no menu Atividades: o superadm, o gerente (flag `management`, que chega à Gestão: relatório e configurações)
+     * e quem está cadastrado como N1 ou N2 (ativo). O admin continua acessando o módulo pelo endereço, mas sem o atalho no menu.
      */
     public function showsInMenu(User $user): bool
     {
-        return (bool) $user->superadm || $this->hasAnyMembership($user);
+        return (bool) ($user->superadm || $user->management) || $this->hasAnyMembership($user);
     }
 
     public function canAccess(User $user): bool

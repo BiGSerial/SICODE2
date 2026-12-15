@@ -4,8 +4,9 @@ namespace App\Http\Livewire\Services\Reverse\Forms;
 
 use App\Custom\GeradorCartas;
 use App\Helpers\SelectOptions;
-use App\Models\City;
 use App\Models\{Analise as ModelsAnalise, Note, Notetimeline, Production};
+use App\Models\City;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
@@ -154,11 +155,11 @@ class Analise extends Component
                 $user = Auth()->User()->name;
 
                 Notetimeline::Create([
-                    'note_id'      => $this->note->id,
-                    'service_id'   => $this->production->service_id,
-                    'user_id'      => Auth()->User()->id,
-                    'info'         => "Usuário {$user} iniciou a Nota/OV.",
-                    'status'       => 3,
+                    'note_id'       => $this->note->id,
+                    'service_id'    => $this->production->service_id,
+                    'user_id'       => Auth()->User()->id,
+                    'info'          => "Usuário {$user} iniciou a Nota/OV.",
+                    'status'        => 3,
                     'production_id' => $this->production->id,
                 ]);
             }
@@ -310,20 +311,18 @@ class Analise extends Component
             }
         }
 
-
         DB::beginTransaction();
 
         try {
 
-
             $chk = $this->production->update([
-            'status'       => 5,
-            'completed_at' => date('Y-m-d H:i:s'),
-            'completed'    => true,
-            'confirmed'    => false,
-            'mmgd'         => $mmgd,
+                'status'       => 5,
+                'completed_at' => date('Y-m-d H:i:s'),
+                'completed'    => true,
+                'confirmed'    => false,
+                'mmgd'         => $mmgd,
 
-        ]);
+            ]);
 
             if ($chk) {
                 $user = Auth()->User()->name;
@@ -331,41 +330,39 @@ class Analise extends Component
                 $this->note->update(['mmgd' => $mmgd, 'is45' => $this->is45]);
 
                 Notetimeline::Create([
-                    'note_id'      => $this->note->id,
-                    'service_id'   => $this->production->service_id,
-                    'user_id'      => Auth()->User()->id,
-                    'info'         => "Usuário {$user} encerrou a Nota/OV.",
-                    'status'       => 5,
+                    'note_id'       => $this->note->id,
+                    'service_id'    => $this->production->service_id,
+                    'user_id'       => Auth()->User()->id,
+                    'info'          => "Usuário {$user} encerrou a Nota/OV.",
+                    'status'        => 5,
                     'production_id' => $this->production->id,
                 ]);
-
 
             }
 
             $this->dispatchBrowserEvent('swal', [
-                            'position' => 'center',
-                            'icon'     => 'success',
-                            'title'    => 'Analise Concluída',
-                            'html'     => 'A análise foi concluída com sucesso. <br>
+                'position' => 'center',
+                'icon'     => 'success',
+                'title'    => 'Analise Concluída',
+                'html'     => 'A análise foi concluída com sucesso. <br>
                             <p class="text-bg-light mt-2 p-2">
                                 É importante salientar que, uma vez concluída, essa análise não poderá ser desfeita.
                             </p>
                                 ',
-                            'timer'    => 5000,
-                        ]);
+                'timer' => 5000,
+            ]);
 
             DB::commit();
             $this->clean();
             $this->dispatchBrowserEvent('hideModal');
             $this->emit('refresh_accomany');
 
-
         } catch (\Throwable $th) {
             DB::rollBack();
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'error',
-                'title'    => 'Erro ao concluir análise',
+                'title'    => 'Erro ao concluir análise' . UnexpectedError::suffix($th, ErrorCode::ServiceUnexpected, ['component' => static::class]),
                 'html'     => "Ocorreu um erro ao tentar concluir a análise. <br>
                     <p class='text-bg-light mt-2 p-2'>
                         Por favor, tente novamente mais tarde ou entre em contato com o suporte.

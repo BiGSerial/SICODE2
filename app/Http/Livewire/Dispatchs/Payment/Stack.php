@@ -1115,11 +1115,12 @@ class Stack extends Component
         return [
             'due_at'         => $deadline['dueAt'],
             'remaining_days' => $deadline['days'],
-            'status'         => $this->deadlinePolicy()->statusForRemainingDays($deadline['days']),
-            'cycleTwo'       => $cycleTwo,
-            'd5CompletedAt'  => $cycleTwo ? $five->completed_at : null,
-            'business'       => $deadline['unit'] === 'úteis',
-            'hint'           => $deadline['hint'],
+            // D5 de 2º ciclo: o prazo é só informativo no Controle (sem status, fora do filtro "Prazo da medição", sem cor de vencido).
+            'status'        => $cycleTwo ? null : $this->deadlinePolicy()->statusForRemainingDays($deadline['days']),
+            'cycleTwo'      => $cycleTwo,
+            'd5CompletedAt' => $cycleTwo ? $five->completed_at : null,
+            'business'      => $deadline['unit'] === 'úteis',
+            'hint'          => $deadline['hint'] . ($cycleTwo ? ' No Controle o prazo da D5 é só informativo: não conta como vencido.' : ''),
         ];
     }
 

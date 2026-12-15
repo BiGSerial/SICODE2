@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Partner\Actions;
 
 use App\Http\Livewire\Partner\Concerns\AuthorizesPartnerAccess;
 use App\Models\Viability;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
@@ -12,8 +13,8 @@ class ViabResponse extends Component
     use AuthorizesPartnerAccess;
 
     public $viability;
-    public $description;
 
+    public $description;
 
     protected $listeners = [
         'getResponse',
@@ -27,7 +28,7 @@ class ViabResponse extends Component
 
     protected $messages = [
         'description.required' => 'A descrição é obrigatória.',
-        'description.min' => 'O Texto é muito curto.',
+        'description.min'      => 'O Texto é muito curto.',
     ];
 
     public function getResponse(Viability $viability)
@@ -54,18 +55,17 @@ class ViabResponse extends Component
         $this->validate();
 
         $this->dispatchBrowserEvent('alertar', [
-            'title'         => 'RESPONDER DECISÂO DE VIABILIDADE',
-            'msg'           => "<p class='fw-bold'>Você deseja aceitar a decisão?</p>",
-            'icon'          => 'question',
-            'btnOktxt'      => 'Sim, Concorde!',
-            'btnCanceltxt'  => 'Não, Cancele',
-            'action'        => '39beb0fd12279525c40b08540e0453a8',
+            'title'        => 'RESPONDER DECISÂO DE VIABILIDADE',
+            'msg'          => "<p class='fw-bold'>Você deseja aceitar a decisão?</p>",
+            'icon'         => 'question',
+            'btnOktxt'     => 'Sim, Concorde!',
+            'btnCanceltxt' => 'Não, Cancele',
+            'action'       => '39beb0fd12279525c40b08540e0453a8',
             // 'chave'         => '',
             'cancel_titulo' => 'Cancelado!',
             'cancel_msg'    => 'Nenhuma Resposta foi Enviada.',
         ]);
 
-        return;
     }
 
     public function goDismissed()
@@ -74,18 +74,17 @@ class ViabResponse extends Component
         $this->validate();
 
         $this->dispatchBrowserEvent('alertar', [
-            'title'         => 'RESPONDER DECISÂO DE VIABILIDADE',
-            'msg'           => "<p class='fw-bold'>Você deseja rejeitar a decisão?</p>",
-            'icon'          => 'question',
-            'btnOktxt'      => 'Sim, Discorde!',
-            'btnCanceltxt'  => 'Não, Cancele',
-            'action'        => '5e268c029a73eda837695918a6a94597',
+            'title'        => 'RESPONDER DECISÂO DE VIABILIDADE',
+            'msg'          => "<p class='fw-bold'>Você deseja rejeitar a decisão?</p>",
+            'icon'         => 'question',
+            'btnOktxt'     => 'Sim, Discorde!',
+            'btnCanceltxt' => 'Não, Cancele',
+            'action'       => '5e268c029a73eda837695918a6a94597',
             // 'chave'         => '',
             'cancel_titulo' => 'Cancelado!',
             'cancel_msg'    => 'Nenhuma Resposta foi Enviada.',
         ]);
 
-        return;
     }
 
     public function granted()
@@ -96,18 +95,18 @@ class ViabResponse extends Component
         try {
 
             $this->viability->update([
-                'status' => $this->viability->hired ? 9 : 14,
-                'rejected' => false,
-                'approved' => true,
+                'status'    => $this->viability->hired ? 9 : 14,
+                'rejected'  => false,
+                'approved'  => true,
                 'parner_ok' => true,
-                'treplica' => true,
+                'treplica'  => true,
                 'completed' => $this->viability->hired ? true : false,
             ]);
 
             $this->viability->Comments()->create([
-                'message' => $this->description,
-                'user_id' => auth()->user()->id,
-                'granted' => true,
+                'message'   => $this->description,
+                'user_id'   => auth()->user()->id,
+                'granted'   => true,
                 'dismissed' => false,
             ]);
 
@@ -130,7 +129,7 @@ class ViabResponse extends Component
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'ERRO AO CONCLUIR A TRANSAÇÂO',
-                'html'     => 'Ocorreu um erro ao tentar aceitar a decisão de viabilidade.',
+                'html'     => 'Ocorreu um erro ao tentar aceitar a decisão de viabilidade.' . UnexpectedError::suffix($th, ErrorCode::PartnerUnexpected, ['component' => static::class]),
                 'timer'    => 5000,
             ]);
         }
@@ -144,18 +143,18 @@ class ViabResponse extends Component
         try {
 
             $this->viability->update([
-                'status' => 4,
-                'rejected' => true,
-                'approved' => false,
+                'status'    => 4,
+                'rejected'  => true,
+                'approved'  => false,
                 'parner_ok' => true,
-                'treplica' => true,
+                'treplica'  => true,
 
             ]);
 
             $this->viability->Comments()->create([
-                'message' => $this->description,
-                'user_id' => auth()->user()->id,
-                'granted' => false,
+                'message'   => $this->description,
+                'user_id'   => auth()->user()->id,
+                'granted'   => false,
                 'dismissed' => true,
             ]);
 
@@ -178,7 +177,7 @@ class ViabResponse extends Component
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'ERRO AO CONCLUIR A TRANSAÇÂO',
-                'html'     => 'Ocorreu um erro ao tentar rejeitar a decisão de viabilidade.',
+                'html'     => 'Ocorreu um erro ao tentar rejeitar a decisão de viabilidade.' . UnexpectedError::suffix($th, ErrorCode::PartnerUnexpected, ['component' => static::class]),
                 'timer'    => 5000,
             ]);
 
@@ -186,12 +185,10 @@ class ViabResponse extends Component
         }
     }
 
-
-
     public function closeAll()
     {
         $this->description = '';
-        $this->viability = null;
+        $this->viability   = null;
         $this->clearValidation();
 
         $this->emitUp('refresh');

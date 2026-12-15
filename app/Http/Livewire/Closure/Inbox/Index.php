@@ -148,7 +148,7 @@ class Index extends Component
         try {
             app(ClosureIssueWorkflowService::class)->respondByArea($issue, auth()->user(), $this->issueReply);
         } catch (ClosureIssueWorkflowException $e) {
-            $this->addError('issueReply', $e->getMessage());
+            $this->addError('issueReply', $e->userMessage());
 
             return;
         }

@@ -25,7 +25,7 @@
 
     <section class="ops-toolbar" aria-label="Busca da lista">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota ou material" label="Buscar nota ou material" />
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Nota/OV, ordem, pedido ou material" label="Buscar por nota/OV, ordem, pedido ou material" />
 
             <span class="ops-toolbar-spacer"></span>
 
@@ -139,7 +139,7 @@
                                                         wire:click="$dispatchTo('components.status.show-status', 'showStatus', [{{ $row['id'] }}, {{ $row['status'] }}])" />
                                                 @endif
                                                 @if ($row['quality'])
-                                                    <x-ops.badge sm tone="teal" icon="ri-shield-check-line" :label="$row['quality']" hint="Atividade originada pela Qualidade: finalize pelo formulário da Qualidade." />
+                                                    <x-ops.badge sm tone="teal" icon="ri-shield-check-line" :label="$row['quality']" hint="Atividade originada pela Qualidade: use o formulário da Qualidade para enviar ao N1." />
                                                 @endif
                                                 @if ($row['qualityReturn'] ?? null)
                                                     @php $qr = $row['qualityReturn']; @endphp

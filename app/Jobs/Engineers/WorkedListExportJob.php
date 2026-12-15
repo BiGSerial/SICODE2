@@ -3,7 +3,7 @@
 namespace App\Jobs\Engineers;
 
 use App\Exports\Engineers\WorkedListExport;
-use App\Models\{User, WorkReport};
+use App\Models\{Company, User, WorkReport};
 use App\Notifications\SystemNotification;
 use App\Services\Engineers\WorkedListQuery;
 use App\Services\Files\ExportStorage;
@@ -18,10 +18,11 @@ use PhpOffice\PhpSpreadsheet\Shared\Date;
 use Throwable;
 
 /**
- * Excel da "Lista de informes": todos os informes dos filtros da tela (não só a página). Só gera para engenheiro (ou superadm)
- * e respeita as empresas visíveis a quem pediu. O arquivo vai para o solicitante.
+ * Excel da "Lista de informes": todos os informes dos filtros da tela (não só a página). Gera para o perfil da tela que pediu
+ * (`engineer` = Engenharia; `responsible` = Responsável, sempre só informes ativos não rejeitados) e respeita as empresas visíveis
+ * a quem pediu. O arquivo vai para o solicitante.
  *
- * Params: os filtros do componente (from, to, search, multi, company, rubrica, city, ads, changes, situacao).
+ * Params: os filtros do componente (from, to, search, multi, company[], rubrica[], region[], city[], ads, changes, situacao).
  */
 class WorkedListExportJob implements ShouldQueue
 {
@@ -34,16 +35,20 @@ class WorkedListExportJob implements ShouldQueue
 
     public string|int $userId;
 
+    /** engineer | responsible: perfil da tela que pediu (decide a permissão exigida e a situação permitida). */
+    public string $profile;
+
     public $tries = 2;
 
     public $backoff = [30, 120];
 
     public int $timeout = 900;
 
-    public function __construct(array $params, string|int $userId)
+    public function __construct(array $params, string|int $userId, string $profile = 'engineer')
     {
-        $this->params = $params;
-        $this->userId = $userId;
+        $this->params  = $params;
+        $this->userId  = $userId;
+        $this->profile = $profile === 'responsible' ? 'responsible' : 'engineer';
         $this->onConnection('database');
         $this->onQueue('exports');
     }
@@ -54,15 +59,17 @@ class WorkedListExportJob implements ShouldQueue
         $user     = User::find($ownerId);
         $filePath = null;
 
-        if (!$user || !$user->can('engineer')) {
-            Log::warning('WorkedListExportJob negado: usuário sem perfil de engenheiro', ['user_id' => $ownerId]);
+        if (!$user || !$user->can($this->profile)) {
+            Log::warning('WorkedListExportJob negado: usuário sem o perfil da tela', ['user_id' => $ownerId, 'profile' => $this->profile]);
 
             return;
         }
 
         try {
-            $f    = $query->normalize($this->params);
-            $rows = [];
+            // O Responsável só enxerga informes não rejeitados (a tela não oferece a situação).
+            $params = $this->profile === 'responsible' ? array_merge($this->params, ['situacao' => 'informados']) : $this->params;
+            $f      = $query->normalize($params);
+            $rows   = [];
 
             $query->withRelations($query->query($user, $f))->chunk(500, function ($chunk) use (&$rows, $query) {
                 foreach ($chunk as $report) {
@@ -142,14 +149,15 @@ class WorkedListExportJob implements ShouldQueue
             ['Usuário', (string) $user->name],
             ['E-mail', (string) $user->email],
             ['Gerado em', now()->format('d/m/Y H:i:s')],
-            ['Tipo', 'Lista de informes (Engenharia)'],
+            ['Tipo', 'Lista de informes (' . ($this->profile === 'responsible' ? 'Responsável' : 'Engenharia') . ')'],
             ['Total de informes', (string) $total],
             ['Situação', WorkedListQuery::SITUATIONS[$f['situacao']] ?? $f['situacao']],
             ['Período (informado em)', ($f['from']?->format('d/m/Y') ?? 'início') . ' a ' . ($f['to']?->format('d/m/Y') ?? 'hoje')],
             ['Busca', $f['search'] !== '' ? $f['search'] : ($f['multi'] ? count($f['multi']) . ' notas/ordens' : '—')],
-            ['Empreiteira (id)', $f['company'] ?: 'Todas'],
-            ['Rubrica', $f['rubrica'] ?: 'Todas'],
-            ['Município', $f['city'] ?: 'Todos'],
+            ['Empreiteira', $f['company'] ? Company::query()->whereIn('id', $f['company'])->orderBy('name')->pluck('name')->implode(', ') : 'Todas'],
+            ['Rubrica', $f['rubrica'] ? implode(', ', $f['rubrica']) : 'Todas'],
+            ['Região', $f['region'] ? implode(', ', $f['region']) : 'Todas'],
+            ['Município', $f['city'] ? implode(', ', $f['city']) : 'Todos'],
             ['ADS', WorkedListQuery::ADS[$f['ads']] ?? 'Todas'],
             ['Alteração no projeto', ['sim' => 'Sim', 'nao' => 'Não'][$f['changes']] ?? 'Todas'],
         ];

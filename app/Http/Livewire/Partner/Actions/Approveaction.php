@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Partner\Actions;
 
 use App\Http\Livewire\Partner\Concerns\AuthorizesPartnerAccess;
 use App\Models\Viability;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
@@ -12,11 +13,13 @@ class Approveaction extends Component
     use AuthorizesPartnerAccess;
 
     public $list;
+
     public $modal;
+
     public $comment;
 
     protected $listeners = [
-        'teste' => 'testando'
+        'teste' => 'testando',
     ];
 
     public function agree()
@@ -29,7 +32,7 @@ class Approveaction extends Component
                 'position' => 'center',
                 'icon'     => 'warning',
                 'title'    => 'Comentário Necessário',
-                'html'      => 'As informações adicionais são necessárias para uma conclusão mais apurada e futuras referências.',
+                'html'     => 'As informações adicionais são necessárias para uma conclusão mais apurada e futuras referências.',
                 'timer'    => 5000,
             ]);
 
@@ -40,7 +43,7 @@ class Approveaction extends Component
         $this->modal = "";
 
         $this->modal = [
-            'info' => 'Você concorda com a com a decisão do responsável?',
+            'info'   => 'Você concorda com a com a decisão do responsável?',
             'action' => 'confirm',
         ];
 
@@ -60,7 +63,7 @@ class Approveaction extends Component
                 'position' => 'center',
                 'icon'     => 'warning',
                 'title'    => 'Comentário Necessário',
-                'html'      => 'As informações adicionais são necessárias para uma conclusão mais apurada e futuras referências.',
+                'html'     => 'As informações adicionais são necessárias para uma conclusão mais apurada e futuras referências.',
                 'timer'    => 5000,
             ]);
 
@@ -68,12 +71,10 @@ class Approveaction extends Component
 
         }
 
-
-
         $this->modal = "";
 
         $this->modal = [
-            'info' => 'Você deseja manter seu posicionamento quanto ao responsável?',
+            'info'   => 'Você deseja manter seu posicionamento quanto ao responsável?',
             'action' => 'reject',
         ];
 
@@ -91,7 +92,6 @@ class Approveaction extends Component
             // Acrescenta decisão da Empreiteira a mensagem postada.
             $this->comment .= "\n\n >> EMPRESA PARCEIRA CONCORDA COM SEGUIMENTO PARA CONTRATAÇÃO. <<";
 
-
             if ($this->list->Viabilities->count()) {
                 foreach ($this->list->Viabilities as $viability) {
                     $query = Viability::query()->whereKey($viability->id);
@@ -107,7 +107,7 @@ class Approveaction extends Component
                             'approved' => true,
                             'rejected' => false,
                             'treplica' => true,
-                            'status' => 6,
+                            'status'   => 6,
                         ]);
 
                         // Crie um novo comentário e associe-o à viabilidade
@@ -123,7 +123,7 @@ class Approveaction extends Component
                             'position' => 'center',
                             'icon'     => 'success',
                             'title'    => 'Contestação Aceita',
-                            'html'      => 'Foi confirmado junto a contratante o parecer da viabilidade.',
+                            'html'     => 'Foi confirmado junto a contratante o parecer da viabilidade.',
                             'timer'    => 5000,
                         ]);
 
@@ -136,7 +136,7 @@ class Approveaction extends Component
                             'position' => 'center',
                             'icon'     => 'danger',
                             'title'    => 'Erro',
-                            'html'      => 'Ocorreu algum problema no sistema. Nenhuma alteração foi realiazada..',
+                            'html'     => 'Ocorreu algum problema no sistema. Nenhuma alteração foi realiazada..' . UnexpectedError::suffix($th, ErrorCode::PartnerUnexpected, ['component' => static::class]),
                             'timer'    => 5000,
                         ]);
 
@@ -167,7 +167,7 @@ class Approveaction extends Component
                         $viability->update([
                             'approved' => false,
                             'treplica' => true,
-                            'status' => 4,
+                            'status'   => 4,
                         ]);
 
                         // Crie um novo comentário e associe-o à viabilidade
@@ -183,7 +183,7 @@ class Approveaction extends Component
                             'position' => 'center',
                             'icon'     => 'success',
                             'title'    => 'Contestação Mantida',
-                            'html'      => 'Foi confirmado junto a contratante o parecer da viabilidade.',
+                            'html'     => 'Foi confirmado junto a contratante o parecer da viabilidade.',
                             'timer'    => 5000,
                         ]);
 
@@ -196,7 +196,7 @@ class Approveaction extends Component
                             'position' => 'center',
                             'icon'     => 'danger',
                             'title'    => 'Erro',
-                            'html'      => 'Ocorreu algum problema no sistema. Nenhuma alteração foi realiazada..',
+                            'html'     => 'Ocorreu algum problema no sistema. Nenhuma alteração foi realiazada..' . UnexpectedError::suffix($th, ErrorCode::PartnerUnexpected, ['component' => static::class]),
                             'timer'    => 5000,
                         ]);
 
@@ -215,7 +215,7 @@ class Approveaction extends Component
     {
         $this->dispatchBrowserEvent('hideModal');
 
-        $this->modal = '';
+        $this->modal   = '';
         $this->comment = "";
         $this->emitUp('update_list');
 
@@ -224,7 +224,7 @@ class Approveaction extends Component
     public function render()
     {
         return view('livewire.partner.actions.approveaction', [
-            'modal' => $this->modal
+            'modal' => $this->modal,
         ]);
     }
 }

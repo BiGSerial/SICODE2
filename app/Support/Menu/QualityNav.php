@@ -85,6 +85,7 @@ final class QualityNav extends SidebarNav
         if ($manager) {
             $groups[] = self::group('operacao', 'Operação', 'ri-shield-check-line', [
                 self::item('visao', 'Visão geral', 'quality.dashboard', 'ri-dashboard-3-line', [], [['quality.menu-count', ['scope' => 'mgmt', 'tab' => 'paradas']]]),
+                self::item('relatorio', 'Relatório gerencial', 'quality.report', 'ri-bar-chart-box-line'),
                 self::item('pool', 'Pool (despachar ao N1)', 'quality.pool', 'ri-stack-line'),
                 self::tabItem('andamento', 'Em andamento', 'quality.queue', ['fila' => 'em-andamento'], 'ri-refresh-line', [['quality.menu-count', ['scope' => 'mgmt', 'tab' => 'andamento']]]),
                 self::tabItem('aguardando-n2', 'Aguardando N2', 'quality.queue', ['fila' => 'aguardando-n2'], 'ri-user-star-line', [['quality.menu-count', ['scope' => 'mgmt', 'tab' => 'n2']]]),

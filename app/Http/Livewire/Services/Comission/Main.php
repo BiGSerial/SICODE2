@@ -5,6 +5,7 @@ namespace App\Http\Livewire\Services\Comission;
 use App\Exports\ProductionServiceExport;
 use App\Http\Livewire\Concerns\WithNoteListFilters;
 use App\Models\{City, Production, Service};
+use App\Services\Accompany\AccompanySearch;
 use App\Services\Comission\ComissionListRowPresenter;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -225,7 +226,8 @@ class Main extends Component
             ->where('productions.service_id', $this->service->uuid)
             ->where('productions.user_id', Auth()->user()->id)
             ->where('productions.completed', false)
-            ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('notes.note', 'like', '%' . $term . '%')->orWhere('notes.material', 'like', '%' . $term . '%')))
+            // Nota/OV, pedido, material e ordem: `AccompanySearch`.
+            ->tap(fn ($q) => AccompanySearch::term($q, $term))
             ->when($this->note_type !== '', fn ($q) => $q->where('notes.type_note', $this->note_type))
             ->when($rubrica, fn ($q) => $q->whereIn('notes.rubrica', $rubrica))
             ->when($base, fn ($q) => $q->whereIn('notes.nexp', $base))

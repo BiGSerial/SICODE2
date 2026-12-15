@@ -2,21 +2,23 @@
 
 namespace App\Http\Livewire\Production\Actions;
 
-use App\Models\Company;
-use App\Models\Production;
-use App\Models\User;
+use App\Models\{Company, Production, User};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Livewire\Component;
 
 class NewProduction extends Component
 {
     public ?Production $production = null;
+
     public $companies;
+
     public $users;
+
     public $companySelected;
+
     public $userSelected;
+
     public $ri = false;
-
-
 
     protected $listeners = [
         'editProduction',
@@ -26,13 +28,12 @@ class NewProduction extends Component
 
     protected $messages = [
         'companySelected.required' => 'A empresa é obrigatória.',
-        'userSelected.required'  => 'O usuário é obrigatório.',
+        'userSelected.required'    => 'O usuário é obrigatório.',
     ];
 
     public function editProduction(?Production $production)
     {
         $this->production = $production;
-
 
         if ($this->production) {
 
@@ -54,7 +55,7 @@ class NewProduction extends Component
 
     public function updatedCompanySelected($value)
     {
-        $this->users = null;
+        $this->users        = null;
         $this->userSelected = null;
 
         $this->users = User::whereRelation('ToServices', function ($q) {
@@ -62,22 +63,20 @@ class NewProduction extends Component
         })->where('company_id', $value)->orderBy('name')->get();
     }
 
-
     public function toTransferProduction()
     {
         $this->validate([
             'companySelected' => 'required',
-            'userSelected' => 'required',
+            'userSelected'    => 'required',
         ]);
 
-
-        $users = clone $this->users;
-        $user = $users->where('id', $this->userSelected)->first();
+        $users   = clone $this->users;
+        $user    = $users->where('id', $this->userSelected)->first();
         $oldUser = $this->production->user;
 
         $this->dispatchBrowserEvent('alertar', [
-            'title'         => 'Transferir Produção',
-            'msg'           => "
+            'title' => 'Transferir Produção',
+            'msg'   => "
                 <p>Transferir a Produção de <strong>{$this->production->note->note}</strong> de:</p>
                 <div class='card shadow edp-bg-sprucegreen-70 text-white'>
                     <div class='card-body'>
@@ -102,24 +101,21 @@ class NewProduction extends Component
 
         ]);
 
-
     }
-
 
     public function toCreateNewProduction()
     {
         $this->validate([
             'companySelected' => 'required',
-            'userSelected' => 'required',
+            'userSelected'    => 'required',
         ]);
 
         $users = clone $this->users;
-        $user = $users->where('id', $this->userSelected)->first();
-
+        $user  = $users->where('id', $this->userSelected)->first();
 
         $this->dispatchBrowserEvent('alertar', [
-            'title'         => 'Transferir Produção',
-            'msg'           => "
+            'title' => 'Transferir Produção',
+            'msg'   => "
                 <p>Criar uma nova Produção <strong>{$this->production->note->note}</strong>:</p>
                 <div class='card shadow edp-bg-sprucegreen-70 text-white'>
                     <div class='card-body'>
@@ -140,7 +136,6 @@ class NewProduction extends Component
 
         ]);
 
-
     }
 
     public function executeTransferProduction()
@@ -148,14 +143,14 @@ class NewProduction extends Component
         try {
 
             $this->production->update([
-                'user_id' => $this->userSelected,
-                'company_id' => $this->companySelected,
-                'att_by' => auth()->id(),
-                'att_at' => now(),
+                'user_id'      => $this->userSelected,
+                'company_id'   => $this->companySelected,
+                'att_by'       => auth()->id(),
+                'att_at'       => now(),
                 'completed_at' => null,
-                'completed' => false,
-                'status' => 2,
-                'd5' => $this->ri,
+                'completed'    => false,
+                'status'       => 2,
+                'd5'           => $this->ri,
             ]);
 
         } catch (\Throwable $th) {
@@ -163,7 +158,7 @@ class NewProduction extends Component
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'Erro ao transferir produção',
-                'text'     => 'Erro ao transferir produção, tente novamente.',
+                'text'     => 'Erro ao transferir produção, tente novamente.' . UnexpectedError::suffix($th, ErrorCode::DispatchUnexpected, ['component' => static::class]),
                 'timer'    => 2500,
             ]);
 
@@ -182,28 +177,26 @@ class NewProduction extends Component
 
     }
 
-
     public function executeCreateNewProduction()
     {
-
 
         try {
 
             Production::create([
-                'note_id' => $this->production->note_id,
-                'service_id' => $this->production->service_id,
-                'user_id' => $this->userSelected,
-                'company_id' => $this->companySelected,
+                'note_id'     => $this->production->note_id,
+                'service_id'  => $this->production->service_id,
+                'user_id'     => $this->userSelected,
+                'company_id'  => $this->companySelected,
                 'dispatch_by' => auth()->id(),
                 'dispatch_at' => now(),
-                'att_by' => auth()->id(),
-                'att_at' => now(),
+                'att_by'      => auth()->id(),
+                'att_at'      => now(),
                 'status_note' => $this->production->status_note,
-                'dt_note' => $this->production->dt_note,
-                'dh_stats' => $this->production->dh_stats,
-                'centroTrab' => $this->production->centroTrab,
-                'status' => 2,
-                'd5' => $this->ri,
+                'dt_note'     => $this->production->dt_note,
+                'dh_stats'    => $this->production->dh_stats,
+                'centroTrab'  => $this->production->centroTrab,
+                'status'      => 2,
+                'd5'          => $this->ri,
             ]);
 
         } catch (\Throwable $th) {
@@ -211,7 +204,7 @@ class NewProduction extends Component
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'Erro em Criar produção',
-                'text'     => 'Erro ao criar produção, tente novamente.',
+                'text'     => 'Erro ao criar produção, tente novamente.' . UnexpectedError::suffix($th, ErrorCode::DispatchUnexpected, ['component' => static::class]),
                 'timer'    => 2500,
             ]);
 
@@ -230,21 +223,18 @@ class NewProduction extends Component
 
     }
 
-
     public function closeall()
     {
         $this->dispatchBrowserEvent('hideModal');
 
-        $this->production = null;
+        $this->production      = null;
         $this->companySelected = null;
-        $this->userSelected = null;
-        $this->companies = null;
-        $this->users = null;
-
+        $this->userSelected    = null;
+        $this->companies       = null;
+        $this->users           = null;
 
         $this->emitUp('refresh_list');
     }
-
 
     public function render()
     {

@@ -3,7 +3,7 @@
 namespace App\Services\Quality;
 
 use App\Enum\QualityStageType;
-use App\Models\{QualitySetting, Service};
+use App\Models\{QualitySetting, Service, User};
 
 /**
  * Atividade (Service) de cada ciclo. Nada é fixo no código: a Gestão escolhe em Qualidade > Critérios e atividades
@@ -35,6 +35,14 @@ class QualityActivities
         $uuid = $this->map()[$phase->value] ?? null;
 
         return $uuid ? Service::query()->where('uuid', $uuid)->first() : null;
+    }
+
+    public function save(string $project, string $budget, User $by): void
+    {
+        QualitySetting::updateOrCreate(['key' => self::KEY], [
+            'value'      => [QualityStageType::PROJECT->value => $project, QualityStageType::BUDGET->value => $budget],
+            'updated_by' => $by->id,
+        ]);
     }
 
     public function missing(): array

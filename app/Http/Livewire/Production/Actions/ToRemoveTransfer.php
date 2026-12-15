@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Production\Actions;
 
 use App\Models\Production;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Livewire\Component;
 
 class ToRemoveTransfer extends Component
@@ -23,8 +24,8 @@ class ToRemoveTransfer extends Component
         if ($this->production) {
 
             $this->dispatchBrowserEvent('alertar', [
-                'title'         => 'Cancelar Transferência',
-                'msg'           => "
+                'title' => 'Cancelar Transferência',
+                'msg'   => "
                     <p class='fw-bold'>Deseja cancelar transferencia de <strong>{$this->production->note->note}</strong>?</p>
 
                     ",
@@ -44,11 +45,11 @@ class ToRemoveTransfer extends Component
         try {
             $this->production->Transfer()->where('status', 19)->delete();
             $this->production->update([
-                'status' => 2,
-                'completed' => false,
+                'status'       => 2,
+                'completed'    => false,
                 'completed_at' => null,
-                'block' => false,
-                'block_wpa' => false,
+                'block'        => false,
+                'block_wpa'    => false,
             ]);
 
             $this->dispatchBrowserEvent('swal', [
@@ -66,7 +67,7 @@ class ToRemoveTransfer extends Component
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'Erro',
-                'text'     => 'Erro ao cancelar a trasferencia.',
+                'text'     => 'Erro ao cancelar a trasferencia.' . UnexpectedError::suffix($e, ErrorCode::DispatchUnexpected, ['component' => static::class]),
                 'timer'    => 2500,
             ]);
 

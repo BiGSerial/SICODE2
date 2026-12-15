@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Production\Actions;
 
 use App\Models\Production;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Livewire\Component;
 
 class ToReturn extends Component
@@ -22,8 +23,8 @@ class ToReturn extends Component
         if ($this->production) {
 
             $this->dispatchBrowserEvent('alertar', [
-                'title'         => 'Retornar Atividade',
-                'msg'           => "
+                'title' => 'Retornar Atividade',
+                'msg'   => "
                     <p class='fw-bold'>Deseja retornar <strong>{$this->production->note->note}</strong> para <strong>{$this->production->user?->name}</strong>?</p>
                 ",
                 'icon'          => 'warning',
@@ -41,11 +42,11 @@ class ToReturn extends Component
     {
         try {
             $this->production->update([
-                'att_by' => auth()->id(),
-                'att_at' => now(),
-                'status' => 2,
+                'att_by'       => auth()->id(),
+                'att_at'       => now(),
+                'status'       => 2,
                 'completed_at' => null,
-                'completed' => false,
+                'completed'    => false,
             ]);
 
             $this->dispatchBrowserEvent('swal', [
@@ -63,7 +64,7 @@ class ToReturn extends Component
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'Erro',
-                'text'     => 'Erro ao retornar a atividade. Tente novamente.',
+                'text'     => 'Erro ao retornar a atividade. Tente novamente.' . UnexpectedError::suffix($e, ErrorCode::DispatchUnexpected, ['component' => static::class]),
                 'timer'    => 2500,
             ]);
 

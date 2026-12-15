@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Construction\Hiring\Actions;
 
 use App\Models\{Company, File, HiringWaiting, Note, Order, User, Viability as ModelsViability};
 use App\Services\Files\FileUploadService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Exception;
 use Illuminate\Support\Facades\{DB};
 use Livewire\{Component, WithFileUploads};
@@ -273,7 +274,7 @@ class Waitinghiring extends Component
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'ERRO',
-                'html'     => 'Ocorreu um erro ao tentar enviar a viabilidade, tente novamente.<br><br>' . $th->getMessage(),
+                'html'     => 'Ocorreu um erro ao tentar enviar a viabilidade, tente novamente.<br><br>' . UnexpectedError::message($th, ErrorCode::HiringUnexpected, ['component' => static::class]),
                 // 'timer'    => 10000,
             ]);
         }

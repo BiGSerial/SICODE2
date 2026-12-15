@@ -2,9 +2,9 @@
 
 namespace App\Http\Livewire\Services\Oexterno\Actions;
 
-use App\Models\File;
-use App\Models\Reclaim;
+use App\Models\{File, Reclaim};
 use App\Services\Files\FileStorageService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 use ZipArchive;
@@ -12,8 +12,11 @@ use ZipArchive;
 class ConfirmWorkReturn extends Component
 {
     public $reclaim;
+
     public $service;
+
     public $openServiceId;
+
     public $selectedFiles = [];
 
     protected $listeners = [
@@ -22,7 +25,6 @@ class ConfirmWorkReturn extends Component
         'confirm_approve_return',
         'confirm_reject_return',
     ];
-
 
     public function openConfirmWorkReturn(Reclaim $reclaim)
     {
@@ -72,12 +74,10 @@ class ConfirmWorkReturn extends Component
 
         if (count($this->selectedFiles)) {
 
-
             $files = File::WhereIn('id', $this->selectedFiles)->get();
 
-
             if ($files) {
-                $zipFile = 'Arquivos-'.$this->buscar->note."-" . hash('crc32', time()) . '.zip';
+                $zipFile = 'Arquivos-' . $this->buscar->note . "-" . hash('crc32', time()) . '.zip';
                 $zip     = new ZipArchive();
                 $zip->open($zipFile, ZipArchive::CREATE | ZipArchive::OVERWRITE);
 
@@ -139,7 +139,6 @@ class ConfirmWorkReturn extends Component
         return $this->reclaim;
     }
 
-
     public function toConfirmApprove()
     {
         $this->dispatchBrowserEvent('alertar', [
@@ -178,8 +177,8 @@ class ConfirmWorkReturn extends Component
             $this->reclaim->externals()->updateExistingPivot(
                 $this->reclaim->externals->last()->id,
                 [
-                    'completed' => true,
-                    'completed_at' => now()
+                    'completed'    => true,
+                    'completed_at' => now(),
                 ]
             );
 
@@ -198,14 +197,13 @@ class ConfirmWorkReturn extends Component
                 'timer'    => 2500,
             ]);
 
-
         } catch (\Exception $e) {
             DB::rollBack();
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'ERRO AO APROVAR RETORNO!',
-                'text'     => $e->getMessage(),
+                'text'     => UnexpectedError::message($e, ErrorCode::ServiceUnexpected, ['component' => static::class]),
 
             ]);
         }
@@ -217,19 +215,19 @@ class ConfirmWorkReturn extends Component
 
         try {
             $this->reclaim->update([
-                'completed' => false,
+                'completed'    => false,
                 'completed_at' => null,
             ]);
 
             $production = $this->reclaim->production;
+
             if ($production) {
                 $production->update([
-                    'status' => 2,
-                    'completed' => false,
+                    'status'       => 2,
+                    'completed'    => false,
                     'completed_at' => null,
                 ]);
             }
-
 
             DB::commit();
 
@@ -244,14 +242,13 @@ class ConfirmWorkReturn extends Component
                 'timer'    => 2500,
             ]);
 
-
         } catch (\Exception $e) {
             DB::rollBack();
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'ERRO AO REJEITAR O RETORNO!',
-                'text'     => $e->getMessage(),
+                'text'     => UnexpectedError::message($e, ErrorCode::ServiceUnexpected, ['component' => static::class]),
 
             ]);
         }

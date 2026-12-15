@@ -7,6 +7,7 @@ use App\Jobs\Services\ExportCancellationExecutionOrdersJob;
 use App\Models\{CancellationRequest, EvidenceFile, User};
 use App\Services\Files\EvidenceFileService;
 use App\Services\Payment\CancellationRequestService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
 use Livewire\{Component, WithFileUploads};
@@ -221,7 +222,7 @@ class ExecutionShow extends Component
             $this->showDecisionForm = false;
             $this->loadRequest();
         } catch (RuntimeException $e) {
-            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => $e->getMessage()]);
+            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => UnexpectedError::message($e, ErrorCode::PaymentUnexpected, ['component' => static::class])]);
         }
     }
 
@@ -257,7 +258,7 @@ class ExecutionShow extends Component
             $this->engineerActionMode     = 'request';
             $this->loadRequest();
         } catch (RuntimeException $e) {
-            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => $e->getMessage()]);
+            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => UnexpectedError::message($e, ErrorCode::PaymentUnexpected, ['component' => static::class])]);
         }
     }
 
@@ -293,7 +294,7 @@ class ExecutionShow extends Component
             $this->engineerActionMode     = 'request';
             $this->loadRequest();
         } catch (RuntimeException $e) {
-            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => $e->getMessage()]);
+            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => UnexpectedError::message($e, ErrorCode::PaymentUnexpected, ['component' => static::class])]);
         }
     }
 
@@ -320,7 +321,7 @@ class ExecutionShow extends Component
             $this->engineerReason = '';
             $this->loadRequest();
         } catch (RuntimeException $e) {
-            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => $e->getMessage()]);
+            $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => UnexpectedError::message($e, ErrorCode::PaymentUnexpected, ['component' => static::class])]);
         }
     }
 

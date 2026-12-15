@@ -6,6 +6,7 @@ use App\Models\{Analise, Company, FiveNote, Notetimeline, Production};
 use App\Services\D5\D5WorkflowService;
 use App\Services\Payment\{MeasurementProductionContextService, PaymentD5CreationService};
 use App\Services\WorkReports\WorkReportScopedProductionSplitter;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
@@ -123,7 +124,7 @@ class Jobform extends Component
         try {
             app(PaymentD5CreationService::class)->resolveFiscal($this->production, $this->d5Fiscal);
         } catch (\DomainException $e) {
-            $this->addError('d5Fiscal', $e->getMessage());
+            $this->addError('d5Fiscal', UnexpectedError::message($e, ErrorCode::PaymentUnexpected, ['component' => static::class]));
 
             return;
         }
@@ -433,6 +434,11 @@ class Jobform extends Component
      */
     private function fiveNoteForCurrentProduction(): ?FiveNote
     {
+        // Parcial não tem D5.
+        if ($this->production?->partial) {
+            return null;
+        }
+
         $contextFive = $this->production?->measurementContext?->fiveNote;
 
         if ($contextFive) {
@@ -782,13 +788,13 @@ class Jobform extends Component
                 $this->analise->refresh();
             }
 
-            $this->addError('general', 'Não conseguimos encerrar a atividade. ' . $th->getMessage());
+            $this->addError('general', 'Não conseguimos encerrar a atividade. ' . UnexpectedError::message($th, ErrorCode::PaymentUnexpected, ['component' => static::class]));
 
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'NÃO FINALIZADO',
-                'html'     => 'Não Conseguimos encerrar a atividade, tente novamente.<br>' . $th->getMessage(),
+                'html'     => 'Não Conseguimos encerrar a atividade, tente novamente.<br>' . UnexpectedError::message($th, ErrorCode::PaymentUnexpected, ['component' => static::class]),
             ]);
 
             $this->emitSelf('refresh');
@@ -828,6 +834,53 @@ class Jobform extends Component
     public function render()
     {
         return view('livewire.services.payment.forms.jobform');
+    }
+
+    /**
+     * Carimbo do que esta medição encerra (<x-ops.informe-tag> sem abreviação): tipo (FINAL/PARCIAL),
+     * escopo e número do informe. A parcial vem do contexto/vínculo da produção (não da última da nota);
+     * o final, dos escopos correntes da etapa de Medição (após divisão por escopo), com o informe da nota
+     * como reserva. D5 sem informe vira a sigla D5.
+     *
+     * @return array{id: ?int, partial: bool, scopes: array, codes: ?array}|null
+     */
+    public function closingStamp(): ?array
+    {
+        if (!$this->production) {
+            return null;
+        }
+
+        $context = $this->production->measurementContext;
+
+        if ($this->production->partial) {
+            $partial = $context?->partial ?? $this->production->partialForThis();
+
+            return ['id' => $partial?->id, 'partial' => true, 'scopes' => $partial?->scopeTags() ?? [], 'codes' => null];
+        }
+
+        $stage  = \App\Models\WorkReportFlowProduction::STAGE_PAYMENT;
+        $report = $this->production->currentWorkReportsForStage($stage)->first()
+            ?? $context?->workReport
+            ?? $this->production->Note?->WorkForm;
+
+        if (!$report) {
+            return $context?->five_note_id
+                ? ['id' => null, 'partial' => false, 'scopes' => [], 'codes' => [['label' => 'D5', 'key' => 'd5', 'hint' => 'D5 sem informe de obra']]]
+                : null;
+        }
+
+        $scopes = collect($this->production->currentWorkReportFlowScopeBadges($stage))
+            ->map(fn (array $badge) => [
+                'label' => $badge['label'],
+                'tone'  => match ($badge['class']) {
+                    'text-bg-primary' => 'blue',
+                    'text-bg-warning' => 'amber',
+                    default           => 'muted',
+                },
+            ])
+            ->all();
+
+        return ['id' => $report->id, 'partial' => false, 'scopes' => $scopes ?: $report->finalScopeTags(), 'codes' => null];
     }
 
     public function closeFinalScopeOptions(): array

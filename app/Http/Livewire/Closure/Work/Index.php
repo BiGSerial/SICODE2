@@ -9,6 +9,7 @@ use App\Models\Closure\{ClosureIssueCategory, ClosureOrderState, ClosurePauseCat
 use App\Models\{Company, Operation, User, UserDelegation};
 use App\Services\Closure\{ClosureIssueWorkflowException, ClosureIssueWorkflowService, ClosureMetaClassifier, ClosureOrderBatchWorkflowService, ClosureOrderWorkflowException, ClosureOrderWorkflowService, ClosureSettings};
 use App\Services\Closure\Queries\ClosureDispatchListQuery;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\{Component, WithPagination};
 
@@ -626,7 +627,7 @@ class Index extends Component
             app(ClosureOrderWorkflowService::class)->reopenAfterSap($state, auth()->user());
             $this->toast('Atividade reaberta', 'Ordem ' . ($state->Order?->ordem ?? "#{$state->id}") . ' voltou para Minha atividade.');
         } catch (\App\Services\Closure\ClosureOrderWorkflowException $e) {
-            $this->toast('Não foi possível reabrir', $e->getMessage(), 'warning');
+            $this->toast('Não foi possível reabrir', $e->userMessage(), 'warning');
         }
     }
 
@@ -727,7 +728,7 @@ class Index extends Component
             $this->toast('Enviada à parceira', 'Ordem ' . ($state->Order?->ordem ?? $state->id) . ' em Aguardando Parceira até a devolução da solução.');
             $this->cancelPartnerSend();
         } catch (ClosureIssueWorkflowException|ClosureOrderWorkflowException $exception) {
-            $this->toast('Não foi possível enviar', $exception->getMessage() ?: 'Tente novamente.', 'warning');
+            $this->toast('Não foi possível enviar', $exception->userMessage() ?: 'Tente novamente.', 'warning');
         }
     }
 
@@ -834,7 +835,7 @@ class Index extends Component
                 ])->all(),
             ];
         } catch (\Throwable $exception) {
-            $this->toast('Não foi possível gerar a prévia', $exception->getMessage() ?: 'Tente novamente.', 'warning');
+            $this->toast('Não foi possível gerar a prévia', UnexpectedError::message($exception, ErrorCode::ClosureUnexpected, ['component' => static::class]), 'warning');
         }
     }
 
@@ -885,7 +886,7 @@ class Index extends Component
                 $fail === 0 ? 'success' : ($ok === 0 ? 'error' : 'warning'),
             );
         } catch (\Throwable $exception) {
-            $this->toast('Não foi possível concluir o lote', $exception->getMessage() ?: 'Tente novamente.', 'warning');
+            $this->toast('Não foi possível concluir o lote', UnexpectedError::message($exception, ErrorCode::ClosureUnexpected, ['component' => static::class]), 'warning');
         }
     }
 
@@ -1311,7 +1312,7 @@ class Index extends Component
                     break;
             }
         } catch (\Throwable $exception) {
-            $this->toast('Não foi possível atualizar a Ordem', $exception->getMessage() ?: 'Tente novamente.', 'warning');
+            $this->toast('Não foi possível atualizar a Ordem', UnexpectedError::message($exception, ErrorCode::ClosureUnexpected, ['component' => static::class]), 'warning');
         }
     }
 

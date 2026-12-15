@@ -4,12 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Enum\{QualityProcessState, QualityProcessStatus, QualityStageType};
 use App\Jobs\Quality\ExportN1DispatchListJob;
-use App\Models\{Company, Note, QualityChecklistEntry, QualityChecklistItem, QualityChecklistRun, QualityChecklistTemplate, QualityMember, QualityPoolRule, QualityProcess, QualityRejectionCategory, QualitySetting, Service, User};
+use App\Models\{Company, QualityChecklistEntry, QualityChecklistRun, QualityProcess, QualityRejectionCategory};
 use App\Services\Quality\{QualityActivities, QualityBoard, QualityBulkSearch, QualityChecklistService, QualityDashboardAnalytics, QualityDesignerResolver, QualityEligibilityService, QualityNoteFilters, QualityQueues, QualityRoles, QualityWorkflowException, QualityWorkflowService};
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 
 class QualityController extends Controller
 {
@@ -92,7 +91,7 @@ class QualityController extends Controller
                 $this->workflow->reassignDesigner(QualityProcess::findOrFail($id), $request->user(), $data['designer_id'], $data['reason'] ?? null);
                 $result['done']++;
             } catch (QualityWorkflowException $e) {
-                $result['failed'][$id] = $e->getMessage();
+                $result['failed'][$id] = $e->userMessage();
             }
         }
 
@@ -195,6 +194,12 @@ class QualityController extends Controller
             'phases'    => QualityStageType::cases(),
             'roleLabel' => $this->roles->roleLabel($request->user()),
         ]);
+    }
+
+    /** Relatório gerencial (Livewire `quality.report`): só perfil gerente (gate `quality.manage`), com todas as empresas. */
+    public function report()
+    {
+        return view('quality.report');
     }
 
     public function pool()
@@ -320,7 +325,7 @@ class QualityController extends Controller
                 $this->workflow->reject($qualityProcess, $request->user(), array_values($data['reasons']), $data['observation'] ?? null);
             });
         } catch (QualityWorkflowException $e) {
-            return back()->withInput()->withErrors(['workflow' => $e->getMessage()]);
+            return back()->withInput()->withErrors(['workflow' => $e->userMessage()]);
         }
 
         return redirect()->route('quality.process', $qualityProcess)->with('success', 'Checklist salvo e obra devolvida ao usuário.');
@@ -422,176 +427,27 @@ class QualityController extends Controller
         return $this->run(fn () => $this->workflow->retryClosing($qualityProcess, $request->user()), 'Encerramento concluído.');
     }
 
-    // ------------------------------------------------------------------ Motivos de rejeição
+    // ------------------------------------------------------------------ Configuração (Livewire em app/Http/Livewire/Quality/Config)
 
-    public function categories(Request $request)
+    /** Motivos de rejeição: cadastro único de catálogos travado na Qualidade (docs/admin/CATALOGOS.md). */
+    public function categories()
     {
-        $categories = QualityRejectionCategory::query()->parents()->with(['Children' => fn ($q) => $q->orderBy('sort_order')->orderBy('name')])
-            ->when($request->filled('q'), function ($q) use ($request) {
-                $term = '%' . $request->q . '%';
-                $q->where(fn ($w) => $w->where('name', 'like', $term)->orWhereHas('Children', fn ($c) => $c->where('name', 'like', $term)));
-            })
-            ->when($request->filled('applies'), fn ($q) => $request->applies === 'PROJECT' ? $q->where('applies_project', true) : $q->where('applies_budget', true))
-            ->when($request->get('active') !== null && $request->get('active') !== '', fn ($q) => $q->where('active', (bool) $request->active))
-            ->orderBy('sort_order')->orderBy('name')->get();
-
-        return view('quality.categories', ['categories' => $categories, 'parents' => QualityRejectionCategory::query()->parents()->orderBy('name')->get()]);
+        return view('quality.categories');
     }
 
     public function checklists()
     {
-        $template = QualityChecklistTemplate::query()->with(['Sections.Items'])->where('active', true)->latest('id')->firstOrFail();
-
-        return view('quality.checklists', compact('template'));
+        return view('quality.checklists');
     }
 
-    public function storeChecklistItem(Request $request)
+    public function settings()
     {
-        $data = $this->validateChecklistItem($request);
-        QualityChecklistItem::create($data);
-
-        return back()->with('success', 'Item do checklist cadastrado.');
+        return view('quality.settings');
     }
 
-    public function updateChecklistItem(Request $request, QualityChecklistItem $item)
+    public function team()
     {
-        $item->update($this->validateChecklistItem($request));
-
-        return back()->with('success', 'Item do checklist atualizado.');
-    }
-
-    private function validateChecklistItem(Request $request): array
-    {
-        return array_merge($request->validate([
-            'quality_checklist_section_id' => ['required', 'integer', 'exists:quality_checklist_sections,id'],
-            'code'                         => ['required', 'string', 'max:20'],
-            'question'                     => ['required', 'string', 'max:5000'],
-            'severity_sp'                  => ['required', 'in:Grave,Atenção'],
-            'severity_qa'                  => ['required', 'in:Grave,Atenção'],
-            'sort_order'                   => ['nullable', 'integer', 'min:0'],
-            'active'                       => ['nullable', 'boolean'],
-        ], $this->messages()), ['active' => $request->boolean('active'), 'sort_order' => (int) $request->input('sort_order', 0)]);
-    }
-
-    public function storeCategory(Request $request)
-    {
-        $data = $this->validateCategory($request);
-        QualityRejectionCategory::create($data);
-
-        return back()->with('success', 'Motivo cadastrado.');
-    }
-
-    public function updateCategory(Request $request, QualityRejectionCategory $category)
-    {
-        $data = $this->validateCategory($request, $category);
-        $category->update($data);
-
-        return back()->with('success', 'Motivo atualizado.');
-    }
-
-    public function toggleCategory(QualityRejectionCategory $category)
-    {
-        $category->update(['active' => !$category->active]);
-
-        return back()->with('success', $category->active ? 'Motivo ativado.' : 'Motivo desativado.');
-    }
-
-    // ------------------------------------------------------------------ Configurações
-
-    public function settings(QualityEligibilityService $eligibility, QualityActivities $activities)
-    {
-        return view('quality.settings', [
-            'rules'      => $eligibility->rules(),
-            'fixedRules' => QualityEligibilityService::FIXED_RULES,
-            'columns'    => (new Note())->getFillable(),
-            'conditions' => \App\Http\Livewire\Config\Services\Addstatus::CONDITIONS,
-            'services'   => Service::query()->orderBy('service')->get(),
-            'activities' => $activities->map(),
-        ]);
-    }
-
-    public function saveSettings(Request $request)
-    {
-        $data = $request->validate([
-            'activity_project' => ['required', 'exists:services,uuid'],
-            'activity_budget'  => ['required', 'exists:services,uuid', 'different:activity_project'],
-        ], $this->messages());
-
-        QualitySetting::updateOrCreate(['key' => QualityActivities::KEY], ['value' => ['PROJECT' => $data['activity_project'], 'BUDGET' => $data['activity_budget']], 'updated_by' => $request->user()->id]);
-
-        return back()->with('success', 'Configurações salvas.');
-    }
-
-    public function storeRule(Request $request)
-    {
-        $columns    = (new Note())->getFillable();
-        $conditions = array_keys(\App\Http\Livewire\Config\Services\Addstatus::CONDITIONS);
-        $data       = $request->validate([
-            'column_search'  => ['required', Rule::in($columns)], 'condition' => ['required', Rule::in($conditions)], 'value' => ['required', 'string', 'max:500'],
-            'column_search2' => ['nullable', Rule::in($columns)], 'condition2' => ['nullable', Rule::in($conditions)], 'value2' => ['nullable', 'string', 'max:500'],
-        ], $this->messages());
-
-        foreach (['value', 'value2'] as $key) {
-            $condition = $data[$key === 'value' ? 'condition' : 'condition2'] ?? null;
-
-            if (!empty($data[$key]) && in_array($condition, ['Em', 'NaoEstaEm'], true)) {
-                $data[$key] = json_encode(array_values(array_filter(array_map('trim', explode(',', $data[$key])), 'strlen')));
-            }
-        }
-
-        if (empty($data['column_search2']) || empty($data['condition2']) || empty($data['value2'])) {
-            $data['column_search2'] = $data['condition2'] = $data['value2'] = null;
-        }
-
-        QualityPoolRule::create($data + ['exclusion' => $request->boolean('exclusion'), 'exclusion2' => $request->boolean('exclusion2'), 'created_by' => $request->user()->id]);
-
-        return back()->with('success', 'Critério do Pool adicionado.');
-    }
-
-    public function destroyRule(QualityPoolRule $rule)
-    {
-        $rule->delete();
-
-        return back()->with('success', 'Critério removido.');
-    }
-
-    // ------------------------------------------------------------------ Equipe (N1 / N2 por empresa)
-
-    public function team(Request $request)
-    {
-        $companyId = $request->get('company_id');
-        $members   = QualityMember::query()->with(['User', 'Company'])
-            ->when($companyId, fn ($q) => $q->where('company_id', $companyId))
-            ->orderBy('company_id')->orderBy('role')->get()->sortBy(fn ($m) => ($m->Company?->name ?? '') . $m->role . ($m->User?->name ?? ''));
-
-        return view('quality.team', [
-            'members'    => $members,
-            'companies'  => Company::query()->orderBy('name')->get(),
-            'companyId'  => $companyId,
-            'candidates' => $companyId ? User::query()->where('company_id', $companyId)->orderBy('name')->get() : collect(),
-        ]);
-    }
-
-    public function storeMember(Request $request)
-    {
-        $data = $request->validate(['user_id' => ['required', 'uuid', 'exists:users,id'], 'company_id' => ['required', 'uuid', 'exists:companies,id'], 'role' => ['required', 'in:N1,N2']], $this->messages());
-        QualityMember::updateOrCreate(['user_id' => $data['user_id'], 'company_id' => $data['company_id'], 'role' => $data['role']], ['active' => true, 'created_by' => $request->user()->id]);
-
-        return back()->with('success', 'Usuário cadastrado como ' . $data['role'] . ' da empresa.');
-    }
-
-    public function toggleMember(QualityMember $member)
-    {
-        $member->update(['active' => !$member->active]);
-
-        return back()->with('success', $member->active ? 'Vínculo reativado.' : 'Vínculo desativado.');
-    }
-
-    public function destroyMember(QualityMember $member)
-    {
-        $member->delete();
-
-        return back()->with('success', 'Vínculo removido.');
+        return view('quality.team');
     }
 
     // ------------------------------------------------------------------ Infra
@@ -619,38 +475,10 @@ class QualityController extends Controller
         try {
             $result = $action();
         } catch (QualityWorkflowException $e) {
-            return back()->withInput()->withErrors(['workflow' => $e->getMessage()]);
+            return back()->withInput()->withErrors(['workflow' => $e->userMessage()]);
         }
 
         return back()->with('success', is_callable($success) ? $success($result) : $success);
-    }
-
-    private function validateCategory(Request $request, ?QualityRejectionCategory $category = null): array
-    {
-        $data = $request->validate([
-            'parent_id'   => ['nullable', 'integer', 'exists:quality_rejection_categories,id', Rule::notIn([$category?->id])],
-            'name'        => ['required', 'string', 'max:120'],
-            'description' => ['nullable', 'string', 'max:1000'],
-            'code'        => ['nullable', 'string', 'max:60', Rule::unique('quality_rejection_categories', 'code')->ignore($category?->id)],
-            'sort_order'  => ['nullable', 'integer', 'min:0'],
-        ], $this->messages());
-
-        if (!empty($data['parent_id']) && QualityRejectionCategory::whereKey($data['parent_id'])->whereNotNull('parent_id')->exists()) {
-            abort(422, 'Subcategoria não pode ter subcategoria.');
-        }
-
-        if ($category && $category->Children()->exists() && !empty($data['parent_id'])) {
-            abort(422, 'Motivo com subcategorias não pode virar subcategoria.');
-        }
-
-        $appliesProject = $request->boolean('applies_project');
-        $appliesBudget  = $request->boolean('applies_budget');
-
-        if (!$appliesProject && !$appliesBudget) {
-            abort(422, 'Escolha ao menos umo ciclo de aplicação.');
-        }
-
-        return $data + ['active' => $request->boolean('active', true), 'applies_project' => $appliesProject, 'applies_budget' => $appliesBudget, 'sort_order' => (int) ($data['sort_order'] ?? 0)];
     }
 
     private function companiesFor(Request $request)

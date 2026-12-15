@@ -23,7 +23,7 @@
 
     <section class="ops-toolbar" aria-label="Filtros do acompanhamento">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota ou material" label="Buscar nota ou material">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Nota/OV, ordem, D5, pedido ou material" label="Buscar por nota/OV, ordem, D5, pedido ou material">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#buscar_multi" title="Buscar várias notas de uma vez" aria-label="Buscar várias notas de uma vez">
                     <i class="ri-list-check-2" aria-hidden="true"></i>
                 </button>
@@ -273,7 +273,7 @@
                 </div>
                 <div class="modal-body">
                     <label class="form-label fw-semibold" for="advanceSearch">Notas ou ordens</label>
-                    <textarea class="form-control" id="advanceSearch" rows="8" wire:model="advanceSearch" placeholder="Cole uma nota por linha ou separe por espaço, vírgula ou ponto e vírgula."></textarea>
+                    <textarea class="form-control" id="advanceSearch" rows="8" wire:model="advanceSearch" placeholder="Cole uma nota/OV, ordem ou D5 por linha (ou separe por espaço, vírgula ou ponto e vírgula)."></textarea>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary btn-dash" data-bs-dismiss="modal">Cancelar</button>

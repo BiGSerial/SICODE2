@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Services\ManualRecordImportService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Http\Request;
 use InvalidArgumentException;
 use Throwable;
@@ -30,24 +31,22 @@ class ManualRecordImportController extends Controller
         } catch (InvalidArgumentException $exception) {
             $summary = [
                 'records_received' => count($records),
-                'error_message' => $exception->getMessage(),
+                'error_message'    => UnexpectedError::message($exception, ErrorCode::GeneralUnexpected, ['component' => static::class]),
             ];
             $request->attributes->set('application_api_summary', $summary);
 
             return response()->json([
                 'message' => 'Payload inválido.',
-                'error' => $exception->getMessage(),
+                'error'   => UnexpectedError::message($exception, ErrorCode::GeneralUnexpected, ['component' => static::class]),
             ], 422);
         } catch (Throwable $exception) {
             $request->attributes->set('application_api_summary', [
                 'records_received' => count($records),
-                'error_message' => 'Falha interna ao processar a importação.',
+                'error_message'    => 'Falha interna ao processar a importação.',
             ]);
 
-            report($exception);
-
             return response()->json([
-                'message' => 'Falha interna ao processar a importação.',
+                'message' => 'Falha interna ao processar a importação.' . UnexpectedError::suffix($exception, ErrorCode::GeneralUnexpected, ['component' => static::class]),
             ], 500);
         }
     }

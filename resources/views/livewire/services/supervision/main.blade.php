@@ -22,7 +22,7 @@
 
     <section class="ops-toolbar" aria-label="Filtros da lista">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota ou material" label="Buscar nota ou material" />
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Nota/OV, ordem, D5, pedido ou material" label="Buscar por nota/OV, ordem, D5, pedido ou material" />
 
             <x-ops.segmented name="servicesSupervisionNoteType" label="Tipo de nota" wire:model.live="note_type" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 

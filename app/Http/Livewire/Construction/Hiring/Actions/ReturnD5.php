@@ -2,28 +2,29 @@
 
 namespace App\Http\Livewire\Construction\Hiring\Actions;
 
-use App\Models\Reclaim;
-use App\Models\Service;
+use App\Models\{Reclaim, Service};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
 class ReturnD5 extends Component
 {
     public $list;
+
     public $services;
+
     public $service_s;
+
     public $comment;
 
     public function mount($list)
     {
-        $this->list = $list;
+        $this->list     = $list;
         $this->services = Service::orderBy('service')->get();
     }
 
     public function returnD5()
     {
-
-
 
         if (!trim($this->comment)) {
             $this->dispatchBrowserEvent('swal', [
@@ -65,22 +66,20 @@ class ReturnD5 extends Component
             }
 
             $return = Reclaim::create([
-                'note_id' => $this->list->id,
+                'note_id'    => $this->list->id,
                 'service_id' => $this->service_s,
             ]);
 
-
-
             $return->Comments()->create([
                 'user_id' => Auth()->User()->id,
-                'message' => $this->comment
+                'message' => $this->comment,
             ]);
 
             if ($return && $this->list->Viabilities->count()) {
                 foreach ($this->list->Viabilities as $viab) {
                     // dd($viab);
                     $viab->update([
-                        'status' => 11
+                        'status' => 11,
                     ]);
 
                     $viab->Reclaims()->attach($return->id);
@@ -109,7 +108,7 @@ class ReturnD5 extends Component
                 'position' => 'center',
                 'icon'     => 'warning',
                 'title'    => 'Ocorreu um erro. tente novamente.',
-                'html'      => $th->getMessage(),
+                'html'     => UnexpectedError::message($th, ErrorCode::HiringUnexpected, ['component' => static::class]),
                 'timer'    => 8000,
             ]);
 
@@ -122,7 +121,7 @@ class ReturnD5 extends Component
     public function render()
     {
         return view('livewire.construction.hiring.actions.return-d5', [
-            'services' => $this->services
+            'services' => $this->services,
         ]);
     }
 }

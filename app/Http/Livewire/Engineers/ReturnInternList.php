@@ -2,118 +2,20 @@
 
 namespace App\Http\Livewire\Engineers;
 
-use App\Exports\Engineers\InterReturnExport;
-use App\Models\{File, Viability};
-use App\Services\Files\FileStorageService;
-use Livewire\{Component, WithPagination};
+use App\Http\Livewire\Responsible\Concerns\ListsViabilityInternReturns;
+use App\Services\Viability\ViabilityReviewProfile;
+use Livewire\Component;
 
+/**
+ * Retorno interno da viabilidade (Engenharia). Tela e consulta compartilhadas com a gêmea
+ * (`Responsible\ReturnInternList`) em `ListsViabilityInternReturns`; o que difere por perfil está em `ViabilityReviewProfile`.
+ */
 class ReturnInternList extends Component
 {
-    use WithPagination;
+    use ListsViabilityInternReturns;
 
-    protected $paginationTheme = 'bootstrap';
-
-    public $perPage = 50;
-
-    public $search;
-
-    // Filters
-    private $filter_group = 'engineer';
-
-    private $filter;
-
-    protected $listeners = [
-        'refresh'      => '$refresh',
-        'refresh_list' => '$refresh',
-    ];
-
-    protected $queryString = [
-        'search'  => ['except' => '', 'as' => 'buscar'],
-        'page'    => ['except' => 1, 'as' => 'p'],
-        'perPage' => ['as' => 'pp'],
-    ];
-
-    // Sempre que atualizar a página, coloca para exibir o primeiro reegistro.
-    public function updatedPerPage()
+    protected function viabilityProfileKey(): string
     {
-        $this->gotoPage(1);
-    }
-
-    public function export_excel()
-    {
-        return (new InterReturnExport($this->my_lists->get()))->download(date('YmdHis') . '_inter_returnExport.xlsx');
-    }
-
-    public function downloadFile($id)
-    {
-        if ($file = File::find($id)) {
-
-            $storage = app(FileStorageService::class);
-
-            if ($storage->exists($file)) {
-                return $storage->download($file);
-            } else {
-                $this->dispatchBrowserEvent('swal', [
-                    'position' => 'center',
-                    'icon'     => 'error',
-                    'title'    => 'ARQUIVO INEXISTENTE!',
-                    'timer'    => 5000,
-                ]);
-
-                return;
-            }
-        }
-    }
-
-    public function getMyListsProperty()
-    {
-        if (!(session_status() == PHP_SESSION_ACTIVE)) {
-            if (!session()->isStarted()) {
-                session()->start();
-            }
-        }
-
-        if (isset($_SESSION['filter'][$this->filter_group])) {
-            $this->filter = $_SESSION['filter'][$this->filter_group];
-        }
-
-        $query = Viability::query()->where('rejected', true)
-                ->where('completed', false)
-                ->whereRelation('Reclaims', 'completed', true);
-
-        if (!auth()->user()->superadm) {
-            $query->whereIn('engineer_id', auth()->user()->visibleUserIdsForWork());
-        }
-
-        if (isset($this->filter['responsible']) && $this->filter['responsible']) {
-            $query->whereIn('engineer_id', $this->filter['responsible']);
-        }
-
-        if (isset($this->filter['company']) && $this->filter['company']) {
-            $query->whereIn('company_id', $this->filter['company']);
-        }
-
-        if (isset($this->filter['rubrica']) && $this->filter['rubrica']) {
-            $query->whereRelation('Note', function ($q) {
-                $q->whereIn('rubrica', $this->filter['rubrica']);
-            });
-        }
-
-        if (isset($this->filter['city']) && $this->filter['city']) {
-
-            $query->whereRelation('Note', function ($q) {
-                $q->whereIn('lexp', $this->filter['city']);
-            });
-        }
-
-        return $query->orderBy('updated_at');
-    }
-
-    public function render()
-    {
-        return view('livewire.engineers.return-intern-list', [
-            'myLists' => $this->my_lists->paginate($this->perPage, ['*'], 'myListsPage'),
-        ]);
-
+        return ViabilityReviewProfile::ENGINEER;
     }
 }

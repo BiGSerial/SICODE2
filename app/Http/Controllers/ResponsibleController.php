@@ -6,9 +6,10 @@ use Illuminate\Http\Request;
 
 class ResponsibleController extends Controller
 {
+    /** A raiz do Responsável não tem tela própria: leva à primeira tela do menu (Em viabilidade). */
     public function main()
     {
-        return view('responsible.main');
+        return redirect()->route('responsible.viab_list');
     }
 
     public function viab_list()

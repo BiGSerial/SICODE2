@@ -7,6 +7,7 @@ use App\Models\Closure\ClosureOrderState;
 use App\Models\{Company, Order};
 use App\Services\Closure\{ClosureDispatchService, ClosureMetaClassifier, ClosureOrderWorkflowService, ClosurePartnerSignalService, ClosureSettings};
 use App\Services\Closure\Queries\ClosureDispatchListQuery;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Livewire\{Component, WithPagination};
 
 /**
@@ -189,7 +190,7 @@ class All extends Component
 
                 $successes[] = $label;
             } catch (\Throwable $exception) {
-                $refusals[] = ['order' => $label, 'reason' => $exception->getMessage() ?: 'Não foi possível assumir.'];
+                $refusals[] = ['order' => $label, 'reason' => UnexpectedError::message($exception, ErrorCode::ClosureUnexpected, ['component' => static::class, 'order' => $label])];
             }
         }
 

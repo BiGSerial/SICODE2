@@ -1,5 +1,5 @@
-// Checkpoints de progresso (.pstep): Atividade → Aprovação → Fiscalização → Medição → Finalizado.
-// Usado pelo componente <x-engineers.partial-steps> (lista, histórico e modal da Engenharia).
+// Linha do tempo da parcial (.pstep): Entregue → Aprovação → Fiscalização → Medição → Concluído.
+// Usado pelo componente <x-engineers.partial-steps> (Engenharia, Parceira e Consulta de nota). A etapa ativa pulsa.
 
 .closure-dash .pstep {
     --ps-done: #0f8a77;
@@ -12,7 +12,7 @@
     display: flex;
     list-style: none;
     margin: 0;
-    min-width: 260px;
+    min-width: 340px;
     padding: 0;
 
     &.is-dark {
@@ -88,8 +88,13 @@
     color: var(--ps-current);
 }
 
-.closure-dash .pstep-item.is-current .pstep-dot i {
-    animation: pstep-spin 1.6s linear infinite;
+.closure-dash .pstep-item.is-current .pstep-dot {
+    animation: pstep-pulse 1.7s ease-out infinite;
+}
+
+// Entrega e concluído ainda pendentes mostram o ícone apagado (as demais pendentes ficam só no anel).
+.closure-dash .pstep-item.is-todo .pstep-dot {
+    color: var(--ps-todo);
 }
 
 .closure-dash .pstep-item.is-rejected .pstep-dot {
@@ -127,18 +132,49 @@
     line-height: 1.1;
 }
 
-.closure-dash .pstep.is-dark .pstep-date {
+.closure-dash .pstep-date {
+    font-weight: 700;
+    margin-top: 1px;
+    white-space: nowrap;
+}
+
+.closure-dash .pstep-time {
+    color: var(--dash-muted, #64748b);
+    font-size: .56rem;
+    line-height: 1.1;
+    opacity: .85;
+}
+
+.closure-dash .pstep-item.is-rejected .pstep-date {
+    color: var(--ps-rejected);
+}
+
+.closure-dash .pstep.is-dark .pstep-date,
+.closure-dash .pstep.is-dark .pstep-time {
     color: rgba(248, 250, 252, .65);
 }
 
-@keyframes pstep-spin {
-    to {
-        transform: rotate(360deg);
-    }
+@keyframes pstep-pulse {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ps-current) 55%, transparent); }
+    70% { box-shadow: 0 0 0 9px transparent; }
+    100% { box-shadow: 0 0 0 0 transparent; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .closure-dash .is-current .pstep-dot i {
+    .closure-dash .pstep-item.is-current .pstep-dot {
         animation: none;
     }
+}
+
+// Dentro de tabela: a linha do tempo fica centralizada na coluna (alinhada ao título "Linha do tempo") e não se espalha
+// demais em tela larga.
+.closure-dash .mp-table .pstep {
+    margin-inline: auto;
+    max-width: 520px;
+}
+
+// Tabela com a coluna "Linha do tempo": em tela menor rola na horizontal (dentro do .table-responsive / .ops-table-wrap)
+// em vez de espremer as etapas e quebrar as datas.
+.closure-dash .pstep-table {
+    min-width: 1180px;
 }

@@ -2,16 +2,19 @@
 
 namespace App\Http\Livewire\Components\FiveNote;
 
-use App\Models\Company;
-use App\Models\FiveNote;
+use App\Models\{Company, FiveNote};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
 class EditD5 extends Component
 {
     public ?FiveNote $five = null;
+
     public $note;
+
     public $companies;
+
     public $resend = false;
 
     protected $listeners = [
@@ -27,29 +30,29 @@ class EditD5 extends Component
     protected function rules()
     {
         return [
-            'five.note_d5'         => ['nullable','string','max:191'],
-            'five.note_id'         => ['nullable','integer'],
-            'five.loc_install'     => ['nullable','string','max:191'],
-            'five.conjunto'        => ['nullable','string','max:191'],
-            'five.pep'             => ['nullable','string','max:191'],
-            'five.e_pep'           => ['nullable','string','max:191'],
-            'five.codify'          => ['nullable','string','max:191'],
-            'five.sintoms'         => ['nullable','string'],
-            'five.reason'          => ['nullable','string','max:191'],
-            'five.description'     => ['nullable','string'],
-            'five.name'            => ['nullable','string','max:191'],
-            'five.dispatch_at'     => ['nullable','date'],
-            'five.visible_partner' => ['boolean'],
-            'five.is_completed'    => ['boolean'],
-            'five.completed_at'    => ['nullable','date'],
+            'five.note_d5'          => ['nullable', 'string', 'max:191'],
+            'five.note_id'          => ['nullable', 'integer'],
+            'five.loc_install'      => ['nullable', 'string', 'max:191'],
+            'five.conjunto'         => ['nullable', 'string', 'max:191'],
+            'five.pep'              => ['nullable', 'string', 'max:191'],
+            'five.e_pep'            => ['nullable', 'string', 'max:191'],
+            'five.codify'           => ['nullable', 'string', 'max:191'],
+            'five.sintoms'          => ['nullable', 'string'],
+            'five.reason'           => ['nullable', 'string', 'max:191'],
+            'five.description'      => ['nullable', 'string'],
+            'five.name'             => ['nullable', 'string', 'max:191'],
+            'five.dispatch_at'      => ['nullable', 'date'],
+            'five.visible_partner'  => ['boolean'],
+            'five.is_completed'     => ['boolean'],
+            'five.completed_at'     => ['nullable', 'date'],
             'five.is_supervisioned' => ['boolean'],
-            'five.supervisioned_at' => ['nullable','date'],
-            'five.is_payed'        => ['boolean'],
-            'five.payed_at'        => ['nullable','date'],
-            'five.is_archived'     => ['boolean'],
-            'five.isPassive'       => ['boolean'],
-            'five.returned'        => ['boolean'],
-            'five.company_id'      => ['nullable','string','exists:companies,id'],
+            'five.supervisioned_at' => ['nullable', 'date'],
+            'five.is_payed'         => ['boolean'],
+            'five.payed_at'         => ['nullable', 'date'],
+            'five.is_archived'      => ['boolean'],
+            'five.isPassive'        => ['boolean'],
+            'five.returned'         => ['boolean'],
+            'five.company_id'       => ['nullable', 'string', 'exists:companies,id'],
         ];
     }
 
@@ -66,7 +69,6 @@ class EditD5 extends Component
 
             $this->note = $this->five->Note;
 
-
             $this->dispatchBrowserEvent('showModal', [
                 'id' => 'editFiveModal',
             ]);
@@ -75,8 +77,6 @@ class EditD5 extends Component
 
     public function toSave()
     {
-
-
 
         if ($this->resend) {
             $send = "<div style='padding: 15px; background: linear-gradient(135deg, #dc3545, #ff4d4d); color: white; border-radius: 6px; margin-bottom: 15px; border: 2px solid #721c24;'>
@@ -96,8 +96,8 @@ class EditD5 extends Component
         }
 
         $this->dispatchBrowserEvent('alertar', [
-              'title'         => 'Deseja alterar a D5',
-              'msg'           => "
+            'title' => 'Deseja alterar a D5',
+            'msg'   => "
                   <div class='confirmation-details' style='text-align: left; font-family: system-ui, sans-serif;'>
                       <div style='background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 16px; border-radius: 8px; margin-bottom: 20px; text-align: center;'>
                           <h4 style='margin: 0; font-size: 18px; font-weight: 600;'>📋 Confirmação dos Dados da D5</h4>
@@ -135,19 +135,17 @@ class EditD5 extends Component
                       </div>
                   </div>
               ",
-              'icon'          => 'warning',
-              'btnOktxt'      => 'Sim, Altere!',
-              'btnCanceltxt'  => 'Não, Cancele',
-              'action'        => 'samuca23212Encerrar',
-              'cancel_titulo' => 'Cancelado!',
-              'cancel_msg'    => 'Nenhuma D5 foi Alterada.',
-          ]);
+            'icon'          => 'warning',
+            'btnOktxt'      => 'Sim, Altere!',
+            'btnCanceltxt'  => 'Não, Cancele',
+            'action'        => 'samuca23212Encerrar',
+            'cancel_titulo' => 'Cancelado!',
+            'cancel_msg'    => 'Nenhuma D5 foi Alterada.',
+        ]);
     }
 
     public function save()
     {
-
-
 
         DB::beginTransaction();
 
@@ -159,11 +157,11 @@ class EditD5 extends Component
 
             // Feedback e fechamento do modal (Bootstrap)
             $this->dispatchBrowserEvent('swal', [
-            'position' => 'center',
-            'icon'     => 'success',
-            'title'    => 'D5 Alterado com sucesso!',
-            'html'     => 'Número da D5: <strong>' . $this->five->note_d5 . '</strong><br/>Nota: <strong>' . $this->note->note . '</strong>',
-            'timer'    => 3000,
+                'position' => 'center',
+                'icon'     => 'success',
+                'title'    => 'D5 Alterado com sucesso!',
+                'html'     => 'Número da D5: <strong>' . $this->five->note_d5 . '</strong><br/>Nota: <strong>' . $this->note->note . '</strong>',
+                'timer'    => 3000,
             ]);
 
             DB::commit();
@@ -174,11 +172,14 @@ class EditD5 extends Component
 
             DB::rollBack();
 
+            // Regra com código mostra o texto; erro técnico (SQL etc.) vira DXX-903 com referência no log.
+            $errorText = e(UnexpectedError::message($th, ErrorCode::PaymentUnexpected, ['component' => static::class]));
+
             $this->dispatchBrowserEvent('swal', [
-            'position' => 'center',
-            'icon'     => 'error',
-            'title'    => 'Erro ao alterar D5!',
-            'html'     => "
+                'position' => 'center',
+                'icon'     => 'error',
+                'title'    => 'Erro ao alterar D5!',
+                'html'     => "
                 <div class='error-card' style='text-align: left; font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif;'>
                     <div style='background: linear-gradient(135deg, #dc3545 0%, #c82333 100%); color: white; padding: 12px; border-radius: 8px 8px 0 0; margin-bottom: 16px;'>
                         <h4 style='margin: 0; font-size: 16px; font-weight: 600;'>❌ Erro ao Alterar D5</h4>
@@ -194,7 +195,7 @@ class EditD5 extends Component
                         </div>
                         <div style='padding: 12px; background: linear-gradient(135deg, #dc3545, #c82333); color: white; border-radius: 6px; border-left: 4px solid #721c24;'>
                             <span style='font-size: 13px; display: block; margin-bottom: 4px; opacity: 0.9;'>🚨 Mensagem de Erro:</span>
-                            <strong style='font-size: 14px;'>{$th->getMessage()}</strong>
+                            <strong style='font-size: 14px;'>{$errorText}</strong>
                         </div>
                     </div>
                 </div>
@@ -210,13 +211,11 @@ class EditD5 extends Component
     {
         $this->dispatchBrowserEvent('hideModal');
         $this->resetErrorBag();
-        $this->five = null;
+        $this->five   = null;
         $this->resend = false;
         $this->emitUp('refresh_list');
 
     }
-
-
 
     public function render()
     {

@@ -5,8 +5,9 @@ namespace App\Http\Livewire\Dispatchs\Survey;
 use App\Exports\Dispatchs\SurveyExportList;
 use App\Exports\Reports\SurveyListExport;
 use App\Models\{Bancoupdate, Company, Note, Production, Service, User, Wpa};
-use App\Services\Dispatch\{DispatchException, DispatchWorkflowService};
+use App\Services\Dispatch\DispatchWorkflowService;
 use App\Services\Survey\SurveyListRowPresenter;
+use App\Support\Errors\{CodedException, ErrorCode, UnexpectedError};
 use App\Support\SicodeRules;
 use Illuminate\Support\Facades\{Cache, DB};
 use Livewire\{Component, WithPagination};
@@ -387,23 +388,21 @@ class Main extends Component
                     }
                 }
             });
-        } catch (DispatchException $e) {
+        } catch (CodedException $e) {
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'warning',
-                'title'    => $e->getMessage(),
+                'title'    => $e->userMessage(),
                 'timer'    => 6000,
             ]);
 
             return;
         } catch (\Throwable $e) {
-            report($e);
-
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'error',
-                'title'    => 'Erro ao despachar as Notas/OVs.',
-                'timer'    => 5000,
+                'title'    => UnexpectedError::report($e, ErrorCode::DispatchUnexpected, ['component' => static::class]),
+                'timer'    => 10000,
             ]);
 
             return;
@@ -728,6 +727,7 @@ class Main extends Component
         $this->dispatchStateMemo = [];
 
         $lists = $this->paginateLists();
+        app(\App\Services\Quality\QualityDispatchLock::class)->preload($lists->pluck('id')->all(), $this->service);
         $this->recomputeSelectAllFor($lists->getCollection());
 
         $presenter = app(SurveyListRowPresenter::class);

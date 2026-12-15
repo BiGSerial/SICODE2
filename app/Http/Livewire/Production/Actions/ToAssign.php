@@ -4,7 +4,8 @@ namespace App\Http\Livewire\Production\Actions;
 
 use App\Custom\Notestatus;
 use App\Models\{Company, Production, User};
-use App\Services\Dispatch\{DispatchException, DispatchWorkflowService};
+use App\Services\Dispatch\DispatchWorkflowService;
+use App\Support\Errors\{CodedException, ErrorCode, UnexpectedError};
 use App\Support\SicodeRules;
 use Illuminate\Support\Collection;
 use Livewire\Component;
@@ -251,11 +252,10 @@ class ToAssign extends Component
                 // Em massa, cada atividade mantém o próprio Retorno Interno; na individual vale a caixa do modal.
                 $service->assignProduction($production, $company, $user, auth()->user(), $this->mass ? (bool) $production->d5 : (bool) $this->ri);
                 $done++;
-            } catch (DispatchException $e) {
-                $errors[$e->getMessage()][] = $production->note?->note;
+            } catch (CodedException $e) {
+                $errors[$e->userMessage()][] = $production->note?->note;
             } catch (\Throwable $e) {
-                report($e);
-                $errors['Erro ao atribuir'][] = $production->note?->note;
+                $errors[UnexpectedError::report($e, ErrorCode::DispatchUnexpected, ['production_id' => $production->id])][] = $production->note?->note;
             }
         }
 
@@ -311,11 +311,11 @@ class ToAssign extends Component
 
             $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'success', 'title' => 'Usuário desatribuído', 'timer' => 2500]);
             $this->emitUp('refresh_list');
-        } catch (DispatchException $e) {
-            $this->warn($e->getMessage());
+        } catch (CodedException $e) {
+            $this->warn($e->userMessage());
         } catch (\Throwable $e) {
-            report($e);
-            $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'error', 'title' => 'Erro ao desatribuir o usuário.', 'timer' => 2500]);
+            $message = UnexpectedError::report($e, ErrorCode::DispatchUnexpected, ['production_id' => $production->id]);
+            $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'error', 'title' => $message, 'timer' => 10000]);
         }
 
         $this->resetModal();

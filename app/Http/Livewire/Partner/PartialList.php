@@ -182,7 +182,7 @@ class PartialList extends Component
         }
 
         return $query
-            ->with(['Note.Files.service', 'orders'])
+            ->with(['Note.Files.service', 'orders', 'user:id,name', 'engineer:id,name', 'supervisor:id,name', 'payer:id,name'])
             ->orderBy('created_at', 'desc')
             ->paginate($this->perPage);
     }

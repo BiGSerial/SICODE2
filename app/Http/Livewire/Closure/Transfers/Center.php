@@ -307,7 +307,7 @@ class Center extends Component
                 $this->tab = 'sent';
             }
         } catch (ClosureTransferException $exception) {
-            $this->addError('send', $exception->getMessage());
+            $this->addError('send', $exception->userMessage());
 
             return;
         }
@@ -550,7 +550,7 @@ class Center extends Component
             $action(app(ClosureTransferService::class), $request);
             $this->emit('closureTransferSent');
         } catch (ClosureTransferException $exception) {
-            $this->toast('Não foi possível', $exception->getMessage(), 'warning');
+            $this->toast('Não foi possível', $exception->userMessage(), 'warning');
         }
     }
 

@@ -24,6 +24,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Uma instância por requisição: a regra de auto-atribuição é consultada a cada render da lista (memo da liberação individual).
         $this->app->scoped(\App\Services\SelfAssign\SelfAssignPolicy::class);
+
+        // Trava da Qualidade nas listas de despacho: memo das Notas com processo aberto, por requisição.
+        $this->app->scoped(\App\Services\Quality\QualityDispatchLock::class);
     }
 
     /**

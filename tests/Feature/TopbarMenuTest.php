@@ -107,7 +107,7 @@ it('os contadores vêm de uma consulta só, por atividade', function () {
         ->and($counts['protests'])->toBe(0);
 });
 
-it('Qualidade só aparece no menu para o superadm e para N1/N2; Análise de Projeto, só para quem tem a flag de analista', function () {
+it('Qualidade só aparece no menu para o superadm, o gerente e N1/N2; Análise de Projeto, só para quem tem a flag de analista', function () {
     $company = \App\Models\Company::create(['name' => 'Compel', 'email' => 'c@example.com']);
     $member  = fn (string $role) => tap(topbarUser(), fn (User $u) => \App\Models\QualityMember::create(['user_id' => $u->id, 'company_id' => $company->id, 'role' => $role, 'active' => true]));
 
@@ -121,8 +121,9 @@ it('Qualidade só aparece no menu para o superadm e para N1/N2; Análise de Proj
     expect($super->can('quality.menu'))->toBeTrue()
         ->and($member(\App\Models\QualityMember::N1)->can('quality.menu'))->toBeTrue()
         ->and($member(\App\Models\QualityMember::N2)->can('quality.menu'))->toBeTrue()
-        ->and($manager->can('quality.menu'))->toBeFalse()   // gerência e admin acessam o módulo, mas sem o atalho no menu
-        ->and($admin->can('quality.menu'))->toBeFalse()
+        ->and($manager->can('quality.menu'))->toBeTrue()    // gerente chega à Gestão (relatório e configurações) pelo menu
+        ->and($manager->can('quality.manage'))->toBeTrue()
+        ->and($admin->can('quality.menu'))->toBeFalse()     // admin acessa o módulo, mas sem o atalho no menu
         ->and($plain->can('quality.menu'))->toBeFalse()
         ->and($inactive->can('quality.menu'))->toBeFalse();
 

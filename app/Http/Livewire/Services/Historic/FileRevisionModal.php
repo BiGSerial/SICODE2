@@ -5,6 +5,7 @@ namespace App\Http\Livewire\Services\Historic;
 use App\Helpers\SelectOptions;
 use App\Models\{File, Production};
 use App\Services\Files\FileUploadService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\{Auth, DB, Schema};
 use Livewire\{Component, WithFileUploads};
 
@@ -238,11 +239,10 @@ class FileRevisionModal extends Component
         } catch (\Throwable $e) {
             DB::rollBack();
 
-            report($e);
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'error',
-                'title'    => 'Não foi possível salvar a revisão',
+                'title'    => 'Não foi possível salvar a revisão' . UnexpectedError::suffix($e, ErrorCode::ServiceUnexpected, ['component' => static::class]),
             ]);
         }
     }
@@ -449,11 +449,10 @@ class FileRevisionModal extends Component
             $this->emitUp('refreshLists');
         } catch (\Throwable $e) {
             DB::rollBack();
-            report($e);
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'error',
-                'title'    => 'Não foi possível salvar os novos arquivos',
+                'title'    => 'Não foi possível salvar os novos arquivos' . UnexpectedError::suffix($e, ErrorCode::ServiceUnexpected, ['component' => static::class]),
             ]);
         }
     }
@@ -560,11 +559,10 @@ class FileRevisionModal extends Component
 
         } catch (\Throwable $e) {
             DB::rollBack();
-            report($e);
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'error',
-                'title'    => 'Não foi possível adicionar as folhas',
+                'title'    => 'Não foi possível adicionar as folhas' . UnexpectedError::suffix($e, ErrorCode::ServiceUnexpected, ['component' => static::class]),
             ]);
         }
     }

@@ -5,6 +5,7 @@ namespace App\Http\Livewire\Closure\Work;
 use App\Http\Livewire\Closure\Work\Concerns\{ClosureWorkListing, WithOpsWorkFilters};
 use App\Models\Closure\ClosureOrderState;
 use App\Services\Closure\{ClosureMetaClassifier, ClosureOrderBatchWorkflowService, ClosureOrderWorkflowService, ClosureSettings};
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Component;
 
@@ -211,7 +212,7 @@ class Available extends Component
                 $workflow->claim($state, $user);
                 $successes[] = $label;
             } catch (\Throwable $exception) {
-                $refusals[] = ['order' => $label, 'reason' => $exception->getMessage() ?: 'Não foi possível assumir.'];
+                $refusals[] = ['order' => $label, 'reason' => UnexpectedError::message($exception, ErrorCode::ClosureUnexpected, ['component' => static::class, 'order' => $label])];
             }
         }
 

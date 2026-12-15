@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Components\Transprod;
 
 use App\Models\{Notetimeline, Notify, Prodtransfer, Production, Service, User};
 use App\Notifications\SystemNotification;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use App\Support\SicodeRules;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
@@ -164,7 +165,7 @@ class Translist extends Component
                 $this->dispatchBrowserEvent('swal', [
                     'position' => 'center',
                     'icon'     => 'error',
-                    'title'    => 'OOOPS, Não foi possível aceitar a transferência',
+                    'title'    => 'OOOPS, Não foi possível aceitar a transferência' . UnexpectedError::suffix($th, ErrorCode::GeneralUnexpected, ['component' => static::class]),
                     'timer'    => 2500,
                 ]);
             }
@@ -306,7 +307,7 @@ class Translist extends Component
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'error',
-                'title'    => 'OOOPS, Não foi possível cancelar a transferência',
+                'title'    => 'OOOPS, Não foi possível cancelar a transferência' . UnexpectedError::suffix($th, ErrorCode::GeneralUnexpected, ['component' => static::class]),
                 'timer'    => 2500,
             ]);
         }
@@ -384,7 +385,7 @@ class Translist extends Component
                 $this->dispatchBrowserEvent('swal', [
                     'position' => 'center',
                     'icon'     => 'error',
-                    'title'    => 'OOOPS, Não foi possível rejeitar a transferência',
+                    'title'    => 'OOOPS, Não foi possível rejeitar a transferência' . UnexpectedError::suffix($th, ErrorCode::GeneralUnexpected, ['component' => static::class]),
                     'timer'    => 2500,
                 ]);
             }
@@ -408,7 +409,7 @@ class Translist extends Component
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'error',
-                'title'    => 'OOOPS, Ocorreu alguma falha...',
+                'title'    => 'OOOPS, Ocorreu alguma falha...' . UnexpectedError::suffix($th, ErrorCode::GeneralUnexpected, ['component' => static::class]),
                 'timer'    => 2500,
             ]);
         }

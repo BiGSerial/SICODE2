@@ -388,15 +388,27 @@ it('os checkpoints mostram a posição da parcial em cada etapa, inclusive a rej
 
     expect($steps)->toBe($expected);
 })->with([
-    'aguardando aprovação'      => [[], ['activity' => 'done', 'approval' => 'current', 'supervision' => 'todo', 'payment' => 'todo', 'finalized' => 'todo']],
-    'em fiscalização'           => [['allow' => true], ['activity' => 'done', 'approval' => 'done', 'supervision' => 'current', 'payment' => 'todo', 'finalized' => 'todo']],
-    'em medição'                => [['allow' => true, 'supervision' => true], ['activity' => 'done', 'approval' => 'done', 'supervision' => 'done', 'payment' => 'current', 'finalized' => 'todo']],
-    'paga, sem finalizar'       => [['allow' => true, 'supervision' => true, 'payment' => true], ['activity' => 'done', 'approval' => 'done', 'supervision' => 'done', 'payment' => 'done', 'finalized' => 'current']],
-    'finalizada'                => [['allow' => true, 'supervision' => true, 'payment' => true, 'complete' => true], ['activity' => 'done', 'approval' => 'done', 'supervision' => 'done', 'payment' => 'done', 'finalized' => 'done']],
-    'rejeitada na aprovação'    => [['deny' => true], ['activity' => 'done', 'approval' => 'rejected', 'supervision' => 'todo', 'payment' => 'todo', 'finalized' => 'todo']],
-    'rejeitada na fiscalização' => [['allow' => true, 'supervision' => true, 'deny' => true], ['activity' => 'done', 'approval' => 'done', 'supervision' => 'rejected', 'payment' => 'todo', 'finalized' => 'todo']],
-    'rejeitada na medição'      => [['allow' => true, 'supervision' => true, 'payment' => true, 'deny' => true], ['activity' => 'done', 'approval' => 'done', 'supervision' => 'done', 'payment' => 'rejected', 'finalized' => 'todo']],
+    'aguardando aprovação'      => [[], ['delivered' => 'done', 'approval' => 'current', 'supervision' => 'todo', 'payment' => 'todo', 'finalized' => 'todo']],
+    'em fiscalização'           => [['allow' => true], ['delivered' => 'done', 'approval' => 'done', 'supervision' => 'current', 'payment' => 'todo', 'finalized' => 'todo']],
+    'em medição'                => [['allow' => true, 'supervision' => true], ['delivered' => 'done', 'approval' => 'done', 'supervision' => 'done', 'payment' => 'current', 'finalized' => 'todo']],
+    'paga, sem finalizar'       => [['allow' => true, 'supervision' => true, 'payment' => true], ['delivered' => 'done', 'approval' => 'done', 'supervision' => 'done', 'payment' => 'done', 'finalized' => 'current']],
+    'finalizada'                => [['allow' => true, 'supervision' => true, 'payment' => true, 'complete' => true], ['delivered' => 'done', 'approval' => 'done', 'supervision' => 'done', 'payment' => 'done', 'finalized' => 'done']],
+    'rejeitada na aprovação'    => [['deny' => true], ['delivered' => 'done', 'approval' => 'rejected', 'supervision' => 'todo', 'payment' => 'todo', 'finalized' => 'todo']],
+    'rejeitada na fiscalização' => [['allow' => true, 'supervision' => true, 'deny' => true], ['delivered' => 'done', 'approval' => 'done', 'supervision' => 'rejected', 'payment' => 'todo', 'finalized' => 'todo']],
+    'rejeitada na medição'      => [['allow' => true, 'supervision' => true, 'payment' => true, 'deny' => true], ['delivered' => 'done', 'approval' => 'done', 'supervision' => 'done', 'payment' => 'rejected', 'finalized' => 'todo']],
+    // A rejeição grava allow = 0: a aprovação que aconteceu antes continua concluída (não some o ícone nem a data).
+    'rejeitada após fiscalizar' => [['supervision_at' => '2026-12-07 15:13:00', 'decision_at' => '2026-11-27 10:00:00', 'deny' => true], ['delivered' => 'done', 'approval' => 'done', 'supervision' => 'rejected', 'payment' => 'todo', 'finalized' => 'todo']],
 ]);
+
+it('a linha do tempo mantém a data da decisão quando a parcial é rejeitada', function () {
+    $partial             = new Partial(['deny' => true, 'decision_at' => '2026-11-27 10:00:00']);
+    $partial->created_at = now();
+
+    $approval = collect(\App\Services\Engineers\PartialProgress::steps($partial))->firstWhere('key', 'approval');
+
+    expect($approval['state'])->toBe('rejected')
+        ->and($approval['at']?->format('d/m/Y H:i'))->toBe('27/11/2026 10:00');
+});
 
 it('o histórico mostra os indicadores, a posição das parciais e respeita a empresa do engenheiro', function () {
     [$report, $note, $company] = watchWorkReport(100.0);

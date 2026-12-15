@@ -38,7 +38,7 @@ class ViabilitiesRejectedExport implements FromQuery, WithMapping, WithHeadings,
     public function query()
     {
         return $this->baseQuery
-        ->with(['Note', 'Orders', 'Justification', 'Engineer']);
+        ->with(['Note', 'Orders', 'Justification', 'Engineer', 'Form', 'Company']);
     }
 
     /**

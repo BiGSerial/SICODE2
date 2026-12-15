@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Protests\Dispatch\Actions;
 
 use App\Models\{EvidenceFile, MedProtest};
 use App\Services\Files\EvidenceFileService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Validation\ValidationException;
 use Livewire\{Component, WithFileUploads};
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
@@ -153,7 +154,7 @@ class UploadMedProtestFiles extends Component
 
                 $this->dispatch('showAlert', [
                     'type'    => 'error',
-                    'message' => 'Erro ao salvar um dos arquivos. Tente novamente.',
+                    'message' => 'Erro ao salvar um dos arquivos. Tente novamente.' . UnexpectedError::suffix($e, ErrorCode::ProtestUnexpected, ['component' => static::class]),
                 ]);
             }
         }

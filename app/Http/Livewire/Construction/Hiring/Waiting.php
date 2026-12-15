@@ -2,18 +2,11 @@
 
 namespace App\Http\Livewire\Construction\Hiring;
 
-use App\Models\Company;
-use App\Models\File;
-use App\Models\HiringWaiting;
-use App\Models\Note;
-use App\Models\Operation;
-use App\Models\Service;
-use App\Models\User;
+use App\Models\{Company, File, HiringWaiting, Note, Operation, Service, User};
 use App\Services\Files\FileStorageService;
+use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
-use Livewire\Component;
-use Livewire\WithFileUploads;
-use Livewire\WithPagination;
+use Livewire\{Component, WithFileUploads, WithPagination};
 
 class Waiting extends Component
 {
@@ -22,11 +15,9 @@ class Waiting extends Component
 
     protected $paginationTheme = 'bootstrap';
 
-
     public $deleteNote;
 
     public $perPage = 50;
-
 
     public $service;
 
@@ -80,13 +71,12 @@ class Waiting extends Component
     // Clipboard
     public $clipboardData = [];
 
-
     protected $listeners = [
-        'refresh_list' => '$refresh',
-        'refresh' => '$refresh',
+        'refresh_list'      => '$refresh',
+        'refresh'           => '$refresh',
         'confirm_viability' => 'confirm_viability',
-        'cleanAll' => 'closeall',
-        'giveBack' => 'giveBack',
+        'cleanAll'          => 'closeall',
+        'giveBack'          => 'giveBack',
         'deleteWaiting',
     ];
 
@@ -101,10 +91,10 @@ class Waiting extends Component
         }
 
         if (!(session_status() == PHP_SESSION_ACTIVE)) {
-            if (!session()->isStarted()) { session()->start(); }
+            if (!session()->isStarted()) {
+                session()->start();
+            }
         }
-
-
 
         $this->service   = Service::where('uuid', $service)->first();
         $this->companies = Company::WhereRelation('contracts', 'construction', true)->Select('id', 'name')->orderBy('name')->get();
@@ -112,16 +102,12 @@ class Waiting extends Component
         $this->services  = Service::orderBy('service')->get();
     }
 
-
     public function buscarMulti()
     {
 
         if ($this->advanceSearch) {
 
-
-
             $this->gotoPage(1);
-
 
             $this->multiSearch = explode("\n", $this->advanceSearch);
 
@@ -140,12 +126,6 @@ class Waiting extends Component
             $this->multiSearch = array_map('trim', $this->multiSearch);
         }
 
-
-
-
-
-
-
         if (count($this->multiSearch)) {
 
             $limpar = [];
@@ -157,27 +137,21 @@ class Waiting extends Component
             }
 
             $this->multiSearch = $limpar;
-            $this->search = '';
+            $this->search      = '';
             $this->dispatchBrowserEvent('hideModal');
             $this->closeAll();
         }
     }
 
-
     public function exportExcel()
     {
         if (count($this->selected)) {
 
-            return (new \App\Exports\Hiring\WaitingListExport($this->getQueryBase()->whereIn('id', $this->selected)))->download('lista_espera_contratacao_selecionador_'.now()->format('Y_m_d_H_i_s').'.xlsx');
+            return (new \App\Exports\Hiring\WaitingListExport($this->getQueryBase()->whereIn('id', $this->selected)))->download('lista_espera_contratacao_selecionador_' . now()->format('Y_m_d_H_i_s') . '.xlsx');
         }
 
-        return (new \App\Exports\Hiring\WaitingListExport($this->getQueryBase()))->download('lista_espera_contratacao_'.now()->format('Y_m_d_H_i_s').'.xlsx');
+        return (new \App\Exports\Hiring\WaitingListExport($this->getQueryBase()))->download('lista_espera_contratacao_' . now()->format('Y_m_d_H_i_s') . '.xlsx');
     }
-
-
-
-
-
 
     // Lógica para selecionar todos os registros
     public function setSelectAll()
@@ -196,7 +170,7 @@ class Waiting extends Component
             }
         } else {
             // Remover os IDs de $selected que estão presentes em $this->lists
-            $visibleIds = $this->lists->pluck('id')->toArray();
+            $visibleIds     = $this->lists->pluck('id')->toArray();
             $this->selected = array_filter($this->selected, function ($id) use ($visibleIds) {
                 return !in_array($id, $visibleIds);
             });
@@ -210,7 +184,6 @@ class Waiting extends Component
             'id' => "modal_multi_notas",
         ]);
     }
-
 
     // Lógiva para verificar se todos os registros estão selecionados
     public function checkAllSelect($items)
@@ -239,8 +212,6 @@ class Waiting extends Component
 
             return;
         }
-
-
 
         $this->emitTo('construction.hiring.actions.waitinghiring', 'getNotes', $this->selected);
 
@@ -279,18 +250,15 @@ class Waiting extends Component
         }
     }
 
-
     public function closeall()
     {
         $this->dispatchBrowserEvent('hideModal');
 
         $this->gotoPage(1);
 
-
         $this->selectAll = false;
-        $this->selected = [];
-        $this->cjobes = "";
-
+        $this->selected  = [];
+        $this->cjobes    = "";
 
         $this->emit('refresh_list');
     }
@@ -319,7 +287,6 @@ class Waiting extends Component
     public function deleteWaiting()
     {
         $this->deleteNote = HiringWaiting::find($this->deleteNote);
-
 
         // dd($this->deleteNote);
 
@@ -351,20 +318,17 @@ class Waiting extends Component
             $this->emit('refresh_list');
         } catch (\Throwable $th) {
 
-            dd($th->getMessage());
 
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'error',
-                'title'    => 'Ocorreu algum erro ao tentar remover espera.',
+                'title'    => 'Ocorreu algum erro ao tentar remover espera.' . UnexpectedError::suffix($th, ErrorCode::HiringUnexpected, ['component' => static::class]),
                 'timer'    => 5000,
             ]);
             $this->deleteNote = null;
             DB::rollback();
         }
     }
-
-
 
     public function getQueryBase()
     {
@@ -382,7 +346,7 @@ class Waiting extends Component
             ->when($this->search, function ($query) {
 
                 $this->advanceSearch = '';
-                $this->multiSearch = [];
+                $this->multiSearch   = [];
 
                 $query->whereHas('Note', function ($subquery) {
                     $subquery->where('note', 'like', '%' . $this->search . '%')
@@ -402,8 +366,6 @@ class Waiting extends Component
             ->orderBy('created_at');
     }
 
-
-
     public function getListsProperty()
     {
         $query = $this->getQueryBase();
@@ -416,7 +378,7 @@ class Waiting extends Component
                 $query->where('operacao', '0010');
             },
             'Note.Files',
-            'Reclaim.Production'
+            'Reclaim.Production',
         ]);
 
         return $paginated;
@@ -477,17 +439,17 @@ class Waiting extends Component
             ]);
 
             $this->waiting->Reclaim->update([
-                'completed' => false,
+                'completed'    => false,
                 'completed_at' => null,
             ]);
 
             $this->waiting->Reclaim->Production->update([
-                'completed' => false,
+                'completed'    => false,
                 'completed_at' => null,
-                'confirmed' => false,
+                'confirmed'    => false,
                 'confirmed_at' => null,
-                'status' => 2,
-                'priority' => true
+                'status'       => 2,
+                'priority'     => true,
             ]);
 
             DB::commit();
@@ -511,7 +473,7 @@ class Waiting extends Component
                 'position' => 'center',
                 'icon'     => 'warning',
                 'title'    => 'ERRO AO RETORNAR',
-                'html'     => $th->getMessage(),
+                'html'     => UnexpectedError::message($th, ErrorCode::HiringUnexpected, ['component' => static::class]),
                 'timer'    => 2500,
             ]);
         }
@@ -520,7 +482,7 @@ class Waiting extends Component
     public function render()
     {
         return view('livewire.construction.hiring.waiting', [
-            'lists' => $this->lists,
+            'lists'      => $this->lists,
             'centerJobs' => $this->centroTrab,
         ]);
     }
