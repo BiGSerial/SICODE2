@@ -66,9 +66,9 @@ it('segue barrando quem não tem o tipo de acesso daquela atividade', function (
         'sem atividade (rota de Responsável)' => [$onlyService, []],
     ];
 
-    foreach ($cases as $label => [$user, $params]) {
-        $status = Livewire::actingAs($user)->test(AdsRequests::class, $params)->lastResponse->status();
-        expect($status)->toBe(403, $label);
+    foreach ($cases as [$user, $params]) {
+        // No Livewire 4 o 403 do mount vira uma resposta (o componente não chega a existir).
+        Livewire::actingAs($user)->test(AdsRequests::class, $params)->assertForbidden();
     }
 });
 

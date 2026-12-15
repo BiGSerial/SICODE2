@@ -166,8 +166,8 @@ it('mostra o prazo no selo e a ação "Adicionar prazo" só até 21 dias do envi
     $old    = rvViab($this->companyA, $this->responsible, rvNote('750002'), ['sended_at' => now()->subDays(40)]);
 
     Livewire::actingAs($this->responsible)->test(ResponsibleViabList::class)
-        ->assertSeeHtml("emitTo('responsible.actions.add-time-to-viab', 'addTime', '{$recent->id}')")
-        ->assertDontSeeHtml("emitTo('responsible.actions.add-time-to-viab', 'addTime', '{$old->id}')")
+        ->assertSeeHtml("dispatchTo('responsible.actions.add-time-to-viab', 'addTime', ['{$recent->id}'])")
+        ->assertDontSeeHtml("dispatchTo('responsible.actions.add-time-to-viab', 'addTime', ['{$old->id}'])")
         ->assertSeeHtml('ops-badge')->assertDontSeeHtml('text-bg-');
 });
 

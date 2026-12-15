@@ -50,7 +50,7 @@ class ScreenErrorDisplayTest extends TestCase
     /** Extrai o título do swal disparado pelo componente. */
     private function swalTitle($component): string
     {
-        $events = collect($component->payload['effects']['dispatches'] ?? [])->where('event', 'swal')->values();
+        $events = collect($component->browserEvents())->where('event', 'swal')->values();
         $this->assertNotEmpty($events, 'a tela devia mostrar o aviso (swal)');
 
         return (string) $events->last()['data']['title'];
@@ -120,7 +120,7 @@ class ScreenErrorDisplayTest extends TestCase
 
         $component->call('remove', 'r1')->assertOk();
 
-        $toast = collect($component->payload['effects']['dispatches'] ?? [])->firstWhere('event', 'torrada');
+        $toast = collect($component->browserEvents())->firstWhere('event', 'torrada');
         $this->assertNotNull($toast, 'a tela devia mostrar o aviso (torrada)');
         $this->assertSame('danger', $toast['data']['status']);
         $this->assertMatchesRegularExpression('/^ERRO ao tentar remover a regra\. \(DES-910-[0-9]{12}-[A-Z2-9]{4}\)$/', $toast['data']['menssage']);

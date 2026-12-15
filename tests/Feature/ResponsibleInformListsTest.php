@@ -262,7 +262,7 @@ it('as views das telas de informes seguem o padrão (sem CSS/JS inline, cor lite
             ->not->toContain('confirm(');
 
         if (str_contains($source, 'wire:model') && str_contains($source, 'x-ops.search')) {
-            expect($source)->toMatch('/x-ops\.search wire:model\.debounce\.500ms/');
+            expect($source)->toMatch('/x-ops\.search wire:model\.live\.debounce\.500ms/');
         }
     }
 

@@ -804,7 +804,7 @@ class QualityScreensFeatureTest extends TestCase
     {
         $this->ok($this->actingAs($this->manager)->get(route('quality.categories')))
             ->assertSee('Motivos de rejeição')->assertSee('Qualidade · Configuração')->assertSee('1º ciclo')
-            ->assertSeeLivewire('admin.catalog.manager');
+            ->assertSee('wire:name="admin.catalog.manager"', false); // a macro assertSeeLivewire só existe com APP_ENV=testing (o container usa local)
     }
 
     public function test_n1_and_n2_discuss_in_the_process_area_and_designer_sees_only_shared_messages(): void

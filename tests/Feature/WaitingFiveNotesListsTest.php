@@ -210,5 +210,5 @@ it('a view da lista não tem CSS/JS inline nem cor legada', function () {
         ->not->toMatch('/\\btable-(danger|success|warning|info|primary|secondary|dark|light|striped|hover|sm)\\b/')
         ->not->toMatch('/style="[^"]*(color|cursor|background)/')
         ->not->toMatch('/#[0-9a-fA-F]{3,6}\b/')
-        ->toContain('wire:model.debounce.500ms="search"');
+        ->toContain('wire:model.live.debounce.500ms="search"');
 });

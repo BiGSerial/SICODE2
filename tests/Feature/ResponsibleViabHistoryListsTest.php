@@ -92,7 +92,7 @@ it('o Responsável não expõe filtros nem atalhos exclusivos da Engenharia (e o
 
     expect($keys)->toBe(['rubrica', 'region', 'city']);
 
-    $component->assertDontSeeHtml('wire:model="month"')
+    $component->assertDontSeeHtml('wire:model.live="month"')
         ->call('applyListFilters', ['company' => [(string) $this->other->id], 'responsible' => [(string) $this->resp->id]])
         ->assertSet('filters', [])
         ->assertSee('700101')
@@ -101,7 +101,7 @@ it('o Responsável não expõe filtros nem atalhos exclusivos da Engenharia (e o
     $engineer = Livewire::actingAs($this->engineer)->test(EngineerHistory::class);
     expect(collect($engineer->instance()->listFilterPayload()['defs'])->pluck('key')->all())
         ->toBe(['company', 'responsible', 'rubrica', 'region', 'city']);
-    $engineer->assertSeeHtml('wire:model="month"')
+    $engineer->assertSeeHtml('wire:model.live="month"')
         ->set('month', '2026-01')->assertSet('date_in', '2026-01-01')->assertSet('date_out', '2026-01-31');
 });
 

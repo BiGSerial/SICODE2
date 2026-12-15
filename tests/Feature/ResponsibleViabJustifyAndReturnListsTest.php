@@ -194,7 +194,7 @@ it('renders the intern return list with each profile recorte preserved', functio
     Livewire::actingAs($this->responsible)->test(ResponsibleReturnInternList::class)
         ->assertOk()->assertSee('Retorno interno')
         ->assertSee('870001')->assertDontSee('870002')->assertDontSee('870003')->assertDontSee('870004')
-        ->assertSeeHtml("emitTo('responsible.actions.return-intern-response', 'getInfoResponse'");
+        ->assertSeeHtml("dispatchTo('responsible.actions.return-intern-response', 'getInfoResponse'");
 
     Livewire::actingAs($this->engineer)->test(EngineerReturnInternList::class)
         ->assertOk()->assertSee('870005')->assertDontSee('870001');
