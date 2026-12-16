@@ -17,10 +17,10 @@
 
     <section class="ops-toolbar" aria-label="Filtros da lista">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota, rubrica, município ou material" label="Buscar retornos" />
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota, rubrica, município ou material" label="Buscar retornos" />
 
             @unless ($asking)
-                <x-ops.segmented name="returnOrigin" label="Origem do retorno" wire:model="origin" :options="['' => 'Todas'] + $origins" />
+                <x-ops.segmented name="returnOrigin" label="Origem do retorno" wire:model.live="origin" :options="['' => 'Todas'] + $origins" />
             @endunless
 
             <x-ops.toggle data-tour="ri.sem-atribuicao" label="Sem atribuição" icon="ri-user-unfollow-line" :on="$notAtt" wire:click.prevent="setNotAtt" title="Mostra só os retornos que ainda não têm atividade atribuída" />
@@ -124,7 +124,7 @@
                         @foreach ($rows as $row)
                             <tr wire:key="ri-{{ $row['id'] }}" @class(['ops-row-' . $row['state'] => $row['state'] !== 'free'])>
                                 <td>
-                                    <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model.defer="selected" @change="recount()" aria-label="Selecionar a nota {{ $row['note'] }}">
+                                    <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model="selected" @change="recount()" aria-label="Selecionar a nota {{ $row['note'] }}">
                                 </td>
 
                                 <td>
@@ -215,9 +215,9 @@
                                     @unless ($asking)
                                         <div class="ops-actions" role="group" aria-label="Ações do RI" data-tour="ri.atribuir">
                                             @if ($row['hasActivity'])
-                                                <x-ops.act primary class="btn-primary" icon="ri-arrow-left-right-line" label="Trocar" wire:click.prevent="$emitTo('dispatchs.users.richange-user', 'goChangeUser', {{ $row['id'] }})" />
+                                                <x-ops.act primary class="btn-primary" icon="ri-arrow-left-right-line" label="Trocar" wire:click.prevent="$dispatchTo('dispatchs.users.richange-user', 'goChangeUser', [{{ $row['id'] }}])" />
                                             @else
-                                                <x-ops.act primary class="btn-primary" icon="ri-user-add-line" label="Atribuir" wire:click.prevent="$emitTo('dispatchs.users.riatt-user', 'goAttUser', {{ $row['id'] }})" />
+                                                <x-ops.act primary class="btn-primary" icon="ri-user-add-line" label="Atribuir" wire:click.prevent="$dispatchTo('dispatchs.users.riatt-user', 'goAttUser', [{{ $row['id'] }}])" />
                                             @endif
                                             <x-ops.act class="btn-outline-danger" icon="ri-close-circle-line" label="Cancelar" wire:click="openCancel({{ $row['id'] }})" />
                                         </div>
@@ -249,7 +249,7 @@
                 <div class="ops-modal-card mb-3"><div class="ops-modal-card-body">{{ $cancelRow['request'] }}</div></div>
             @endif
             <label class="form-label text-uppercase small fw-bold" for="ri-cancel-reason">Motivo</label>
-            <textarea id="ri-cancel-reason" rows="3" maxlength="1000" class="form-control" wire:model.defer="cancelReason" placeholder="Por que este RI está sendo cancelado?"></textarea>
+            <textarea id="ri-cancel-reason" rows="3" maxlength="1000" class="form-control" wire:model="cancelReason" placeholder="Por que este RI está sendo cancelado?"></textarea>
             <x-slot name="footer">
                 <button type="button" class="btn btn-outline-secondary" wire:click="closeCancel">Fechar</button>
                 <button type="button" class="btn btn-danger" wire:click="confirmCancel"><i class="ri-close-circle-line" aria-hidden="true"></i> Cancelar RI</button>

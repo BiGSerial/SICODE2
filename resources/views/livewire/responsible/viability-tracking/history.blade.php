@@ -19,7 +19,7 @@
 
     <section class="ops-toolbar" aria-label="Filtros do histórico">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar por nota ou ordem…" label="Buscar">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar por nota ou ordem…" label="Buscar">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#viabHistMultiNotes" title="Buscar várias notas ou ordens de uma vez" aria-label="Buscar várias notas ou ordens">
                     <i class="ri-file-copy-line" aria-hidden="true"></i>
                 </button>
@@ -34,16 +34,16 @@
 
         <div class="ops-toolbar-row">
             <span class="ops-toolbar-label">Período</span>
-            <select class="form-select form-select-sm w-auto" wire:model="dateBy" aria-label="Data usada no período">
+            <select class="form-select form-select-sm w-auto" wire:model.live="dateBy" aria-label="Data usada no período">
                 <option value="sended_at">Recebido</option>
                 <option value="returned_at">Viabilizado</option>
                 <option value="completed_at">Completado</option>
             </select>
             @if ($this->canTracking('month'))
-                <input type="month" class="form-control form-control-sm w-auto" wire:model="month" min="2023-05" max="{{ date('Y-m') }}" aria-label="Mês de referência">
+                <input type="month" class="form-control form-control-sm w-auto" wire:model.live="month" min="2023-05" max="{{ date('Y-m') }}" aria-label="Mês de referência">
             @endif
-            <input type="date" class="form-control form-control-sm w-auto" wire:model="date_in" max="{{ $date_out ?: '' }}" aria-label="Data inicial">
-            <input type="date" class="form-control form-control-sm w-auto" wire:model="date_out" min="{{ $date_in ?: '' }}" aria-label="Data final">
+            <input type="date" class="form-control form-control-sm w-auto" wire:model.live="date_in" max="{{ $date_out ?: '' }}" aria-label="Data inicial">
+            <input type="date" class="form-control form-control-sm w-auto" wire:model.live="date_out" min="{{ $date_in ?: '' }}" aria-label="Data final">
             @if ($multinotas)
                 <button type="button" class="ops-chip" wire:click="$set('multinotas', [])" title="Remover a busca por várias notas">
                     {{ count($multinotas) }} notas/ordens na busca <i class="ri-close-line" aria-hidden="true"></i>
@@ -127,7 +127,7 @@
                                     $tacit  = Row::tacit($viability);
                                 @endphp
                                 <tr class="ops-clickable" wire:key="viab-hist-{{ $viability->id }}"
-                                    wire:dblclick="$emitTo('partner.actions.responserviab', 'getInfoResponse', {{ $viability->id }})"
+                                    wire:dblclick="$dispatchTo('partner.actions.responserviab', 'getInfoResponse', [{{ $viability->id }}])"
                                     title="Duplo clique para mais opções">
                                     <td><x-ops.note :note="$viability->Note?->note" /></td>
                                     <td class="text-center">
@@ -153,7 +153,7 @@
                                     <td>
                                         @if ($tacit && $tacit['open'])
                                             <x-ops.badge class="ops-clickable" :tone="$tacit['tone']" :label="$tacit['label']" :hint="$tacit['hint']"
-                                                wire:click="$emitTo('partner.show.tacitjusfy-show', 'getTacitInfo', '{{ $viability->id }}')" />
+                                                wire:click="$dispatchTo('partner.show.tacitjusfy-show', 'getTacitInfo', ['{{ $viability->id }}'])" />
                                         @elseif ($tacit)
                                             <x-ops.badge :tone="$tacit['tone']" :label="$tacit['label']" :hint="$tacit['hint']" />
                                         @else
@@ -164,7 +164,7 @@
                                     <td class="is-left">{{ $viability->Company?->name ?? '—' }}</td>
                                     <td class="text-end">
                                         <button type="button" class="btn btn-outline-primary btn-sm ops-action"
-                                            wire:click="$emitTo('partner.actions.responserviab', 'getInfoResponse', {{ $viability->id }})"
+                                            wire:click="$dispatchTo('partner.actions.responserviab', 'getInfoResponse', [{{ $viability->id }}])"
                                             title="Abrir os detalhes da viabilidade">
                                             <i class="ri-eye-line" aria-hidden="true"></i> Ver detalhes
                                         </button>

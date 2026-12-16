@@ -25,14 +25,14 @@
 
     <section class="ops-toolbar" aria-label="Filtros">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota, número do RI ou texto do pedido" label="Buscar RIs" />
-            <select class="form-select form-select-sm w-auto" wire:model="origem" aria-label="Origem">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota, número do RI ou texto do pedido" label="Buscar RIs" />
+            <select class="form-select form-select-sm w-auto" wire:model.live="origem" aria-label="Origem">
                 <option value="">Todas as origens</option>
                 @foreach ($origins as $key => $label)
                     <option value="{{ $key }}">{{ $label }}</option>
                 @endforeach
             </select>
-            <select class="form-select form-select-sm w-auto" wire:model="destino" aria-label="Destino">
+            <select class="form-select form-select-sm w-auto" wire:model.live="destino" aria-label="Destino">
                 <option value="">Todos os destinos</option>
                 @foreach ($destinations as $uuid => $label)
                     <option value="{{ $uuid }}">{{ $label }}</option>
@@ -80,7 +80,7 @@
                             <tr wire:key="ri-pool-{{ $ri->ref->id }}">
                                 <td>
                                     <x-ops.note :note="$ri->noteNumber" kind="ri" :tone="$ri->cycle > 1 ? 'green' : 'blue'" hint="Abrir o detalhe do RI"
-                                        :sub="'RI #' . $ri->ref->id . ($ri->cycle > 1 ? ' · ' . $ri->cycle . 'º ciclo' : '')" wire:click="$emitTo('internal-returns.show', 'openRi', {{ $ri->ref->id }})" />
+                                        :sub="'RI #' . $ri->ref->id . ($ri->cycle > 1 ? ' · ' . $ri->cycle . 'º ciclo' : '')" wire:click="$dispatchTo('internal-returns.show', 'openRi', [{{ $ri->ref->id }}])" />
                                 </td>
                                 <td class="is-left">
                                     <span class="fw-semibold d-block text-truncate">{{ $ri->originLabel }}</span>

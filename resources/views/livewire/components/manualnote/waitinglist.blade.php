@@ -8,7 +8,7 @@
     <div class="row justify-content-between">
         <div class="mb-3 col-3">
             <label for="search" class="form-label">Buscar</label>
-            <input wire:model.bounce.2s="search" type="email" class="form-control border border-2 border-secondary"
+            <input wire:model.live.bounce.2s="search" type="email" class="form-control border border-2 border-secondary"
                 id="search" placeholder="Buscar">
         </div>
 

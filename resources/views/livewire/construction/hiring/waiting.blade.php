@@ -15,13 +15,13 @@
 
     <section class="ops-toolbar" aria-label="Filtros da lista">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar por nota, OV ou ordem…" label="Buscar">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar por nota, OV ou ordem…" label="Buscar">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#hiringReturnMulti" title="Buscar várias notas ou ordens de uma vez" aria-label="Buscar várias notas ou ordens">
                     <i class="ri-file-copy-line" aria-hidden="true"></i>
                 </button>
             </x-ops.search>
 
-            <x-ops.segmented name="hiringReturnType" label="Tipo de nota" wire:model="typeNote" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
+            <x-ops.segmented name="hiringReturnType" label="Tipo de nota" wire:model.live="typeNote" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
             <span class="ops-toolbar-spacer"></span>
 
@@ -32,7 +32,7 @@
 
         <div class="ops-toolbar-row" data-tour="cri.situacao">
             <span class="ops-toolbar-label">Situação</span>
-            <x-ops.segmented name="hiringReturnState" label="Situação do retorno" wire:model="state" :options="['' => 'Todas'] + $states" />
+            <x-ops.segmented name="hiringReturnState" label="Situação do retorno" wire:model.live="state" :options="['' => 'Todas'] + $states" />
             @if ($multiSearch)
                 <button type="button" class="ops-chip" wire:click="clearMultiSearch" title="Remover a busca por várias notas">
                     {{ count($multiSearch) }} notas/ordens na busca <i class="ri-close-line" aria-hidden="true"></i>
@@ -111,7 +111,7 @@
                                 <tr wire:key="hiring-ri-{{ $row['id'] }}" @class(['ops-row-' . $row['state'] => $row['state'] !== 'free'])>
                                     <td>
                                         @if ($row['canViabilize'])
-                                            <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model.defer="selected" @change="recount()" aria-label="Selecionar a nota {{ $row['note'] }}">
+                                            <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model="selected" @change="recount()" aria-label="Selecionar a nota {{ $row['note'] }}">
                                         @endif
                                     </td>
                                     <td>
@@ -226,7 +226,7 @@
                 <div class="modal-body">
                     <p class="ops-modal-note">Informe um valor por linha, ou separe por vírgula ou ponto e vírgula. Colar direto do Excel também funciona.</p>
                     <label class="form-label fw-semibold text-uppercase small" for="hiringReturnMultiText">Notas ou ordens</label>
-                    <textarea class="form-control" id="hiringReturnMultiText" rows="10" wire:model.defer="advanceSearch"></textarea>
+                    <textarea class="form-control" id="hiringReturnMultiText" rows="10" wire:model="advanceSearch"></textarea>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary btn-dash" data-bs-dismiss="modal">Fechar</button>

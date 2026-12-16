@@ -10,10 +10,10 @@
 @endphp
 @if ($active)
     <x-ops.act primary :class="$answered ? 'btn-success' : 'btn-outline-primary'" icon="ri-arrow-go-back-line" :label="$answered ? 'Validar RI' : 'Aguardando RI'"
-        wire:click.prevent="$emitTo('internal-returns.show', 'openRi', {{ $active->ref->id }})" />
+        wire:click.prevent="$dispatchTo('internal-returns.show', 'openRi', [{{ $active->ref->id }}])" />
 @else
     {{ $slot }}
     @if ($canOpen)
-        <x-ops.act class="btn-outline-warning" icon="ri-arrow-go-back-line" label="Abrir RI" data-tour="ri.abrir" wire:click.prevent="$emitTo('internal-returns.request', 'openRequestRi', {{ $id }})" />
+        <x-ops.act class="btn-outline-warning" icon="ri-arrow-go-back-line" label="Abrir RI" data-tour="ri.abrir" wire:click.prevent="$dispatchTo('internal-returns.request', 'openRequestRi', [{{ $id }}])" />
     @endif
 @endif

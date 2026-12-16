@@ -8,7 +8,7 @@
             </div>
 
             <label class="form-label text-uppercase small fw-bold" for="ri-req-service">Devolver para</label>
-            <select data-tour="pedir.destino" id="ri-req-service" class="form-select mb-3 @error('service_s') is-invalid @enderror" wire:model="service_s">
+            <select data-tour="pedir.destino" id="ri-req-service" class="form-select mb-3 @error('service_s') is-invalid @enderror" wire:model.live="service_s">
                 @if ($targets->count() !== 1)
                     <option value="">Escolha a atividade…</option>
                 @endif
@@ -21,11 +21,11 @@
             <x-ri.category-picker data-tour="pedir.categoria" class="mb-3" :categories="$this->riCategories" :subcategories="$this->riSubcategories" />
 
             <label class="form-label text-uppercase small fw-bold" for="ri-req-msg">O que precisa ser corrigido</label>
-            <textarea data-tour="pedir.texto" id="ri-req-msg" rows="4" maxlength="5000" class="form-control @error('message') is-invalid @enderror" wire:model.defer="message" placeholder="Descreva o que está errado ou faltando…"></textarea>
+            <textarea data-tour="pedir.texto" id="ri-req-msg" rows="4" maxlength="5000" class="form-control @error('message') is-invalid @enderror" wire:model="message" placeholder="Descreva o que está errado ou faltando…"></textarea>
             @error('message') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
 
             <label class="form-label text-uppercase small fw-bold mt-3" for="ri-req-files">Anexos</label>
-            <input id="ri-req-files" type="file" multiple class="form-control form-control-sm" wire:model="attachments">
+            <input id="ri-req-files" type="file" multiple class="form-control form-control-sm" wire:model.live="attachments">
             @error('attachments') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
             @error('attachments.*') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
 

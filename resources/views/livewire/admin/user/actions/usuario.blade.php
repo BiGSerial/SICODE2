@@ -150,7 +150,7 @@
                         <div class="ops-person-name mb-1">Nenhum destes é a pessoa</div>
                         @if ($this->hasProbableCandidate())
                             <label class="form-label" for="dupJustification">POR QUE É OUTRA PESSOA? (OBRIGATÓRIO)</label>
-                            <textarea id="dupJustification" rows="2" class="form-control @error('duplicateJustification') is-invalid @enderror" wire:model.defer="duplicateJustification"
+                            <textarea id="dupJustification" rows="2" class="form-control @error('duplicateJustification') is-invalid @enderror" wire:model="duplicateJustification"
                                 placeholder="Ex.: homônimo, outra matrícula e outra área; confirmado com o gestor."></textarea>
                             @error('duplicateJustification')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         @else
@@ -167,7 +167,7 @@
                     <div class="row g-3">
                         <div class="col-lg-6">
                             <label class="form-label" for="userCompany">EMPRESA</label>
-                            <select id="userCompany" class="form-select @error('user.company_id') is-invalid @enderror" wire:model="user.company_id">
+                            <select id="userCompany" class="form-select @error('user.company_id') is-invalid @enderror" wire:model.live="user.company_id">
                                 <option value="">Selecione a empresa</option>
                                 @foreach ($companyList ?? [] as $cList)
                                     <option wire:key="listCompany_{{ $cList->id }}" value="{{ $cList->id }}">{{ $cList->name }}</option>
@@ -177,7 +177,7 @@
                         </div>
                         <div class="col-lg-4">
                             <label class="form-label" for="userContract">CONTRATO</label>
-                            <select id="userContract" class="form-select @error('contract') is-invalid @enderror" wire:model="contract">
+                            <select id="userContract" class="form-select @error('contract') is-invalid @enderror" wire:model.live="contract">
                                 <option value="">Nenhum contrato (opcional)</option>
                                 @foreach ($contractList ?? [] as $cList)
                                     <option value="{{ $cList->id }}">{{ $cList->number }} · {{ $cList->company?->name }} · {{ $cList->services->count() }} atividades</option>
@@ -221,11 +221,11 @@
                                     <div class="col-md-4">
                                         <div @class(['ops-users-perm', 'is-disabled' => $disabled])>
                                             <div class="form-check form-switch mb-0">
-                                                <input class="form-check-input" type="checkbox" id="perm_{{ $key }}" wire:model.defer="user.{{ $key }}" @disabled($disabled)>
+                                                <input class="form-check-input" type="checkbox" id="perm_{{ $key }}" wire:model="user.{{ $key }}" @disabled($disabled)>
                                                 <label class="form-check-label" for="perm_{{ $key }}">{{ $permission['label'] }}</label>
                                             </div>
                                             @if ($isSuperAdm)
-                                                <input class="form-check-input" type="checkbox" id="lock_{{ $key }}" wire:model.defer="user.permission_locks.{{ $key }}" title="Travar para admin comum" aria-label="Travar {{ $permission['label'] }}">
+                                                <input class="form-check-input" type="checkbox" id="lock_{{ $key }}" wire:model="user.permission_locks.{{ $key }}" title="Travar para admin comum" aria-label="Travar {{ $permission['label'] }}">
                                             @endif
                                         </div>
                                     </div>
@@ -242,7 +242,7 @@
                         <div class="ops-users-group-title">Atividades liberadas</div>
                         <div class="row g-2 mb-2">
                             <div class="col-md-9">
-                                <select class="form-select" wire:model.defer="serviceSelect" @disabled(!$hasAvailableServices) aria-label="Atividade">
+                                <select class="form-select" wire:model="serviceSelect" @disabled(!$hasAvailableServices) aria-label="Atividade">
                                     <option value="">{{ $hasAvailableServices ? 'Selecione a atividade' : ($contract ? 'Contrato sem atividade cadastrada' : 'Escolha um contrato no passo Empresa') }}</option>
                                     @foreach ($serviceList ?? [] as $sList)
                                         <option value="{{ $sList->uuid }}">{{ $sList->service }}</option>
@@ -268,8 +268,8 @@
                                     @foreach ($temporaryServices as $index => $tempService)
                                         <tr wire:key="service_tmp_{{ $index }}">
                                             <td>{{ $serviceNames[$tempService['service_id']] ?? '—' }}</td>
-                                            <td><label class="form-check mb-0"><input class="form-check-input" type="checkbox" wire:model.defer="temporaryServices.{{ $index }}.service"> Executar</label></td>
-                                            <td><label class="form-check mb-0"><input class="form-check-input" type="checkbox" wire:model.defer="temporaryServices.{{ $index }}.dispatch"> Despachar</label></td>
+                                            <td><label class="form-check mb-0"><input class="form-check-input" type="checkbox" wire:model="temporaryServices.{{ $index }}.service"> Executar</label></td>
+                                            <td><label class="form-check mb-0"><input class="form-check-input" type="checkbox" wire:model="temporaryServices.{{ $index }}.dispatch"> Despachar</label></td>
                                             <td class="text-end"><button type="button" class="btn btn-outline-danger btn-sm" wire:click="removeService({{ $index }})"><i class="ri-delete-bin-line" aria-hidden="true"></i> Tirar</button></td>
                                         </tr>
                                     @endforeach
@@ -287,7 +287,7 @@
                                 @if ($user->exists)
                                     <div class="row g-2 mb-2">
                                         <div class="col-9">
-                                            <select class="form-select" wire:model.defer="companySelect" aria-label="Empresa sob responsabilidade">
+                                            <select class="form-select" wire:model="companySelect" aria-label="Empresa sob responsabilidade">
                                                 <option value="">Selecione a empresa</option>
                                                 @foreach ($companyList ?? [] as $cList)
                                                     <option value="{{ $cList->id }}">{{ $cList->name }}</option>
@@ -320,7 +320,7 @@
                                 <div class="ops-users-group-title">Bases de construção</div>
                                 <div class="row g-2 mb-2">
                                     <div class="col-md-5">
-                                        <select class="form-select" wire:model="regionGroupSelect" aria-label="Região">
+                                        <select class="form-select" wire:model.live="regionGroupSelect" aria-label="Região">
                                             <option value="">Região</option>
                                             @foreach ($regionGroupList as $regionOption)
                                                 <option value="{{ $regionOption }}">{{ $regionOption }}</option>
@@ -328,7 +328,7 @@
                                         </select>
                                     </div>
                                     <div class="col-md-4">
-                                        <select class="form-select" wire:model="baseConstructionSelect" @disabled(!$regionGroupSelect) aria-label="Base de construção">
+                                        <select class="form-select" wire:model.live="baseConstructionSelect" @disabled(!$regionGroupSelect) aria-label="Base de construção">
                                             <option value="">Base</option>
                                             @foreach ($baseConstructionList as $baseOption)
                                                 <option value="{{ $baseOption }}">{{ $baseOption }}</option>

@@ -183,8 +183,8 @@ it('modal Edit: troca o destino da aberta, recusa a concluída sem recontrataç�
         ->set('companyS', $this->other->id)
         ->set('user_s', $responsible->id)
         ->call('alter_viability')
-        ->assertEmitted('refresh_list')
-        ->assertEmitted('clear_selection');
+        ->assertDispatched('refresh_list')
+        ->assertDispatched('clear_selection');
 
     expect($open->fresh()->company_id)->toBe($this->other->id)->and($open->fresh()->engineer_id)->toBe($responsible->id);
 

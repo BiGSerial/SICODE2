@@ -113,18 +113,18 @@
             <div class="row g-3">
                 <div class="col-sm-4">
                     <label class="form-label text-uppercase small fw-bold" for="ir-dest-days">Prazo de execução (dias)</label>
-                    <input id="ir-dest-days" type="number" min="1" max="60" class="form-control" wire:model.defer="destinationForm.deadline_days">
+                    <input id="ir-dest-days" type="number" min="1" max="60" class="form-control" wire:model="destinationForm.deadline_days">
                 </div>
                 <div class="col-sm-4">
                     <label class="form-label text-uppercase small fw-bold" for="ir-dest-business">Contagem</label>
-                    <select id="ir-dest-business" class="form-select" wire:model.defer="destinationForm.business_days">
+                    <select id="ir-dest-business" class="form-select" wire:model="destinationForm.business_days">
                         <option value="1">Dias úteis</option>
                         <option value="0">Dias corridos</option>
                     </select>
                 </div>
                 <div class="col-sm-4">
                     <label class="form-label text-uppercase small fw-bold" for="ir-dest-window">Executor ativo (dias)</label>
-                    <input id="ir-dest-window" type="number" min="1" max="365" class="form-control" wire:model.defer="destinationForm.active_window_days"
+                    <input id="ir-dest-window" type="number" min="1" max="365" class="form-control" wire:model="destinationForm.active_window_days"
                         title="Movimento na atividade dentro destes dias para receber o RI direto na pilha">
                 </div>
             </div>
@@ -143,18 +143,18 @@
             <div class="row g-3">
                 <div class="col-sm-4">
                     <div class="form-check mt-4">
-                        <input class="form-check-input" type="checkbox" id="ir-origin-nodeadline" wire:model="originForm.no_deadline">
+                        <input class="form-check-input" type="checkbox" id="ir-origin-nodeadline" wire:model.live="originForm.no_deadline">
                         <label class="form-check-label" for="ir-origin-nodeadline">Sem prazo de validação</label>
                     </div>
                 </div>
                 @if (empty($originForm['no_deadline']))
                     <div class="col-sm-4">
                         <label class="form-label text-uppercase small fw-bold" for="ir-origin-days">Prazo de validação (dias)</label>
-                        <input id="ir-origin-days" type="number" min="1" max="60" class="form-control" wire:model.defer="originForm.validation_days">
+                        <input id="ir-origin-days" type="number" min="1" max="60" class="form-control" wire:model="originForm.validation_days">
                     </div>
                     <div class="col-sm-4">
                         <label class="form-label text-uppercase small fw-bold" for="ir-origin-business">Contagem</label>
-                        <select id="ir-origin-business" class="form-select" wire:model.defer="originForm.validation_business_days">
+                        <select id="ir-origin-business" class="form-select" wire:model="originForm.validation_business_days">
                             <option value="1">Dias úteis</option>
                             <option value="0">Dias corridos</option>
                         </select>

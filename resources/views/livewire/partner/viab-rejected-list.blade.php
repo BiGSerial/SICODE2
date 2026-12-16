@@ -118,7 +118,7 @@
                                     @if ($awaiting && $canRespond)
                                         <td class="text-end">
                                             <button type="button" class="btn btn-primary btn-sm ops-action"
-                                                wire:click.prevent="$emitTo('partner.actions.viab-response', 'getResponse', '{{ $viab->id }}')"
+                                                wire:click.prevent="$dispatchTo('partner.actions.viab-response', 'getResponse', ['{{ $viab->id }}'])"
                                                 title="Tréplica ao questionamento da Viabilidade">
                                                 <i class="ri-reply-line" aria-hidden="true"></i> Responder
                                             </button>

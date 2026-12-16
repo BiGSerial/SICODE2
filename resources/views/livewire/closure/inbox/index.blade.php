@@ -42,11 +42,11 @@
 
             <section class="ops-toolbar" aria-label="Filtros da caixa">
                 <div class="ops-toolbar-row">
-                    <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar ordem ou nota" label="Buscar ordem ou nota" />
+                    <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar ordem ou nota" label="Buscar ordem ou nota" />
 
                     <x-closure.bulk-search :terms="$bulkTerms" :open="$bulkOpen" />
 
-                    <x-ops.segmented name="inboxOrderType" label="Tipo de ordem" wire:model="type" :options="['all' => 'Todos', 'P' => 'P · Passivo', 'M' => 'M · Meta atual', 'F' => 'F · Meta futura']" />
+                    <x-ops.segmented name="inboxOrderType" label="Tipo de ordem" wire:model.live="type" :options="['all' => 'Todos', 'P' => 'P · Passivo', 'M' => 'M · Meta atual', 'F' => 'F · Meta futura']" />
 
                     <span class="ops-toolbar-spacer"></span>
 
@@ -236,7 +236,7 @@
                                                 @endif
                                                 @if ($row['ri'])
                                                     <x-ops.badge sm class="ops-clickable" role="button" :tone="$row['ri']->breached ? 'red' : 'blue'" icon="ri-arrow-go-back-line" :label="'RI · ' . ($row['ri']->executorName ?? 'na fila do despacho')"
-                                                        :hint="'RI #' . $row['ri']->ref->id . ' · ' . $row['ri']->effectiveStatus->label() . '. Clique para abrir.'" wire:click.prevent="$emitTo('internal-returns.show', 'openRi', {{ $row['ri']->ref->id }})" />
+                                                        :hint="'RI #' . $row['ri']->ref->id . ' · ' . $row['ri']->effectiveStatus->label() . '. Clique para abrir.'" wire:click.prevent="$dispatchTo('internal-returns.show', 'openRi', [{{ $row['ri']->ref->id }}])" />
                                                 @endif
                                             </div>
                                         </td>

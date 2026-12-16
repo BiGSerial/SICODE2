@@ -31,7 +31,7 @@ class Show extends Component
 
     public string $message = '';
 
-    /** @var array<int, \Livewire\TemporaryUploadedFile> */
+    /** @var array<int, \Livewire\Features\SupportFileUploads\TemporaryUploadedFile> */
     public $attachments = [];
 
     /** validate | return | complement | cancel | deliver | route | '' */

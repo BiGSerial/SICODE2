@@ -87,7 +87,7 @@
                         @foreach ($rows as $row)
                             <tr wire:key="pv-history-{{ $row['id'] }}">
                                 <td>
-                                    <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model.defer="selected" aria-label="Selecionar {{ $row['note'] }}" @change="recount()">
+                                    <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model="selected" aria-label="Selecionar {{ $row['note'] }}" @change="recount()">
                                 </td>
                                 <td>
                                     <x-ops.note :note="$row['note'] ?: '—'">

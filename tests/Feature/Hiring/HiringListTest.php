@@ -176,18 +176,18 @@ it('envia para a viabilidade só o que está na lista; id de fora volta com o c�
     Viability::create(['company_id' => $this->company->id, 'note_id' => $inViab->id, 'user_id' => $this->user->id, 'hired' => false, 'status' => 1]);
 
     hlList($this)->set('selected', [(string) $ok->id])->call('sendToViability')
-        ->assertEmittedTo('construction.hiring.actions.viability', 'getNotes', [$ok->id]);
+        ->assertDispatchedTo('construction.hiring.actions.viability', 'getNotes', [$ok->id]);
 
     hlList($this)->set('selected', [(string) $ok->id, (string) $fora->id])->call('sendToViability')
-        ->assertNotEmitted('getNotes')
+        ->assertNotDispatched('getNotes')
         ->assertDispatchedBrowserEvent('ops-error', fn ($name, $data) => (bool) preg_match(sprintf(HL_CODE, '510'), $data['message']));
 
     hlList($this)->set('selected', [(string) $inViab->id])->call('sendToInternalReturn')
-        ->assertNotEmitted('getNotes')
+        ->assertNotDispatched('getNotes')
         ->assertDispatchedBrowserEvent('ops-error', fn ($name, $data) => str_contains($data['message'], '7500002'));
 
     hlList($this)->set('selected', [(string) $ok->id])->call('sendToInternalReturn')
-        ->assertEmittedTo('construction.hiring.actions.go-waiting', 'getNotes', [$ok->id]);
+        ->assertDispatchedTo('construction.hiring.actions.go-waiting', 'getNotes', [$ok->id]);
 });
 
 it('o modal grava a viabilidade como antes: status, datas, ordens e MOA', function () {
@@ -205,7 +205,7 @@ it('o modal grava a viabilidade como antes: status, datas, ordens e MOA', functi
         ->call('toViability')
         ->assertHasNoErrors()
         ->assertSet('open', false)
-        ->assertEmitted('closeAll');
+        ->assertDispatched('closeAll');
 
     $sent = Viability::where('note_id', $send->id)->sole();
     expect($sent->status)->toBe(1)

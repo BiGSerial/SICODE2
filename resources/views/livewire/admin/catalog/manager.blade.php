@@ -42,7 +42,7 @@
                 </div>
 
                 <div class="mp-panel-body cat-tools">
-                    <x-ops.search wire:model.debounce.500ms="search" placeholder="Filtrar por nome ou código" label="Filtrar este cadastro" />
+                    <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Filtrar por nome ou código" label="Filtrar este cadastro" />
                     <div class="cat-consumers">
                         <span class="ops-toolbar-label">Usado em</span>
                         @foreach ($definition['consumers'] as $consumer)
@@ -54,7 +54,7 @@
                 @if (($definition['settings'] ?? null) === 'survey_service')
                     <div class="mp-panel-body cat-settings">
                         <label class="ops-toolbar-label" for="cat-survey-service">Serviço de levantamento</label>
-                        <select id="cat-survey-service" class="form-select form-select-sm" wire:model="surveyService">
+                        <select id="cat-survey-service" class="form-select form-select-sm" wire:model.live="surveyService">
                             <option value="">Não definido</option>
                             @foreach ($services as $service)
                                 <option value="{{ $service->uuid }}">{{ $service->service }}</option>
@@ -89,9 +89,9 @@
                             </header>
 
                             @if (empty($config['fixed']))
-                            <form class="cat-add" wire:submit.prevent="addItem({{ $level }})">
+                            <form class="cat-add" wire:submit="addItem({{ $level }})">
                                 <input type="text" class="form-control form-control-sm" maxlength="120" autocomplete="off" placeholder="Nome do novo item… (Enter adiciona)"
-                                    aria-label="Adicionar {{ $single }}" wire:model.defer="add.{{ $level }}">
+                                    aria-label="Adicionar {{ $single }}" wire:model="add.{{ $level }}">
                                 <button type="submit" class="btn btn-primary btn-sm ops-action" wire:loading.attr="disabled" wire:target="addItem({{ $level }})">
                                     <i class="ri-add-line" aria-hidden="true"></i> Adicionar
                                 </button>
@@ -204,29 +204,29 @@
                 <div class="modal-body">
                     @if ($editConfig)
                         <label class="form-label text-uppercase small fw-bold" for="cat-edit-name">Nome</label>
-                        <input id="cat-edit-name" type="text" class="form-control" maxlength="120" wire:model.defer="form.name" wire:keydown.enter="saveEdit">
+                        <input id="cat-edit-name" type="text" class="form-control" maxlength="120" wire:model="form.name" wire:keydown.enter="saveEdit">
 
                         @if (!empty($editConfig['code']))
                             <label class="form-label text-uppercase small fw-bold mt-3" for="cat-edit-code">Código <span class="text-muted fw-normal">(opcional, único)</span></label>
-                            <input id="cat-edit-code" type="text" class="form-control" maxlength="60" wire:model.defer="form.code">
+                            <input id="cat-edit-code" type="text" class="form-control" maxlength="60" wire:model="form.code">
                         @endif
 
                         @if (!empty($editConfig['description']))
                             <label class="form-label text-uppercase small fw-bold mt-3" for="cat-edit-description">Descrição <span class="text-muted fw-normal">(opcional)</span></label>
-                            <textarea id="cat-edit-description" class="form-control" rows="3" maxlength="1000" wire:model.defer="form.description"></textarea>
+                            <textarea id="cat-edit-description" class="form-control" rows="3" maxlength="1000" wire:model="form.description"></textarea>
                         @endif
 
                         @if (!empty($editConfig['flags']) || !empty($editConfig['active']))
                             <div class="cat-form-switches">
                                 @if (!empty($editConfig['active']))
                                     <div class="form-check form-switch">
-                                        <input class="form-check-input" type="checkbox" role="switch" id="cat-edit-active" wire:model.defer="form.active">
+                                        <input class="form-check-input" type="checkbox" role="switch" id="cat-edit-active" wire:model="form.active">
                                         <label class="form-check-label" for="cat-edit-active">Ativo <span class="cat-hint">aparece nas listas das atividades</span></label>
                                     </div>
                                 @endif
                                 @foreach ($editConfig['flags'] ?? [] as $flag => $meta)
                                     <div class="form-check form-switch">
-                                        <input class="form-check-input" type="checkbox" role="switch" id="cat-edit-{{ $flag }}" wire:model.defer="form.{{ $flag }}">
+                                        <input class="form-check-input" type="checkbox" role="switch" id="cat-edit-{{ $flag }}" wire:model="form.{{ $flag }}">
                                         <label class="form-check-label" for="cat-edit-{{ $flag }}">{{ $meta['label'] }} <span class="cat-hint">{{ $meta['hint'] }}</span></label>
                                     </div>
                                 @endforeach
@@ -241,7 +241,7 @@
                                     @foreach ($meta['options']() as $value => $text)
                                         <div class="col-sm-6" wire:key="cat-link-{{ $relation }}-{{ $value }}">
                                             <div class="form-check">
-                                                <input class="form-check-input" type="checkbox" id="cat-link-{{ $value }}" value="{{ $value }}" wire:model.defer="form.{{ $relation }}">
+                                                <input class="form-check-input" type="checkbox" id="cat-link-{{ $value }}" value="{{ $value }}" wire:model="form.{{ $relation }}">
                                                 <label class="form-check-label" for="cat-link-{{ $value }}">{{ $text }}</label>
                                             </div>
                                         </div>
@@ -252,7 +252,7 @@
 
                         @foreach ($editConfig['numbers'] ?? [] as $field => $meta)
                             <label class="form-label text-uppercase small fw-bold mt-3" for="cat-edit-{{ $field }}">{{ $meta['label'] }}</label>
-                            <input id="cat-edit-{{ $field }}" type="number" min="{{ $meta['min'] }}" class="form-control" wire:model.defer="form.{{ $field }}">
+                            <input id="cat-edit-{{ $field }}" type="number" min="{{ $meta['min'] }}" class="form-control" wire:model="form.{{ $field }}">
                         @endforeach
                     @endif
                 </div>
@@ -276,7 +276,7 @@
                 </div>
                 <div class="modal-body">
                     <p class="ops-modal-note">Cole uma por linha (de uma planilha, por exemplo). Nomes que já existem são ignorados.</p>
-                    <textarea class="form-control" rows="9" wire:model.defer="bulkText" aria-label="Nomes, um por linha" placeholder="Primeiro nome&#10;Segundo nome&#10;Terceiro nome"></textarea>
+                    <textarea class="form-control" rows="9" wire:model="bulkText" aria-label="Nomes, um por linha" placeholder="Primeiro nome&#10;Segundo nome&#10;Terceiro nome"></textarea>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary btn-dash" data-bs-dismiss="modal">Fechar</button>

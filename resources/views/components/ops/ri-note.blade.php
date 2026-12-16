@@ -6,7 +6,7 @@
      `ri` = InternalReturnView. Usar dentro de componente Livewire (o modal global escuta `openRi`). --}}
 <x-ops.note data-tour="ri.nota" :note="$note" :sub="$sub" kind="ri" :tone="$ri->cycle > 1 ? 'green' : 'blue'"
     :hint="'RI #' . $ri->ref->id . ($ri->cycle > 1 ? ' · ' . $ri->cycle . 'º ciclo' : '') . ' – clique para ver o pedido, a conversa e o histórico'"
-    wire:click.prevent="$emitTo('internal-returns.show', 'openRi', {{ $ri->ref->id }})">
+    wire:click.prevent="$dispatchTo('internal-returns.show', 'openRi', [{{ $ri->ref->id }}])">
     <x-ops.ri-stopped :ri="$ri" :open="false" />
     {{ $slot }}
 </x-ops.note>

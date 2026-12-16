@@ -32,7 +32,7 @@ class Request extends Component
 
     public string $message = '';
 
-    /** @var array<int, \Livewire\TemporaryUploadedFile> */
+    /** @var array<int, \Livewire\Features\SupportFileUploads\TemporaryUploadedFile> */
     public $attachments = [];
 
     public function open(int $productionId): void

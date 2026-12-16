@@ -36,13 +36,13 @@
 
     <section class="ops-toolbar" aria-label="Filtros do histórico">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota, pedido ou material" label="Buscar no histórico">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota, pedido ou material" label="Buscar no histórico">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#prHistoryMassSearch" title="Buscar várias notas, pedidos ou ordens de uma vez" aria-label="Buscar várias notas de uma vez">
                     <i class="ri-list-check-2" aria-hidden="true"></i>
                 </button>
             </x-ops.search>
 
-            <x-ops.segmented name="prHistoryType" label="Tipo de nota" wire:model="type" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
+            <x-ops.segmented name="prHistoryType" label="Tipo de nota" wire:model.live="type" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
             <span class="ops-toolbar-label">Enviado</span>
             <label class="visually-hidden" for="prHistoryFrom">De</label>
@@ -188,7 +188,7 @@
 
                                 <td>
                                     <div class="d-flex align-items-center gap-1 justify-content-center">
-                                        <button type="button" class="btn btn-primary btn-sm ops-action" wire:click.prevent="$emitTo('project-review.history-modal', 'openHistory', {{ $row['id'] }})">
+                                        <button type="button" class="btn btn-primary btn-sm ops-action" wire:click.prevent="$dispatchTo('project-review.history-modal', 'openHistory', [{{ $row['id'] }}])">
                                             <i class="ri-file-search-line" aria-hidden="true"></i> Abrir
                                         </button>
                                         <div class="dropdown ops-row-actions">
@@ -233,7 +233,7 @@
                 </div>
                 <div class="modal-body">
                     <label class="form-label" for="prHistoryMassText">Notas, pedidos ou ordens</label>
-                    <textarea class="form-control" id="prHistoryMassText" rows="8" wire:model.defer="massText" placeholder="Cole um código por linha ou separe por espaço, vírgula ou ponto e vírgula."></textarea>
+                    <textarea class="form-control" id="prHistoryMassText" rows="8" wire:model="massText" placeholder="Cole um código por linha ou separe por espaço, vírgula ou ponto e vírgula."></textarea>
                     <p class="ops-modal-note mt-2 mb-0">A busca compara o código inteiro (nota, pedido ou ordem da análise).</p>
                 </div>
                 <div class="modal-footer">

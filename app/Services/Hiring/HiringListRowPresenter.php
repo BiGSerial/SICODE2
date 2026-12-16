@@ -89,7 +89,7 @@ final class HiringListRowPresenter
         $granted = (int) ($viability->days_sum_days ?? $viability->getDays());
         $total   = self::VIABILITY_BASE_DAYS + $granted;
         $end     = $viability->returned_at ?? ($now ?? now());
-        $days    = (int) Carbon::parse($viability->sended_at)->diffInDays($end);
+        $days    = (int) Carbon::parse($viability->sended_at)->diffInDays($end, true);
         $percent = $total > 0 ? round($days / $total * 100, 1) : 0.0;
 
         return [

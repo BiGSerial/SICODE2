@@ -11,7 +11,7 @@
             <div class="row g-3 mb-3">
                 <div class="col-md-6">
                     <label class="form-label fw-semibold text-uppercase small" for="viabCompany">Empreiteira</label>
-                    <select id="viabCompany" class="form-select @error('company_id') is-invalid @enderror" wire:model="company_id">
+                    <select id="viabCompany" class="form-select @error('company_id') is-invalid @enderror" wire:model.live="company_id">
                         <option value="">Selecione…</option>
                         @foreach ($companies as $company)
                             <option value="{{ $company->id }}">{{ $company->name }}</option>
@@ -23,7 +23,7 @@
                 </div>
                 <div class="col-md-6">
                     <label class="form-label fw-semibold text-uppercase small" for="viabResponsible">Responsável</label>
-                    <select id="viabResponsible" class="form-select @error('responsible_id') is-invalid @enderror" wire:model="responsible_id" @disabled(!$company_id)>
+                    <select id="viabResponsible" class="form-select @error('responsible_id') is-invalid @enderror" wire:model.live="responsible_id" @disabled(!$company_id)>
                         <option value="">{{ $company_id ? 'Selecione…' : 'Escolha a empreiteira primeiro' }}</option>
                         @foreach ($responsibles as $responsible)
                             <option value="{{ $responsible->id }}">{{ $responsible->name }}</option>
@@ -62,8 +62,8 @@
                     <tbody>
                         @foreach ($notes as $note)
                             <tr wire:key="viab-note-{{ $note->id }}">
-                                <td><input type="checkbox" class="form-check-input" wire:model.defer="choices.{{ $note->id }}.contratar" aria-label="Contratar a nota {{ $note->note }}"></td>
-                                <td><input type="checkbox" class="form-check-input" wire:model.defer="choices.{{ $note->id }}.reter" aria-label="Reter a nota {{ $note->note }}"></td>
+                                <td><input type="checkbox" class="form-check-input" wire:model="choices.{{ $note->id }}.contratar" aria-label="Contratar a nota {{ $note->note }}"></td>
+                                <td><input type="checkbox" class="form-check-input" wire:model="choices.{{ $note->id }}.reter" aria-label="Reter a nota {{ $note->note }}"></td>
                                 <td><x-ops.note :note="$note->note" /></td>
                                 <td>
                                     @forelse ($note->orders as $order)
@@ -89,7 +89,7 @@
                                             </div>
                                         @endforeach
                                         <input type="file" class="form-control form-control-sm @error('uploads.' . $note->id . '.*') is-invalid @enderror"
-                                            wire:model="uploads.{{ $note->id }}" multiple aria-label="Projetos da nota {{ $note->note }}">
+                                            wire:model.live="uploads.{{ $note->id }}" multiple aria-label="Projetos da nota {{ $note->note }}">
                                         <div class="form-text">Projeto (vira PROJETO_DESE_{{ $note->note }}…).</div>
                                         @foreach ($errors->get('uploads.' . $note->id . '.*') as $messages)
                                             @foreach ((array) $messages as $message)

@@ -154,17 +154,17 @@ it('editar abre o modal só para obra da lista; em lote só leva os ids da lista
     $out = hhViability($this, hhNote('810052', '300810052'), ['hired' => false]);
 
     hhList($this)->call('editOne', $in->id)
-        ->assertEmittedTo('construction.hiring.actions.edit', 'edit_hiring', $in->id);
+        ->assertDispatchedTo('construction.hiring.actions.edit', 'edit_hiring', $in->id);
 
     hhList($this)->call('editOne', $out->id)
-        ->assertNotEmitted('edit_hiring')
+        ->assertNotDispatched('edit_hiring')
         ->assertDispatchedBrowserEvent('ops-error', fn ($name, $data) => (bool) preg_match(sprintf(HH_CODE, '530'), $data['message']));
 
     hhList($this)->set('selected', [(string) $in->id, (string) $out->id])->call('editSelected')
-        ->assertEmittedTo('construction.hiring.actions.edit', 'edit_hiring_bulk', [$in->id]);
+        ->assertDispatchedTo('construction.hiring.actions.edit', 'edit_hiring_bulk', [$in->id]);
 
     hhList($this)->set('selected', [(string) $out->id])->call('editSelected')
-        ->assertNotEmitted('edit_hiring_bulk')
+        ->assertNotDispatched('edit_hiring_bulk')
         ->assertDispatchedBrowserEvent('ops-error', fn ($name, $data) => (bool) preg_match(sprintf(HH_CODE, '530'), $data['message']));
 });
 

@@ -88,7 +88,7 @@ it('na atividade que só pede RI, a tela do despacho mostra o que ela pediu, sem
 
     Livewire::actingAs($admin)->test(ReturnD5::class, ['service' => $this->payment->uuid])
         ->assertSee('4000000902')->assertSee('Destino')->assertDontSee('Atribuir selecionadas')
-        ->call('openRi', $this->ref->id)->assertEmittedTo('internal-returns.show', 'openRi', $this->ref->id)
+        ->call('openRi', $this->ref->id)->assertDispatchedTo('internal-returns.show', 'openRi', $this->ref->id)
         ->call('openCancel', $this->ref->id)->assertForbidden();
 
     // Quem recebe continua com a fila e as ações.

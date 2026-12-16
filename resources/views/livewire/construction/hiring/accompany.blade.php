@@ -8,13 +8,13 @@
 
     <section class="ops-toolbar" aria-label="Filtros da lista">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar por nota/OV ou ordem…" label="Buscar por nota/OV ou ordem">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar por nota/OV ou ordem…" label="Buscar por nota/OV ou ordem">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#hiringToContractMulti" title="Buscar várias notas ou ordens de uma vez" aria-label="Buscar várias notas ou ordens">
                     <i class="ri-file-copy-line" aria-hidden="true"></i>
                 </button>
             </x-ops.search>
 
-            <x-ops.segmented name="hiringToContractType" label="Tipo de nota" wire:model="typeNote" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
+            <x-ops.segmented name="hiringToContractType" label="Tipo de nota" wire:model.live="typeNote" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
             <x-ops.toggle data-tour="acontr.aptas" :on="$onlyReady" label="Aptas a contratar" icon="ri-checkbox-circle-line" :count="$readyCount" wire:click="toggleReady"
                 title="Só as obras com viabilidade aprovada (e não rejeitada), que podem ser contratadas" />
@@ -108,7 +108,7 @@
                                 <tr wire:key="hiring-to-contract-{{ $row['id'] }}">
                                     <td>
                                         @if ($row['ready'])
-                                            <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model.defer="selected"
+                                            <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model="selected"
                                                 @change="recount()" aria-label="Selecionar a nota {{ $row['note'] }}">
                                         @else
                                             <input class="form-check-input" type="checkbox" disabled title="{{ $row['readyHint'] }}" aria-label="{{ $row['readyHint'] }}">
@@ -146,7 +146,7 @@
                                     <td><x-ops.badge :tone="$row['status']['tone']" :label="$row['status']['label']" hint="Situação da viabilidade" /></td>
                                     <td>
                                         <button type="button" data-tour="acontr.editar" class="btn btn-primary btn-sm ops-action"
-                                            wire:click="$emitTo('construction.hiring.actions.edit', 'edit_hiring', {{ $row['id'] }})"
+                                            wire:click="$dispatchTo('construction.hiring.actions.edit', 'edit_hiring', [{{ $row['id'] }}])"
                                             title="Trocar a parceira e o responsável, ou recontratar">
                                             <i class="ri-pencil-line" aria-hidden="true"></i> Editar
                                         </button>
@@ -189,7 +189,7 @@
                 <div class="modal-body">
                     <p class="ops-modal-note">Informe um valor por linha, ou separe por vírgula ou ponto e vírgula. Colar direto do Excel também funciona.</p>
                     <label class="form-label fw-semibold text-uppercase small" for="hiringToContractMultiText">Notas ou ordens</label>
-                    <textarea class="form-control" id="hiringToContractMultiText" rows="10" wire:model.defer="advanceSearch"></textarea>
+                    <textarea class="form-control" id="hiringToContractMultiText" rows="10" wire:model="advanceSearch"></textarea>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary btn-dash" data-bs-dismiss="modal">Fechar</button>

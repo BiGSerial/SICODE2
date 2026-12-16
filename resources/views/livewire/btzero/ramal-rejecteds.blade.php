@@ -65,7 +65,7 @@
                             </td>
                             <td class="text-center align-middle">
                                 <i class="ri-play-circle-fill align-middle text-success fs-4" style="cursor: pointer;"
-                                    wire:click="$emitTo('btzero.actions.worked-return-form', 'toReturnWork', {{ $list }})"></i>
+                                    wire:click="$dispatchTo('btzero.actions.worked-return-form', 'toReturnWork', [{{ $list }}])"></i>
                             </td>
                         </tr>
                     @endforeach

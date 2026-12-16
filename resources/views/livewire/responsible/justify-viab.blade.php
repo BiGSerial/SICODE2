@@ -158,7 +158,7 @@
 
             <div class="mt-3">
                 <label for="justifyViabDecisionText" class="form-label text-uppercase">Justificativa da decisão</label>
-                <textarea id="justifyViabDecisionText" class="form-control @error('decisionText') is-invalid @enderror" rows="6" wire:model.defer="decisionText"
+                <textarea id="justifyViabDecisionText" class="form-control @error('decisionText') is-invalid @enderror" rows="6" wire:model="decisionText"
                     placeholder="Explique detalhadamente a motivação da decisão"></textarea>
                 @error('decisionText')
                     <div class="invalid-feedback">{{ $message }}</div>

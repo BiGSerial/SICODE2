@@ -106,7 +106,7 @@ class ActivityInternalReturnOrigin implements InternalReturnOrigin
         }
 
         $pause   = Notetimeline::query()->where('production_id', $production->id)->where('status', self::PAUSED)->whereNull('return_stop')->latest('id')->first();
-        $seconds = $pause ? Carbon::parse($pause->created_at)->diffInSeconds(now()) : 0;
+        $seconds = $pause ? (int) Carbon::parse($pause->created_at)->diffInSeconds(now(), true) : 0;
 
         $pause?->update(['return_stop' => now()]);
         $production->update(['status' => self::RESUMED, 'stopped' => (int) $production->stopped + $seconds]);

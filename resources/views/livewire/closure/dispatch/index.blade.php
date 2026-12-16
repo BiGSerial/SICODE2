@@ -47,7 +47,7 @@
 
     <section class="ops-toolbar" aria-label="Filtros da lista">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" id="closure-dispatch-search" placeholder="Nota ou Ordem" label="Buscar Nota ou Ordem" />
+            <x-ops.search wire:model.live.debounce.500ms="search" id="closure-dispatch-search" placeholder="Nota ou Ordem" label="Buscar Nota ou Ordem" />
             <x-closure.bulk-search :terms="$bulkTerms" :open="$bulkOpen" />
 
             <span class="ops-toolbar-spacer"></span>

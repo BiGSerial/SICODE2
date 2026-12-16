@@ -28,7 +28,7 @@
                             $daysDifference = 0;
 
                             if ($dueDate) {
-                                $daysDifference = $today->diffInDays($dueDate);
+                                $daysDifference = (int) $today->diffInDays($dueDate, true);
 
                                 if ($dueDate->isBefore($today)) {
                                     $daysDifference *= -1;
@@ -420,7 +420,7 @@
                                 <div class="row">
                                     <div class="col-4">
                                         <label for="select1" class="form-label">Selecione uma Decisão:</label>
-                                        <select class="form-select border-secondary" wire:model="decision">
+                                        <select class="form-select border-secondary" wire:model.live="decision">
                                             <option selected value="">Selecione uma Opção</option>
                                             <option value="APROVADO">Aprovado</option>
                                             <option value="REPROVADO">Reprovado</option>
@@ -432,7 +432,7 @@
                                     @if ($decision)
                                         <div class="col-4">
                                             <label for="select1" class="form-label">Destinação:</label>
-                                            <select class="form-select border-secondary" wire:model="destination">
+                                            <select class="form-select border-secondary" wire:model.live="destination">
                                                 @foreach (SelectOptions::getReturnInterOptionsResponse() as $option)
                                                     @if ($option->type == 'TODOS')
                                                         <option selected value="{{ $option->value }}">
@@ -453,7 +453,7 @@
                                     @if ($destination == 'DEVOLVER')
                                         <div class="col-4">
                                             <label for="select1" class="form-label">Serviço para Retorno:</label>
-                                            <select class="form-select border-secondary" wire:model="service">
+                                            <select class="form-select border-secondary" wire:model.live="service">
                                                 <option selected value="">Selecione</option>
                                                 @foreach ($serviceList as $theService)
                                                     <option value="{{ $theService->uuid }}">
@@ -513,7 +513,7 @@
                                     @if ($category || $destination == 'RETORNAR')
                                         <div class="col-12 mt-3">
                                             <label for="select1" class="form-label">Informações Adicionais:</label>
-                                            <textarea class="form-control border-secondary" wire:model.defer="responser" rows="3"></textarea>
+                                            <textarea class="form-control border-secondary" wire:model="responser" rows="3"></textarea>
                                             @error('responser')
                                                 <small class="text-danger">{{ $message }}</small>
                                             @enderror

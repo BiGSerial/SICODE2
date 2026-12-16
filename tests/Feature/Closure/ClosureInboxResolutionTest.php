@@ -60,7 +60,7 @@ it('antecipa pelo modal: RI do Encerramento já na pilha do usuário escolhido, 
 
     Livewire::actingAs($f['dispatcher'])->test(Index::class, ['area' => ClosureArea::MEASUREMENT])
         ->assertSee($f['order']->ordem)->assertSee('Despachar')
-        ->call('anticipate', $f['order']->id)->assertEmitted('closureAnticipateOpen', $f['order']->id);
+        ->call('anticipate', $f['order']->id)->assertDispatched('closureAnticipateOpen', $f['order']->id);
 
     Livewire::actingAs($f['dispatcher'])->test(Anticipate::class, ['area' => ClosureArea::MEASUREMENT])
         ->call('open', $f['order']->id)->assertSee('Despachar para antecipar')

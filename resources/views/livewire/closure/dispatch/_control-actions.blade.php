@@ -23,7 +23,7 @@
         @elseif ($activeRi)
             {{-- Obra com RI ativo: todas as Ordens estão travadas; só resta acompanhar (e a gestão pode cancelar o RI). --}}
             @if ($activeRi->reclaim_id)
-                <li><button type="button" class="dropdown-item" wire:click="$emitTo('internal-returns.show', 'openRi', {{ $activeRi->reclaim_id }})"><i class="ri-arrow-go-back-line me-2"></i>Ver RI</button></li>
+                <li><button type="button" class="dropdown-item" wire:click="$dispatchTo('internal-returns.show', 'openRi', [{{ $activeRi->reclaim_id }}])"><i class="ri-arrow-go-back-line me-2"></i>Ver RI</button></li>
             @endif
             <li><span class="dropdown-item disabled" title="Enviado em {{ $activeRi->sent_at?->format('d/m/Y H:i') }}. Destrava quando o RI for encerrado."><i class="ri-lock-line me-2 text-danger"></i>Obra travada: RI com {{ $activeRi->destinationName() }}</span></li>
             @can('closure.manage')

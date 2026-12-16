@@ -7,10 +7,10 @@
         </div>
         @if ($activeRi)
             @can('closure.manage')
-                <button type="button" class="btn btn-outline-warning btn-sm" wire:click="$emit('closureRiCancelOpen', {{ $activeRi->id }})"><i class="ri-lock-unlock-line"></i> Cancelar RI…</button>
+                <button type="button" class="btn btn-outline-warning btn-sm" wire:click="$dispatch('closureRiCancelOpen', [{{ $activeRi->id }}])"><i class="ri-lock-unlock-line"></i> Cancelar RI…</button>
             @endcan
         @elseif ($canSendRi)
-            <button type="button" class="btn btn-danger btn-sm fw-semibold" wire:click="$emit('closureRiOpen', {{ $noteId }})"><i class="ri-draft-line"></i> Abrir RI</button>
+            <button type="button" class="btn btn-danger btn-sm fw-semibold" wire:click="$dispatch('closureRiOpen', [{{ $noteId }}])"><i class="ri-draft-line"></i> Abrir RI</button>
         @endif
     </div>
 
@@ -20,7 +20,7 @@
             <strong>Antecipação · {{ $view->destinationName }}</strong>
             <x-closure.status-badge :label="$view->effectiveStatus->label()" :tone="$view->closedAt ? 'green' : 'blue'" />
             <span class="small text-muted">{{ collect([$view->executorName, $view->categoryLabel(), $view->createdAt->format('d/m/Y H:i')])->filter()->implode(' · ') }}</span>
-            <button type="button" class="btn btn-outline-primary btn-sm ms-auto" wire:click="$emitTo('internal-returns.show', 'openRi', {{ $view->ref->id }})"><i class="ri-eye-line"></i> Ver RI</button>
+            <button type="button" class="btn btn-outline-primary btn-sm ms-auto" wire:click="$dispatchTo('internal-returns.show', 'openRi', [{{ $view->ref->id }}])"><i class="ri-eye-line"></i> Ver RI</button>
         </div>
     @endforeach
 

@@ -13,13 +13,13 @@
 
     <section class="ops-toolbar" aria-label="Filtros da lista">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar por nota, ordem, município ou rubrica…" label="Buscar">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar por nota, ordem, município ou rubrica…" label="Buscar">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#hiringMulti" title="Buscar várias notas ou ordens de uma vez" aria-label="Buscar várias notas ou ordens">
                     <i class="ri-file-copy-line" aria-hidden="true"></i>
                 </button>
             </x-ops.search>
 
-            <x-ops.segmented name="hiringType" label="Tipo de nota" wire:model="typeNote" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
+            <x-ops.segmented name="hiringType" label="Tipo de nota" wire:model.live="typeNote" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
             <span class="ops-toolbar-spacer"></span>
 
@@ -107,7 +107,7 @@
                             @foreach ($rows as $row)
                                 <tr wire:key="hiring-{{ $row['id'] }}" @class(['ops-row-' . $row['state'] => $row['state'] !== 'free'])>
                                     <td>
-                                        <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model.defer="selected"
+                                        <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model="selected"
                                             @disabled($row['blocked']) @change="recount()"
                                             @if ($row['blocked']) title="Obra em viabilidade ou em retorno interno: não pode ser marcada" @endif
                                             aria-label="Selecionar a nota {{ $row['note'] }}">
@@ -227,9 +227,9 @@
                 <div class="modal-body">
                     <p class="ops-modal-note">Informe um número de nota ou de ordem por linha, ou separe por vírgula ou ponto e vírgula. Colar direto do Excel também funciona.</p>
                     <label class="form-label fw-semibold text-uppercase small" for="hiringMultiText">Notas ou ordens</label>
-                    <textarea class="form-control" id="hiringMultiText" rows="10" wire:model.defer="advanceSearch"></textarea>
+                    <textarea class="form-control" id="hiringMultiText" rows="10" wire:model="advanceSearch"></textarea>
                     <div class="form-check mt-3">
-                        <input class="form-check-input" type="checkbox" id="hiringAllCenters" wire:model.defer="allCenters">
+                        <input class="form-check-input" type="checkbox" id="hiringAllCenters" wire:model="allCenters">
                         <label class="form-check-label" for="hiringAllCenters">Exibir em todos os centros</label>
                         <div class="form-text">Mostra as notas/ordens buscadas mesmo fora das regras da lista (centro, status, viabilidade, retorno interno e aprovação). Basta ter ordem aberta.</div>
                     </div>

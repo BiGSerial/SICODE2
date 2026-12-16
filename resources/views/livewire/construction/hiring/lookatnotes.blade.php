@@ -33,13 +33,13 @@
 
     <section class="ops-toolbar" aria-label="Filtros da consulta">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota, OV ou ordem…" label="Buscar nota, OV ou ordem">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota, OV ou ordem…" label="Buscar nota, OV ou ordem">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#hiringLookupMulti" title="Buscar várias notas ou ordens de uma vez" aria-label="Buscar várias notas ou ordens de uma vez">
                     <i class="ri-list-check-2" aria-hidden="true"></i>
                 </button>
             </x-ops.search>
 
-            <x-ops.segmented name="hiringLookupType" label="Tipo de nota" wire:model="typeNote" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
+            <x-ops.segmented name="hiringLookupType" label="Tipo de nota" wire:model.live="typeNote" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
             <span class="ops-toolbar-spacer"></span>
 
@@ -208,7 +208,7 @@
                 </div>
                 <div class="modal-body">
                     <label class="form-label" for="hiringLookupAdvancedSearch">Notas, OVs ou ordens</label>
-                    <textarea class="form-control" id="hiringLookupAdvancedSearch" rows="8" wire:model.defer="advancedSearch" wire:keydown.ctrl.enter="buscarMulti"
+                    <textarea class="form-control" id="hiringLookupAdvancedSearch" rows="8" wire:model="advancedSearch" wire:keydown.ctrl.enter="buscarMulti"
                         placeholder="Cole uma nota ou ordem por linha, ou separe por espaço, vírgula ou ponto e vírgula."></textarea>
                 </div>
                 <div class="modal-footer">

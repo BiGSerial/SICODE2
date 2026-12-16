@@ -31,7 +31,7 @@
 
                     @if ($acting === 'route')
                         <label class="form-label" for="ri-route">Encaminhar para</label>
-                        <select id="ri-route" class="form-select" wire:model.defer="routeTo">
+                        <select id="ri-route" class="form-select" wire:model="routeTo">
                             <option value="">Selecione…</option>
                             @foreach ($routeOptions as $u)
                                 <option value="{{ $u->id }}">{{ $u->name }}</option>
@@ -39,10 +39,10 @@
                         </select>
                     @elseif ($acting !== 'validate')
                         <label class="form-label" for="ri-reason">{{ in_array($acting, ['cancel', 'return'], true) ? 'Motivo' : 'Texto' }}</label>
-                        <textarea id="ri-reason" rows="4" maxlength="5000" class="form-control" wire:model.defer="reason"></textarea>
+                        <textarea id="ri-reason" rows="4" maxlength="5000" class="form-control" wire:model="reason"></textarea>
                         @if (in_array($acting, ['return', 'complement'], true))
                             <label class="form-label mt-3" for="ri-act-files">Anexos</label>
-                            <input id="ri-act-files" type="file" multiple class="form-control form-control-sm" wire:model="attachments">
+                            <input id="ri-act-files" type="file" multiple class="form-control form-control-sm" wire:model.live="attachments">
                         @endif
                     @endif
                 @else
@@ -156,9 +156,9 @@
                                     @if ($can['message'])
                                         <div class="rid-composer">
                                             <label class="visually-hidden" for="ri-msg">Mensagem</label>
-                                            <textarea id="ri-msg" rows="2" maxlength="5000" class="form-control" wire:model.defer="message" placeholder="Escreva uma mensagem sobre este RI…"></textarea>
+                                            <textarea id="ri-msg" rows="2" maxlength="5000" class="form-control" wire:model="message" placeholder="Escreva uma mensagem sobre este RI…"></textarea>
                                             <div class="rid-composer-bar">
-                                                <input type="file" multiple class="form-control form-control-sm" wire:model="attachments" aria-label="Anexos da mensagem">
+                                                <input type="file" multiple class="form-control form-control-sm" wire:model.live="attachments" aria-label="Anexos da mensagem">
                                                 <button type="button" class="btn btn-primary btn-sm" wire:click="send" wire:loading.attr="disabled"><i class="ri-send-plane-2-line" aria-hidden="true"></i> Enviar</button>
                                             </div>
                                         </div>

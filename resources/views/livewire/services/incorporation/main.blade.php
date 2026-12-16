@@ -20,7 +20,7 @@
 
     <section class="ops-toolbar" aria-label="Filtros da lista">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota, pedido, material ou grupo 2" label="Buscar nota, pedido, material ou grupo 2" />
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota, pedido, material ou grupo 2" label="Buscar nota, pedido, material ou grupo 2" />
 
             <span class="ops-toolbar-spacer"></span>
 

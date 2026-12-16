@@ -59,11 +59,11 @@ final class MyPanelAnalytics
             [$from, $to] = [$to->copy()->startOfDay(), $from->copy()->endOfDay()];
         }
 
-        if ($from->diffInDays($to) >= self::MAX_DAYS) {
+        if ((int) $from->diffInDays($to, true) >= self::MAX_DAYS) {
             $from = $to->copy()->subDays(self::MAX_DAYS - 1)->startOfDay();
         }
 
-        $days     = $from->diffInDays($to->copy()->startOfDay()) + 1;
+        $days     = (int) $from->diffInDays($to->copy()->startOfDay(), true) + 1;
         $prevTo   = $from->copy()->subDay()->endOfDay();
         $prevFrom = $prevTo->copy()->subDays($days - 1)->startOfDay();
 

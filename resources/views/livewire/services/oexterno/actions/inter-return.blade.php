@@ -20,7 +20,7 @@
                                 <div class="form-floating">
                                     <select id="service"
                                         class="form-select @error('serviceSelected') is-invalid @enderror"
-                                        wire:model="serviceSelected">
+                                        wire:model.live="serviceSelected">
                                         <option value="">Selecione...</option>
                                         @foreach ($services ?? [] as $service)
                                             <option value="{{ $service->uuid }}">{{ $service->service }}</option>
@@ -40,7 +40,7 @@
                                 <div class="form-floating">
                                     <select id="category"
                                         class="form-select @error('categorySelected') is-invalid @enderror"
-                                        wire:model="categorySelected" @disabled(!$serviceSelected)>
+                                        wire:model.live="categorySelected" @disabled(!$serviceSelected)>
                                         <option value="">{{ $serviceSelected ? 'Selecione...' : 'Escolha primeiro o serviço...' }}</option>
                                         @foreach ($categories_s as $category)
                                             <option value="{{ $category->id }}">{{ $category->name }}</option>
@@ -58,7 +58,7 @@
                                 <div class="form-floating">
                                     <select id="subcategory"
                                         class="form-select @error('subcategorySelected') is-invalid @enderror"
-                                        wire:model="subcategorySelected">
+                                        wire:model.live="subcategorySelected">
                                         @if ($subcategories_s && $subcategories_s->count())
                                             <option value="">Selecione...</option>
                                             @foreach ($subcategories_s as $subcategory)
@@ -79,7 +79,7 @@
                             <div class="col-12">
                                 <div class="form-floating">
                                     <textarea id="observations" class="form-control @error('observations') is-invalid @enderror"
-                                        placeholder="Observações..." wire:model.defer="observations" style="height: 100px;">{{ old('observations') }}</textarea>
+                                        placeholder="Observações..." wire:model="observations" style="height: 100px;">{{ old('observations') }}</textarea>
                                     <label for="observations">Descrição</label>
                                     @error('observations')
                                         <div class="invalid-feedback">{{ $message }}</div>
@@ -104,7 +104,7 @@
                                                     <div class="form-floating">
                                                         <select id="userSelected"
                                                             class="form-select @error('userSelected') is-invalid @enderror"
-                                                            wire:model.defer="userSelected"
+                                                            wire:model="userSelected"
                                                             wire:loading.class="opacity-50" wire:loading.attr="disabled"
                                                             wire:target="serviceSelected">
                                                             <option value="">Selecione...</option>
@@ -138,7 +138,7 @@
                                         <div class="form-floating">
                                             <select id="userSelected"
                                                 class="form-select @error('userSelected') is-invalid @enderror"
-                                                wire:model.defer="userSelected" wire:loading.class="opacity-50"
+                                                wire:model="userSelected" wire:loading.class="opacity-50"
                                                 wire:loading.attr="disabled" wire:target="serviceSelected">
                                                 <option value="">Selecione...</option>
                                                 @foreach ($userList ?? [] as $user)

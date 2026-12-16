@@ -4,7 +4,7 @@
 <div {{ $attributes->class(['row g-2']) }}>
     <div class="{{ $cols }}">
         <label class="form-label text-uppercase small fw-bold" for="ri-category">Categoria <span class="text-danger">*</span></label>
-        <select id="ri-category" class="form-select @error('riCategoryId') is-invalid @enderror" wire:model="riCategoryId" @disabled($categories->isEmpty())>
+        <select id="ri-category" class="form-select @error('riCategoryId') is-invalid @enderror" wire:model.live="riCategoryId" @disabled($categories->isEmpty())>
             <option value="">{{ $categories->isEmpty() ? 'Escolha primeiro para quem devolver…' : 'Selecione…' }}</option>
             @foreach ($categories as $category)
                 <option value="{{ $category->id }}">{{ $category->name }}</option>
@@ -14,7 +14,7 @@
     </div>
     <div class="{{ $cols }}">
         <label class="form-label text-uppercase small fw-bold" for="ri-subcategory">Subcategoria <span class="text-danger">*</span></label>
-        <select id="ri-subcategory" class="form-select @error('riSubcategoryId') is-invalid @enderror" wire:model="riSubcategoryId" @disabled($subcategories->isEmpty())>
+        <select id="ri-subcategory" class="form-select @error('riSubcategoryId') is-invalid @enderror" wire:model.live="riSubcategoryId" @disabled($subcategories->isEmpty())>
             <option value="">{{ $subcategories->isEmpty() ? 'Escolha a categoria primeiro…' : 'Selecione…' }}</option>
             @foreach ($subcategories as $subcategory)
                 <option value="{{ $subcategory->id }}">{{ $subcategory->name }}{{ $subcategory->needFile ? ' (exige arquivo)' : '' }}</option>

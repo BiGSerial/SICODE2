@@ -14,6 +14,6 @@
     @endif
     @if ($open)
         <x-ops.badge sm tone="blue" icon="ri-arrow-go-back-line" class="ops-clickable" :label="'RI #' . $ri->ref->id" :hint="'Abrir o RI #' . $ri->ref->id . ': pedido, conversa e histórico'"
-            wire:click.prevent="$emitTo('internal-returns.show', 'openRi', {{ $ri->ref->id }})" />
+            wire:click.prevent="$dispatchTo('internal-returns.show', 'openRi', [{{ $ri->ref->id }}])" />
     @endif
 </span>

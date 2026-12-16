@@ -79,7 +79,7 @@
             <div class="row g-3">
                 <div class="col-12 col-md-3 rules-field">
                     <label class="form-label">Regional</label>
-                    <select class="form-select" wire:model="ruleset">
+                    <select class="form-select" wire:model.live="ruleset">
                         <option value="es">ES</option>
                         <option value="sp">SP</option>
                     </select>
@@ -87,7 +87,7 @@
 
                 <div class="col-12 col-md-4 rules-field">
                     <label class="form-label">Meio ambiente sem motivo?</label>
-                    <select class="form-select" wire:model="environmentWithoutReason">
+                    <select class="form-select" wire:model.live="environmentWithoutReason">
                         <option value="0">Não</option>
                         <option value="1">Sim</option>
                     </select>
@@ -96,7 +96,7 @@
 
                 <div class="col-12 col-md-5 rules-field">
                     <label class="form-label">Etapa de Validação de Projetos</label>
-                    <select class="form-select" wire:model="projectValidationEnabled">
+                    <select class="form-select" wire:model.live="projectValidationEnabled">
                         <option value="1">Ligada</option>
                         <option value="0">Desligada</option>
                     </select>

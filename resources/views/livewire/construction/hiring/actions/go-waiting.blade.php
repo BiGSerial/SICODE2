@@ -7,7 +7,7 @@
             <div class="row g-3 mb-3">
                 <div class="col-md-4">
                     <label class="form-label fw-semibold text-uppercase small" for="goWaitingService">Serviço que resolve</label>
-                    <select id="goWaitingService" class="form-select @error('service_s') is-invalid @enderror" wire:model="service_s">
+                    <select id="goWaitingService" class="form-select @error('service_s') is-invalid @enderror" wire:model.live="service_s">
                         <option value="">Escolha o serviço…</option>
                         @foreach ($services as $serv)
                             <option value="{{ $serv->uuid }}">{{ $serv->service }}</option>
@@ -20,7 +20,7 @@
                 </div>
                 <div class="col-12">
                     <label class="form-label fw-semibold text-uppercase small" for="goWaitingComment">Mensagem</label>
-                    <textarea id="goWaitingComment" class="form-control @error('comment') is-invalid @enderror" rows="4" maxlength="5000" wire:model.defer="comment" placeholder="Descreva o que precisa ser resolvido"></textarea>
+                    <textarea id="goWaitingComment" class="form-control @error('comment') is-invalid @enderror" rows="4" maxlength="5000" wire:model="comment" placeholder="Descreva o que precisa ser resolvido"></textarea>
                     @error('comment') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
             </div>

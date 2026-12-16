@@ -19,14 +19,14 @@
 
     <section class="ops-toolbar" aria-label="Filtros da lista">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota, pedido, material ou protocolo" label="Buscar nota, pedido, material ou protocolo">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota, pedido, material ou protocolo" label="Buscar nota, pedido, material ou protocolo">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#buscar_multi" title="Buscar várias notas de uma vez" aria-label="Buscar várias notas de uma vez">
                     <i class="ri-list-check-2" aria-hidden="true"></i>
                 </button>
             </x-ops.search>
 
-            <x-ops.segmented name="oexternoTypeNote" label="Tipo de nota" wire:model="typeNote" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
-            <x-ops.segmented name="oexternoStatus" label="Status SAP" wire:model="statusFilter" :options="['' => 'Todos', '11' => 'Status 11', '20' => 'Status 20']" />
+            <x-ops.segmented name="oexternoTypeNote" label="Tipo de nota" wire:model.live="typeNote" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
+            <x-ops.segmented name="oexternoStatus" label="Status SAP" wire:model.live="statusFilter" :options="['' => 'Todos', '11' => 'Status 11', '20' => 'Status 20']" />
 
             <span class="ops-toolbar-spacer"></span>
 
@@ -190,7 +190,7 @@
                 <div class="modal-body">
                     <p class="ops-modal-note">Cole uma nota por linha, ou separe por espaço, vírgula ou ponto e vírgula. A busca também confere pedido, material, grupo 2 e protocolo.</p>
                     <label class="form-label" for="advanceSearch">Notas ou ordens</label>
-                    <textarea class="form-control" name="advanceSearch" id="advanceSearch" rows="8" wire:model.defer="advanceSearch"></textarea>
+                    <textarea class="form-control" name="advanceSearch" id="advanceSearch" rows="8" wire:model="advanceSearch"></textarea>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary btn-dash" data-bs-dismiss="modal">Fechar</button>

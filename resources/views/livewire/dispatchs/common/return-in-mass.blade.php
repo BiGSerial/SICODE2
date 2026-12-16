@@ -23,7 +23,7 @@
                             <div class="row g-3">
                                 <div class="col-12 col-md-6">
                                     <label for="form-label" class="text-secondary">Selecione a Empresa</label>
-                                    <select class="form-select" wire:model="companySelected">
+                                    <select class="form-select" wire:model.live="companySelected">
                                         <option value="">Selecione uma empresa</option>
                                         @foreach ($companies as $company)
                                             <option value="{{ $company->id }}">{{ $company->name }}</option>
@@ -33,13 +33,13 @@
 
                                 <div class="col-12 col-md-6">
                                     <label for="form-label" class="text-secondary">Buscar Usuário</label>
-                                    <input class="form-control" type="text" wire:model.debounce.300ms="search"
+                                    <input class="form-control" type="text" wire:model.live.debounce.300ms="search"
                                         placeholder="Digite o nome do usuário" @disabled(!$companySelected) />
                                 </div>
 
                                 <div class="col-12">
                                     <label for="form-label" class="text-secondary">Selecione o Usuário</label>
-                                    <select class="form-select" wire:model="userSelected" @disabled(!$companySelected)>
+                                    <select class="form-select" wire:model.live="userSelected" @disabled(!$companySelected)>
                                         <option value="">
                                             {{ $companySelected ? 'Selecione um usuário' : 'Selecione uma empresa primeiro' }}
                                         </option>

@@ -99,7 +99,7 @@
                                             </div>
                                             <div>
                                                 <label class="form-label" for="prCategory">Categoria</label>
-                                                <select id="prCategory" class="form-select form-select-sm" wire:model="selectedCategoryId">
+                                                <select id="prCategory" class="form-select form-select-sm" wire:model.live="selectedCategoryId">
                                                     <option value="">Selecione…</option>
                                                     @foreach ($categories as $cat)
                                                         <option value="{{ data_get($cat, 'id') }}">{{ data_get($cat, 'name') }}</option>
@@ -108,7 +108,7 @@
                                             </div>
                                             <div>
                                                 <label class="form-label" for="prSubcategory">Subcategoria</label>
-                                                <select id="prSubcategory" class="form-select form-select-sm" wire:model="selectedSubcategoryId" @disabled(!$selectedCategoryId)>
+                                                <select id="prSubcategory" class="form-select form-select-sm" wire:model.live="selectedSubcategoryId" @disabled(!$selectedCategoryId)>
                                                     <option value="">{{ $selectedCategoryId ? 'Selecione…' : 'Escolha a categoria' }}</option>
                                                     @foreach ($availableSubcategories as $sub)
                                                         <option value="{{ data_get($sub, 'id') }}">{{ data_get($sub, 'name') }}</option>
@@ -117,7 +117,7 @@
                                             </div>
                                             <div>
                                                 <label class="form-label" for="prAction">Movimento</label>
-                                                <select id="prAction" class="form-select form-select-sm" wire:model="selectedActionType">
+                                                <select id="prAction" class="form-select form-select-sm" wire:model.live="selectedActionType">
                                                     @foreach ($actions as $value => $action)
                                                         <option value="{{ $value }}">{{ $action['label'] }}</option>
                                                     @endforeach
@@ -125,7 +125,7 @@
                                             </div>
                                             <div>
                                                 <label class="form-label" for="prOrigin">Origem</label>
-                                                <select id="prOrigin" class="form-select form-select-sm pr-origin tone-{{ $origins[$selectedOrigin]['tone'] ?? 'muted' }}" wire:model="selectedOrigin">
+                                                <select id="prOrigin" class="form-select form-select-sm pr-origin tone-{{ $origins[$selectedOrigin]['tone'] ?? 'muted' }}" wire:model.live="selectedOrigin">
                                                     @foreach ($origins as $value => $origin)
                                                         <option value="{{ $value }}">{{ $origin['label'] }}</option>
                                                     @endforeach
@@ -167,7 +167,7 @@
 
                                         <div class="pr-toolbar">
                                             <label class="form-label m-0" for="prRefFilter">Mostrar ref</label>
-                                            <select id="prRefFilter" class="form-select form-select-sm" wire:model="selectedPointFilter">
+                                            <select id="prRefFilter" class="form-select form-select-sm" wire:model.live="selectedPointFilter">
                                                 <option value="">Todas</option>
                                                 @foreach ($this->availablePointLabels as $pointLabel)
                                                     <option value="{{ $pointLabel }}">{{ $pointLabel }}</option>
@@ -182,7 +182,7 @@
                                                     <label class="form-label" for="prDuplicateRef">
                                                         Duplicar {{ ['row' => 'o item', 'subcategory' => 'a subcategoria', 'point' => 'a ref'][$duplicateMode] ?? '' }} para a ref
                                                     </label>
-                                                    <input id="prDuplicateRef" type="text" class="form-control form-control-sm" wire:model.defer="duplicatePointLabel" wire:keydown.enter.prevent="confirmDuplicate" placeholder="P2, Trecho B…">
+                                                    <input id="prDuplicateRef" type="text" class="form-control form-control-sm" wire:model="duplicatePointLabel" wire:keydown.enter.prevent="confirmDuplicate" placeholder="P2, Trecho B…">
                                                 </div>
                                                 <button type="button" class="btn btn-outline-secondary btn-sm" wire:click="cancelDuplicate">Cancelar</button>
                                                 <button type="button" class="btn btn-primary btn-sm" wire:click="confirmDuplicate"><i class="ri-file-copy-line" aria-hidden="true"></i> Duplicar</button>
@@ -200,7 +200,7 @@
                                                     <span class="pr-ref-name">{{ $pointGroup['point_label'] }}</span>
                                                     <div class="pr-group-actions">
                                                         <label class="visually-hidden" for="prRename-{{ $refKey }}">Novo nome da ref</label>
-                                                        <input id="prRename-{{ $refKey }}" type="text" class="form-control form-control-sm" wire:model.defer="pointRenameInputs.{{ $refKey }}"
+                                                        <input id="prRename-{{ $refKey }}" type="text" class="form-control form-control-sm" wire:model="pointRenameInputs.{{ $refKey }}"
                                                             wire:keydown.enter.prevent="renamePointGroup('{{ $refLabel }}', '{{ $refKey }}')" placeholder="Renomear ref">
                                                         <button type="button" class="btn btn-outline-secondary btn-sm" wire:click="renamePointGroup('{{ $refLabel }}', '{{ $refKey }}')" title="Salvar o novo nome desta ref">
                                                             <i class="ri-edit-line" aria-hidden="true"></i> Renomear
@@ -281,7 +281,7 @@
                                                                                                 </td>
                                                                                                 <td>
                                                                                                     <label class="visually-hidden" for="prRowOrigin-{{ $idx }}">Origem</label>
-                                                                                                    <select id="prRowOrigin-{{ $idx }}" class="form-select form-select-sm pr-origin tone-{{ $origin['tone'] }}" wire:model="findingRows.{{ $idx }}.origin">
+                                                                                                    <select id="prRowOrigin-{{ $idx }}" class="form-select form-select-sm pr-origin tone-{{ $origin['tone'] }}" wire:model.live="findingRows.{{ $idx }}.origin">
                                                                                                         @foreach ($origins as $value => $opt)
                                                                                                             <option value="{{ $value }}">{{ $opt['label'] }}</option>
                                                                                                         @endforeach
@@ -289,17 +289,17 @@
                                                                                                 </td>
                                                                                                 <td>
                                                                                                     <label class="visually-hidden" for="prRowQty-{{ $idx }}">Quantidade</label>
-                                                                                                    <input id="prRowQty-{{ $idx }}" type="number" min="1" class="form-control form-control-sm" wire:model.defer="findingRows.{{ $idx }}.quantity" @disabled(!$row['item_name'])>
+                                                                                                    <input id="prRowQty-{{ $idx }}" type="number" min="1" class="form-control form-control-sm" wire:model="findingRows.{{ $idx }}.quantity" @disabled(!$row['item_name'])>
                                                                                                 </td>
                                                                                                 <td>
                                                                                                     <div class="form-check form-switch m-0">
-                                                                                                        <input class="form-check-input" type="checkbox" role="switch" id="prRowConform-{{ $idx }}" wire:model="findingRows.{{ $idx }}.is_conform">
+                                                                                                        <input class="form-check-input" type="checkbox" role="switch" id="prRowConform-{{ $idx }}" wire:model.live="findingRows.{{ $idx }}.is_conform">
                                                                                                         <label class="form-check-label ops-sub" for="prRowConform-{{ $idx }}">{{ !empty($findingRows[$idx]['is_conform']) ? 'Sim' : 'Não' }}</label>
                                                                                                     </div>
                                                                                                 </td>
                                                                                                 <td>
                                                                                                     <label class="visually-hidden" for="prRowNote-{{ $idx }}">Observação</label>
-                                                                                                    <textarea id="prRowNote-{{ $idx }}" class="form-control form-control-sm" rows="1" wire:model.defer="findingRows.{{ $idx }}.note" placeholder="Observação"></textarea>
+                                                                                                    <textarea id="prRowNote-{{ $idx }}" class="form-control form-control-sm" rows="1" wire:model="findingRows.{{ $idx }}.note" placeholder="Observação"></textarea>
                                                                                                 </td>
                                                                                                 <td>
                                                                                                     <div class="pr-group-actions">
@@ -344,7 +344,7 @@
                                     </div>
                                     <div class="pr-card-body">
                                         <label class="visually-hidden" for="prAnalystNote">Parecer técnico</label>
-                                        <textarea id="prAnalystNote" class="form-control @error('analystNote') is-invalid @enderror" rows="4" wire:model.defer="analystNote"
+                                        <textarea id="prAnalystNote" class="form-control @error('analystNote') is-invalid @enderror" rows="4" wire:model="analystNote"
                                             placeholder="Explique as ressalvas ou o motivo da reprovação. O desenhista vê este texto."></textarea>
                                         @error('analystNote')
                                             <div class="invalid-feedback d-block">{{ $message }}</div>
@@ -380,7 +380,7 @@
                             @else
                                 <div @class(['pr-sap', 'is-invalid' => $errors->has('requiresSapRelease')]) title="Obrigatório para aprovar: a produção é liberada para finalização no SAP?">
                                     <span class="pr-sap-label">Liberar no SAP?</span>
-                                    <x-ops.segmented name="prSapRelease" label="Precisa liberar no SAP" wire:model.defer="requiresSapRelease" :options="['SIM' => 'Sim', 'NAO' => 'Não']" />
+                                    <x-ops.segmented name="prSapRelease" label="Precisa liberar no SAP" wire:model="requiresSapRelease" :options="['SIM' => 'Sim', 'NAO' => 'Não']" />
                                 </div>
                                 @error('requiresSapRelease')
                                     <span class="ops-sub text-danger">Escolha se libera no SAP</span>

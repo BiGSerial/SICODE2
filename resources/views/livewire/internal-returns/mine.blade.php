@@ -43,7 +43,7 @@
                     @endif
                 @endforeach
             </div>
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota, número do RI ou texto do pedido" label="Buscar RIs" />
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota, número do RI ou texto do pedido" label="Buscar RIs" />
             <x-ops.toggle label="Só atrasados" icon="ri-alarm-warning-line" :on="$late" wire:click.prevent="$toggle('late')" title="Só RIs com o prazo de execução estourado" />
         </div>
     </section>

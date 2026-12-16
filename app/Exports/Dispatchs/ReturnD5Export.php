@@ -35,7 +35,7 @@ class ReturnD5Export implements WithMultipleSheets, WithProperties
     ) {
         $now        = $this->generatedAt ?? now();
         $this->rows = $reclaims->map(fn ($reclaim) => ReclaimRowPresenter::row($reclaim) + ReclaimRowPresenter::listRow($reclaim, $now) + [
-            'days' => (int) max(0, $reclaim->created_at?->copy()->startOfDay()->diffInDays($now->copy()->startOfDay()) ?? 0),
+            'days' => (int) max(0, $reclaim->created_at?->copy()->startOfDay()->diffInDays($now->copy()->startOfDay(), true) ?? 0),
         ])->all();
     }
 

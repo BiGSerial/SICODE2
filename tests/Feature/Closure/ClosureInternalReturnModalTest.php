@@ -50,7 +50,7 @@ it('lists every active order of the work before sending, requires category and c
 
     $component->set('message', 'Projeto divergente do executado.')->call('submit')
         ->assertDispatchedBrowserEvent('notification:toast', ['title' => 'RI enviado para Desenho', 'text' => 'Todas as Ordens da obra ficam travadas até o RI ser encerrado (você valida a entrega).', 'icon' => 'success'])
-        ->assertEmitted('closureRiChanged')->assertSet('mode', '');
+        ->assertDispatched('closureRiChanged')->assertSet('mode', '');
 
     $ri = ClosureInternalReturn::query()->where('note_id', $f['note']->id)->where('status', 'SENT')->first();
 

@@ -37,13 +37,13 @@
 
     <section class="ops-toolbar" aria-label="Filtros das obras contratadas">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota ou ordem" label="Buscar nas obras contratadas">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota ou ordem" label="Buscar nas obras contratadas">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#hiringHistoryMassSearch" title="Buscar várias notas ou ordens de uma vez" aria-label="Buscar várias notas ou ordens de uma vez">
                     <i class="ri-list-check-2" aria-hidden="true"></i>
                 </button>
             </x-ops.search>
 
-            <x-ops.segmented name="hiringHistoryType" label="Tipo de nota" wire:model="type" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
+            <x-ops.segmented name="hiringHistoryType" label="Tipo de nota" wire:model.live="type" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
             <span class="ops-toolbar-spacer"></span>
 
@@ -55,7 +55,7 @@
         <div class="ops-toolbar-row" data-tour="feitas.periodo">
             <span class="ops-toolbar-label">Período</span>
             <label class="visually-hidden" for="hiringHistoryDateBy">Tipo de data</label>
-            <select id="hiringHistoryDateBy" class="form-select form-select-sm w-auto" wire:model="dateBy" title="Qual data o período usa">
+            <select id="hiringHistoryDateBy" class="form-select form-select-sm w-auto" wire:model.live="dateBy" title="Qual data o período usa">
                 @foreach (HiringHistoryQuery::DATE_TYPES as $value => $label)
                     <option value="{{ $value }}">{{ $label }}</option>
                 @endforeach
@@ -147,7 +147,7 @@
                         @foreach ($rows as $row)
                             <tr wire:key="hiring-history-{{ $row['id'] }}">
                                 <td>
-                                    <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model.defer="selected"
+                                    <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model="selected"
                                         @change="recount()" aria-label="Selecionar a nota {{ $row['note'] }}">
                                 </td>
 
@@ -247,7 +247,7 @@
                 </div>
                 <div class="modal-body">
                     <label class="form-label fw-semibold text-uppercase small" for="hiringHistoryMassText">Notas ou ordens</label>
-                    <textarea class="form-control" id="hiringHistoryMassText" rows="10" wire:model.defer="massText" placeholder="Cole um código por linha ou separe por espaço, vírgula ou ponto e vírgula."></textarea>
+                    <textarea class="form-control" id="hiringHistoryMassText" rows="10" wire:model="massText" placeholder="Cole um código por linha ou separe por espaço, vírgula ou ponto e vírgula."></textarea>
                     <p class="ops-modal-note mt-2 mb-0">A busca compara o número inteiro da nota ou da ordem.</p>
                 </div>
                 <div class="modal-footer">

@@ -8,7 +8,7 @@
                     <div class="mp-panel-sub">{{ collect([$production->Note?->rubrica, $production->Note?->lexp])->filter()->implode(' · ') ?: '—' }}</div>
                 </div>
                 @if ($ri)
-                    <button type="button" class="btn btn-outline-primary btn-sm btn-dash ms-auto" wire:click="$emitTo('internal-returns.show', 'openRi', {{ $ri->ref->id }})"><i class="ri-chat-3-line" aria-hidden="true"></i> RI #{{ $ri->ref->id }}: conversa e anexos</button>
+                    <button type="button" class="btn btn-outline-primary btn-sm btn-dash ms-auto" wire:click="$dispatchTo('internal-returns.show', 'openRi', [{{ $ri->ref->id }}])"><i class="ri-chat-3-line" aria-hidden="true"></i> RI #{{ $ri->ref->id }}: conversa e anexos</button>
                 @endif
             </div>
             <div class="mp-panel-body">
@@ -23,7 +23,7 @@
                 <div class="row g-3">
                     <div class="col-md-5">
                         <label class="form-label text-uppercase small fw-bold" for="ri-form-conclusion">Conclusão</label>
-                        <select id="ri-form-conclusion" class="form-select @error('conclusion') is-invalid @enderror" wire:model.defer="conclusion">
+                        <select id="ri-form-conclusion" class="form-select @error('conclusion') is-invalid @enderror" wire:model="conclusion">
                             <option value="">Selecione…</option>
                             <x-conclusion-options list="retorno_interno" />
                         </select>
@@ -31,12 +31,12 @@
                     </div>
                     <div class="col-md-7">
                         <label class="form-label text-uppercase small fw-bold" for="ri-form-files">Anexos</label>
-                        <input id="ri-form-files" type="file" multiple class="form-control" wire:model="attachments">
+                        <input id="ri-form-files" type="file" multiple class="form-control" wire:model.live="attachments">
                         @error('attachments.*') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
                     </div>
                     <div class="col-12">
                         <label class="form-label text-uppercase small fw-bold" for="ri-form-info">O que foi feito</label>
-                        <textarea id="ri-form-info" rows="5" maxlength="5000" class="form-control @error('info') is-invalid @enderror" wire:model.defer="info"></textarea>
+                        <textarea id="ri-form-info" rows="5" maxlength="5000" class="form-control @error('info') is-invalid @enderror" wire:model="info"></textarea>
                         @error('info') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
                     </div>
                 </div>

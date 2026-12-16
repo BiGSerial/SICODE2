@@ -148,14 +148,14 @@ it('atualizar pedido abre o complemento do RI; quem resolve recebe e o históric
     $done    = waitingRi($this, riNote('4001000032', '200000000032'), delivered: true);
 
     $screen = Livewire::actingAs($this->user)->test(Waiting::class, ['service' => $this->hiring->uuid]);
-    $screen->call('updateRequest', $waiting->id)->assertEmittedTo('internal-returns.show', 'openRi', $waiting->reclaim_id, 'complement');
+    $screen->call('updateRequest', $waiting->id)->assertDispatchedTo('internal-returns.show', 'openRi', $waiting->reclaim_id, 'complement');
     $screen->call('updateRequest', $done->id)->assertDispatchedBrowserEvent('ops-error', hiringCode('503'));
 
     Livewire::actingAs($this->user)->test(Show::class)
         ->call('openRi', $waiting->reclaim_id, 'complement')->assertSet('acting', 'complement')
-        ->set('reason', 'Trocar também o poste 12.')->call('confirm')->assertEmitted('internalReturnChanged');
+        ->set('reason', 'Trocar também o poste 12.')->call('confirm')->assertDispatched('internalReturnChanged');
 
-    $screen->emit('internalReturnChanged')->assertSee('Pedido atualizado');
+    $screen->dispatch('internalReturnChanged')->assertSee('Pedido atualizado');
     expect(app(InternalReturnQuery::class)->conversation(InternalReturnRef::of($waiting->reclaim_id))->pluck('message')->all())
         ->toBe(['Liberar o projeto no EO.', 'Trocar também o poste 12.']);
 });
@@ -165,7 +165,7 @@ it('outra pessoa da Contratação assume o acompanhamento ao atualizar; abrir o 
     $waiting = waitingRi($this, riNote('4001000034', '200000000034'));
     $screen  = Livewire::actingAs($mate)->test(Waiting::class, ['service' => $this->hiring->uuid]);
 
-    $screen->call('openReturn', $waiting->id)->assertEmittedTo('internal-returns.show', 'openRi', $waiting->reclaim_id, '');
+    $screen->call('openReturn', $waiting->id)->assertDispatchedTo('internal-returns.show', 'openRi', $waiting->reclaim_id, '');
     expect(Reclaim::find($waiting->reclaim_id)->requested_by)->toBe($this->user->id)
         ->and(app(InternalReturnQuery::class)->canView(InternalReturnRef::of($waiting->reclaim_id), $mate->id))->toBeTrue();
 
@@ -180,7 +180,7 @@ it('devolve só o RI entregue, com motivo, num novo ciclo; recusa com código', 
     $component = Livewire::actingAs($this->user)->test(Waiting::class, ['service' => $this->hiring->uuid]);
     $component->call('giveBack', $open->id)->assertDispatchedBrowserEvent('ops-error', hiringCode('502'));
     $component->call('giveBack', 999999)->assertDispatchedBrowserEvent('ops-error', hiringCode('501'));
-    $component->call('giveBack', $resolved->id)->assertEmittedTo('internal-returns.show', 'openRi', $resolved->reclaim_id, 'return');
+    $component->call('giveBack', $resolved->id)->assertDispatchedTo('internal-returns.show', 'openRi', $resolved->reclaim_id, 'return');
 
     Livewire::actingAs($this->user)->test(Show::class)->call('openRi', $resolved->reclaim_id, 'return')
         ->assertSet('acting', 'return')->set('reason', 'Faltou a planta.')->call('confirm');
@@ -233,7 +233,7 @@ it('envia para a viabilidade só RI já resolvido, e valida o RI', function () {
 
     Livewire::actingAs($this->user)->test(Waiting::class, ['service' => $this->hiring->uuid])
         ->set('selected', [$resolved->id, $open->id])->call('viabilizeSelected')
-        ->assertEmittedTo('construction.hiring.actions.waitinghiring', 'openForReturns', [$resolved->id]);
+        ->assertDispatchedTo('construction.hiring.actions.waitinghiring', 'openForReturns', [$resolved->id]);
 
     Livewire::actingAs($this->user)->test(Waitinghiring::class)
         ->call('openForReturns', [$resolved->id])->assertSet('open', true)->assertSee('4001000041')
