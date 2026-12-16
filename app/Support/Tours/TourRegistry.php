@@ -164,6 +164,11 @@ class TourRegistry
                 ['anchor' => 'linha.etapas', 'title' => 'Leia de cima para baixo', 'text' => 'A etapa mais antiga vem primeiro. Cada uma mostra a data, quem fez e, nos retornos internos, o que foi pedido e respondido.', 'side' => 'left', 'rule' => 'Só aparece a etapa que tem data registrada.'],
             ], modal: 'obra-linha-do-tempo', intro: ['title' => 'Linha do tempo', 'text' => 'Esta janela conta a história da obra: validação do projeto, retornos internos, viabilidade e contratação.']),
 
+            new Tour('modal-pendencias', self::TOPIC_HELP, 'O aviso de pendências', 'O que venceu ou está para vencer com você.', ['*'], '2027-03-31', [
+                ['anchor' => 'pendencias.lista', 'title' => 'Vá direto resolver', 'text' => 'Mostra as obras, os retornos internos e as reclamações que estão com você. "Abrir" leva direto para a pendência.', 'side' => 'top', 'rule' => 'Entra o que já venceu, vence hoje ou no próximo dia. Atividade sem prazo definido não aparece.'],
+                ['anchor' => 'pendencias.confirmar', 'title' => 'Confirme que viu', 'text' => 'Depois de confirmar, o aviso só volta no dia seguinte.', 'side' => 'top', 'rule' => 'Sem confirmar, ele reaparece em qualquer tela. Se você abrir uma pendência, ele espera 30 minutos.'],
+            ], modal: 'pendencias', intro: ['title' => 'Suas pendências', 'text' => 'Esta janela abre todo dia enquanto houver algo vencido ou vencendo com você.']),
+
             // Sistêmicos: valem em todas as telas, então podem ser revistos de qualquer uma pelo "?".
             new Tour('busca-telas', self::TOPIC_HELP, 'Como usar a busca de telas', 'Procure pelo nome ou pelo que você quer fazer.', ['*'], '2027-06-30', [
                 ['anchor' => 'busca.abrir', 'title' => 'Procure uma tela', 'text' => 'Não sabe onde fica alguma coisa? Clique na lupa ou aperte Ctrl+K em qualquer tela.', 'side' => 'bottom'],

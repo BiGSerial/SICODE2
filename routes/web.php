@@ -56,6 +56,12 @@ Route::get('/home', [App\Http\Controllers\HomeController::class, 'index'])->midd
 // Tutoriais de novidades: o que o usuário já viu (docs/TOURS.md).
 Route::post('/tutoriais/{tour}', [App\Http\Controllers\TourController::class, 'store'])->middleware(['auth', 'throttle:30,1'])->name('tours.store');
 
+// Aviso diário de pendências: docs/AVISO_DE_PENDENCIAS.md.
+Route::prefix('/avisos/pendencias')->middleware(['auth', 'throttle:60,1'])->name('pending_alert.')->controller(App\Http\Controllers\PendingAlertController::class)->group(function () {
+    Route::get('/', 'show')->name('show');
+    Route::post('/', 'store')->name('store');
+});
+
 // Busca de telas (Ctrl+K): docs/BUSCA_DE_TELAS.md.
 Route::prefix('/busca-de-telas')->middleware(['auth', 'throttle:60,1'])->name('screens.')->controller(App\Http\Controllers\ScreenSearchController::class)->group(function () {
     Route::get('/', 'index')->name('index');

@@ -156,6 +156,9 @@ Todo menu lateral, em qualquer área, segue `docs/PADRAO_MENU_LATERAL.md` (leia 
 ### Busca de telas (Ctrl+K): obrigatória em tela ou função nova
 Toda tela e toda funcionalidade nova entra na busca na mesma entrega: frase e apelidos em `App\Support\Search\ScreenCatalog` (`SCREENS` = item de menu, `EXTRA` = tela fora do menu, `ACTIONS` = o que se faz dentro da tela, `OUT` = página que não é destino, com o motivo). O acesso sai do menu e do middleware da rota (`ScreenIndex`); nunca crie lista de telas à parte. Há teste que barra item de menu sem frase e página sem entrada. Depois rode `php artisan screens:inventory` (regera `docs/BUSCA_LEVANTAMENTO.md`). Leia `docs/BUSCA_DE_TELAS.md`.
 
+### Aviso diário de pendências
+Janela que abre em qualquer tela com o que venceu ou está vencendo com a pessoa, até ela confirmar (`App\Services\PendingAlert`). **Atividade ou módulo que passe a ter prazo entra como fonte** no `PendingAlertService`, lendo o prazo da regra dona dele; nunca calcule prazo no aviso. Leia `docs/AVISO_DE_PENDENCIAS.md`.
+
 ### Wall V2 (monitoramento em tela cheia)
 Arquitetura em camadas dentro de `app/Services/Wall/`:
 - `WallDataOrchestrator` — ponto de entrada único para todas as telas

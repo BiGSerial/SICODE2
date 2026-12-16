@@ -8,3 +8,4 @@ import './table-fit';
 import './sticky-head';
 import './confirm';
 import './error-alert';
+import './pending-alert';

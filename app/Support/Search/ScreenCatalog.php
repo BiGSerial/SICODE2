@@ -323,7 +323,7 @@ final class ScreenCatalog
 
     /** Rotas fora da busca. Chave = nome ou prefixo terminado em "*". */
     public const OUT = [
-        'login*'                            => 'Acesso ao sistema', 'register' => 'Acesso ao sistema', 'password.*' => 'Acesso ao sistema', 'csrf_token' => 'Técnica', 'impersonate' => 'Ação da lista de usuários', 'stopImpersonating' => 'Ação do topo',
+        'login*'                            => 'Acesso ao sistema', 'register' => 'Acesso ao sistema', 'password.*' => 'Acesso ao sistema', 'csrf_token' => 'Técnica', 'pending_alert.*' => 'Aviso que abre sozinho', 'impersonate' => 'Ação da lista de usuários', 'stopImpersonating' => 'Ação do topo',
         'pdf.*'                             => 'Documento de uma obra', 'protests.print' => 'Documento de uma reclamação', 'exports.download' => 'Baixar arquivo', 'files.*' => 'Baixar ou ver um arquivo',
         '*.show'                            => 'Detalhe de um registro', '*.detail' => 'Detalhe de um registro', '*.view' => 'Detalhe de um registro', '*.view_only' => 'Detalhe de um registro', '*.view_controller' => 'Detalhe de um registro',
         '*.production'                      => 'Formulário de uma obra', 'construction.responser.main' => 'Formulário de uma obra', 'services.protocolNote' => 'Formulário de uma obra', 'forms.viability' => 'Formulário de uma obra', 'partner.report.reinformWorkreport' => 'Formulário de um informe',

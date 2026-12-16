@@ -253,6 +253,7 @@ $version = (object) json_decode(file_get_contents(base_path('appver.json')));
 
     </main><!-- End #main -->
 
+    <x-nav.pending-alert />
     @livewire('components.modal.priority', key('modal.priority.sicode'))
     @auth
         @livewire('internal-returns.show', key('modal.internal-return.sicode'))

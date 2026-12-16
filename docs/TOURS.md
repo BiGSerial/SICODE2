@@ -102,4 +102,5 @@ O passo entra sozinho na contagem. Há teste que cobra os dois.
 | `modal-ri-detalhe` | Modal do detalhe do RI, em qualquer tela |
 | `modal-ri-pedir` | Modal "Abrir RI", em qualquer tela |
 | `modal-obra-linha` | Modal da linha do tempo da obra |
+| `modal-pendencias` | Aviso diário de pendências, em qualquer tela |
 | `modal-enc-antecipar` | Modal "Despachar para antecipar" |

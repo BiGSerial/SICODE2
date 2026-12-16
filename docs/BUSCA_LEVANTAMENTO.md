@@ -436,6 +436,7 @@
 | `password.reset` | Acesso ao sistema |
 | `pdf.checklist` | Documento de uma obra |
 | `pdf.checklistFiscal` | Documento de uma obra |
+| `pending_alert.show` | Aviso que abre sozinho |
 | `protests.common.note` | Detalhe de uma nota |
 | `protests.dispatch.view` | Detalhe de um registro |
 | `protests.dispatch.view_only` | Detalhe de um registro |
