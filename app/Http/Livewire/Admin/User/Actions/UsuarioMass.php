@@ -2,12 +2,8 @@
 
 namespace App\Http\Livewire\Admin\User\Actions;
 
-use App\Models\Company;
-use App\Models\Contract;
-use App\Models\Service;
-use App\Models\ServiceUser;
-use App\Models\User;
-use Illuminate\Support\Facades\Hash;
+use App\Models\{Company, Contract, ServiceUser, User};
+use App\Support\SicodeRules;
 use Livewire\Component;
 
 class UsuarioMass extends Component
@@ -27,67 +23,77 @@ class UsuarioMass extends Component
         'contract',
     ];
 
+    public bool $open = false;
+
     public $users = null;
+
     public $companyList;
+
     public $company;
+
     public $contractList;
+
     public $contract;
+
     public $serviceList;
+
     public $serviceSelect;
+
     public $temporaryServices = [];
+
     public $changePermission = false;
 
     public $permissions = [
-        'company_id' => false,
-        'superadm' => false,
-        'admin' => false,
-        'management' => false,
-        'engineer' => false,
+        'company_id'  => false,
+        'superadm'    => false,
+        'admin'       => false,
+        'management'  => false,
+        'engineer'    => false,
         'responsible' => false,
-        'operator' => false,
-        'user' => true,
-        'btzero' => false,
-        'onlyparner' => false,
-        'contract' => false,
-        'analyst' => false,
+        'operator'    => false,
+        'user'        => true,
+        'btzero'      => false,
+        'onlyparner'  => false,
+        'contract'    => false,
+        'analyst'     => false,
     ];
-
-
 
     protected $listeners = [
         'alterUsers',
         'refreshuser' => '$refresh',
-        'closeAll' => 'closeAll',
-        'confirmResetPassword' => 'resetPassword',
-        'confirmAlterUser' => 'Save'
+        'closeAll'    => 'closeAll',
     ];
 
     protected $rules = [
 
-        'company' => 'required|exists:companies,id',
-        'contract' => 'nullable|exists:contracts,id',
-        'permissions.company_id' => 'required|string|max:255',
-        'permissions.superadm' => 'boolean',
-        'permissions.admin' => 'boolean',
-        'permissions.management' => 'boolean',
-        'permissions.engineer' => 'boolean',
-        'permissions.operator' => 'boolean',
-        'permissions.user' => 'boolean',
-        'permissions.onlyparner' => 'boolean',
-        'permissions.contract' => 'boolean',
-        'permissions.responsible' => 'boolean',
-        'permissions.btzero' => 'boolean',
-        'permissions.analyst' => 'boolean',
-        'user.can_dispatch' => 'boolean',
+        'company'                      => 'required|exists:companies,id',
+        'contract'                     => 'nullable|exists:contracts,id',
+        'permissions.company_id'       => 'required|string|max:255',
+        'permissions.superadm'         => 'boolean',
+        'permissions.admin'            => 'boolean',
+        'permissions.management'       => 'boolean',
+        'permissions.engineer'         => 'boolean',
+        'permissions.operator'         => 'boolean',
+        'permissions.user'             => 'boolean',
+        'permissions.onlyparner'       => 'boolean',
+        'permissions.contract'         => 'boolean',
+        'permissions.responsible'      => 'boolean',
+        'permissions.btzero'           => 'boolean',
+        'permissions.analyst'          => 'boolean',
+        'user.can_dispatch'            => 'boolean',
         'temporaryServices.*.service'  => 'boolean',
-        'temporaryServices.*.dispatch'  => 'boolean',
+        'temporaryServices.*.dispatch' => 'boolean',
 
     ];
 
-
     public function mount()
     {
-        $this->companyList = Company::orderBy('name')->get();
+        $actor = auth()->user();
+
+        $this->companyList = Company::query()
+            ->when(\App\Services\Users\UserListQuery::isScoped($actor), fn ($q) => $q->whereIn('id', SicodeRules::visibleCompanyIdsFor($actor)))
+            ->orderBy('name')
+            ->get();
     }
 
     public function alterUsers($selected)
@@ -99,15 +105,9 @@ class UsuarioMass extends Component
 
         $this->users = User::find($selected);
 
-
-
-
         if ($this->users) {
 
-
-            $this->dispatchBrowserEvent('showModal', [
-                'id' => 'userMassEditModal',
-            ]);
+            $this->open = true;
         }
 
         $this->emitSelf('refreshuser');
@@ -116,18 +116,18 @@ class UsuarioMass extends Component
 
     public function updatedCompany()
     {
-        $this->contractList = $this->contractsForCompany($this->company);
-        $this->contract = null;
-        $this->serviceList = null;
-        $this->serviceSelect = null;
+        $this->contractList      = $this->contractsForCompany($this->company);
+        $this->contract          = null;
+        $this->serviceList       = null;
+        $this->serviceSelect     = null;
         $this->temporaryServices = [];
     }
 
     public function updatedContract($value)
     {
-        $contract = $value ? Contract::with('services')->find($value) : null;
-        $this->serviceList = $contract?->services;
-        $this->serviceSelect = null;
+        $contract                = $value ? Contract::with('services')->find($value) : null;
+        $this->serviceList       = $contract?->services;
+        $this->serviceSelect     = null;
         $this->temporaryServices = [];
 
         if (!$contract) {
@@ -138,9 +138,6 @@ class UsuarioMass extends Component
         // A atribuição ocorre somente pela ação explícita "Definir".
     }
 
-
-
-
     public function addService()
     {
         if (!$this->serviceSelect) {
@@ -149,8 +146,8 @@ class UsuarioMass extends Component
 
         $this->temporaryServices = [[
             'service_id' => $this->serviceSelect,
-            'service' => true,
-            'dispatch' => $this->profileCanDispatch(),
+            'service'    => true,
+            'dispatch'   => $this->profileCanDispatch(),
         ]];
 
         $this->emitSelf('refreshuser');
@@ -161,7 +158,6 @@ class UsuarioMass extends Component
         $service = ServiceUser::findOrFail($id);
 
         if ($service) {
-
 
             $service->$column = !$service->$column;
             $service->save();
@@ -178,35 +174,18 @@ class UsuarioMass extends Component
         $this->emitSelf('refreshuser');
     }
 
-    public function toSave()
-    {
-        $this->dispatchBrowserEvent('alertar', [
-            'title'         => 'Confirmar Alterações em Massa',
-            'msg'           => "Você está prestes a alterar {$this->users->count()} usuários. <p>Deseja Continuar?</p> ",
-            'icon'          => 'warning',
-            'btnOktxt'      => 'Sim, Altere!',
-            'btnCanceltxt'  => 'Não, Cancele',
-            'action'        => 'confirmAlterUser',
-            'cancel_titulo' => 'Cancelado!',
-            'cancel_msg'    => 'Nenhum usuário alterado.',
-
-        ]);
-    }
-
-
-
     public function Save()
     {
-        $actor = auth()->user();
-        $isSuperAdm = (bool) ($actor?->superadm);
-        $actorLocks = $this->normalizePermissionLocks((array) ($actor?->permission_locks ?? []));
+        $actor            = auth()->user();
+        $isSuperAdm       = (bool) ($actor?->superadm);
+        $actorLocks       = $this->normalizePermissionLocks((array) ($actor?->permission_locks ?? []));
         $primaryServiceId = $this->resolvePrimaryServiceId();
 
         if ($this->users->count()) {
 
             foreach ($this->users as $user) {
                 $shouldPreserveServices = $this->shouldPreserveExistingServices($user);
-                $employeePayload = [];
+                $employeePayload        = [];
 
                 // A empresa é o vínculo principal do usuário, independente de
                 // haver contrato ou atividade operacional.
@@ -232,9 +211,7 @@ class UsuarioMass extends Component
                     $user->Employee()->delete();
                 }
 
-
                 if ($this->changePermission) {
-
 
                     $locks = $this->normalizePermissionLocks((array) ($user->permission_locks ?? []));
 
@@ -255,8 +232,6 @@ class UsuarioMass extends Component
                     }
                 }
 
-
-
                 $user->save();
                 $this->syncUserServices($user, $shouldPreserveServices);
 
@@ -270,73 +245,6 @@ class UsuarioMass extends Component
 
     }
 
-    public function toResetMassPassword()
-    {
-        $this->dispatchBrowserEvent('alertar', [
-            'title'         => 'Confirmar Reiniciar Senha em Massa',
-            'msg'           => "Você está prestes a reiniciar a senha de  {$this->users->count()} usuários. <p>Deseja Continuar?</p> ",
-            'icon'          => 'warning',
-            'btnOktxt'      => 'Sim, Reinicie!',
-            'btnCanceltxt'  => 'Não, Cancele',
-            'action'        => 'confirmResetPassword',
-            'cancel_titulo' => 'Cancelado!',
-            'cancel_msg'    => 'Nenhum usuário teve o passeord reiniciado.',
-
-        ]);
-    }
-
-    public function resetPassword()
-    {
-        $count = 0;
-
-        if ($this->users->count()) {
-            foreach ($this->users as &$user) {
-                $user->password = Hash::make(123456);
-                $user->first_pass = true;
-                $count++;
-            }
-
-            $this->dispatchBrowserEvent('swal', [
-                'position' => 'center',
-                'icon'     => 'warning',
-                'title'    => 'SENHA ALTERADA',
-                'html'     => "
-                <div class='card'>
-                    <div class='card-body'>
-                    <h4 class='text-bg-primary fw-bold p-2'>NOVA SENHA: 123456</h4>
-                    <p class='fw-bold'>USUÁRIO AFETADOS:\n
-                    <h4 class='fw-bold text-primary'>{$count}</h4>
-                    </p>
-                    <p class='text-bg-danger p-2 rounded'>A nova senha surtirá efeito após <strong>SALVAR</strong>. Caso queira desconsiderar essa modificação, basta <strong>CANCELAR</strong>.</p>
-                    </div>
-                </div>
-                ",
-
-            ]);
-
-        } else {
-            $this->dispatchBrowserEvent('swal', [
-                'position' => 'center',
-                'icon'     => 'warning',
-                'title'    => 'SEM USUÁRIOS PARA ALTERAR',
-                'html'     => "
-                <div class='card'>
-                    <div class='card-body'>
-                    <h4 class='text-bg-primary fw-bold p-2'>NOVA SENHA: 123456</h4>
-                    <p class='fw-bold'>USUÁRIOS AFETADOS:\n
-                    <h4 class='fw-bold text-primary'>{$this->user->name}</h4>
-                    </p>
-                    <p class='text-bg-danger p-2 rounded'>A nova senha surtirá efeito após <strong>SALVAR</strong>. Caso queira desconsiderar essa modificação, basta <strong>CANCELAR</strong>.</p>
-                    </div>
-                </div>
-                ",
-
-            ]);
-        }
-
-
-    }
-
     public function closeAll()
     {
 
@@ -345,23 +253,21 @@ class UsuarioMass extends Component
         $this->users = null;
 
         $this->permissions = [
-            'company_id' => false,
-            'superadm' => false,
-            'admin' => false,
-            'management' => false,
-            'engineer' => false,
+            'company_id'  => false,
+            'superadm'    => false,
+            'admin'       => false,
+            'management'  => false,
+            'engineer'    => false,
             'responsible' => false,
-            'operator' => false,
-            'user' => true,
-            'btzero' => false,
-            'onlyparner' => false,
-            'contract' => false,
-            'analyst' => false,
+            'operator'    => false,
+            'user'        => true,
+            'btzero'      => false,
+            'onlyparner'  => false,
+            'contract'    => false,
+            'analyst'     => false,
         ];
 
-
-
-        $this->dispatchBrowserEvent('hideModal');
+        $this->open = false;
     }
 
     public function render()
@@ -371,8 +277,6 @@ class UsuarioMass extends Component
         } else {
             $this->serviceList = null;
         }
-
-
 
         return view('livewire.admin.user.actions.usuario-mass');
     }
@@ -424,13 +328,13 @@ class UsuarioMass extends Component
             return;
         }
 
-        $canExecute = (bool) ($user->user || $user->operator || $user->admin);
+        $canExecute  = (bool) ($user->user || $user->operator || $user->admin);
         $canDispatch = (bool) ($user->operator || $user->admin);
 
         $user->ToServices()->create([
             'service_id' => $serviceId,
-            'service' => $canExecute,
-            'dispatch' => $canDispatch,
+            'service'    => $canExecute,
+            'dispatch'   => $canDispatch,
         ]);
     }
 
@@ -446,7 +350,7 @@ class UsuarioMass extends Component
 
     private function contractsForCompany($companyId)
     {
-        $company = $companyId ? Company::with('parent')->find($companyId) : null;
+        $company    = $companyId ? Company::with('parent')->find($companyId) : null;
         $companyIds = collect([$company?->id, $company?->parent_id])->filter()->values();
 
         return Contract::with('services', 'company')

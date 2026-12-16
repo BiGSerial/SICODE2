@@ -1,583 +1,220 @@
 @php
-    use Carbon\Carbon;
+    $presFilter    = $this->filterValues('presence');
+    $confirmAction = $confirming['action'] ?? null;
+    $panelTitle    = ['active' => 'Usuários com acesso', 'deleted' => 'Usuários removidos', 'all' => 'Todos os usuários'][$tab] ?? 'Usuários';
 @endphp
 
-<div class="user-admin-page">
-    <x-show-loading />
-    <x-showselected :count="$selected" />
+{{-- GESTÃO DE USUÁRIOS (lista de controle). Padrão: docs/PADRAO_LISTAS_OPERACIONAIS.md §10; regras: docs/admin/USUARIOS.md. --}}
+<div class="closure-dash my-panel ops-list ops-control" x-data="opsSelection()">
 
-    <style>
-        .user-admin-page {
-            --ua-bg: #f5f7fb;
-            --ua-surface: #ffffff;
-            --ua-ink: #1f2937;
-            --ua-muted: #6b7280;
-            --ua-accent: #0f766e;
-            --ua-border: #e5e7eb;
-            background: radial-gradient(circle at 15% 0%, #eef2ff, transparent 40%), radial-gradient(circle at 90% 10%, #ecfeff, transparent 35%), var(--ua-bg);
-            padding: 1.25rem 0;
-        }
+    <x-ops.hero class="ops-hero--control" eyebrow="Administração · Cadastros" title="Gestão de usuários"
+        subtitle="Quem acessa o sistema, com qual perfil, empresa e atividades. Antes de cadastrar, o assistente confere se a pessoa já existe.">
+        <div class="d-flex flex-wrap gap-2 justify-content-end align-items-center">
+            <button type="button" class="btn btn-light btn-sm btn-dash" wire:click="export" wire:loading.attr="disabled" wire:target="export">
+                <i class="ri-file-excel-2-line" aria-hidden="true"></i> Exportar Excel
+            </button>
+            <button type="button" class="btn btn-primary btn-sm btn-dash" wire:click="newUser">
+                <i class="ri-user-add-line" aria-hidden="true"></i> Novo usuário
+            </button>
+        </div>
+    </x-ops.hero>
 
-        .user-admin-page .hero {
-            background: linear-gradient(130deg, #0f172a 0%, #0f766e 80%);
-            color: #f8fafc;
-            border-radius: 1rem;
-            padding: 1.35rem 1.5rem;
-            box-shadow: 0 16px 34px rgba(15, 23, 42, .22);
-        }
+    <section class="ops-stats" aria-label="Resumo dos usuários">
+        <x-ops.stat tone="teal" label="Com acesso" :value="number_format($counts['active'], 0, ',', '.')" icon="ri-team-line" :active="$tab === 'active' && $presFilter === []"
+            wire:click.prevent="setTab('active')" title="Mostrar quem tem acesso" />
+        <x-ops.stat tone="green" label="Online agora" :value="number_format($counts['online'], 0, ',', '.')" icon="ri-wifi-line" :active="$tab === 'active' && $presFilter === ['online']"
+            wire:click.prevent="quickPresence('online')" title="Filtrar quem está conectado" />
+        <x-ops.stat tone="amber" label="Nunca acessaram" :value="number_format($counts['never'], 0, ',', '.')" icon="ri-user-unfollow-line" :active="$tab === 'active' && $presFilter === ['never']"
+            wire:click.prevent="quickPresence('never')" title="Filtrar quem ainda não entrou no sistema" />
+        <x-ops.stat tone="red" label="Removidos" :value="number_format($counts['deleted'], 0, ',', '.')" icon="ri-user-forbid-line" :active="$tab === 'deleted'"
+            wire:click.prevent="setTab('deleted')" title="Ver quem saiu: dá para reativar o cadastro antigo" />
+    </section>
 
-        .user-admin-page .hero h3 {
-            font-weight: 700;
-            margin: 0;
-            letter-spacing: .02em;
-        }
+    <section class="ops-toolbar" aria-label="Filtros dos usuários">
+        <div class="ops-toolbar-row">
+            <x-ops.search wire:model.debounce.500ms="search" placeholder="Nome (mesmo incompleto), e-mail, matrícula ou ID…" label="Buscar usuário">
+                <button type="button" class="btn btn-outline-secondary btn-sm" wire:click="openBulk" title="Busca em massa: cole vários e-mails, matrículas ou IDs" aria-label="Busca em massa">
+                    <i class="ri-list-check-2" aria-hidden="true"></i>
+                </button>
+            </x-ops.search>
 
-        .user-admin-page .hero .meta {
-            color: rgba(248, 250, 252, .82);
-            font-size: .9rem;
-        }
+            <x-ops.segmented name="usersTab" label="Situação do acesso" wire:model="tab" :options="['active' => 'Com acesso', 'deleted' => 'Removidos', 'all' => 'Todos']" />
 
-        .user-admin-page .panel,
-        .user-admin-page .table-card {
-            background: var(--ua-surface);
-            border: 1px solid var(--ua-border);
-            border-radius: .95rem;
-            box-shadow: 0 10px 26px rgba(15, 23, 42, .07);
-            overflow: hidden;
-        }
+            <span class="ops-toolbar-spacer"></span>
 
-        .user-admin-page .panel {
-            padding: 1rem 1.1rem;
-            height: 100%;
-        }
+            @if ($hasCriteria || $tab !== 'active')
+                <button type="button" class="ops-chips-clear" wire:click="clearAllCriteria"><i class="ri-filter-off-line" aria-hidden="true"></i> Limpar filtros</button>
+            @endif
+        </div>
 
-        .user-admin-page .panel h6 {
-            font-size: .72rem;
-            text-transform: uppercase;
-            letter-spacing: .08em;
-            color: var(--ua-muted);
-            font-weight: 700;
-            margin-bottom: .85rem;
-        }
+        <div class="ops-toolbar-row">
+            <span class="ops-toolbar-label">Filtros</span>
+            <x-ops.filters :payload="$this->listFilterPayload()" />
+        </div>
 
-        .user-admin-page .table-card .table thead th {
-            font-size: .72rem;
-            text-transform: uppercase;
-            letter-spacing: .07em;
-            white-space: nowrap;
-            padding: .85rem .75rem;
-            vertical-align: middle;
-        }
+        @if ($this->hasListFilters() || $bulk !== [])
+            <div class="ops-toolbar-row">
+                <x-ops.chips :chips="$this->listFilterChips()" />
+                @if ($bulk !== [])
+                    <button type="button" class="ops-chip" wire:click="clearBulk" title="Remover a busca em massa">
+                        Busca em massa: {{ count($bulk) }} {{ count($bulk) === 1 ? 'item' : 'itens' }} <i class="ri-close-line" aria-hidden="true"></i>
+                    </button>
+                @endif
+            </div>
+        @endif
+    </section>
 
-        .user-admin-page .users-table {
-            border-collapse: separate;
-            border-spacing: 0;
-            min-width: 1120px;
-        }
+    @if (trim($search) !== '')
+        <p class="ops-users-hint"><i class="ri-magic-line" aria-hidden="true"></i>
+            Busca por contexto: acha o nome escrito de outro jeito, incompleto ou com erro, e-mails e nomes antigos. Os mais parecidos vêm primeiro.</p>
+    @endif
 
-        .user-admin-page .users-table tbody td {
-            background: #ffffff;
-            border-bottom: 1px solid #e8edf3;
-            padding: 1rem .8rem;
-            vertical-align: middle;
-        }
-
-        .user-admin-page .users-table tbody tr:last-child td {
-            border-bottom: 0;
-        }
-
-        .user-admin-page .users-table tbody tr:hover td {
-            background: #f7fafc;
-        }
-
-        .user-admin-page .users-table tbody tr.user-removed td {
-            background: #fff5f5;
-        }
-
-        .user-admin-page .users-table tbody tr.user-removed:hover td {
-            background: #feecec;
-        }
-
-        .user-admin-page .users-table thead {
-            background: #1e293b;
-            color: #ffffff;
-        }
-
-        .user-admin-page .users-table thead th {
-            background: transparent;
-            border: 0;
-            color: rgba(255, 255, 255, .88);
-            position: sticky;
-            top: 0;
-            z-index: 2;
-        }
-
-        .user-admin-page .avatar {
-            width: 48px;
-            height: 48px;
-            min-width: 48px;
-            min-height: 48px;
-            border-radius: 999px;
-            object-fit: cover;
-            border: 2px solid #dbe4ee;
-            box-shadow: 0 3px 10px rgba(15, 23, 42, .12);
-        }
-
-        .user-admin-page .user-name {
-            color: var(--ua-ink);
-            font-size: .98rem;
-            font-weight: 700;
-            line-height: 1.2;
-        }
-
-        .user-admin-page .min-w-0 {
-            min-width: 0;
-        }
-
-        .user-admin-page .user-id {
-            display: block;
-            max-width: 250px;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .user-admin-page .role-chip {
-            font-size: .68rem;
-            border: 1px solid #d1d5db;
-            border-radius: 999px;
-            padding: .12rem .45rem;
-            background: #f9fafb;
-            color: #334155;
-        }
-
-        .user-admin-page .user-meta {
-            color: var(--ua-muted);
-            font-size: .76rem;
-            line-height: 1.45;
-        }
-
-        .user-admin-page .activity-chip {
-            background: #eef2ff;
-            border: 1px solid #dbe4ff;
-            border-radius: .45rem;
-            color: #334155;
-            display: inline-block;
-            font-size: .72rem;
-            margin: 0 .2rem .25rem 0;
-            padding: .18rem .45rem;
-            white-space: nowrap;
-        }
-
-        .user-admin-page .company-name,
-        .user-admin-page .contact-email {
-            color: var(--ua-ink);
-            font-weight: 600;
-        }
-
-        .user-admin-page .contact-email {
-            display: block;
-            max-width: 250px;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .user-admin-page .company-cell {
-            max-width: 220px;
-        }
-
-        .user-admin-page .activities-cell {
-            max-width: 300px;
-        }
-
-        .user-admin-page .action-buttons {
-            display: flex;
-            gap: .35rem;
-            justify-content: center;
-        }
-
-        .user-admin-page .action-buttons .btn {
-            align-items: center;
-            display: inline-flex;
-            height: 34px;
-            justify-content: center;
-            padding: 0;
-            width: 34px;
-        }
-
-        .user-admin-page .status-dot {
-            width: 9px;
-            height: 9px;
-            border-radius: 999px;
-            display: inline-block;
-            margin-right: .35rem;
-        }
-
-        .user-admin-page .status-card {
-            align-items: center;
-            display: inline-flex;
-            flex-direction: column;
-            gap: .25rem;
-            min-width: 92px;
-        }
-
-        .user-admin-page .status-card .badge {
-            min-width: 78px;
-            padding: .42rem .6rem;
-        }
-
-        .user-admin-page .summary-item {
-            background: #ffffff;
-            border: 1px solid var(--ua-border);
-            border-radius: .7rem;
-            padding: .6rem .8rem;
-            min-width: 130px;
-        }
-
-        .user-admin-page .table-toolbar {
-            align-items: center;
-            background: #ffffff;
-            border-bottom: 1px solid var(--ua-border);
-            display: flex;
-            flex-wrap: wrap;
-            gap: .75rem;
-            justify-content: space-between;
-            padding: .9rem 1rem;
-        }
-
-        .user-admin-page .table-toolbar-icon {
-            align-items: center;
-            background: #e7f6f3;
-            border-radius: .65rem;
-            color: var(--ua-accent);
-            display: inline-flex;
-            font-size: 1.25rem;
-            height: 42px;
-            justify-content: center;
-            width: 42px;
-        }
-
-        @media (max-width: 991px) {
-            .user-admin-page .hero {
-                padding: 1.1rem;
-            }
-
-            .user-admin-page .summary-item {
-                flex: 1 1 140px;
-            }
-        }
-    </style>
-
-    <div class="container-fluid">
-        <div class="hero d-flex flex-column flex-xl-row align-items-xl-center justify-content-between gap-3 mb-3">
+    <section class="mp-panel" aria-label="Usuários">
+        <div class="mp-panel-head">
             <div>
-                <h3>Gestão de Usuários</h3>
-                <div class="meta">Administração de acessos, perfis, empresas e atividades</div>
+                <h2 class="mp-panel-title">{{ $panelTitle }}</h2>
+                <div class="mp-panel-sub">{{ number_format($users->total(), 0, ',', '.') }} {{ $users->total() === 1 ? 'usuário' : 'usuários' }}@if ($hasCriteria) com os filtros atuais @endif</div>
             </div>
-            <div class="d-flex flex-wrap gap-2 justify-content-xl-end">
-                <button type="button" class="btn btn-light" wire:click.prevent="editInMass" @disabled(count($selected) <= 0)>
-                    <i class="ri-user-settings-line align-middle"></i> Alterar em massa
-                </button>
-                <button type="button" class="btn btn-light" wire:click.prevent="$emitTo('admin.user.actions.usuario', 'newUser')">
-                    <i class="ri-user-add-line align-middle"></i> Novo usuário
-                </button>
-                <button type="button" class="btn btn-warning" wire:click.prevent="export_excel" wire:loading.attr="disabled"
-                    wire:target="export_excel">
-                    <i class="ri-file-excel-2-line align-middle" wire:loading.remove wire:target="export_excel"></i>
-                    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true" wire:loading
-                        wire:target="export_excel"></span>
-                    Exportar
-                </button>
-            </div>
+            <span class="mp-panel-sub" wire:loading.delay>Atualizando…</span>
         </div>
 
-        <div class="d-flex flex-wrap gap-2 mb-3">
-            <div class="summary-item">
-                <small class="text-muted d-block">Usuários na lista</small>
-                <strong>{{ $totalUsers }}</strong>
-            </div>
-            <div class="summary-item">
-                <small class="text-muted d-block">Online</small>
-                <strong>{{ $onlineUsers }}</strong>
-            </div>
-            <div class="summary-item">
-                <small class="text-muted d-block">Página atual</small>
-                <strong>30 registros</strong>
-            </div>
-            <div class="summary-item">
-                <small class="text-muted d-block">Selecionados</small>
-                <strong>{{ count($selected) }}</strong>
-            </div>
-        </div>
+        <x-ops.skeleton wire:loading.delay.class.remove="d-none" class="d-none" :rows="8" :cols="7" />
 
-        <div class="row g-3 mb-3">
-            <div class="col-12 col-xl-5">
-                <div class="panel">
-                    <h6>Pesquisa</h6>
-                    <div class="row g-2">
-                        <div class="col-12 col-md-4">
-                            <div class="form-floating">
-                                <select class="form-select" id="searchBy" wire:model="searchBy">
-                                    <option value="all">Nome, email, ID</option>
-                                    <option value="email">Email</option>
-                                    <option value="registration">Matrícula</option>
-                                    <option value="id">ID</option>
-                                </select>
-                                <label for="searchBy">Pesquisar por</label>
-                            </div>
-                        </div>
-                        <div class="col-12 col-md-8">
-                            <div class="input-group">
-                                <span class="input-group-text"><i class="ri-search-line"></i></span>
-                                <input type="text" class="form-control" placeholder="Buscar usuário"
-                                    wire:model.debounce.600ms="search">
-                                <button class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#buscar_multi">
-                                    <i class="ri-checkbox-multiple-blank-line"></i>
-                                </button>
-                            </div>
-                        </div>
+        <div wire:loading.delay.class="d-none">
+            @if ($users->isEmpty())
+                <x-closure.empty-state icon="ri-team-line"
+                    :title="$hasCriteria ? 'Ninguém encontrado com esses critérios' : ($tab === 'deleted' ? 'Ninguém removido' : 'Nenhum usuário cadastrado')"
+                    :text="$hasCriteria ? 'Tente parte do nome, só o sobrenome ou o e-mail antigo; ou veja também os removidos.' : 'Use “Novo usuário” para cadastrar.'" />
+                @if ($hasCriteria && $tab === 'active')
+                    <div class="text-center pb-3">
+                        <button type="button" class="btn btn-outline-secondary btn-sm btn-dash" wire:click="setTab('all')"><i class="ri-search-eye-line" aria-hidden="true"></i> Procurar também nos removidos</button>
                     </div>
-                </div>
-            </div>
-
-            <div class="col-12 col-lg-6 col-xl-3">
-                <div class="panel">
-                    <h6>Escopo</h6>
-                    <div class="form-floating mb-2">
-                        <select class="form-select" id="selectedCompany" wire:model="selectedCompany">
-                            <option value="">Todas as empresas</option>
-                            @foreach ($companies as $company)
-                                <option value="{{ $company->id }}">{{ $company->name }}</option>
-                            @endforeach
-                        </select>
-                        <label for="selectedCompany">Empresa</label>
-                    </div>
-                    <div class="form-floating">
-                        <select class="form-select" id="roleFilter" wire:model="roleFilter">
-                            <option value="">Todos os perfis</option>
-                            <option value="superadm">Super Admin</option>
-                            <option value="admin">Admin</option>
-                            <option value="management">Gerente</option>
-                            <option value="engineer">Engenheiro</option>
-                            <option value="responsible">Responsável</option>
-                            <option value="operator">Operador</option>
-                            <option value="user">Usuário</option>
-                            <option value="onlyparner">Empreiteira</option>
-                            <option value="analyst">Analista</option>
-                        </select>
-                        <label for="roleFilter">Perfil</label>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-12 col-lg-6 col-xl-4">
-                <div class="panel">
-                    <h6>Status e Lixeira</h6>
-                    <div class="mb-2">
-                        <small class="text-muted d-block mb-1">Conexão</small>
-                        <div class="btn-group w-100" role="group">
-                            <input type="radio" class="btn-check" name="statusFilter" id="statusAll" value="all" wire:model="statusFilter">
-                            <label class="btn btn-outline-secondary" for="statusAll">Todos</label>
-
-                            <input type="radio" class="btn-check" name="statusFilter" id="statusOnline" value="online" wire:model="statusFilter">
-                            <label class="btn btn-outline-success" for="statusOnline">Online</label>
-
-                            <input type="radio" class="btn-check" name="statusFilter" id="statusOffline" value="offline" wire:model="statusFilter">
-                            <label class="btn btn-outline-dark" for="statusOffline">Offline</label>
-                        </div>
-                    </div>
-                    <div>
-                        <small class="text-muted d-block mb-1">Exibição</small>
-                        <div class="btn-group w-100" role="group">
-                            <input type="radio" class="btn-check" name="deletedFilter" id="deletedActive" value="active" wire:model="deletedFilter">
-                            <label class="btn btn-outline-primary" for="deletedActive">Ativos</label>
-
-                            <input type="radio" class="btn-check" name="deletedFilter" id="deletedAll" value="all" wire:model="deletedFilter">
-                            <label class="btn btn-outline-secondary" for="deletedAll">Todos</label>
-
-                            <input type="radio" class="btn-check" name="deletedFilter" id="deletedOnly" value="deleted" wire:model="deletedFilter">
-                            <label class="btn btn-outline-danger" for="deletedOnly">Só removidos</label>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="table-card">
-            @if ($users_l->count())
-                <div class="table-toolbar">
-                    <div class="d-flex align-items-center gap-3">
-                        <span class="table-toolbar-icon"><i class="ri-team-line"></i></span>
-                        <div>
-                            <h5 class="mb-0 fw-semibold">Usuários cadastrados</h5>
-                            <small class="text-muted">Selecione usuários para executar ações em massa.</small>
-                        </div>
-                    </div>
-                    <span class="badge text-bg-light border text-dark">{{ $users_l->total() }} registros</span>
-                </div>
+                @endif
+            @else
                 <div class="table-responsive">
-                    <table class="table users-table table-hover align-middle mb-0">
-                        <thead class="text-center">
+                    <table class="table mp-table align-middle mb-0">
+                        <colgroup>
+                            <col style="width: 44px">
+                            <col>
+                            <col style="width: 19%">
+                            <col style="width: 17%">
+                            <col style="width: 15%">
+                            <col style="width: 120px">
+                            <col style="width: 130px">
+                            <col style="width: 140px">
+                        </colgroup>
+                        <thead>
                             <tr>
-                                <th style="width: 32px;">
-                                    <input class="form-check-input" type="checkbox" wire:model="selectAll"
-                                        wire:click="setSelectAll()" @checked($this->checkAllSelect($users_l))>
-                                </th>
-                                <th class="text-start">Usuário</th>
-                                <th class="text-start">Contato</th>
-                                <th class="text-start">Empresa / Contrato</th>
-                                <th class="text-start">Atividades</th>
-                                <th>Status</th>
-                                <th style="width: 170px;">Ações</th>
+                                <th><span class="visually-hidden">Selecionar</span></th>
+                                <th>Usuário</th>
+                                <th>Empresa / contrato</th>
+                                <th>Perfis</th>
+                                <th>Atividades</th>
+                                <th>Conexão</th>
+                                <th>Último acesso</th>
+                                <th><span class="visually-hidden">Ações</span></th>
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach ($users_l as $theUser)
+                            @foreach ($users as $user)
                                 @php
-                                    $active = isset($theUser->Watchdog->watchdog) && $theUser->Watchdog->watchdog;
-                                    $roles = [];
-                                    if ($theUser->superadm) {
-                                        $roles[] = 'Super';
-                                    }
-                                    if ($theUser->admin) {
-                                        $roles[] = 'Admin';
-                                    }
-                                    if ($theUser->management) {
-                                        $roles[] = 'Gerente';
-                                    }
-                                    if ($theUser->engineer) {
-                                        $roles[] = 'Engenheiro';
-                                    }
-                                    if ($theUser->responsible) {
-                                        $roles[] = 'Responsável';
-                                    }
-                                    if ($theUser->operator) {
-                                        $roles[] = 'Operador';
-                                    }
-                                    if ($theUser->user) {
-                                        $roles[] = 'Usuário';
-                                    }
-                                    if ($theUser->onlyparner) {
-                                        $roles[] = 'Empreiteira';
-                                    }
-                                    if ($theUser->analyst) {
-                                        $roles[] = 'Analista';
-                                    }
+                                    $isMe      = (string) $user->id === $meId;
+                                    $isMaster  = (string) $user->id === $masterId;
+                                    $removed   = $user->trashed();
+                                    $online    = !$removed && (bool) $user->Watchdog?->watchdog;
+                                    $initials  = collect(preg_split('/\s+/', trim((string) $user->name)))->filter()->map(fn ($p) => mb_substr($p, 0, 1))->take(2)->implode('');
+                                    $userRoles = collect($roles)->filter(fn ($label, $key) => (bool) $user->{$key})->values();
+                                    $services  = $user->ToServices;
+                                    $match     = $matches[(string) $user->id] ?? null;
                                 @endphp
-                                <tr class="text-center @if ($theUser->trashed()) user-removed @endif"
-                                    wire:key="user-row-{{ $theUser->id }}">
+                                <tr wire:key="user-{{ $user->id }}" @class(['ops-users-removed' => $removed])>
+                                    <td><input class="form-check-input" type="checkbox" data-ops-row value="{{ $user->id }}" wire:model.defer="selected" aria-label="Selecionar {{ $user->name }}" @change="recount()"></td>
                                     <td>
-                                        <input class="form-check-input border border-primary" type="checkbox"
-                                            value="{{ $theUser->id }}" wire:model.defer="selected">
-                                    </td>
-                                    <td class="text-start">
-                                        <div class="d-flex align-items-start gap-3">
-                                            <img src="{{ $theUser->avatar_url }}" alt="Avatar {{ $theUser->name }}"
-                                                class="avatar"
-                                                onerror="this.onerror=null;this.src='{{ asset('img/user.png') }}';">
+                                        <div class="ops-person">
+                                            <span class="ops-avatar" aria-hidden="true">{{ mb_strtoupper($initials) }}</span>
                                             <div class="min-w-0">
-                                                <div class="user-name">{{ $theUser->name }}</div>
-                                                <small class="user-id text-muted" title="{{ $theUser->id }}">
-                                                    ID {{ $theUser->id }}
-                                                </small>
-                                                @if ($theUser->Registration)
-                                                    <small class="user-meta d-block">
-                                                        Matrícula {{ $theUser->Registration }}
-                                                    </small>
-                                                @endif
-                                                <div class="d-flex flex-wrap gap-1 mt-1">
-                                                    @forelse ($roles as $role)
-                                                        <span class="role-chip">{{ $role }}</span>
-                                                    @empty
-                                                        <span class="role-chip">Sem perfil</span>
-                                                    @endforelse
+                                                <div class="ops-person-name">
+                                                    {{ $user->name }}
+                                                    @if ($isMe)<x-ops.badge sm tone="blue" label="Você" />@endif
                                                 </div>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td class="text-start">
-                                        <div class="contact-email" title="{{ $theUser->email }}">
-                                            <i class="ri-mail-line text-muted me-1"></i>{{ $theUser->email }}
-                                        </div>
-                                        @if ($theUser->can_dispatch)
-                                            <span class="badge text-bg-success-subtle text-success-emphasis mt-1">
-                                                <i class="ri-send-plane-line me-1"></i>Pode despachar
-                                            </span>
-                                        @endif
-                                    </td>
-                                    <td class="text-start company-cell">
-                                        <div class="company-name">{{ $theUser->Company?->name ? mb_strtoupper($theUser->Company->name) : '-' }}</div>
-                                        <small class="user-meta">
-                                            <i class="ri-file-text-line me-1"></i>Contrato:
-                                            {{ $theUser->Employee->Contract->number ?? '-' }}
-                                        </small>
-                                    </td>
-                                    <td class="text-start activities-cell">
-                                        @if ($theUser->ToServices->count())
-                                            <div>
-                                                @foreach ($theUser->ToServices->take(3) as $service)
-                                                    <span class="activity-chip">
-                                                        {{ $service->Service->service ?? '-' }}
-                                                        {{ $service->service ? 'S' : '-' }}/{{ $service->dispatch ? 'D' : '-' }}
-                                                    </span>
-                                                @endforeach
-                                                @if ($theUser->ToServices->count() > 3)
-                                                    <span class="activity-chip fw-semibold">
-                                                        +{{ $theUser->ToServices->count() - 3 }}
-                                                    </span>
+                                                <div class="ops-person-sub" title="{{ $user->email }}">{{ $user->email ?: '—' }}</div>
+                                                <div class="ops-person-sub">
+                                                    @if ($user->Registration) Matrícula {{ $user->Registration }} · @endif
+                                                    <span class="ops-users-id" title="{{ $user->id }}">ID {{ \Illuminate\Support\Str::limit((string) $user->id, 8, '…') }}</span>
+                                                </div>
+                                                @if ($match && !in_array($match->reasons[0] ?? '', ['Nome', 'E-mail', 'Matrícula', 'ID'], true))
+                                                    <div class="ops-users-why" title="{{ implode(' · ', $match->reasons) }}"><i class="ri-magic-line" aria-hidden="true"></i> {{ $match->reasons[0] }}</div>
                                                 @endif
                                             </div>
-                                        @else
-                                            <span class="text-muted small">Sem atividades</span>
-                                        @endif
-                                    </td>
-                                    <td>
-                                        <div class="status-card">
-                                        @if ($theUser->trashed())
-                                            <span class="badge text-bg-danger">REMOVIDO</span>
-                                        @elseif($active)
-                                            <span class="badge text-bg-success"><span class="status-dot bg-white"></span>ONLINE</span>
-                                        @else
-                                            <span class="badge text-bg-secondary">OFFLINE</span>
-                                            <div class="small text-muted mt-1">
-                                                {{ isset($theUser->Watchdog->updated_at) ? Carbon::parse($theUser->Watchdog->updated_at)->diffForHumans(Carbon::now()) : 'Nunca acessou' }}
-                                            </div>
-                                        @endif
                                         </div>
                                     </td>
                                     <td>
-                                        <div class="action-buttons">
-                                            @if (!$theUser->trashed())
-                                                @if (Auth()->User()->superadm && $theUser->id !== $master->id)
-                                                    <a href="{{ route('impersonate', $theUser->id) }}"
-                                                        class="btn btn-sm btn-outline-info"
-                                                        title="Visualizar como usuário">
-                                                        <i class="ri-eye-line"></i>
-                                                    </a>
-                                                @endif
+                                        <div>{{ $user->Company?->name ?? '—' }}</div>
+                                        <div class="ops-person-sub">{{ $user->Employee?->Contract?->number ? 'Contrato ' . $user->Employee->Contract->number : 'Sem contrato' }}</div>
+                                    </td>
+                                    <td>
+                                        <div class="ops-users-tags">
+                                            @forelse ($userRoles->take(3) as $roleLabel)
+                                                <x-ops.badge sm tone="muted" :label="$roleLabel" />
+                                            @empty
+                                                <span class="ops-person-sub">Sem perfil</span>
+                                            @endforelse
+                                            @if ($userRoles->count() > 3)
+                                                <x-ops.badge sm tone="blue" :label="'+' . ($userRoles->count() - 3)" :hint="$userRoles->slice(3)->implode(', ')" />
+                                            @endif
+                                        </div>
+                                    </td>
+                                    <td>
+                                        @if ($services->isEmpty())
+                                            <span class="ops-person-sub">Nenhuma</span>
+                                        @else
+                                            @php
+                                                $serviceNames = $services->map(fn ($s) => ($s->Service?->service ?? '—') . ($s->dispatch ? ' (despacha)' : ''));
+                                            @endphp
+                                            <div class="ops-person-sub" title="{{ $serviceNames->implode(' · ') }}">{{ $serviceNames->take(2)->implode(', ') }}@if ($services->count() > 2) e mais {{ $services->count() - 2 }}@endif</div>
+                                        @endif
+                                    </td>
+                                    <td>
+                                        @if ($removed)
+                                            <x-ops.badge tone="red" icon="ri-user-forbid-line" label="Removido" :hint="'Removido em ' . optional($user->deleted_at)->format('d/m/Y H:i')" />
+                                        @elseif ($online)
+                                            <x-ops.badge tone="green" icon="ri-wifi-line" label="Online" />
+                                        @elseif (!$user->Watchdog)
+                                            <x-ops.badge tone="amber" icon="ri-time-line" label="Nunca acessou" />
+                                        @elseif ($user->first_pass)
+                                            <x-ops.badge tone="amber" icon="ri-key-2-line" label="Trocar senha" hint="Ainda está com a senha temporária" />
+                                        @else
+                                            <x-ops.badge tone="muted" label="Offline" />
+                                        @endif
+                                    </td>
+                                    <td><x-ops.date :date="$user->Watchdog?->updated_at" :time="true" /></td>
+                                    <td class="text-end">
+                                        <div class="d-inline-flex align-items-center gap-1">
+                                            @if ($removed)
+                                                <button type="button" class="btn btn-outline-success btn-sm ops-action" wire:click="ask('restore', '{{ $user->id }}')"><i class="ri-user-follow-line" aria-hidden="true"></i> Reativar</button>
+                                            @elseif (!$isMaster || $isMe)
+                                                <button type="button" class="btn btn-outline-primary btn-sm ops-action" wire:click="edit('{{ $user->id }}')"><i class="ri-edit-2-line" aria-hidden="true"></i> Editar</button>
+                                            @endif
 
-                                                @if ($theUser->id !== $master->id || Auth()->User()->id == $theUser->id)
-                                                    <button type="button" class="btn btn-sm btn-outline-warning"
-                                                        title="Editar usuário"
-                                                        wire:click.prevent="$emitTo('admin.user.actions.usuario', 'openUser', {{ $theUser }})">
-                                                        <i class="ri-edit-line"></i>
-                                                    </button>
-                                                @endif
-
-                                                @if ($theUser->id !== Auth()->User()->id && $theUser->id !== $master->id)
-                                                    <button type="button" class="btn btn-sm btn-outline-danger"
-                                                        title="Remover usuário"
-                                                        wire:click.prevent="$emitTo('admin.user.delete','delete_user', '{{ $theUser->id }}')">
-                                                        <i class="ri-delete-bin-line"></i>
-                                                    </button>
-                                                @endif
-                                            @else
-                                                <button type="button" class="btn btn-sm btn-outline-primary"
-                                                    title="Restaurar usuário"
-                                                    wire:click.prevent="$emitTo('admin.user.delete','undelete_user', '{{ $theUser->id }}')">
-                                                    <i class="ri-arrow-go-back-line"></i>
-                                                </button>
+                                            @if (!$removed)
+                                                <div class="dropdown ops-row-actions">
+                                                    <button class="btn btn-outline-secondary btn-sm ops-row-menu" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Mais ações para {{ $user->name }}"><i class="ri-more-2-fill" aria-hidden="true"></i></button>
+                                                    <ul class="dropdown-menu dropdown-menu-end">
+                                                        <li>
+                                                            <button type="button" class="dropdown-item" data-ops-copy="{{ \App\Support\Users\AccessMessage::for($user) }}" data-ops-copy-message="Acesso de {{ $user->name }} copiado. Cole no Teams.">
+                                                                <i class="ri-file-copy-line align-middle"></i> Copiar acesso
+                                                            </button>
+                                                        </li>
+                                                        <li><button type="button" class="dropdown-item" wire:click="ask('reset_password', '{{ $user->id }}')"><i class="ri-key-2-line align-middle"></i> Redefinir senha</button></li>
+                                                        @if ($isSuperAdm && !$isMaster && !$isMe)
+                                                            <li><a class="dropdown-item" href="{{ route('impersonate', $user->id) }}"><i class="ri-eye-line align-middle"></i> Ver o sistema como ele</a></li>
+                                                        @endif
+                                                        @if (!$isMe && !$isMaster)
+                                                            <li><hr class="dropdown-divider"></li>
+                                                            <li><button type="button" class="dropdown-item text-danger" wire:click="ask('remove', '{{ $user->id }}')"><i class="ri-user-forbid-line align-middle"></i> Remover acesso</button></li>
+                                                        @endif
+                                                    </ul>
+                                                </div>
                                             @endif
                                         </div>
                                     </td>
@@ -586,47 +223,68 @@
                         </tbody>
                     </table>
                 </div>
-            @else
-                <div class="p-4 text-center">
-                    <h5 class="mb-1">Nenhum usuário encontrado</h5>
-                    <p class="text-muted mb-0">Ajuste os filtros para ampliar a busca.</p>
-                </div>
+
+                <x-ops.pager :paginator="$users" :per-page="$perPage" :sizes="[25, 50, 100]" />
             @endif
-
-            <div class="row p-3 align-items-center">
-                <div class="col-md-6">
-                    {{ $users_l->links() }}
-                </div>
-                <div class="col-md-6 text-md-end">
-                    <span class="text-muted small">
-                        Exibindo {{ $users_l->firstItem() ?? 0 }} até {{ $users_l->lastItem() ?? 0 }} de {{ $users_l->total() }} registros.
-                    </span>
-                </div>
-            </div>
         </div>
-    </div>
 
-    <div wire:ignore.self class="modal fade" id="buscar_multi" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header bg-dark text-white">
-                    <h5 class="modal-title mb-0">Busca múltipla de usuários</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <p class="text-muted small mb-2">Informe uma linha por ID, e-mail ou matrícula.</p>
-                    <textarea class="form-control" name="advanceSearch" id="advanceSearch" cols="50" rows="8"
-                        wire:model.defer="preText"></textarea>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="button" class="btn btn-primary" wire:click="multiSearch">Aplicar</button>
-                </div>
-            </div>
+        <div wire:ignore>
+            <x-ops.selection-bar>
+                <button type="button" class="btn btn-light btn-sm" wire:click="editSelected"><i class="ri-user-settings-line" aria-hidden="true"></i> Alterar em massa</button>
+                <button type="button" class="btn btn-light btn-sm" wire:click="askSelected('reset_password')"><i class="ri-key-2-line" aria-hidden="true"></i> Redefinir senhas</button>
+                <button type="button" class="btn btn-light btn-sm" wire:click="askSelected('restore')"><i class="ri-user-follow-line" aria-hidden="true"></i> Reativar</button>
+                <button type="button" class="btn btn-danger btn-sm" wire:click="askSelected('remove')"><i class="ri-user-forbid-line" aria-hidden="true"></i> Remover</button>
+            </x-ops.selection-bar>
         </div>
-    </div>
+    </section>
 
-    @livewire('admin.user.actions.usuario', key('users'))
-    @livewire('admin.user.actions.usuario-mass', key('the_users-mass'))
-    @livewire('admin.user.delete', key('delete-user'))
+    {{-- Confirmação: explica o que muda antes de qualquer alteração de acesso. --}}
+    @if ($confirming)
+        <x-ops.modal :title="$actions[$confirmAction]" eyebrow="Usuários" close="cancelConfirmation">
+            <p class="ops-modal-note">
+                @switch($confirmAction)
+                    @case('remove')
+                        A pessoa <strong>perde o acesso imediatamente</strong>. Nada é apagado: o histórico fica guardado e, se ela voltar, o cadastro é reativado (não crie outro).
+                        @break
+                    @case('restore')
+                        A pessoa volta a entrar com a senha que já tinha. Se mudou de empresa, ajuste em “Editar” depois de reativar.
+                        @break
+                    @case('reset_password')
+                        A senha volta para a <strong>senha temporária padrão</strong> e, no próximo acesso, a pessoa precisará criar uma nova. Depois, use “Copiar acesso” para avisá-la.
+                        @break
+                @endswitch
+            </p>
+
+            <div class="fw-semibold small mb-1">{{ $confirmUsers->count() === 1 ? 'Usuário' : $confirmUsers->count() . ' usuários' }}</div>
+            <ul class="list-unstyled mb-0">
+                @foreach ($confirmUsers->take(8) as $target)
+                    <li class="ops-person-sub">{{ $target->name }} · {{ $target->email }}</li>
+                @endforeach
+                @if ($confirmUsers->count() > 8)
+                    <li class="ops-person-sub">e mais {{ $confirmUsers->count() - 8 }}…</li>
+                @endif
+            </ul>
+
+            <x-slot name="footer">
+                <button type="button" class="btn btn-outline-secondary btn-dash" wire:click="cancelConfirmation">Cancelar</button>
+                <button type="button" class="btn {{ $confirmAction === 'remove' ? 'btn-danger' : 'btn-primary' }} btn-dash" wire:click="confirm" wire:loading.attr="disabled">Confirmar</button>
+            </x-slot>
+        </x-ops.modal>
+    @endif
+
+    {{-- Busca em massa: lista exata de e-mails, matrículas ou IDs. --}}
+    @if ($bulkOpen)
+        <x-ops.modal title="Busca em massa" eyebrow="Usuários" close="closeBulk">
+            <p class="ops-modal-note">Cole um por linha (ou separados por vírgula): e-mail, matrícula ou ID. A lista mostra só quem for encontrado.</p>
+            <label class="form-label" for="usersBulkText">E-MAILS, MATRÍCULAS OU IDS</label>
+            <textarea id="usersBulkText" class="form-control" rows="8" wire:model.defer="bulkText"></textarea>
+            <x-slot name="footer">
+                <button type="button" class="btn btn-outline-secondary btn-dash" wire:click="closeBulk">Fechar</button>
+                <button type="button" class="btn btn-primary btn-dash" wire:click="applyBulk"><i class="ri-search-line" aria-hidden="true"></i> Buscar</button>
+            </x-slot>
+        </x-ops.modal>
+    @endif
+
+    @livewire('admin.user.actions.usuario', key('admin-user-editor'))
+    @livewire('admin.user.actions.usuario-mass', key('admin-user-mass'))
 </div>

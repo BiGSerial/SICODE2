@@ -1,0 +1,143 @@
+// Gestão de Usuários (Administração → Cadastros → Usuários): lista, assistente "Novo usuário" e Alterar em massa.
+// Só `var(--ops-*)`: as cores moram em _tokens.scss. Telas em resources/views/livewire/admin/user. Docs: docs/admin/USUARIOS.md.
+
+.ops-list.ops-control {
+    .ops-users-hint { align-items: center; color: var(--ops-muted); display: flex; font-size: .8rem; gap: 6px; margin: 0 0 10px var(--ops-edge); }
+    .ops-users-id { color: var(--ops-faint); font-variant-numeric: tabular-nums; }
+    .ops-users-why { color: var(--ops-accent-ink); font-size: .74rem; font-weight: 600; margin-top: 2px; }
+    .ops-users-removed td { color: var(--ops-muted); }
+    .ops-users-removed .ops-avatar { opacity: .5; }
+}
+
+.ops-list,
+.ops-modal {
+    .ops-users-tags { align-items: center; display: flex; flex-wrap: wrap; gap: 4px; }
+}
+
+.ops-modal {
+    // Passos do assistente / abas da edição
+    .ops-users-steps { border-bottom: 1px solid var(--ops-line); display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 16px; padding-bottom: 10px; }
+
+    .ops-users-step {
+        align-items: center;
+        background: none;
+        border: 1px solid transparent;
+        border-radius: 999px;
+        color: var(--ops-muted);
+        display: inline-flex;
+        font-size: .82rem;
+        font-weight: 600;
+        gap: 6px;
+        padding: 4px 12px 4px 6px;
+
+        &:disabled { color: var(--ops-faint); cursor: default; }
+        &:not(:disabled):hover { background: var(--ops-hover); }
+
+        &.is-current { background: var(--ops-accent-soft); border-color: var(--ops-accent-border); color: var(--ops-accent-ink); }
+        &.is-done { color: var(--ops-ink); }
+        &.is-done .ops-users-step-n { background: var(--ops-accent-strong); color: var(--ops-on-dark); }
+    }
+
+    .ops-users-step-n {
+        align-items: center;
+        background: var(--ops-surface-soft);
+        border-radius: 50%;
+        display: inline-flex;
+        font-size: .72rem;
+        height: 22px;
+        justify-content: center;
+        width: 22px;
+    }
+
+    .is-current .ops-users-step-n { background: var(--ops-accent); color: var(--ops-on-dark); }
+
+    // Parecidos ao vivo (passo "Quem é")
+    .ops-users-live { padding: 14px var(--ops-edge); }
+    .ops-users-live-head { color: var(--ops-ink); font-weight: 700; margin-bottom: 8px; }
+    .ops-users-live-item { border-top: 1px solid var(--ops-line-soft); display: grid; gap: 2px; padding: 6px 0; }
+
+    // Conferir parecidos
+    .ops-users-candidates { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); margin-bottom: 14px; }
+    .ops-users-candidate { display: flex; flex-direction: column; gap: 10px; padding: 14px var(--ops-edge); }
+    .ops-users-candidate-head {
+        align-items: flex-start;
+        display: flex;
+        flex-wrap: wrap-reverse;
+        gap: 6px 10px;
+        justify-content: space-between;
+
+        > .min-w-0 { flex: 1 1 200px; }
+        .ops-person-sub { overflow-wrap: anywhere; white-space: normal; }
+    }
+    .ops-users-reasons { display: flex; flex-wrap: wrap; gap: 4px; }
+
+    .ops-users-reason {
+        background: var(--ops-accent-soft-weak);
+        border-radius: 999px;
+        color: var(--ops-accent-note-ink);
+        font-size: .74rem;
+        font-weight: 600;
+        padding: 2px 8px;
+    }
+
+    .ops-users-facts {
+        display: grid;
+        gap: 6px 16px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        margin: 0;
+
+        dt { color: var(--ops-muted); font-size: .7rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
+        dd { color: var(--ops-ink); font-size: .85rem; margin: 0; overflow-wrap: anywhere; }
+    }
+
+    .ops-users-summary { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+    .ops-users-new { padding: 14px var(--ops-edge); }
+
+    .ops-users-warn {
+        background: var(--ops-warn-bg);
+        border: 1px solid var(--ops-warn-border);
+        border-radius: var(--ops-radius);
+        color: var(--ops-warn-ink);
+        padding: 10px 14px;
+    }
+
+    // Seções (perfis, atividades, empresas, bases; e o Alterar em massa)
+    .ops-users-group {
+        background: var(--ops-surface);
+        border: 1px solid var(--ops-line);
+        border-radius: var(--ops-radius);
+        margin-bottom: 14px;
+        padding: 14px var(--ops-edge);
+    }
+
+    .ops-users-group-title { color: var(--ops-ink); font-size: .8rem; font-weight: 700; letter-spacing: .03em; margin-bottom: 10px; text-transform: uppercase; }
+
+    .ops-users-perm {
+        align-items: center;
+        border: 1px solid var(--ops-line-soft);
+        border-radius: var(--ops-radius);
+        display: flex;
+        gap: 8px;
+        justify-content: space-between;
+        padding: 6px 10px;
+
+        &.is-disabled { background: var(--ops-surface-soft); opacity: .75; }
+    }
+
+    // Concluído: carimbo de acesso
+    .ops-users-done { padding: 8px 0; text-align: center; }
+    .ops-users-done-icon { color: var(--ops-accent-strong); font-size: 2.4rem; }
+
+    .ops-users-stamp {
+        background: var(--ops-surface-soft);
+        border: 1px dashed var(--ops-line);
+        border-radius: var(--ops-radius);
+        color: var(--ops-ink);
+        display: inline-block;
+        font-size: .9rem;
+        margin: 0 auto 14px;
+        padding: 14px 18px;
+        text-align: left;
+        white-space: pre;
+    }
+}

@@ -2,299 +2,393 @@
 
 namespace App\Http\Livewire\Admin\User;
 
-use App\Helpers\TextFormatter;
+use App\Http\Livewire\Concerns\{ShowsErrorAlert, WithListFilters};
 use App\Jobs\Reports\ExportUserListJob;
-use App\Models\{Company, User};
+use App\Models\{Company, Service, User};
+use App\Services\Users\{UserAdminException, UserListQuery};
+use App\Support\Errors\ErrorCode;
 use App\Support\SicodeRules;
+use App\Support\Users\AccessMessage;
+use Illuminate\Support\Facades\Hash;
 use Livewire\{Component, WithPagination};
 
+/**
+ * Gestão de Usuários (Administração → Cadastros → Usuários), lista de controle: docs/PADRAO_LISTAS_OPERACIONAIS.md §10 e
+ * docs/admin/USUARIOS.md. A consulta (tela, cartões e Excel) é a UserListQuery; a busca é por contexto (UserIdentityMatcher).
+ * O cadastro/edição é o componente `admin.user.actions.usuario` (assistente "Novo usuário"); em massa, `usuario-mass`.
+ */
 class Table extends Component
 {
-    use TextFormatter;
+    use ShowsErrorAlert;
+    use WithListFilters;
     use WithPagination;
 
     protected $paginationTheme = 'bootstrap';
 
-    public $users;
-
-    public ?User $userCompany = null;
-
-    public $perPage = 30;
-
-    public $show_update = false;
-
-    public $user_id;
-
-    public $search;
-
-    public $companies;
-
-    public $company_s;
-
-    public $selectAll;
-
-    public $selected = [];
-
-    public $selectedCompany;
-
-    public $preText;
-
-    public $multiSearch = [];
-
-    public $searchBy = 'all';
-
-    public $statusFilter = 'all';
-
-    public $deletedFilter = 'active';
-
-    public $roleFilter = '';
-
-    public ?User $master = null;
-
-    private array $allowedRoleFilters = [
-        'superadm',
-        'admin',
-        'management',
-        'engineer',
-        'responsible',
-        'operator',
-        'user',
-        'onlyparner',
-        'analyst',
+    /** Ações que pedem confirmação antes de executar. */
+    private const ACTIONS = [
+        'remove'         => 'Remover acesso',
+        'restore'        => 'Reativar acesso',
+        'reset_password' => 'Redefinir senha',
     ];
 
+    public string $search = '';
+
+    /** active | deleted | all */
+    public string $tab = 'active';
+
+    public int $perPage = 25;
+
+    /** @var array<int, string> */
+    public array $selected = [];
+
+    /** Confirmação pendente: ['action' => ..., 'ids' => [...]] ou null. */
+    public ?array $confirming = null;
+
+    /** Busca em massa: lista colada (um por linha) e o que está aplicado. */
+    public bool $bulkOpen = false;
+
+    public string $bulkText = '';
+
+    /** @var array<int, string> */
+    public array $bulk = [];
+
     protected $listeners = [
-        'refresh_table_user' => '$refresh',
+        'refresh_table_user'      => '$refresh',
         'refresh_table_mass_user' => 'refreshAll',
     ];
 
-    protected $queryString = [
-        'search'          => ['except' => '', 'as' => 'buscar'],
-        'page'            => ['except' => 1, 'as' => 'pag'],
-        'selectedCompany' => ['except' => '', 'as' => 'empresa'],
-        'searchBy'        => ['except' => 'all', 'as' => 'campo'],
-        'statusFilter'    => ['except' => 'all', 'as' => 'status'],
-        'deletedFilter'   => ['except' => 'active', 'as' => 'lixeira'],
-        'roleFilter'      => ['except' => '', 'as' => 'perfil'],
-    ];
-
-    public function mount()
+    protected function queryString(): array
     {
-        $this->master = User::first();
-
-        if (!Auth()->User()->contract) {
-            $this->companies = Company::orderBy('name')->get();
-        } else {
-            $this->companies = Company::whereIn(
-                'id',
-                SicodeRules::visibleCompanyIdsFor(auth()->user())
-            )->orderBy('name')->get();
-        }
-
-        $this->perPage = 30;
+        return [
+            'search'  => ['except' => '', 'as' => 'buscar'],
+            'tab'     => ['except' => 'active', 'as' => 'situacao'],
+            'filters' => ['except' => [], 'as' => 'f'],
+            'page'    => ['except' => 1, 'as' => 'pag'],
+        ];
     }
 
-    public function update_user($id)
+    public function mount(): void
     {
-        $this->user_id = $id;
-        $this->show_update = true;
-
-        $this->dispatchBrowserEvent('showModal', [
-            'id' => 'update_modal',
-        ]);
+        $this->tab     = in_array($this->tab, ['active', 'deleted', 'all'], true) ? $this->tab : 'active';
+        $this->filters = $this->normalizeFilters($this->filters);
     }
 
-    public function multiSearch()
-    {
-        if ($this->preText) {
-            $this->search = '';
-            $this->multiSearch = $this->formatTextToArray($this->preText);
-            $this->gotoPage(1);
-        }
+    // ---- filtros ----------------------------------------------------------------------------------------------------
 
-        $this->dispatchBrowserEvent('hideModal');
+    protected function listFilterDefinitions(): array
+    {
+        return [
+            'company'  => ['label' => 'Empresa'],
+            'role'     => ['label' => 'Perfil'],
+            'activity' => ['label' => 'Atividade'],
+            'presence' => ['label' => 'Conexão'],
+        ];
     }
 
-    public function updatedSearch()
+    protected function listFilterOptions(): array
     {
-        if ($this->search) {
-            $this->multiSearch = [];
-            $this->preText = '';
-        }
-
-        $this->gotoPage(1);
+        return [
+            'company' => $this->rememberFilterOptions('company', fn () => $this->companies()
+                ->map(fn (Company $c) => ['v' => (string) $c->id, 'l' => $c->name])->values()->all()),
+            'role'     => collect(UserListQuery::ROLES)->map(fn ($label, $key) => ['v' => $key, 'l' => $label])->values()->all(),
+            'activity' => $this->rememberFilterOptions('activity', fn () => Service::query()->orderBy('service')->get(['uuid', 'service'])
+                ->map(fn (Service $s) => ['v' => (string) $s->uuid, 'l' => $s->service])->values()->all()),
+            'presence' => [
+                ['v' => 'online', 'l' => 'Online agora'],
+                ['v' => 'offline', 'l' => 'Offline'],
+                ['v' => 'never', 'l' => 'Nunca acessaram'],
+            ],
+        ];
     }
 
-    public function updatedPerPage($value)
+    protected function listFilterCacheScope(): string
     {
-        if ((int) $value !== 30) {
-            $this->perPage = 30;
-        }
+        return static::class . ':' . (UserListQuery::isScoped(auth()->user()) ? auth()->id() : 'all');
     }
 
-    public function updatedSearchBy()
+    private function companies()
     {
-        $this->gotoPage(1);
+        $actor = auth()->user();
+
+        return Company::query()
+            ->when(UserListQuery::isScoped($actor), fn ($q) => $q->whereIn('id', SicodeRules::visibleCompanyIdsFor($actor)))
+            ->orderBy('name')
+            ->get(['id', 'name']);
     }
 
-    public function updatedStatusFilter()
+    public function updatingSearch(): void
     {
-        $this->gotoPage(1);
+        $this->resetPage();
+        $this->selected = [];
     }
 
-    public function updatedDeletedFilter()
+    public function updatedTab(): void
     {
-        $this->gotoPage(1);
+        $this->tab      = in_array($this->tab, ['active', 'deleted', 'all'], true) ? $this->tab : 'active';
+        $this->selected = [];
+        $this->resetPage();
     }
 
-    public function updatedRoleFilter()
+    public function updatedPerPage(): void
     {
-        $this->gotoPage(1);
+        $this->perPage = in_array((int) $this->perPage, [25, 50, 100], true) ? (int) $this->perPage : 25;
+        $this->resetPage();
     }
 
-    public function updatedSelectedCompany()
+    public function setTab(string $tab): void
     {
-        $this->gotoPage(1);
+        $this->tab = $tab;
+        $this->updatedTab();
     }
 
-    public function refreshAll()
+    /** Cartão "Online"/"Nunca acessaram": liga e desliga um filtro de conexão. */
+    public function quickPresence(string $value): void
+    {
+        $current = $this->filterValues('presence');
+
+        $this->tab = 'active';
+        $this->applyListFilters(array_merge($this->filters, ['presence' => $current === [$value] ? [] : [$value]]));
+    }
+
+    public function clearAllCriteria(): void
+    {
+        $this->search = '';
+        $this->bulk   = [];
+        $this->tab    = 'active';
+        $this->clearListFilters();
+    }
+
+    public function clearSelection(): void
     {
         $this->selected = [];
-        $this->emitSelf('refresh_table_user');
     }
 
-    public function editInMass()
+    public function refreshAll(): void
     {
-        $this->emitTo('admin.user.actions.usuario-mass', 'alterUsers', $this->selected);
+        $this->selected = [];
     }
 
-    public function checkAllSelect($items)
+    // ---- busca em massa ---------------------------------------------------------------------------------------------
+
+    public function openBulk(): void
     {
-        $items = $items->pluck('id')->toArray();
-
-        $this->selectAll = empty(array_diff($items, $this->selected));
-
-        return $this->selectAll;
+        $this->bulkText = implode("\n", $this->bulk);
+        $this->bulkOpen = true;
     }
 
-    public function setSelectAll()
+    public function closeBulk(): void
     {
-        $idsToKeep = $this->user->pluck('id')->toArray();
+        $this->bulkOpen = false;
+    }
 
-        if ($this->selectAll) {
-            foreach ($idsToKeep as $id) {
-                if (!in_array($id, $this->selected)) {
-                    $this->selected[] = $id;
-                }
-            }
-        } else {
-            $newSelected = [];
+    public function applyBulk(): void
+    {
+        $this->bulk = collect(preg_split('/[\r\n,;\t]+/', $this->bulkText))
+            ->map(fn ($v) => trim((string) $v))->filter()->unique()->take(500)->values()->all();
+        $this->search   = '';
+        $this->bulkOpen = false;
+        $this->selected = [];
+        $this->resetPage();
+    }
 
-            foreach ($this->selected as $id) {
-                if (!in_array($id, $idsToKeep)) {
-                    $newSelected[] = $id;
-                }
-            }
+    public function clearBulk(): void
+    {
+        $this->bulk = [];
+        $this->resetPage();
+    }
 
-            $this->selected = $newSelected;
+    // ---- ações ------------------------------------------------------------------------------------------------------
+
+    public function newUser(): void
+    {
+        $this->emitTo('admin.user.actions.usuario', 'newUser');
+    }
+
+    public function edit(string $userId): void
+    {
+        if ($this->visibleIds([$userId]) === []) {
+            $this->errorAlert(UserAdminException::of(ErrorCode::UserNotVisible, 'Este usuário não está no seu alcance ou não existe mais.')->userMessage(), 'Usuário indisponível');
+
+            return;
+        }
+
+        $this->emitTo('admin.user.actions.usuario', 'openUser', ['id' => $userId]);
+    }
+
+    public function editSelected(): void
+    {
+        $ids = $this->visibleIds($this->selected);
+
+        if ($ids) {
+            $this->emitTo('admin.user.actions.usuario-mass', 'alterUsers', $ids);
         }
     }
 
-    public function export_excel(): void
+    public function ask(string $action, string $userId): void
     {
-        $params = [
-            'search' => $this->search,
-            'searchBy' => $this->searchBy,
-            'selectedCompany' => $this->selectedCompany,
-            'multiSearch' => $this->multiSearch,
-            'statusFilter' => $this->statusFilter,
-            'deletedFilter' => $this->deletedFilter,
-            'roleFilter' => $this->roleFilter,
-        ];
+        $this->openConfirmation($action, [$userId]);
+    }
 
-        ExportUserListJob::dispatch($params, (string) auth()->id());
+    public function askSelected(string $action): void
+    {
+        $this->openConfirmation($action, $this->selected);
+    }
+
+    private function openConfirmation(string $action, array $ids): void
+    {
+        abort_unless(isset(self::ACTIONS[$action]), 404);
+
+        $ids = $this->visibleIds($ids);
+
+        if ($ids) {
+            $this->confirming = ['action' => $action, 'ids' => $ids];
+        }
+    }
+
+    public function cancelConfirmation(): void
+    {
+        $this->confirming = null;
+    }
+
+    public function confirm(): void
+    {
+        if (!$this->confirming) {
+            return;
+        }
+
+        ['action' => $action, 'ids' => $ids] = $this->confirming;
+        $this->confirming                    = null;
+
+        try {
+            $count = 0;
+
+            foreach (User::withTrashed()->whereIn('id', $this->visibleIds($ids))->get() as $user) {
+                $count += $this->apply($action, $user) ? 1 : 0;
+            }
+
+            $this->selected = [];
+            $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'success', 'title' => $this->doneMessage($action, $count), 'timer' => 2500]);
+        } catch (UserAdminException $e) {
+            $this->errorAlert($e->userMessage(), 'Não foi possível concluir');
+        } catch (\Throwable $e) {
+            $this->errorAlert($e, 'Não foi possível concluir', ErrorCode::AdminUnexpected, ['action' => $action]);
+        }
+    }
+
+    private function apply(string $action, User $user): bool
+    {
+        return match ($action) {
+            'remove'         => $this->remove($user),
+            'restore'        => $user->trashed() ? (bool) $user->restore() : false,
+            'reset_password' => $user->trashed() ? false : $this->resetPassword($user),
+            default          => false,
+        };
+    }
+
+    private function remove(User $user): bool
+    {
+        if ($user->trashed()) {
+            return false;
+        }
+
+        if ((string) $user->id === (string) auth()->id() || (string) $user->id === (string) $this->masterId()) {
+            throw UserAdminException::of(ErrorCode::UserProtected, "{$user->name}: ninguém remove o próprio acesso nem o do administrador principal.");
+        }
+
+        return (bool) $user->delete();
+    }
+
+    private function resetPassword(User $user): bool
+    {
+        $user->password   = Hash::make(AccessMessage::TEMP_PASSWORD);
+        $user->first_pass = true;
+
+        return $user->save();
+    }
+
+    private function doneMessage(string $action, int $count): string
+    {
+        $who = $count === 1 ? '1 usuário' : "{$count} usuários";
+
+        return match ($action) {
+            'remove'         => "Acesso removido de {$who}. O histórico fica guardado e dá para reativar.",
+            'restore'        => "Acesso reativado para {$who}.",
+            'reset_password' => "Senha redefinida para {$who}. Use \"Copiar acesso\" para mandar a senha temporária.",
+            default          => 'Alteração concluída.',
+        };
+    }
+
+    public function export(): void
+    {
+        ExportUserListJob::dispatch($this->queryParams(), (string) auth()->id());
 
         $this->dispatchBrowserEvent('swal', [
             'position' => 'center',
-            'icon' => 'success',
-            'title' => 'Exportação iniciada',
-            'html' => "<div class='card'><div class='card-body'><p>A lista de usuários está sendo gerada em fila.</p><p class='fw-bold'>Você será notificado quando o arquivo estiver pronto.</p></div></div>",
-            'timer' => 4500,
+            'icon'     => 'success',
+            'title'    => 'Exportação iniciada',
+            'text'     => 'A lista de usuários está sendo gerada. Você será avisado quando o arquivo estiver pronto.',
+            'timer'    => 4000,
         ]);
     }
 
-    public function getUserProperty()
+    // ---- consulta ---------------------------------------------------------------------------------------------------
+
+    private function queryParams(): array
     {
-        return User::query()
-            ->when(
-                Auth()->User()->contract,
-                function ($q) {
-                    return $q->whereIn('company_id', SicodeRules::visibleCompanyIdsFor(Auth()->User()));
-                }
-            )
-            ->withTrashed()
-            ->when($this->deletedFilter === 'active', function ($q) {
-                return $q->whereNull('users.deleted_at');
-            })
-            ->when($this->deletedFilter === 'deleted', function ($q) {
-                return $q->onlyTrashed();
-            })
-            ->when($this->search, function ($q, $s) {
-                return $q->where(function ($searchQuery) use ($s) {
-                    $term = trim((string) $s);
-                    $like = '%'.$term.'%';
+        return ['search' => $this->search, 'tab' => $this->tab, 'filters' => $this->filters, 'bulk' => $this->bulk];
+    }
 
-                    if ($this->searchBy === 'email') {
-                        return $searchQuery->where('email', 'like', $like);
-                    }
+    private ?UserListQuery $queryMemo = null;
 
-                    if ($this->searchBy === 'registration') {
-                        return $searchQuery->where('Registration', 'like', $like);
-                    }
+    private function listQuery(): UserListQuery
+    {
+        return $this->queryMemo ??= new UserListQuery(auth()->user(), $this->queryParams());
+    }
 
-                    if ($this->searchBy === 'id') {
-                        return $searchQuery->where('id', 'like', $like);
-                    }
+    /** Só os ids que o usuário logado enxerga (o perfil contrato não age fora das empresas visíveis). */
+    private function visibleIds(array $ids): array
+    {
+        $ids = array_values(array_unique(array_map('strval', $ids)));
 
-                    return $searchQuery->where('name', 'like', $like)
-                        ->orWhere('email', 'like', $like)
-                        ->orWhere('Registration', 'like', $like)
-                        ->orWhere('id', 'like', $like);
-                });
-            })
-            ->when($this->selectedCompany, function ($q, $s) {
-                return $q->where('company_id', $s);
-            })
-            ->when($this->multiSearch, function ($q) {
-                return $q->where(function ($multiQuery) {
-                    $multiQuery->whereIn('id', $this->multiSearch)
-                        ->orWhereIn('email', $this->multiSearch)
-                        ->orWhereIn('Registration', $this->multiSearch);
-                });
-            })
-            ->when($this->statusFilter === 'online', function ($q) {
-                return $q->whereRelation('Watchdog', 'watchdog', true);
-            })
-            ->when($this->statusFilter === 'offline', function ($q) {
-                return $q->where(function ($offlineQuery) {
-                    $offlineQuery->whereDoesntHave('Watchdog')
-                        ->orWhereRelation('Watchdog', 'watchdog', false);
-                });
-            })
-            ->when(in_array($this->roleFilter, $this->allowedRoleFilters, true), function ($q) {
-                $role = $this->roleFilter;
-                return $q->where($role, true);
-            })
-            ->with('Employee.Contract.Company', 'Watchdog', 'ToServices.Service')
-            ->orderBy('name');
+        if ($ids === []) {
+            return [];
+        }
+
+        return UserListQuery::scopeFor(auth()->user())->whereIn('users.id', $ids)->pluck('users.id')->map(fn ($id) => (string) $id)->all();
+    }
+
+    private ?string $masterMemo = null;
+
+    /** Administrador principal (o `User::first()` de sempre): ninguém o remove nem entra como ele. */
+    private function masterId(): ?string
+    {
+        return $this->masterMemo ??= (string) User::query()->value('id');
     }
 
     public function render()
     {
+        $query = $this->listQuery();
+
+        $users = $query->query()
+            ->with(['Company:id,name', 'Employee.Contract:id,number', 'Watchdog', 'ToServices.Service:uuid,service'])
+            ->paginate($this->perPage);
+
+        $confirmUsers = $this->confirming
+            ? User::withTrashed()->whereIn('id', $this->confirming['ids'])->orderBy('name')->get(['id', 'name', 'email'])
+            : collect();
+
         return view('livewire.admin.user.table', [
-            'users_l' => $this->user->paginate(30),
-            'totalUsers' => $this->user->count(),
-            'onlineUsers' => (clone $this->user)->whereRelation('Watchdog', 'watchdog', true)->count(),
+            'users'        => $users,
+            'counts'       => $query->counts(),
+            'matches'      => $query->matches(),
+            'roles'        => UserListQuery::ROLES,
+            'actions'      => self::ACTIONS,
+            'confirmUsers' => $confirmUsers,
+            'hasCriteria'  => $this->hasListFilters() || trim($this->search) !== '' || $this->bulk !== [],
+            'meId'         => (string) auth()->id(),
+            'masterId'     => $this->masterId(),
+            'isSuperAdm'   => (bool) auth()->user()?->superadm,
         ]);
     }
 }

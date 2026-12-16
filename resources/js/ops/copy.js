@@ -26,3 +26,33 @@ document.addEventListener('click', (event) => {
     document.body.removeChild(area);
     done();
 });
+
+// Botão que copia um texto pronto (`[data-ops-copy="…"]`, ex.: "Copiar acesso" do usuário). Copia no próprio clique, sem ida
+// ao servidor: em http (servidor interno) o navegador só libera a cópia dentro do gesto do usuário.
+export function opsCopyText(text, message = 'Copiado para a área de transferência.') {
+    const done = () => window.dispatchEvent(new CustomEvent('torrada', { detail: { status: 'success', menssage: message } }));
+
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(done);
+        return;
+    }
+
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    document.execCommand('copy');
+    document.body.removeChild(area);
+    done();
+}
+
+document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-ops-copy]');
+    if (!button) { return; }
+
+    event.preventDefault();
+    opsCopyText(button.getAttribute('data-ops-copy') || '', button.getAttribute('data-ops-copy-message') || undefined);
+});

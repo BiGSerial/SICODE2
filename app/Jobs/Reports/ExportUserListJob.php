@@ -5,13 +5,13 @@ namespace App\Jobs\Reports;
 use App\Exports\Reports\UserListExport;
 use App\Models\User;
 use App\Notifications\SystemNotification;
+use App\Services\Users\UserListQuery;
+use App\Support\Notifications\UserNotificationData;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Queue\{InteractsWithQueue, SerializesModels};
+use Illuminate\Support\Facades\{Log, Storage};
 use Maatwebsite\Excel\Facades\Excel;
 
 class ExportUserListJob implements ShouldQueue
@@ -32,30 +32,11 @@ class ExportUserListJob implements ShouldQueue
 
     public int $timeout = 1200;
 
-    private array $allowedRoleFilters = [
-        'superadm',
-        'admin',
-        'management',
-        'engineer',
-        'responsible',
-        'operator',
-        'user',
-        'onlyparner',
-        'analyst',
-    ];
-
     public function __construct(array $params, string $userId)
     {
         $this->onQueue('exports');
-        $this->params = array_merge([
-            'search' => null,
-            'searchBy' => 'all',
-            'selectedCompany' => null,
-            'multiSearch' => [],
-            'statusFilter' => 'all',
-            'deletedFilter' => 'active',
-            'roleFilter' => '',
-        ], $params);
+        // Mesmos parâmetros da tela (App\Services\Users\UserListQuery): search, tab, filters, bulk.
+        $this->params = array_merge(['search' => '', 'tab' => 'active', 'filters' => [], 'bulk' => []], $params);
 
         $this->userId = $userId;
     }
@@ -63,19 +44,21 @@ class ExportUserListJob implements ShouldQueue
     public function handle(): void
     {
         $requestUser = User::find($this->userId);
-        $filePath = null;
-        $disk = Storage::disk('local');
+        $filePath    = null;
+        $disk        = Storage::disk('local');
 
         if (!$requestUser) {
             return;
         }
 
         try {
-            $stamp = now()->format('YmdHis');
+            $stamp    = now()->format('YmdHis');
             $filePath = "exports/user_list_{$stamp}.xlsx";
             $disk->makeDirectory('exports');
 
-            $users = $this->buildQuery($requestUser)->get();
+            $users = (new UserListQuery($requestUser, $this->params))->query()
+                ->with('Company', 'Watchdog', 'ToServices.Service')
+                ->get();
 
             Excel::store(new UserListExport($users), $filePath, 'local');
 
@@ -83,19 +66,18 @@ class ExportUserListJob implements ShouldQueue
                 throw new \RuntimeException('Arquivo nao foi gerado.');
             }
 
-            $requestUser->notify(new SystemNotification(
-                'Exportacao de Usuarios',
-                'Seu arquivo de usuarios foi gerado e esta pronto para download.',
-                Storage::url($filePath),
-                4,
-                []
-            ));
+            $requestUser->notify(new SystemNotification(new UserNotificationData(
+                title: 'Exportação de usuários',
+                message: 'A lista de usuários foi gerada e está pronta para download.',
+                link: Storage::url($filePath),
+                status: 'download',
+            )));
         } catch (\Throwable $exception) {
             Log::error('ExportUserListJob falhou', [
                 'error_message' => $exception->getMessage(),
-                'trace' => $exception->getTraceAsString(),
-                'params' => $this->params,
-                'attempt' => $this->attempts(),
+                'trace'         => $exception->getTraceAsString(),
+                'params'        => $this->params,
+                'attempt'       => $this->attempts(),
             ]);
 
             if ($filePath && $disk->exists($filePath)) {
@@ -109,82 +91,12 @@ class ExportUserListJob implements ShouldQueue
     public function failed(\Throwable $exception): void
     {
         if ($user = User::find($this->userId)) {
-            $user->notify(new SystemNotification(
-                'Erro ao gerar exportacao de usuarios',
-                "Ocorreu um erro ao gerar o arquivo.\n".$exception->getMessage(),
-                null,
-                5,
-                []
-            ));
+            $user->notify(new SystemNotification(new UserNotificationData(
+                title: 'Exportação de usuários falhou',
+                message: 'A lista de usuários não pôde ser gerada após novas tentativas. Tente novamente mais tarde.',
+                status: 'error',
+            )));
         }
     }
 
-    private function buildQuery(User $viewer)
-    {
-        return User::query()
-            ->when(
-                $viewer->contract,
-                function ($q) use ($viewer) {
-                    return $q->whereIn('company_id', \App\Support\SicodeRules::visibleCompanyIdsFor($viewer));
-                }
-            )
-            ->withTrashed()
-            ->when(($this->params['deletedFilter'] ?? 'active') === 'active', function ($q) {
-                return $q->whereNull('users.deleted_at');
-            })
-            ->when(($this->params['deletedFilter'] ?? 'active') === 'deleted', function ($q) {
-                return $q->onlyTrashed();
-            })
-            ->when($this->params['search'] ?? null, function ($q, $s) {
-                return $q->where(function ($searchQuery) use ($s) {
-                    $term = trim((string) $s);
-                    $like = '%'.$term.'%';
-                    $searchBy = (string) ($this->params['searchBy'] ?? 'all');
-
-                    if ($searchBy === 'email') {
-                        return $searchQuery->where('email', 'like', $like);
-                    }
-
-                    if ($searchBy === 'registration') {
-                        return $searchQuery->where('Registration', 'like', $like);
-                    }
-
-                    if ($searchBy === 'id') {
-                        return $searchQuery->where('id', 'like', $like);
-                    }
-
-                    return $searchQuery->where('name', 'like', $like)
-                        ->orWhere('email', 'like', $like)
-                        ->orWhere('Registration', 'like', $like)
-                        ->orWhere('id', 'like', $like);
-                });
-            })
-            ->when($this->params['selectedCompany'] ?? null, function ($q, $companyId) {
-                return $q->where('company_id', $companyId);
-            })
-            ->when($this->params['multiSearch'] ?? null, function ($q) {
-                $multiSearch = (array) ($this->params['multiSearch'] ?? []);
-
-                return $q->where(function ($multiQuery) use ($multiSearch) {
-                    $multiQuery->whereIn('id', $multiSearch)
-                        ->orWhereIn('email', $multiSearch)
-                        ->orWhereIn('Registration', $multiSearch);
-                });
-            })
-            ->when(($this->params['statusFilter'] ?? 'all') === 'online', function ($q) {
-                return $q->whereRelation('Watchdog', 'watchdog', true);
-            })
-            ->when(($this->params['statusFilter'] ?? 'all') === 'offline', function ($q) {
-                return $q->where(function ($offlineQuery) {
-                    $offlineQuery->whereDoesntHave('Watchdog')
-                        ->orWhereRelation('Watchdog', 'watchdog', false);
-                });
-            })
-            ->when(in_array((string) ($this->params['roleFilter'] ?? ''), $this->allowedRoleFilters, true), function ($q) {
-                $role = (string) $this->params['roleFilter'];
-                return $q->where($role, true);
-            })
-            ->with('Company', 'Watchdog', 'ToServices.Service')
-            ->orderBy('name');
-    }
 }

@@ -143,6 +143,14 @@ class User extends Authenticatable
                 }
             }
         });
+
+        // E-mail, matrícula, empresa e nome antigos ficam no histórico: a busca por contexto continua achando a pessoa por eles.
+        static::updating(fn (self $user) => UserIdentityHistory::recordChanges($user));
+    }
+
+    public function identityHistory(): HasMany
+    {
+        return $this->hasMany(UserIdentityHistory::class);
     }
 
     public function Employee()
