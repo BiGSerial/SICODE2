@@ -72,7 +72,7 @@
                     :title="$hasCriteria ? 'Nenhuma D5 com esses filtros' : ($returned ? 'Nenhuma D5 rejeitada' : 'Sem D5 para execução')"
                     :text="$hasCriteria ? 'Ajuste ou limpe os filtros para ver mais D5.' : 'Quando uma D5 for despachada para a sua empresa, ela aparece aqui.'" />
             @else
-                <div class="table-responsive">
+                <div class="ops-table-wrap">
                     <table class="table mp-table align-middle mb-0">
                         <colgroup>
                             <col style="width: 150px">

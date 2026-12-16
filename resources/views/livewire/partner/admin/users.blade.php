@@ -41,7 +41,7 @@
             wire:click.prevent="quickFilter('presence', 'never')" title="Filtrar quem ainda não entrou no sistema" />
         <x-ops.stat tone="blue" label="Administradores" :value="number_format($counts['admins'], 0, ',', '.')" icon="ri-shield-user-line" :active="$isActive && $roleFilter === ['admin']"
             wire:click.prevent="quickFilter('role', 'admin')" title="Filtrar administradores da empresa" />
-        <x-ops.stat tone="red" label="Desativados" :value="number_format($counts['disabled'], 0, ',', '.')" icon="ri-user-forbid-line" :active="!$isActive"
+        <x-ops.stat tone="red" label="Desativados" :value="number_format($counts['disabled'], 0, ',', '.')" icon="ri-forbid-line" :active="!$isActive"
             wire:click.prevent="setTab('disabled')" title="Ver quem está sem acesso" />
     </section>
 
@@ -86,7 +86,7 @@
                     :title="$hasCriteria ? 'Nenhum usuário com esses filtros' : ($isActive ? 'Nenhum usuário cadastrado ainda' : 'Ninguém está sem acesso')"
                     :text="$hasCriteria ? 'Ajuste ou limpe os filtros para ver mais usuários.' : ($isActive ? 'Cadastre o primeiro usuário ou importe uma planilha com vários de uma vez.' : 'Quando você desativar o acesso de alguém, ele aparece aqui e pode ser reativado.')" />
             @else
-                <div class="table-responsive">
+                <div class="ops-table-wrap">
                     <table class="table mp-table align-middle mb-0">
                         <colgroup>
                             <col style="width: 44px">
@@ -142,7 +142,7 @@
                                     </td>
                                     <td>
                                         @if (!$isActive)
-                                            <x-ops.badge tone="red" icon="ri-user-forbid-line" label="Sem acesso" :hint="'Desativado em ' . optional($user->deleted_at)->format('d/m/Y H:i')" />
+                                            <x-ops.badge tone="red" icon="ri-forbid-line" label="Sem acesso" :hint="'Desativado em ' . optional($user->deleted_at)->format('d/m/Y H:i')" />
                                         @elseif ($online)
                                             <x-ops.badge tone="green" icon="ri-wifi-line" label="Online" hint="Ativo nos últimos 5 minutos" />
                                         @elseif (!$user->last_login_at)
@@ -181,7 +181,7 @@
                                                         @endif
                                                         @if ($canDisable && !$isMe)
                                                             <li><hr class="dropdown-divider"></li>
-                                                            <li><button type="button" class="dropdown-item text-danger" wire:click="ask('disable', '{{ $user->id }}')"><i class="ri-user-forbid-line align-middle"></i> Desativar acesso</button></li>
+                                                            <li><button type="button" class="dropdown-item text-danger" wire:click="ask('disable', '{{ $user->id }}')"><i class="ri-forbid-line align-middle"></i> Desativar acesso</button></li>
                                                         @endif
                                                     </ul>
                                                 </div>
@@ -209,7 +209,7 @@
                     @endif
                 @endif
                 @if ($canDisable)
-                    <button type="button" class="btn btn-danger btn-sm" wire:click="askSelected('disable')"><i class="ri-user-forbid-line" aria-hidden="true"></i> Desativar</button>
+                    <button type="button" class="btn btn-danger btn-sm" wire:click="askSelected('disable')"><i class="ri-forbid-line" aria-hidden="true"></i> Desativar</button>
                 @endif
             @elseif ($canDisable)
                 <button type="button" class="btn btn-light btn-sm" wire:click="askSelected('restore')"><i class="ri-user-follow-line" aria-hidden="true"></i> Reativar acesso</button>

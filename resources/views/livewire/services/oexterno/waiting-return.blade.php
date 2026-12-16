@@ -169,7 +169,7 @@
             <div class="user-activity-table-header bg-danger d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
                 <div>
                     <h5 class="user-activity-table-title">
-                        <i class="ri-hourglass-line me-2"></i>Aguardando retorno interno
+                        <i class="ri-timer-line me-2"></i>Aguardando retorno interno
                     </h5>
                     <div class="user-activity-table-subtitle">
                         Acompanhe execução, responsável e tempo total de cada retorno.

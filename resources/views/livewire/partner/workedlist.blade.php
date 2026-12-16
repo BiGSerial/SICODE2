@@ -73,7 +73,7 @@
                     :title="$hasCriteria ? 'Nenhum informe com esses filtros' : 'Nenhum informe encontrado'"
                     :text="$hasCriteria ? 'Ajuste ou limpe os filtros para ver mais informes.' : 'Quando a sua empresa informar uma obra concluída, ela aparece aqui.'" />
             @else
-                <div class="table-responsive">
+                <div class="ops-table-wrap">
                     <table class="table mp-table align-middle mb-0">
                         <colgroup>
                             <col style="width: 110px">

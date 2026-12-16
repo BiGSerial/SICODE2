@@ -194,7 +194,7 @@
                                                     <li><a class="dropdown-item" href="#" wire:click.prevent="$emitTo('components.modal.priority', 'infoPriority', {{ $item->id }})"><i class="ri-file-info-line text-primary align-middle"></i> Ver prioridade</a></li>
                                                 @endif
                                                 @if ($item->d5)
-                                                    <li><a class="dropdown-item" href="#" wire:click.prevent="$emitTo('dispatchs.common.reclaim-info', 'getInfoByProduction', {{ $item->id }})"><i class="ri-loop-left-line text-primary align-middle"></i> Ver retorno interno</a></li>
+                                                    <li><a class="dropdown-item" href="#" wire:click.prevent="$emitTo('dispatchs.common.reclaim-info', 'getInfoByProduction', {{ $item->id }})"><i class="ri-refresh-line text-primary align-middle"></i> Ver retorno interno</a></li>
                                                 @endif
                                                 <li>
                                                     @if ($item->user_id)

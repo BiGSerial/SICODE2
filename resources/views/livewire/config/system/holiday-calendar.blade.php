@@ -71,7 +71,7 @@
 
         <div wire:loading.delay.class="d-none">
             @if ($rows->isEmpty())
-                <x-closure.empty-state icon="ri-calendar-close-line" :title="'Sem calendário de ' . $state . ' para ' . $year"
+                <x-closure.empty-state icon="ri-calendar-event-line" :title="'Sem calendário de ' . $state . ' para ' . $year"
                     text="Use “Sincronizar com a Feriados API” para carregar os feriados deste ano. Enquanto isso, só fins de semana deixam de contar como dia útil." />
             @else
                 <div class="ops-table-wrap">

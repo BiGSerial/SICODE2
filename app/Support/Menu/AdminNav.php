@@ -27,8 +27,7 @@ final class AdminNav extends SidebarNav
                         self::item('hierarquia', 'Hierarquia de usuários', 'admin.user.hierarchy', 'ri-organization-chart'),
                     ]),
                     self::group('empresas', 'Empresas', 'ri-building-4-line', [
-                        self::item('empresas', 'Empresas', 'admin.company.list', 'ri-building-4-line', [], [], [], ['can' => 'superadm']),
-                        self::item('contratos', 'Contratos', 'admin.company.contracts_list', 'ri-file-text-line', [], [], [], ['can' => 'superadm']),
+                        self::item('empresas', 'Empresas e contratos', 'admin.company.list', 'ri-building-4-line', ['admin.company.'], [], [], ['can' => 'superadm']),
                     ]),
                     self::group('catalogos', 'Catálogos', 'ri-price-tag-3-line', [
                         self::item('categorias', 'Categorias e motivos', 'admin.category.main', 'ri-price-tag-3-line', [], [], [], ['can' => 'superadm']),

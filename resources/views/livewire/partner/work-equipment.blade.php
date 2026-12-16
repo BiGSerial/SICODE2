@@ -73,7 +73,7 @@
                     :title="$hasCriteria ? 'Nenhum equipamento com esses filtros' : 'Nenhum equipamento encontrado'"
                     :text="$hasCriteria ? 'Ajuste ou limpe os filtros para ver mais equipamentos.' : 'Os equipamentos declarados nos informes de conclusão aparecem aqui.'" />
             @else
-                <div class="table-responsive">
+                <div class="ops-table-wrap">
                     <table class="table mp-table align-middle mb-0">
                         <colgroup>
                             <col style="width: 150px">

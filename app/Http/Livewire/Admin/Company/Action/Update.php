@@ -3,18 +3,53 @@
 namespace App\Http\Livewire\Admin\Company\Action;
 
 use App\Exports\Admin\Company\{UserRegistrationErrorsExport, UserRegistrationWorkbookExport};
-use App\Models\{Andresscompany, Centerjob, Company, Contract, PartnerCompanyPermissionGrant, Service};
-use App\Services\Admin\Company\UserRegistrationWorkbookService;
+use App\Http\Livewire\Concerns\ShowsErrorAlert;
+use App\Models\{Andresscompany, Centerjob, Company, PartnerCompanyPermissionGrant, Service};
+use App\Services\Admin\Company\{CompanyAdminException, CompanyAdminService, CompanyBulkSchema, UserRegistrationWorkbookService};
 use App\Services\Files\EntityImageService;
 use App\Services\PartnerAccess\PartnerPermissionCatalog;
+use App\Support\Errors\ErrorCode;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\{Component, WithFileUploads};
 use Maatwebsite\Excel\Facades\Excel;
 
+/**
+ * Cadastro completo da empresa (modal da tela Empresas): dados e logos, endereços, centros e depósitos, contratos e atividades,
+ * unidades, permissões da parceira e ficha de usuários. É o ÚNICO lugar em que se edita contrato. docs/admin/EMPRESAS.md
+ *
+ * Dados e permissões vão juntos no "Salvar alterações"; as outras seções gravam item a item.
+ */
 class Update extends Component
 {
+    use ShowsErrorAlert;
     use WithFileUploads;
+
+    public const SECTIONS = [
+        'dados'      => 'Dados e identidade',
+        'enderecos'  => 'Endereços',
+        'depositos'  => 'Centros e depósitos',
+        'contratos'  => 'Contratos e atividades',
+        'unidades'   => 'Unidades',
+        'permissoes' => 'Permissões',
+        'massa'      => 'Cadastro por ficha',
+    ];
+
+    /** Posição da foto => [coluna, rótulo]. */
+    public const LOGOS = [
+        ['img_w_path', 'Logo para fundo claro'],
+        ['img_b_path', 'Logo para fundo escuro'],
+        ['img_rw_path', 'Logo reduzida para fundo claro'],
+        ['img_rb_path', 'Logo reduzida para fundo escuro'],
+    ];
+
+    private const RELATIONS = ['parent', 'branches.Address', 'branches.contracts.services', 'Address', 'Centerjobs', 'contracts.services'];
+
+    public bool $open = false;
+
+    public string $section = 'dados';
+
+    public ?Company $company = null;
 
     public $photo0;
 
@@ -24,15 +59,14 @@ class Update extends Component
 
     public $photo3;
 
-    public ?Company $company = null;
+    /** Formulários abertos (null = fechado). */
+    public ?array $newAddress = null;
 
-    public $addresses = [];
+    public ?array $centerjob = null;
 
-    public ?Andresscompany $newAddress = null;
+    public bool $showContractForm = false;
 
-    public ?Centerjob $centerjob = null;
-
-    public ?Contract $contractForm = null;
+    public ?int $contractId = null;
 
     public $contractNumber = '';
 
@@ -48,17 +82,13 @@ class Update extends Component
 
     public $contractActivitySearch = '';
 
-    public $showContractForm = false;
-
-    public $contractDeleteId;
+    public bool $showBranchForm = false;
 
     public $branchName = '';
 
     public $branchEmail = '';
 
     public $branchTelephone = '';
-
-    public $showBranchForm = false;
 
     public $branchSearch = '';
 
@@ -72,392 +102,303 @@ class Update extends Component
 
     public bool $partnerGrantConfigured = false;
 
-    protected $listeners = [
-        'refreshlist' => '$refresh',
-        'openModal',
-        'confirm_remove_company_contract' => 'removeContractConfirmed',
-    ];
+    protected $listeners = ['openModal'];
 
     protected $rules = [
-        'company.name'                         => 'required|string|max:255',
-        'company.email'                        => 'required|email',
-        'company.telephone'                    => 'required|string',
+        'company.name'                         => 'required|string|min:2|max:255|not_regex:/[\/]/',
+        'company.email'                        => 'required|email:rfc|max:255',
+        'company.telephone'                    => 'nullable|string|max:30',
         'company.partner_user_inactivity_days' => 'nullable|integer|min:1|max:3650',
-        'addresses'                            => 'nullable|array',
-        'addresses.*.street'                   => 'nullable|string',
-        'addresses.*.city'                     => 'nullable|string',
-        'addresses.*.uf'                       => 'nullable|string|size:2',
-        'addresses.*.complement'               => 'nullable|string',
-        'newAddress.street'                    => 'nullable|string',
-        'newAddress.city'                      => 'nullable|string',
-        'newAddress.uf'                        => 'nullable|string|size:2',
-        'newAddress.complement'                => 'nullable|string',
-        'centerjob.center'                     => 'nullable|string',
-        'centerjob.deposit'                    => 'nullable|string',
-        'centerjob.centerjob'                  => 'nullable|string',
         'photo0'                               => 'nullable|image|max:2048',
         'photo1'                               => 'nullable|image|max:2048',
         'photo2'                               => 'nullable|image|max:2048',
         'photo3'                               => 'nullable|image|max:2048',
-        'registrationWorkbook'                 => 'nullable|file|mimes:xlsx,xls|max:10240',
     ];
 
-    public function mount()
+    protected $messages = [
+        'company.name.required'                        => 'Informe o nome da empresa.',
+        'company.name.min'                             => 'O nome precisa de ao menos 2 letras.',
+        'company.name.not_regex'                       => 'O nome não pode conter "/".',
+        'company.email.required'                       => 'Informe o e-mail.',
+        'company.email.email'                          => 'Informe um e-mail válido (nome@dominio.com).',
+        'company.partner_user_inactivity_days.integer' => 'Informe um número de dias.',
+        'company.partner_user_inactivity_days.min'     => 'Use de 1 a 3650 dias, ou deixe vazio.',
+        'company.partner_user_inactivity_days.max'     => 'Use de 1 a 3650 dias, ou deixe vazio.',
+        'photo*.image'                                 => 'Envie uma imagem.',
+        'photo*.max'                                   => 'A imagem passa de 2 MB.',
+        'newAddress.city.required'                     => 'Informe o município.',
+        'newAddress.uf.required'                       => 'Escolha a UF.',
+        'newAddress.uf.in'                             => 'Escolha uma UF da lista.',
+        'centerjob.centerjob.required'                 => 'Informe o centro de trabalho.',
+        'contractNumber.required'                      => 'Informe o número do contrato.',
+        'contractDateEnd.required'                     => 'Informe a validade.',
+        'contractDateEnd.date'                         => 'Informe uma data válida.',
+        'contractSelectedServices.required'            => 'Libere ao menos uma atividade.',
+        'branchName.required'                          => 'Informe o nome da unidade.',
+        'branchName.not_regex'                         => 'O nome não pode conter "/".',
+        'branchEmail.required'                         => 'Informe o e-mail da unidade.',
+        'branchEmail.email'                            => 'Informe um e-mail válido.',
+        'registrationWorkbook.required'                => 'Escolha a ficha preenchida.',
+        'registrationWorkbook.mimes'                   => 'Envie a ficha em .xlsx ou .xls.',
+        'registrationWorkbook.max'                     => 'O arquivo passa de 10 MB.',
+    ];
+
+    // ---- abrir, trocar de seção e fechar ------------------------------------------------------------------------------
+
+    public function openModal(string $companyId, string $section = 'dados'): void
     {
-        for ($i = 0; $i < 4; $i++) {
-            $this->{"photo$i"} = null;
+        $this->closeEditor();
+        $this->company = Company::with(self::RELATIONS)->find($companyId);
+
+        if (!$this->company) {
+            $this->errorAlert(CompanyAdminException::of(ErrorCode::CompanyItemNotFound, 'Esta empresa não existe mais ou está inativa.')->userMessage(), 'Empresa indisponível');
+
+            return;
         }
-    }
 
-    public function title_img($id)
-    {
-        switch ($id) {
-            case '0':
-                return (object) [
-                    'title' => 'Logo para Fundo Claro',
-                    'name'  => 'img_w_path',
-                ];
-
-                break;
-            case '1':
-                return (object) [
-                    'title' => 'Logo para Fundo Escuro',
-                    'name'  => 'img_b_path',
-                ];
-
-                break;
-            case '2':
-                return (object) [
-                    'title' => 'Logo para Reduzido Fundo Claro',
-                    'name'  => 'img_rw_path',
-                ];
-
-                break;
-            case '3':
-                return (object) [
-                    'title' => 'Logo para Reduzido Fundo Escuro',
-                    'name'  => 'img_rb_path',
-                ];
-
-                break;
-            default:
-                return 'ERROR';
-
-                break;
-        }
-    }
-
-    public function openModal(Company $company)
-    {
-
-        $this->company   = $company->load('parent', 'branches.Address', 'branches.contracts.services', 'Address', 'Centerjobs', 'contracts.services');
-        $this->addresses = $this->company->Address;
-        $this->photo0    = null;
-        $this->photo1    = null;
-        $this->photo2    = null;
-        $this->photo3    = null;
-        $this->resetContractForm();
-        $this->resetBranchForm();
         $this->loadPartnerGrantPermissions();
-
-        // dd($this->company);
-
-        if ($this->company) {
-            $this->dispatchBrowserEvent('showModal', [
-                'id' => 'companyModal',
-            ]);
-        }
-
-        $this->emitSelf('refreshlist');
-
+        $this->section = isset(self::SECTIONS[$section]) ? $section : 'dados';
+        $this->open    = true;
     }
 
-    public function addAddress()
+    public function goTo(string $section): void
     {
-        $this->newAddress = new Andresscompany();
-
+        if (isset(self::SECTIONS[$section])) {
+            $this->section = $section;
+        }
     }
 
-    public function cancelAddress()
+    public function closeEditor(): void
+    {
+        $this->reset();
+        $this->resetValidation();
+    }
+
+    // ---- endereços ----------------------------------------------------------------------------------------------------
+
+    public function addAddress(): void
+    {
+        $this->newAddress = ['street' => '', 'complement' => '', 'city' => '', 'uf' => ''];
+    }
+
+    public function cancelAddress(): void
     {
         $this->newAddress = null;
+        $this->resetValidation();
     }
 
-    public function saveAddress()
+    public function saveAddress(): void
     {
-        try {
-            $this->validate([
-                'newAddress.street'     => 'nullable|string',
-                'newAddress.city'       => 'nullable|string',
-                'newAddress.uf'         => 'nullable|string|size:2',
-                'newAddress.complement' => 'nullable|string',
-            ]);
-
-        } catch (ValidationException $e) {
-            dd($e->errors());
+        if (!$this->company || $this->newAddress === null) {
+            return;
         }
 
-        if ($this->newAddress) {
-
-            $this->newAddress->company_id = $this->company->id;
-
-            if ($this->newAddress->save()) {
-                $this->newAddress = null;
-                $this->emitSelf('refreshlist');
-            }
-        }
-
-    }
-
-    public function removeAddress(Andresscompany $address)
-    {
-        if ($address) {
-            $address->delete();
-            $this->emitSelf('refreshlist');
-        }
-    }
-
-    public function addCenterjob()
-    {
-        $this->centerjob = new Centerjob();
-
-    }
-
-    public function cancelCenterjob()
-    {
-        $this->centerjob = null;
-    }
-
-    public function saveCenterjob()
-    {
         $this->validate([
-            'centerjob.center'    => 'nullable|string',
-            'centerjob.deposit'   => 'nullable|string',
-            'centerjob.centerjob' => 'nullable|string',
+            'newAddress.street'     => 'nullable|string|max:255',
+            'newAddress.complement' => 'nullable|string|max:255',
+            'newAddress.city'       => 'required|string|max:255',
+            'newAddress.uf'         => 'required|in:' . implode(',', CompanyBulkSchema::UFS),
         ]);
 
-        if ($this->centerjob) {
-
-            $this->centerjob->company_id = $this->company->id;
-            $this->centerjob->center     = strtoupper(trim($this->centerjob->center));
-            $this->centerjob->deposit    = strtoupper(trim($this->centerjob->deposit));
-            $this->centerjob->centerjob  = strtoupper(trim($this->centerjob->centerjob));
-
-            if ($this->centerjob->save()) {
-                $this->centerjob = null;
-                $this->reloadCompany();
-                $this->emitSelf('refreshlist');
-            }
-        }
-
+        $this->company->Address()->save(new Andresscompany(collect($this->newAddress)->only(['street', 'complement', 'city', 'uf'])->all()));
+        $this->newAddress = null;
+        $this->itemSaved();
     }
 
-    public function removeCenterjob(Centerjob $centerjob)
+    public function removeAddress(int $id): void
     {
-        if ($centerjob) {
-            $centerjob->delete();
-            $this->reloadCompany();
-            $this->emitSelf('refreshlist');
-        }
+        $this->company?->Address()->whereKey($id)->first()?->delete();
+        $this->itemSaved();
     }
 
-    public function newContract()
+    // ---- centros e depósitos ------------------------------------------------------------------------------------------
+
+    public function addCenterjob(): void
+    {
+        $this->centerjob = ['centerjob' => '', 'center' => '', 'deposit' => ''];
+    }
+
+    public function cancelCenterjob(): void
+    {
+        $this->centerjob = null;
+        $this->resetValidation();
+    }
+
+    public function saveCenterjob(): void
+    {
+        if (!$this->company || $this->centerjob === null) {
+            return;
+        }
+
+        $this->validate([
+            'centerjob.centerjob' => 'required|string|max:255',
+            'centerjob.center'    => 'nullable|string|max:255',
+            'centerjob.deposit'   => 'nullable|string|max:255',
+        ]);
+
+        $this->company->Centerjobs()->save(new Centerjob(
+            collect($this->centerjob)->only(['centerjob', 'center', 'deposit'])->map(fn ($v) => mb_strtoupper(trim((string) $v)))->all()
+        ));
+        $this->centerjob = null;
+        $this->itemSaved();
+    }
+
+    public function removeCenterjob(int $id): void
+    {
+        $this->company?->Centerjobs()->whereKey($id)->first()?->delete();
+        $this->itemSaved();
+    }
+
+    // ---- contratos e atividades ---------------------------------------------------------------------------------------
+
+    public function newContract(): void
     {
         $this->resetContractForm();
-        $this->contractForm     = new Contract();
         $this->contractService  = true;
         $this->showContractForm = true;
     }
 
-    public function editContract(Contract $contract)
+    public function editContract(int $id): void
     {
-        $this->contractForm             = $contract->load('services');
+        $contract = $this->company?->contracts()->with('services')->whereKey($id)->first();
+
+        if (!$contract) {
+            $this->refuse(CompanyAdminException::of(ErrorCode::CompanyItemNotFound, 'Este contrato não é desta empresa ou já foi removido.'));
+
+            return;
+        }
+
+        $this->resetContractForm();
+        $this->contractId               = $contract->id;
         $this->contractNumber           = $contract->number;
         $this->contractDateEnd          = $contract->date_end;
         $this->contractService          = (bool) $contract->service;
         $this->contractConstruction     = (bool) $contract->construction;
-        $this->contractSelectedServices = $contract->services
-            ->pluck('id')
-            ->map(fn ($id) => (string) $id)
-            ->values()
-            ->all();
-        $this->contractServiceDispatch = $contract->services
-            ->mapWithKeys(fn ($service) => [(string) $service->id => (bool) $service->pivot->dispatch])
-            ->all();
-        $this->showContractForm = true;
+        $this->contractSelectedServices = $contract->services->pluck('id')->map(fn ($id) => (string) $id)->values()->all();
+        $this->contractServiceDispatch  = $contract->services->mapWithKeys(fn ($s) => [(string) $s->id => (bool) $s->pivot->dispatch])->all();
+        $this->showContractForm         = true;
     }
 
-    public function cancelContract()
+    public function cancelContract(): void
     {
         $this->resetContractForm();
     }
 
-    public function saveContract()
+    public function saveContract(CompanyAdminService $service): void
     {
         if (!$this->company) {
             return;
         }
 
-        if (!trim($this->contractNumber) || !$this->contractDateEnd) {
-            $this->dispatchBrowserEvent('swal', [
-                'position' => 'center',
-                'icon'     => 'warning',
-                'title'    => 'Informe o numero e a validade do contrato.',
-                'timer'    => 2500,
-            ]);
-
-            return;
-        }
-
-        if (!($this->contractService || $this->contractConstruction)) {
-            $this->dispatchBrowserEvent('swal', [
-                'position' => 'center',
-                'icon'     => 'warning',
-                'title'    => 'Selecione o tipo do contrato.',
-                'timer'    => 2500,
-            ]);
-
-            return;
-        }
-
-        if (!count($this->contractSelectedServices)) {
-            $this->dispatchBrowserEvent('swal', [
-                'position' => 'center',
-                'icon'     => 'warning',
-                'title'    => 'Selecione ao menos uma atividade liberada.',
-                'timer'    => 2500,
-            ]);
-
-            return;
-        }
-
-        $contract = $this->contractForm?->exists ? $this->contractForm : new Contract();
-        $contract->fill([
-            'number'       => trim($this->contractNumber),
-            'service'      => (bool) $this->contractService,
-            'construction' => (bool) $this->contractConstruction,
-            'date_end'     => date('Y-m-d', strtotime($this->contractDateEnd)),
+        $this->validate([
+            'contractNumber'           => 'required|string|max:255',
+            'contractDateEnd'          => 'required|date',
+            'contractSelectedServices' => 'required|array|min:1',
         ]);
 
-        if (!$contract->exists) {
-            $contract->company_id = $this->company->id;
+        if (!$this->contractService && !$this->contractConstruction) {
+            throw ValidationException::withMessages(['contractService' => 'Marque Serviços, Construção ou os dois.']);
         }
 
-        $contract->save();
-        $this->syncContractServices($contract);
-        $this->reloadCompany();
+        try {
+            $service->saveContract($this->company, $this->contractId, [
+                'number'       => $this->contractNumber,
+                'service'      => (bool) $this->contractService,
+                'construction' => (bool) $this->contractConstruction,
+                'date_end'     => date('Y-m-d', strtotime($this->contractDateEnd)),
+            ], $this->contractSelectedServices, $this->contractServiceDispatch);
+        } catch (CompanyAdminException $e) {
+            $this->refuse($e);
+
+            return;
+        }
+
         $this->resetContractForm();
-        $this->emitUp('refresh_table_company');
-
-        $this->dispatchBrowserEvent('swal', [
-            'position' => 'center',
-            'icon'     => 'success',
-            'title'    => 'Contrato salvo com sucesso.',
-            'timer'    => 2000,
-        ]);
+        $this->itemSaved('Contrato salvo.');
     }
 
-    public function confirmRemoveContract(Contract $contract)
+    public function removeContract(int $id, CompanyAdminService $service): void
     {
-        $this->contractDeleteId = $contract->id;
-
-        $this->dispatchBrowserEvent('alertar', [
-            'title'         => 'Remover contrato',
-            'msg'           => "Deseja remover o contrato <strong>{$contract->number}</strong> desta empresa?",
-            'icon'          => 'warning',
-            'btnOktxt'      => 'Sim, remover',
-            'btnCanceltxt'  => 'Cancelar',
-            'action'        => 'confirm_remove_company_contract',
-            'cancel_titulo' => 'Cancelado',
-            'cancel_msg'    => 'Nenhum contrato removido.',
-        ]);
-    }
-
-    public function removeContractConfirmed()
-    {
-        $contract = $this->contractDeleteId ? Contract::find($this->contractDeleteId) : null;
-
-        if ($contract) {
-            $contract->delete();
-            $this->reloadCompany();
-            $this->emitUp('refresh_table_company');
+        if (!$this->company) {
+            return;
         }
 
-        $this->contractDeleteId = null;
+        try {
+            $service->removeContract($this->company, $id);
+            $this->resetContractForm();
+            $this->itemSaved('Contrato removido.');
+        } catch (CompanyAdminException $e) {
+            $this->refuse($e);
+        }
     }
 
-    public function newBranch()
+    // ---- unidades -----------------------------------------------------------------------------------------------------
+
+    public function newBranch(): void
     {
         $this->resetBranchForm();
         $this->showBranchForm = true;
     }
 
-    public function cancelBranch()
+    public function cancelBranch(): void
     {
         $this->resetBranchForm();
     }
 
-    public function saveBranch()
+    public function saveBranch(): void
     {
-        if (!$this->company || !trim($this->branchName) || !trim($this->branchEmail)) {
-            $this->dispatchBrowserEvent('swal', [
-                'position' => 'center',
-                'icon'     => 'warning',
-                'title'    => 'Informe nome e email da unidade.',
-                'timer'    => 2500,
-            ]);
-
+        if (!$this->company) {
             return;
         }
 
-        $parentId = $this->company->parent_id ?: $this->company->id;
+        $this->validate([
+            'branchName'      => 'required|string|max:255|not_regex:/[\/]/',
+            'branchEmail'     => 'required|email:rfc|max:255',
+            'branchTelephone' => 'nullable|string|max:30',
+        ]);
 
         Company::create([
-            'parent_id' => $parentId,
-            'name'      => ucwords(mb_strtolower($this->branchName)),
-            'email'     => $this->branchEmail,
-            'telephone' => $this->branchTelephone,
+            'parent_id' => $this->matrixId(),
+            'name'      => ucwords(mb_strtolower(trim($this->branchName))),
+            'email'     => mb_strtolower(trim($this->branchEmail)),
+            'telephone' => $this->branchTelephone ?: null,
         ]);
 
-        $this->reloadCompany();
         $this->resetBranchForm();
-        $this->emitUp('refresh_table_company');
-
-        $this->dispatchBrowserEvent('swal', [
-            'position' => 'center',
-            'icon'     => 'success',
-            'title'    => 'Unidade cadastrada com sucesso.',
-            'timer'    => 2000,
-        ]);
+        $this->itemSaved('Unidade cadastrada.');
     }
 
-    public function attachExistingBranch()
+    public function attachExistingBranch(): void
     {
-        if (!$this->company || !$this->branchAttachId || $this->branchAttachId === $this->company->id) {
-            return;
-        }
-
-        $branch = Company::find($this->branchAttachId);
+        $branch = $this->company && $this->branchAttachId ? Company::find($this->branchAttachId) : null;
 
         if (!$branch) {
             return;
         }
 
-        $branch->parent_id = $this->company->parent_id ?: $this->company->id;
-        $branch->save();
+        if ($branch->parent_id || (string) $branch->id === (string) $this->matrixId() || $branch->branches()->exists()) {
+            $this->refuse(CompanyAdminException::of(ErrorCode::CompanyUnitInvalid, "{$branch->name} já é unidade de outra empresa ou tem unidades próprias."));
 
-        $this->branchAttachId = '';
-        $this->branchSearch   = '';
-        $this->reloadCompany();
-        $this->emitUp('refresh_table_company');
+            return;
+        }
 
-        $this->dispatchBrowserEvent('swal', [
-            'position' => 'center',
-            'icon'     => 'success',
-            'title'    => 'Empresa associada como unidade.',
-            'timer'    => 2000,
-        ]);
+        $branch->update(['parent_id' => $this->matrixId()]);
+        $this->resetBranchForm();
+        $this->itemSaved('Empresa associada como unidade.');
     }
+
+    public function detachBranch(string $id): void
+    {
+        $this->company?->branches()->whereKey($id)->first()?->update(['parent_id' => null]);
+        $this->itemSaved();
+    }
+
+    private function matrixId(): string
+    {
+        return (string) ($this->company->parent_id ?: $this->company->id);
+    }
+
+    // ---- ficha de usuários --------------------------------------------------------------------------------------------
 
     public function downloadUserRegistrationWorkbook()
     {
@@ -489,7 +430,7 @@ class Update extends Component
             'icon'     => (($summary['users_invalid'] ?? 0) || ($summary['units_invalid'] ?? 0)) ? 'warning' : 'success',
             'title'    => 'Ficha processada',
             'html'     => sprintf(
-                'Usuarios validos: <strong>%s</strong><br>Usuarios com erro: <strong>%s</strong><br>Filiais validas: <strong>%s</strong><br>Filiais com erro: <strong>%s</strong>',
+                'Usuários válidos: <strong>%s</strong><br>Usuários com erro: <strong>%s</strong><br>Filiais válidas: <strong>%s</strong><br>Filiais com erro: <strong>%s</strong>',
                 $summary['users_valid'] ?? 0,
                 $summary['users_invalid'] ?? 0,
                 $summary['units_valid'] ?? 0,
@@ -529,9 +470,9 @@ class Update extends Component
         $this->dispatchBrowserEvent('swal', [
             'position' => 'center',
             'icon'     => 'success',
-            'title'    => 'Importacao concluida',
+            'title'    => 'Importação concluída',
             'html'     => sprintf(
-                'Filiais criadas: <strong>%s</strong><br>Usuarios criados: <strong>%s</strong><br>Usuarios atualizados: <strong>%s</strong><br>Usuarios removidos: <strong>%s</strong>',
+                'Filiais criadas: <strong>%s</strong><br>Usuários criados: <strong>%s</strong><br>Usuários atualizados: <strong>%s</strong><br>Usuários removidos: <strong>%s</strong>',
                 $result['createdUnits'] ?? 0,
                 $result['createdUsers'] ?? 0,
                 $result['updatedUsers'] ?? 0,
@@ -541,72 +482,58 @@ class Update extends Component
         ]);
     }
 
-    public function detachBranch(Company $branch)
+    // ---- dados e permissões -------------------------------------------------------------------------------------------
+
+    public function save(): void
     {
-        if (!$this->company || $branch->parent_id !== ($this->company->parent_id ?: $this->company->id)) {
+        if (!$this->company) {
             return;
         }
 
-        $branch->parent_id = null;
-        $branch->save();
+        try {
+            $this->validate();
+        } catch (ValidationException $e) {
+            $this->section = 'dados';
 
-        $this->reloadCompany();
-        $this->emitUp('refresh_table_company');
-    }
+            throw $e;
+        }
 
-    public function save()
-    {
-        $this->validate([
-            'photo0'                               => 'nullable|image|max:2048',
-            'photo1'                               => 'nullable|image|max:2048',
-            'photo2'                               => 'nullable|image|max:2048',
-            'photo3'                               => 'nullable|image|max:2048',
-            'company.partner_user_inactivity_days' => 'nullable|integer|min:1|max:3650',
-        ]);
+        $this->company->partner_user_inactivity_days = $this->company->partner_user_inactivity_days ?: null;
 
-        if ($this->company) {
-            $this->company->partner_user_inactivity_days = $this->company->partner_user_inactivity_days ?: null;
+        // Só grava o teto de permissões se alguém mexeu nele: salvar um telefone não pode tirar a empresa do acesso legado completo.
+        if ($this->permissionsChanged()) {
             $this->savePartnerPermissionGrants();
+        }
 
-            for ($i = 0; $i < 4; $i++) {
-                $photo = $this->title_img($i);
+        $images = app(EntityImageService::class);
 
-                if ($this->{"photo$i"}) {
-                    $images = app(EntityImageService::class);
+        foreach (self::LOGOS as $i => [$column]) {
+            $photo = $this->{"photo$i"};
 
-                    if ($this->company->{$photo->name}) {
-                        $images->delete($this->company->{$photo->name});
-                    }
-
-                    $extension                     = $this->{"photo$i"}->getClientOriginalExtension();
-                    $originalName                  = pathinfo($this->{"photo$i"}->getClientOriginalName(), PATHINFO_FILENAME);
-                    $filename                      = Str::slug($originalName) . '-' . now()->format('YmdHis') . '.' . $extension;
-                    $folder                        = 'logos/' . $this->company->id;
-                    $this->company->{$photo->name} = $images->store($this->{"photo$i"}, $folder, $filename);
-                }
+            if (!$photo) {
+                continue;
             }
 
-            $this->company->save();
-            $this->reloadCompany();
-            $this->emitSelf('refreshlist');
-            $this->dispatchBrowserEvent('hideModal');
-            $this->emitUp('refresh_table_company');
+            if ($this->company->{$column}) {
+                $images->delete($this->company->{$column});
+            }
+
+            $filename                 = Str::slug(pathinfo($photo->getClientOriginalName(), PATHINFO_FILENAME)) . '-' . now()->format('YmdHis') . '.' . $photo->getClientOriginalExtension();
+            $this->company->{$column} = $images->store($photo, 'logos/' . $this->company->id, $filename);
         }
+
+        $this->company->save();
+        $this->closeEditor();
+        $this->itemSaved('Alterações salvas.');
     }
 
     public function logoPreviewUrl(int $index): string
     {
-        $photo = $this->{"photo$index"} ?? null;
-
-        if ($photo) {
+        if ($photo = $this->{"photo$index"}) {
             return $photo->temporaryUrl();
         }
 
-        $column = $this->title_img($index)->name;
-        $path   = $this->company?->{$column};
-        $url    = app(EntityImageService::class)->url($path);
-
-        return $url ?: asset('img/edp-img/edp-avatar.jpg');
+        return app(EntityImageService::class)->url($this->company?->{self::LOGOS[$index][0]}) ?: asset('img/edp-img/edp-avatar.jpg');
     }
 
     public function permissionInputKey(string $permissionKey): string
@@ -614,135 +541,109 @@ class Update extends Component
         return str_replace('.', '__', $permissionKey);
     }
 
+    /** "Todos" / "nenhum" de um grupo de permissões. */
+    public function setGroupPermissions(string $group, bool $enabled): void
+    {
+        foreach (array_keys(PartnerPermissionCatalog::groups()[$group]['items'] ?? []) as $key) {
+            $this->partnerGrantPermissions[$this->permissionInputKey($key)] = $enabled;
+        }
+    }
+
     public function render()
     {
+        $inContracts = $this->open && $this->section === 'contratos' && $this->showContractForm;
+        $inUnits     = $this->open && $this->section === 'unidades';
+
         return view('livewire.admin.company.action.update', [
             'partnerPermissionCatalog' => PartnerPermissionCatalog::groups(),
-            'services_l'               => Service::query()
+            'ufs'                      => CompanyBulkSchema::UFS,
+            'unsaved'                  => $this->open && $this->company && ($this->company->isDirty() || $this->permissionsChanged()),
+            'activities'               => !$inContracts ? collect() : Service::query()
                 ->when($this->contractService && !$this->contractConstruction, fn ($q) => $q->where(fn ($w) => $w->where('project', true)->orWhere('post_construction', true)))
                 ->when($this->contractConstruction && !$this->contractService, fn ($q) => $q->where(fn ($w) => $w->where('construction', true)->orWhere('post_construction', true)))
                 ->when($this->contractActivitySearch, fn ($q, $search) => $q->where('service', 'like', '%' . $search . '%'))
                 ->orderBy('service')
                 ->get(),
-            'branchCandidates' => Company::query()
+            'branchCandidates' => !$inUnits ? collect() : Company::query()
                 ->whereNull('parent_id')
-                ->when($this->company?->id, fn ($q) => $q->where('id', '!=', $this->company->id))
-                ->when($this->branchSearch, fn ($q, $search) => $q->where(function ($query) use ($search) {
-                    $query->where('name', 'like', '%' . $search . '%')
-                        ->orWhere('email', 'like', '%' . $search . '%');
-                }))
+                ->whereDoesntHave('branches')
+                ->where('id', '!=', $this->matrixId())
+                ->when($this->branchSearch, fn ($q, $search) => $q->where(fn ($w) => $w->where('name', 'like', '%' . $search . '%')->orWhere('email', 'like', '%' . $search . '%')))
                 ->orderBy('name')
                 ->limit(15)
-                ->get(),
+                ->get(['id', 'name', 'email']),
         ]);
     }
 
-    private function syncContractServices(Contract $contract): void
+    // ---- apoio --------------------------------------------------------------------------------------------------------
+
+    private function refuse(CompanyAdminException $e): void
     {
-        $payload = [];
-
-        foreach ($this->contractSelectedServices as $serviceId) {
-            $payload[(int) $serviceId] = [
-                'posts'    => false,
-                'qtd'      => 0,
-                'days'     => 0,
-                'dispatch' => (bool) ($this->contractServiceDispatch[$serviceId] ?? false),
-            ];
-        }
-
-        $contract->services()->sync($payload);
+        $this->errorAlert($e->userMessage(), 'Não foi possível concluir');
     }
 
-    private function resetContractForm(): void
+    /** Depois de gravar um item: recarrega as relações (sem perder o que foi digitado em Dados) e atualiza a lista. */
+    private function itemSaved(?string $message = null): void
     {
-        $this->contractForm             = null;
-        $this->contractNumber           = '';
-        $this->contractDateEnd          = '';
-        $this->contractService          = false;
-        $this->contractConstruction     = false;
-        $this->contractSelectedServices = [];
-        $this->contractServiceDispatch  = [];
-        $this->contractActivitySearch   = '';
-        $this->showContractForm         = false;
+        $this->reloadCompany();
+        $this->emitUp('refresh_table_company');
+
+        if ($message) {
+            $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'success', 'title' => $message, 'timer' => 2000]);
+        }
     }
 
     private function reloadCompany(): void
     {
-        if (!$this->company) {
-            return;
-        }
+        $this->company?->load(self::RELATIONS);
+    }
 
-        $this->company   = Company::with('parent', 'branches.Address', 'branches.contracts.services', 'Address', 'Centerjobs', 'contracts.services')->find($this->company->id);
-        $this->addresses = $this->company?->Address ?? [];
-        $this->loadPartnerGrantPermissions();
+    private function resetContractForm(): void
+    {
+        $this->reset(['showContractForm', 'contractId', 'contractNumber', 'contractDateEnd', 'contractService', 'contractConstruction', 'contractSelectedServices', 'contractServiceDispatch', 'contractActivitySearch']);
+        $this->resetValidation();
     }
 
     private function resetBranchForm(): void
     {
-        $this->branchName      = '';
-        $this->branchEmail     = '';
-        $this->branchTelephone = '';
-        $this->showBranchForm  = false;
-        $this->branchSearch    = '';
-        $this->branchAttachId  = '';
+        $this->reset(['showBranchForm', 'branchName', 'branchEmail', 'branchTelephone', 'branchSearch', 'branchAttachId']);
+        $this->resetValidation();
     }
 
     private function loadPartnerGrantPermissions(): void
     {
-        $root = $this->partnerPermissionCompany();
+        [$this->partnerGrantConfigured, $this->partnerGrantPermissions] = $this->storedPermissions();
+    }
 
-        if (!$root) {
-            $this->partnerGrantConfigured  = false;
-            $this->partnerGrantPermissions = [];
+    private function permissionsChanged(): bool
+    {
+        return array_map('boolval', $this->partnerGrantPermissions) != $this->storedPermissions()[1];
+    }
 
-            return;
+    /** @return array{0: bool, 1: array<string, bool>} há teto gravado?, permissão => liberada */
+    private function storedPermissions(): array
+    {
+        $grants = PartnerCompanyPermissionGrant::query()->where('company_id', $this->matrixId())->get()->keyBy('permission_key');
+        $values = [];
+
+        foreach (PartnerPermissionCatalog::allPermissionKeys() as $key) {
+            $values[$this->permissionInputKey($key)] = $grants->isEmpty()
+                || (bool) ($grants->get($key)?->enabled ?? PartnerPermissionCatalog::defaultsToEnabled($key));
         }
 
-        $grants = PartnerCompanyPermissionGrant::query()
-            ->where('company_id', $root->id)
-            ->get()
-            ->keyBy('permission_key');
-
-        $this->partnerGrantConfigured  = $grants->isNotEmpty();
-        $this->partnerGrantPermissions = [];
-
-        foreach (PartnerPermissionCatalog::allPermissionKeys() as $permissionKey) {
-            $this->partnerGrantPermissions[$this->permissionInputKey($permissionKey)] = $this->partnerGrantConfigured
-                ? (bool) ($grants->get($permissionKey)?->enabled ?? PartnerPermissionCatalog::defaultsToEnabled($permissionKey))
-                : true;
-        }
+        return [$grants->isNotEmpty(), $values];
     }
 
     private function savePartnerPermissionGrants(): void
     {
-        $root = $this->partnerPermissionCompany();
-
-        if (!$root) {
-            return;
-        }
-
         foreach (PartnerPermissionCatalog::allPermissionKeys() as $permissionKey) {
             PartnerCompanyPermissionGrant::query()->updateOrCreate(
-                [
-                    'company_id'     => $root->id,
-                    'permission_key' => $permissionKey,
-                ],
+                ['company_id' => $this->matrixId(), 'permission_key' => $permissionKey],
                 [
                     'scope_type' => array_key_exists($permissionKey, PartnerPermissionCatalog::groups()) ? 'group' : 'item',
                     'enabled'    => (bool) ($this->partnerGrantPermissions[$this->permissionInputKey($permissionKey)] ?? false),
                 ]
             );
         }
-
-        $this->partnerGrantConfigured = true;
-    }
-
-    private function partnerPermissionCompany(): ?Company
-    {
-        if (!$this->company) {
-            return null;
-        }
-
-        return $this->company->parent ?: $this->company;
     }
 }

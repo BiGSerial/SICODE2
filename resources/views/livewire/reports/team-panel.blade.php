@@ -175,7 +175,7 @@
             </div>
             <div class="col-12 col-md-6 col-xl-3">
                 @if ($ok('open'))
-                <x-home.hero-card tone="red" icon="ri-hourglass-2-line" label="Mais antiga em aberto" :value="$s['oldest'] === null ? '—' : $days($s['oldest'])"
+                <x-home.hero-card tone="red" icon="ri-timer-line" label="Mais antiga em aberto" :value="$s['oldest'] === null ? '—' : $days($s['oldest'])"
                     :note="'Idade média ' . ($s['average'] !== null ? number_format($s['average'], 1, ',', '.') . ' dias' : '—') . ' · ' . $s['over_30'] . ' com mais de 30 dias'"
                     :values="$buckets['values']" :labels="$buckets['labels']" :ticks="5" />
                 @else

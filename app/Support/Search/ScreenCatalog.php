@@ -220,8 +220,7 @@ final class ScreenCatalog
         // ---------- Administração
         'admin.user.list'                      => ['Criar, editar e bloquear usuários, e redefinir senha.', 'criar usuario, novo usuario, permissao, acesso, senha, bloquear usuario'],
         'admin.user.hierarchy'                 => ['Quem responde a quem.', 'organograma, gestor, equipe'],
-        'admin.company.list'                   => ['Cadastro das empresas parceiras.', 'empreiteira, cadastrar empresa, nova empresa'],
-        'admin.company.contracts_list'         => ['Contratos das empresas.', 'contrato da empreiteira'],
+        'admin.company.list'                   => ['Empresas parceiras, unidades, contratos e atividades liberadas.', 'empreiteira, cadastrar empresa, nova empresa, contrato da empreiteira, contratos das empresas, contrato vencido, filial'],
         'admin.category.main'                  => ['Todas as categorias, motivos e conclusões do sistema.', 'catalogo, motivo, subcategoria, conclusao, categoria de ri'],
         'admin.control.d5'                     => ['Corrigir dados de uma nota D5.', 'editar d5, corrigir d5'],
         'admin.control.viability'              => ['Corrigir dados de uma viabilidade.', 'editar viabilidade'],
@@ -315,6 +314,7 @@ final class ScreenCatalog
         'trocar-foto'           => ['Trocar a minha foto', 'No seu perfil.', 'mudar foto, avatar, imagem do perfil', ['profile'], null],
         'novo-usuario'          => ['Criar um usuário', 'O sistema avisa se a pessoa já existe e reativa em vez de duplicar.', 'cadastrar usuario, adicionar usuario, novo acesso, reativar usuario, usuario duplicado', ['admin.user.list'], null],
         'novo-usuario-parceira' => ['Criar um usuário', 'Use Novo usuário na lista da sua empresa.', 'cadastrar usuario, adicionar usuario, novo acesso', ['partner.admin.users'], null],
+        'novo-contrato'         => ['Cadastrar ou renovar um contrato', 'Em Empresas, abra o menu de três pontos da empresa e use Contratos e atividades.', 'novo contrato, renovar contrato, editar contrato, liberar atividade para empresa, validade do contrato', ['admin.company.list'], null],
         'copiar-acesso'         => ['Mandar o acesso para um usuário', 'Nos três pontos da linha, use Copiar acesso e cole no Teams.', 'copiar acesso, enviar login, mandar senha, dados de acesso', ['admin.user.list'], null],
         'redefinir-senha'       => ['Redefinir a senha de um usuário', 'Abra o usuário na lista e redefina a senha.', 'resetar senha, usuario sem acesso, esqueceu a senha', ['admin.user.list', 'partner.admin.users'], null],
         'ver-como'              => ['Ver o sistema como outro usuário', 'Na lista de usuários, entre na visão da pessoa.', 'impersonar, entrar como, visao de outro usuario', ['admin.user.list'], null],
@@ -323,6 +323,7 @@ final class ScreenCatalog
 
     /** Rotas fora da busca. Chave = nome ou prefixo terminado em "*". */
     public const OUT = [
+        'admin.company.contracts_list'      => 'Endereço antigo: leva a Empresas e contratos',
         'login*'                            => 'Acesso ao sistema', 'register' => 'Acesso ao sistema', 'password.*' => 'Acesso ao sistema', 'csrf_token' => 'Técnica', 'pending_alert.*' => 'Aviso que abre sozinho', 'impersonate' => 'Ação da lista de usuários', 'stopImpersonating' => 'Ação do topo',
         'pdf.*'                             => 'Documento de uma obra', 'protests.print' => 'Documento de uma reclamação', 'exports.download' => 'Baixar arquivo', 'files.*' => 'Baixar ou ver um arquivo',
         '*.show'                            => 'Detalhe de um registro', '*.detail' => 'Detalhe de um registro', '*.view' => 'Detalhe de um registro', '*.view_only' => 'Detalhe de um registro', '*.view_controller' => 'Detalhe de um registro',

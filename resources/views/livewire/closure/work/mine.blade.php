@@ -111,7 +111,7 @@
                 <x-closure.empty-state
                     :title="$hasCriteria ? 'Nenhuma Ordem para os filtros escolhidos' : 'Você não tem Ordens em andamento'"
                     :text="$emptyText"
-                    icon="ri-inbox-2-line" />
+                    icon="ri-inbox-line" />
                 @if ($hasCriteria)
                     <div class="text-center mt-2"><button type="button" class="btn btn-outline-primary btn-sm btn-dash" wire:click="clearFilters">Limpar filtros</button></div>
                 @endif

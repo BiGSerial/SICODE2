@@ -221,6 +221,20 @@ Administração → Cadastros → Usuários (`Admin\User\Table`, editor `Admin\U
 | D{UF}-554 | Reativar ou trazer para a sua empresa um cadastro de empresa que você não administra. | Pedir à administração EDP a transferência. |
 | D{UF}-569 | Regra do cadastro de usuários sem código específico. | Ler a mensagem. |
 
+## Empresas e contratos (570–589)
+
+Administração → Cadastros → Empresas (`Admin\Company\Table`, editor `Admin\Company\Action\Update`). Exceção `App\Services\Admin\Company\CompanyAdminException`; regras em `CompanyAdminService` (as mesmas da planilha em massa). Ver `docs/admin/EMPRESAS.md`.
+
+| Código | Causa | O que fazer |
+|---|---|---|
+| D{UF}-570 | Desativar empresa que ainda tem usuário com acesso. | Transferir ou remover os usuários e repetir. |
+| D{UF}-571 | Desativar matriz que ainda tem unidade ativa. | Desativar ou desassociar as unidades antes. |
+| D{UF}-572 | Remover contrato ligado a usuários. | Trocar o contrato dos usuários e repetir. |
+| D{UF}-573 | Já existe contrato com o mesmo número na empresa. | Editar o contrato existente ou usar outro número. |
+| D{UF}-574 | A empresa, o contrato, o endereço ou o centro pedido não existe mais ou é de outra empresa. | Atualizar a tela. |
+| D{UF}-575 | Associar como unidade uma empresa que já é unidade de outra ou que tem unidades próprias. | Desassociar antes, ou escolher outra empresa. |
+| D{UF}-589 | Regra do cadastro de empresas sem código específico. | Ler a mensagem. |
+
 ## Não previstos (900–999)
 
 | Código | Onde | O que fazer |

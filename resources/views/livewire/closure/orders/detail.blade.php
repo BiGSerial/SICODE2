@@ -126,7 +126,7 @@
             <div class="row g-3 px-3 pb-3">
                 <div class="col-12 col-md-4"><div class="od-tile"><span class="od-tile-icon"><i class="ri-user-line"></i></span><div><small>Detentor</small><strong>{{ $state->CurrentHolderUser?->name ?? $state->CurrentHolderCompany?->name ?? 'Não informado' }}</strong>@if ($state->CurrentHolderUser && $state->CurrentHolderCompany)<span class="small text-muted">{{ $state->CurrentHolderCompany->name }}</span>@endif</div></div></div>
                 <div class="col-12 col-md-4"><div class="od-tile"><span class="od-tile-icon"><i class="ri-time-line"></i></span><div><small>Desde quando</small><strong>{{ $state->entered_current_status_at?->format('d/m/Y H:i') ?? 'Não informado' }}</strong></div></div></div>
-                <div class="col-12 col-md-4"><div class="od-tile"><span class="od-tile-icon"><i class="ri-hourglass-line"></i></span><div><small>Tempo em posse</small><strong>{{ $fmtDur($state->entered_current_status_at) }} @if (!in_array($state->operational_status, ['CLOSED', 'CANCELLED'], true))<span class="od-live">Ativo agora</span>@endif</strong></div></div></div>
+                <div class="col-12 col-md-4"><div class="od-tile"><span class="od-tile-icon"><i class="ri-timer-line"></i></span><div><small>Tempo em posse</small><strong>{{ $fmtDur($state->entered_current_status_at) }} @if (!in_array($state->operational_status, ['CLOSED', 'CANCELLED'], true))<span class="od-live">Ativo agora</span>@endif</strong></div></div></div>
             </div>
         </div>
 

@@ -79,7 +79,7 @@
 
             @if ($states->isEmpty())
                 <div class="mp-panel-body">
-                    <x-closure.empty-state :title="$hasCriteria ? 'Nenhuma Ordem para os filtros escolhidos' : 'Não há Ordens disponíveis'" :text="$hasCriteria ? 'Ajuste ou limpe os filtros para ver mais Ordens.' : 'Não há Ordens disponíveis para você neste momento.'" icon="ri-inbox-2-line" />
+                    <x-closure.empty-state :title="$hasCriteria ? 'Nenhuma Ordem para os filtros escolhidos' : 'Não há Ordens disponíveis'" :text="$hasCriteria ? 'Ajuste ou limpe os filtros para ver mais Ordens.' : 'Não há Ordens disponíveis para você neste momento.'" icon="ri-inbox-line" />
                     @if ($hasCriteria)
                         <div class="text-center mt-2"><button type="button" class="btn btn-outline-primary btn-sm btn-dash" wire:click="clearFilters">Limpar filtros</button></div>
                     @endif

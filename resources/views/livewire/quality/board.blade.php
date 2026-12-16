@@ -116,7 +116,7 @@
                         @include('quality._obra', ['process' => $process, 'selectable' => $bulkTab, 'showCompany' => $multiCompany, 'showReason' => in_array($tab, ['devolvidos', 'com-n1'], true), 'who' => $who, 'primary' => $current['action'], 'ageLabel' => $ageLabels[$tab] ?? 'nesta etapa'])
                     @empty
                         <tr><td colspan="{{ ($bulkTab ? 1 : 0) + ($multiCompany ? 1 : 0) + 6 }}">
-                            <x-closure.empty-state icon="ri-inbox-2-line" title="Nada nesta etapa" :text="$emptyText" />
+                            <x-closure.empty-state icon="ri-inbox-line" title="Nada nesta etapa" :text="$emptyText" />
                             @if ($hasCriteria)
                                 <div class="text-center mb-3"><button type="button" class="btn btn-sm btn-outline-secondary" wire:click="clearAllCriteria">Limpar filtros</button></div>
                             @endif

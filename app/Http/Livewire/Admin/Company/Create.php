@@ -7,11 +7,12 @@ use App\Services\Admin\Company\CompanyBulkSchema;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
+/** Empresa nova (modal da tela Empresas): o mínimo para existir; ao salvar, abre o cadastro completo nos contratos. */
 class Create extends Component
 {
-    protected $listeners = [
-        'save_create_company' => 'save',
-    ];
+    protected $listeners = ['openCreate'];
+
+    public bool $open = false;
 
     public $name = '';
 
@@ -57,6 +58,12 @@ class Create extends Component
         'parent_id.exists'   => 'Empresa concentradora inválida.',
     ];
 
+    public function openCreate(): void
+    {
+        $this->closeCreate();
+        $this->open = true;
+    }
+
     public function updated($property): void
     {
         if ($property === 'isBranch' && !$this->isBranch) {
@@ -88,7 +95,7 @@ class Create extends Component
             return;
         }
 
-        DB::transaction(function () {
+        $company = DB::transaction(function () {
             $company = Company::create([
                 'parent_id' => $this->isBranch ? $this->parent_id : null,
                 'email'     => $this->email,
@@ -104,30 +111,27 @@ class Create extends Component
                     'complement' => $this->complement,
                 ]));
             }
+
+            return $company;
         });
 
-        $this->dispatchBrowserEvent('swal', [
-            'position' => 'center',
-            'icon'     => 'success',
-            'title'    => 'Empresa cadastrada com sucesso',
-            'timer'    => 2500,
-        ]);
+        $this->emitUp('refresh_table_company');
+        $this->closeCreate();
 
-        $this->emit('refresh_table_company');
-        $this->clean_all();
+        // O cadastro continua no mesmo lugar em que se edita: a empresa recém-criada já abre nos contratos.
+        $this->emitTo('admin.company.action.update', 'openModal', (string) $company->id, 'contratos');
     }
 
-    public function clean_all(): void
+    public function closeCreate(): void
     {
-        $this->reset(['name', 'email', 'street', 'complement', 'uf', 'city', 'telephone', 'isBranch', 'parent_id']);
+        $this->reset();
         $this->resetValidation();
-        $this->dispatchBrowserEvent('hideModal');
     }
 
     public function render()
     {
         return view('livewire.admin.company.create', [
-            'parentCompanies' => Company::roots()->orderBy('name')->get(['id', 'name']),
+            'parentCompanies' => $this->open ? Company::roots()->orderBy('name')->get(['id', 'name']) : collect(),
             'ufs'             => CompanyBulkSchema::UFS,
         ]);
     }

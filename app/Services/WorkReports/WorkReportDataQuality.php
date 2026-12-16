@@ -39,7 +39,7 @@ final class WorkReportDataQuality
         'no_informed' => [
             'label' => 'Sem data de informe',
             'tone'  => 'amber',
-            'icon'  => 'ri-calendar-close-line',
+            'icon'  => 'ri-calendar-event-line',
             'hint'  => 'Sem "Informado em": os prazos que contam do informe (ADS, fiscalização) não começam.',
             'tab'   => 'details',
         ],

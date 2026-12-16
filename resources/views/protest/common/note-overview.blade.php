@@ -293,7 +293,7 @@
                     $globalStatus = ['color' => 'warning', 'icon' => 'ri-time-line', 'text' => 'Vencendo'];
                     $daysText = $daysDiff . ' dia(s) restantes';
                 } else {
-                    $globalStatus = ['color' => 'success', 'icon' => 'ri-check-circle-line', 'text' => 'No prazo'];
+                    $globalStatus = ['color' => 'success', 'icon' => 'ri-checkbox-circle-line', 'text' => 'No prazo'];
                     $daysText = $daysDiff . ' dia(s) restantes';
                 }
 

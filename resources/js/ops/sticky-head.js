@@ -5,7 +5,7 @@
 let queued = false;
 
 const shift = (wrap) => {
-    const head = wrap.querySelector(':scope > .ops-table > thead');
+    const head = wrap.querySelector(':scope > table > thead');
     if (!head) { return; }
 
     if (!wrap.classList.contains('is-scrolling')) {

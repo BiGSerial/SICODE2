@@ -136,7 +136,7 @@
                             @if ($rules->isEmpty())
                                 <x-closure.empty-state icon="ri-settings-3-line" title="Nenhum critério configurado" text="Sem critérios o Pool fica vazio de propósito. Defina em Configuração › Critérios e atividades." />
                             @else
-                                <x-closure.empty-state icon="ri-inbox-2-line" title="Nenhuma Nota elegível" :text="$hasCriteria ? 'Nenhuma Nota com esses filtros. Limpe os filtros para ver todas.' : 'Nenhuma Nota atende aos critérios atuais.'" />
+                                <x-closure.empty-state icon="ri-inbox-line" title="Nenhuma Nota elegível" :text="$hasCriteria ? 'Nenhuma Nota com esses filtros. Limpe os filtros para ver todas.' : 'Nenhuma Nota atende aos critérios atuais.'" />
                                 @if ($hasCriteria)
                                     <div class="text-center mb-3"><button type="button" class="btn btn-sm btn-outline-secondary" wire:click="clearAllCriteria">Limpar filtros</button></div>
                                 @endif

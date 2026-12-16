@@ -462,7 +462,7 @@ class ViewUpper extends Component
         $ext = strtolower($extension);
 
         return match ($ext) {
-            'pdf' => 'ri-file-pdf-2-line',
+            'pdf' => 'ri-file-pdf-line',
             'doc', 'docx' => 'ri-file-word-2-line',
             'xls', 'xlsx' => 'ri-file-excel-2-line',
             'jpg', 'jpeg', 'png' => 'ri-image-2-line',

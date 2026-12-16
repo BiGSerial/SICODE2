@@ -59,7 +59,7 @@
                                                 $partial->allow && $partial->payment     => ['tone' => 'green', 'icon' => 'ri-checkbox-circle-line', 'label' => 'PAGO'],
                                                 $partial->allow && $partial->supervision => ['tone' => 'amber', 'icon' => 'ri-ruler-line', 'label' => 'EM MEDIÇÃO'],
                                                 (bool) $partial->allow                   => ['tone' => 'amber', 'icon' => 'ri-search-eye-line', 'label' => 'EM FISCALIZAÇÃO'],
-                                                default                                  => ['tone' => 'blue', 'icon' => 'ri-hourglass-line', 'label' => 'AGUARDANDO APROVAÇÃO'],
+                                                default                                  => ['tone' => 'blue', 'icon' => 'ri-timer-line', 'label' => 'AGUARDANDO APROVAÇÃO'],
                                             };
                                         @endphp
                                         <tr wire:key="partial-{{ $partial->id }}"

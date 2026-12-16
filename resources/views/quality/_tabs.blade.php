@@ -14,7 +14,7 @@
         <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#q-hist" type="button"><i class="ri-history-line"></i> Histórico</button></li>
         <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#q-discussao" type="button"><i class="ri-chat-3-line"></i> Discussão @if ($chatCount)<span class="badge text-bg-primary">{{ $chatCount }}</span>@endif</button></li>
         <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#q-arquivos" type="button"><i class="ri-gallery-line"></i> Arquivos <span class="badge text-bg-secondary">{{ $fileCount }}</span></button></li>
-        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#q-rodadas" type="button"><i class="ri-loop-right-line"></i> Rodadas <span class="badge text-bg-secondary">{{ $roundCards->count() }}</span></button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#q-rodadas" type="button"><i class="ri-refresh-line"></i> Rodadas <span class="badge text-bg-secondary">{{ $roundCards->count() }}</span></button></li>
         <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#q-rej" type="button"><i class="ri-arrow-go-back-line"></i> Rejeições @if ($process->Rejections->count())<span class="badge text-bg-danger">{{ $process->Rejections->count() }}</span>@endif</button></li>
         <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#q-checklist" type="button"><i class="ri-list-check-2"></i> Checklist @if ($activeEntries->count())<span class="badge text-bg-danger">{{ $activeEntries->count() }}</span>@endif</button></li>
     </ul>
@@ -58,7 +58,7 @@
                     @endif
                 </div>
             @empty
-                <div class="ob-empty"><i class="ri-loop-right-line"></i><div class="fw-bold">Nenhuma rodada ainda.</div></div>
+                <div class="ob-empty"><i class="ri-refresh-line"></i><div class="fw-bold">Nenhuma rodada ainda.</div></div>
             @endforelse
         </div>
 

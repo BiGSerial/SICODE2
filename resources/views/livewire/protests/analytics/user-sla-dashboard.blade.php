@@ -685,7 +685,7 @@
             <div class="d-flex justify-content-between align-items-center flex-wrap mb-3">
                 <div>
                     <div class="modern-card-title mb-1">
-                        <i class="ri-list-check-3 me-1"></i> Lista geral de medidas
+                        <i class="ri-list-check-2 me-1"></i> Lista geral de medidas
                     </div>
                     <div class="small text-muted">
                         Baseada em MedProtest. Sem busca: respeita período. Com busca: ignora período.

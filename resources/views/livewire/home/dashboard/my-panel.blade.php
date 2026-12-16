@@ -167,7 +167,7 @@
                     :values="$daily['completed']" :labels="array_map(fn ($d) => \Carbon\Carbon::parse($d)->format('d/m'), $daily['dates'])" />
             </div>
             <div class="col-12 col-md-6 col-xl-3">
-                <x-home.hero-card tone="red" icon="ri-hourglass-2-line" label="Mais antiga em aberto" :value="$s['oldest'] === null ? '—' : $days($s['oldest'])"
+                <x-home.hero-card tone="red" icon="ri-timer-line" label="Mais antiga em aberto" :value="$s['oldest'] === null ? '—' : $days($s['oldest'])"
                     :note="'Idade média ' . ($s['average'] !== null ? number_format($s['average'], 1, ',', '.') . ' dias' : '—') . ($next ? ' · ' . $next['service'] : '')"
                     :values="$buckets['values']" :labels="$buckets['labels']" :ticks="5" />
             </div>

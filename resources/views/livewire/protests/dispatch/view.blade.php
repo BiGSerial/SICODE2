@@ -65,7 +65,7 @@
         } else {
             $globalStatus = [
                 'color' => 'success',
-                'icon' => 'ri-check-circle-line',
+                'icon' => 'ri-checkbox-circle-line',
                 'text' => 'No prazo',
             ];
             $daysText = $daysDiff . ' dia(s) restantes';

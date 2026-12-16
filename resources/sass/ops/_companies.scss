@@ -1,0 +1,68 @@
+// Empresas e contratos (Administração → Cadastros → Empresas): lista e cadastro completo no modal. Só `var(--ops-*)`: as cores moram
+// em _tokens.scss. Telas em resources/views/livewire/admin/company. Docs: docs/admin/EMPRESAS.md.
+
+.ops-list,
+.ops-modal {
+    // Logo da empresa: fundo escuro, porque a versão reduzida é feita para ele.
+    .ops-logo {
+        align-items: center;
+        background: var(--ops-logo-bg);
+        border-radius: 8px;
+        display: inline-flex;
+        flex: 0 0 var(--ops-logo-size);
+        height: var(--ops-logo-size);
+        justify-content: center;
+        overflow: hidden;
+        padding: 4px;
+        width: var(--ops-logo-size);
+
+        img { max-height: 100%; max-width: 100%; object-fit: contain; }
+        &.is-light { background: var(--ops-surface-soft); }
+        &.is-large { --ops-logo-size: 76px; }
+    }
+}
+
+.ops-list.ops-control {
+    .ops-company-unit { padding-left: 22px; }
+
+    .ops-company-contract {
+        background: none;
+        border: 0;
+        color: var(--ops-accent-ink);
+        font-weight: 700;
+        max-width: 100%;
+        overflow: hidden;
+        padding: 0;
+        text-overflow: ellipsis;
+
+        &:hover { text-decoration: underline; }
+    }
+}
+
+.ops-modal {
+    .ops-company-logo { align-items: center; display: flex; gap: 14px; height: 100%; }
+
+    // Atividade liberada no contrato / grupo de permissões: cartões em grade.
+    .ops-company-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+
+    .ops-company-activity {
+        border: 1px solid var(--ops-line);
+        border-radius: var(--ops-radius);
+        padding: 10px 12px;
+
+        &.is-on { background: var(--ops-accent-soft-weak); border-color: var(--ops-accent-border); }
+        .form-check { margin-bottom: 4px; }
+    }
+
+    .ops-company-perm-head { border-bottom: 1px solid var(--ops-line-soft); margin-bottom: 8px; padding-bottom: 8px; }
+
+    .ops-company-link {
+        background: none;
+        border: 0;
+        color: var(--ops-accent-ink);
+        font-size: .74rem;
+        font-weight: 700;
+        padding: 0 4px;
+        text-decoration: underline;
+    }
+}

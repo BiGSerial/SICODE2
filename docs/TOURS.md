@@ -97,6 +97,8 @@ O passo entra sozinho na contagem. Há teste que cobra os dois.
 | `contratacao-contratadas` | Contratação → Obras contratadas |
 | `contratacao-consulta` | Contratação → Consulta de notas/OV e Consultas → Situação de contratação |
 | `usuarios-gestao` | Administração → Usuários |
+| `empresas-cadastro` | Administração → Empresas e contratos |
+| `modal-empresa` | Modal do cadastro da empresa |
 | `busca-telas` | Todas: a busca de telas (Ctrl+K) |
 | `tutoriais` | Todas: onde fica o "?" e como ler a lista |
 | `modal-ri-detalhe` | Modal do detalhe do RI, em qualquer tela |

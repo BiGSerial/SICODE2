@@ -30,7 +30,7 @@
                     <li>
                         <a class="dropdown-item" href="#"
                             wire:click.prevent="$emitTo('dispatchs.common.reclaim-info', 'getInfoByProduction', {{ $production->id }})">
-                            <i class="ri-loop-left-line text-primary align-middle"></i>
+                            <i class="ri-refresh-line text-primary align-middle"></i>
                             Ver Retorno Interno
                         </a>
                     </li>

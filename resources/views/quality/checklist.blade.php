@@ -70,8 +70,8 @@
                 @endunless
             </div>
             <div class="btn-group btn-group-sm ms-auto" role="group" aria-label="Seções">
-                <button type="button" class="btn btn-outline-secondary" data-qc-sections="open" title="Abrir todas as seções"><i class="ri-expand-up-down-line"></i> Expandir todos</button>
-                <button type="button" class="btn btn-outline-secondary" data-qc-sections="close" title="Fechar todas as seções"><i class="ri-contract-up-down-line"></i> Recolher todos</button>
+                <button type="button" class="btn btn-outline-secondary" data-qc-sections="open" title="Abrir todas as seções"><i class="ri-arrow-up-down-line"></i> Expandir todos</button>
+                <button type="button" class="btn btn-outline-secondary" data-qc-sections="close" title="Fechar todas as seções"><i class="ri-arrow-up-s-line"></i> Recolher todos</button>
             </div>
             @if ($n1Mode)
                 <button type="submit" form="checklist-form" class="btn btn-primary btn-sm"><i class="ri-save-line"></i> Salvar</button>

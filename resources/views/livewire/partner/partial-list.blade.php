@@ -10,7 +10,7 @@
     </x-ops.hero>
 
     <section class="ops-stats" aria-label="Resumo das parciais">
-        <x-ops.stat tone="amber" label="Avaliação" :value="number_format($counts['evaluation'], 0, ',', '.')" icon="ri-hourglass-line" :active="$statusFilter === ['evaluation']"
+        <x-ops.stat tone="amber" label="Avaliação" :value="number_format($counts['evaluation'], 0, ',', '.')" icon="ri-timer-line" :active="$statusFilter === ['evaluation']"
             wire:click.prevent="quickStatus('evaluation')" title="Filtrar parciais aguardando aprovação" />
         <x-ops.stat tone="blue" label="Em fiscalização" :value="number_format($counts['supervising'], 0, ',', '.')" icon="ri-search-eye-line" :active="$statusFilter === ['supervising']"
             wire:click.prevent="quickStatus('supervising')" title="Filtrar parciais aprovadas aguardando fiscalização" />
@@ -66,7 +66,7 @@
                     :title="$hasCriteria ? 'Nenhuma parcial com esses filtros' : 'Sem informes parciais'"
                     :text="$hasCriteria ? 'Ajuste ou limpe os filtros para ver mais parciais.' : 'Quando a sua empresa informar uma obra parcial, ela aparece aqui.'" />
             @else
-                <div class="table-responsive">
+                <div class="ops-table-wrap">
                     <table class="table mp-table align-middle mb-0 pstep-table">
                         <colgroup>
                             <col style="width: 120px">

@@ -2,7 +2,7 @@
 
 > Gerado por `php artisan screens:inventory`. Não edite à mão: mude o menu (`*Nav`) ou `App\Support\Search\ScreenCatalog` e rode de novo.
 
-**213** telas · **22** funcionalidades · **16** tutoriais de tela
+**212** telas · **23** funcionalidades · **17** tutoriais de tela
 
 ## Administração
 
@@ -10,8 +10,7 @@
 |---|---|---|
 | Usuários | Usuários · Administração | Criar, editar e bloquear usuários, e redefinir senha. |
 | Hierarquia de usuários | Usuários · Administração | Quem responde a quem. |
-| Empresas | Empresas · Administração | Cadastro das empresas parceiras. |
-| Contratos | Empresas · Administração | Contratos das empresas. |
+| Empresas e contratos | Empresas · Administração | Empresas parceiras, unidades, contratos e atividades liberadas. |
 | Categorias e motivos | Catálogos · Administração | Todas as categorias, motivos e conclusões do sistema. |
 | Notas D5 | Controle de dados · Administração | Corrigir dados de uma nota D5. |
 | Viabilidade | Controle de dados · Administração | Corrigir dados de uma viabilidade. |
@@ -315,6 +314,7 @@
 | Assumir uma obra | Lista de Análise · Análise · Serviço; Lista de Analise (inc) · Analise (inc) · Serviço; Lista de Cadastro · Cadastro · Serviço; Lista de Fluxo Reverso · Fluxo Reverso · Serviço; Lista de Pagamento · Pagamento · Serviço; Lista de Pré-análise · Pré-análise · Serviço | assumir obra, pegar obra, auto atribuir, autoatribuicao |
 | Atualizar o pedido de um RI | Aguardando retorno interno · Contratação · Serviço; RIs solicitados · Retorno interno · Contratação · Serviço; RIs solicitados · Retorno interno · Encerramento · Serviço; RIs solicitados · Retorno interno · Entidade Externa · Serviço; RIs solicitados · Retorno interno · Pagamento · Serviço | complementar ri, mudar pedido do ri, corrigir pedido de ri |
 | Buscar várias notas de uma vez | Lista para Análise · Análise · Despacho; Controle de Análise · Análise · Despacho; Lista para Desenho · Desenho · Despacho; Controle de Desenho · Desenho · Despacho; Lista para Fiscalização · Fiscalização · Despacho; Controle de Fiscalização · Fiscalização · Despacho; Lista para Levantamento · Levantamento · Despacho; Controle de Levantamento · Levantamento · Despacho; Lista para Pagamento · Pagamento · Despacho; Controle de Pagamento · Pagamento · Despacho; Lista para Pré-análise · Pré-análise · Despacho; Controle de Pré-análise · Pré-análise · Despacho | colar notas, busca em massa, lista de notas, busca multipla |
+| Cadastrar ou renovar um contrato | Empresas e contratos · Empresas · Administração | novo contrato, renovar contrato, editar contrato, liberar atividade para empresa, validade do contrato |
 | Contratar obras | À contratar · Contratação · Serviço | contratar em lote, concluir contratacao, recontratar, trocar empreiteira |
 | Corrigir e reenviar um informe | Informes rejeitados · Informes de conclusão · Portal da parceira | reinformar obra, reenviar informe |
 | Criar um usuário | Usuários · Usuários · Administração; Usuários · Administração · Portal da parceira | cadastrar usuario, adicionar usuario, novo acesso, reativar usuario, usuario duplicado |
@@ -352,6 +352,7 @@
 | Como conferir o que foi contratado | Contratação | Veja para quem foi e o que ainda espera o SAP. |
 | Como achar onde a obra está | Contratação | Situação, localização e a história da obra. |
 | Como cadastrar sem duplicar | Usuários | Confira se a pessoa já existe, reative e mande o acesso. |
+| Empresas e contratos em uma tela só | Empresas e contratos | Ache, confira a validade e edite tudo no mesmo lugar. |
 | Como usar a busca de telas | Em todas as telas | Procure pelo nome ou pelo que você quer fazer. |
 | Onde ficam os tutoriais | Em todas as telas | Como rever um tutorial e saber o que há de novo. |
 
@@ -378,6 +379,7 @@
 | Rota | Motivo |
 |---|---|
 | `admin.cancellation_categories.main` | Substituída por Categorias e motivos |
+| `admin.company.contracts_list` | Endereço antigo: leva a Empresas e contratos |
 | `admin.user.hierarchy.nodes` | Técnica |
 | `cancellations.show` | Detalhe de um registro |
 | `closure.dispatch` | Endereço antigo |

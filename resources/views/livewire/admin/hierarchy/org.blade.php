@@ -177,7 +177,7 @@
                         @if ($detail['directs']->isNotEmpty())
                             <button type="button" class="btn btn-sm btn-outline-primary" @click="focus('{{ $u->id }}')" title="Mostra só esta equipe no organograma"><i class="ri-focus-3-line" aria-hidden="true"></i> Ver só esta equipe</button>
                         @endif
-                        <button type="button" class="btn btn-sm btn-outline-primary" wire:click="openMovePicker"><i class="ri-corner-down-right-line" aria-hidden="true"></i> Mover para…</button>
+                        <button type="button" class="btn btn-sm btn-outline-primary" wire:click="openMovePicker"><i class="ri-arrow-right-down-line" aria-hidden="true"></i> Mover para…</button>
                         <button type="button" class="btn btn-sm btn-outline-secondary" wire:click="makeRoot" @disabled(!$u->manager_id)><i class="ri-arrow-up-circle-line" aria-hidden="true"></i> Sem gestor</button>
                         <button type="button" class="btn btn-sm btn-outline-primary" wire:click="openDelegation"><i class="ri-shield-user-line" aria-hidden="true"></i> Definir quem cobre</button>
                         <button type="button" class="btn btn-sm btn-outline-secondary" wire:click="openObservation"><i class="ri-eye-line" aria-hidden="true"></i> Observar equipe</button>

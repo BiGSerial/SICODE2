@@ -157,6 +157,15 @@ enum ErrorCode: int
     case UserReactivateOutOfScope = 554;
     case UserAdminRule            = 569;
 
+    // Empresas e contratos (Administração → Cadastros → Empresas; App\Services\Admin\Company\*). 570–589
+    case CompanyHasUsers     = 570;
+    case CompanyHasUnits     = 571;
+    case ContractHasUsers    = 572;
+    case ContractNumberTaken = 573;
+    case CompanyItemNotFound = 574;
+    case CompanyUnitInvalid  = 575;
+    case CompanyAdminRule    = 589;
+
     // Não previstos (sempre acompanhados de referência no log)
     case DispatchUnexpected       = 900;
     case ClosureUnexpected        = 901;
@@ -302,6 +311,13 @@ enum ErrorCode: int
             self::UserEmailTaken                 => 'E-mail já usado por outro cadastro (ativo ou removido).',
             self::UserReactivateOutOfScope       => 'Reativação de cadastro de empresa fora do alcance.',
             self::UserAdminRule                  => 'Regra do cadastro de usuários (sem código específico).',
+            self::CompanyHasUsers                => 'Empresa com usuários ativos: não pode ser desativada.',
+            self::CompanyHasUnits                => 'Empresa com unidades ativas: não pode ser desativada.',
+            self::ContractHasUsers               => 'Contrato ligado a usuários: não pode ser removido.',
+            self::ContractNumberTaken            => 'Número de contrato repetido na mesma empresa.',
+            self::CompanyItemNotFound            => 'Empresa, contrato, endereço ou vínculo inexistente ou de outra empresa.',
+            self::CompanyUnitInvalid             => 'Associação de unidade não permitida.',
+            self::CompanyAdminRule               => 'Regra do cadastro de empresas (sem código específico).',
             self::DispatchUnexpected             => 'Erro não previsto no despacho.',
             self::ClosureUnexpected              => 'Erro não previsto no Encerramento.',
             self::QualityUnexpected              => 'Erro não previsto na Qualidade.',

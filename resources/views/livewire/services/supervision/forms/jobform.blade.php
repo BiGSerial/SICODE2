@@ -566,7 +566,7 @@
 
                                 <div class="close-note-grid">
                                     <div class="close-note-item">
-                                        <div class="close-note-item__label"><i class="ri-list-ordered-2 text-primary"></i> Ordens</div>
+                                        <div class="close-note-item__label"><i class="ri-list-ordered text-primary"></i> Ordens</div>
                                         <div class="close-note-item__value">{{ $closeNote['orders'] ?? '---' }}</div>
                                     </div>
                                     <div class="close-note-item">
@@ -578,7 +578,7 @@
                                         <div class="close-note-item__value">{{ $closeNote['rubrica'] ?? '---' }}</div>
                                     </div>
                                     <div class="close-note-item">
-                                        <div class="close-note-item__label"><i class="ri-box-3-line text-primary"></i> Material</div>
+                                        <div class="close-note-item__label"><i class="ri-archive-line text-primary"></i> Material</div>
                                         <div class="close-note-item__value">{{ $closeNote['material'] ?? '---' }}</div>
                                     </div>
                                     <div class="close-note-item">

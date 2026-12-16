@@ -256,7 +256,7 @@
                             </span>
                         @endif
                         <button class="btn btn-outline-secondary" type="button" wire:click="clearDateFilters">
-                            <i class="ri-calendar-close-line me-1"></i>Limpar datas
+                            <i class="ri-calendar-event-line me-1"></i>Limpar datas
                         </button>
                         @if (count($multi_search_terms ?? []))
                             <button class="btn btn-outline-danger" type="button" wire:click="clearMultiSearch">

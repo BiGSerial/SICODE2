@@ -637,7 +637,7 @@
                             </select>
                             <button type="button" class="btn btn-sm btn-outline-primary"
                                 wire:click="updatePriority">
-                                <i class="ri-speed-up-line me-1"></i>Atualizar
+                                <i class="ri-speed-line me-1"></i>Atualizar
                             </button>
                         </div>
                     </div>

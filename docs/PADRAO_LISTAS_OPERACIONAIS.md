@@ -1,5 +1,7 @@
 # Padrão de listas operacionais (telas de trabalho)
 
+> Guia geral de telas (botões, ícones, cores, modais, checklist): `docs/PADRAO_TELAS.md`.
+
 **Referência: Despacho → Lista para Pagamento** (`App\Http\Livewire\Dispatchs\Payment\Main`, view `livewire/dispatchs/payment/main.blade.php`). Uma lista operacional é onde alguém **trabalha em cima de linhas** (atribuir, despachar, conferir), diferente de uma dashboard, que responde perguntas com gráficos ([PADRAO_DASHBOARDS.md](PADRAO_DASHBOARDS.md)). Visual, tokens e wrapper são os mesmos da Home; o que muda é a anatomia, feita para velocidade de leitura e de ação.
 
 Toda lista operacional nova, e toda lista antiga que for mexida, segue este padrão. Selos, datas, valores, cor de linha, filtros e paginação **são os mesmos componentes em todas as telas**: tamanho, raio, peso e cor não se redefinem por tela.
@@ -33,6 +35,8 @@ Wrapper obrigatório: `<div class="closure-dash my-panel ops-list" x-data="opsSe
 5. **Barra de seleção** `<x-ops.selection-bar>` (dentro de `wire:ignore`), que só aparece com linhas marcadas. É o lugar das ações em lote ("Atribuir selecionadas", "Exportar selecionadas").
 
 ## 3. Tabela e cor da linha
+
+**Cabeçalho fixo:** a tabela da lista fica em `<div class="ops-table-wrap">` (com `ops-table` ou `mp-table`), nunca em `table-responsive`, que cria área de rolagem própria e impede o cabeçalho de fixar. Há teste que barra.
 
 - Uma tabela `.ops-table` com `colgroup` de larguras fixas (somar no máximo ~1.460 px para caber num monitor de 1920 sem rolagem lateral), sem altura máxima (a rolagem vertical é só a da página, nunca uma segunda barra dentro do painel; só há rolagem lateral se a tabela não couber), centralizada, texto de nome alinhado à esquerda (`is-left`).
 - **Largura:** as larguras do `colgroup` são o mínimo de cada coluna; `resources/js/ops/table-fit.js` reparte a sobra entre elas (proporcional) para a tabela ocupar toda a área do painel em monitor largo, e some sozinho quando não há sobra (aí vale a rolagem lateral). Não crie coluna "curinga" nem CSS por tela para isso.
@@ -165,6 +169,8 @@ Lista de **acompanhamento** do que já foi despachado (ex.: Despacho → Control
 - **Desempenho medido** (100 linhas, mesma base): de ~8,4 s e ~12.900 consultas para ~0,4 s e ~40 consultas. Causas: feriados lidos um a um para cada dia do prazo (`MeasurementDeadlinePolicy` agora lê o conjunto uma vez), 200 subcomponentes serializando a Production inteira, `Note` carregada por linha no escopo do informe, 2 consultas jurídicas por linha (agora 2 no total) e a mesma regra de `system_settings` lida por linha (memo por requisição web em `SystemSetting::getValue`).
 
 ## 11. Modais
+
+**Cadastro com vários assuntos** é um modal só, com `<x-ops.modal-tabs>` (seção no estado do servidor) e blocos `ops-modal-box`. Referência: `Admin\Company\Action\Update`.
 
 Todo modal aberto a partir de uma lista segue o mesmo desenho (SCSS global `resources/sass/ops/_modal.scss`, porque os modais ficam fora do `.ops-list`):
 
@@ -301,6 +307,7 @@ Legenda: ✔ no padrão · — não existe · ✖ fora do padrão (a definir). D
 ### Outras telas no padrão de controle
 
 - **Gestão de Usuários** (`admin/user/list`, `Admin\User\Table`): variante de controle; cartões-filtro (com acesso, online, nunca acessaram, removidos), segmentado Com acesso/Removidos/Todos, `WithListFilters` (empresa, perfil, atividade, conexão), busca **por contexto** (`UserIdentityMatcher`: nome incompleto, sem acento, com erro, e-mail/nome antigo; ordena pelo mais parecido), menu "⋮" (Copiar acesso, Redefinir senha, Ver como, Remover) e barra de seleção. Consulta única `UserListQuery` (tela, cartões, Excel). "Novo usuário" é um assistente em passos que confere duplicidade antes de criar e reativa o cadastro antigo em vez de duplicar. Ver `docs/admin/USUARIOS.md`. Testes: `tests/Feature/AdminUsersManagementTest.php`.
+- **Empresas e contratos** (`admin/company/list`, `Admin\Company\Table`): variante de controle e única tela do assunto; cartões por vigência do contrato, `WithListFilters` (matriz/unidade, UF, tipo, atividade), menu "⋮" e cadastro completo em um modal com seções. Consulta única `CompanyListQuery`. Ver `docs/admin/EMPRESAS.md`.
 
 - **Usuários da empresa terceira** (`/partner/admin/users`): `Partner\Admin\Users` (Livewire) no padrão de controle (`ops-control`): cartões-filtro (ativos, online, nunca acessaram, administradores, desativados), `WithListFilters` (empresa/filial, perfil, conexão), menu "⋮" por linha e barra de seleção para ações em massa. Escopo (matriz + filiais, só `onlyparner`), regras de proteção (ninguém desativa a si mesmo nem remove o próprio admin; reset só em ativo) e auditoria ficam em `App\Services\PartnerAccess\PartnerUserManager`, também usado pelo `PartnerAdminController`. Toda alteração de acesso passa por modal de confirmação que explica o efeito; desativar é reversível (rota `users.restore`). Ação em massa grava um único evento de auditoria (`bulk_updated_users`); ação em um usuário grava o evento dela. Testes: `tests/Feature/PartnerAdminUsersTest.php`.
 

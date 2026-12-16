@@ -29,7 +29,7 @@ class QualityUi
 
         return match (true) {
             in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true)                    => ['key' => 'image', 'label' => 'Imagem', 'icon' => 'ri-image-2-line', 'tone' => '#0891b2'],
-            $ext === 'pdf'                                                                 => ['key' => 'pdf', 'label' => 'PDF', 'icon' => 'ri-file-pdf-2-line', 'tone' => '#dc2626'],
+            $ext === 'pdf'                                                                 => ['key' => 'pdf', 'label' => 'PDF', 'icon' => 'ri-file-pdf-line', 'tone' => '#dc2626'],
             in_array($ext, ['dwg', 'dxf', 'dws', 'dwt', 'dgn', 'rvt', 'rfa', 'skp'], true) => ['key' => 'cad', 'label' => 'CAD', 'icon' => 'ri-shape-line', 'tone' => '#7c3aed'],
             in_array($ext, ['xls', 'xlsx', 'xlsm', 'ods', 'csv'], true)                    => ['key' => 'sheet', 'label' => 'Planilha', 'icon' => 'ri-file-excel-2-line', 'tone' => '#059669'],
             in_array($ext, ['doc', 'docx', 'odt', 'txt'], true)                            => ['key' => 'doc', 'label' => 'Documento', 'icon' => 'ri-file-word-2-line', 'tone' => '#2563eb'],

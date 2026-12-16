@@ -125,7 +125,7 @@
 
                                         <div class="col-md-3">
                                             <div class="d-flex align-items-center gap-2">
-                                                <i class="ri-list-ordered-2 text-primary fs-5"></i>
+                                                <i class="ri-list-ordered text-primary fs-5"></i>
                                                 <div>
                                                     <div class="text-muted small">Nota</div>
                                                     <div class="fw-semibold">{{ $note->note }}</div>
@@ -135,7 +135,7 @@
 
                                         <div class="col-md-3">
                                             <div class="d-flex align-items-center gap-2">
-                                                <i class="ri-list-ordered-2 text-primary fs-5"></i>
+                                                <i class="ri-list-ordered text-primary fs-5"></i>
                                                 <div>
                                                     <div class="text-muted small">Ordens</div>
                                                     <div class="fw-semibold">{{ $ordersList }}</div>

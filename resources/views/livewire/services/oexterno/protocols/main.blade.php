@@ -873,7 +873,7 @@
                                             @if (isset($currentExternal->entity))
                                                 <div class="d-none d-md-flex align-items-center gap-2">
                                                     <span class="badge rounded-pill text-bg-light">
-                                                        <i class="ri-id-card-line me-1"></i> ID:
+                                                        <i class="ri-profile-line me-1"></i> ID:
                                                         {{ $currentExternal->entity->id ?? '—' }}
                                                     </span>
                                                 </div>
@@ -885,7 +885,7 @@
                                                 {{-- Identificação --}}
                                                 <div class="mb-3">
                                                     <div class="d-flex align-items-center mb-2">
-                                                        <i class="ri-id-card-line me-2 text-secondary"></i>
+                                                        <i class="ri-profile-line me-2 text-secondary"></i>
                                                         <span class="fw-semibold text-secondary">Identificação</span>
                                                     </div>
 

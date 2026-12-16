@@ -83,7 +83,7 @@
                 </div>
             </div>
 
-            <div class="table-responsive">
+            <div class="ops-table-wrap">
                 <table class="table mp-table align-middle mb-0">
                     <colgroup>
                         <col style="width: 44px">
@@ -219,7 +219,7 @@
                         :title="trim((string) $activeSearch) !== '' ? 'Nenhuma solicitação com essa busca' : 'Nenhuma solicitação em andamento'"
                         :text="trim((string) $activeSearch) !== '' ? 'Ajuste ou limpe a busca para ver mais solicitações.' : 'Use a pré-análise acima para pedir uma ADS.'" />
                 @else
-                    <div class="table-responsive">
+                    <div class="ops-table-wrap">
                         <table class="table mp-table align-middle mb-0">
                             <colgroup>
                                 <col style="width: 140px">
@@ -299,7 +299,7 @@
                         :title="$hasHistoryCrit ? 'Nenhuma solicitação com esses filtros' : 'Nenhuma solicitação encontrada'"
                         :text="$hasHistoryCrit ? 'Ajuste ou limpe os filtros para ver mais solicitações.' : 'As solicitações concluídas, canceladas ou com falha aparecem aqui.'" />
                 @else
-                    <div class="table-responsive">
+                    <div class="ops-table-wrap">
                         <table class="table mp-table align-middle mb-0">
                             <colgroup>
                                 <col style="width: 130px">

@@ -397,7 +397,7 @@
         @else
             <div class="card-header fw-bold text-bg-dark d-flex justify-content-between align-items-center">
                 <h5 class="mb-0">
-                    <i class="ri-clipboard-check-line me-1"></i>
+                    <i class="ri-clipboard-line me-1"></i>
                     HISTÓRICO DE JOBS DE RECLAMAÇÕES
                 </h5>
                 <button wire:click="exportToExcel" class="btn btn-success btn-sm">

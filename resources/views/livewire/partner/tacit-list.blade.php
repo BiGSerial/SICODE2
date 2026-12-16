@@ -28,7 +28,7 @@
                     :title="$hasCriteria ? 'Nenhuma viabilidade com esses filtros' : 'Nenhuma viabilidade a justificar'"
                     :text="$hasCriteria ? 'Ajuste ou limpe os filtros para ver mais viabilidades.' : 'Quando uma viabilidade vencer sem resposta, ela aparece aqui por 7 dias.'" />
             @else
-                <div class="table-responsive">
+                <div class="ops-table-wrap">
                     <table class="table mp-table align-middle mb-0">
                         <colgroup>
                             <col style="width: 110px">

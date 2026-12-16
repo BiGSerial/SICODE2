@@ -70,7 +70,7 @@
             @if ($events->isEmpty())
                 <x-closure.empty-state icon="ri-history-line" title="Nenhum retorno encontrado" text="Quando você responder uma pendência, ela aparece aqui com a data e o resultado." />
             @else
-                <div class="table-responsive">
+                <div class="ops-table-wrap">
                     <table class="table mp-table align-middle mb-0">
                         <colgroup>
                             <col style="width: 150px">

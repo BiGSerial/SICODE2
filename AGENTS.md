@@ -5,6 +5,12 @@ Instruções para agentes que não leem o `CLAUDE.md` (Codex, OpenCode, Cursor, 
 ## Comandos e arquitetura
 Veja `CLAUDE.md` (stack Laravel 10 + Livewire 2, testes com Pest, formatação com `./vendor/bin/pint --dirty`).
 
+## Telas (obrigatório)
+
+Antes de criar ou mudar qualquer tela, botão, ícone, cor, filtro, lista, modal ou tutorial, leia `docs/PADRAO_TELAS.md`
+(guia único, com os documentos de cada assunto) e as regras do `CLAUDE.md`. Um assunto tem uma tela só. O teste
+`tests/Unit/Screens` barra o que sair do padrão.
+
 ## Testar em worktree do Orca (Docker efêmero)
 O container `sicode2-app`/`sicode2-nginx` (porta 8000) monta o checkout da **develop** (`/home/will/code/SICODE2`), não o seu worktree. Para validar código de um worktree, suba a stack própria dele — nunca use `:8000` nem `docker exec sicode2-app` para isso.
 ```bash

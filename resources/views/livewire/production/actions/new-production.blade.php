@@ -278,7 +278,7 @@
                                 </h6>
                                 @if ($production->d5)
                                     <span class="production-edit-modal__status">
-                                        <i class="ri-loop-left-line"></i>
+                                        <i class="ri-refresh-line"></i>
                                         Retorno interno
                                     </span>
                                 @endif

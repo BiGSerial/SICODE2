@@ -2,7 +2,7 @@
     $selectAllLimit = min((int) ($counts['selectable'] ?? 0), \App\Http\Livewire\Closure\Dispatch\Index::SELECT_ALL_LIMIT);
     $classifier     = \App\Services\Closure\ClosureMetaClassifier::class;
     $typeTone       = ['P' => 'red', 'M' => 'green', 'F' => 'blue'];
-    $sortIcon       = $sortField === 'competence' ? ($sortDir === 'asc' ? 'ri-arrow-up-s-line' : 'ri-arrow-down-s-line') : 'ri-expand-up-down-line';
+    $sortIcon       = $sortField === 'competence' ? ($sortDir === 'asc' ? 'ri-arrow-up-s-line' : 'ri-arrow-down-s-line') : 'ri-arrow-up-down-line';
     $loadingTargets = 'search,toggleCard,sortBy,perPage,gotoPage,nextPage,previousPage,clearFilters,removeCriterion,applyListFilters,removeListFilter,clearListFilters,applyBulkSearch';
     $anyCard        = $types !== [] || $onlyUndispatched || $onlyBlocked;
 @endphp
@@ -98,7 +98,7 @@
                 <x-closure.empty-state
                     :title="$hasCriteria ? 'Nenhuma Ordem para os filtros escolhidos' : 'Nenhuma Ordem para despachar no momento'"
                     :text="$hasCriteria ? 'Ajuste ou limpe os filtros para ver mais Ordens.' : 'Quando houver Ordens elegíveis ao Encerramento, elas aparecem aqui.'"
-                    icon="ri-inbox-2-line" />
+                    icon="ri-inbox-line" />
                 @if ($hasCriteria)
                     <div class="text-center mt-2"><button type="button" class="btn btn-outline-primary btn-sm btn-dash" wire:click="clearFilters">Limpar filtros</button></div>
                 @endif

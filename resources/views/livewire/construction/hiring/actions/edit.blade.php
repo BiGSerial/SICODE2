@@ -28,7 +28,7 @@
                                 <div><i class="ri-hashtag" aria-hidden="true"></i>Nota/OV <strong>{{ $viability->Note?->note ?? '—' }}</strong> · status SAP <strong>{{ $viability->Note?->nstats ?: '—' }}</strong></div>
                                 <div><i class="ri-information-line" aria-hidden="true"></i>Situação <strong>{{ $viability->Note?->status ?: '—' }}</strong></div>
                                 <div><i class="ri-map-pin-line" aria-hidden="true"></i>Município <strong>{{ $viability->Note?->lexp ?: '—' }}</strong> · rubrica <strong>{{ $viability->Note?->rubrica ?: '—' }}</strong></div>
-                                <div><i class="ri-box-3-line" aria-hidden="true"></i>Material <strong>{{ $viability->Note?->material ?: '—' }}</strong></div>
+                                <div><i class="ri-archive-line" aria-hidden="true"></i>Material <strong>{{ $viability->Note?->material ?: '—' }}</strong></div>
                                 <div><i class="ri-building-4-line" aria-hidden="true"></i>Parceira atual <strong>{{ $viability->Company?->name ?? '—' }}</strong></div>
                                 <div><i class="ri-user-settings-line" aria-hidden="true"></i>Responsável atual <strong>{{ $viability->Engineer ? $viability->Engineer->name . ' (' . $viability->Engineer->email . ')' : '—' }}</strong></div>
                             </div>
