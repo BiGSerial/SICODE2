@@ -5,6 +5,11 @@ use Laravel\Octane\Events\{RequestHandled, RequestReceived, RequestTerminated, T
 use Laravel\Octane\Listeners\{CloseMonologHandlers, CollectGarbage, DisconnectFromDatabases, EnsureUploadedFilesAreValid, EnsureUploadedFilesCanBeMoved, FlushOnce, FlushTemporaryContainerInstances, FlushUploadedFiles, ReportException, StopWorkerIfNecessary};
 use Laravel\Octane\Octane;
 
+// O Octane só existe no ambiente local: sem o pacote (servidor), este arquivo não configura nada.
+if (!class_exists(Octane::class)) {
+    return [];
+}
+
 return [
 
     'server' => env('OCTANE_SERVER', 'swoole'),
