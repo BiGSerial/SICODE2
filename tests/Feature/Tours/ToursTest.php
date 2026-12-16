@@ -114,12 +114,12 @@ it('a lista do "?" traz os tutoriais da tela por tema, com "Novo" no que a pesso
         ->assertSeeInOrder(['tour-topic-title">Retorno interno', 'Retorno interno no menu', 'data-tour-new  hidden', 'Como abrir um RI', 'data-tour-new >Novo'], false);
 });
 
-it('o tutorial do próprio "?" vale em qualquer tela, por último, para quem ainda não viu', function () {
+it('a busca de telas e o próprio "?" valem em qualquer tela, o "?" por último, para quem ainda não viu', function () {
     $user = User::factory()->create();
 
     $page = fn (string $route) => collect(app(TourService::class)->forPage($user, $route))->whereNull('modal');
 
-    expect($page('home')->pluck('key')->all())->toBe([TourRegistry::HELP])
+    expect($page('home')->pluck('key')->all())->toBe(['busca-telas', TourRegistry::HELP])
         ->and(collect(app(TourService::class)->forPage($user, 'services.internal_returns'))->last()['key'])->toBe(TourRegistry::HELP)
         ->and(tourOf($user, TourRegistry::HELP, 'home')['auto'])->toBeTrue();
 
@@ -154,6 +154,26 @@ it('tutorial com formulário ou ação simulada avisa a restrição, e os textos
             if (str_ends_with($step['anchor'], '-form')) {
                 expect($step)->toHaveKey('rule');
             }
+        }
+    }
+});
+
+it('toda janela é apresentada inteira, dizendo o que é, antes dos pontos dela', function () {
+    foreach (app(TourRegistry::class)->all() as $tour) {
+        if ($tour->modal !== null) {
+            expect($tour->intro)->toHaveKeys(['title', 'text'], "modal {$tour->modal}")->and(mb_strlen($tour->intro['text']))->toBeLessThanOrEqual(170);
+        }
+
+        if ($tour->demoView() === null) {
+            continue;
+        }
+
+        // A cena do resultado (<x-tour.done>) já é a explicação inteira.
+        preg_match_all('/<x-tour\.scene([^>]*)>(.*?)<\/x-tour\.scene>/s', File::get(resource_path("views/tours/{$tour->key}.blade.php")), $scenes, PREG_SET_ORDER);
+        expect($scenes)->not->toBeEmpty();
+
+        foreach ($scenes as [, $attributes, $body]) {
+            expect(preg_match("/ intro='[^']{20,170}'/", $attributes) === 1)->toBe(!str_contains($body, '<x-tour.done'), "{$tour->key}:{$attributes}");
         }
     }
 });

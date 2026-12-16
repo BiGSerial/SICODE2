@@ -11,6 +11,7 @@ namespace App\Support\Tours;
  * - `demo.*` = passo que só existe na simulação (formulário, encerramento). `needs` = só vale se essa âncora existir na página.
  * - Os itens do menu lateral já têm âncora: `nav.<chave do item>`.
  * - `rule` = a restrição do passo (o que é obrigatório, quem pode, quando o botão não aparece). Só regra que existe no código.
+ * - Toda janela começa por um passo com ela inteira, dizendo o que é: `intro:` no modal, `intro` da <x-tour.scene> na simulação.
  * - `modal:` = tutorial de um modal: abre quando ele abre e só olha dentro dele. Modal global usa a rota '*'.
  * - Vários na mesma rota: todos na lista do "?"; abre sozinho o primeiro que o usuário não viu, um por página.
  */
@@ -21,7 +22,7 @@ class TourRegistry
 
     public const TOPIC_CLOSURE = 'Encerramento';
 
-    public const TOPIC_HELP = 'Ajuda';
+    public const TOPIC_HELP = 'Em todas as telas';
 
     /** Tutorial do próprio "?": em todas as telas, abre em seguida ao primeiro tutorial da pessoa (resources/js/tours). */
     public const HELP = 'tutoriais';
@@ -99,19 +100,27 @@ class TourRegistry
                 ['anchor' => 'rid.pedido', 'title' => 'O que foi pedido', 'text' => 'A categoria, o texto do pedido, quem pediu e quem executa.', 'side' => 'right', 'rule' => 'O pedido não pode ser editado. Quem pediu pode complementar, antes da entrega.'],
                 ['anchor' => 'rid.conversa', 'title' => 'Converse por aqui', 'text' => 'Tire dúvidas e envie anexos. Em "Histórico" fica tudo o que aconteceu com o RI.', 'side' => 'left', 'rule' => 'Cada arquivo pode ter até 30 MB. A conversa fecha quando o RI termina.'],
                 ['anchor' => 'rid.acoes', 'title' => 'O que você pode fazer', 'text' => 'Só aparecem as ações que cabem a você nesta etapa, como validar ou devolver para correção.', 'side' => 'top', 'rule' => 'Validar e devolver: só depois da entrega. Complementar e cancelar: só antes dela.'],
-            ], modal: 'ri-detalhe'),
+            ], modal: 'ri-detalhe', intro: ['title' => 'Detalhe do RI', 'text' => 'Esta janela reúne tudo sobre o RI: a situação, o pedido, a conversa e o que você pode fazer.']),
 
             new Tour('modal-ri-pedir', self::TOPIC_RI, 'Como preencher o pedido de RI', 'Para quem vai, a categoria e o que corrigir.', ['*'], '2027-02-28', [
                 ['anchor' => 'pedir.destino', 'title' => 'Escolha a atividade', 'text' => 'O RI vai para quem atendeu a obra nela ou, se não houver, para o despacho.', 'side' => 'bottom', 'rule' => 'Só aparecem as atividades que a sua pode acionar. Não cabem dois RIs seus abertos da mesma obra para a mesma atividade.'],
                 ['anchor' => 'pedir.categoria', 'title' => 'Classifique o pedido', 'text' => 'As categorias mudam conforme a atividade escolhida.', 'side' => 'bottom', 'rule' => 'É obrigatória. Algumas subcategorias exigem anexo.'],
                 ['anchor' => 'pedir.texto', 'title' => 'Descreva o problema', 'text' => 'Diga o que está errado ou faltando. Se ajudar, envie anexos logo abaixo.', 'side' => 'top', 'rule' => 'É obrigatório. Cada anexo pode ter até 30 MB. Depois de enviar, a sua atividade fica pausada.'],
-            ], modal: 'ri-pedir'),
+            ], modal: 'ri-pedir', intro: ['title' => 'Pedido de RI', 'text' => 'Esta é a janela do pedido. Nela você diz para quem vai o RI e o que precisa ser corrigido.']),
 
             new Tour('modal-enc-antecipar', self::TOPIC_CLOSURE, 'Como preencher o despacho', 'Quem resolve e o que precisa ser feito.', ['dispatch.closure_inbox'], '2027-02-28', [
                 ['anchor' => 'antecipar.quem', 'title' => 'Escolha quem resolve', 'text' => 'Primeiro a empresa, depois a pessoa.', 'side' => 'bottom', 'rule' => 'Só aparecem pessoas que atendem a sua atividade.'],
                 ['anchor' => 'antecipar.categoria', 'title' => 'Classifique', 'text' => 'Use a categoria que melhor descreve o que será feito.', 'side' => 'bottom', 'rule' => 'É obrigatória.'],
                 ['anchor' => 'antecipar.texto', 'title' => 'Explique o que resolver', 'text' => 'Quem receber verá este texto no RI. A Ordem não fica travada.', 'side' => 'top', 'rule' => 'É obrigatório, com até 2.000 caracteres. Se já houver RI aberto da obra na atividade, o despacho é recusado.'],
-            ], modal: 'enc-antecipar'),
+            ], modal: 'enc-antecipar', intro: ['title' => 'Despacho para antecipar', 'text' => 'Esta é a janela do despacho. Nela você diz quem vai resolver a obra e o que precisa ser feito.']),
+
+            // Sistêmicos: valem em todas as telas, então podem ser revistos de qualquer uma pelo "?".
+            new Tour('busca-telas', self::TOPIC_HELP, 'Como usar a busca de telas', 'Procure pelo nome ou pelo que você quer fazer.', ['*'], '2027-06-30', [
+                ['anchor' => 'busca.abrir', 'title' => 'Procure uma tela', 'text' => 'Não sabe onde fica alguma coisa? Clique na lupa ou aperte Ctrl+K em qualquer tela.', 'side' => 'bottom'],
+                ['anchor' => 'demo.busca-digitar', 'title' => 'Escreva do seu jeito', 'text' => 'Pode ser o nome da tela ou uma pergunta, como "onde fica a lista de ADS". Acento e letra trocada não atrapalham.', 'side' => 'bottom', 'rule' => 'A busca acha telas e funções. Para achar uma obra, use Consultas, Notas/OVs.'],
+                ['anchor' => 'demo.busca-resultado', 'title' => 'Veja onde fica', 'text' => 'Cada resultado mostra o caminho no menu e o que a tela faz. Use as setas e Enter, ou clique.', 'side' => 'top', 'rule' => 'Só aparecem as telas que você tem permissão para abrir.'],
+                ['anchor' => 'demo.busca-mais', 'title' => 'Funções e tutoriais também', 'text' => 'Procure por uma ação, como "transferir obra", e vá direto ao lugar dela. Se houver tutorial, ele também aparece.', 'side' => 'top'],
+            ]),
 
             // Sempre o último. Não vence: serve também a quem entrar no sistema daqui a anos.
             new Tour(self::HELP, self::TOPIC_HELP, 'Onde ficam os tutoriais', 'Como rever um tutorial e saber o que há de novo.', ['*'], '2099-12-31', [

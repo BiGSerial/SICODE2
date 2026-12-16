@@ -1,5 +1,5 @@
 <x-tour.demo>
-    <x-tour.scene title="RIs recebidos" sub="1 RI de exemplo">
+    <x-tour.scene title="RIs recebidos" sub="1 RI de exemplo" intro='Esta é a lista dos RIs que chegaram à sua atividade, com um de exemplo.'>
         <div class="ops-table-wrap">
             <table class="table ops-table">
                 <thead><tr><th class="is-left">Nota</th><th class="is-left">Pedido</th><th>Situação</th><th>Ações</th></tr></thead>
@@ -19,7 +19,7 @@
             </table>
         </div>
     </x-tour.scene>
-    <x-tour.scene title="Atribuir RI" sub="Nota 0000000000">
+    <x-tour.scene title="Atribuir RI" sub="Nota 0000000000" intro='Esta é a janela de atribuição. Nela você escolhe quem vai resolver o RI.'>
         <div class="mp-panel-body">
             <div data-tour="demo.atribuir-form">
                 <label class="form-label text-uppercase small fw-bold" for="tour-assign-user">Quem vai resolver</label>

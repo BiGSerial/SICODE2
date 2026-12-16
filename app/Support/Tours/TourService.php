@@ -16,7 +16,7 @@ class TourService
      * Tours da página, do primeiro ao último; `auto` = abre sozinho (novidade na validade que o usuário não viu nesta versão).
      * Em visão de outro usuário nada abre sozinho: o tutorial é da pessoa.
      *
-     * @return list<array{key: string, version: int, topic: string, title: string, modal: ?string, summary: string, auto: bool, seen: bool, demo: ?string, steps: list<array<string, string>>}>
+     * @return list<array{key: string, version: int, topic: string, title: string, modal: ?string, summary: string, auto: bool, seen: bool, demo: ?string, intro: array{title: string, text: string}|null, steps: list<array<string, string>>}>
      */
     public function forPage(User $user, ?string $route): array
     {
@@ -44,6 +44,7 @@ class TourService
             'auto'    => $seen !== null && !session('impersonate') && $t->isFresh() && (int) ($seen[$t->key] ?? 0) < $t->version,
             'seen'    => (int) ($seen[$t->key] ?? 0) >= $t->version,
             'demo'    => $t->demoView(),
+            'intro'   => $t->intro,
             'steps'   => $t->steps,
         ], $tours);
     }

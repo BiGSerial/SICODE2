@@ -52,6 +52,10 @@ class Kernel extends ConsoleKernel
         $this->scheduleCommand($schedule, 'partner-users:disable-inactive', 'partner-users-disable-inactive')
             ->dailyAt('00:30');
 
+        // Busca de telas (Ctrl+K): o registro do que foi procurado vale 6 meses.
+        $this->scheduleCommand($schedule, 'model:prune --model="App\Models\ScreenSearch"', 'screen-searches-prune')
+            ->dailyAt('00:40');
+
         /*
         |--------------------------------------------------------------------------
         | Checagens principais

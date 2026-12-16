@@ -15,6 +15,7 @@ final class Tour
      * @param string|null                                                                            $until   último dia em que abre sozinho; null = nunca abre sozinho, só pela lista do "?"
      * @param int                                                                                    $version suba quando o recurso mudar: reaparece para todos
      * @param string|null $modal nome do modal (`data-tour-modal`, ou `tour` no <x-ops.modal>): abre quando ele abrir, e os passos ficam dentro dele
+     * @param array{title: string, text: string}|null $intro o que é o modal: primeiro passo, com ele inteiro à vista (na simulação, é o `intro` da cena)
      */
     public function __construct(
         public readonly string $key,
@@ -26,6 +27,7 @@ final class Tour
         public readonly array $steps,
         public readonly int $version = 1,
         public readonly ?string $modal = null,
+        public readonly ?array $intro = null,
     ) {
     }
 

@@ -54,11 +54,22 @@ Novidade dentro de um modal é um tutorial próprio, que abre na primeira vez em
 
 O "?" entra sozinho no cabeçalho (`.modal-header`) e lista só os tutoriais daquele modal. Os passos só olham dentro dele, e Esc fecha o tutorial sem fechar o modal.
 
+## Janela inteira, depois cada ponto
+
+Ao entrar numa janela, o primeiro passo destaca a janela **inteira**, com um balão que diz o que ela é; nos passos seguintes o véu fecha em cada ponto. O balão fica ao lado da janela, sem cobri-la (em tela estreita, vai para junto do elemento).
+
+- **Simulação:** `intro="…"` na `<x-tour.scene>`. Obrigatório em lista e formulário; a cena final, que é só o resultado, não leva.
+- **Modal:** `intro: ['title' => …, 'text' => …]` no `Tour`. Obrigatório.
+
+O passo entra sozinho na contagem. Há teste que cobra os dois.
+
 ## Regras
 
 - **Passo sem elemento na tela nem na simulação é pulado** (sem permissão, menu desligado). Sem nenhum passo, o tutorial some da lista; sem nenhum tutorial, o "?" não aparece. Por isso o mesmo tour serve a perfis diferentes.
 - **Novo:** o tutorial que a pessoa ainda não abriu (nesta versão) leva o selo "Novo" na lista, e o "?" ganha um ponto amarelo. Concluir ou pular tira o selo.
 - **Abre sozinho** só se: está na validade, o usuário não viu esta versão, não há modal aberto e não é visão de outro usuário (impersonate). Um por página, com uma exceção: o tutorial do próprio "?" (`tutoriais`), que vale em todas as telas e vem logo depois do primeiro que a pessoa vir ou pular.
+- **Recurso sistêmico** (está no topo, vale em toda tela): rota `'*'` e tema `TOPIC_HELP` ("Em todas as telas"). Pode ser revisto de qualquer tela pelo "?".
+- **Pela busca (Ctrl+K)** a pessoa acha o tutorial de qualquer tela que possa abrir: ele começa na própria página ou leva à tela dele (`?tutorial=<chave>`).
 - **Mudou a novidade:** suba `version`; reaparece para todos. Nunca troque a `key`.
 - **Passou da validade:** só pelo "?". Novidade que deixou de existir sai do registro.
 - Concluir ou pular grava em `user_tours` (`done`/`skipped` e até que passo foi). Rever não rebaixa quem já concluiu.
@@ -80,6 +91,7 @@ O "?" entra sozinho no cabeçalho (`.modal-header`) e lista só os tutoriais daq
 | `ri-pedidos` | Despacho → RIs pedidos pela atividade |
 | `ri-painel` | Painel do RI |
 | `encerramento-antecipar` | Despacho → Encerramento → Em acompanhamento |
+| `busca-telas` | Todas: a busca de telas (Ctrl+K) |
 | `tutoriais` | Todas: onde fica o "?" e como ler a lista |
 | `modal-ri-detalhe` | Modal do detalhe do RI, em qualquer tela |
 | `modal-ri-pedir` | Modal "Abrir RI", em qualquer tela |

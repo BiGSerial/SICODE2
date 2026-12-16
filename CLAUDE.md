@@ -153,6 +153,9 @@ Todo menu lateral, em qualquer área, segue `docs/PADRAO_MENU_LATERAL.md` (leia 
 ### Tutorial obrigatório em recurso novo (tour)
 **Todo recurso novo (tela, botão, mudança de rotina) sai com tutorial**; sem ele não está pronto. É uma entrada no `App\Support\Tours\TourRegistry` e `data-tour="…"` nos elementos (menu lateral já tem `nav.<chave>`). Se houver lista, formulário ou encerramento, crie a simulação em `resources/views/tours/<chave>.blade.php`: registro de exemplo e formulário fictícios, só HTML, **nunca gravados no banco** nem copiados de dado real. Recurso novo dentro de modal também: `<x-ops.modal tour="nome">` + `modal: 'nome'` no registro, e o tutorial abre com o modal. O "?" do topo lista os tutoriais da tela. Textos claros e objetivos, com a restrição de cada passo em `rule` (obrigatório, quem pode, prazo, limite), conferida no código. Sem JS por tela. **Toda modificação em tela, modal ou fluxo exige rever o tutorial dela** (passos, textos e simulação) na mesma entrega; se mudou o que o usuário faz, suba a `version`. Leia `docs/TOURS.md` antes.
 
+### Busca de telas (Ctrl+K): obrigatória em tela ou função nova
+Toda tela e toda funcionalidade nova entra na busca na mesma entrega: frase e apelidos em `App\Support\Search\ScreenCatalog` (`SCREENS` = item de menu, `EXTRA` = tela fora do menu, `ACTIONS` = o que se faz dentro da tela, `OUT` = página que não é destino, com o motivo). O acesso sai do menu e do middleware da rota (`ScreenIndex`); nunca crie lista de telas à parte. Há teste que barra item de menu sem frase e página sem entrada. Depois rode `php artisan screens:inventory` (regera `docs/BUSCA_LEVANTAMENTO.md`). Leia `docs/BUSCA_DE_TELAS.md`.
+
 ### Wall V2 (monitoramento em tela cheia)
 Arquitetura em camadas dentro de `app/Services/Wall/`:
 - `WallDataOrchestrator` — ponto de entrada único para todas as telas

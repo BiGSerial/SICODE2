@@ -21,10 +21,48 @@ const find = (anchor, tour) => [...document.querySelectorAll(`[data-tour="${CSS.
     .find((el) => (tour.modal ? openModal()?.contains(el) : !el.closest('[data-tour-modal]')) && !el.closest('[data-tour-stage]') && (closedGroup(el) || visible(el))) || null;
 const inStage = (root, anchor) => root?.querySelector(`[data-tour="${CSS.escape(anchor)}"]`) || null;
 const demoOf = (tour) => document.querySelector(`template[data-tour-demo="${CSS.escape(tour.key)}"]`)?.content || null;
-const available = (tour) => (inScope(tour) ? tour.steps : []).filter((step) => (!step.needs || find(step.needs, tour)) && (find(step.anchor, tour) || inStage(demoOf(tour), step.anchor)));
+// Passos que valem agora. Ao entrar numa janela (cena da simulação ou modal), entra antes um passo com a janela inteira, dizendo o que ela é.
+const available = (tour) => {
+    const scenes = new Set();
+
+    return (inScope(tour) ? tour.steps : []).filter((step) => !step.needs || find(step.needs, tour)).flatMap((step) => {
+        const el = find(step.anchor, tour);
+        const demo = el ? null : inStage(demoOf(tour), step.anchor);
+
+        if (!el && !demo) {
+            return [];
+        }
+
+        const scene = tour.modal || demo?.closest('[data-tour-scene]');
+        const intro = tour.modal ? tour.intro : scene && { title: scene.dataset.tourTitle, text: scene.dataset.tourIntro };
+
+        if (!scene || scenes.has(scene) || !intro?.text) {
+            return [step];
+        }
+
+        scenes.add(scene);
+
+        return [{ ...intro, anchor: step.anchor, window: true }, step];
+    });
+};
 
 // Nada abre por cima de modal ou alerta.
-const busy = () => document.hidden || document.querySelector('.modal.show, .offcanvas.show, .swal2-container, .cpop-overlay');
+const busy = () => document.hidden || document.querySelector('dialog[open], .modal.show, .offcanvas.show, .swal2-container, .cpop-overlay');
+
+// O balão fica ao lado da janela (simulação ou modal), sem cobri-la. Sem espaço à direita, vai para junto do elemento, como na página.
+const BESIDE = 372; // balão (340) + respiro
+const windowOf = (el) => el?.closest('[data-tour-stage]') || el?.closest('[data-tour-modal]')?.querySelector('.modal-content') || null;
+const beside = (wrapper, el) => {
+    const right = windowOf(el)?.getBoundingClientRect().right;
+    const fits = right !== undefined && window.innerWidth - right >= BESIDE;
+    wrapper.classList.toggle('is-beside', fits);
+
+    if (fits) {
+        wrapper.style.setProperty('--tour-left', `${right + 16}px`);
+    }
+
+    return fits;
+};
 
 const start = (page) => {
     const tours = JSON.parse(page.dataset.tours || '[]');
@@ -121,12 +159,18 @@ const start = (page) => {
                         group.open = true;
                     }
 
-                    return el;
+                    // A janela inteira é recortada rente à borda; um ponto dela ganha uma folga.
+                    current.setConfig({ ...current.getConfig(), stagePadding: step.window ? 0 : 6, stageRadius: step.window ? 14 : 10 });
+
+                    return (step.window && windowOf(el)) || el;
                 },
                 disableActiveInteraction: Boolean(find(step.anchor, tour)), // só a simulação aceita clique e digitação
                 popover: { title: step.title, description: step.text, side: step.side, align: 'start' },
             })),
             onPopoverRender: (popover, { state }) => {
+
+                // A posição é calculada logo depois daqui, com este lado.
+                state.activeStep.popover.side = beside(popover.wrapper, state.activeElement) ? 'right' : steps[state.activeIndex ?? 0].side;
                 reached = Math.max(reached, (state.activeIndex ?? 0) + 1);
                 popover.wrapper.addEventListener('focusin', (e) => e.stopPropagation());
 
@@ -265,6 +309,28 @@ const start = (page) => {
         tours.some((tour) => !tour.modal && tour.auto && run(tour, false));
     };
     setTimeout(auto, 900);
+
+    // Pedido da busca de telas (Ctrl+K): começa aqui se servir a esta página; preventDefault avisa que começou.
+    document.addEventListener('tour:run', (e) => {
+        const tour = tours.find((item) => item.key === e.detail.key);
+
+        if (tour && run(tour)) {
+            e.preventDefault();
+        }
+    });
+
+    // Veio da busca em outra tela: ?tutorial=<chave>. Sai do endereço para não recomeçar ao recarregar.
+    const url = new URL(window.location.href);
+    const wanted = tours.find((item) => item.key === url.searchParams.get('tutorial'));
+
+    if (url.searchParams.has('tutorial')) {
+        url.searchParams.delete('tutorial');
+        window.history.replaceState(window.history.state, '', url);
+    }
+
+    if (wanted) {
+        setTimeout(() => run(wanted), 600);
+    }
 
     // Modal que acabou de abrir: põe o "?" e, se houver novidade que a pessoa não viu, começa.
     let modalTimer = null;

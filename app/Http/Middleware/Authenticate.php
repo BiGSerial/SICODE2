@@ -14,6 +14,7 @@ class Authenticate extends Middleware
         $this->authenticate($request, $guards);
 
         $user = Auth::user();
+
         if ($user && $user->onlyparner && !$this->isAllowedOnlyPartnerRoute($request)) {
             return redirect()->route('partner.main.viability');
         }
@@ -24,7 +25,7 @@ class Authenticate extends Middleware
     private function isAllowedOnlyPartnerRoute(Request $request): bool
     {
         $route = $request->route();
-        $name = (string) optional($route)->getName();
+        $name  = (string) optional($route)->getName();
 
         if (
             str_starts_with($name, 'partner.')
@@ -43,6 +44,10 @@ class Authenticate extends Middleware
             'pdf.checklist',
             'pdf.checklistFiscal',
             'protests.print',
+            // Tutoriais e busca de telas valem também no portal da parceira (a busca só devolve o que a pessoa pode abrir).
+            'tours.store',
+            'screens.index',
+            'screens.log',
         ], true);
     }
 

@@ -1,5 +1,5 @@
 <x-tour.demo>
-    <x-tour.scene title="Meus RIs" sub="1 RI de exemplo">
+    <x-tour.scene title="Meus RIs" sub="1 RI de exemplo" intro='Esta é a lista dos RIs que estão com você, com um de exemplo.'>
         <div class="ops-table-wrap">
             <table class="table ops-table">
                 <thead><tr><th class="is-left">Nota</th><th class="is-left">Pedido</th><th>Prazo</th><th>Ações</th></tr></thead>
@@ -14,7 +14,7 @@
             </table>
         </div>
     </x-tour.scene>
-    <x-tour.scene title="Resolução" sub="Nota 0000000000 · Corrigir o croqui">
+    <x-tour.scene title="Resolução" sub="Nota 0000000000 · Corrigir o croqui" intro='Esta é a tela de resolução. Nela você registra o que foi feito e entrega o RI.'>
         <div class="mp-panel-body">
             <div class="row g-3" data-tour="demo.resolver-form">
                 <div class="col-md-6">

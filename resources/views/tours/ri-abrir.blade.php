@@ -1,5 +1,5 @@
 <x-tour.demo>
-    <x-tour.scene title="Sua lista" sub="1 obra de exemplo">
+    <x-tour.scene title="Sua lista" sub="1 obra de exemplo" intro='Esta é a sua lista de obras, com uma de exemplo. O RI é aberto a partir da linha da obra.'>
         <div class="ops-table-wrap">
             <table class="table ops-table">
                 <thead><tr><th class="is-left">Nota</th><th class="is-left">Município</th><th>Situação</th><th>Ações</th></tr></thead>
@@ -14,7 +14,7 @@
             </table>
         </div>
     </x-tour.scene>
-    <x-tour.scene title="Abrir RI" sub="Nota 0000000000">
+    <x-tour.scene title="Abrir RI" sub="Nota 0000000000" intro='Esta é a janela do pedido. Nela você diz para quem vai o RI e o que precisa ser corrigido.'>
         <div class="mp-panel-body">
             <div data-tour="demo.abrir-form">
                 <div class="row g-3">

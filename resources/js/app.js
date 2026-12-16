@@ -6,6 +6,7 @@ import './home';
 import './nav';
 import './ops';
 import './tours';
+import './search';
 import './inform/gallery';
 import './hierarchy';
 import './quality';

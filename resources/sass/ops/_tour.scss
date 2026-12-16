@@ -91,19 +91,35 @@
     background: var(--ops-surface-app);
     border-radius: 16px;
     box-shadow: var(--ops-tour-shadow);
-    left: 50%;
+    left: max(16px, min((100vw - 880px) / 2, 100vw - 1268px)); // no centro, ou mais à esquerda para o balão caber ao lado
     max-height: 70vh;
     max-width: 880px;
     overflow: auto;
     padding: 16px;
     position: fixed;
     top: 110px;
-    transform: translateX(-50%);
     width: calc(100vw - 32px);
     z-index: 9990;
 
     &[hidden],
     [hidden] { display: none !important; }
+}
+
+// Um véu só: o do tutorial já escurece o que está atrás do modal.
+.driver-active .modal-backdrop.show { opacity: 0; }
+
+// O mesmo para o modal: cede espaço à direita para o balão (posição calculada em resources/js/tours).
+@media (min-width: 1200px) {
+    .driver-active [data-tour-modal] .modal-dialog {
+        margin-left: max(16px, min((100vw - var(--bs-modal-width)) / 2, 100vw - var(--bs-modal-width) - 388px));
+    }
+}
+
+.driver-popover.ops-tour.is-beside {
+    left: var(--tour-left) !important;
+    right: auto !important;
+
+    .driver-popover-arrow { display: none; }
 }
 
 .tour-demo-flag {

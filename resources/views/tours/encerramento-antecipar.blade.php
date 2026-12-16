@@ -1,5 +1,5 @@
 <x-tour.demo>
-    <x-tour.scene title="Ordens em acompanhamento" sub="1 Ordem de exemplo">
+    <x-tour.scene title="Ordens em acompanhamento" sub="1 Ordem de exemplo" intro='Esta é a lista das Ordens do Encerramento que dependem da sua atividade, com uma de exemplo.'>
         <div class="ops-table-wrap">
             <table class="table ops-table">
                 <thead><tr><th class="is-left">Ordem</th><th class="is-left">Município</th><th>Situação no Encerramento</th><th>Ações</th></tr></thead>
@@ -14,7 +14,7 @@
             </table>
         </div>
     </x-tour.scene>
-    <x-tour.scene title="Despachar para antecipar" sub="Ordem 000000000000">
+    <x-tour.scene title="Despachar para antecipar" sub="Ordem 000000000000" intro='Esta é a janela do despacho. Nela você diz quem vai resolver e o que precisa ser feito.'>
         <div class="mp-panel-body">
             <div class="row g-3" data-tour="demo.antecipar-form">
                 <div class="col-md-6">
