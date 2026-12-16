@@ -22,7 +22,7 @@
         </div>
     </x-ops.hero>
 
-    <section class="ops-stats" aria-label="Obras por situação na Contratação">
+    <section class="ops-stats" aria-label="Obras por situação na Contratação" data-tour="cons.situacao">
         <x-ops.stat tone="teal" label="Obras" :value="number_format($counts['total'], 0, ',', '.')" icon="ri-building-2-line"
             :active="$situation === ''" wire:click.prevent="toggleSituation('')" title="Todas as obras do recorte" />
         @foreach ($situations as $key => $def)
@@ -93,7 +93,7 @@
             <div class="ops-table-wrap" wire:loading.delay.class="d-none">
                 <table class="table ops-table">
                     <colgroup>
-                        @foreach ([140, 140, 130, 110, 104, 100, 100, 100, 100, 160, 170, 110] as $w)
+                        @foreach ([134, 88, 98, 96, 108, 86, 96, 94, 174, 172, 104, 120] as $w)
                             <col style="width: {{ $w }}px">
                         @endforeach
                     </colgroup>
@@ -105,12 +105,12 @@
                             <th>Empreiteira</th>
                             <th>Data do status</th>
                             <th>Análise em</th>
-                            <th>RI início (1º)</th>
-                            <th>RI fim (último)</th>
+                            <th title="Início do primeiro e fim do último retorno interno pedido pela análise">RI da análise</th>
                             <th>Aprovado em</th>
                             <th>Situação</th>
-                            <th>Localização</th>
+                            <th data-tour="cons.localizacao">Localização</th>
                             <th>Aguardando</th>
+                            <th>Histórico</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -130,8 +130,12 @@
                                 </td>
                                 <td><x-ops.date :date="$row['dtStatus']" :since="true" :hint="$row['nstats'] ? 'Status ' . $row['nstats'] . ' desde esta data' : 'Data do status atual da nota'" /></td>
                                 <td><x-ops.date :date="$row['analysisAt']" hint="Envio para a análise" /></td>
-                                <td><x-ops.date :date="$row['riStart']" :hint="$row['riCount'] ? 'Início do 1º retorno interno da análise (' . $row['riCount'] . ' no total)' : 'Sem retorno interno na análise'" /></td>
-                                <td><x-ops.date :date="$row['riEnd']" hint="Conclusão do último retorno interno da análise" /></td>
+                                <td>
+                                    <x-ops.date :date="$row['riStart']" :hint="$row['riCount'] ? 'Início do 1º retorno interno da análise (' . $row['riCount'] . ' no total)' : 'Sem retorno interno na análise'" />
+                                    @if ($row['riStart'])
+                                        <span class="ops-sub" title="Conclusão do último retorno interno da análise">{{ $row['riEnd'] ? 'até ' . $row['riEnd']->format('d/m/Y') : 'em aberto' }}</span>
+                                    @endif
+                                </td>
                                 <td><x-ops.date :date="$row['approvedAt']" hint="Aprovação da análise" /></td>
                                 <td>
                                     @php
@@ -150,6 +154,11 @@
                                     @endif
                                 </td>
                                 <td><x-ops.badge :tone="$row['waiting']['tone']" :label="$row['waiting']['label']" :hint="$row['waiting']['hint']" /></td>
+                                <td>
+                                    <button type="button" class="btn btn-outline-primary btn-sm btn-dash text-nowrap" wire:click="openTimeline({{ $row['id'] }})" aria-label="Ver a linha do tempo da obra {{ $row['note'] }}" @if ($loop->first) data-tour="cons.historico" @endif>
+                                        <i class="ri-history-line" aria-hidden="true"></i> Histórico
+                                    </button>
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -161,6 +170,32 @@
     </section>
 
     {{-- MODAIS --}}
+    @if ($timeline)
+        <x-ops.modal tour="obra-linha-do-tempo" :title="'Linha do tempo · ' . $timeline['note']->note" eyebrow="Contratação" close="closeTimeline" size="modal-lg modal-dialog-scrollable">
+            <div data-tour="linha.etapas">
+                @if ($timeline['steps'])
+                    <ol class="ops-tl">
+                        @foreach ($timeline['steps'] as $step)
+                            <li class="ops-tl-item">
+                                <span class="ops-tl-rail"><span class="ops-tl-node tone-{{ $step['tone'] }}"><i class="{{ $step['icon'] }}" aria-hidden="true"></i></span></span>
+                                <div class="ops-tl-body">
+                                    <div class="ops-tl-head"><strong>{{ $step['title'] }}</strong><time datetime="{{ $step['at']->toIso8601String() }}">{{ $step['at']->format('d/m/Y H:i') }}</time></div>
+                                    @if ($step['who'])<div class="ops-sub">{{ $step['who'] }}</div>@endif
+                                    @if ($step['text'])<div class="ops-tl-text">{{ $step['text'] }}</div>@endif
+                                </div>
+                            </li>
+                        @endforeach
+                    </ol>
+                @else
+                    <x-closure.empty-state title="Nenhuma etapa registrada" text="A obra ainda não passou pela validação, por retorno interno nem pela viabilidade." icon="ri-history-line" />
+                @endif
+            </div>
+            <x-slot name="footer">
+                <button type="button" class="btn btn-outline-secondary" wire:click="closeTimeline">Fechar</button>
+            </x-slot>
+        </x-ops.modal>
+    @endif
+
     <div wire:ignore.self class="modal fade ops-modal" id="hiringLookupMulti" tabindex="-1" aria-labelledby="hiringLookupMultiLabel" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-centered">
             <div class="modal-content closure-dash ops-list">

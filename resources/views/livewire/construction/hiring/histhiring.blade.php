@@ -25,7 +25,7 @@
         </div>
     </x-ops.hero>
 
-    <section class="ops-stats" aria-label="Obras contratadas por situação da 0010">
+    <section class="ops-stats" aria-label="Obras contratadas por situação da 0010" data-tour="feitas.situacao">
         <x-ops.stat tone="teal" label="Obras contratadas" :value="number_format($counts['total'], 0, ',', '.')" icon="ri-hammer-line"
             :active="$situation === ''" wire:click.prevent="toggleSituation('')" title="Todas as obras contratadas do recorte" />
         @foreach ($situations as $key => $def)
@@ -52,7 +52,7 @@
             @endif
         </div>
 
-        <div class="ops-toolbar-row">
+        <div class="ops-toolbar-row" data-tour="feitas.periodo">
             <span class="ops-toolbar-label">Período</span>
             <label class="visually-hidden" for="hiringHistoryDateBy">Tipo de data</label>
             <select id="hiringHistoryDateBy" class="form-select form-select-sm w-auto" wire:model="dateBy" title="Qual data o período usa">

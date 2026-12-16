@@ -16,7 +16,7 @@
 
             <x-ops.segmented name="hiringToContractType" label="Tipo de nota" wire:model="typeNote" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
-            <x-ops.toggle :on="$onlyReady" label="Aptas a contratar" icon="ri-checkbox-circle-line" :count="$readyCount" wire:click="toggleReady"
+            <x-ops.toggle data-tour="acontr.aptas" :on="$onlyReady" label="Aptas a contratar" icon="ri-checkbox-circle-line" :count="$readyCount" wire:click="toggleReady"
                 title="Só as obras com viabilidade aprovada (e não rejeitada), que podem ser contratadas" />
 
             <span class="ops-toolbar-spacer"></span>
@@ -145,7 +145,7 @@
                                     <td><x-ops.date :date="$row['returnedAt']" hint="Data em que a parceira respondeu a viabilidade" /></td>
                                     <td><x-ops.badge :tone="$row['status']['tone']" :label="$row['status']['label']" hint="Situação da viabilidade" /></td>
                                     <td>
-                                        <button type="button" class="btn btn-primary btn-sm ops-action"
+                                        <button type="button" data-tour="acontr.editar" class="btn btn-primary btn-sm ops-action"
                                             wire:click="$emitTo('construction.hiring.actions.edit', 'edit_hiring', {{ $row['id'] }})"
                                             title="Trocar a parceira e o responsável, ou recontratar">
                                             <i class="ri-pencil-line" aria-hidden="true"></i> Editar

@@ -2,28 +2,26 @@
 
 namespace App\Http\Livewire\Construction\Responser;
 
-use App\Custom\Viabilitiesstatus;
-use App\Models\Company;
-use App\Models\HiringWaiting;
-use App\Models\Note;
-use App\Models\User;
-use App\Models\Viability;
-use Livewire\Component;
-use Livewire\WithPagination;
+use App\Models\{Company, HiringWaiting, Note, User};
+use Livewire\{Component, WithPagination};
 
 class Main extends Component
 {
     use WithPagination;
+
     protected $paginationTheme = 'bootstrap';
 
     public $perPage = 50;
+
     public $search;
+
     public $company;
+
     public $responser;
 
-    public $filterStatus =  [
+    public $filterStatus = [
         'column' => null,
-        'value' => null
+        'value'  => null,
     ];
 
     public $filterResponser = false;
@@ -31,7 +29,6 @@ class Main extends Component
     protected $listeners = [
         'refresh_main' => '$refresh',
     ];
-
 
     public function getCountHiringProperty()
     {
@@ -51,17 +48,15 @@ class Main extends Component
 
             $this->filterResponser = false;
 
-
-
             if (!$this->filterStatus['column']) {
                 $this->filterStatus = [
                     'column' => 'hired',
-                    'value' => true
+                    'value'  => true,
                 ];
             } else {
-                $this->filterStatus =  [
+                $this->filterStatus = [
                     'column' => null,
-                    'value' => null
+                    'value'  => null,
                 ];
             }
         } elseif ($status == 'completed') {
@@ -71,19 +66,20 @@ class Main extends Component
             if (!$this->filterStatus['column']) {
                 $this->filterStatus = [
                     'column' => 'completed',
-                    'value' => false
+                    'value'  => false,
                 ];
             } else {
-                $this->filterStatus =  [
+                $this->filterStatus = [
                     'column' => null,
-                    'value' => null
+                    'value'  => null,
                 ];
             }
         } else {
-            $this->filterStatus =  [
+            $this->filterStatus = [
                 'column' => null,
-                'value' => null
+                'value'  => null,
             ];
+
             if (!$this->filterResponser) {
                 $this->filterResponser = true;
             } else {
@@ -106,7 +102,7 @@ class Main extends Component
     public function getEvolutionHiringProperty()
     {
         $actual = $this->countHiring;
-        $past = Note::whereRelation('Viabilities', function ($q) {
+        $past   = Note::whereRelation('Viabilities', function ($q) {
             return $q->where('hired', true)
                 ->whereYear('hired_at', date('Y'))
                 ->whereMonth('hired_at', date('m') - 1)
@@ -137,7 +133,7 @@ class Main extends Component
     public function getEvolutionViabilityProperty()
     {
         $actual = $this->countViability;
-        $past = Note::whereRelation('Viabilities', function ($q) {
+        $past   = Note::whereRelation('Viabilities', function ($q) {
             return $q->where('hired', true)
                 ->whereYear('hired_at', date('Y'))
                 ->whereMonth('hired_at', date('m') - 1)
@@ -180,7 +176,8 @@ class Main extends Component
                     })
                     ->when($this->filterResponser, function ($q) {
                         $q->where('status', 4);
-                    });;
+                    });
+                ;
             }])
 
             ->when(trim($this->search), function ($q) {
@@ -192,7 +189,6 @@ class Main extends Component
                 });
             })
 
-
             ->when($this->filterResponser, function ($q) {
                 $q->whereRelation('Viabilities', 'status', 4);
             })
@@ -202,7 +198,6 @@ class Main extends Component
 
     public function getListResponsersProperty()
     {
-
 
         return Note::whereHas('Viabilities', function ($q) {
             $q->where('rejected', true)
@@ -262,20 +257,19 @@ class Main extends Component
         return Company::orderBy('name')->get();
     }
 
-
     public function render()
     {
         return view('livewire.construction.responser.main', [
-            'countHiring' => $this->countHiring,
-            'countViability' => $this->countViability,
-            'evolutionHiring' => $this->evolutionHiring,
+            'countHiring'        => $this->countHiring,
+            'countViability'     => $this->countViability,
+            'evolutionHiring'    => $this->evolutionHiring,
             'evolutionViability' => $this->evolutionViability,
-            'listResponsers' => $this->listResponsers,
-            'countResponsers' => $this->countResponsers,
-            'waitingLists' => $this->waitingLists,
-            'companies' => $this->companies,
-            'lists' => $this->listHiring,
-            'responsers' => User::find($this->listResponsers->flatMap(function ($responder) {
+            'listResponsers'     => $this->listResponsers,
+            'countResponsers'    => $this->countResponsers,
+            'waitingLists'       => $this->waitingLists,
+            'companies'          => $this->companies,
+            'lists'              => $this->listHiring,
+            'responsers'         => User::find($this->listResponsers->flatMap(function ($responder) {
                 return $responder->viabilities->pluck('engineer_id');
             })->unique()),
         ]);

@@ -13,7 +13,7 @@
             <button type="button" class="btn btn-light btn-sm btn-dash" wire:click="export" wire:loading.attr="disabled" wire:target="export">
                 <i class="ri-file-excel-2-line" aria-hidden="true"></i> Exportar Excel
             </button>
-            <button type="button" class="btn btn-primary btn-sm btn-dash" wire:click="newUser">
+            <button type="button" class="btn btn-primary btn-sm btn-dash" data-tour="usu.novo" wire:click="newUser">
                 <i class="ri-user-add-line" aria-hidden="true"></i> Novo usuário
             </button>
         </div>
@@ -32,7 +32,7 @@
 
     <section class="ops-toolbar" aria-label="Filtros dos usuários">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Nome (mesmo incompleto), e-mail, matrícula ou ID…" label="Buscar usuário">
+            <x-ops.search data-tour="usu.busca" wire:model.debounce.500ms="search" placeholder="Nome (mesmo incompleto), e-mail, matrícula ou ID…" label="Buscar usuário">
                 <button type="button" class="btn btn-outline-secondary btn-sm" wire:click="openBulk" title="Busca em massa: cole vários e-mails, matrículas ou IDs" aria-label="Busca em massa">
                     <i class="ri-list-check-2" aria-hidden="true"></i>
                 </button>
@@ -189,7 +189,7 @@
                                     </td>
                                     <td><x-ops.date :date="$user->Watchdog?->updated_at" :time="true" /></td>
                                     <td class="text-end">
-                                        <div class="d-inline-flex align-items-center gap-1">
+                                        <div class="d-inline-flex align-items-center gap-1" data-tour="usu.acoes">
                                             @if ($removed)
                                                 <button type="button" class="btn btn-outline-success btn-sm ops-action" wire:click="ask('restore', '{{ $user->id }}')"><i class="ri-user-follow-line" aria-hidden="true"></i> Reativar</button>
                                             @elseif (!$isMaster || $isMe)

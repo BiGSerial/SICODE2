@@ -80,6 +80,31 @@
     }
 }
 
+// Conteúdo padrão de um item (linha do tempo da obra na Contratação): título e data na mesma linha, texto abaixo.
+.ops-tl-body {
+    background: var(--ops-surface);
+    border: 1px solid var(--ops-line);
+    border-radius: 10px;
+    min-width: 0;
+    padding: 10px 14px;
+}
+
+.ops-tl-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    justify-content: space-between;
+
+    time { color: var(--ops-muted); font-size: .8rem; white-space: nowrap; }
+}
+
+.ops-tl-text {
+    font-size: .88rem;
+    margin-top: 4px;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
 // Versão compacta (detalhe da D5): só o marcador menor (17 px), com anel e pulso proporcionais; o cartão é da tela.
 // A lista costuma ficar dentro de uma área com rolagem (que recorta o que passa da borda): a folga `--ops-tl-halo` em volta tem o
 // tamanho do pulso, para ele aparecer inteiro por cima, sem corte, no primeiro marcador e na lateral.

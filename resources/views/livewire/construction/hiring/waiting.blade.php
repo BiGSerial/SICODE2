@@ -30,7 +30,7 @@
             @endif
         </div>
 
-        <div class="ops-toolbar-row">
+        <div class="ops-toolbar-row" data-tour="cri.situacao">
             <span class="ops-toolbar-label">Situação</span>
             <x-ops.segmented name="hiringReturnState" label="Situação do retorno" wire:model="state" :options="['' => 'Todas'] + $states" />
             @if ($multiSearch)
@@ -115,7 +115,7 @@
                                         @endif
                                     </td>
                                     <td>
-                                        <x-ops.note :note="$row['note']" kind="ri" :tone="$row['cycle'] > 1 ? 'green' : 'blue'" wire:click.prevent="openReturn({{ $row['id'] }})"
+                                        <x-ops.note data-tour="ri.nota" :note="$row['note']" kind="ri" :tone="$row['cycle'] > 1 ? 'green' : 'blue'" wire:click.prevent="openReturn({{ $row['id'] }})"
                                             :hint="'RI #' . $row['ri'] . ($row['cycle'] > 1 ? ' · ' . $row['cycle'] . 'º ciclo' : '') . ' – clique para ver o pedido, a conversa e o histórico'" :sub="$row['orders'] ? implode(' · ', array_slice($row['orders'], 0, 2)) . (count($row['orders']) > 2 ? ' +' . (count($row['orders']) - 2) : '') : null">
                                             @if ($row['express'])
                                                 <x-ops.badge sm tone="red" icon="ri-fire-line" label="Expressa" :hint="'Nota expressa: prazo de execução de ' . $row['expressDays'] . ' dias'" />
@@ -170,7 +170,7 @@
                                     </td>
                                     <td>
                                         @php $takesOver = (string) $row['requesterId'] !== (string) auth()->id(); @endphp
-                                        <div class="ops-actions" role="group" aria-label="Ações do retorno interno">
+                                        <div class="ops-actions" role="group" aria-label="Ações do retorno interno" data-tour="cri.acoes">
                                             @if ($row['canGiveBack'])
                                                 <x-ops.act primary class="btn-outline-primary" icon="ri-arrow-go-back-line" label="Devolver"
                                                     wire:click.prevent="giveBack({{ $row['id'] }})"

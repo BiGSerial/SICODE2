@@ -86,7 +86,7 @@
                         </colgroup>
                         <thead>
                             <tr>
-                                <th>
+                                <th data-tour="contr.marcar">
                                     <input class="form-check-input" type="checkbox" :checked="pageChecked()" @change="togglePage($event.target.checked)" aria-label="Marcar todas as obras livres da página">
                                 </th>
                                 <th>Nota/OV</th>

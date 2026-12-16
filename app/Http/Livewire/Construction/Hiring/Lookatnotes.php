@@ -5,7 +5,7 @@ namespace App\Http\Livewire\Construction\Hiring;
 use App\Helpers\TextFormatter;
 use App\Http\Livewire\Concerns\{WithListFilters, WithLocationFilterOptions};
 use App\Models\{Note, Service};
-use App\Services\Hiring\{HiringLocation, HiringLookupQuery, HiringLookupRowPresenter};
+use App\Services\Hiring\{HiringLocation, HiringLookupQuery, HiringLookupRowPresenter, HiringTimeline};
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Livewire\{Component, WithPagination};
@@ -43,6 +43,9 @@ class Lookatnotes extends Component
 
     /** @var array<int, string> */
     public array $multiSearch = [];
+
+    /** Obra com a linha do tempo aberta (id da nota). */
+    public ?int $timelineNoteId = null;
 
     protected $queryString = [
         'search'      => ['except' => '', 'as' => 'buscar'],
@@ -143,6 +146,26 @@ class Lookatnotes extends Component
         return $this->hasListFilters() || trim($this->search) !== '' || $this->multiSearch || $this->typeNote !== '' || $this->situation !== '';
     }
 
+    /** Linha do tempo da obra: só de obra que está na consulta. */
+    public function openTimeline(int $noteId): void
+    {
+        $this->timelineNoteId = $this->index()->contains('id', $noteId) ? $noteId : null;
+    }
+
+    public function closeTimeline(): void
+    {
+        $this->timelineNoteId = null;
+    }
+
+    /** @return array{note: Note, steps: list<array<string, mixed>>}|null */
+    public function getTimelineProperty(): ?array
+    {
+        $note = $this->timelineNoteId && $this->index()->contains('id', $this->timelineNoteId) ? Note::find($this->timelineNoteId) : null;
+        $user = auth()->user();
+
+        return $note ? ['note' => $note, 'steps' => app(HiringTimeline::class)->forNote($note, !$user->contract && !$user->onlyparner)] : null;
+    }
+
     protected function listFilterDefinitions(): array
     {
         return [
@@ -234,6 +257,7 @@ class Lookatnotes extends Component
             'lists'      => $this->lists,
             'counts'     => $this->counts,
             'situations' => HiringLookupQuery::SITUATIONS,
+            'timeline'   => $this->timeline,
         ]);
     }
 }

@@ -3,7 +3,7 @@
 namespace App\Services\Hiring;
 
 use App\Enum\InternalReturnStatus;
-use App\Models\{File, HiringWaiting, Note, Order, User, Viability};
+use App\Models\{Comment, File, HiringWaiting, Note, Order, User, Viability};
 use App\Services\Files\FileUploadService;
 use App\Services\InternalReturn\Contracts\InternalReturnQuery;
 use App\Services\InternalReturn\Data\InternalReturnRef;
@@ -19,6 +19,9 @@ use Illuminate\Support\Facades\DB;
 class HiringReturnService
 {
     private const GONE = 'Este retorno interno não está mais na lista da Contratação. Atualize a tela.';
+
+    /** Mensagens do RI que seguem para a viabilidade (a conversa solta fica só no RI). */
+    private const CARRIED = ['request' => 'Pedido', 'complement' => 'Pedido atualizado', 'return' => 'Devolvido para correção', 'delivery' => 'Entrega', 'legacy' => 'Conversa'];
 
     public function __construct(private readonly HiringReturnQuery $query, private readonly InternalReturnQuery $returns)
     {
@@ -189,6 +192,7 @@ class HiringReturnService
                 ]);
 
                 $viability->orders()->syncWithoutDetaching($orders->all());
+                $this->carryConversation($waiting, $viability, $by);
 
                 $files = array_values(array_filter((array) ($item['files'] ?? []), fn ($f) => $f instanceof UploadedFile));
 
@@ -207,6 +211,31 @@ class HiringReturnService
         });
 
         return count($items);
+    }
+
+    /**
+     * O que foi pedido e respondido no RI (pedido, atualizações, devoluções e entrega) entra na conversa da viabilidade, com autor e data
+     * originais, para o engenheiro e o responsável. Como comentário restrito: a empreiteira não vê o RI.
+     */
+    private function carryConversation(HiringWaiting $waiting, Viability $viability, User $by): void
+    {
+        $ri = $waiting->reclaim_id ? $this->returns->find(InternalReturnRef::of((int) $waiting->reclaim_id)) : null;
+
+        if (!$ri) {
+            return;
+        }
+
+        foreach ($this->returns->conversation($ri->ref) as $message) {
+            $title = self::CARRIED[$message->kind] ?? null;
+
+            if (!$message->fromThisReturn || !$title || trim($message->message) === '') {
+                continue;
+            }
+
+            $comment             = new Comment(['user_id' => $message->authorId ?? $by->id, 'message' => 'RI ' . $ri->destinationName . ' · ' . $title . ': ' . strip_tags($message->message), 'restrict' => true]);
+            $comment->created_at = $message->createdAt;
+            $viability->Comments()->save($comment);
+        }
     }
 
     /** Espera que está na lista da Contratação; fora dela, recusa com código. */

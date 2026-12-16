@@ -91,8 +91,15 @@ O passo entra sozinho na contagem. Há teste que cobra os dois.
 | `ri-pedidos` | Despacho → RIs pedidos pela atividade |
 | `ri-painel` | Painel do RI |
 | `encerramento-antecipar` | Despacho → Encerramento → Em acompanhamento |
+| `contratacao-lista` | Contratação → Lista de Contratação |
+| `contratacao-retorno` | Contratação → Aguardando retorno interno |
+| `contratacao-contratar` | Contratação → À contratar |
+| `contratacao-contratadas` | Contratação → Obras contratadas |
+| `contratacao-consulta` | Contratação → Consulta de notas/OV e Consultas → Situação de contratação |
+| `usuarios-gestao` | Administração → Usuários |
 | `busca-telas` | Todas: a busca de telas (Ctrl+K) |
 | `tutoriais` | Todas: onde fica o "?" e como ler a lista |
 | `modal-ri-detalhe` | Modal do detalhe do RI, em qualquer tela |
 | `modal-ri-pedir` | Modal "Abrir RI", em qualquer tela |
+| `modal-obra-linha` | Modal da linha do tempo da obra |
 | `modal-enc-antecipar` | Modal "Despachar para antecipar" |

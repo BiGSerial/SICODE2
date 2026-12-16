@@ -11,8 +11,6 @@ class Comment extends Model
 
     protected $fillable = ['user_id', 'message', 'restrict', 'granted', 'dismissed'];
 
-
-
     public static function boot()
     {
         parent::boot();
@@ -20,7 +18,7 @@ class Comment extends Model
         // Remove Register from search to Contracteds Users.
         static::addGlobalScope('restrict', function ($query) {
 
-            if (auth()->check() && auth()->user()->contract) {
+            if (auth()->check() && (auth()->user()->contract || auth()->user()->onlyparner)) {
 
                 $query->where('restrict', false);
             }
@@ -31,7 +29,6 @@ class Comment extends Model
     {
         return $this->belongsTo(User::class)->withTrashed();
     }
-
 
     public function Viabilities()
     {

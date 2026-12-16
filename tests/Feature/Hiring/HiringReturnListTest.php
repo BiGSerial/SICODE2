@@ -6,10 +6,10 @@ use App\Http\Livewire\Construction\Hiring\Counts\CountReturn;
 use App\Http\Livewire\Construction\Hiring\Waiting;
 use App\Http\Livewire\InternalReturns\Show;
 use App\Jobs\Hiring\ExportHiringReturnsJob;
-use App\Models\{Bancoupdate, Category, Company, HiringWaiting, Note, Order, Production, Reclaim, Service, ServiceUser, Subcategory, User, Viability};
-use App\Services\Hiring\{HiringException, HiringReturnQuery, HiringReturnService};
+use App\Models\{Bancoupdate, Category, Company, HiringWaiting, Note, Operation, Order, Production, Reclaim, Service, ServiceUser, Subcategory, User, Viability};
+use App\Services\Hiring\{HiringException, HiringReturnQuery, HiringReturnService, HiringTimeline};
 use App\Services\InternalReturn\Contracts\{InternalReturnQuery, InternalReturns};
-use App\Services\InternalReturn\Data\InternalReturnRef;
+use App\Services\InternalReturn\Data\{ComplementData, InternalReturnRef};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\{Bus, Notification};
 use Illuminate\Support\Str;
@@ -27,7 +27,7 @@ beforeEach(function () {
 
     $this->hiring = Service::create(['uuid' => (string) Str::uuid(), 'service' => 'Contratação', 'folder' => 'contratacao']);
     $this->design = Service::create(['uuid' => (string) Str::uuid(), 'service' => 'Desenho', 'folder' => 'desenho', 'canReturn' => true]);
-    $this->user   = User::factory()->create(['superadm' => false, 'admin' => false, 'management' => false, 'engineer' => false, 'responsible' => false, 'user' => true]);
+    $this->user   = User::factory()->create(['contract' => false, 'onlyparner' => false, 'superadm' => false, 'admin' => false, 'management' => false, 'engineer' => false, 'responsible' => false, 'user' => true]);
     ServiceUser::create(['user_id' => $this->user->id, 'service_id' => $this->hiring->uuid, 'service' => true, 'dispatch' => false]);
     $this->company  = Company::create(['name' => 'Empreiteira RI', 'email' => 'ri@example.com']);
     $this->designer = User::factory()->create(['superadm' => false, 'admin' => false, 'management' => false, 'company_id' => $this->company->id]);
@@ -245,6 +245,34 @@ it('envia para a viabilidade só RI já resolvido, e valida o RI', function () {
         ->and(Viability::where('note_id', $resolved->note_id)->where('status', 1)->exists())->toBeTrue()
         ->and(app(HiringReturnQuery::class)->query(['ids' => [$resolved->id]])->exists())->toBeFalse()
         ->and(fn () => app(HiringReturnService::class)->viabilize([$open->id => []], $this->company->id, $engineer->id, $this->user))->toThrow(HiringException::class);
+});
+
+it('o pedido, a atualização e a entrega do RI vão para a conversa da viabilidade, sem a empreiteira ver', function () {
+    $waiting = waitingRi($this, riNote('4001000043', '200000000043'));
+    app(InternalReturns::class)->complement(InternalReturnRef::of($waiting->reclaim_id), $this->user, new ComplementData(message: 'Incluir o <b>trafo</b> novo.'));
+    deliverRi($this, $waiting);
+
+    $order = Order::where('note_id', $waiting->note_id)->first();
+    Operation::create(['order_id' => $order->id, 'operacao' => '0010', 'cenTrab' => 'EMP-A', 'status' => 'LIB']);
+    app(HiringReturnService::class)->viabilize([$waiting->id => ['contratar' => true]], $this->company->id, User::factory()->create()->id, $this->user);
+    $viability = Viability::where('note_id', $waiting->note_id)->sole();
+
+    $this->actingAs($this->user);
+    expect($viability->Comments()->orderBy('comments.id')->pluck('message')->take(2)->all())->toBe(['RI Desenho · Pedido: Liberar o projeto no EO.', 'RI Desenho · Pedido atualizado: Incluir o trafo novo.'])
+        ->and($viability->Comments()->where('restrict', false)->exists())->toBeFalse();
+
+    // Linha do tempo: o ciclo inteiro, na ordem, e sem os textos do RI para contratado ou parceira.
+    $steps  = app(HiringTimeline::class)->forNote($waiting->Note);
+    $titles = array_column($steps, 'title');
+    expect($titles)->toContain('RI Desenho: pedido', 'RI Desenho: pedido atualizado', 'RI Desenho: entregue', 'RI Desenho: encerrado', 'Enviada para a viabilidade', 'Contratada')
+        ->and(array_count_values($titles)['RI Desenho: entregue'])->toBe(1)
+        ->and(array_map(fn ($s) => $s['at']->getTimestamp(), $steps))->toBe(collect($steps)->map(fn ($s) => $s['at']->getTimestamp())->sort()->values()->all())
+        ->and(json_encode(app(HiringTimeline::class)->forNote($waiting->Note, false), JSON_UNESCAPED_UNICODE))->not->toContain('Liberar o projeto')->not->toContain('trafo');
+
+    foreach (['contract', 'onlyparner'] as $profile) {
+        $this->actingAs(User::factory()->create(['contract' => false, 'onlyparner' => false, $profile => true]));
+        expect($viability->Comments()->count())->toBe(0);
+    }
 });
 
 it('abre RI pela Lista de Contratação; conflito com outra área vai para o despachante e espera repetida não abre outro', function () {

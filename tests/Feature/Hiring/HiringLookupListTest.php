@@ -303,3 +303,15 @@ it('sem a Validação de Projetos na região, a obra parada está com a Contrata
     expect(HiringLookupQuery::index([])->pluck('situation', 'id')[$note->id])->toBe('hiring')
         ->and(app(HiringLocation::class)->forNotes([$note->id])[$note->id]['place'])->toBe('Contratação');
 });
+
+it('linha do tempo abre só para obra da consulta', function () {
+    lookupFixture($this);
+    $inside  = Note::where('note', '4001000003')->value('id');
+    $outside = Note::create(['note' => '4001999999', 'dt_status' => now(), 'nstats' => 'NEW', 'type_note' => 2]);
+
+    Livewire::actingAs(lookupUser($this->hiring))
+        ->test(Lookatnotes::class, ['service' => $this->hiring->uuid])
+        ->call('openTimeline', $outside->id)->assertSet('timelineNoteId', null)
+        ->call('openTimeline', $inside)->assertSee('Linha do tempo · 4001000003')->assertSee('Nenhuma etapa registrada')
+        ->call('closeTimeline')->assertDontSee('Linha do tempo · ');
+});

@@ -22,6 +22,10 @@ class TourRegistry
 
     public const TOPIC_CLOSURE = 'Encerramento';
 
+    public const TOPIC_HIRING = 'Contratação';
+
+    public const TOPIC_USERS = 'Usuários';
+
     public const TOPIC_HELP = 'Em todas as telas';
 
     /** Tutorial do próprio "?": em todas as telas, abre em seguida ao primeiro tutorial da pessoa (resources/js/tours). */
@@ -94,6 +98,48 @@ class TourRegistry
                 ['anchor' => 'demo.antecipar-fim', 'title' => 'Obra despachada', 'text' => 'A Ordem não fica travada. Quem a assumir no Encerramento vê o RI e valida a entrega.'],
             ]),
 
+            new Tour('contratacao-lista', self::TOPIC_HIRING, 'Como enviar uma obra para a frente', 'Marque as obras e mande para a viabilidade ou para o retorno interno.', ['construction.main'], '2027-03-31', [
+                ['anchor' => 'contr.marcar', 'title' => 'Marque as obras', 'text' => 'Marque uma ou várias. A caixa do topo marca todas as livres da página.', 'side' => 'bottom', 'rule' => 'Obra em viabilidade ou em retorno interno não pode ser marcada.'],
+                ['anchor' => 'demo.contr-barra', 'title' => 'Escolha o que fazer', 'text' => 'Com obras marcadas, esta barra aparece embaixo da lista. Daqui a obra vai para a viabilidade ou para o retorno interno (RI).', 'side' => 'top'],
+                ['anchor' => 'demo.contr-ri-form', 'title' => 'Peça a correção', 'text' => 'Diga qual atividade resolve, classifique e descreva o problema. Pode preencher à vontade: é só um exemplo.', 'rule' => 'Tudo é obrigatório, e a mensagem precisa ter pelo menos 10 letras.'],
+                ['anchor' => 'demo.contr-fim', 'title' => 'Acompanhe o retorno', 'text' => 'A obra fica em "Aguardando retorno interno" até a Contratação decidir.', 'rule' => 'Se outra área já tiver um RI aberto da obra nessa atividade, o despacho dela decide o que fazer.'],
+            ]),
+
+            new Tour('contratacao-retorno', self::TOPIC_HIRING, 'Como cuidar dos retornos internos', 'Atualize o pedido, devolva ou mande a obra para a viabilidade.', ['construction.waiting'], '2027-03-31', [
+                ['anchor' => 'cri.situacao', 'title' => 'Com quem está a vez', 'text' => '"Em resolução" ainda está com a outra atividade. "Resolvidos" já voltou e espera a decisão da Contratação.', 'side' => 'bottom'],
+                ['anchor' => 'ri.nota', 'title' => 'Veja o que aconteceu', 'text' => 'Clique no selo da nota para abrir o pedido, a conversa e o histórico do RI.'],
+                ['anchor' => 'cri.acoes', 'title' => 'Aja na própria linha', 'text' => 'Mudou o que precisa ser feito? Use "Atualizar pedido". Se a entrega não resolveu, use "Devolver".', 'side' => 'left', 'rule' => 'Atualizar: só antes da entrega. Devolver: só depois dela. Quem faz isso passa a acompanhar o RI.'],
+                ['anchor' => 'demo.cri-atualizar-form', 'title' => 'Atualize o pedido', 'text' => 'Escreva o que mudou e, se ajudar, anexe arquivos. Quem está resolvendo é avisado.', 'rule' => 'O texto é obrigatório. Se a pessoa já tiver começado, o prazo dela recomeça.'],
+                ['anchor' => 'demo.cri-viab-form', 'title' => 'Mande para a viabilidade', 'text' => 'Resolvido? Marque a linha, clique em "Enviar para viabilidade" e escolha a empreiteira e o responsável.', 'rule' => 'Os dois são obrigatórios, e a obra precisa ter ordem aberta.'],
+                ['anchor' => 'demo.cri-fim', 'title' => 'Tudo fica registrado', 'text' => 'O RI é encerrado, e o pedido e a resposta seguem na conversa da viabilidade.', 'rule' => 'A empreiteira não vê essa conversa.'],
+            ]),
+
+            new Tour('contratacao-contratar', self::TOPIC_HIRING, 'Como contratar obras', 'Filtre as aptas e contrate várias de uma vez.', ['construction.accompany'], '2027-03-31', [
+                ['anchor' => 'acontr.aptas', 'title' => 'Veja só as aptas', 'text' => 'Mostra as obras que já podem ser contratadas. O número diz quantas são.', 'side' => 'bottom', 'rule' => 'Só a viabilidade aprovada pode ser contratada.'],
+                ['anchor' => 'acontr.editar', 'title' => 'Troque a empreiteira', 'text' => 'Muda a empreiteira e o responsável, ou refaz a contratação da obra.', 'side' => 'left'],
+                ['anchor' => 'demo.acontr-barra', 'title' => 'Contrate em lote', 'text' => 'Marque as obras e clique em "Contratar selecionadas". Também dá para copiar ordem e nota para o Excel.', 'side' => 'top', 'rule' => 'Ao confirmar, as obras ficam contratadas e saem desta lista.'],
+            ]),
+
+            new Tour('contratacao-contratadas', self::TOPIC_HIRING, 'Como conferir o que foi contratado', 'Veja para quem foi e o que ainda espera o SAP.', ['construction.historic'], '2027-03-31', [
+                ['anchor' => 'feitas.situacao', 'title' => 'O que falta no SAP', 'text' => 'Clique em um cartão para filtrar. A pendente foi contratada aqui, mas a operação 0010 ainda não está confirmada no SAP.', 'side' => 'bottom'],
+                ['anchor' => 'feitas.periodo', 'title' => 'Escolha o período', 'text' => 'Primeiro o tipo de data, depois o início e o fim.', 'side' => 'bottom'],
+            ]),
+
+            new Tour('contratacao-consulta', self::TOPIC_HIRING, 'Como achar onde a obra está', 'Situação, localização e a história da obra.', ['construction.lookatnotes', 'reports.lookatnotes'], '2027-03-31', [
+                ['anchor' => 'cons.situacao', 'title' => 'Filtre pela situação', 'text' => 'Cada cartão é uma etapa. Clique para ver só as obras dela e clique de novo para voltar a todas.', 'side' => 'bottom', 'rule' => 'Em obra recontratada, vale sempre a última viabilidade.'],
+                ['anchor' => 'cons.localizacao', 'title' => 'Com quem a obra está', 'text' => 'Mostra a área que tem a vez, como Validação de Projetos, RI Desenho, Empreiteira ou Construção. Passe o mouse para ver os detalhes.', 'side' => 'left'],
+                ['anchor' => 'cons.historico', 'title' => 'Veja a história inteira', 'text' => 'Abre a linha do tempo da obra, da validação do projeto até a contratação.', 'side' => 'left'],
+            ]),
+
+            new Tour('usuarios-gestao', self::TOPIC_USERS, 'Como cadastrar sem duplicar', 'Confira se a pessoa já existe, reative e mande o acesso.', ['admin.user.list'], '2027-03-31', [
+                ['anchor' => 'usu.busca', 'title' => 'Procure do seu jeito', 'text' => 'Aceita nome incompleto, com erro de digitação, e-mail ou nome antigo. Os mais parecidos vêm primeiro.', 'side' => 'bottom', 'rule' => 'A lista abre só com quem tem acesso. Para achar quem saiu, escolha "Todos".'],
+                ['anchor' => 'usu.novo', 'title' => 'Novo usuário', 'text' => 'O cadastro é um passo a passo que confere se a pessoa já existe.', 'side' => 'bottom'],
+                ['anchor' => 'demo.usu-quem-form', 'title' => 'Comece por quem é', 'text' => 'Enquanto você digita, aparecem ao lado os cadastros parecidos, inclusive de quem saiu ou mudou de empresa.', 'rule' => 'Nome e e-mail são obrigatórios.'],
+                ['anchor' => 'demo.usu-conferir', 'title' => 'É a mesma pessoa?', 'text' => 'Reative o cadastro antigo em vez de criar outro: a história continua com a pessoa.', 'rule' => 'Para criar mesmo com um cadastro muito parecido, é preciso justificar com pelo menos 15 letras.'],
+                ['anchor' => 'demo.usu-acesso', 'title' => 'Mande o acesso', 'text' => 'Copie o texto pronto e cole no Teams. Ele também fica no menu de três pontos de cada usuário.', 'rule' => 'A senha só aparece enquanto for a temporária.'],
+                ['anchor' => 'usu.acoes', 'title' => 'Mude um acesso', 'text' => 'Edite, redefina a senha ou remova. Quem foi removido pode ser reativado depois.', 'side' => 'left', 'rule' => 'Ninguém remove o próprio acesso nem o do administrador principal.'],
+            ]),
+
             // Modais: abrem quando o modal abre. O do RI é global, por isso vale em todas as telas.
             new Tour('modal-ri-detalhe', self::TOPIC_RI, 'O detalhe do RI', 'Situação, pedido, conversa e ações em uma janela só.', ['*'], '2027-02-28', [
                 ['anchor' => 'rid.resumo', 'title' => 'A situação do RI', 'text' => 'Em que etapa está, com quem e até quando.', 'side' => 'bottom', 'rule' => 'Se o prazo de validação vencer, o RI é aceito sozinho.'],
@@ -113,6 +159,10 @@ class TourRegistry
                 ['anchor' => 'antecipar.categoria', 'title' => 'Classifique', 'text' => 'Use a categoria que melhor descreve o que será feito.', 'side' => 'bottom', 'rule' => 'É obrigatória.'],
                 ['anchor' => 'antecipar.texto', 'title' => 'Explique o que resolver', 'text' => 'Quem receber verá este texto no RI. A Ordem não fica travada.', 'side' => 'top', 'rule' => 'É obrigatório, com até 2.000 caracteres. Se já houver RI aberto da obra na atividade, o despacho é recusado.'],
             ], modal: 'enc-antecipar', intro: ['title' => 'Despacho para antecipar', 'text' => 'Esta é a janela do despacho. Nela você diz quem vai resolver a obra e o que precisa ser feito.']),
+
+            new Tour('modal-obra-linha', self::TOPIC_HIRING, 'A linha do tempo da obra', 'O que aconteceu com a obra, em ordem.', ['construction.lookatnotes', 'reports.lookatnotes'], '2027-03-31', [
+                ['anchor' => 'linha.etapas', 'title' => 'Leia de cima para baixo', 'text' => 'A etapa mais antiga vem primeiro. Cada uma mostra a data, quem fez e, nos retornos internos, o que foi pedido e respondido.', 'side' => 'left', 'rule' => 'Só aparece a etapa que tem data registrada.'],
+            ], modal: 'obra-linha-do-tempo', intro: ['title' => 'Linha do tempo', 'text' => 'Esta janela conta a história da obra: validação do projeto, retornos internos, viabilidade e contratação.']),
 
             // Sistêmicos: valem em todas as telas, então podem ser revistos de qualquer uma pelo "?".
             new Tour('busca-telas', self::TOPIC_HELP, 'Como usar a busca de telas', 'Procure pelo nome ou pelo que você quer fazer.', ['*'], '2027-06-30', [
