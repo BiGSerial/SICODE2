@@ -223,7 +223,7 @@ class Lookatnotes extends Component
 
         $perPage = in_array($this->perPage, [25, 50, 100, 200], true) ? $this->perPage : 50;
         $last    = max(1, (int) ceil($rows->count() / $perPage));
-        $page    = min(max(1, (int) $this->page), $last);
+        $page    = min(max(1, (int) $this->getPage()), $last);
         $slice   = $rows->forPage($page, $perPage);
 
         $notes = Note::query()

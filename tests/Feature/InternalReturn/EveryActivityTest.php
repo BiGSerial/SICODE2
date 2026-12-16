@@ -97,20 +97,20 @@ it('a linha da lista troca as ações pelo RI enquanto ele está aberto', functi
     $to   = activity('levantamento');
     $key  = app(ActivityInternalReturns::class)->originFor($folder)->key();
     $row  = production($from, $this->asker, $this->note);
-    $list = fn () => html_entity_decode(Livewire::actingAs($this->asker)->test($component, ['service' => $from->uuid])->lastRenderedDom, ENT_QUOTES);
+    $list = fn () => html_entity_decode(Livewire::actingAs($this->asker)->test($component, ['service' => $from->uuid])->html(), ENT_QUOTES);
 
     expect($list())->toContain('4000000777')->not->toContain('openRequestRi');
 
     app(InternalReturnSettings::class)->addTarget($key, $to->uuid, $this->admin);
     app()->forgetScopedInstances();
-    expect($list())->toContain("'openRequestRi', {$row->id}");
+    expect($list())->toContain("'openRequestRi', [{$row->id}]");
 
     $origin = app(ActivityInternalReturns::class)->originFor($folder);
     $ref    = app(InternalReturns::class)->request(new RequestData($this->note->id, $key, $this->asker->id, $to->uuid, 'x', subcategoryId: $this->sub->id, originSubject: $row, originProductionId: $row->id));
     $origin->pause($row, $ref, 'x', $this->asker);
     app()->forgetScopedInstances();
 
-    expect($list())->toContain('Aguardando RI')->toContain("'openRi', {$ref->id}")->not->toContain('openRequestRi');
+    expect($list())->toContain('Aguardando RI')->toContain("'openRi', [{$ref->id}]")->not->toContain('openRequestRi');
 })->with([
     ['analises', 'services.analises.accompany.main'],
     ['analises_pre', 'services.analises_pre.accompany.main'],
@@ -140,8 +140,8 @@ it('toda atividade recebe RI na própria lista "Meus RIs" quando ligada', functi
         ->assertOk()->assertSee('Meus RIs')->assertSee('4000000777')->assertDontSee('4000000778');
 
     $list = app(InternalReturnSettings::class)->activityList($folder);
-    $dom  = html_entity_decode(Livewire::actingAs($this->fixer)->test($list, ['service' => $to->uuid, 'onlyRi' => true])->lastRenderedDom, ENT_QUOTES);
-    expect($dom)->toContain("'openRi', {$ref->id}")->not->toContain('openRequestRi');
+    $dom  = html_entity_decode(Livewire::actingAs($this->fixer)->test($list, ['service' => $to->uuid, 'onlyRi' => true])->html(), ENT_QUOTES);
+    expect($dom)->toContain("'openRi', [{$ref->id}]")->not->toContain('openRequestRi');
 })->with($resolvers);
 
 it('o formulário genérico resolve o RI: conclusão e o que foi feito, produção encerrada e RI entregue', function () {

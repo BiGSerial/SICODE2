@@ -75,7 +75,7 @@ it('abre a tela para quem tem o serviço da Contratação e barra quem não tem'
     ServiceUser::create(['user_id' => $outsider->id, 'service_id' => $otherService->uuid, 'service' => true, 'dispatch' => true]);
 
     $this->actingAs($outsider)->get(route('construction.main', $this->hiring->uuid))->assertForbidden();
-    expect(hlList($this, $outsider)->lastResponse->status())->toBe(403);
+    hlList($this, $outsider)->assertForbidden();
 });
 
 it('traz só o que a regra de entrada da tela antiga trazia', function () {

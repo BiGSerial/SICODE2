@@ -243,6 +243,7 @@ final class ScreenCatalog
         'config.holiday_calendar'              => ['Feriados que contam no cálculo dos prazos.', 'feriado, dia util'],
         'config.system.api_tokens'             => ['Chaves de acesso da API.', 'token, integracao'],
         'config.system.status'                 => ['Se o servidor e os serviços estão no ar.', 'servidor, saude do sistema, sistema lento'],
+        'config.system.technologies'           => ['Versões do PHP, do Laravel e dos componentes do sistema.', 'versao, tecnologias, php, laravel'],
         'monitor.services'                     => ['O que cada usuário está produzindo agora.', 'monitorar producao, quem esta trabalhando'],
         'config.system.history'                => ['Rotinas que já rodaram e o resultado.', 'rotinas, execucao'],
         'config.system.jobs_view'              => ['Fila de tarefas em segundo plano.', 'fila, exportacao travada'],

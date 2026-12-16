@@ -15,7 +15,7 @@ use Throwable;
 /**
  * Detalhe do RI (docs/ri/PLANO_RI.md §3.9) num modal grande e global (layouts padrao/company, como o de prioridade): o pedido, a
  * situação, o histórico e a conversa solicitante ↔ executor (com anexos e as conversas anteriores da mesma Nota × atividade).
- * Abre pelo selo do RI em qualquer tela: `$emitTo('internal-returns.show', 'openRi', id)` (ou `?ri=id` na URL, usado pelos avisos).
+ * Abre pelo selo do RI em qualquer tela: `$dispatchTo('internal-returns.show', 'openRi', [id])` (ou `?ri=id` na URL, usado pelos avisos).
  * As ações aparecem conforme o papel de quem vê e a matriz estado × ação; toda ação passa pelo contrato InternalReturns.
  */
 class Show extends Component

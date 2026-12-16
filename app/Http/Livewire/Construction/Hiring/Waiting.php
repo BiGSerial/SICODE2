@@ -351,7 +351,7 @@ class Waiting extends Component
     public function copyToExcel(): void
     {
         $ids   = $this->selectedIds();
-        $query = $ids ? app(HiringReturnQuery::class)->query(['ids' => $ids]) : $this->listQuery()->forPage($this->page, $this->perPage);
+        $query = $ids ? app(HiringReturnQuery::class)->query(['ids' => $ids]) : $this->listQuery()->forPage($this->getPage(), $this->perPage);
         $rows  = HiringReturnRowPresenter::rows($query->with(HiringReturnQuery::relations())->get())
             ->map(fn (array $row) => [(string) $row['note'], $row['orders'], (string) $row['service'], (string) $row['status']])
             ->values()->all();

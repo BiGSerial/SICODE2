@@ -13,7 +13,7 @@ use Livewire\{Component, WithFileUploads};
 use Throwable;
 
 /**
- * Modal "Abrir RI" de qualquer atividade (global, no layout): a lista da atividade abre por `$emitTo('internal-returns.request',
+ * Modal "Abrir RI" de qualquer atividade (global, no layout): a lista da atividade abre por `$dispatchTo('internal-returns.request',
  * 'openRequestRi', productionId)`, com `<x-ri.row-actions>`. Só oferece as atividades ligadas no configurador; ao abrir, a atividade de
  * quem pediu fica pausada esperando o RI (ActivityInternalReturnOrigin).
  */

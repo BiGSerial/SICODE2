@@ -141,7 +141,7 @@
                                                 </x-ops.note>
                                             @elseif ($row['ri'])
                                                 <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null" kind="ri" tone="blue" hint="Retorno interno – clique para ver o pedido, a conversa e o histórico"
-                                                    wire:click="{{ isset($riViews[$row['id']]) ? '$dispatchTo(\'internal-returns.show\', \'openRi\', ' . $riViews[$row['id']]->ref->id . ')' : '$emitTo(\'services.desenho.actions.responserinfo\', \'getInfoResponse\', ' . $row['id'] . ')')}">
+                                                    wire:click="{{ isset($riViews[$row['id']]) ? '$dispatchTo(\'internal-returns.show\', \'openRi\', [' . $riViews[$row['id']]->ref->id . '])' : '$dispatchTo(\'services.desenho.actions.responserinfo\', \'getInfoResponse\', [' . $row['id'] . '])' }}">
                                                     @include('livewire.services.desenho.partials.note-extras', ['row' => $row])
                                                 </x-ops.note>
                                             @else

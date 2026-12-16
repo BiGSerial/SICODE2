@@ -14,7 +14,7 @@
                 'edit'       => $user->name ?: 'Editar usuário',
                 default      => 'Novo usuário',
             };
-            $modelMode   = $mode === 'create' && $step === 'identify' ? 'wire:model.debounce.500ms' : 'wire:model.defer';
+            $modelMode   = $mode === 'create' && $step === 'identify' ? 'wire:model.live.debounce.500ms' : 'wire:model';
         @endphp
 
         <x-ops.modal :title="$title" eyebrow="Usuários" close="closeAll" size="modal-xl modal-dialog-scrollable">

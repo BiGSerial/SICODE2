@@ -62,8 +62,8 @@ it('o RI sai da lista da atividade e vai para "Meus RIs" da própria atividade, 
         ->assertSee('Meus RIs de desenho')->assertSee('Parado há');
 
     // Uma chamada só: o selo RI da nota abre o modal (sem o chip "RI #").
-    $dom = html_entity_decode($list->lastRenderedDom, ENT_QUOTES);
-    expect($dom)->toContain("\$emitTo('internal-returns.show', 'openRi', {$this->ref->id})")
+    $dom = html_entity_decode($list->html(), ENT_QUOTES);
+    expect($dom)->toContain("\$dispatchTo('internal-returns.show', 'openRi', [{$this->ref->id}])")
         ->and(substr_count($dom, 'openRi'))->toBe(1);
 });
 
@@ -205,8 +205,8 @@ it('Meus RIs da Fiscalização segue a Desenho: selo RI abre o modal e não há 
         ->assertSee('4000000905')->assertDontSee('Devolver');
 
     // Uma chamada só, no selo RI da nota (o atributo pode sair com ou sem escape de aspas).
-    $dom = html_entity_decode($list->lastRenderedDom, ENT_QUOTES);
-    expect($dom)->toContain("\$emitTo('internal-returns.show', 'openRi', {$ref->id})")
+    $dom = html_entity_decode($list->html(), ENT_QUOTES);
+    expect($dom)->toContain("\$dispatchTo('internal-returns.show', 'openRi', [{$ref->id}])")
         ->and(substr_count($dom, 'openRi'))->toBe(1);
 });
 

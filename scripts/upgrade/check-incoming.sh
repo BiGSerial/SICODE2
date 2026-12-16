@@ -63,6 +63,9 @@ check "Anotação do PHPUnit em docblock (@test, @dataProvider…): o PHPUnit 12
 check "VerifyCsrfToken do framework (no Laravel 13 é PreventRequestForgery; no app use App\\Http\\Middleware\\VerifyCsrfToken)" 'Illuminate\\Foundation\\Http\\Middleware\\(VerifyCsrfToken|ValidateCsrfToken)' 'AJUSTAR' "$NONE"
 check "upsert com uniqueBy vazio (exceção no Laravel 13)" 'upsert\([^;]*,\s*(\[\s*\]|null|'"''"')\s*[,)]' 'AJUSTAR' "$NONE"
 
+check "Atalho do Livewire 2 em teste (lastRenderedDom, payload['effects'], lastResponse): use ->html(), ->v2Effects(), ->assertForbidden()/->assertStatus()" \
+      "lastRenderedDom|->payload\['effects'\]|->lastResponse\b" 'AJUSTAR' "$NONE"
+
 # Método chamado do front com caixa diferente do método do componente (o v3 compara sensível a caixa).
 # (Colisão propriedade/método NÃO é erro no v3: ver §3.1 item 6 do doc.)
 # Caixa de classes/namespaces/caminhos/views (o Linux do servidor diferencia; o Windows não). Ver scripts/upgrade/case-audit.php.

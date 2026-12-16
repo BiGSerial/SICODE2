@@ -103,7 +103,7 @@ it('passa para quem assume a Ordem no Encerramento, com destaque em RIs solicita
         ->assertSee('RI #' . $ref->id)->assertSee('Antecipado')->assertSee($f['worker']->name);
 
     // na Minha atividade dele, o selo; e sem trava
-    $html = Livewire::actingAs($holder)->test(WorkIndex::class)->payload['effects']['html'];
+    $html = Livewire::actingAs($holder)->test(WorkIndex::class)->html();
     expect($html)->toContain('antecipando')->not->toContain('Obra travada');
 
     app(InternalReturns::class)->deliver($ref, $f['worker'], new DeliveryData('Conferido'));

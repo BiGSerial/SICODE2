@@ -3,7 +3,9 @@
 {{-- Evidências em `evidence_files` (ex.: do engenheiro na decisão do parcial) nos modais de informe, no mesmo visual de <x-inform.files>.
      Download pelo método Livewire `download` (confere o acesso); imagem mostra miniatura pela rota files.evidence.preview. --}}
 
-@php($images = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'])
+@php
+    $images = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'];
+@endphp
 
 <div {{ $attributes->class(['inform-files']) }}>
     @foreach ($files as $file)
