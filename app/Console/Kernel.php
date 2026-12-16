@@ -56,6 +56,10 @@ class Kernel extends ConsoleKernel
         $this->scheduleCommand($schedule, 'sicode:azure-certificate-check', 'azure-certificate-check')
             ->dailyAt('07:30');
 
+        // Busca de telas (Ctrl+K): o registro do que foi procurado vale 6 meses.
+        $this->scheduleCommand($schedule, 'model:prune --model="App\Models\ScreenSearch"', 'screen-searches-prune')
+            ->dailyAt('00:40');
+
         /*
         |--------------------------------------------------------------------------
         | Checagens principais
@@ -104,6 +108,13 @@ class Kernel extends ConsoleKernel
         // Encerramento: varredura de segurança dos RI (o Reclaim também é concluído por UPDATE em massa/comandos, sem observer).
         $this->scheduleCommand($schedule, 'closure:sync-internal-returns', 'closure-sync-internal-returns')
             ->everyFifteenMinutes();
+
+        // Retorno Interno: estouro de prazo, aceite tácito e executor excluído; lembrete diário nos dias úteis de manhã.
+        $this->scheduleCommand($schedule, 'internal-returns:tick', 'internal-returns-tick')
+            ->everyFifteenMinutes();
+
+        $this->scheduleCommand($schedule, 'internal-returns:tick --remind', 'internal-returns-remind')
+            ->weekdays()->at('08:00');
 
         $this->scheduleCommand($schedule, 'closure:promote-waiting', 'closure-promote-waiting')
             ->dailyAt('06:00');
@@ -392,7 +403,7 @@ class Kernel extends ConsoleKernel
             'closure-sync-closed'                      => 'Encerramento: detectar encerradas SAP',
             'closure-promote-waiting'                  => 'Encerramento: promover aguardando',
             'closure-sync-status-user'                 => 'Encerramento: data do status usuário',
-            'closure-sync-internal-returns'            => 'Encerramento: sincronizar RI com o Desenho',
+            'closure-sync-internal-returns'            => 'Encerramento: sincronizar RI',
             'sync-peps'                                => 'Sincronizar PEPs',
             'pep-alerts-reconcile'                     => 'Lista de observação de PEP',
             'upd-base-ep'                              => 'Base EP',

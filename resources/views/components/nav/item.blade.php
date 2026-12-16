@@ -6,7 +6,7 @@
 {{-- Item do menu lateral padrão (docs/PADRAO_MENU_LATERAL.md). Contadores = componentes Livewire declarados em `counts`. --}}
 @php $isActive = $item['key'] === $activeItem; @endphp
 
-<li class="snav-li" data-snav-item>
+<li class="snav-li" data-snav-item data-tour="nav.{{ $item['key'] }}">
     <a href="{{ route($item['route'], $item['params'] ?? []) }}" class="snav-item {{ $isActive ? 'is-active' : '' }}" @if ($isActive) aria-current="page" @endif
         @if (!empty($item['target'])) target="{{ $item['target'] }}" rel="noopener" @endif>
         <span class="snav-ico"><i class="{{ $item['icon'] }}" aria-hidden="true"></i></span>

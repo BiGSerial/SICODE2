@@ -659,14 +659,44 @@ class Main extends Component
     }
 
     /** `$withDue` = false: o recorte sem o filtro de prazo (contagem dos cartões). */
+    /** @var array{key: string, ids: array<int, int>}|null ids das notas da lista nesta requisição (`candidateNoteIds`). */
+    private ?array $candidateIdsMemo = null;
+
+    /** Ids das notas da lista (filtro da Medição) nesta requisição; a página, a contagem e os cartões reaproveitam. Mesmo desenho da Lista para Pagamento do Despacho. */
+    private function candidateNoteIds(): array
+    {
+        // Sem Região/Regional/Município: a localização é aplicada depois, sobre estas notas (baseQuery), e trocá-la não refaz o filtro.
+        $filters = array_diff_key($this->filters, array_flip(['region', 'regional', 'city']));
+        $key     = json_encode([$this->filter_group, $filters]);
+
+        if ($this->candidateIdsMemo !== null && $this->candidateIdsMemo['key'] === $key) {
+            return $this->candidateIdsMemo['ids'];
+        }
+
+        $ids = $this->noteFilter->filter(null, $this->filter_group, $filters)
+            ->distinct()
+            ->pluck('notes.id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        $this->candidateIdsMemo = ['key' => $key, 'ids' => $ids];
+
+        return $ids;
+    }
+
     private function baseQuery(bool $withDue = true)
     {
         $useAnySituationFromMassSearch = ($this->bulkSearchAnyStatus || $this->multi_search_any_situation)
             && !empty($this->multiSearch);
 
-        $base = ($useAnySituationFromMassSearch
+        // As notas da lista saem do filtro (whereHas encadeados) uma vez por requisição; a consulta da tela parte só desses ids.
+        // Juntar o filtro com as tabelas derivadas abaixo fazia o banco reavaliar o filtro sobre todas as notas
+        // (~65 s por render: Gateway Timeout ao abrir o Serviço de Pagamento).
+        $candidateIds = $useAnySituationFromMassSearch ? null : $this->candidateNoteIds();
+
+        $base = ($candidateIds === null
             ? Note::query()
-            : $this->noteFilter->filter(null, $this->filter_group, $this->filters))
+            : $this->noteFilter->applyLocation(Note::query()->whereIn('notes.id', $candidateIds ?: [0]), $this->filters))
             ->select([
                 'notes.id',
                 'notes.note',
@@ -682,6 +712,7 @@ class Main extends Component
         // latest_ops (MAX fimLancado)
         $latestOps = DB::table('operation_resps')
             ->select('note_id', DB::raw('MAX(fimLancado) AS latest_fimLancado'))
+            ->when($candidateIds !== null, fn ($q) => $q->whereIn('note_id', $candidateIds ?: [0]))
             ->groupBy('note_id');
 
         // latest_partials (ROW_NUMBER)
@@ -693,7 +724,8 @@ class Main extends Component
         ")
             ->where('p.allow', 1)
             ->where('p.deny', 0)
-            ->where('p.supervision', 1);
+            ->where('p.supervision', 1)
+            ->when($candidateIds !== null, fn ($q) => $q->whereIn('p.note_id', $candidateIds ?: [0]));
 
         $latestPartials = DB::query()
             ->fromSub($latestPartialBase, 't')
@@ -718,7 +750,8 @@ class Main extends Component
             p.status_note   AS latest_status_note,
             ROW_NUMBER() OVER (PARTITION BY p.note_id ORDER BY p.created_at DESC, p.id DESC) AS rn
         ")
-            ->where('p.service_id', $this->service->uuid);
+            ->where('p.service_id', $this->service->uuid)
+            ->when($candidateIds !== null, fn ($q) => $q->whereIn('p.note_id', $candidateIds ?: [0]));
 
         $latestProd = DB::query()
             ->fromSub($latestProdBase, 'u')

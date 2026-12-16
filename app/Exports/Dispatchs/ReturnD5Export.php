@@ -3,7 +3,7 @@
 namespace App\Exports\Dispatchs;
 
 use App\Exports\Closure\Dashboard\{DashboardTableSheet, DashboardTheme};
-use App\Services\Reclaims\{ReclaimRowPresenter, ReturnD5Query};
+use App\Services\InternalReturn\Read\{DispatchListQuery, ReclaimRowPresenter};
 use App\Support\Ops\RowState;
 use Illuminate\Support\{Carbon, Collection};
 use Maatwebsite\Excel\Concerns\{WithMultipleSheets, WithProperties};
@@ -11,7 +11,7 @@ use PhpOffice\PhpSpreadsheet\Shared\Date;
 
 /**
  * Excel da lista de Retorno Interno (RI) do Despacho: uma aba por bloco (Resumo, Retornos, Por origem, Por responsável) e `Controle Exportacao`,
- * no mesmo visual dos demais painéis. Os retornos vêm da mesma consulta da tela (ReturnD5Query) e cada linha é lida pelo ReclaimRowPresenter,
+ * no mesmo visual dos demais painéis. Os retornos vêm da mesma consulta da tela (DispatchListQuery) e cada linha é lida pelo ReclaimRowPresenter,
  * a fonte única da leitura de um retorno; este arquivo só agrega e formata. A cor da linha segue a situação da tela (azul = com usuário,
  * âmbar = pilha da empresa, sem cor = sem atribuição).
  */
@@ -136,21 +136,21 @@ class ReturnD5Export implements WithMultipleSheets, WithProperties
         $add(
             'Retornos',
             count($this->rows) . ' retorno(s) em aberto, do mais antigo para o mais recente. Linha azul = com usuário; amarela = na pilha da empresa; sem cor = sem atribuição.',
-            ['Origem', 'Nota', 'Expressa', 'Rubrica', 'Município', 'Grupo 5', 'Material', 'Solicitante', 'Empresa solicitante', 'Categoria', 'Texto do retorno', 'Enviado em', 'Dias em aberto', 'Sem andamento +24 h', 'Status', 'Responsável', 'Empresa responsável', 'Atribuído em'],
+            ['Origem', 'Nota', 'Expressa', 'Rubrica', 'Município', 'Grupo 5', 'Material', 'Solicitante', 'Empresa solicitante', 'Categoria', 'Subcategoria', 'Texto do retorno', 'Enviado em', 'Dias em aberto', 'Sem andamento +24 h', 'Status', 'Responsável', 'Empresa responsável', 'Atribuído em'],
             array_map(fn (array $r) => [
                 $r['origin'], $r['note'], $r['express'] ? 'Sim' : 'Não', $r['rubrica'], $r['municipality'], $r['group5'], $r['material'], $r['requester'] ?: '—', $r['requester_company'] ?: '—',
-                $r['category'], $r['text'], $this->date($r['received_at']), $r['days'], $r['staleTone'] === 'red' ? 'Sim' : 'Não', $r['status'],
+                $r['category'] ?: '—', $r['subcategory'] ?: '—', $r['text'], $this->date($r['received_at']), $r['days'], $r['staleTone'] === 'red' ? 'Sim' : 'Não', $r['status'],
                 $r['responsible'] ?: '—', $r['responsible_company'] ?: '—', $this->date($r['att_at']),
             ], $this->rows),
             [
                 'tab'      => DashboardTheme::TEAL,
-                'center'   => ['A', 'B', 'C', 'L', 'M', 'N', 'O', 'R'],
-                'formats'  => ['L' => self::DATETIME, 'M' => DashboardTableSheet::INT, 'R' => self::DATETIME],
-                'dataBars' => ['M' => DashboardTheme::RED],
-                'wrap'     => ['K'],
+                'center'   => ['A', 'B', 'C', 'M', 'N', 'O', 'P', 'S'],
+                'formats'  => ['M' => self::DATETIME, 'N' => DashboardTableSheet::INT, 'S' => self::DATETIME],
+                'dataBars' => ['N' => DashboardTheme::RED],
+                'wrap'     => ['L'],
                 'rowFills' => $fills,
                 'rowEdges' => $edges,
-                'widths'   => ['A' => 20, 'B' => 14, 'C' => 10, 'D' => 14, 'E' => 22, 'F' => 14, 'G' => 28, 'H' => 24, 'I' => 24, 'J' => 28, 'K' => 50, 'L' => 17, 'M' => 12, 'N' => 14, 'O' => 18, 'P' => 28, 'Q' => 26, 'R' => 17],
+                'widths'   => ['A' => 20, 'B' => 14, 'C' => 10, 'D' => 14, 'E' => 22, 'F' => 14, 'G' => 28, 'H' => 24, 'I' => 24, 'J' => 24, 'K' => 28, 'L' => 50, 'M' => 17, 'N' => 12, 'O' => 14, 'P' => 18, 'Q' => 28, 'R' => 26, 'S' => 17],
             ],
         );
     }
@@ -161,7 +161,7 @@ class ReturnD5Export implements WithMultipleSheets, WithProperties
         $rows  = collect($this->rows);
         $table = [];
 
-        foreach (ReturnD5Query::ORIGINS as $label) {
+        foreach (DispatchListQuery::ORIGINS as $label) {
             $group   = $rows->where('origin', $label);
             $table[] = [$label, $group->count(), $group->where('state', RowState::FREE)->count(), $group->where('staleTone', 'red')->count(), $group->max('days') ?? 0];
         }

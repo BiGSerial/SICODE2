@@ -95,7 +95,7 @@
                     <thead>
                         <tr>
                             @can('management')
-                                <th>Nota</th>
+                                <th class="is-left">Nota</th>
                             @endcan
                             <th>Criado em</th>
                             <th>Pedido</th>

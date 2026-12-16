@@ -132,12 +132,11 @@
                                     $list->status_note == $list->Note->nstats) table-warning @endif
                         ">
                                     <td class="fw-bold">
+                                        <x-ops.copy :value="$list->Note->note" label="Nota/OV" />
                                         {{ $list->Note->note }}
                                         @if ($list->d5)
                                             <span class="badge text-bg-primary">RI</span>
                                         @endif
-                                        <span class="copy-text" data-value="{{ $list->Note->note }}"
-                                            style="cursor: pointer;"> <i class="ri-file-copy-line"></i></span>
                                     </td>
 
                                     <td class="align-middle">
@@ -249,30 +248,3 @@
     {{-- <div wire:init="checkOpen"></div> --}}
 
 </div>
-
-
-@push('script')
-    <script>
-        const copyTextCells = document.querySelectorAll('.copy-text');
-
-        copyTextCells.forEach(cell => {
-            cell.addEventListener('click', () => {
-                const value = cell.getAttribute('data-value');
-                copyToClipboard(value);
-                livewire.emit('getCopy',
-                    `Valor "${value}" copiado para a área de transferência.`);
-                // alert(`Valor "${value}" copiado para a área de transferência.`);
-            });
-        });
-
-        function copyToClipboard(text) {
-            const textArea = document.createElement('textarea');
-            textArea.value = text;
-            document.body.appendChild(textArea);
-            textArea.select();
-            document.execCommand('copy');
-            document.body.removeChild(textArea);
-        }
-
-    </script>
-@endpush

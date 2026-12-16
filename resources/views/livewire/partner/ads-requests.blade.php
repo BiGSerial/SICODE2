@@ -97,7 +97,7 @@
                     <thead>
                         <tr>
                             <th><span class="visually-hidden">Selecionar</span></th>
-                            <th>Nota</th>
+                            <th class="is-left">Nota</th>
                             <th>Situação</th>
                             <th>Detalhe</th>
                             <th>Baixar ADS</th>
@@ -232,7 +232,7 @@
                             </colgroup>
                             <thead>
                                 <tr>
-                                    <th>Nota</th>
+                                    <th class="is-left">Nota</th>
                                     <th>Empresa</th>
                                     <th>Situação</th>
                                     <th>Descrição</th>
@@ -314,7 +314,7 @@
                             </colgroup>
                             <thead>
                                 <tr>
-                                    <th>Nota</th>
+                                    <th class="is-left">Nota</th>
                                     <th>Empresa</th>
                                     <th>Situação</th>
                                     <th>Descrição</th>

@@ -521,7 +521,7 @@
                     && !$production->dfive
                     && (string) ($d5 ?? '') === '1';
                 $hasConclusion = !empty($analise['conclusion'] ?? null);
-                $showCloseForm = $production->partial || $production->dfive || $five || $closeStage === 'close';
+                $showCloseForm = $production->partial || $isRi || $production->dfive || $five || $closeStage === 'close';
                 $isInRevision = (bool) ($production->Note->WorkForm?->rejected);
                 $scopeBadge = collect($closeNote['scopeBadges'] ?? [])->first() ?? ['label' => 'Geral', 'class' => 'text-bg-success'];
                 $scopeLabel = $scopeBadge['label'] ?? 'Geral';
@@ -620,7 +620,18 @@
                         @endif
 
                         {{-- BLOCO: Decisão D5 --}}
-                        @if (!$five && !$production->partial)
+                        @if ($isRi && !$five && !$production->partial)
+                            <div class="close-alert-inline mb-3">
+                                <i class="ri-arrow-go-back-line fs-5"></i>
+                                <div>
+                                    <div class="fw-bold mb-1">Resolução de retorno interno</div>
+                                    <p class="m-0">Esta fiscalização corrige um RI: não tem D5. Ao encerrar, o RI segue para a validação de quem pediu.</p>
+                                </div>
+                            </div>
+                        @endif
+
+                        {{-- Resolução de RI não tem D5 (só o fluxo normal pergunta). --}}
+                        @if (!$five && !$production->partial && !$isRi)
                             {{-- ETAPA 1: Este informe precisa de D5? --}}
                             @if ($closeStage === 'question')
                                 <div class="close-form-card">
@@ -1192,8 +1203,7 @@
                                             wire:model.live="analise.conclusion" @disabled($isRequestingD5OnFirstClose)>
                                             <option value="" selected>Selecione</option>
                                             @if ($production->partial)
-                                                <option value="FISCALIZADO SEM PENDENCIAS">Fiscalizado de Acordo</option>
-                                                <option value="reject">Rejeitar Informe</option>
+                                                <x-conclusion-options list="fiscalizacao_parcial" />
                                             @else
                                                 @foreach (($production->dfive ? SelectOptions::getD5ReturnSupervisionEnd() : SelectOptions::getSupervisionEnd()) as $supEnd)
                                                     @continue($isRequestingD5OnFirstClose && $supEnd->value !== 'FISCALIZADO COM PENDENCIAS')

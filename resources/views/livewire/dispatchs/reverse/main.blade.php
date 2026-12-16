@@ -86,7 +86,7 @@
                     <thead>
                         <tr>
                             <th><input class="form-check-input" type="checkbox" wire:model.live="selectall" aria-label="Selecionar todas as linhas da página"></th>
-                            <th>Nota · rubrica</th>
+                            <th class="is-left">Nota · rubrica</th>
                             <th>Criado em</th>
                             <th class="is-left">Pedido · material</th>
                             <th class="is-left">Município</th>

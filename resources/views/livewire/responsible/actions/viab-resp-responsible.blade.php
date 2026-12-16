@@ -363,22 +363,7 @@
                                                             </div>
                                                             @if ($options === 'DEVOLVER')
                                                                 <div class="mt-3">
-                                                                    <label for="" class="form-label">Motivo
-                                                                        Devolução</label>
-                                                                    <select
-                                                                        class="form-select form-select-sm border border-secondary"
-                                                                        wire:model="category">
-                                                                        <option value="">
-                                                                            Selecione o motivo</option>
-                                                                        @foreach (SelectOptions::getRejectOptions() as $optSel)
-                                                                            <option value="{{ $optSel->value }}">
-                                                                                {{ $optSel->info }}</option>
-                                                                        @endforeach
-                                                                    </select>
-                                                                    @error('category')
-                                                                        <span
-                                                                            class="text-danger">{{ $message }}</span>
-                                                                    @enderror
+                                                                    <x-ri.category-picker cols="col-12" :categories="$this->riCategories" :subcategories="$this->riSubcategories" />
                                                                 </div>
                                                                 <div class="mt-3">
                                                                     <label for="" class="form-label">Serviço a

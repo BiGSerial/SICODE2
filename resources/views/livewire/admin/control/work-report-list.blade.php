@@ -81,7 +81,7 @@
             <div class="ops-notice ops-notice--warn" role="status">
                 <i class="ri-search-eye-line" aria-hidden="true"></i>
                 <strong>{{ count($missing) }} {{ count($missing) === 1 ? 'valor não encontrado' : 'valores não encontrados' }}:</strong>
-                <span class="copy-text" title="Clique para copiar">{{ implode(', ', $missing) }}</span>
+                <x-ops.copy :value="implode(', ', $missing)" label="Nota/OV" /><span>{{ implode(', ', $missing) }}</span>
             </div>
         @endif
     </section>
@@ -139,7 +139,7 @@
                                 </td>
                                 <td>
                                     @if ($row['note'])
-                                        <span class="copy-text fw-semibold" title="Clique para copiar">{{ $row['note'] }}</span>
+                                        <x-ops.copy :value="$row['note']" label="Nota/OV" /><span class="fw-semibold">{{ $row['note'] }}</span>
                                     @else
                                         <span class="ops-empty">—</span>
                                     @endif

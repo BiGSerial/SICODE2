@@ -3,7 +3,6 @@
 namespace App\Services\Closure;
 
 use App\Enum\ClosureOperationalStatus;
-use App\Models\Closure\ClosureIssue;
 use App\Support\Ops\Tone;
 use Carbon\Carbon;
 
@@ -54,40 +53,6 @@ class ClosureInboxRowPresenter
             'holder'     => $holder,
             'signalKey'  => $signal['key'] ?? null,
             'signalHint' => $signal ? $signal['label'] . ': ' . $signal['hint'] : null,
-        ];
-    }
-
-    /**
-     * Linha da aba "Despachos para retorno": pendência que o Encerramento enviou e espera resposta da área.
-     *
-     * @return array<string, mixed>
-     */
-    public function issue(ClosureIssue $issue): array
-    {
-        [$label, $tone, $hint] = match ($issue->status) {
-            ClosureIssue::STATUS_OPEN       => ['Aberta', 'blue', 'Aberta pelo Encerramento, ainda não enviada.'],
-            ClosureIssue::STATUS_REQUESTED  => ['Aguardando resposta', 'amber', 'O Encerramento enviou e espera a resposta da área.'],
-            ClosureIssue::STATUS_RESPONDED  => ['Respondida', 'teal', 'A área respondeu; o Encerramento valida.'],
-            ClosureIssue::STATUS_VALIDATING => ['Em validação', 'blue', 'O Encerramento está conferindo a resposta.'],
-            ClosureIssue::STATUS_RETURNED   => ['Devolvida', 'red', 'O Encerramento devolveu: a área precisa responder de novo.'],
-            ClosureIssue::STATUS_RESOLVED   => ['Resolvida', 'green', 'Pendência resolvida.'],
-            default                         => [(string) $issue->status, 'muted', ''],
-        };
-
-        $sentAt = $issue->requested_at ?? $issue->opened_at;
-
-        return [
-            'id'         => (int) $issue->id,
-            'note'       => $issue->Order?->Note?->note,
-            'ordem'      => $issue->Order?->ordem,
-            'subject'    => $issue->Category?->name,
-            'detail'     => $issue->Subcategory?->name,
-            'statusText' => $label,
-            'statusTone' => $tone,
-            'statusHint' => $hint,
-            'status'     => $issue->status,
-            'sentAt'     => $sentAt,
-            'sentDays'   => $sentAt ? (int) Carbon::parse($sentAt)->startOfDay()->diffInDays(Carbon::today(), true) : null,
         ];
     }
 }

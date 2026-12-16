@@ -26,7 +26,8 @@ class Countnotes extends Component
 
     public function getCountProperty()
     {
-        $query = Production::query()
+        // O RI não conta aqui: ele tem a própria entrada no menu (Retorno interno → Meus RIs), separado da lista de atividade.
+        $query = app(\App\Services\InternalReturn\Contracts\InternalReturnQuery::class)->excludeInternalReturns(Production::query())
             ->when($this->service, function ($q) {
                 return $q->where('service_id', $this->service);
             })

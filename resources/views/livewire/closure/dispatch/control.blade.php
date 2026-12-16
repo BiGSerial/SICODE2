@@ -7,6 +7,7 @@
     $statusFilter   = $filters['status'] ?? [];
     $selectedCount  = count($selectedStateIds);
     $riByNote       = app(\App\Services\Closure\ClosureInternalReturnService::class)->activeForNotes($states->getCollection()->map(fn ($st) => $st->Order?->note_id)->filter());
+    $aheadByNote    = app(\App\Services\Closure\ClosureInternalReturnService::class)->anticipatedForNotes($states->getCollection()->map(fn ($st) => $st->Order?->note_id)->filter());
     $allSelected    = $states->count() > 0 && $states->every(fn ($st) => in_array($st->id, $selectedStateIds));
     $loadingTargets = 'search,type,toggleCard,gotoPage,nextPage,previousPage,perPage,clearFilters,removeAnyFilter,applyListFilters,removeListFilter,clearListFilters,applyBulkSearch,selectAllFilteredStates';
     $initials       = fn (?string $name) => collect(preg_split('/\s+/', trim((string) $name), -1, PREG_SPLIT_NO_EMPTY))->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
@@ -153,8 +154,8 @@
                                         <span class="ops-empty">—</span>
                                     @endif
                                 </td>
-                                <td class="is-left copy-text" data-value="{{ $order?->ordem }}">
-                                    <div class="ops-note">{{ $order?->ordem ?? '—' }} @if ($state->priority)<i class="ri-flag-2-fill ops-priority-flag" title="Prioritária" aria-label="Prioritária"></i>@endif</div>
+                                <td class="is-left">
+                                    <div class="ops-note"><x-ops.copy :value="$order?->ordem" label="ordem" />{{ $order?->ordem ?? '—' }} @if ($state->priority)<i class="ri-flag-2-fill ops-priority-flag" title="Prioritária" aria-label="Prioritária"></i>@endif</div>
                                     <span class="ops-sub">Nota {{ $order?->Note?->note ?? '—' }}</span>
                                 </td>
                                 <td><span class="ops-sub text-body">{{ $classifier::competenceLabel($state->competence ?? null) }}</span></td>
@@ -186,8 +187,11 @@
                                             <x-ops.badge sm :tone="$deposit['tone']" :icon="$deposit['locked'] ? 'ri-lock-line' : 'ri-error-warning-line'" :label="$deposit['label']" :hint="$deposit['hint']" />
                                         @endif
                                         @if ($ri)
-                                            <x-ops.badge sm tone="red" icon="ri-lock-line" label="RI com o Desenho" :hint="'Retorno interno enviado em ' . $ri->sent_at?->format('d/m/Y') . '. As Ordens da obra ficam travadas até o Desenho concluir.'" />
+                                            <x-ops.badge sm tone="red" icon="ri-lock-line" :label="'RI com ' . $ri->destinationName()" :hint="'Retorno interno enviado em ' . $ri->sent_at?->format('d/m/Y') . '. As Ordens da obra ficam travadas até o RI ser encerrado.'" />
                                         @endif
+                                        @foreach ($aheadByNote->get($order?->note_id, []) as $ahead)
+                                            <x-ri.ahead :ri="$ahead" />
+                                        @endforeach
                                     </div>
                                 </td>
                                 <td><span class="ops-sub text-body" title="{{ $this->holderLabel($state) }}{{ $since ? ' · desde ' . $since->format('d/m/Y H:i') : '' }}">{{ $this->elapsedLabel($state) }}</span></td>

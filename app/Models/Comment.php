@@ -18,7 +18,7 @@ class Comment extends Model
         // Remove Register from search to Contracteds Users.
         static::addGlobalScope('restrict', function ($query) {
 
-            if (auth()->check() && auth()->user()->contract) {
+            if (auth()->check() && (auth()->user()->contract || auth()->user()->onlyparner)) {
 
                 $query->where('restrict', false);
             }

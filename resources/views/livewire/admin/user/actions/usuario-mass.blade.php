@@ -1,35 +1,26 @@
-@php
-    use App\Models\Service;
-@endphp
-
+{{-- Alterar usuários em massa (aberto pela barra de seleção da Gestão de Usuários). docs/admin/USUARIOS.md --}}
 <div>
-    <x-show-loading />
-
-    <div wire:ignore.self wire:key="modal_mass_user" class="modal fade" id="userMassEditModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-xl modal-dialog-scrollable">
-            <div class="modal-content border-0 shadow">
-                <div class="modal-header text-white" style="background: linear-gradient(130deg, #1f2937 0%, #0f766e 80%);">
-                    <h5 class="modal-title">Editar usuarios em massa</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-
-                <div class="modal-body bg-light">
+    @if ($open && $users)
+        @php
+            $serviceNames = \App\Models\Service::query()->whereIn('uuid', collect($temporaryServices)->pluck('service_id')->filter())->pluck('service', 'uuid')->all();
+        @endphp
+        <x-ops.modal title="Alterar em massa" eyebrow="Usuários" close="closeAll" size="modal-xl modal-dialog-scrollable">
                     @if ($this->users)
-                        <div class="card border-0 shadow-sm mb-3">
-                            <div class="card-body d-flex align-items-center justify-content-between flex-wrap gap-2">
+                        <div class="ops-users-group">
+                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
                                 <div>
-                                    <strong>Total de usuarios afetados:</strong> {{ $users->count() }}
+                                    <strong>Usuários afetados:</strong> {{ $users->count() }}
                                 </div>
-                                <span class="badge text-bg-warning">Usuarios removidos serao ignorados no salvamento</span>
+                                <x-ops.badge tone="amber" label="Usuários removidos são ignorados ao salvar" />
                             </div>
                         </div>
 
-                        <div class="card border-0 shadow-sm mb-3">
-                            <div class="card-header bg-white"><strong>Dados gerais</strong></div>
-                            <div class="card-body">
+                        <div class="ops-users-group">
+                            <div class="ops-users-group-title">Dados gerais</div>
+                            <div>
                                 <div class="row g-3">
                                     <div class="col-md-6">
-                                        <label class="form-label">Empresa</label>
+                                        <label class="form-label text-uppercase">Empresa</label>
                                         <select class="form-select" wire:model.live="company">
                                             <option value="">Selecione a empresa</option>
                                             @if ($companyList)
@@ -40,7 +31,7 @@
                                         </select>
                                     </div>
                                     <div class="col-md-4">
-                                        <label class="form-label">Contrato</label>
+                                        <label class="form-label text-uppercase">Contrato</label>
                                         <select class="form-select" wire:model.live="contract">
                                             <option value="">Nenhum contrato (opcional)</option>
                                             @if ($contractList)
@@ -54,15 +45,15 @@
                             </div>
                         </div>
 
-                        <div class="card border-0 shadow-sm mb-3">
-                            <div class="card-header bg-white d-flex justify-content-between align-items-center">
-                                <strong>Permissoes</strong>
+                        <div class="ops-users-group">
+                            <div class="ops-users-group-title d-flex justify-content-between align-items-center">
+                                <span>Permissões</span>
                                 <div class="form-check form-switch mb-0">
                                     <input class="form-check-input" type="checkbox" id="changePermission" wire:model="changePermission">
-                                    <label class="form-check-label" for="changePermission">Aplicar alteracoes de permissao</label>
+                                    <label class="form-check-label" for="changePermission">Aplicar alterações de permissão</label>
                                 </div>
                             </div>
-                            <div class="card-body">
+                            <div>
                                 <div class="row g-2">
                                     <div class="col-md-3"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="massSuperadm" wire:model="permissions.superadm"><label class="form-check-label" for="massSuperadm">Super Admin</label></div></div>
                                     <div class="col-md-3"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="massAdmin" wire:model="permissions.admin"><label class="form-check-label" for="massAdmin">Admin</label></div></div>
@@ -70,7 +61,7 @@
                                     <div class="col-md-3"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="massEngineer" wire:model="permissions.engineer"><label class="form-check-label" for="massEngineer">Engenheiro</label></div></div>
                                     <div class="col-md-3"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="massResponsible" wire:model="permissions.responsible"><label class="form-check-label" for="massResponsible">Responsável</label></div></div>
                                     <div class="col-md-3"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="massOperator" wire:model="permissions.operator"><label class="form-check-label" for="massOperator">Operador</label></div></div>
-                                    <div class="col-md-3"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="massUser" wire:model="permissions.user"><label class="form-check-label" for="massUser">Usuario</label></div></div>
+                                    <div class="col-md-3"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="massUser" wire:model="permissions.user"><label class="form-check-label" for="massUser">Usuário</label></div></div>
                                     <div class="col-md-3"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="massBtzero" wire:model="permissions.btzero"><label class="form-check-label" for="massBtzero">BTzero</label></div></div>
                                     <div class="col-md-4"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="massOnlypartner" wire:model="permissions.onlyparner"><label class="form-check-label" for="massOnlypartner">Empreiteira</label></div></div>
                                     @if (Auth()->user()->superadm)
@@ -81,9 +72,9 @@
                             </div>
                         </div>
 
-                        <div class="card border-0 shadow-sm">
-                            <div class="card-header bg-white"><strong>Atividade principal para aplicar a todos</strong></div>
-                            <div class="card-body">
+                        <div class="ops-users-group">
+                            <div class="ops-users-group-title">Atividade principal para aplicar a todos</div>
+                            <div>
                                 @php
                                     $hasAvailableServices = $this->serviceList && $this->serviceList->count();
                                 @endphp
@@ -108,15 +99,13 @@
                                         <tbody>
                                             @if (count($this->temporaryServices))
                                                 @foreach ($this->temporaryServices as $index => $tempService)
-                                                    @php
-                                                        $service = Service::where('uuid', $tempService['service_id'])->first();
-                                                    @endphp
+                                                    @php $service = $serviceNames[$tempService['service_id']] ?? null; @endphp
                                                     @if ($service)
                                                         <tr wire:key="service_list_{{ $index }}">
-                                                            <td>{{ $service->service }}</td>
-                                                            <td><span class="badge text-bg-light">Executar: perfil Usuario/Operador/Admin</span></td>
-                                                            <td><span class="badge text-bg-light">Despachar: perfil Operador/Admin</span></td>
-                                                            <td class="text-end"><i class="ri-delete-bin-line text-danger" wire:click="removeService({{ $index }})" style="cursor: pointer;"></i></td>
+                                                            <td>{{ $service }}</td>
+                                                            <td><x-ops.badge sm tone="muted" label="Executar: perfil Usuário/Operador/Admin" /></td>
+                                                            <td><x-ops.badge sm tone="muted" label="Despachar: perfil Operador/Admin" /></td>
+                                                            <td class="text-end"><button type="button" class="btn btn-outline-danger btn-sm" wire:click="removeService({{ $index }})"><i class="ri-delete-bin-line" aria-hidden="true"></i> Tirar</button></td>
                                                         </tr>
                                                     @endif
                                                 @endforeach
@@ -131,28 +120,14 @@
                             </div>
                         </div>
                     @endif
-                </div>
 
-                <div class="modal-footer bg-white">
-                    <button type="button" class="btn btn-warning" wire:click.prevent="toResetMassPassword"><i class="ri-lock-password-line align-middle"></i> Resetar senha</button>
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="button" class="btn btn-primary" wire:click.prevent="toSave">Salvar</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const modalEl = document.getElementById('userMassEditModal');
-            if (!modalEl || modalEl.dataset.closeBound === '1') {
-                return;
-            }
-
-            modalEl.dataset.closeBound = '1';
-            modalEl.addEventListener('hidden.bs.modal', () => {
-                Livewire.emitTo('admin.user.actions.usuario-mass', 'closeAll');
-            });
-        });
-    </script>
+            <x-slot name="footer">
+                <button type="button" class="btn btn-outline-secondary btn-dash" wire:click="closeAll">Cancelar</button>
+                <button type="button" class="btn btn-primary btn-dash" wire:click="Save" wire:loading.attr="disabled"
+                    data-confirm="Alterar <strong>{{ $users->count() }}</strong> {{ $users->count() === 1 ? 'usuário' : 'usuários' }} com estes dados?" data-confirm-title="Alterar em massa" data-confirm-ok="Alterar" data-confirm-icon="warning">
+                    <i class="ri-save-line" aria-hidden="true"></i> Salvar
+                </button>
+            </x-slot>
+        </x-ops.modal>
+    @endif
 </div>

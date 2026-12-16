@@ -439,19 +439,7 @@
                                     </div>
                                     <div class="col-md-6">
                                         <!-- Formulário de Devolução -->
-                                        <div class="mb-3">
-                                            <label for="tipoServico" class="form-label">Tipo de Rejeição: <span
-                                                    class="text-danger">*</span></label>
-                                            <select class="form-select border border-secondary" id="tipoServico"
-                                                wire:model='category'>
-                                                <option value="">Selecione...</option>
-                                                @foreach (SelectOptions::getRejectOptions() as $reclaimOption)
-                                                    <option value="{{ $reclaimOption->value }}">
-                                                        {{ $reclaimOption->info }}
-                                                    </option>
-                                                @endforeach
-                                            </select>
-                                        </div>
+                                        <x-ri.category-picker class="mb-3" :categories="$this->riCategories" :subcategories="$this->riSubcategories" />
                                         <div class="mb-3">
                                             <label for="categoriaDevolucao" class="form-label">Devolver para: <span
                                                     class="text-danger">*</span></label>

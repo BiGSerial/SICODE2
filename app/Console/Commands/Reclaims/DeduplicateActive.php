@@ -2,8 +2,7 @@
 
 namespace App\Console\Commands\Reclaims;
 
-use App\Models\Production;
-use App\Models\Reclaim;
+use App\Models\{Production, Reclaim};
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -20,12 +19,13 @@ class DeduplicateActive extends Command
 
     public function handle(): int
     {
-        $dryRun = (bool) $this->option('dry-run');
-        $keep = strtolower((string) $this->option('keep'));
+        $dryRun           = (bool) $this->option('dry-run');
+        $keep             = strtolower((string) $this->option('keep'));
         $deleteProduction = !$this->option('no-production-delete');
 
         if (!in_array($keep, ['oldest', 'newest'], true)) {
             $this->error("Opcao --keep invalida. Use 'oldest' ou 'newest'.");
+
             return self::INVALID;
         }
 
@@ -41,6 +41,7 @@ class DeduplicateActive extends Command
 
         if ($groups->isEmpty()) {
             $this->info('Nenhum reclaim ativo duplicado encontrado.');
+
             return self::SUCCESS;
         }
 
@@ -50,7 +51,7 @@ class DeduplicateActive extends Command
             $dryRun ? 'SIMULACAO' : 'EXECUCAO'
         ));
 
-        $deletedReclaims = 0;
+        $deletedReclaims    = 0;
         $deletedProductions = 0;
         $skippedProductions = 0;
 
@@ -71,7 +72,7 @@ class DeduplicateActive extends Command
                 continue;
             }
 
-            $keeper = $keep === 'newest' ? $reclaims->last() : $reclaims->first();
+            $keeper     = $keep === 'newest' ? $reclaims->last() : $reclaims->first();
             $duplicates = $reclaims->where('id', '!=', $keeper->id)->values();
 
             $this->line(sprintf(
@@ -85,6 +86,7 @@ class DeduplicateActive extends Command
             foreach ($duplicates as $duplicate) {
                 if ($dryRun) {
                     $this->line(" - [dry-run] reclaim #{$duplicate->id} (production_id={$duplicate->production_id})");
+
                     continue;
                 }
 
@@ -117,6 +119,7 @@ class DeduplicateActive extends Command
 
                     if ($stillReferenced) {
                         $skippedProductions++;
+
                         return;
                     }
 
@@ -126,7 +129,7 @@ class DeduplicateActive extends Command
                         return;
                     }
 
-                    $sameNote = (int) $production->note_id === (int) $group->note_id;
+                    $sameNote    = (int) $production->note_id === (int) $group->note_id;
                     $sameService = is_null($group->service_id)
                         ? is_null($production->service_id)
                         : (string) $production->service_id === (string) $group->service_id;
@@ -134,6 +137,7 @@ class DeduplicateActive extends Command
                     // So remove production quando estiver no mesmo contexto e ainda ativa.
                     if (!$sameNote || !$sameService || (bool) $production->completed) {
                         $skippedProductions++;
+
                         return;
                     }
 
@@ -155,4 +159,3 @@ class DeduplicateActive extends Command
         return self::SUCCESS;
     }
 }
-

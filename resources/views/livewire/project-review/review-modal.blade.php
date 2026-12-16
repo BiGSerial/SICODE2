@@ -17,7 +17,7 @@
                         <div class="pr-head">
                             <span class="modal-eyebrow">Análise de projeto · {{ $ctx['round'] }}ª rodada</span>
                             <h5 class="modal-title" id="projectReviewModalTitle">
-                                {{ $ctx['isOv'] ? 'OV' : 'Nota' }} <span class="copy-text" data-value="{{ $ctx['note'] }}">{{ $ctx['note'] }}</span>
+                                {{ $ctx['isOv'] ? 'OV' : 'Nota' }} <span class="ops-note-line"><x-ops.copy :value="$ctx['note']" label="Nota/OV" /><span>{{ $ctx['note'] }}</span></span>
                                 @if ($ctx['isReturn'])
                                     <x-ops.badge tone="amber" label="Retorno" hint="Já foi reprovada antes e voltou para análise" />
                                 @else

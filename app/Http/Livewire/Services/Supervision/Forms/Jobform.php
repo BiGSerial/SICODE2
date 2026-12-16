@@ -42,6 +42,9 @@ class Jobform extends Component
     /** Etapa do formulário de encerramento: question (precisa de D5?) → d5 (dados da D5) → close (conclusão e demais campos). */
     public string $closeStage = 'question';
 
+    /** Produção que resolve um RI: não pergunta nem gera D5 (a D5 é do fluxo normal, não da correção). */
+    public bool $isRi = false;
+
     public $supervisionByPartnerPhotos = '';
 
     public $return = [
@@ -124,6 +127,7 @@ class Jobform extends Component
     public function getCloseStepsProperty(): array
     {
         $isPartial             = (bool) ($this->production?->partial);
+        $isRi                  = $this->isRi && !$isPartial && !$this->isD5Production();
         $d5Selected            = $isPartial || in_array((string) $this->d5, ['0', '1'], true) || (bool) ($this->isD5Production());
         $needsD5               = $this->hasD5OnClose() && !(bool) ($this->isD5Production());
         $hasConclusion         = $this->filledValue($this->analise?->conclusion);
@@ -139,6 +143,14 @@ class Jobform extends Component
                 'label'    => 'Parcial',
                 'message'  => 'Encerramento parcial: D5 não se aplica e rejeição de obra fica disponível.',
                 'icon'     => 'ri-scissors-cut-line',
+                'required' => false,
+                'state'    => 'done',
+            ];
+        } elseif ($isRi) {
+            $steps[] = [
+                'label'    => 'Retorno interno',
+                'message'  => 'Resolução de RI: D5 não se aplica.',
+                'icon'     => 'ri-arrow-go-back-line',
                 'required' => false,
                 'state'    => 'done',
             ];
@@ -445,8 +457,9 @@ class Jobform extends Component
 
             // O componente é reaproveitado entre produções: não herdar a resposta de D5 da anterior.
             // Parcial nunca tem D5; retorno de D5 já nasce com D5.
-            $this->d5         = $this->production->partial ? '0' : '';
-            $this->closeStage = $this->production->partial ? 'close' : 'question';
+            $this->isRi       = app(\App\Services\InternalReturn\Contracts\InternalReturnQuery::class)->isInternalReturnProduction((int) $this->production->id);
+            $this->d5         = $this->production->partial || $this->isRi ? '0' : '';
+            $this->closeStage = $this->production->partial || $this->isRi ? 'close' : 'question';
 
             if ($this->isD5Production()) {
                 $this->d5         = 1;
@@ -1145,6 +1158,9 @@ class Jobform extends Component
                 'status'     => 5,
             ]);
 
+            // Produção de RI concluída = RI entregue à origem (módulo de Retorno Interno), como no Desenho e no Levantamento.
+            app(\App\Services\InternalReturn\Contracts\InternalReturns::class)->deliverForProduction($this->production->id, auth()->user());
+
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'success',
@@ -1222,6 +1238,7 @@ class Jobform extends Component
     {
         return !$this->production?->partial
             && !$this->isD5Production()
+            && !$this->isRi
             && (string) $this->d5 === '1'
             && $this->analise?->conclusion === 'FISCALIZADO COM PENDENCIAS';
     }
@@ -1234,6 +1251,7 @@ class Jobform extends Component
     private function hasD5OnClose(): bool
     {
         return !$this->production?->partial
+            && !($this->isRi && !$this->isD5Production())
             && ((string) $this->d5 === '1' || (bool) ($this->isD5Production()));
     }
 
@@ -1358,6 +1376,7 @@ class Jobform extends Component
         $this->hasExistingProductionFiles = false;
         $this->closeFinalScopeSelections  = [];
         $this->d5                         = '';
+        $this->isRi                       = false;
         $this->closeStage                 = 'question';
         $this->return                     = [
             'reason'      => '',

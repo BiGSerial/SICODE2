@@ -174,6 +174,9 @@ $version = (object) json_decode(file_get_contents(base_path('appver.json')));
                     </div></li><!-- End Logo -->
                 @endif
 
+                <x-search.launcher />
+                <x-tour.launcher />
+
                 @livewire('components.notify.notifys', key('notify.menu.sicode'))
 
                 {{-- USER MENU --}}
@@ -283,6 +286,7 @@ $version = (object) json_decode(file_get_contents(base_path('appver.json')));
         </footer>
 
 
+        <x-nav.pending-alert />
         @livewire('components.modal.priority', key('modal.priority.sicode'))
         @livewire('components.notify.all-notifies', key('notify.all.sicode'))
 

@@ -61,4 +61,12 @@ final class ClosureArea
     {
         return array_map(fn (string $area) => self::LABELS[$area], array_combine(self::inboxAreas(), self::inboxAreas()));
     }
+
+    /** Service (atividade) da área com caixa; null quando não está cadastrado. */
+    public static function service(string $area): ?\App\Models\Service
+    {
+        $folder = self::serviceFolder($area);
+
+        return $folder ? \App\Models\Service::query()->where('folder', $folder)->first() : null;
+    }
 }

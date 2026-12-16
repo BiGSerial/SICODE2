@@ -126,7 +126,7 @@ class ClosureOrderWorkflowService
 
     public const EVENT_SAP_CANCELLED = 'SAP_CANCELLED';
 
-    /** RI (Retorno Interno) com o Desenho: trava SOBREPOSTA às Ordens da Nota (não é um status operacional). Contrato: docs/encerramento/CONTRATO_RI_ENCERRAMENTO.md. */
+    /** RI (Retorno Interno) com outra atividade: trava SOBREPOSTA às Ordens da Nota (não é um status operacional). Contrato: docs/encerramento/CONTRATO_RI_ENCERRAMENTO.md. */
     public const EVENT_INTERNAL_RETURN_SENT = 'RI_SENT';
 
     public const EVENT_INTERNAL_RETURN_RETURNED = 'RI_RETURNED';
@@ -714,7 +714,7 @@ class ClosureOrderWorkflowService
         }
 
         if (ClosureInternalReturn::query()->active()->where('note_id', $order->note_id)->exists()) {
-            throw new ClosureOrderWorkflowException('A Ordem está travada: há um RI (Retorno Interno) com o Desenho para esta obra. Aguarde o retorno ou peça à gestão para cancelar o RI.');
+            throw new ClosureOrderWorkflowException('A Ordem está travada: há um RI (Retorno Interno) em aberto para esta obra. Aguarde o retorno ou peça à gestão para cancelar o RI.');
         }
     }
 

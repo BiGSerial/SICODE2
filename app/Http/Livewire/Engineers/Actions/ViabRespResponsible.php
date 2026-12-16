@@ -2,13 +2,15 @@
 
 namespace App\Http\Livewire\Engineers\Actions;
 
-use App\Models\{Production, Reclaim, Service, Viability};
+use App\Models\{Production, Viability};
 use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
 class ViabRespResponsible extends Component
 {
+    use \App\Http\Livewire\Concerns\PicksInternalReturnCategory;
+
     public ?Viability $viability = null;
 
     public $decision;
@@ -45,7 +47,7 @@ class ViabRespResponsible extends Component
     public function getInfoResponse(Viability $viability)
     {
         $this->viability   = $viability;
-        $this->serviceList = Service::where('canReturn', true)->orderBy('service')->get();
+        $this->serviceList = app(\App\Services\InternalReturn\Support\InternalReturnSettings::class)->destinationsFor(\App\Services\Viability\InternalReturn\EngineeringInternalReturnOrigin::KEY); // destinos da configuração do RI (rotas da origem)
 
         if ($this->viability) {
             $this->dispatchBrowserEvent('showModal', [
@@ -147,9 +149,7 @@ class ViabRespResponsible extends Component
             ]);
 
             if ($this->options === 'DEVOLVER') {
-                $this->validate([
-                    'service' => 'required',
-                ]);
+                $this->validate(['service' => 'required'] + $this->riCategoryRules(), $this->riCategoryMessages());
             }
 
             $this->dispatchBrowserEvent('alertar', [
@@ -223,82 +223,15 @@ class ViabRespResponsible extends Component
                         ]);
 
                         if ($this->service) {
-                            if (Reclaim::hasActiveForService($this->viability->note_id, $this->service)) {
+                            // RI pelo módulo de Retorno Interno (docs/ri/PLANO_RI.md): último executor ativo ou fila do despachante.
+                            try {
+                                [$riCategory, $riSubcategory] = $this->riClassification();
+                                \App\Services\Viability\InternalReturn\ViabilityInternalReturn::forViability($this->viability, (string) $this->service, (string) $this->responser, 'engineering', auth()->user(), $riCategory, $riSubcategory);
+                            } catch (\App\Services\InternalReturn\Exceptions\InternalReturnException $e) {
                                 DB::rollBack();
-                                $this->dispatchBrowserEvent('swal', [
-                                    'position' => 'center',
-                                    'icon'     => 'warning',
-                                    'title'    => 'RECLAIM JÁ EM ANDAMENTO',
-                                    'html'     => 'Já existe retorno interno ativo para esta obra e serviço.',
-                                    'timer'    => 5000,
-                                ]);
+                                $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'warning', 'title' => 'RETORNO INTERNO NÃO ENVIADO', 'html' => e($e->userMessage()), 'timer' => 6000]);
 
                                 return;
-                            }
-
-                            $production = Production::with(['Note', 'User'])
-                                ->where('note_id', $this->viability->note_id)
-                                ->where('service_id', $this->service)
-                                ->latest()
-                                ->first();
-
-                            // Verifica se o usuário foi excluído
-                            if (!$production || !$production->User || $production->User->trashed()) {
-
-                                $reclaim = $this->viability->Reclaims()->create([
-                                    'note_id'    => $production?->note_id ?? $this->viability->note_id,
-                                    'service_id' => $this->service,
-                                    'category'   => 'RESOLUÇAO DE VIABILIDADE',
-                                ]);
-
-                                if ($reclaim) {
-                                    $reclaim->Comments()->create([
-                                        'user_id'   => auth()->user()->id,
-                                        'message'   => $this->responser ?? null,
-                                        'dismissed' => false,
-                                        'granted'   => true,
-                                    ]);
-                                }
-
-                            } else {
-                                $pro = Production::create([
-                                    'note_id'     => $production->note_id,
-                                    'service_id'  => $this->service,
-                                    'user_id'     => $production->user_id,
-                                    'company_id'  => $production->company_id,
-                                    'dispatch_by' => Auth()->user()->id,
-                                    'dispatch_at' => date('Y-m-d H:i:s'),
-                                    'att_by'      => Auth()->user()->id,
-                                    'att_at'      => date('Y-m-d H:i:s'),
-                                    'status'      => 2,
-                                    'd5'          => true,
-                                    'dt_note'     => $production->dt_note,
-                                    'status_note' => $production->Note->nstats,
-                                    'centroTrab'  => $production->centroTrab,
-                                ]);
-
-                                if ($pro) {
-                                    $reclaim = $this->viability->Reclaims()->create([
-                                        'note_id'       => $production->note_id,
-                                        'service_id'    => $this->service,
-                                        'production_id' => $pro->id,
-                                        'category'      => 'RESOLUÇAO DE VIABILIDADE',
-                                    ]);
-
-                                    if ($reclaim) {
-                                        $reclaim->Comments()->create([
-                                            'user_id'   => auth()->user()->id,
-                                            'message'   => $this->responser ?? null,
-                                            'dismissed' => false,
-                                            'granted'   => true,
-                                        ]);
-
-                                        $this->viability->update([
-                                            'status' => 11,
-                                        ]);
-                                    }
-                                }
-
                             }
                         }
                     }

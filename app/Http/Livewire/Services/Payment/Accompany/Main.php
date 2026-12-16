@@ -189,6 +189,8 @@ class Main extends Component
             )
             ->where('productions.service_id', $this->service->uuid)
             ->where('productions.user_id', auth()->id())
+            // RI fica em "Meus RIs" da atividade (Serviço → Retorno interno).
+            ->tap(fn ($q) => app(\App\Services\InternalReturn\Contracts\InternalReturnQuery::class)->excludeInternalReturns($q))
             // Finalizada fica até o SAP confirmar a 0050 em todas as ordens do informe (24 h sem isso = vermelha).
             ->tap(fn ($q) => $this->sapWaitingScope($q, WorkReportFlowProduction::STAGE_PAYMENT));
 
@@ -376,6 +378,16 @@ class Main extends Component
                 ->map(fn (Production $p) => $presenter->present($p, $legal[$p->note_id] ?? [], $this->blockWaiting($p->status), $canceled[$p->id] ?? null))
                 ->values();
         }
+
+        // RI que a Medição pediu (módulo de Retorno Interno): marca a linha "Pausada · aguardando RI".
+        $riByProduction = app(\App\Services\InternalReturn\Contracts\InternalReturnQuery::class)
+            ->activeForOriginProductions(\App\Services\Payment\PaymentInternalReturnOrigin::KEY, $rows->pluck('id')->map(fn ($id) => (int) $id)->all());
+        // Enquanto o RI está aberto a atividade fica pausada por ele: não se inicia à mão (só o encerramento do RI libera).
+        $rows = $rows->map(function (array $row) use ($riByProduction) {
+            $ri = $riByProduction[(int) $row['id']] ?? null;
+
+            return array_merge($row, ['ri' => $ri], $ri ? ['canAct' => false, 'canReturn' => false] : []);
+        });
 
         return view('livewire.services.payment.accompany.main', [
             'sapWaiting'  => $this->sapWaitingCounts(WorkReportFlowProduction::STAGE_PAYMENT, auth()->id()),

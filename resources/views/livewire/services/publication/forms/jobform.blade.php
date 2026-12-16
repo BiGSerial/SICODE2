@@ -259,9 +259,7 @@
                                             <select id="resultado" class="form-select border-secondary"
                                                 wire:model="analise.conclusion">
                                                 <option value="">Selecione...</option>
-                                                @foreach (SelectOptions::getPublicationOptions() as $item)
-                                                    <option value="{{ $item->value }}">{{ $item->info }}</option>
-                                                @endforeach
+                                                <x-conclusion-options list="publicacao" :current="data_get($analise, 'conclusion')" />
                                             </select>
                                         </div>
                                         <div class="col-12 col-md-6">

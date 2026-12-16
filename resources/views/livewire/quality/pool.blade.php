@@ -95,7 +95,7 @@
                     <thead>
                         <tr>
                             <th aria-label="Selecionar Notas"><i class="ri-checkbox-multiple-line"></i></th>
-                            <th>Nota</th>
+                            <th class="is-left">Nota</th>
                             <th class="is-left">Material</th>
                             <th class="is-left">Localização</th>
                             <th class="is-left">Município</th>

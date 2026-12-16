@@ -5,7 +5,7 @@ namespace App\Services\Home\MyPanel;
 use App\Custom\Notestatus;
 use App\Models\Production;
 use App\Services\Process\ProcessClock;
-use Carbon\Carbon;
+use Carbon\{Carbon, CarbonInterface};
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -149,6 +149,18 @@ final class MyPanelAnalytics
     }
 
     // ───────────────────────────── Em aberto ─────────────────────────────
+
+    /**
+     * Atividades abertas do usuário, sem filtro e sem RI, com a idade e o prazo da etapa (aviso diário de pendências).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function open(string $userId, ?CarbonInterface $now = null): array
+    {
+        $now = Carbon::instance($now ?? now());
+
+        return $this->openRows($userId, $this->normalize([], $now), $now);
+    }
 
     /**
      * Atividades abertas do usuário, da mais antiga para a mais recente.

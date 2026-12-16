@@ -81,7 +81,7 @@
                     </colgroup>
                     <thead>
                         <tr>
-                            <th>Nota</th>
+                            <th class="is-left">Nota</th>
                             <th>Inf. digitação</th>
                             <th>Escopo</th>
                             <th class="is-left">Empresa</th>

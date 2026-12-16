@@ -468,15 +468,7 @@
                                     <label class="form-label fw-semibold">Conclusão</label>
                                     <select class="form-select @error('conclusion') is-invalid @enderror" wire:model.live="conclusion">
                                         <option value="">Selecione...</option>
-                                        @if ($production->d5)
-                                            @foreach (SelectOptions::getReclaimsOptions() as $opt)
-                                                <option value="{{ $opt->value }}">{{ $opt->info }}</option>
-                                            @endforeach
-                                        @else
-                                            @foreach (SelectOptions::getDrawConclusions() as $opt)
-                                                <option value="{{ $opt->value }}">{{ $opt->reason }}</option>
-                                            @endforeach
-                                        @endif
+                                        <x-conclusion-options :list="$production->d5 ? 'retorno_interno' : 'desenho'" :current="$conclusion" />
                                     </select>
                                     @error('conclusion')
                                         <div class="invalid-feedback">{{ $message }}</div>

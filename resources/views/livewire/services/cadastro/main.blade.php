@@ -95,7 +95,7 @@
                     <thead>
                         <tr>
                             @can('management')
-                                <th>Nota · rubrica</th>
+                                <th class="is-left">Nota · rubrica</th>
                             @endcan
                             <th>Criado em</th>
                             @can('management')

@@ -2,78 +2,62 @@
 
 namespace App\Http\Livewire\Construction\Hiring;
 
-use App\Exports\{HiringListExport};
-use App\Models\{Company, ExternalOrganRelease, File, Note, Order, Service, User, Viability};
+use App\Helpers\TextFormatter;
+use App\Http\Livewire\Concerns\{ShowsErrorAlert, WithListFilters, WithLocationFilterOptions};
+use App\Jobs\Hiring\ExportHiringListJob;
+use App\Models\{File, Note, Operation, Service};
 use App\Services\Files\FileStorageService;
-use App\Support\SicodeRules;
-use Livewire\{Component, WithFileUploads, WithPagination};
+use App\Services\Hiring\{HiringAccess, HiringException, HiringListQuery, HiringListRowPresenter};
+use App\Support\Errors\ErrorCode;
+use Illuminate\Support\Facades\DB;
+use Livewire\{Component, WithPagination};
 
+/**
+ * "Lista de Contratação" (`construction.main`): obras que podem ir para a viabilidade ou para o retorno interno.
+ * Lista operacional (docs/PADRAO_LISTAS_OPERACIONAIS.md): marca as obras e age em lote pela barra de seleção.
+ * Consulta única em `HiringListQuery` (tela, Excel e conferência das ações); linha pronta em `HiringListRowPresenter`.
+ * Os modais são os componentes `construction.hiring.actions.viability` e `construction.hiring.actions.go-waiting`
+ * (recebem a lista de ids de Notas por `getNotes` e devolvem `closeAll`/`refresh_list`).
+ */
 class Main extends Component
 {
-    use WithFileUploads;
+    use ShowsErrorAlert;
+    use TextFormatter;
+    use WithListFilters;
+    use WithLocationFilterOptions;
     use WithPagination;
 
     protected $paginationTheme = 'bootstrap';
 
+    /** uuid da atividade (Contratação). */
     public $service;
-
-    public $advanceSearch;
-
-    public $search;
-
-    public $selectAll;
-
-    public $selected = [];
-
-    public $typeNote = '';
-
-    public $multiSearch = [];
-
-    public $page = 1;
-
-    public $files = [];
-
-    public $show_files = [];
-
-    public $show_existing_files = [];
-
-    public $show_registers = [];
-
-    public $show_returns;
 
     public $perPage = 50;
 
+    public $search = '';
+
+    public $advanceSearch = '';
+
+    public $multiSearch = [];
+
+    /** "Exibir em todos os centros": só vale junto com a busca em massa. */
     public $allCenters = false;
 
-    //Selects
-    public $companies = null;
+    /** '' = Nota e OV | 1 = só notas | 2 = só OVs */
+    public $typeNote = '';
 
-    public $company_s;
+    /** Ids das Notas marcadas (barra de seleção). */
+    public $selected = [];
 
-    public $engineers = null;
+    public $selectAll = false;
 
-    public $engineer_s;
-
-    public $services;
-
-    public $service_s;
-
-    public $category;
-
-    public $action;
-
-    // Indicate Hiring Note when send to Viability
-    public $hiring = false;
-
-    public $comment;
-
-    // Clipboard
-    public $clipboardData = [];
-
-    // Filters
-    private $filter_group = 'hiring';
-
-    private $filter;
+    protected $queryString = [
+        'search'   => ['except' => '', 'as' => 'buscar'],
+        'typeNote' => ['except' => '', 'as' => 'tipo'],
+        'page'     => ['except' => 1, 'as' => 'p'],
+        'perPage'  => ['except' => 50, 'as' => 'pp'],
+        'filters'  => ['except' => [], 'as' => 'f'],
+    ];
 
     protected $listeners = [
         'refresh'      => '$refresh',
@@ -81,13 +65,156 @@ class Main extends Component
         'closeAll'     => 'closeAll',
     ];
 
-    public function mount($service)
+    public function mount($service): void
     {
-        $this->service   = Service::where('uuid', $service)->first();
-        $this->companies = Company::WhereRelation('contracts', 'construction', true)->Select('id', 'name')->orderBy('name')->get();
-        $this->engineers = User::where('engineer', true)->Select('id', 'name')->orderBy('name')->get();
-        $this->services  = Service::orderBy('service')->get();
+        $model = Service::where('uuid', $service)->firstOrFail();
+
+        // As requisições Livewire não passam pelo middleware da rota: a mesma regra de acesso vale aqui e em cada ação.
+        abort_unless(HiringAccess::canWork(auth()->user(), (string) $model->uuid), 403);
+
+        $this->service  = (string) $model->uuid;
+        $this->filters  = $this->normalizeFilters((array) $this->filters);
+        $this->perPage  = $this->sanePerPage($this->perPage);
+        $this->typeNote = in_array((string) $this->typeNote, ['1', '2'], true) ? (string) $this->typeNote : '';
     }
+
+    // ---------- Filtros (WithListFilters) ----------
+
+    protected function listFilterDefinitions(): array
+    {
+        return [
+            'company'  => ['label' => 'Empreiteira'],
+            'rubrica'  => ['label' => 'Rubrica'],
+            'region'   => ['label' => 'Região'],
+            'regional' => ['label' => 'Regional', 'depends' => ['region']],
+            'city'     => ['label' => 'Município', 'depends' => ['region', 'regional']],
+        ];
+    }
+
+    protected function listFilterOptions(): array
+    {
+        return [
+            // Empreiteira = centro de trabalho da operação 0010 aberta (o filtro antigo lia o mesmo).
+            'company' => $this->rememberFilterOptions('hiring-centers', fn () => Operation::query()
+                ->where('operacao', '0010')->where('status', 'like', 'ABER%')
+                ->whereNotNull('cenTrab')->where('cenTrab', '!=', '')
+                ->distinct()->orderBy('cenTrab')->pluck('cenTrab')
+                ->map(fn ($c) => ['v' => (string) $c, 'l' => (string) $c])->all()),
+            'rubrica' => $this->rememberFilterOptions('rubrica', fn () => Note::query()
+                ->whereNotNull('rubrica')->where('rubrica', '!=', '')
+                ->distinct()->orderBy('rubrica')->pluck('rubrica')
+                ->map(fn ($r) => ['v' => (string) $r, 'l' => (string) $r])->all()),
+        ] + $this->locationFilterOptions();
+    }
+
+    // ---------- Estado da tela ----------
+
+    public function updatingSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedSearch(): void
+    {
+        // A busca simples substitui a busca em massa (e o "todos os centros", que só vale com ela).
+        if (trim((string) $this->search) !== '') {
+            $this->multiSearch   = [];
+            $this->advanceSearch = '';
+            $this->allCenters    = false;
+        }
+
+        $this->clearSelection();
+    }
+
+    public function updatedTypeNote(): void
+    {
+        $this->typeNote = in_array((string) $this->typeNote, ['1', '2'], true) ? (string) $this->typeNote : '';
+        $this->resetAfterCriteria();
+    }
+
+    public function updatedPerPage(): void
+    {
+        $this->perPage = $this->sanePerPage($this->perPage);
+        $this->resetPage();
+    }
+
+    private function resetAfterCriteria(): void
+    {
+        $this->resetPage();
+        $this->clearSelection();
+    }
+
+    private function sanePerPage($value): int
+    {
+        return in_array((int) $value, [25, 50, 100, 250, 500], true) ? (int) $value : 50;
+    }
+
+    public function buscarMulti(): void
+    {
+        $values = array_values(array_unique(array_map('trim', $this->formatTextToArray((string) $this->advanceSearch))));
+
+        if (!$values) {
+            $this->allCenters = false;
+
+            return;
+        }
+
+        $this->multiSearch   = $values;
+        $this->allCenters    = (bool) $this->allCenters;
+        $this->search        = '';
+        $this->advanceSearch = '';
+        $this->resetAfterCriteria();
+        $this->dispatchBrowserEvent('hideModal');
+    }
+
+    public function clearMultiSearch(): void
+    {
+        $this->multiSearch = [];
+        $this->allCenters  = false;
+        $this->resetAfterCriteria();
+    }
+
+    public function clearAllCriteria(): void
+    {
+        $this->search        = '';
+        $this->multiSearch   = [];
+        $this->advanceSearch = '';
+        $this->allCenters    = false;
+        $this->typeNote      = '';
+        $this->clearListFilters();
+    }
+
+    public function clearSelection(): void
+    {
+        $this->selected  = [];
+        $this->selectAll = false;
+    }
+
+    public function hasCriteria(): bool
+    {
+        return $this->hasListFilters() || trim((string) $this->search) !== '' || $this->multiSearch !== [] || $this->typeNote !== '';
+    }
+
+    /** "Todos os centros" só com busca em massa (sem ela, abriria a base inteira). */
+    private function allCentersActive(): bool
+    {
+        return (bool) $this->allCenters && $this->multiSearch !== [];
+    }
+
+    // ---------- Consulta ----------
+
+    public function criteria(): array
+    {
+        return [
+            'search'     => trim((string) $this->search),
+            'multi'      => array_values((array) $this->multiSearch),
+            'allCenters' => $this->allCentersActive(),
+            'filters'    => $this->filters,
+            'typeNote'   => (string) $this->typeNote,
+        ];
+    }
+
+    // ---------- Ações ----------
 
     public function refreshList(): void
     {
@@ -95,335 +222,161 @@ class Main extends Component
         $this->closeAll();
     }
 
-    // Lógica para selecionar todos os registros
-    public function setSelectAll()
+    public function closeAll(): void
     {
-        if ($this->selectAll) {
-
-            foreach ($this->lists->paginate($this->perPage) as $item) {
-
-                $id = $item->id;
-
-                if (!in_array($id, $this->selected)) {
-                    $waitingsCount = $item->Waitings->where('complete', false)->count();
-                    $inViability   = $item->Viabilities->where('complete', false)->count();
-
-                    if (!$waitingsCount && !$inViability) {
-                        $this->selected[] = $id;
-                    }
-
-                } else {
-                    $visibleIds     = $this->lists->paginate($this->perPage)->pluck('id')->toArray();
-                    $this->selected = array_filter($this->selected, function ($id) use ($visibleIds) {
-                        return !in_array($id, $visibleIds);
-                    });
-                }
-            }
-        } else {
-            // Remover os IDs de $selected que estão presentes em $this->lists
-            $visibleIds     = $this->lists->paginate($this->perPage)->pluck('id')->toArray();
-            $this->selected = array_filter($this->selected, function ($id) use ($visibleIds) {
-                return !in_array($id, $visibleIds);
-            });
-        }
+        $this->clearSelection();
     }
 
-    // Lógiva para verificar se todos os registros estão selecionados
-    public function checkAllSelect($items)
+    /** Abre o modal de envio à viabilidade com as obras marcadas (só as que a lista oferece para ação). */
+    public function sendToViability(): void
     {
-
-        $items = $items->pluck('id')->toArray();
-
-        $this->selectAll = empty(array_diff($items, $this->selected));
-
-        return $this->selectAll;
+        $this->openAction('construction.hiring.actions.viability', 'Não foi possível enviar para a viabilidade');
     }
 
-    public function go_att_mass()
+    /** Abre o modal de retorno interno com as obras marcadas (só as que a lista oferece para ação). */
+    public function sendToInternalReturn(): void
     {
-        if (!$this->action) {
+        $this->openAction('construction.hiring.actions.go-waiting', 'Não foi possível abrir o retorno interno');
+    }
+
+    private function openAction(string $component, string $title): void
+    {
+        $ids = HiringListQuery::cleanIds((array) $this->selected);
+
+        if (!$ids) {
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
-                'icon'     => 'error',
-                'title'    => 'ERRO',
-                'html'     => 'Selecione uma ação para continuar.',
-                'timer'    => 10000,
+                'icon'     => 'warning',
+                'title'    => 'Nenhuma obra marcada',
+                'html'     => 'Marque ao menos uma obra para continuar.',
+                'timer'    => 5000,
             ]);
 
             return;
         }
 
-        if (!count($this->selected)) {
-            $this->dispatchBrowserEvent('swal', [
-                'position' => 'center',
-                'icon'     => 'error',
-                'title'    => 'ERRO',
-                'html'     => 'Selecione pelo menos um registro para continuar.',
-                'timer'    => 10000,
-            ]);
+        try {
+            HiringAccess::assertCanWork(auth()->user(), $this->service);
+            $this->emitTo($component, 'getNotes', $this->actionableOrFail($ids));
+        } catch (\Throwable $e) {
+            $this->errorAlert($e, $title, ErrorCode::HiringUnexpected, ['component' => static::class]);
+        }
+    }
+
+    /**
+     * Confere os ids vindos do navegador contra a consulta da tela: só segue o que está na lista e é selecionável.
+     *
+     * @param  array<int, int>  $ids
+     * @return array<int, int>
+     */
+    private function actionableOrFail(array $ids): array
+    {
+        $ok = app(HiringListQuery::class)->actionableIds($ids, $this->allCentersActive());
+
+        if (count($ok) !== count($ids)) {
+            $refused = Note::whereIn('id', array_diff($ids, $ok))->orderBy('note')->limit(10)->pluck('note')->implode(', ');
+
+            throw HiringException::of(
+                ErrorCode::HiringListOutOfList,
+                'Obra(s) fora da Lista de Contratação ou já em viabilidade/retorno interno: ' . ($refused !== '' ? $refused : 'registro inexistente') . '. Atualize a tela e marque de novo.',
+            );
+        }
+
+        return $ok;
+    }
+
+    /** Excel (fila `exports`): ordens abertas das obras marcadas ou, sem seleção, de toda a lista com os critérios atuais. */
+    public function export_excel(): void
+    {
+        if (!HiringAccess::canWork(auth()->user(), $this->service)) {
+            $this->errorAlert(HiringException::of(ErrorCode::HiringNoAccess, 'Você não tem acesso de serviço à Contratação.'), 'Não foi possível exportar');
 
             return;
         }
 
-        if ($this->action == 'viabilizar') {
+        ExportHiringListJob::dispatch($this->criteria() + [
+            'ids'     => HiringListQuery::cleanIds((array) $this->selected),
+            'service' => $this->service,
+        ], (string) auth()->id());
 
-            $this->emitTo('construction.hiring.actions.viability', 'getNotes', $this->selected);
-        }
-
-        if ($this->action == 'ri') {
-
-            $this->emitTo('construction.hiring.actions.go-waiting', 'getNotes', $this->selected);
-        }
+        $this->dispatchBrowserEvent('swal', [
+            'position' => 'center',
+            'icon'     => 'success',
+            'title'    => 'Exportação iniciada',
+            'text'     => 'Você receberá uma notificação quando o Excel estiver pronto.',
+            'timer'    => 5000,
+        ]);
     }
 
-    // Lógica para exportar os registros selecionados para o Excel
-    public function export_excel()
-    {
-        if (count($this->selected)) {
-
-            $export = Order::where('statusSist', 'not like', 'ENTE%')
-                ->where('statusSist', 'not like', 'ENCE%')
-                ->whereIn('note_id', $this->selected)
-                ->with('Note');
-
-        } else {
-
-            $export = Order::where('statusSist', 'not like', 'ENTE%')
-                ->where('statusSist', 'not like', 'ENCE%')
-                ->whereIn('note_id', $this->lists->get()->pluck('id'))
-                ->with('Note');
-        }
-
-        return (new HiringListExport($export))->download(date('YmdHis-') . 'exportViabilityAccompany.xlsx');
-    }
-
-    public function buscarMulti()
-    {
-
-        if ($this->advanceSearch) {
-
-            $this->search = '';
-
-            $this->gotoPage(1);
-
-            $this->multiSearch = explode("\n", $this->advanceSearch);
-
-            if (!count($this->multiSearch)) {
-                $this->multiSearch = explode(' ', $this->advanceSearch);
-            }
-
-            if (!count($this->multiSearch)) {
-                $this->multiSearch = explode(',', $this->advanceSearch);
-            }
-
-            if (!count($this->multiSearch)) {
-                $this->multiSearch = explode(';', $this->advanceSearch);
-            }
-
-            $this->multiSearch = array_map('trim', $this->multiSearch);
-        }
-
-        if (count($this->multiSearch)) {
-
-            $limpar = [];
-
-            foreach ($this->multiSearch as $value) {
-                if ($value) {
-                    $limpar[] = $value;
-                }
-            }
-
-            $this->multiSearch = $limpar;
-            $this->search      = '';
-            $this->dispatchBrowserEvent('hideModal');
-            $this->closeAll();
-        }
-    }
-
-    public function getListsProperty()
-    {
-        $this->filter = $this->getActiveFilters();
-
-        $query = Note::query();
-        $query->withoutPendingExternalOrganReleaseInStatuses(ExternalOrganRelease::HIRING_BLOCK_STATUSES);
-
-        // Base query conditions
-        if (!$this->allCenters) {
-            $query->where(function ($query) {
-                $query->where(function ($qq) {
-                    $qq->when(!$this->allCenters, function ($q) {
-                        $q->whereIn('nstats', [46, 47, 48, 49, 50, 51]);
-                    })
-                    ->whereNotIn('rubrica', ['Incoporação'])
-                    ->where('type_note', 2);
-                })
-                ->orWhere(function ($qq) {
-                    $qq->where('type_note', 1)
-                    ->when(!$this->allCenters, function ($q) {
-                        $q->where('centerjob', 'like', 'VIAB%');
-                    })
-                    ->orWhere(function ($qq) {
-                        $qq->where('centerjob', '')
-                        ->where('type_note', 1);
-                    });
-                });
-            });
-        }
-
-        if (!$this->allCenters) {
-            $query->whereDoesntHave('Viabilities', function ($q) {
-                $q->where('hired', true);
-            });
-
-            $query->whereDoesntHave('Waitings', function ($q) {
-                $q->where('complete', false);
-            });
-        }
-
-        // Condition for 'Orders' relationship (always required)
-        $query->whereHas('Orders', function ($q) {
-            // These specific restrictions on statusSist and Operations are only applied if allCenters is false
-
-            $q->where('statusSist', 'not like', 'ENTE%')
-                ->where('statusSist', 'not like', 'ENCE%');
-
-            if (!$this->allCenters) {
-                $q->where(function ($q) { // This block is what we're now conditionally ignoring
-                    $q->whereRelation('Operations', function ($sq) {
-                        $sq->where('operacao', '0010')
-                            ->where('status', 'like', 'ABER%');
-                    });
-                });
-            }
-
-        });
-
-        // Approval, Priority, Viabilities, Waitings, or PZE conditions
-        // Sem a etapa de Validação de Projetos na região (SP), a obra não depende da aprovação para entrar na Contratação.
-        if (!$this->allCenters && SicodeRules::projectValidationEnabled()) {
-            $query->where(function ($query) {
-                $query->whereHas('Approval', function ($q) {
-                    $q->where('approved', true);
-                })
-                ->orWhere(function ($query) {
-                    $query->whereIn('txpriority', ['Emergente']);
-                })
-                ->orWhereHas('Viabilities')
-                ->orWhereHas('Waitings')
-                ->orWhere('pze', 25);
-            });
-        }
-
-        // Search functionality
-        if ($this->search) {
-            $this->multiSearch   = [];
-            $this->advanceSearch = '';
-            $this->allCenters    = false; // Setting allCenters to false when search is active
-
-            $query->where(function ($query) {
-                $query->where('note', 'like', '%' . $this->search . '%')
-                    ->orWhere('lexp', 'like', '%' . $this->search . '%')
-                    ->orWhere('rubrica', 'like', '%' . $this->search . '%')
-                    ->orWhere('centerjob', 'like', '%' . $this->search . '%')
-                    ->orWhereRelation('Orders', function ($query) {
-                        $query->where('ordem', 'like', '%' . $this->search . '%');
-                    });
-            });
-        }
-
-        // Multi-search functionality
-        if ($this->multiSearch) {
-            $query->where(function ($query) {
-                $query->whereIn('note', $this->multiSearch)
-                    ->orWhereIn('lexp', $this->multiSearch)
-                    ->orWhereIn('rubrica', $this->multiSearch)
-                    ->orWhereIn('centerjob', $this->multiSearch)
-                    ->orWhereRelation('Orders', function ($query) {
-                        $query->whereIn('ordem', $this->multiSearch);
-                    });
-            });
-        }
-
-        // Session filters
-        if (!empty($this->filter['empreiteira'])) {
-            $query->whereHas('Orders.Operations', function ($query) {
-                $query->where('operacao', '0010')
-                    ->where('status', 'like', 'ABER%')
-                    ->whereIn('cenTrab', $this->filter['empreiteira']);
-            });
-        }
-
-        if (!empty($this->filter['region'])) {
-            $query->whereHas('City', function ($query) {
-                $query->whereIn('baseConstrucao', $this->filter['region'])
-                    ->orWhereIn('regiao', $this->filter['region']);
-            });
-        }
-
-        if (!empty($this->filter['city'])) {
-            $query->whereIn('lexp', $this->filter['city']);
-        }
-
-        if (!empty($this->filter['rubrica'])) {
-            $query->whereIn('rubrica', $this->filter['rubrica']);
-        }
-
-        // Type note filter
-        if ($this->typeNote) {
-            $query->where('type_note', $this->typeNote);
-        }
-
-        // Ordering
-        $query->orderBy('mesalization', 'ASC')
-            ->orderBy('is45', 'DESC')
-            ->orderBy('type_note', 'ASC')
-            ->orderBy('days_left')
-            ->orderBy('note');
-
-        return $query;
-    }
-
-    protected function getActiveFilters(): array
-    {
-        if (session_status() !== PHP_SESSION_ACTIVE) {
-            if (!session()->isStarted()) {
-                session()->start();
-            }
-        }
-
-        $filters = session('filter.' . $this->filter_group, []);
-
-        if ((!is_array($filters) || $filters === []) && isset($_SESSION['filter'][$this->filter_group])) {
-            $filters = $_SESSION['filter'][$this->filter_group];
-        }
-
-        return is_array($filters) ? $filters : [];
-    }
-
+    /** Baixa um arquivo de uma obra da lista (recorte mais amplo da tela, "todos os centros"). */
     public function downloadFile($id)
     {
-        if ($file = File::find($id)) {
+        $file = File::find($id);
 
+        if ($file && $file->note_id && HiringAccess::canWork(auth()->user(), $this->service) && app(HiringListQuery::class)->base(['allCenters' => true])->whereKey($file->note_id)->exists()) {
             $storage = app(FileStorageService::class);
 
             if ($storage->exists($file)) {
                 return $storage->download($file);
             }
         }
+
+        $this->dispatchBrowserEvent('swal', [
+            'position' => 'center',
+            'icon'     => 'error',
+            'title'    => 'Arquivo não encontrado',
+            'html'     => 'O arquivo não existe mais ou não pertence a uma obra desta lista.',
+            'timer'    => 5000,
+        ]);
     }
 
-    public function closeAll()
-    {
+    // ---------- Render ----------
 
-        $this->selected  = [];
-        $this->selectAll = false;
-        $this->emit('refresh');
+    private function tacitFileIdsFor($notes): array
+    {
+        $ids = $notes->flatMap(fn ($n) => $n->Files?->pluck('id') ?? [])->unique()->values()->all();
+
+        if ($ids === []) {
+            return [];
+        }
+
+        return DB::table('adsforms_files as af')
+            ->join('adsforms as a', 'a.id', '=', 'af.adsform_id')
+            ->whereIn('af.file_id', $ids)
+            ->where('a.tacit', true)
+            ->whereNotNull('a.work_report_id')
+            ->pluck('af.file_id')
+            ->flip()
+            ->all();
     }
 
     public function render()
     {
+        $lists = app(HiringListQuery::class)->query($this->criteria())->paginate($this->perPage);
+
+        // Relações só para a página.
+        $lists->getCollection()->load([
+            'Orders' => fn ($q) => $q->select('id', 'note_id', 'ordem', 'statusSist')
+                ->where('statusSist', 'not like', 'ENT%')->where('statusSist', 'not like', 'ENC%')
+                ->orderBy('ordem'),
+            'Orders.Operations' => fn ($q) => $q->select('id', 'order_id', 'operacao', 'status', 'cenTrab')->where('operacao', '0010'),
+            'Files'             => fn ($q) => $q->select('id', 'note_id', 'service_id', 'file_name', 'ext', 'path'),
+            'Files.service:uuid,service',
+            'Files.note:id,note',
+            'Viabilities' => fn ($q) => $q->withSum('Days', 'days')->orderBy('id'),
+            'Waitings'    => fn ($q) => $q->where('complete', false),
+        ]);
+
+        $rows = $lists->getCollection()->map(fn (Note $note) => HiringListRowPresenter::row($note))->all();
+
         return view('livewire.construction.hiring.main', [
-            'lists' => $this->lists->paginate($this->perPage),
+            'lists'        => $lists,
+            'rows'         => $rows,
+            'notesById'    => $lists->getCollection()->keyBy('id'),
+            'tacitFileIds' => $this->tacitFileIdsFor($lists->getCollection()),
+            'hasCriteria'  => $this->hasCriteria(),
+            'allCentersOn' => $this->allCentersActive(),
+            'serviceName'  => (string) (Service::where('uuid', $this->service)->value('service') ?? 'Contratação'),
         ]);
     }
 }

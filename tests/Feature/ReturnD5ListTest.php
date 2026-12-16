@@ -2,7 +2,7 @@
 
 use App\Http\Livewire\Dispatchs\ReturnD5;
 use App\Models\{Note, Production, Reclaim};
-use App\Services\Reclaims\{ReclaimRowPresenter, ReturnD5Query};
+use App\Services\InternalReturn\Read\{DispatchListQuery, ReclaimRowPresenter};
 use App\Support\Ops\RowState;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -77,10 +77,10 @@ it('escreve o tempo de atividade em português e identifica nota expressa', func
 });
 
 it('declara as quatro origens e só as colunas de ordenação conhecidas', function () {
-    expect(array_keys(ReturnD5Query::ORIGINS))->toBe(['contract', 'project', 'viability', 'external'])
-        ->and(ReturnD5Query::ORIGINS['viability'])->toBe(ReclaimRowPresenter::ORIGIN_VIABILITY)
-        ->and(ReturnD5Query::SORTABLE)->not->toContain('id')
-        ->and(ReturnD5Query::SORTABLE)->toContain('created_at', 'note');
+    expect(array_keys(DispatchListQuery::ORIGINS))->toBe(['contract', 'project', 'viability', 'external'])
+        ->and(DispatchListQuery::ORIGINS['viability'])->toBe(ReclaimRowPresenter::ORIGIN_VIABILITY)
+        ->and(DispatchListQuery::SORTABLE)->not->toContain('id')
+        ->and(DispatchListQuery::SORTABLE)->toContain('created_at', 'note');
 });
 
 it('não zera a seleção em lote quando o navegador envia as caixas marcadas, mas zera ao mudar a busca', function () {
@@ -143,16 +143,16 @@ it('escreve uma linha por retorno, com data real do Excel e dias em aberto como 
     $rows = exportWith([assignedReclaim(), reclaimRow()])['Retornos'];
 
     // As quatro primeiras linhas são marca, descrição, espaço e cabeçalho; os dados vêm depois.
-    expect($rows[3][0])->toBe('Origem')->and($rows[3][11])->toBe('Enviado em')->and($rows[3][12])->toBe('Dias em aberto')
+    expect($rows[3][0])->toBe('Origem')->and($rows[3][12])->toBe('Enviado em')->and($rows[3][13])->toBe('Dias em aberto')
         ->and(array_slice($rows, 4))->toHaveCount(2);
 
     [$first, $second] = array_slice($rows, 4);
 
-    expect($first[11])->toBeFloat()                       // data como número serial do Excel, não texto
-        ->and($first[12])->toBe(3)
-        ->and($first[15])->toBe('Ana Souza')
-        ->and($first[16])->toBe('Satel')
-        ->and($second[15])->toBe('—');                    // sem atribuição: traço, nunca vazio
+    expect($first[12])->toBeFloat()                       // data como número serial do Excel, não texto
+        ->and($first[13])->toBe(3)
+        ->and($first[16])->toBe('Ana Souza')
+        ->and($first[17])->toBe('Satel')
+        ->and($second[16])->toBe('—');                    // sem atribuição: traço, nunca vazio
 });
 
 it('marca "sem andamento" só quando o retorno passa de 24 horas parado', function () {
@@ -161,13 +161,13 @@ it('marca "sem andamento" só quando o retorno passa de 24 horas parado', functi
         assignedReclaim(updatedAt: now()->subHours(2)),
     ])['Retornos'], 4);
 
-    expect($rows[0][13])->toBe('Sim')->and($rows[1][13])->toBe('Não');
+    expect($rows[0][14])->toBe('Sim')->and($rows[1][14])->toBe('Não');
 });
 
 it('mostra sempre as quatro origens na aba Por origem, mesmo sem retornos em algumas', function () {
     $rows = array_slice(exportWith([reclaimRow()])['Por origem'], 4);
 
-    expect(array_column($rows, 0))->toBe(array_values(ReturnD5Query::ORIGINS))
+    expect(array_column($rows, 0))->toBe(array_values(DispatchListQuery::ORIGINS))
         ->and(array_column($rows, 1))->toBe([1, 0, 0, 0]);
 });
 

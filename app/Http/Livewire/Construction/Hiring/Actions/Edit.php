@@ -2,20 +2,35 @@
 
 namespace App\Http\Livewire\Construction\Hiring\Actions;
 
+use App\Http\Livewire\Concerns\ShowsErrorAlert;
 use App\Models\{Company, File, User, Viability};
 use App\Services\Files\FileStorageService;
+use App\Services\Hiring\{HiringAccess, HiringException};
 use App\Services\Viability\LogRehiring;
-use App\Support\Errors\{ErrorCode, UnexpectedError};
+use App\Support\Errors\ErrorCode;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
+/**
+ * Modal de edição/recontratação da Contratação (padrão `.ops-modal`, docs/PADRAO_LISTAS_OPERACIONAIS.md §11).
+ * Aberto pelas telas "À contratar" (`edit_hiring`, um id) e "Obras contratadas" (`edit_hiring` e `edit_hiring_bulk`, lista
+ * de ids). Ao salvar avisa a lista pai com `refresh_list` e `clear_selection` (emitUp).
+ *
+ * - Alterar destino: troca parceira e responsável da viabilidade ABERTA (não concluída). Concluída só por Recontratação.
+ * - Recontratação (`newsend`): cria uma NOVA viabilidade (mesma nota/ordens/arquivos, prazo reiniciado) e deixa a
+ *   original e o histórico intactos (`createNewViabilityFrom`). Toda alteração grava auditoria (`LogRehiring`).
+ * Só age sobre viabilidades das listas da Contratação (`editableQuery`), nunca um id qualquer vindo do navegador.
+ */
 class Edit extends Component
 {
+    use ShowsErrorAlert;
+
     /** Modo individual */
     public ?Viability $viability = null;
 
     /** Modo bulk */
-    public array $ids = [];     // IDs selecionados
+    public array $ids = [];
 
     public bool $isBulk = false;
 
@@ -40,19 +55,34 @@ class Edit extends Component
         'alter_viability',
     ];
 
+    protected function rules(): array
+    {
+        return [
+            'companyS' => ['required', 'exists:companies,id'],
+            'user_s'   => ['required', 'exists:users,id'],
+        ];
+    }
+
+    protected function messages(): array
+    {
+        return [
+            'companyS.required' => 'Escolha a parceira.',
+            'companyS.*'        => 'Parceira inválida.',
+            'user_s.required'   => 'Escolha o responsável.',
+            'user_s.*'          => 'Responsável inválido.',
+        ];
+    }
+
     public function mount()
     {
-        $this->companies = Company::orderBy('name')->get();
+        $this->companies = Company::orderBy('name')->get(['id', 'name']);
         $this->users     = User::where('responsible', true)->select('id', 'name')->orderBy('name')->get();
     }
 
     public function updatedCompanyS($companyId)
     {
-        $this->users = User::whereHas('Companies', fn ($q) => $q->where('companies.id', $companyId))
-            ->where('users.responsible', true)
-            ->select('id', 'name')
-            ->orderBy('name')
-            ->get();
+        $this->user_s = null;
+        $this->users  = $this->responsiblesOf($companyId);
     }
 
     public function recontratar()
@@ -60,196 +90,179 @@ class Edit extends Component
         $this->rehiring = !$this->rehiring;
     }
 
-    public function editHiring(Viability $viability)
+    /** Viabilidades que o modal aceita: as das listas "À contratar" (aberta, não contratada) e "Obras contratadas" (contratada). */
+    public static function editableQuery(): Builder
+    {
+        return Viability::query()->where(function ($q) {
+            $q->where('viabilities.hired', true)
+                ->orWhere(fn ($open) => $open->where('viabilities.completed', false)->where('viabilities.hired', false));
+        });
+    }
+
+    public function editHiring($viability)
     {
         $this->resetForm();
 
-        $this->isBulk    = false;
-        $this->viability = $viability;
+        try {
+            HiringAccess::assertCanWork(auth()->user());
 
-        if ($this->viability) {
-            $this->user_s   = optional($this->viability->Engineer)->id ?: '';
-            $this->companyS = optional($this->viability->Company)->id ?: '';
-            $this->dispatchBrowserEvent('showModal', ['id' => 'modal_edit_hiring']);
+            $id    = $viability instanceof Viability ? $viability->getKey() : (int) $viability;
+            $found = self::editableQuery()->whereKey($id)->with(['Note', 'Engineer', 'Company'])->first();
+
+            if (!$found) {
+                throw HiringException::of(ErrorCode::HiringEditNotFound, 'Viabilidade não encontrada nas listas da Contratação. Atualize a tela.');
+            }
+        } catch (\Throwable $e) {
+            $this->errorAlert($e, 'Não foi possível abrir a edição', ErrorCode::HiringUnexpected, ['component' => static::class]);
+
+            return;
         }
+
+        $this->isBulk    = false;
+        $this->viability = $found;
+        $this->companyS  = $found->company_id ?: '';
+        $this->users     = $found->company_id ? $this->responsiblesOf($found->company_id, $found->engineer_id) : $this->users;
+        $this->user_s    = $found->engineer_id ?: '';
+
+        $this->dispatchBrowserEvent('showModal', ['id' => 'modal_edit_hiring']);
     }
 
     public function editHiringBulk(array $ids)
     {
         $this->resetForm();
 
-        $this->isBulk = true;
-        $this->ids    = array_values(array_unique(array_filter($ids)));
+        try {
+            HiringAccess::assertCanWork(auth()->user());
 
+            $ids = self::cleanIds($ids);
+
+            if ($ids === []) {
+                throw HiringException::of(ErrorCode::HiringEditNothingSelected, 'Nenhuma viabilidade selecionada.');
+            }
+        } catch (\Throwable $e) {
+            $this->errorAlert($e, 'Não foi possível abrir a edição', ErrorCode::HiringUnexpected, ['component' => static::class]);
+
+            return;
+        }
+
+        $this->isBulk    = true;
+        $this->ids       = $ids;
         $this->viability = null;
 
         $this->dispatchBrowserEvent('showModal', ['id' => 'modal_edit_hiring']);
     }
 
-    public function toAlterViability()
+    /** Texto da confirmação (SweetAlert2, `data-confirm` do botão salvar): de → para. Nomes escapados. */
+    public function getConfirmHtmlProperty(): string
     {
-        if (empty($this->user_s) || empty($this->companyS)) {
-            $this->dispatchBrowserEvent('swal', [
-                'position' => 'center',
-                'icon'     => 'warning',
-                'title'    => 'É PRECISO DEFINIR EMPRESA E RESPONSÁVEL PARA ALTERAÇÃO',
-                'timer'    => 5000,
-            ]);
-
-            return;
-        }
-
-        $oldUser    = $this->isBulk ? null : optional($this->viability?->Engineer)->name;
-        $oldCompany = $this->isBulk ? null : optional($this->viability?->Company)->name;
-
-        $newUser    = optional(User::find($this->user_s))->name ?? '---';
-        $newCompany = optional(Company::find($this->companyS))->name ?? '---';
-
-        $title = $this->isBulk
-            ? ($this->newsend
-                ? "RECONTRATAÇÃO EM MASSA (" . count($this->ids) . " itens)"
-                : "ALTERAR VIABILIDADE EM MASSA (" . count($this->ids) . " itens)")
-            : ($this->newsend ? "RECONTRATAR VIABILIDADE" : "ALTERAR VIABILIDADE");
+        $newCompany = e(optional($this->companies->first(fn ($c) => (string) $c->id === (string) $this->companyS))->name ?? '—');
+        $newUser    = e(optional(collect($this->users)->first(fn ($u) => (string) $u->id === (string) $this->user_s))->name ?? '—');
+        $oldCompany = $this->isBulk ? '—' : e(optional($this->viability?->Company)->name ?? '—');
+        $oldUser    = $this->isBulk ? '—' : e(optional($this->viability?->Engineer)->name ?? '—');
 
         $intro = $this->newsend
-            ? "Deseja criar uma recontratação para a(s) viabilidade(s) selecionada(s), mantendo o histórico anterior sem alterações?"
-            : "Deseja aplicar as alterações de destino da(s) viabilidade(s)?";
+            ? 'Cria uma recontratação (novo envio, prazo reiniciado) mantendo o histórico anterior sem alterações.'
+            : 'Aplica a nova parceira e o novo responsável à viabilidade aberta.';
 
-        $confirmButton = $this->newsend ? 'Sim, recontratar' : 'Sim, alterar';
-        $cancelMessage = $this->newsend
-            ? 'Nenhuma viabilidade foi recontratada!'
-            : 'Nenhuma obra teve a Viabilidade Alterada!';
+        if ($this->isBulk) {
+            $intro .= ' Vale para ' . count($this->ids) . ' viabilidade(s).';
+        }
 
-        $rowsCompany = $this->isBulk
-            ? "<td class='text-center align-middle'>—</td><td class='text-center align-middle'> => </td><td class='text-center align-middle'>{$newCompany}</td>"
-            : "<td class='text-center align-middle'>{$oldCompany}</td><td class='text-center align-middle'> => </td><td class='text-center align-middle'>{$newCompany}</td>";
-
-        $rowsUser = $this->isBulk
-            ? "<td class='text-center align-middle'>—</td><td class='text-center align-middle'> => </td><td class='text-center align-middle'>{$newUser}</td>"
-            : "<td class='text-center align-middle'>{$oldUser}</td><td class='text-center align-middle'> => </td><td class='text-center align-middle'>{$newUser}</td>";
-
-        $this->dispatchBrowserEvent('alertar', [
-            'title' => $title,
-            'msg'   => "
-                <p>{$intro}</p>
-                <div class='card'>
-                    <table class='table table-sm'>
-                        <thead>
-                            <th class='text-center align-middle'>Empresa Origem</th>
-                            <th class='text-center align-middle'></th>
-                            <th class='text-center align-middle'>Empresa Destino</th>
-                        </thead>
-                        <tbody><tr>{$rowsCompany}</tr></tbody>
-                    </table>
-                    <table class='table table-sm'>
-                        <thead>
-                            <th class='text-center align-middle'>Responsável Origem</th>
-                            <th class='text-center align-middle'></th>
-                            <th class='text-center align-middle'>Responsável Destino</th>
-                        </thead>
-                        <tbody><tr>{$rowsUser}</tr></tbody>
-                    </table>
-                </div>
-            ",
-            'icon'          => 'question',
-            'btnOktxt'      => $confirmButton,
-            'btnCanceltxt'  => 'Não, Cancele',
-            'action'        => 'alter_viability',
-            'cancel_titulo' => 'Cancelado!',
-            'cancel_msg'    => $cancelMessage,
-        ]);
+        return "<p>{$intro}</p><p><strong>Parceira:</strong> {$oldCompany} → {$newCompany}<br><strong>Responsável:</strong> {$oldUser} → {$newUser}</p>";
     }
 
     public function alter_viability()
     {
-        if ($this->isBulk) {
-            $this->alterBulk();
+        $this->validate();
 
-            return;
+        try {
+            HiringAccess::assertCanWork(auth()->user());
+
+            if ($this->isBulk) {
+                $this->alterBulk();
+
+                return;
+            }
+
+            $this->alterOne();
+        } catch (\Throwable $e) {
+            $this->errorAlert(
+                $e,
+                $this->newsend ? 'Não foi possível recontratar' : 'Não foi possível alterar a viabilidade',
+                ErrorCode::HiringUnexpected,
+                ['component' => static::class, 'viability_id' => $this->viability?->id, 'ids' => $this->ids],
+            );
         }
+    }
 
-        if (!$this->viability) {
-            $this->toast('error', 'Viabilidade não carregada.');
+    private function alterOne(): void
+    {
+        $current = $this->viability ? self::editableQuery()->whereKey($this->viability->getKey())->first() : null;
 
-            return;
+        if (!$current) {
+            throw HiringException::of(ErrorCode::HiringEditNotFound, 'Viabilidade não encontrada nas listas da Contratação. Atualize a tela.');
         }
 
         // snapshot "antes"
-        $before = $this->viability->fresh(); // garante sync
+        $before = $current->fresh();
 
         if ($this->newsend) {
-            DB::beginTransaction();
+            DB::transaction(function () use ($current, $before) {
+                $newViability = $this->createNewViabilityFrom($current);
 
-            try {
-                $newViability = $this->createNewViabilityFrom($this->viability);
-
-                // auditoria (dentro da transação)
                 LogRehiring::handle($before, $newViability->fresh(), [
                     'was_newsend'     => true,
-                    'was_rehiring'    => (bool)$this->rehiring,
+                    'was_rehiring'    => (bool) $this->rehiring,
                     'new_engineer_id' => $this->user_s,
                     'new_company_id'  => $this->companyS,
                     'meta'            => [
                         'source_viability_id' => $before->id,
                     ],
                 ]);
+            });
 
-                DB::commit();
-                $this->toast('success', 'Viabilidade reenviada como NOVA com sucesso!');
-                $this->closeAll();
-                $this->emitUp('refresh_list');
-                $this->emitUp('clear_selection');
+            $this->done('Viabilidade reenviada como NOVA com sucesso!');
 
-                return;
-            } catch (\Throwable $th) {
-                DB::rollBack();
-                $this->toast('error', 'Falha ao reenviar a viabilidade.' . UnexpectedError::suffix($th, ErrorCode::HiringUnexpected, ['component' => static::class]));
-
-                return;
-            }
+            return;
         }
 
-        if (!$this->viability->completed && !$this->rehiring) {
-            DB::beginTransaction();
-
-            try {
-                $this->viability->update([
-                    'engineer_id' => $this->user_s,
-                    'company_id'  => $this->companyS,
-                ]);
-
-                // auditoria simples (sem new send)
-                LogRehiring::handle($before, $this->viability->fresh(), [
-                    'was_newsend'     => false,
-                    'was_rehiring'    => (bool)$this->rehiring,
-                    'new_engineer_id' => $this->user_s,
-                    'new_company_id'  => $this->companyS,
-                ]);
-
-                DB::commit();
-                $this->toast('success', 'Alterado com sucesso!');
-                $this->closeAll();
-                $this->emitUp('refresh_list');
-                $this->emitUp('clear_selection');
-            } catch (\Throwable $th) {
-                DB::rollBack();
-                $this->toast('error', 'OOOPS! Algo deu errado.' . UnexpectedError::suffix($th, ErrorCode::HiringUnexpected, ['component' => static::class]));
-            }
+        if ($current->completed || $this->rehiring) {
+            throw HiringException::of(ErrorCode::HiringEditCompletedNeedsRehire, 'Esta viabilidade já foi concluída: para mudar a parceira ou o responsável, escolha "Recontratação".');
         }
+
+        DB::transaction(function () use ($current, $before) {
+            $current->update([
+                'engineer_id' => $this->user_s,
+                'company_id'  => $this->companyS,
+            ]);
+
+            LogRehiring::handle($before, $current->fresh(), [
+                'was_newsend'     => false,
+                'was_rehiring'    => (bool) $this->rehiring,
+                'new_engineer_id' => $this->user_s,
+                'new_company_id'  => $this->companyS,
+            ]);
+        });
+
+        $this->done('Alterado com sucesso!');
     }
 
     protected function alterBulk(): void
     {
         if (empty($this->ids)) {
-            $this->toast('warning', 'Nenhum item selecionado.');
-
-            return;
+            throw HiringException::of(ErrorCode::HiringEditNothingSelected, 'Nenhuma viabilidade selecionada.');
         }
 
-        DB::beginTransaction();
+        $viabs = self::editableQuery()->whereIn('viabilities.id', $this->ids)->get();
 
-        try {
-            $viabs = Viability::whereIn('id', $this->ids)->get();
+        if ($viabs->isEmpty()) {
+            throw HiringException::of(ErrorCode::HiringEditNotFound, 'As viabilidades selecionadas não estão mais nas listas da Contratação. Atualize a tela.');
+        }
+
+        $skipped = 0;
+
+        $changed = DB::transaction(function () use ($viabs, &$skipped) {
+            $changed = 0;
 
             foreach ($viabs as $viab) {
                 $before = $viab->fresh();
@@ -259,13 +272,15 @@ class Edit extends Component
 
                     LogRehiring::handle($before, $newViability->fresh(), [
                         'was_newsend'     => true,
-                        'was_rehiring'    => (bool)$this->rehiring,
+                        'was_rehiring'    => (bool) $this->rehiring,
                         'new_engineer_id' => $this->user_s,
                         'new_company_id'  => $this->companyS,
                         'meta'            => [
                             'source_viability_id' => $before->id,
                         ],
                     ]);
+
+                    $changed++;
 
                     continue;
                 }
@@ -278,26 +293,35 @@ class Edit extends Component
 
                     LogRehiring::handle($before, $viab->fresh(), [
                         'was_newsend'     => false,
-                        'was_rehiring'    => (bool)$this->rehiring,
+                        'was_rehiring'    => (bool) $this->rehiring,
                         'new_engineer_id' => $this->user_s,
                         'new_company_id'  => $this->companyS,
                     ]);
+
+                    $changed++;
+
+                    continue;
                 }
+
+                $skipped++;
             }
 
-            DB::commit();
-            $msg = $this->newsend
-                ? 'Viabilidades reenviadas como NOVAS com sucesso!'
-                : 'Viabilidades alteradas com sucesso!';
-            $this->toast('success', $msg);
+            return $changed;
+        });
 
-            $this->closeAll();
-            $this->emitUp('refresh_list');
-            $this->emitUp('clear_selection');
-        } catch (\Throwable $th) {
-            DB::rollBack();
-            $this->toast('error', 'Falha ao aplicar alterações em massa.' . UnexpectedError::message($th, ErrorCode::HiringUnexpected, ['component' => static::class]));
+        if ($changed === 0) {
+            throw HiringException::of(ErrorCode::HiringEditCompletedNeedsRehire, 'Todas as viabilidades selecionadas já foram concluídas: para mudar a parceira ou o responsável, escolha "Recontratação".');
         }
+
+        $msg = $this->newsend
+            ? 'Viabilidades reenviadas como NOVAS com sucesso!'
+            : 'Viabilidades alteradas com sucesso!';
+
+        if ($skipped > 0) {
+            $msg .= " {$skipped} já concluída(s) ficaram sem alteração (use Recontratação).";
+        }
+
+        $this->done($msg);
     }
 
     protected function createNewViabilityFrom(Viability $source): Viability
@@ -355,9 +379,16 @@ class Edit extends Component
         ];
     }
 
+    /** Baixa um arquivo da nota da viabilidade aberta no modal (nunca um id qualquer). */
     public function downloadFile($id)
     {
-        if ($file = File::find($id)) {
+        if (!$this->viability) {
+            return;
+        }
+
+        $file = File::query()->whereKey((int) $id)->where('note_id', $this->viability->note_id)->first();
+
+        if ($file) {
             $storage = app(FileStorageService::class);
 
             if ($storage->exists($file)) {
@@ -366,14 +397,41 @@ class Edit extends Component
         }
     }
 
-    protected function toast(string $icon, string $title): void
+    private function done(string $message): void
     {
         $this->dispatchBrowserEvent('swal', [
             'position' => 'center',
-            'icon'     => $icon,
-            'title'    => $title,
+            'icon'     => 'success',
+            'title'    => $message,
             'timer'    => 5000,
         ]);
+
+        $this->closeAll();
+        $this->emitUp('refresh_list');
+        $this->emitUp('clear_selection');
+    }
+
+    /** Responsáveis da parceira (mantém o atual na lista, para o select não ficar vazio quando ele não está no vínculo). */
+    private function responsiblesOf($companyId, $keepUserId = null)
+    {
+        return User::query()
+            ->where(function ($q) use ($companyId, $keepUserId) {
+                $q->where(fn ($r) => $r->where('users.responsible', true)
+                    ->whereHas('Companies', fn ($c) => $c->where('companies.id', $companyId)))
+                    ->when($keepUserId, fn ($k) => $k->orWhere('users.id', $keepUserId));
+            })
+            ->select('id', 'name')
+            ->orderBy('name')
+            ->get();
+    }
+
+    /** @return array<int, int> */
+    private static function cleanIds(array $ids): array
+    {
+        return array_values(array_unique(array_filter(
+            array_map(fn ($id) => is_scalar($id) && ctype_digit((string) $id) ? (int) $id : 0, $ids),
+            fn (int $id) => $id > 0,
+        )));
     }
 
     protected function closeAll(): void
@@ -387,10 +445,11 @@ class Edit extends Component
         $this->resetErrorBag();
         $this->resetValidation();
 
-        $this->user_s   = null;
-        $this->companyS = null;
-        $this->rehiring = false;
-        $this->newsend  = false;
+        $this->viability = null;
+        $this->user_s    = null;
+        $this->companyS  = null;
+        $this->rehiring  = false;
+        $this->newsend   = false;
 
         $this->ids    = [];
         $this->isBulk = false;

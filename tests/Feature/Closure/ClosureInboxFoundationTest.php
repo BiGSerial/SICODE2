@@ -41,9 +41,13 @@ it('knows which areas have an inbox and their service folders', function () {
         ->and(ClosureArea::inboxOptions())->toBe(['MEASUREMENT' => 'Medição', 'SUPERVISION' => 'Fiscalização']);
 });
 
-it('grants each inbox only to users linked to that area Service (dispatch or service flag)', function () {
+it('grants each inbox only to the dispatchers of that area', function () {
     $measurement = inboxUser();
-    inboxLink($measurement, 'pagamento');
+    inboxLink($measurement, 'pagamento', ['service' => false, 'dispatch' => true]);
+
+    // quem só executa recebe o pedido em Meus RIs, não vê a caixa
+    $worker = inboxUser();
+    inboxLink($worker, 'pagamento');
 
     $supervisionDispatcher = inboxUser();
     inboxLink($supervisionDispatcher, 'fiscalizacao', ['service' => false, 'dispatch' => true]);
@@ -54,14 +58,16 @@ it('grants each inbox only to users linked to that area Service (dispatch or ser
     $unlinked = inboxUser();
 
     expect($measurement->can('closure.inbox.measurement'))->toBeTrue()
-        ->and($measurement->can('closure.inbox.measurement.respond'))->toBeTrue()
+        ->and($measurement->can('closure.inbox.measurement.dispatch'))->toBeTrue()
         ->and($measurement->can('closure.inbox.supervision'))->toBeFalse()
         ->and($supervisionDispatcher->can('closure.inbox.supervision'))->toBeTrue()
-        ->and($supervisionDispatcher->can('closure.inbox.supervision.respond'))->toBeTrue()
+        ->and($supervisionDispatcher->can('closure.inbox.supervision.dispatch'))->toBeTrue()
         ->and($supervisionDispatcher->can('closure.inbox.measurement'))->toBeFalse()
         // Desenho não tem caixa; sem vínculo não vê nada.
         ->and($outsider->can('closure.inbox.measurement'))->toBeFalse()
         ->and($outsider->can('closure.inbox.supervision'))->toBeFalse()
+        ->and($worker->can('closure.inbox.measurement'))->toBeFalse()
+        ->and($worker->can('closure.inbox.measurement.dispatch'))->toBeFalse()
         ->and($unlinked->can('closure.inbox.measurement'))->toBeFalse();
 });
 
@@ -78,7 +84,7 @@ it('lets closure managers, admins and superadmins see every inbox', function () 
 });
 
 it('keeps the new gates registered', function () {
-    foreach (['closure.inbox.measurement', 'closure.inbox.measurement.respond', 'closure.inbox.supervision', 'closure.inbox.supervision.respond'] as $ability) {
+    foreach (['closure.inbox.measurement', 'closure.inbox.measurement.dispatch', 'closure.inbox.supervision', 'closure.inbox.supervision.dispatch'] as $ability) {
         expect(Gate::has($ability))->toBeTrue($ability);
     }
 });

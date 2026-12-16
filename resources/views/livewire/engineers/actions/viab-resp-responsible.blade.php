@@ -357,6 +357,7 @@
                                                                     </select>
                                                                     @error('service') <span class="text-danger">{{ $message }}</span> @enderror
                                                                 </div>
+                                                                <x-ri.category-picker class="mt-2" cols="col-12" :categories="$this->riCategories" :subcategories="$this->riSubcategories" />
                                                             @endif
                                                         </div>
 

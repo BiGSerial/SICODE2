@@ -15,7 +15,7 @@
                             <span class="modal-eyebrow">Histórico da análise · {{ $cycles->count() }} {{ $cycles->count() === 1 ? 'rodada' : 'rodadas' }}</span>
                             <h5 class="modal-title" id="historyProjectReviewModalTitle">
                                 {{ (int) ($production->Note->type_note ?? 0) === 2 ? 'OV' : 'Nota' }}
-                                <span class="copy-text" data-value="{{ $production->Note->note ?? '' }}">{{ $production->Note->note ?? '—' }}</span>
+                                <span class="ops-note-line"><x-ops.copy :value="$production->Note->note ?? ''" label="Nota/OV" /><span>{{ $production->Note->note ?? '—' }}</span></span>
                                 <x-ops.badge :tone="$dec['tone']" :icon="$dec['icon']" :label="$cycle->round_number . 'ª rodada · ' . $dec['label']" hint="Rodada aberta abaixo" />
                                 @if ($production->Note->nstats ?? null)
                                     <x-ops.badge mono tone="blue" :label="'SAP ' . $production->Note->nstats" hint="Status atual da nota no SAP" />

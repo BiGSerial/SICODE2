@@ -121,6 +121,38 @@
 
     <div wire:loading.class="is-loading-soft" wire:target="selectedService,setPreset,dt_in,dt_out,includeRi">
 
+        @if ($riCounts->total() > 0)
+            <section class="mp-next mb-4" aria-labelledby="mp-ri-title">
+                <div class="mp-next-body">
+                    <span class="mp-chip">Retorno interno · prioridade</span>
+                    <h3 id="mp-ri-title" class="mp-next-title">
+                        {{ $riCounts->toExecute }} {{ $riCounts->toExecute === 1 ? 'RI' : 'RIs' }} para resolver
+                        @if ($riCounts->toValidate) · {{ $riCounts->toValidate }} para validar @endif
+                        @if ($riCounts->toDispatch) · {{ $riCounts->toDispatch }} na fila do despacho @endif
+                        @if ($riCounts->unattended) · {{ $riCounts->unattended }} sem ação @endif
+                    </h3>
+                    <p class="mp-next-meta mb-0">
+                        @if ($riCounts->breached) <span class="badge text-bg-danger">{{ $riCounts->breached }} com prazo estourado</span> @endif
+                        O RI tem prazo curto: resolva antes das outras atividades.
+                    </p>
+                    @if ($riByService)
+                        <div class="d-flex flex-wrap gap-2 mt-2">
+                            @foreach ($riByService as $ri)
+                                <a href="{{ route('services.internal_returns', ['service' => $ri['service']]) }}" class="btn btn-light btn-sm btn-dash" title="Abrir Meus RIs de {{ $ri['name'] }}">
+                                    <i class="ri-arrow-go-back-line" aria-hidden="true"></i> {{ $ri['name'] }}
+                                    <x-ops.badge sm :tone="$ri['late'] ? 'red' : 'blue'" :label="(string) $ri['count']" />
+                                    @if ($ri['oldest'])
+                                        <x-ops.badge sm tone="amber" icon="ri-time-line" :label="'parado há ' . $ri['oldest']" />
+                                    @endif
+                                </a>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+                <a href="{{ route('internal_returns.mine') }}" class="btn btn-danger btn-dash">Ver todos os RIs <i class="ri-arrow-right-line"></i></a>
+            </section>
+        @endif
+
         <h2 class="mp-section-title">Painel executivo</h2>
 
         <div class="row g-3 mb-3">

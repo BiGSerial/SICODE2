@@ -287,8 +287,11 @@ class Analise extends Component
 
             if ($this->production->d5 && blank($this->conclusion)) {
 
-                if ($this->production->Reclaim?->category && ($this->production->Reclaim?->category != 'LIBERAR EO')) {
-                    $this->conclusion = $this->production->Reclaim->category;
+                // Motivo do RI (texto antigo ou subcategoria do catálogo) vira a conclusão; LIBERAR EO não é conclusão de desenho.
+                $riMotive = \App\Services\InternalReturn\Support\RiCategoryCatalog::legacyMotive($this->production->Reclaim?->category, $this->production->Reclaim?->Subcategory?->name);
+
+                if ($riMotive && $riMotive !== 'LIBERAR EO') {
+                    $this->conclusion = $riMotive;
                     $this->needFiles  = true;
                     $this->updatedConclusion();
                 } else {
@@ -1928,18 +1931,8 @@ class Analise extends Component
                         : ($sendToProjectReview ? Production::STATUS_IN_PROJECT_REVIEW : 5),
                 ]);
 
-                Reclaim::query()
-                    ->where('production_id', $this->production->id)
-                    ->where('completed', false)
-                    ->get()
-                    ->each(function (Reclaim $reclaim): void {
-                        $reclaim->update([
-                            'completed'    => true,
-                            'completed_at' => now(),
-                        ]);
-
-                        $reclaim->Viabilities()->update(['status' => 13]);
-                    });
+                // Produção de RI concluída = RI entregue à origem (módulo de Retorno Interno).
+                app(\App\Services\InternalReturn\Contracts\InternalReturns::class)->deliverForProduction($this->production->id, auth()->user());
 
                 // if (count($this->show_files)) {
 

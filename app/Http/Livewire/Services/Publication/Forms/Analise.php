@@ -3,7 +3,7 @@
 namespace App\Http\Livewire\Services\Publication\Forms;
 
 use App\Helpers\SelectOptions;
-use App\Models\{Analise as ModelsAnalise, Note, Notetimeline, Production, Reclaim};
+use App\Models\{Analise as ModelsAnalise, Note, Notetimeline, Production};
 use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -186,8 +186,11 @@ class Analise extends Component
 
             if ($this->production->d5) {
 
-                if ($this->production->Reclaim->category && ($this->production->Reclaim->category != 'LIBERAR EO')) {
-                    $this->conclusion = $this->production->Reclaim->category;
+                // Motivo do RI (texto antigo ou subcategoria do catálogo) vira a conclusão; LIBERAR EO não é conclusão de desenho.
+                $riMotive = \App\Services\InternalReturn\Support\RiCategoryCatalog::legacyMotive($this->production->Reclaim?->category, $this->production->Reclaim?->Subcategory?->name);
+
+                if ($riMotive && $riMotive !== 'LIBERAR EO') {
+                    $this->conclusion = $riMotive;
                     $this->needFiles  = true;
                     $this->updatedConclusion();
                 }
@@ -540,25 +543,8 @@ class Analise extends Component
                     'status'     => 5,
                 ]);
 
-                //Encerrar RI Caso existir
-                if ($this->production->d5) {
-                    $d5 = Reclaim::where('production_id', $this->production->id)->first();
-
-                    if ($d5) {
-                        $d5->update([
-                            'completed'    => true,
-                            'completed_at' => date('Y-m-d H:i:s'),
-                        ]);
-
-                        if ($d5->Viabilities->count()) {
-                            foreach ($d5->Viabilities as $viab) {
-                                $viab->update([
-                                    'status' => 13,
-                                ]);
-                            }
-                        }
-                    }
-                }
+                // Produção de RI concluída = RI entregue à origem (módulo de Retorno Interno).
+                app(\App\Services\InternalReturn\Contracts\InternalReturns::class)->deliverForProduction($this->production->id, auth()->user());
 
                 // if (count($this->show_files)) {
 

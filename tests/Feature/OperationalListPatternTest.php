@@ -197,6 +197,7 @@ it('as views das listas operacionais não têm cor nem cursor em style inline', 
         'livewire/project-review/review-modal.blade.php',
         'livewire/project-review/history.blade.php',
         'livewire/project-review/history-modal.blade.php',
+        'livewire/construction/hiring/lookatnotes.blade.php',
     ];
 
     foreach ($views as $view) {

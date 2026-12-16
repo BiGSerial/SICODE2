@@ -105,7 +105,7 @@
                         <tr>
                             <th><input class="form-check-input" type="checkbox" wire:model.live="selectAll" wire:click="setSelectAll()" @checked($this->checkAllSelect($lists)) aria-label="Selecionar todas as linhas da página"></th>
                             <th>Tipo</th>
-                            <th>Nota · rubrica</th>
+                            <th class="is-left">Nota · rubrica</th>
                             <th>Ordem</th>
                             <th>Valor ADS</th>
                             <th>Empresa do informe</th>
@@ -153,17 +153,20 @@
                                     <x-ops.informe-tag :id="$list->partial ? $partial?->id : ($workForm?->id ?? ($canceledByProduction[$list->id]['id'] ?? null))" :partial="(bool) $list->partial" :scopes="$list->partial ? ($partial?->scopeTags() ?? []) : ($workForm ? $workForm->finalScopeTags() : [])" :canceled="isset($canceledByProduction[$list->id])" compact />
                                 </td>
 
-                                <td class="copy-text" data-value="{{ $list->Note->note }}">
-                                    <div class="ops-cell-stack is-center">
-                                        @if ($list->d5)
-                                            <x-ops.badge class="ops-note-badge ops-clickable" tone="blue" hint="Retorno Interno – clique para ver"
-                                                wire:click.prevent="$dispatchTo('dispatchs.common.reclaim-info', 'getInfoByProduction', [{{ $list->id }}])"><strong>RI</strong> {{ $list->Note->note }}</x-ops.badge>
-                                        @elseif ($five)
-                                            <x-ops.badge class="ops-note-badge ops-clickable" :tone="$d5Tone" :hint="$d5Hint"
-                                                wire:click.prevent="$dispatchTo('components.d5.d5details', 'openD5Details', [{{ $list->note_id }}])"><strong>D5</strong> {{ $list->Note->note }}</x-ops.badge>
-                                        @else
-                                            <span class="ops-note">{{ $list->Note->note }}</span>
-                                        @endif
+                                <td>
+                                    <div class="ops-cell-stack ops-note-cell">
+                                        <span class="ops-note-line">
+                                            <x-ops.copy :value="$list->Note->note" label="Nota/OV" />
+                                            @if ($list->d5)
+                                                <x-ops.badge class="ops-note-badge ops-clickable" tone="blue" hint="Retorno Interno – clique para ver"
+                                                    wire:click.prevent="$dispatchTo('dispatchs.common.reclaim-info', 'getInfoByProduction', [{{ $list->id }}])"><strong>RI</strong> {{ $list->Note->note }}</x-ops.badge>
+                                            @elseif ($five)
+                                                <x-ops.badge class="ops-note-badge ops-clickable" :tone="$d5Tone" :hint="$d5Hint"
+                                                    wire:click.prevent="$dispatchTo('components.d5.d5details', 'openD5Details', [{{ $list->note_id }}])"><strong>D5</strong> {{ $list->Note->note }}</x-ops.badge>
+                                            @else
+                                                <span class="ops-note">{{ $list->Note->note }}</span>
+                                            @endif
+                                        </span>
                                         @if ($list->Note->rubrica)
                                             <span class="ops-sub ops-note-sub">{{ $list->Note->rubrica }}</span>
                                         @endif

@@ -15,10 +15,6 @@ class AnalysisClosureRules extends Component
     /** Etapa de Validação de Projetos (SicodeRules::projectValidationEnabled): desligada, a obra vai direto para a Contratação. */
     public bool $projectValidationEnabled = true;
 
-    public string $analysisConclusions = '';
-
-    public string $preAnalysisConclusions = '';
-
     public function mount(): void
     {
         $this->ruleset = SicodeRules::ruleset();
@@ -41,16 +37,6 @@ class AnalysisClosureRules extends Component
             'analysis.environment_without_reason',
             (bool) config("sicode.rules.{$this->ruleset}.analysis.environment_without_reason", false)
         );
-
-        $this->analysisConclusions = $this->optionsToText($this->optionsSetting(
-            'analysis.conclusions',
-            (array) config("sicode.rules.{$this->ruleset}.analysis.conclusions", [])
-        ));
-
-        $this->preAnalysisConclusions = $this->optionsToText($this->optionsSetting(
-            'analysis.pre_analysis_conclusions',
-            (array) config("sicode.rules.{$this->ruleset}.analysis.pre_analysis_conclusions", [])
-        ));
     }
 
     public function save(): void
@@ -63,16 +49,6 @@ class AnalysisClosureRules extends Component
         SystemSetting::setValue(
             $this->settingKey('analysis.environment_without_reason'),
             $this->environmentWithoutReason ? 'true' : 'false'
-        );
-
-        SystemSetting::setValue(
-            $this->settingKey('analysis.conclusions'),
-            json_encode($this->textToOptions($this->analysisConclusions), JSON_UNESCAPED_UNICODE)
-        );
-
-        SystemSetting::setValue(
-            $this->settingKey('analysis.pre_analysis_conclusions'),
-            json_encode($this->textToOptions($this->preAnalysisConclusions), JSON_UNESCAPED_UNICODE)
         );
 
         $this->dispatchBrowserEvent('swal', [
@@ -89,8 +65,6 @@ class AnalysisClosureRules extends Component
         foreach ([
             'project_validation.enabled',
             'analysis.environment_without_reason',
-            'analysis.conclusions',
-            'analysis.pre_analysis_conclusions',
         ] as $key) {
             SystemSetting::setValue($this->settingKey($key), null);
         }
@@ -120,50 +94,6 @@ class AnalysisClosureRules extends Component
         }
 
         return filter_var($value, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? $default;
-    }
-
-    protected function optionsSetting(string $key, array $default): array
-    {
-        $value = SystemSetting::getValue($this->settingKey($key));
-
-        if ($value === null || $value === '') {
-            return $default;
-        }
-
-        $decoded = json_decode($value, true);
-
-        return is_array($decoded) ? $decoded : $default;
-    }
-
-    protected function optionsToText(array $options): string
-    {
-        return collect($options)
-            ->map(fn ($label, $value) => ((string) $value) . '|' . ((string) $label))
-            ->implode("\n");
-    }
-
-    protected function textToOptions(string $value): array
-    {
-        $lines   = preg_split('/\r\n|\r|\n/', $value) ?: [];
-        $options = [];
-
-        foreach ($lines as $line) {
-            $line = trim($line);
-
-            if ($line === '') {
-                continue;
-            }
-
-            [$optionValue, $label] = array_pad(explode('|', $line, 2), 2, null);
-            $optionValue           = trim((string) $optionValue);
-            $label                 = trim((string) ($label ?: $optionValue));
-
-            if ($optionValue !== '' && $label !== '') {
-                $options[$optionValue] = $label;
-            }
-        }
-
-        return $options;
     }
 
     public function render()

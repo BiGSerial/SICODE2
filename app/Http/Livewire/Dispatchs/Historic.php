@@ -8,8 +8,7 @@ use App\Models\{City, Production, Service, User};
 use App\Services\Dispatchs\DispatchHistoryRowPresenter;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
-use Livewire\Component;
-use Livewire\WithPagination;
+use Livewire\{Component, WithPagination};
 
 /**
  * Histórico de despachos de uma atividade: o que o despachante (ou, para o superadm, os despachantes escolhidos) já despachou.
@@ -64,9 +63,9 @@ class Historic extends Component
         'dateFrom'    => ['except' => '', 'as' => 'de'],
         'dateTo'      => ['except' => '', 'as' => 'ate'],
         'multiSearch' => ['except' => [], 'as' => 'notas'],
-        'page'    => ['except' => 1, 'as' => 'p'],
-        'perPage' => ['except' => 50, 'as' => 'pp'],
-        'filters' => ['except' => [], 'as' => 'f'],
+        'page'        => ['except' => 1, 'as' => 'p'],
+        'perPage'     => ['except' => 50, 'as' => 'pp'],
+        'filters'     => ['except' => [], 'as' => 'f'],
     ];
 
     public function mount(string $service): void

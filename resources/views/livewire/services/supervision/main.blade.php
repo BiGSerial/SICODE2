@@ -10,8 +10,8 @@
 
     <x-ops.hero
         :eyebrow="'Serviço · ' . $service->service"
-        :title="'Acompanhamento de ' . $serviceTitle"
-        subtitle="As notas e OVs atribuídas a você: abra a atividade, transfira ou devolva o informe e acompanhe os prazos pela cor."
+        :title="$onlyRi ? 'Meus RIs de ' . $serviceTitle : 'Acompanhamento de ' . $serviceTitle"
+        :subtitle="$onlyRi ? 'Retornos internos com você nesta atividade: têm prioridade e prazo curto (veja quanto tempo cada um está parado). Inicie, entregue pelo formulário da atividade e acompanhe o retorno.' : 'As notas e OVs atribuídas a você: abra a atividade, transfira ou devolva o informe e acompanhe os prazos pela cor.'"
         :updated-at="null">
         <div class="d-flex flex-wrap gap-2 justify-content-end">
             <button type="button" class="btn btn-light btn-sm btn-dash" wire:click.prevent="exportToExcel" wire:loading.attr="disabled" wire:target="exportToExcel">
@@ -91,7 +91,7 @@
                             <thead>
                                 <tr>
                                     <th>Tipo</th>
-                                    <th>Nota · rubrica</th>
+                                    <th class="is-left">Nota · rubrica</th>
                                     <th>Ordens</th>
                                     <th>DD</th>
                                     <th>Arquivos</th>
@@ -124,7 +124,11 @@
                                         </td>
 
                                         <td>
-                                            @if ($row['d5'])
+                                            @if (isset($riViews[$row['id']]))
+                                                <x-ops.ri-note :ri="$riViews[$row['id']]" :note="$row['note']" :sub="$row['rubrica'] ?: null">
+                                                    @include('livewire.services.supervision.partials.note-extras')
+                                                </x-ops.ri-note>
+                                            @elseif ($row['d5'])
                                                 <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null" kind="d5" tone="green" hint="D5 concluída – aguardando fiscalização"
                                                     wire:click.prevent="$dispatchTo('components.d5.d5details', 'openD5Details', [{{ $row['noteId'] }}])">
                                                     @include('livewire.services.supervision.partials.note-extras')
@@ -196,7 +200,8 @@
                                         <td>
                                             @php $canFinish = $row['canFinish'] ?? false; @endphp
                                             @if ($canFinish || $row['canPlay'] || $row['canReturn'])
-                                                <div class="ops-actions" role="group" aria-label="Ações da atividade">
+                                                <div class="ops-actions" role="group" aria-label="Ações da atividade" data-tour="{{ $onlyRi ? 'ri.acoes' : 'linha.acoes' }}">
+                                                    <x-ri.row-actions :service="$service" :id="$row['id']" :ids="$rows->pluck('id')" :is-ri="$onlyRi" :can="$row['canPlay']">
                                                     @if ($canFinish)
                                                         {{-- Informe cancelado: finaliza a atividade por cancelamento e registra na análise quem cancelou e quando --}}
                                                         <x-ops.act primary class="btn-danger" icon="ri-checkbox-circle-line" label="Finalizar" wire:click.prevent="askFinishCanceled({{ $row['id'] }})" />
@@ -208,6 +213,7 @@
                                                     @if ($row['canReturn'])
                                                         <x-ops.act class="btn-outline-danger" icon="ri-delete-back-2-line" label="Devolver" wire:click.prevent="$dispatchTo('production.return.return-work', 'toReturn', [{{ $row['id'] }}])" />
                                                     @endif
+                                                    </x-ri.row-actions>
                                                 </div>
                                             @endif
                                         </td>

@@ -6,7 +6,7 @@ use App\Exports\Dispatchs\ReturnD5Export;
 use App\Models\{City, Service, User};
 use App\Notifications\SystemNotification;
 use App\Services\Files\ExportStorage;
-use App\Services\Reclaims\ReturnD5Query;
+use App\Services\InternalReturn\Read\DispatchListQuery;
 use App\Support\Notifications\UserNotificationData;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -17,7 +17,7 @@ use Maatwebsite\Excel\Facades\Excel;
 use Throwable;
 
 /**
- * Excel da lista de Retorno Interno (RI) do Despacho: os mesmos retornos e filtros da tela (consulta única `ReturnD5Query`), ou só as linhas
+ * Excel da lista de Retorno Interno (RI) do Despacho: os mesmos retornos e filtros da tela (consulta única `DispatchListQuery`), ou só as linhas
  * selecionadas (`ids`). O arquivo vai para o solicitante.
  *
  * Params: service_uuid, search, filters, origin, notAtt, user, sort, direction, ids (opcional).
@@ -48,7 +48,7 @@ class ExportReturnD5Job implements ShouldQueue
         $this->onQueue('exports');
     }
 
-    public function handle(ReturnD5Query $query, ExportStorage $exports): void
+    public function handle(DispatchListQuery $query, ExportStorage $exports): void
     {
         $ownerId  = (string) $this->userId;
         $user     = User::find($ownerId);
@@ -119,7 +119,7 @@ class ExportReturnD5Job implements ShouldQueue
         $filters = (array) ($p['filters'] ?? []);
         $list    = fn (string $key) => collect((array) ($filters[$key] ?? []))->filter()->implode(', ') ?: 'Todas';
         $cities  = collect((array) ($filters['city'] ?? []))->filter();
-        $origin  = ReturnD5Query::ORIGINS[$p['origin'] ?? ''] ?? 'Todas';
+        $origin  = DispatchListQuery::ORIGINS[$p['origin'] ?? ''] ?? 'Todas';
         $ids     = (array) ($p['ids'] ?? []);
 
         return [

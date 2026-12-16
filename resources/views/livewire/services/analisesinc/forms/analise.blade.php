@@ -171,13 +171,7 @@
                             <select class="form-select border border-secondary" aria-label="Default select example"
                                 wire:model.live="conclusion">
                                 <option value="" selected>Selecione</option>
-                                {{-- <option value="ENVIADO PARA ATENDIMENTO">01 - ENVIADO PARA ATENDIMENTO</option> --}}
-                                <option value="EM CONTATO COM CLIENTE">10 - EM CONTATO COM CLIENTE</option>
-                                <option value="DEPENDE DE ORGAO EXTERNO">20 - DEPENDE DE ORGÃO EXTERNO</option>
-                                <option value="RETORNADO LEVANTAMENTO">27 - RETORNADO LEVANTAMENTO</option>
-                                <option value="ORÇAMENTO ESTIMADO">68 - ORÇAMENTO ESTIMADO</option>
-                                <option value="ORÇAMENTO PRÉVIO">70 - ORÇAMENTO PRÉVIO</option>
-                                <option value="ARQUIVADO">99 - ARQUIVADO</option>
+                                <x-conclusion-options list="analises_inc" :current="$conclusion" />
 
                             </select>
                         </div>

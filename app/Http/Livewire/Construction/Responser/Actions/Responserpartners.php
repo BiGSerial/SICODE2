@@ -2,7 +2,7 @@
 
 namespace App\Http\Livewire\Construction\Responser\Actions;
 
-use App\Models\{File, Note, Production, Reclaim, Service};
+use App\Models\{File, Note, Production};
 use App\Services\Files\FileStorageService;
 use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
@@ -11,6 +11,8 @@ use ZipArchive;
 
 class Responserpartners extends Component
 {
+    use \App\Http\Livewire\Concerns\PicksInternalReturnCategory;
+
     public ?Note $note = null;
 
     public $selectedFiles = [];
@@ -35,7 +37,7 @@ class Responserpartners extends Component
 
     public function mount()
     {
-        $this->services = Service::where('canReturn', true)->orderBy('service')->get();
+        $this->services = app(\App\Services\InternalReturn\Support\InternalReturnSettings::class)->destinationsFor(\App\Services\Hiring\PartnerReplyInternalReturnOrigin::KEY); // destinos da configuração do RI (rotas da origem)
     }
 
     public function updatedService($service)
@@ -129,11 +131,12 @@ class Responserpartners extends Component
 
             try {
 
-                if (!$this->category) {
+                if (!$this->riSubcategoryId) {
+                    DB::rollBack();
                     $this->dispatchBrowserEvent('swal', [
                         'position' => 'center',
                         'icon'     => 'warning',
-                        'title'    => 'Informar a Categoria é obrigatório',
+                        'title'    => 'Informar a categoria e a subcategoria é obrigatório',
                         'timer'    => 2500,
                     ]);
 
@@ -145,173 +148,56 @@ class Responserpartners extends Component
 
                 $targetServiceId = $this->production ? $this->production->service_id : $this->service;
 
-                if ($targetServiceId && Reclaim::hasActiveForService($this->note->id, $targetServiceId)) {
-                    DB::rollBack();
+                // RI pelo módulo de Retorno Interno: último executor ativo (o desta produção, se ativo) ou fila do despachante.
+                $open = $this->note->Viabilities->where('completed', false);
 
-                    $this->dispatchBrowserEvent('swal', [
-                        'position' => 'center',
-                        'icon'     => 'warning',
-                        'title'    => 'RECLAIM JÁ EM ANDAMENTO',
-                        'html'     => 'Já existe retorno interno ativo para esta obra e serviço.',
-                        'timer'    => 5000,
-                    ]);
+                if (!$targetServiceId || $open->isEmpty()) {
+                    DB::rollback();
+                    $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'warning', 'title' => 'Ocorreu um erro individual. tente novamente.', 'timer' => 8000]);
 
                     return;
                 }
 
-                if ($this->production) {
+                try {
+                    [$riCategory, $riSubcategory] = $this->riClassification();
+                    \App\Services\Viability\InternalReturn\ViabilityInternalReturn::forViabilities(
+                        $open,
+                        (int) $this->note->id,
+                        (string) $targetServiceId,
+                        (string) $this->responser,
+                        \App\Services\Hiring\PartnerReplyInternalReturnOrigin::KEY,
+                        auth()->user(),
+                        $riCategory,
+                        $riSubcategory,
+                        $this->production?->user_id,
+                    );
+                } catch (\App\Services\InternalReturn\Exceptions\InternalReturnException $e) {
+                    DB::rollBack();
+                    $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'warning', 'title' => 'RETORNO INTERNO NÃO ENVIADO', 'html' => e($e->userMessage()), 'timer' => 6000]);
 
-                    // dd($this->production);
-
-                    $production = Production::Create([
-                        'note_id'     => $this->production->note_id,
-                        'service_id'  => $this->production->service_id,
-                        'company_id'  => $this->production->company_id,
-                        'user_id'     => $this->production->user_id,
-                        'att_by'      => Auth()->User()->id,
-                        'dispatch_by' => Auth()->User()->id,
-                        'dispatch_at' => date('Y-m-d H:i:s'),
-                        'att_at'      => date('Y-m-d H:i:s'),
-                        'dt_note'     => $this->note->dt_status,
-                        'status_note' => $this->note->nstats,
-                        'status'      => 2,
-                        'd5'          => true,
-                    ]);
-
-                    if ($production) {
-
-                        $return = Reclaim::create([
-                            'note_id'       => $production->note_id,
-                            'service_id'    => $production->service_id,
-                            'production_id' => $production->id,
-                            'category'      => $this->category,
-                        ]);
-
-                        $return->Comments()->create([
-                            'user_id' => Auth()->User()->id,
-                            'message' => $this->responser,
-                        ]);
-
-                        if ($return && $this->note->Viabilities->where('completed', false)->count()) {
-
-                            foreach ($this->note->Viabilities->where('completed', false) as $viab) {
-                                // dd($viab);
-                                $viab->update([
-                                    'status'      => 12,
-                                    'engineer'    => true,
-                                    'engineer_at' => date('Y-m-d H:i:s'),
-                                ]);
-
-                                $viab->Reclaims()->attach($return->id);
-                                $viab->Comments()->create([
-                                    'user_id' => auth()->user()->id,
-                                    'message' => '>>> RRESPONSÁVEL INFORMOU CONFORMIDADE COM A VIABILIDADE <<<',
-
-                                ]);
-
-                            }
-
-                        } else {
-                            DB::rollback();
-
-                            $this->dispatchBrowserEvent('swal', [
-                                'position' => 'center',
-                                'icon'     => 'warning',
-                                'title'    => 'Ocorreu um erro individual. tente novamente.',
-                                'timer'    => 8000,
-                            ]);
-
-                            return;
-                        }
-
-                        DB::commit();
-
-                        $this->dispatchBrowserEvent('swal', [
-                            'position' => 'center',
-                            'icon'     => 'success',
-                            'title'    => 'ACEITA CONTESTAÇÃO',
-                            'html'     => 'O Resultado da Viabilidade foi Acesita com sucesso, e obra despachada com sucesso.',
-                            'timer'    => 5000,
-                        ]);
-
-                        $this->emitTo('construction.responser.main', 'refresh_main');
-                        $this->closeAll();
-                    }
-                } else {
-
-                    try {
-
-                        $return = Reclaim::create([
-                            'note_id'    => $this->note->id,
-                            'service_id' => $this->service,
-                            'category'   => $this->category,
-                        ]);
-
-                        $return->Comments()->create([
-                            'user_id' => Auth()->User()->id,
-                            'message' => $this->responser,
-                        ]);
-
-                        if ($return && $this->note->Viabilities->where('completed', false)->count()) {
-
-                            foreach ($this->note->Viabilities->where('completed', false) as $viab) {
-                                // dd($viab);
-                                $viab->update([
-                                    'status'      => 12,
-                                    'engineer'    => true,
-                                    'engineer_at' => date('Y-m-d H:i:s'),
-                                ]);
-
-                                $viab->Reclaims()->attach($return->id);
-                                $viab->Comments()->create([
-                                    'user_id' => auth()->user()->id,
-                                    'message' => '>>> RRESPONSÁVEL INFORMOU CONFORMIDADE COM A VIABILIDADE <<<',
-
-                                ]);
-
-                            }
-
-                        } else {
-                            DB::rollback();
-
-                            $this->dispatchBrowserEvent('swal', [
-                                'position' => 'center',
-                                'icon'     => 'warning',
-                                'title'    => 'Ocorreu um erro individual. tente novamente.',
-                                'timer'    => 8000,
-                            ]);
-
-                            return;
-                        }
-
-                        DB::commit();
-
-                        $this->dispatchBrowserEvent('swal', [
-                            'position' => 'center',
-                            'icon'     => 'success',
-                            'title'    => 'ACEITA CONTESTAÇÃO',
-                            'html'     => 'O Resultado da Viabilidade foi Acesita com sucesso, e obra despachada com sucesso.',
-                            'timer'    => 5000,
-                        ]);
-
-                        $this->emitTo('construction.responser.main', 'refresh_main');
-                        $this->closeAll();
-
-                    } catch (\Throwable $th) {
-
-                        DB::rollback();
-
-
-                        $this->dispatchBrowserEvent('swal', [
-                            'position' => 'center',
-                            'icon'     => 'warning',
-                            'title'    => 'Ocorreu um erro individual. tente novamente.' . UnexpectedError::suffix($th, ErrorCode::HiringUnexpected, ['component' => static::class]),
-                            'timer'    => 8000,
-                        ]);
-
-                        return;
-                    }
+                    return;
                 }
+
+                foreach ($open as $viab) {
+                    $viab->update(['engineer' => true, 'engineer_at' => now()]);
+                    $viab->Comments()->create([
+                        'user_id' => auth()->user()->id,
+                        'message' => '>>> RRESPONSÁVEL INFORMOU CONFORMIDADE COM A VIABILIDADE <<<',
+                    ]);
+                }
+
+                DB::commit();
+
+                $this->dispatchBrowserEvent('swal', [
+                    'position' => 'center',
+                    'icon'     => 'success',
+                    'title'    => 'ACEITA CONTESTAÇÃO',
+                    'html'     => 'O Resultado da Viabilidade foi Acesita com sucesso, e obra despachada com sucesso.',
+                    'timer'    => 5000,
+                ]);
+
+                $this->emitTo('construction.responser.main', 'refresh_main');
+                $this->closeAll();
 
             } catch (\Throwable $th) {
                 DB::rollback();

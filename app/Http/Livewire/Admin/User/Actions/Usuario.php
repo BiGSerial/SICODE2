@@ -2,14 +2,68 @@
 
 namespace App\Http\Livewire\Admin\User\Actions;
 
+use App\Http\Livewire\Concerns\ShowsErrorAlert;
 use App\Models\{City, Company, Contract, Service, ServiceUser, User};
-use Illuminate\Support\Facades\{Hash, Schema};
-use Illuminate\Validation\Rule;
+use App\Services\Users\{UserAdminException, UserIdentityMatcher, UserListQuery, UserMatch};
+use App\Support\Errors\ErrorCode;
 use App\Support\SicodeRules;
+use App\Support\Users\AccessMessage;
+use Illuminate\Support\Facades\{Hash, Log, Schema};
+use Illuminate\Validation\{Rule, ValidationException};
 use Livewire\Component;
 
+/**
+ * Cadastro e edição de usuário (Administração → Usuários). Docs: docs/admin/USUARIOS.md.
+ *
+ * Novo usuário é um assistente em passos que confere, antes de criar, se a pessoa já existe (busca por contexto,
+ * UserIdentityMatcher): Quem é → Conferir parecidos → Empresa e contrato → Perfis → Atividades e regiões → Revisão.
+ * Se for a mesma pessoa, o cadastro antigo é reativado/reaproveitado (mesmo id e histórico) em vez de criar outro.
+ * Criar apesar de um "provavelmente a mesma pessoa" exige justificativa (gravada no log), conferida também no Save.
+ * Edição usa as mesmas seções, em abas.
+ */
 class Usuario extends Component
 {
+    use ShowsErrorAlert;
+
+    /** Passos do assistente (criação/reativação) e abas da edição. */
+    private const CREATE_STEPS = [
+        'identify' => 'Quem é',
+        'review'   => 'Conferir parecidos',
+        'company'  => 'Empresa e contrato',
+        'profiles' => 'Perfis',
+        'access'   => 'Atividades e regiões',
+        'summary'  => 'Revisão',
+    ];
+
+    private const EDIT_STEPS = [
+        'identify' => 'Dados',
+        'company'  => 'Empresa e contrato',
+        'profiles' => 'Perfis',
+        'access'   => 'Atividades e regiões',
+    ];
+
+    private const MIN_JUSTIFICATION = 15;
+
+    public bool $open = false;
+
+    /** create | reactivate | edit */
+    public string $mode = 'create';
+
+    public string $step = 'identify';
+
+    /** Cadastros parecidos já prontos para a tela (ver candidateRows()). */
+    public array $candidates = [];
+
+    /** Parecidos "provavelmente a mesma pessoa" em empresas fora do alcance de quem cadastra (perfil contrato). */
+    public int $hiddenMatches = 0;
+
+    public bool $notDuplicate = false;
+
+    public string $duplicateJustification = '';
+
+    /** Cadastro concluído: mostra o carimbo de acesso para copiar. */
+    public ?array $done = null;
+
     private const LOCKABLE_PERMISSIONS = [
         'superadm',
         'admin',
@@ -132,10 +186,10 @@ class Usuario extends Component
     }
 
     protected $messages = [
-        'user.name.required'       => 'Informe o primeiro nome do usuário.',
+        'user.name.required'       => 'Informe o nome completo do usuário.',
         'user.email.required'      => 'Informe o e-mail do usuário.',
         'user.email.email'         => 'Informe um e-mail válido.',
-        'user.email.unique'        => 'Este e-mail já está cadastrado para outro usuário.',
+        'user.email.unique'        => 'Este e-mail já é de outro cadastro (ativo ou removido). Em “Novo usuário”, o passo Conferir mostra esse cadastro para reaproveitar.',
         'user.Registration.max'    => 'A matrícula deve ter no máximo 80 caracteres.',
         'user.company_id.required' => 'Selecione a empresa do usuário.',
         'user.company_id.exists'   => 'A empresa selecionada não foi encontrada.',
@@ -151,7 +205,7 @@ class Usuario extends Component
 
     public function mount()
     {
-        if (!Auth()->User()->contract) {
+        if (!UserListQuery::isScoped(auth()->user())) {
             $this->companyList = Company::orderBy('name')->get();
         } else {
             $this->companyList = Company::whereIn(
@@ -160,7 +214,7 @@ class Usuario extends Component
             )->orderBy('name')->get();
         }
 
-        $this->cities     = City::orderBy('cidade')->get();
+        $this->cities = City::orderBy('cidade')->get();
         // A associação de acesso continua sendo salva pelo nome da regional
         // operacional, mas a seleção agora é guiada pela hierarquia geográfica.
         $this->regionGroupList = City::query()
@@ -181,7 +235,7 @@ class Usuario extends Component
     public function updatedRegionGroupSelect($value): void
     {
         $this->baseConstructionSelect = null;
-        $this->baseConstructionList = City::query()
+        $this->baseConstructionList   = City::query()
             ->where('regiao', $value ?: '__none__')
             ->whereNotNull('baseConstrucao')
             ->where('baseConstrucao', '<>', '')
@@ -190,36 +244,42 @@ class Usuario extends Component
             ->pluck('baseConstrucao');
     }
 
-
     public function openUser($user)
     {
-        $this->resetValidation();
-        $this->user = User::findOrFail($user['id']);
+        $id = is_array($user) ? ($user['id'] ?? null) : $user;
 
-        if ($this->user) {
-            // dd($this->user);
+        $this->resetEditor();
 
-            if (!$this->user->company_id) {
-                // A empresa do usuário é independente de contrato.
-                $this->user->company_id = $this->user->Company?->id;
-            }
+        if (!$id || !UserListQuery::scopeFor(auth()->user())->whereKey($id)->exists()) {
+            $this->errorAlert(UserAdminException::of(ErrorCode::UserNotVisible, 'Este usuário não está no seu alcance ou não existe mais.')->userMessage(), 'Usuário indisponível');
 
-            $this->contractList           = $this->contractsForCompany($this->user->company_id);
-            $this->company                = $this->user->company_id ?? '';
-            $this->contract               = $this->user->Employee?->Contract?->id ?? '';
-            $this->user->permission_locks = $this->normalizePermissionLocks((array) ($this->user->permission_locks ?? []));
-            $this->temporaryRegions = $this->user->regionNames()->values()->all();
-            $this->regionGroupSelect = null;
-            $this->baseConstructionSelect = null;
-                $this->baseConstructionList = [];
-
-            $this->dispatchBrowserEvent('showModal', [
-                'id' => 'userModal',
-            ]);
+            return;
         }
 
-        $this->emitSelf('refreshuser');
+        $this->loadUser(User::withTrashed()->findOrFail($id));
+        $this->mode = 'edit';
+        $this->step = 'identify';
+        $this->open = true;
+    }
 
+    /** Carrega um usuário existente no editor (edição ou reaproveitamento no assistente). */
+    private function loadUser(User $user): void
+    {
+        $this->user = $user;
+
+        if (!$this->user->company_id) {
+            // A empresa do usuário é independente de contrato.
+            $this->user->company_id = $this->user->Company?->id;
+        }
+
+        $this->contractList           = $this->contractsForCompany($this->user->company_id);
+        $this->company                = $this->user->company_id ?? '';
+        $this->contract               = $this->user->Employee?->Contract?->id ?? '';
+        $this->user->permission_locks = $this->normalizePermissionLocks((array) ($this->user->permission_locks ?? []));
+        $this->temporaryRegions       = $this->user->regionNames()->values()->all();
+        $this->regionGroupSelect      = null;
+        $this->baseConstructionSelect = null;
+        $this->baseConstructionList   = [];
     }
 
     public function updatedUserCompanyId($value = null)
@@ -255,25 +315,270 @@ class Usuario extends Component
 
     public function newUser()
     {
-        $this->resetValidation();
+        $this->resetEditor();
 
         $this->user                   = new User();
         $this->user->permission_locks = $this->normalizePermissionLocks([]);
         $this->user->user             = true;
+
+        $this->temporaryPassword  = Hash::make(AccessMessage::TEMP_PASSWORD);
+        $this->temporaryFirstPass = 1;
+
+        $this->mode = 'create';
+        $this->step = 'identify';
+        $this->open = true;
+    }
+
+    // ---- assistente ------------------------------------------------------------------------------------------------
+
+    /** @return array<string, string> */
+    public function steps(): array
+    {
+        if ($this->mode === 'edit') {
+            return self::EDIT_STEPS;
+        }
+
+        $steps = self::CREATE_STEPS;
+
+        // Reaproveitando um cadastro: a conferência já foi feita.
+        if ($this->mode === 'reactivate') {
+            unset($steps['review']);
+        }
+
+        return $steps;
+    }
+
+    public function updatedUser($value, $key): void
+    {
+        if ($this->mode === 'create' && $this->step === 'identify' && in_array($key, ['name', 'email', 'Registration'], true)) {
+            $this->refreshCandidates();
+        }
+    }
+
+    /** Parecidos com o que foi digitado em "Quem é" (removidos incluídos). */
+    public function refreshCandidates(): void
+    {
+        if (!$this->user || $this->mode !== 'create') {
+            return;
+        }
+
+        $matcher = new UserIdentityMatcher();
+        $all     = $matcher->forIdentity($this->user->name, $this->user->email, $this->user->Registration);
+
+        [$visible, $hidden] = $matcher->partitionFor(auth()->user(), $all);
+
+        $this->candidates    = $this->candidateRows($visible);
+        $this->hiddenMatches = $hidden->filter(fn (UserMatch $m) => $m->level() === 'probable')->count();
+    }
+
+    /** Linhas prontas para os cartões de "Conferir" (estado do Livewire: só dados simples). */
+    private function candidateRows($matches): array
+    {
+        if ($matches->isEmpty()) {
+            return [];
+        }
+
+        $users = User::withTrashed()
+            ->with(['Company:id,name', 'Watchdog', 'ToServices.Service:uuid,service', 'Employee.Contract:id,number'])
+            ->whereIn('id', $matches->pluck('userId'))
+            ->get()
+            ->keyBy(fn (User $u) => (string) $u->id);
+
+        return $matches->map(function (UserMatch $m) use ($users) {
+            $u = $users->get($m->userId);
+
+            if (!$u) {
+                return null;
+            }
+
+            return [
+                'id'           => (string) $u->id,
+                'name'         => $u->name,
+                'email'        => $u->email,
+                'registration' => $u->Registration,
+                'company'      => $u->Company?->name,
+                'contract'     => $u->Employee?->Contract?->number,
+                'removed'      => $u->trashed(),
+                'removed_at'   => optional($u->deleted_at)->format('d/m/Y'),
+                'last_seen'    => optional($u->Watchdog?->updated_at)->format('d/m/Y'),
+                'activities'   => $u->ToServices->map(fn ($s) => $s->Service?->service)->filter()->take(4)->implode(', '),
+                'score'        => $m->score,
+                'level'        => $m->level(),
+                'label'        => $m->levelLabel(),
+                'tone'         => $m->tone(),
+                'reasons'      => $m->reasons,
+            ];
+        })->filter()->values()->all();
+    }
+
+    public function hasProbableCandidate(): bool
+    {
+        return $this->hiddenMatches > 0 || collect($this->candidates)->contains('level', 'probable');
+    }
+
+    /** Avança um passo (validando o atual). */
+    public function next(): void
+    {
+        if (!$this->user) {
+            return;
+        }
+
+        if ($this->step === 'identify') {
+            $this->normalizeIdentity();
+            $this->validateOnly('user.name');
+            $this->validate(['user.email' => ['required', 'email:rfc', 'max:255'], 'user.Registration' => ['nullable', 'string', 'max:80']]);
+
+            if ($this->mode === 'create') {
+                $this->refreshCandidates();
+
+                if ($this->candidates !== [] || $this->hiddenMatches > 0) {
+                    $this->step = 'review';
+
+                    return;
+                }
+            }
+        }
+
+        if ($this->step === 'review') {
+            $this->declareNew();
+
+            return;
+        }
+
+        if ($this->step === 'company') {
+            $this->validate(['user.company_id' => ['required', 'exists:companies,id'], 'contract' => ['nullable', 'exists:contracts,id']]);
+        }
+
+        $keys  = array_keys($this->steps());
+        $index = array_search($this->step, $keys, true);
+        $next  = $keys[min(count($keys) - 1, (int) $index + 1)];
+
+        // Sem parecidos não há o que conferir.
+        $this->step = $next === 'review' ? 'company' : $next;
+    }
+
+    public function back(): void
+    {
+        $keys  = array_keys($this->steps());
+        $index = array_search($this->step, $keys, true);
+
+        if ($this->step === 'company' && $this->mode === 'create' && $this->candidates === [] && $this->hiddenMatches === 0) {
+            $this->step = 'identify';
+
+            return;
+        }
+
+        $this->step = $keys[max(0, (int) $index - 1)];
+    }
+
+    /** Aba da edição, ou passo já visitado do assistente. */
+    public function goTo(string $step): void
+    {
+        $keys = array_keys($this->steps());
+
+        if (!in_array($step, $keys, true)) {
+            return;
+        }
+
+        if ($this->mode !== 'edit' && array_search($step, $keys, true) > array_search($this->step, $keys, true)) {
+            return; // no assistente só se volta; para frente é pelo "Continuar", que valida
+        }
+
+        $this->step = $step;
+    }
+
+    /** "Nenhum destes é a pessoa": exige justificativa quando há um "provavelmente a mesma pessoa". */
+    public function declareNew(): void
+    {
+        if ($this->hasProbableCandidate() && mb_strlen(trim($this->duplicateJustification)) < self::MIN_JUSTIFICATION) {
+            $this->addError('duplicateJustification', 'Há um cadastro que provavelmente é a mesma pessoa. Explique por que é outra pessoa (mín. ' . self::MIN_JUSTIFICATION . ' caracteres) ou reaproveite o cadastro.');
+
+            return;
+        }
+
+        $this->resetErrorBag('duplicateJustification');
+        $this->notDuplicate = true;
+        $this->step         = 'company';
+    }
+
+    /** "É esta pessoa": reaproveita o cadastro (reativa se removido), com os dados novos digitados em "Quem é". */
+    public function useExisting(string $userId): void
+    {
+        if (!collect($this->candidates)->contains('id', $userId)) {
+            return;
+        }
+
+        if (!UserListQuery::scopeFor(auth()->user())->whereKey($userId)->exists()) {
+            $this->errorAlert(UserAdminException::of(ErrorCode::UserReactivateOutOfScope, 'Este cadastro é de uma empresa que você não administra. Peça à administração EDP para transferi-lo.')->userMessage(), 'Fora do seu alcance');
+
+            return;
+        }
+
+        $typed = [
+            'email'        => mb_strtolower(trim((string) $this->user?->email)),
+            'Registration' => trim((string) $this->user?->Registration),
+        ];
+
+        $existing = User::withTrashed()->findOrFail($userId);
+
+        $this->loadUser($existing);
+
+        // E-mail novo (ex.: veio de outra empresa): troca, se não for de outro cadastro. O antigo vai para o histórico.
+        if ($typed['email'] !== '' && $typed['email'] !== mb_strtolower((string) $existing->email)) {
+            $taken = User::withTrashed()->where('email', $typed['email'])->whereKeyNot($existing->id)->exists();
+
+            if (!$taken) {
+                $this->user->email = $typed['email'];
+            }
+        }
+
+        if ($typed['Registration'] !== '' && !$existing->Registration) {
+            $this->user->Registration = $typed['Registration'];
+        }
+
+        if ($existing->trashed()) {
+            $this->mode               = 'reactivate';
+            $this->temporaryPassword  = Hash::make(AccessMessage::TEMP_PASSWORD);
+            $this->temporaryFirstPass = 1;
+            $this->step               = 'company';
+        } else {
+            // Já tem acesso: vira edição normal, avisando.
+            $this->mode = 'edit';
+            $this->step = 'company';
+            $this->dispatchBrowserEvent('torrada', ['status' => 'info', 'menssage' => "{$existing->name} já tem acesso: confira empresa, perfis e atividades."]);
+        }
+    }
+
+    private function normalizeIdentity(): void
+    {
+        $this->user->name         = trim(preg_replace('/\s+/', ' ', (string) $this->user->name) ?? '');
+        $this->user->Registration = trim((string) $this->user->Registration) ?: null;
+        $this->user->email        = mb_strtolower(trim((string) $this->user->email));
+    }
+
+    private function resetEditor(): void
+    {
+        $this->resetValidation();
+        $this->resetErrorBag();
+
+        $this->mode                   = 'create';
+        $this->step                   = 'identify';
+        $this->candidates             = [];
+        $this->hiddenMatches          = 0;
+        $this->notDuplicate           = false;
+        $this->duplicateJustification = '';
+        $this->done                   = null;
+        $this->temporaryServices      = [];
         $this->temporaryRegions       = [];
         $this->regionGroupSelect      = null;
         $this->baseConstructionSelect = null;
-        $this->regionSelect           = null;
         $this->baseConstructionList   = [];
-        $this->regionalList           = [];
-
-        $this->temporaryPassword  = Hash::make(123456);
-        $this->temporaryFirstPass = 1;
-
-        $this->dispatchBrowserEvent('showModal', [
-            'id' => 'userModal',
-        ]);
-
+        $this->contract               = null;
+        $this->contractList           = null;
+        $this->serviceSelect          = null;
+        $this->companySelect          = null;
+        $this->temporaryPassword      = null;
+        $this->temporaryFirstPass     = null;
     }
 
     public function addService()
@@ -365,7 +670,7 @@ class Usuario extends Component
             return;
         }
 
-        $this->temporaryRegions[] = $baseConstruction;
+        $this->temporaryRegions[]     = $baseConstruction;
         $this->baseConstructionSelect = null;
     }
 
@@ -429,11 +734,41 @@ class Usuario extends Component
 
     public function Save()
     {
-        $this->user->name         = trim((string) $this->user->name);
-        $this->user->Registration = trim((string) $this->user->Registration) ?: null;
-        $this->user->email        = mb_strtolower(trim((string) $this->user->email));
+        if (!$this->user) {
+            return;
+        }
 
-        $this->validate();
+        $this->normalizeIdentity();
+
+        try {
+            $this->validate();
+        } catch (ValidationException $e) {
+            // O campo com erro pode estar em outra aba/passo: leva até ele.
+            $first      = (string) array_key_first($e->errors());
+            $this->step = match (true) {
+                in_array($first, ['user.name', 'user.email', 'user.Registration'], true) => 'identify',
+                in_array($first, ['user.company_id', 'contract'], true)                  => 'company',
+                str_starts_with($first, 'user.')                                         => 'profiles',
+                default                                                                  => $this->step,
+            };
+
+            throw $e;
+        }
+
+        $creating = !$this->user->exists;
+
+        // Trava de duplicidade no servidor: criar com um "provavelmente a mesma pessoa" exige a justificativa do passo Conferir.
+        if ($creating && !$this->duplicateCleared()) {
+            $this->step = 'review';
+            $this->addError('duplicateJustification', UserAdminException::of(
+                ErrorCode::UserDuplicateUnconfirmed,
+                'Há um cadastro que provavelmente é a mesma pessoa. Reaproveite-o ou explique por que é outra pessoa.'
+            )->userMessage(['email' => $this->user->email]));
+
+            return;
+        }
+
+        $reactivating = $this->mode === 'reactivate' && $this->user->trashed();
 
         $actor        = auth()->user();
         $isSuperAdm   = (bool) ($actor?->superadm);
@@ -467,20 +802,28 @@ class Usuario extends Component
         $this->user->permission_locks = $effectiveLocks;
         $this->discardNonPersistablePermissionAttributes();
 
-        if ($this->temporaryFirstPass) {
+        $temporaryPassword = (bool) $this->temporaryFirstPass;
+
+        if ($temporaryPassword) {
             $this->user->password   = $this->temporaryPassword;
             $this->user->first_pass = $this->temporaryFirstPass;
+        }
 
-            $copyArray = [
-                'name'    => $this->user->name,
-                'company' => $this->user->Company ? $this->user->Company->name : 'N/A',
-                'email'   => $this->user->email,
-            ];
-
-            $this->dispatchBrowserEvent('copySicodeAccess', $copyArray);
+        if ($reactivating) {
+            $this->user->deleted_at = null;
         }
 
         $this->user->save();
+
+        if ($creating && $this->notDuplicate && $this->duplicateJustification !== '') {
+            Log::info('Usuário criado apesar de cadastro parecido', [
+                'user_id'       => $this->user->id,
+                'actor_id'      => auth()->id(),
+                'candidates'    => collect($this->candidates)->map(fn ($c) => $c['id'] . ' (' . $c['score'] . ')')->all(),
+                'hidden'        => $this->hiddenMatches,
+                'justification' => $this->duplicateJustification,
+            ]);
+        }
 
         $this->user->regions()->delete();
         $this->user->regions()->createMany(
@@ -513,8 +856,54 @@ class Usuario extends Component
 
         $this->emitUp('refresh_table_user');
 
-        $this->closeAll();
+        if ($this->mode === 'edit') {
+            $this->dispatchBrowserEvent('torrada', ['status' => 'success', 'menssage' => "Cadastro de {$this->user->name} salvo."]);
 
+            if ($temporaryPassword) {
+                // Senha redefinida na edição: mostra o carimbo para mandar a senha temporária.
+                $this->showDone(false, true);
+
+                return;
+            }
+
+            $this->closeAll();
+
+            return;
+        }
+
+        $this->showDone($reactivating, $temporaryPassword);
+    }
+
+    /** Tela final com o carimbo de acesso pronto para copiar (Teams). */
+    private function showDone(bool $reactivated, bool $temporaryPassword): void
+    {
+        $user = $this->user->fresh(['Company']) ?? $this->user;
+
+        $this->done = [
+            'title'  => $reactivated ? 'Cadastro reativado' : ($this->mode === 'edit' ? 'Senha redefinida' : 'Usuário criado'),
+            'name'   => $user->name,
+            'access' => AccessMessage::for($user, $temporaryPassword),
+        ];
+    }
+
+    /** Cadastro novo pode ser criado? (sem parecido provável, ou com a justificativa do passo Conferir) */
+    private function duplicateCleared(): bool
+    {
+        $matcher = new UserIdentityMatcher();
+        $matches = $matcher->forIdentity($this->user->name, $this->user->email, $this->user->Registration);
+
+        if ($matches->doesntContain(fn (UserMatch $m) => $m->level() === 'probable')) {
+            return true;
+        }
+
+        if ($this->candidates === [] && $this->hiddenMatches === 0) {
+            [$visible, $hidden] = $matcher->partitionFor(auth()->user(), $matches);
+
+            $this->candidates    = $this->candidateRows($visible);
+            $this->hiddenMatches = $hidden->filter(fn (UserMatch $m) => $m->level() === 'probable')->count();
+        }
+
+        return $this->notDuplicate && mb_strlen(trim($this->duplicateJustification)) >= self::MIN_JUSTIFICATION;
     }
 
     private function normalizePermissionLocks(array $locks): array
@@ -623,80 +1012,67 @@ class Usuario extends Component
 
     public function resetPassword()
     {
-        $this->temporaryPassword  = Hash::make(123456);
+        $this->temporaryPassword  = Hash::make(AccessMessage::TEMP_PASSWORD);
         $this->temporaryFirstPass = 1;
 
-        // dd($this->user);
-
-        $this->dispatchBrowserEvent('swal', [
-            'position' => 'center',
-            'icon'     => 'warning',
-            'title'    => 'SENHA ALTERADA',
-            'html'     => "
-            <div class='card'>
-                <div class='card-body'>
-                <h4 class='text-bg-primary fw-bold p-2'>NOVA SENHA: 123456</h4>
-                <p class='fw-bold'>USUÁRIO AFETADO:\n
-                <h4 class='fw-bold text-primary'>{$this->user->name}</h4>
-                </p>
-                <p class='text-bg-danger p-2 rounded'>A nova senha surtirá efeito após <strong>SALVAR</strong>. Caso queira desconsiderar essa modificação, basta <strong>CANCELAR</strong>.</p>
-                </div>
-            </div>
-            ",
-
-        ]);
-    }
-
-    public function copyClipboarder()
-    {
-        $text = "
-        SISTEMA SICODE - ACESSO DO USUARIO
-        =====================================\n
-        NOME: {$this->user->name}\n
-        EMAIL: {$this->user->email}\n
-        SENHA: 123456\n
-        SERVIDOR: http://edpbr1204/es/\n
-        =====================================\n
-        ";
-
-        $this->dispatchBrowserEvent('copyToBoard', ['text' => $text]);
-
         $this->dispatchBrowserEvent('torrada', [
-            'status'   => 'success',
-            'menssage' => "Copiado para a área de transferência",
+            'status'   => 'warning',
+            'menssage' => 'A senha volta para a temporária (' . AccessMessage::TEMP_PASSWORD . ') ao salvar. Cancelar desfaz.',
         ]);
     }
 
     public function closeAll()
     {
-        $this->resetValidation();
-
-        $this->temporaryServices = [];
-        $this->temporaryRegions = [];
-        $this->regionGroupSelect = null;
-        $this->baseConstructionSelect = null;
-        $this->baseConstructionList = [];
+        $this->resetEditor();
 
         $this->user = null;
+        $this->open = false;
+    }
 
-        $this->temporaryPassword  = null;
-        $this->temporaryFirstPass = null;
+    /** Perfis em grupos, com a trava (só o superadm trava; admin comum não mexe no que está travado). */
+    public function permissionGroups(): array
+    {
+        $groups = [
+            'Perfis do sistema' => ['superadm', 'admin', 'management', 'engineer', 'responsible', 'operator', 'user', 'btzero', 'onlyparner', 'can_dispatch', 'analyst', 'contract', 'bypassprod'],
+            'Jurídico'          => ['legal_controller', 'legal_field', 'legal_manager'],
+            'Encerramento'      => ['closure_operator', 'closure_manager'],
+        ];
 
-        $this->dispatchBrowserEvent('hideModal');
+        $labels  = UserListQuery::ROLES + ['bypassprod' => 'Despacha como interno (bypass)'];
+        $persist = $this->persistablePermissions();
+
+        return collect($groups)
+            ->map(fn ($keys) => collect($keys)
+                ->filter(fn ($key) => in_array($key, $persist, true))
+                ->map(fn ($key) => ['key' => $key, 'label' => $labels[$key] ?? $key])
+                ->values()->all())
+            ->filter()
+            ->all();
     }
 
     public function render()
     {
-        if ($this->contract && $contract = Contract::with('services')->findOrFail($this->contract)) {
+        if (!$this->open || !$this->user) {
+            return view('livewire.admin.user.actions.usuario', ['contractActivities' => collect(), 'serviceNames' => [], 'accessText' => '']);
+        }
+
+        if ($this->contract && $contract = Contract::with('services')->find($this->contract)) {
             $this->serviceList = $contract->services;
         } else {
             $this->serviceList = null;
         }
 
+        $serviceNames = Service::query()
+            ->whereIn('uuid', collect($this->temporaryServices)->pluck('service_id')->filter())
+            ->pluck('service', 'uuid')
+            ->all();
+
         return view('livewire.admin.user.actions.usuario', [
-            'contractActivities' => $this->contract
-                ? Service::whereRelation('Contracts', 'contracts.id', $this->contract)->orderBy('service')->get()
-                : collect(),
+            'contractActivities' => $this->serviceList ? $this->serviceList->sortBy('service')->values() : collect(),
+            'serviceNames'       => $serviceNames,
+            'accessText'         => $this->user->exists
+                ? AccessMessage::for($this->user, $this->temporaryFirstPass ? true : null)
+                : '',
         ]);
     }
 }

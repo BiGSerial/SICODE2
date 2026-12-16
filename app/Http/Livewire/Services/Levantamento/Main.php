@@ -17,6 +17,7 @@ use Throwable;
 class Main extends Component
 {
     use WithPagination;
+    use \App\Http\Livewire\Concerns\SplitsInternalReturns;
 
     protected $paginationTheme = 'bootstrap';
 
@@ -60,8 +61,9 @@ class Main extends Component
         'tab'     => ['except' => 'producao', 'as' => 'aba'],
     ];
 
-    public function mount($service)
+    public function mount($service, bool $onlyRi = false)
     {
+        $this->onlyRi  = $onlyRi;
         $this->service = Service::where('uuid', $service)->with('Status')->firstOrFail();
         $this->tab     = in_array($this->tab, self::TABS, true) ? $this->tab : 'producao';
     }
@@ -396,6 +398,7 @@ class Main extends Component
                 'n.mmgd',
                 'n.dt_created',
             ])
+            ->tap(fn ($q) => $this->splitInternalReturns($q))
             ->join('notes as n', 'n.id', '=', 'productions.note_id')
             ->where('productions.service_id', $this->service->uuid)
             ->where('productions.user_id', Auth::id())
@@ -434,8 +437,9 @@ class Main extends Component
         $presenter = app(SurveyListRowPresenter::class);
 
         return view('livewire.services.levantamento.main', [
-            'lists' => $lists,
-            'rows'  => $lists->getCollection()->map(fn (Production $item) => $presenter->presentOwn($item)),
+            'lists'   => $lists,
+            'rows'    => $lists->getCollection()->map(fn (Production $item) => $presenter->presentOwn($item)),
+            'riViews' => $this->internalReturnViews($lists->items()),
         ]);
     }
 }

@@ -109,7 +109,7 @@ Como entra no padrão:
 | D{UF}-201 | Nenhuma Ordem selecionada para o despacho. | Selecionar ao menos uma Ordem. |
 | D{UF}-202 | O usuário escolhido não pertence à empresa de destino. | Escolher um usuário da empresa. |
 | D{UF}-203 | A Nota/OV está cancelada. | Não despachar. |
-| D{UF}-204 | Obra travada: há RI (Retorno Interno) aberto com o Desenho. | Aguardar o retorno do Desenho. |
+| D{UF}-204 | Obra travada: há RI (Retorno Interno) em aberto com outra atividade. | Aguardar o encerramento do RI (ou a gestão cancelar). |
 | D{UF}-205 | O serviço técnico de Encerramento não está provisionado. | Abrir chamado (configuração). |
 | D{UF}-206 | A Ordem não existe mais. | Fechar e selecionar de novo. |
 | D{UF}-207 | Ordem cancelada, encerrada no SAP, fora da meta, não elegível (LIB, Nota válida, 0020 CONF) ou de outra Nota. | Ler a mensagem. |
@@ -160,6 +160,67 @@ Como entra no padrão:
 | D{UF}-358 | Já existe descancelamento em aberto para o mesmo escopo. | Seguir a solicitação aberta. |
 | D{UF}-379 | Regra do descancelamento sem código específico. | Ler a mensagem. |
 
+## Retorno Interno (400–499)
+
+Módulo único do RI (`App\Services\InternalReturn`, plano em `docs/ri/PLANO_RI.md`).
+
+| Código | Causa | O que fazer |
+|---|---|---|
+| D{UF}-401 | Pedido, complemento ou entrega com dado faltando (Nota/OV, solicitante, destino, mensagem) ou anexo inválido. | Preencher o que a mensagem pede. |
+| D{UF}-402 | A ação não vale na situação atual do RI (ex.: validar um RI que ainda não foi entregue). | Atualizar a tela. |
+| D{UF}-403 | A origem do RI não está registrada no código. | Abrir chamado. |
+| D{UF}-404 | O solicitante já tem RI ativo desta atividade para o mesmo serviço na Nota/OV. | Complementar o RI aberto. |
+| D{UF}-405 | A atividade não está habilitada para abrir RI. | Administração → Configurações → Retorno interno. |
+| D{UF}-406 | A origem não pode devolver para este serviço. | Administração → Configurações → Retorno interno (rotas). |
+| D{UF}-407 | Tipo de solicitação inválido. Não é mais emitido: o motivo do RI é a categoria do catálogo. | — |
+| D{UF}-408 | Ação só do solicitante do RI (validar, devolver, complementar). | Pedir ao solicitante. |
+| D{UF}-409 | Ação só do executor do RI (iniciar, entregar). | Pedir ao executor ou ao despachante. |
+| D{UF}-410 | O executor escolhido está excluído ou sem movimento recente na atividade. | Escolher um executor ativo. |
+| D{UF}-411 | O RI não existe mais. | Atualizar a tela. |
+| D{UF}-412 | O tipo de solicitação exige anexo (ou comentário). | Anexar o arquivo. |
+| D{UF}-413 | Ação só do despachante (do destino ou da origem). | Pedir ao despachante. |
+| D{UF}-414 | Configuração do RI inválida (prazo, janela ou rota). | Ler a mensagem. |
+| D{UF}-415 | A categoria escolhida não vale para a atividade que recebe o RI. | Escolher outra, ou marcar a atividade na categoria (Categorias e motivos). |
+| D{UF}-499 | Regra do RI sem código específico. | Ler a mensagem. |
+
+## Contratação (500–549)
+
+Telas `construction.*` (menu da Contratação). Exceção `App\Services\Hiring\HiringException`. Sub-faixas: 500–509 retorno interno · 510–519 lista de contratação e envio à viabilidade · 520–529 à contratar · 530–539 obras contratadas · 540–548 consulta e responsável.
+
+| Código | Causa | O que fazer |
+|---|---|---|
+| D{UF}-500 | O serviço escolhido não recebe retorno interno da Contratação. | Escolher outro; as rotas ficam em Administração → Configurações → Retorno interno. |
+| D{UF}-501 | O retorno interno não está mais na lista "Aguardando retorno interno" (já decidido ou excluído). | Atualizar a tela. |
+| D{UF}-502 | O retorno interno ainda está em resolução: só depois de resolvido dá para enviar à viabilidade ou devolver. | Aguardar o serviço resolver. |
+| D{UF}-503 | Atualizar o pedido de um RI já entregue, ou devolver um RI já encerrado ou cancelado. | Devolver para correção (entregue) ou abrir novo retorno interno (encerrado). |
+| D{UF}-508 | A obra não tem ordem aberta (fora ENT/ENC) para a viabilidade. | Conferir as ordens no SAP. |
+| D{UF}-509 | Nenhuma obra ou retorno interno selecionado. | Marcar as linhas. |
+| D{UF}-510 | Lista de Contratação: obra marcada para viabilidade ou retorno interno não está mais disponível (já tem viabilidade, está em retorno interno ou saiu das regras da lista). | Atualizar a tela. |
+| D{UF}-511 | Envio à viabilidade: a obra não tem ordem aberta (fora ENT/ENC) para vincular. | Conferir as ordens no SAP. |
+| D{UF}-520 | À contratar: "Contratar" sem nenhuma obra marcada. | Marcar as obras e repetir. |
+| D{UF}-521 | À contratar: obra marcada saiu da lista (já contratada, concluída ou inexistente). | Atualizar a tela; conferir em Obras contratadas. |
+| D{UF}-522 | À contratar: viabilidade não aprovada ou rejeitada não pode ser contratada. | Aguardar a aprovação da viabilidade. |
+| D{UF}-523 | Usuário sem vínculo de serviço com a Contratação tentou agir na tela (À contratar ou modal de edição). | Pedir o acesso ao administrador. |
+| D{UF}-524 | Editar/recontratar: viabilidade inexistente ou fora das listas da Contratação. | Atualizar a tela. |
+| D{UF}-525 | Editar: trocar parceira/responsável de viabilidade já concluída. | Usar "Recontratação" (cria novo envio). |
+| D{UF}-526 | Editar em massa sem nenhuma viabilidade selecionada. | Marcar as viabilidades e repetir. |
+| D{UF}-530 | Obras contratadas: a obra pedida (editar, excluir, baixar arquivo) não está na lista (inexistente, já excluída ou não contratada). | Atualizar a tela. |
+| D{UF}-531 | Obras contratadas: exclusão depois de 24 h da criação do registro (só o superadm exclui depois disso). | Pedir ao superadm. |
+| D{UF}-549 | Regra da Contratação sem código específico. | Ler a mensagem. |
+
+## Usuários (550–569)
+
+Administração → Cadastros → Usuários (`Admin\User\Table`, editor `Admin\User\Actions\Usuario`). Exceção `App\Services\Users\UserAdminException`. Busca por contexto e duplicidade: `docs/admin/USUARIOS.md`.
+
+| Código | Causa | O que fazer |
+|---|---|---|
+| D{UF}-550 | "Novo usuário": há cadastro que provavelmente é a mesma pessoa e ele não foi conferido (nem reativado, nem descartado com justificativa). | Conferir os parecidos; reativar o antigo ou justificar por que é outra pessoa. |
+| D{UF}-551 | O usuário pedido não está no alcance de quem age (empresa fora das visíveis do perfil contrato) ou não existe mais. | Atualizar a tela; pedir à administração EDP. |
+| D{UF}-552 | Remover a si mesmo ou o administrador principal. | Pedir a outro administrador. |
+| D{UF}-553 | O e-mail já pertence a outro cadastro, ativo ou removido. | Usar "Conferir" do assistente e reativar o cadastro antigo. |
+| D{UF}-554 | Reativar ou trazer para a sua empresa um cadastro de empresa que você não administra. | Pedir à administração EDP a transferência. |
+| D{UF}-569 | Regra do cadastro de usuários sem código específico. | Ler a mensagem. |
+
 ## Não previstos (900–999)
 
 | Código | Onde | O que fazer |
@@ -175,6 +236,7 @@ Como entra no padrão:
 | D{UF}-908 | Arquivos e evidências. | Buscar o id no log do dia. |
 | D{UF}-909 | Engenharia e Responsável. | Buscar o id no log do dia. |
 | D{UF}-910 | Administração e Configuração. | Buscar o id no log do dia. |
+| D{UF}-911 | Retorno Interno (pedido, despacho, entrega, validação, configuração). | Buscar o id no log do dia. |
 | D{UF}-999 | Outras telas (Project Review, relatórios, componentes…). | Buscar o id no log do dia. |
 
 Nos 9xx a mensagem pode trazer o texto da regra legada (`Nota já cancelada. (DSP-903-261210143205-K3XQ)`). Nesse caso não é bug: é regra que ainda não ganhou código próprio, registrada no log como *warning*. Sem texto de regra (`Erro inesperado (…)`, ou o texto fixo da tela com o sufixo), é bug: o log traz a exceção como *error*.

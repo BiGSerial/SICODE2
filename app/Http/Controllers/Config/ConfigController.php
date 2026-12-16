@@ -79,6 +79,11 @@ class ConfigController extends Controller
         return view('config.self_assign_rules');
     }
 
+    public function internalReturnRules()
+    {
+        return view('config.internal_return_rules');
+    }
+
     public function analysisClosureRules()
     {
         return view('config.analysis_closure_rules');

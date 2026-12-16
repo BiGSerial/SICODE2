@@ -2,23 +2,17 @@
 
 namespace App\Services\Closure\Queries;
 
-use App\Models\Closure\{ClosureIssue, ClosureOrderState};
+use App\Models\Closure\ClosureOrderState;
 use App\Models\{Company, User};
 use App\Services\Closure\{ClosureEligibleOrders, ClosureStatusUserRouteService};
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 /**
- * Consultas das caixas de Medição e Fiscalização.
- *  - acompanhando (visão): TODAS as Ordens elegíveis do Encerramento (despachadas ou não, a mesma base do Despacho) cujo status usuário
+ * Consulta do "Em acompanhamento" de Medição e Fiscalização: TODAS as Ordens elegíveis do Encerramento (despachadas ou não, a mesma base do Despacho) cujo status usuário
  *    ATUAL (orders.statusUser) está mapeado para a área. Consulta ao vivo: a Ordem sai da caixa sozinha quando o status muda.
- *  - despachadas (ação): pendências (closure_issues) abertas para a área.
  */
 class ClosureInboxQuery
 {
-    /** Situações em que a pendência ainda pede algo da área de destino. */
-    public const OPEN_ISSUE_STATUSES = [ClosureIssue::STATUS_OPEN, ClosureIssue::STATUS_REQUESTED, ClosureIssue::STATUS_RETURNED];
-
     public function __construct(
         private ClosureStatusUserRouteService $routes,
         private ClosureDispatchListQuery $list,
@@ -50,12 +44,10 @@ class ClosureInboxQuery
             'search'      => (string) ($filters['search'] ?? ''),
             'bulk'        => array_values(array_filter($filters['bulk'] ?? [])),
             'types'       => in_array($type, ['P', 'M', 'F'], true) ? [$type] : [],
-            // Aba "Despachos para retorno": só Ordens que o Encerramento já despachou (têm estado), sem as não despachadas.
-            'onlyDispatched' => !empty($filters['onlyDispatched']),
-            'assigneeId'     => ($filters['holderUserId'] ?? null) ?: null,
-            'assigneeIds'    => array_values(array_filter((array) ($filters['holderUserIds'] ?? []))),
-            'companyId'      => ($filters['companyId'] ?? null) ?: null,
-            'companyIds'     => array_values(array_filter((array) ($filters['companyIds'] ?? []))),
+            'assigneeId'  => ($filters['holderUserId'] ?? null) ?: null,
+            'assigneeIds' => array_values(array_filter((array) ($filters['holderUserIds'] ?? []))),
+            'companyId'   => ($filters['companyId'] ?? null) ?: null,
+            'companyIds'  => array_values(array_filter((array) ($filters['companyIds'] ?? []))),
         ];
     }
 
@@ -73,11 +65,10 @@ class ClosureInboxQuery
 
     /**
      * Quantas Ordens elegíveis há em cada status mapeado (cartões-filtro), sem os demais filtros.
-     * Com $dispatchedOnly conta só as já despachadas pelo Encerramento (aba "Despachos para retorno").
      *
      * @return array<string, int> prefixo => quantidade (todos os mapeados, inclusive 0)
      */
-    public function accompanyingCounts(string $area, bool $dispatchedOnly = false): array
+    public function accompanyingCounts(string $area): array
     {
         $mapped = $this->routes->prefixesFor($area);
         $counts = array_fill_keys($mapped, 0);
@@ -86,14 +77,9 @@ class ClosureInboxQuery
             return $counts;
         }
 
-        $facets     = $this->eligible->facets()['orders'];
-        $dispatched = $dispatchedOnly ? array_flip(ClosureOrderState::query()->pluck('order_id')->all()) : null;
+        $facets = $this->eligible->facets()['orders'];
 
         foreach (array_keys($this->eligible->all()) as $id) {
-            if ($dispatched !== null && !isset($dispatched[$id])) {
-                continue;
-            }
-
             $status = (string) ($facets[$id]['s'] ?? '');
 
             if ($status !== '' && isset($counts[$status])) {
@@ -122,21 +108,5 @@ class ClosureInboxQuery
             'users'     => $userIds === [] ? collect() : User::query()->whereIn('id', $userIds)->orderBy('name')->get(['id', 'name']),
             'companies' => $companyIds === [] ? collect() : Company::withTrashed()->whereIn('id', $companyIds)->orderBy('name')->get(['id', 'name']),
         ];
-    }
-
-    /** Pendências da área (todas as situações; o filtro de situação é da tela). */
-    public function dispatched(string $area, ?string $status = null): Builder
-    {
-        $query = ClosureIssue::query()
-            ->where('destination_area', $area)
-            ->with(['Order.Note', 'Category', 'Subcategory']);
-
-        if ($status === 'open') {
-            $query->whereIn('status', self::OPEN_ISSUE_STATUSES);
-        } elseif ($status === 'done') {
-            $query->whereNotIn('status', self::OPEN_ISSUE_STATUSES);
-        }
-
-        return $query->orderByDesc('requested_at')->orderByDesc('id');
     }
 }

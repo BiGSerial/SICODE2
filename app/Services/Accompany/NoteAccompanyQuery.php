@@ -3,6 +3,7 @@
 namespace App\Services\Accompany;
 
 use App\Models\{Production, Service};
+use App\Services\InternalReturn\Contracts\InternalReturnQuery;
 use App\Support\Ops\SapUnchanged;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -15,20 +16,24 @@ use Illuminate\Database\Eloquent\Builder;
 class NoteAccompanyQuery
 {
     /**
-     * @param array{search?: string, multi?: array<int, string>, rubrica?: array<int, string>, city?: array<int, string>} $criteria
+     * @param array{search?: string, multi?: array<int, string>, rubrica?: array<int, string>, city?: array<int, string>, only_ri?: bool} $criteria
      * @param array<string, mixed> $profile ActivityAccompanyProfile::for()
      * @param bool $withSapWaiting false = sem as finalizadas que aguardam o SAP (botão "Ocultar finalizadas")
      */
     public function query(string $serviceUuid, string $userId, array $criteria, array $profile, bool $withSapWaiting = true): Builder
     {
         $service = Service::query()->where('uuid', $serviceUuid)->first();
+        $onlyRi  = (bool) ($criteria['only_ri'] ?? false);
+        $returns = app(InternalReturnQuery::class);
 
         $query = Production::query()
             ->join('notes', 'productions.note_id', '=', 'notes.id')
             ->where('productions.service_id', $serviceUuid)
             ->where('productions.user_id', $userId)
             ->where(fn ($q) => $q->where('productions.completed', false)
-                ->when($withSapWaiting && $service, fn ($w) => $w->orWhere(fn ($done) => SapUnchanged::applyNoteHold($done, $service))))
+                ->when($withSapWaiting && $service && !$onlyRi, fn ($w) => $w->orWhere(fn ($done) => SapUnchanged::applyNoteHold($done, $service))))
+            // RI fica em "Meus RIs" (a mesma lista, só com RI); fora dela, nunca aparece.
+            ->tap(fn ($q) => $onlyRi ? $returns->onlyInternalReturns($q) : $returns->excludeInternalReturns($q))
             ->select('productions.*')
             ->with('Note');
 

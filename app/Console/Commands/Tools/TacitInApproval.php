@@ -3,7 +3,7 @@
 namespace App\Console\Commands\Tools;
 
 use App\Console\Commands\Concerns\ShowsProgress;
-use App\Models\{Production, Reclaim, Service, User, ViabilityApproval};
+use App\Models\{Service, User, ViabilityApproval};
 use App\Support\SicodeRules;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
@@ -82,54 +82,8 @@ class TacitInApproval extends Command
                                  */
                                 if ($approval->reclaims->isEmpty() && !$approval->note->files()->where('file_name', 'like', 'PROJETO%')->where('service_id', $this->serviceId)->exists()) {
 
-                                    if (Reclaim::hasActiveForService($approval->note_id, $this->serviceId)) {
-                                        continue;
-                                    }
-
-                                    $production = null;
-
-                                    // Verifica se já existe uma produção finalizada para o mesmo serviço e nota
-                                    // Se existir, cria uma nova produção com o mesmo usuário e empresa
-                                    $hasProduction = Production::where('service_id', $this->serviceId)
-                                        ->where('note_id', $approval->note_id)
-                                        ->where('completed', true)
-                                        ->orderBy('completed_at', 'desc')
-                                        ->first();
-
-                                    if ($hasProduction) {
-                                        $production = Production::create([
-                                            'note_id'     => $approval->note_id,
-                                            'service_id'  => $this->serviceId,
-                                            'completed'   => false,
-                                            'd5'          => true,
-                                            'att_at'      => now(),
-                                            'att_by'      => $approval->user_id,
-                                            'dispatch_at' => now(),
-                                            'dispatch_by' => $approval->user_id,
-                                            'user_id'     => $hasProduction->user_id,
-                                            'company_id'  => $hasProduction->company_id,
-                                            'status'      => 2,
-                                            'dt_note'     => $approval->note->dt_status,
-                                            'dhstats'     => $approval->note->dt_status,
-                                            'status_note' => $approval->note->nstats,
-                                            'centroTrab'  => $approval->note->centerjob,
-                                        ]);
-                                    }
-
-                                    $toReclaim = $approval->reclaims()->create([
-                                        'service_id'    => $this->serviceId,
-                                        'note_id'       => $approval->note_id,
-                                        'production_id' => $production ? $production->id : null,
-                                        'category'      => "ANEXAR PDF",
-
-                                    ]);
-
-                                    if ($toReclaim) {
-                                        $toReclaim->Comments()->create([
-                                            'user_id' => $approval->user_id,
-                                            'message' => "Gentileza Anexar PDF.\n >> Enviado automáticamente por System Admin <<",
-                                        ]);
-                                    }
+                                    // Pede o PDF ao Desenho por RI (módulo de Retorno Interno; regra única no ajudante da viabilidade).
+                                    \App\Services\Viability\InternalReturn\ViabilityInternalReturn::askProjectPdf($approval, (string) $this->serviceId);
 
                                     continue;
 
@@ -168,54 +122,8 @@ class TacitInApproval extends Command
                                         $approval->tacit = true;
                                         $approval->save();
 
-                                        if (Reclaim::hasActiveForService($approval->note_id, $this->serviceId)) {
-                                            continue;
-                                        }
-
-                                        $production = null;
-
-                                        // Verifica se já existe uma produção finalizada para o mesmo serviço e nota
-                                        // Se existir, cria uma nova produção com o mesmo usuário e empresa
-                                        $hasProduction = Production::where('service_id', $this->serviceId)
-                                            ->where('note_id', $approval->note_id)
-                                            ->where('completed', true)
-                                            ->orderBy('completed_at', 'desc')
-                                            ->first();
-
-                                        if ($hasProduction) {
-                                            $production = Production::create([
-                                                'note_id'     => $approval->note_id,
-                                                'service_id'  => $this->serviceId,
-                                                'completed'   => false,
-                                                'd5'          => true,
-                                                'att_at'      => now(),
-                                                'att_by'      => $approval->user_id,
-                                                'dispatch_at' => now(),
-                                                'dispatch_by' => $approval->user_id,
-                                                'user_id'     => $hasProduction->user_id,
-                                                'company_id'  => $hasProduction->company_id,
-                                                'status'      => 2,
-                                                'dt_note'     => $approval->note->dt_status,
-                                                'dhstats'     => $approval->note->dt_status,
-                                                'status_note' => $approval->note->nstats,
-                                                'centroTrab'  => $approval->note->centerjob,
-                                            ]);
-                                        }
-
-                                        $toReclaim = $approval->reclaims()->create([
-                                            'service_id'    => $this->serviceId,
-                                            'note_id'       => $approval->note_id,
-                                            'production_id' => $production ? $production->id : null,
-                                            'category'      => "ANEXAR PDF",
-
-                                        ]);
-
-                                        if ($toReclaim) {
-                                            $toReclaim->Comments()->create([
-                                                'user_id' => $approval->user_id,
-                                                'message' => "Gentileza Anexar PDF.\n >> Enviado automáticamente por System Admin <<",
-                                            ]);
-                                        }
+                                        // Pede o PDF ao Desenho por RI (módulo de Retorno Interno; regra única no ajudante da viabilidade).
+                                        \App\Services\Viability\InternalReturn\ViabilityInternalReturn::askProjectPdf($approval, (string) $this->serviceId);
                                     }
 
                                 } elseif (
@@ -233,54 +141,8 @@ class TacitInApproval extends Command
                                         $approval->save();
 
                                     } elseif (!$approval->note->files()->where('file_name', 'like', 'PROJETO%')->exists()) {
-                                        if (Reclaim::hasActiveForService($approval->note_id, $this->serviceId)) {
-                                            continue;
-                                        }
-
-                                        $production = null;
-
-                                        // Verifica se já existe uma produção finalizada para o mesmo serviço e nota
-                                        // Se existir, cria uma nova produção com o mesmo usuário e empresa
-                                        $hasProduction = Production::where('service_id', $this->serviceId)
-                                            ->where('note_id', $approval->note_id)
-                                            ->where('completed', true)
-                                            ->orderBy('completed_at', 'desc')
-                                            ->first();
-
-                                        if ($hasProduction) {
-                                            $production = Production::create([
-                                                'note_id'     => $approval->note_id,
-                                                'service_id'  => $this->serviceId,
-                                                'completed'   => false,
-                                                'd5'          => true,
-                                                'att_at'      => now(),
-                                                'att_by'      => $approval->user_id,
-                                                'dispatch_at' => now(),
-                                                'dispatch_by' => $approval->user_id,
-                                                'user_id'     => $hasProduction->user_id,
-                                                'company_id'  => $hasProduction->company_id,
-                                                'status'      => 2,
-                                                'dt_note'     => $approval->note->dt_status,
-                                                'dhstats'     => $approval->note->dt_status,
-                                                'status_note' => $approval->note->nstats,
-                                                'centroTrab'  => $approval->note->centerjob,
-                                            ]);
-                                        }
-
-                                        $toReclaim = $approval->reclaims()->create([
-                                            'service_id'    => $this->serviceId,
-                                            'note_id'       => $approval->note_id,
-                                            'production_id' => $production ? $production->id : null,
-                                            'category'      => "ANEXAR PDF",
-
-                                        ]);
-
-                                        if ($toReclaim) {
-                                            $toReclaim->Comments()->create([
-                                                'user_id' => $approval->user_id,
-                                                'message' => "Gentileza Anexar PDF.\n >> Enviado automáticamente por System Admin <<",
-                                            ]);
-                                        }
+                                        // Pede o PDF ao Desenho por RI (módulo de Retorno Interno; regra única no ajudante da viabilidade).
+                                        \App\Services\Viability\InternalReturn\ViabilityInternalReturn::askProjectPdf($approval, (string) $this->serviceId);
                                     } elseif ($approval->note->files()->where('file_name', 'like', 'PROJETO%')->exists() && $approval->tacit) {
                                         $approval->approved    = true;
                                         $approval->tacit       = true;

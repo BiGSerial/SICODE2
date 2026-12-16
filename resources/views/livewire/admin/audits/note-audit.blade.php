@@ -77,7 +77,7 @@
                                 <th>Usuário</th>
                                 <th>Ação</th>
                                 <th>Modelo</th>
-                                <th>Nota/OV</th>
+                                <th class="is-left">Nota/OV</th>
                                 <th>Atividade</th>
                                 <th>O que mudou</th>
                                 <th>Registro</th>

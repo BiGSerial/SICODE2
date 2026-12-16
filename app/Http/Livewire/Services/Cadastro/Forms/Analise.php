@@ -390,6 +390,9 @@ Att,
                 'status'     => 5,
             ]);
 
+            // Produção de RI concluída = RI entregue à origem (módulo de Retorno Interno).
+            app(\App\Services\InternalReturn\Contracts\InternalReturns::class)->deliverForProduction($this->production->id, auth()->user());
+
             $this->clean();
             $this->dispatchBrowserEvent('hideModal');
             $this->emit('refresh_accomany');

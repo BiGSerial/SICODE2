@@ -302,19 +302,7 @@
                                                         </select>
                                                     </div>
 
-                                                    <div class="col-4 mb-3">
-                                                        <label for="" class="form-label">Categoria:</label>
-                                                        <select
-                                                            class="form-select form-select-sm border border-secondary"
-                                                            wire:model="category">
-                                                            <option value="">
-                                                                Selecione </option>
-                                                            @foreach (SelectOptions::getReclaimsOptions() as $option)
-                                                                <option value="{{ $option->value }}">
-                                                                    {{ $option->info }}</option>
-                                                            @endforeach
-                                                        </select>
-                                                    </div>
+                                                    <x-ri.category-picker class="col-4 mb-3" cols="col-12" :categories="$this->riCategories" :subcategories="$this->riSubcategories" />
                                                     <div class="col">
                                                         <div class="card">
                                                             @if ($service && !$production)
@@ -398,18 +386,7 @@
                                                         @endforeach
                                                     </select>
                                                 </div>
-                                                <div class="col-4 mb-3">
-                                                    <label for="" class="form-label">Categoria:</label>
-                                                    <select class="form-select form-select-sm border border-secondary"
-                                                        wire:model="category">
-                                                        <option value="">
-                                                            Selecione </option>
-                                                        @foreach (SelectOptions::getReclaimsOptions() as $option)
-                                                            <option value="{{ $option->value }}">
-                                                                {{ $option->info }}</option>
-                                                        @endforeach
-                                                    </select>
-                                                </div>
+                                                <x-ri.category-picker class="col-4 mb-3" cols="col-12" :categories="$this->riCategories" :subcategories="$this->riSubcategories" />
                                                 <div class="col">
                                                     <div class="card">
                                                         @if ($service && !$production)

@@ -25,13 +25,10 @@ class ConstructionController extends Controller
         ]);
     }
 
+    /** A antiga tela "Retorno de viabilidade" (sem entrada no menu) saiu: o endereço leva a "Aguardando retorno interno". */
     public function returned(Request $request)
     {
-        $service = Service::where('uuid', $request->route('service'))->first();
-
-        return view('services.' . $service->folder . '.returned', [
-            'service' => $service,
-        ]);
+        return redirect()->route('construction.waiting', ['service' => $request->route('service')]);
     }
 
     public function historic(Request $request)
@@ -61,13 +58,10 @@ class ConstructionController extends Controller
         ]);
     }
 
-
     // REDIRECIONADOR RESPONSER CONSTRUÇÃO
     public function responser_main()
     {
         return view('construction.responser.main');
     }
-
-
 
 }

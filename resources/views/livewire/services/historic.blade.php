@@ -370,14 +370,11 @@
                         ">
                                 <td class="fw-bold">
                                     <div class="d-flex align-items-center gap-1">
+                                        <x-ops.copy :value="$list->Note->note" label="Nota/OV" />
                                         <span>{{ $list->Note->note }}</span>
                                         @if ($list->d5)
                                             <span class="badge text-bg-primary">RI</span>
                                         @endif
-                                        <button type="button" class="copy-text btn btn-link btn-sm p-0 text-secondary"
-                                            data-value="{{ $list->Note->note }}" title="Copiar número da nota">
-                                            <i class="ri-file-copy-line"></i>
-                                        </button>
                                     </div>
                                 </td>
                                 <td>
@@ -536,29 +533,3 @@
 
 </div>
 </div>
-
-
-@push('script')
-    <script>
-        const copyTextCells = document.querySelectorAll('.copy-text');
-
-        copyTextCells.forEach(cell => {
-            cell.addEventListener('click', () => {
-                const value = cell.getAttribute('data-value');
-                copyToClipboard(value);
-                livewire.emit('getCopy',
-                    `Valor "${value}" copiado para a área de transferência.`);
-                // alert(`Valor "${value}" copiado para a área de transferência.`);
-            });
-        });
-
-        function copyToClipboard(text) {
-            const textArea = document.createElement('textarea');
-            textArea.value = text;
-            document.body.appendChild(textArea);
-            textArea.select();
-            document.execCommand('copy');
-            document.body.removeChild(textArea);
-        }
-    </script>
-@endpush

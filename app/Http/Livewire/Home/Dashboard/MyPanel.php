@@ -133,7 +133,33 @@ class MyPanel extends Component
             'recent'     => $this->recentActivity(),
             'firstName'  => $this->firstName(),
             'greeting'   => $this->greeting(),
+            // Retorno interno com você: destaque no topo (insistência, docs/ri/PLANO_RI.md §3.7).
+            'riCounts'    => app(\App\Services\InternalReturn\Contracts\InternalReturnQuery::class)->countsFor((string) auth()->id()),
+            'riByService' => $this->internalReturnsByService(),
         ]);
+    }
+
+    /**
+     * RIs com o usuário por atividade de destino, para o atalho de cada uma (menu da atividade → Retorno interno → Meus RIs):
+     * quantos, se algum estourou o prazo e há quanto tempo o mais antigo está parado.
+     *
+     * @return list<array{service: string, name: string, count: int, late: bool, oldest: ?string}>
+     */
+    private function internalReturnsByService(): array
+    {
+        $page = app(\App\Services\InternalReturn\Contracts\InternalReturnQuery::class)
+            ->openFor((string) auth()->id(), new \App\Services\InternalReturn\Data\InternalReturnFilters(perPage: 500));
+
+        return collect($page->items())
+            ->groupBy(fn ($ri) => $ri->destinationServiceId)
+            ->map(fn ($items, $service) => [
+                'service' => (string) $service,
+                'name'    => (string) ($items->first()->destinationName ?? 'Atividade'),
+                'count'   => $items->count(),
+                'late'    => $items->contains(fn ($ri) => $ri->breached),
+                'oldest'  => $items->pluck('stageEnteredAt')->filter()->min()?->diffForHumans(null, \Carbon\CarbonInterface::DIFF_ABSOLUTE, true),
+            ])
+            ->sortBy('name')->values()->all();
     }
 
     /** @return array{service: ?string, from: string, to: string, include_ri: bool} */

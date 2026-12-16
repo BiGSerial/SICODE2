@@ -2,16 +2,20 @@
 
 namespace App\Helpers;
 
+use App\Support\Conclusions\Conclusions;
+
 class SelectOptions
 {
     public static function getReclaimsOptions()
     {
-        return [
-            (object)['info' => '(RI) ANEXAR PDF AO PROJETO', 'value' => 'ANEXAR PDF', 'needFile' => true],
-            (object)['info' => '(RI) LIBERAR PROJETO NO EO', 'value' => 'LIBERAR EO', 'needFile' => false],
-            (object)['info' => '(RI) ANEXAR PDF E LIBERAR PROJETO NO EO', 'value' => 'ANEXAR E LIBERAR', 'needFile' => true],
-            (object)['info' => '(RI) ALTERAÇÃO NO PROJETO', 'value' => 'ALTERAR PROJETO', 'needFile' => true],
-        ];
+        $needFile = ['ANEXAR PDF', 'ANEXAR E LIBERAR', 'ALTERAR PROJETO'];
+
+        // Conclusão nova do cadastro não exige arquivo: quem exige é a subcategoria do RI.
+        return array_map(function (object $option) use ($needFile) {
+            $option->needFile = in_array($option->value, $needFile, true);
+
+            return $option;
+        }, Conclusions::objects('retorno_interno'));
     }
 
     public static function getRejectOptions()
@@ -65,32 +69,18 @@ class SelectOptions
 
     public static function getPublicationOptions()
     {
-        return [
-
-            (object)['info' => 'LIBERAR PARA LIGAÇÃO', 'value' => 'LIBERADO PARA LIGAÇÃO'],
-            (object)['info' => 'OBRA CANCELADA', 'value' => 'OBRA CANCELADA'],
-            (object)['info' => 'OBRA INFORMADA INDEVIDAMENTE', 'value' => 'OBRA INFORMADA INDEVIDAMENTE'],
-            (object)['info' => 'OBRA PUBLICADA (SOLICITACAO)', 'value' => 'OBRA PUBLICADA (SOLICITACAO)'],
-        ];
+        return Conclusions::objects('publicacao');
     }
 
     public static function getPaymentsOptions()
     {
-        return [
-            (object)['info' => 'LIBERAÇÃO DE CARTA', 'value' => 'LIBERACAO DE CARTA'],
-            (object)['info' => 'PAGAMENTO PARCIAL', 'value' => 'PAGAMENTO PARCIAL'],
-            (object)['info' => 'PAGAMENTO TOTAL COM RETENCAO DE CARTA', 'value' => 'PAGAMENTO TOTAL COM RETENCAO'],
-            (object)['info' => 'PAGAMENTO TOTAL', 'value' => 'PAGAMENTO TOTAL'],
-        ];
+        return Conclusions::objects('pagamento');
     }
 
     public static function verifyNeedFilesReclaims($item)
     {
 
-
         foreach (static::getReclaimsOptions() as $option) {
-
-
 
             if ($option->value == $item) {
 
@@ -161,7 +151,7 @@ class SelectOptions
             (object)['reason' => '13 - Padrão de Entrada', 'value' => '13_PADRAO DE ENTRADA'],
             (object)['reason' => '14 - Para-raio', 'value' => '14_PARA-RAIO'],
             (object)['reason' => '15 - Sinalização', 'value' => '15_SINALIZACAO'],
-            (object)['reason' => '16 - Outros', 'value' => '16_OUTROS']
+            (object)['reason' => '16 - Outros', 'value' => '16_OUTROS'],
         ];
     }
 
@@ -186,67 +176,42 @@ class SelectOptions
 
     public static function getComissionEnd()
     {
-        return [
-            (object)['reason' => '(58) Inspeção Rejeitada', 'value' => 'INSPECAO REJEITADA', 'block' => false],
-            (object)['reason' => '(61) Inspeção Aprovada', 'value' => 'INSPECAO APROVADA', 'block' => false]
-        ];
+        return Conclusions::objects('comissionamento');
     }
-
 
     public static function getSupervisionEnd()
     {
-        return [
-            (object)['reason' => 'Fiscalizado Sem Pendências', 'value' => 'FISCALIZADO SEM PENDENCIAS', 'block' => false],
-            (object)['reason' => 'Fiscalizado Com Pendências', 'value' => 'FISCALIZADO COM PENDENCIAS', 'block' => true],
-            (object)['reason' => 'Obra Não Executada', 'value' => 'OBRA NAO EXECUTADA', 'block' => true]
-        ];
+        return Conclusions::objects('fiscalizacao');
     }
-
 
     /** Conclusão da fiscalização de retorno de D5 (produção dfive): decisão binária. */
     public static function getD5ReturnSupervisionEnd()
     {
-        return [
-            (object)['reason' => 'Resolvido', 'value' => 'RESOLVIDO', 'block' => false],
-            (object)['reason' => 'Não Resolvido', 'value' => 'NAO RESOLVIDO', 'block' => true],
-        ];
+        return Conclusions::objects('fiscalizacao_d5');
     }
-
 
     public static function getReverseFluxConclusion()
     {
         return [
             (object)['reason' => 'Estudo Detalhado', 'value' => 'ESTUDO DETALHADO', 'block' => false],
             (object)['reason' => 'Estudo Simples', 'value' => 'ESTUDO SIMPLES', 'block' => false],
-            (object)['reason' => 'Sem Estudo', 'value' => 'SEM ESTUDO', 'block' => false]
+            (object)['reason' => 'Sem Estudo', 'value' => 'SEM ESTUDO', 'block' => false],
         ];
     }
 
     public static function getReverseFluxEnd($studyType = null)
     {
-        $options = [
-            'ESTUDO DETALHADO' => [
-                (object)['reason' => 'NE - Alimentador', 'value' => 'NE - ALIMENTADOR', 'block' => false],
-                (object)['reason' => 'NE - Transformador', 'value' => 'NE - TRANSFORMADOR', 'block' => false],
-            ],
-            'ESTUDO SIMPLES' => [
-                (object)['reason' => 'ISR', 'value' => 'ISR', 'block' => false],
-                (object)['reason' => 'DSR', 'value' => 'DSR', 'block' => false],
-                (object)['reason' => 'LigaGD', 'value' => 'LIGAGD', 'block' => false],
-            ],
-            'SEM ESTUDO' => [
-                (object)['reason' => 'NE - Outros Motivos', 'value' => 'NE - OUTROS MOTIVOS', 'block' => false],
-                (object)['reason' => 'Fast Track', 'value' => 'FAST TRACK', 'block' => false],
-                (object)['reason' => 'Grid Zero', 'value' => 'GRID ZERO', 'block' => false],
-                (object)['reason' => 'PG', 'value' => 'PG', 'block' => false],
-            ],
+        $lists = [
+            'ESTUDO DETALHADO' => 'fluxo_reverso_detalhado',
+            'ESTUDO SIMPLES'   => 'fluxo_reverso_simples',
+            'SEM ESTUDO'       => 'fluxo_reverso_sem_estudo',
         ];
 
         if ($studyType) {
-            return $options[$studyType] ?? [];
+            return isset($lists[$studyType]) ? Conclusions::objects($lists[$studyType]) : [];
         }
 
-        return array_merge(...array_values($options));
+        return array_merge(...array_map(fn ($list) => Conclusions::objects($list), array_values($lists)));
     }
 
     public static function isValidReverseFluxConclusion($studyType, $conclusion)
@@ -259,8 +224,6 @@ class SelectOptions
 
         return false;
     }
-
-
 
     // OPÇÕES DE ORGÃO EXTERNO
 
@@ -339,44 +302,41 @@ class SelectOptions
     //         ],
     //     ];
 
-
     // }
 
     public static function getProtocolReasons()
     {
         return [
             (object)[
-                'reason' => 'Aguardando Pagamento',
-                'value'  => 'AGUARDANDO_PAGAMENTO',
-                'prefix' => 'APAGTO',
-                'color'  => 'warning',
+                'reason'  => 'Aguardando Pagamento',
+                'value'   => 'AGUARDANDO_PAGAMENTO',
+                'prefix'  => 'APAGTO',
+                'color'   => 'warning',
                 'colorbg' => 'bg-warning text-dark',
             ],
             (object)[
-                'reason' => 'Aguardando Retorno do Orgão',
-                'value'  => 'AGUARDANDO_ORGAO',
-                'prefix' => 'AGURETORG',
-                'color'  => 'warning',
+                'reason'  => 'Aguardando Retorno do Orgão',
+                'value'   => 'AGUARDANDO_ORGAO',
+                'prefix'  => 'AGURETORG',
+                'color'   => 'warning',
                 'colorbg' => 'bg-warning text-dark',
             ],
             (object)[
-                'reason' => 'Aguardando Taxa',
-                'value'  => 'AGUARDANDO_TAXA',
-                'prefix' => 'AGTAXA',
-                'color'  => 'warning',
+                'reason'  => 'Aguardando Taxa',
+                'value'   => 'AGUARDANDO_TAXA',
+                'prefix'  => 'AGTAXA',
+                'color'   => 'warning',
                 'colorbg' => 'bg-warning text-dark',
             ],
             (object)[
-                'reason' => 'Indefinido',
-                'value'  => 'INDEFINIDO',
-                'prefix' => 'INDEF',
-                'color'  => 'secondary',
+                'reason'  => 'Indefinido',
+                'value'   => 'INDEFINIDO',
+                'prefix'  => 'INDEF',
+                'color'   => 'secondary',
                 'colorbg' => 'bg-secondary text-white',
-            ]
+            ],
         ];
     }
-
-
 
     public static function getExternals($type = null)
     {
@@ -435,7 +395,6 @@ class SelectOptions
             (object)['type' => 'OUTROS', 'nick' => 'OUTROS', 'agency' => 'Outros'],
         ];
 
-
         if ($type) {
             return array_filter($externals, function ($external) use ($type) {
                 return $external->type === $type;
@@ -452,6 +411,7 @@ class SelectOptions
         $filtered = array_filter($externals, function ($external) use ($type, $nick) {
             $matchesType = $type ? $external->type === $type : true;
             $matchesNick = $nick ? $external->nick === $nick : true;
+
             return $matchesType && $matchesNick;
         });
 
@@ -463,13 +423,12 @@ class SelectOptions
     public static function getUniqueExternalTypes()
     {
         $externals = static::getExternals();
-        $types = array_map(function ($external) {
+        $types     = array_map(function ($external) {
             return $external->type;
         }, $externals);
 
         return array_unique($types);
     }
-
 
     // Return Publication
     public static function getReasonPublication()
@@ -500,7 +459,6 @@ class SelectOptions
             // (object)['reason' => 'Trafo pendente de DE-PARA', 'value' => 'TRAFO PENDENTE DE DE-PARA'],
         ];
     }
-
 
     // FIles Type Options
     public static function getFilesType()
@@ -551,33 +509,14 @@ class SelectOptions
     // Desenho Draws Conclusions
     public static function getDrawConclusions()
     {
-        return [
-            (object)['reason' => '10 - EM CONTATO COM CLIENTE', 'value' => 'EM CONTATO COM CLIENTE'],
-            // (object)['reason' => '20 - DEPENDE DE ORGÃO EXTERNO', 'value' => 'DEPENDE DE ORGAO EXTERNO'],
-            (object)['reason' => '11 - LIBERAÇÃO AUTOCAD ORGAO EXTERNO', 'value' => 'LIBERACAO AUTOCAD ORGAO EXTERNO'],
-            (object)['reason' => '22 - PROCESSO PARA MEDIÇÃO', 'value' => 'PROCESSO PARA MEDICAO'],
-            (object)['reason' => '27 - RETORNADO LEVANTAMENTO', 'value' => 'RETORNADO LEVANTAMENTO'],
-            (object)['reason' => '47 - EXECUÇÃO DE OBRAS DA EMPRESA', 'value' => 'EXECUCAO DE OBRAS DA EMPRESA'],
-            (object)['reason' => '50 - EXECUÇÃO DE OBRAS CUSTO EMPRESA', 'value' => 'EXECUCAO DE OBRAS CUSTO EMPRESA'],
-            (object)['reason' => '68 - ORÇAMENTO ESTIMADO', 'value' => 'ORÇAMENTO ESTIMADO'],
-            (object)['reason' => '70 - ORÇAMENTO PRÉVIO', 'value' => 'ORÇAMENTO PRÉVIO'],
-            (object)['reason' => '99 - ARQUIVADO', 'value' => 'ARQUIVADO'],
-        ];
+        return Conclusions::objects('desenho');
     }
 
     // Motivos para Levantamento
     public static function getSurveyConclusions()
     {
-        return [
-            (object)['reason' => '10 - EM CONTATO COM CLIENTE', 'value' => 'EM CONTATO COM CLIENTE', 'block' => false],
-            (object)['reason' => '20 - DEPENDE DE ORGÃO EXTERNO', 'value' => 'DEPENDE DE ORGAO EXTERNO', 'block' => false],
-            (object)['reason' => '21 - RETORNADO PARA ANÁLISE', 'value' => 'RETORNADO ANALISE', 'block' => false],
-            (object)['reason' => '28 - ENVIADO AO DESENHO/ORÇAMENTO', 'value' => 'ENVIADO AO DESENHO/ORÇAMENTO', 'block' => false],
-            (object)['reason' => '50 - EXECUÇÃO DE OBRAS CUSTO EMPRESA', 'value' => 'EXECUCAO DE OBRAS CUSTO EMPRESA'],
-            (object)['reason' => '70 - ORÇAMENTO PRÉVIO', 'value' => 'ORÇAMENTO PRÉVIO'],
-        ];
+        return Conclusions::objects('levantamento');
     }
-
 
     /** "Depende de órgão externo" do encerramento do Levantamento (normal e da Qualidade). */
     public static function getSurveyDoe()
@@ -610,7 +549,6 @@ class SelectOptions
             (object)['reason' => 'TRAFO PENDENTE DE BAIXA', 'value' => 'TRAFO PENDENTE DE BAIXA'],
         ];
     }
-
 
     public static function getProtestCategory()
     {

@@ -109,7 +109,7 @@
                         <tr>
                             <th>@if ($selfAssign)<input class="form-check-input" type="checkbox" wire:model.live="selectAll" wire:click="setSelectAllFiltered" @checked($this->checkAllSelect()) aria-label="Selecionar todas as linhas da página">@endif</th>
                             <th>Tipo</th>
-                            <th>Nota</th>
+                            <th class="is-left">Nota</th>
                             <th>Ordem</th>
                             <th>Valor ADS</th>
                             <th>Operações 30 · 40 · 50</th>
@@ -136,13 +136,16 @@
                                     </div>
                                 </td>
 
-                                <td class="copy-text" data-value="{{ $row['note'] }}">
-                                    <div class="ops-cell-stack is-center">
-                                        @if ($row['d5'])
-                                            <x-ops.badge class="ops-note-badge ops-clickable" :tone="$row['d5']['tone']" :hint="$row['d5']['hint']"><strong>D5</strong> {{ $row['note'] }}</x-ops.badge>
-                                        @else
-                                            <span class="ops-note">{{ $row['note'] }}</span>
-                                        @endif
+                                <td>
+                                    <div class="ops-cell-stack ops-note-cell">
+                                        <span class="ops-note-line">
+                                            <x-ops.copy :value="$row['note']" label="Nota/OV" />
+                                            @if ($row['d5'])
+                                                <x-ops.badge class="ops-note-badge ops-clickable" :tone="$row['d5']['tone']" :hint="$row['d5']['hint']"><strong>D5</strong> {{ $row['note'] }}</x-ops.badge>
+                                            @else
+                                                <span class="ops-note">{{ $row['note'] }}</span>
+                                            @endif
+                                        </span>
                                         <x-work-report.canceled-badge :report="$row['productionId'] ? ($canceledByProduction[$row['productionId']] ?? null) : null" />
                                         <x-legal.note-demand-tags :note-id="$row['noteId']" :row-key="'services-payment-main-' . $row['key']" />
                                     </div>

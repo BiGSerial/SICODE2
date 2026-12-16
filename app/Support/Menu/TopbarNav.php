@@ -228,6 +228,11 @@ final class TopbarNav
             }
         }
 
+        // Retorno interno: o trabalho mora no menu de cada atividade (Serviço e Despacho); aqui só as visões entre atividades.
+        $nodes[] = ['kind' => 'header', 'label' => 'Retorno interno'];
+        $nodes[] = ['label' => 'Painel do RI', 'route' => 'internal_returns.panel', 'can' => 'management', 'icon' => 'ri-bar-chart-2-line'];
+        $nodes[] = ['label' => 'Pool do RI (todas as atividades)', 'route' => 'internal_returns.pool_dispatch', 'can' => 'internal_returns.pool_dispatch', 'icon' => 'ri-stack-line'];
+
         return ['key' => 'relatorios', 'title' => 'RELATÓRIOS', 'width' => '340px', 'nodes' => $nodes];
     }
 

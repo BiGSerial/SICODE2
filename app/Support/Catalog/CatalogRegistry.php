@@ -2,8 +2,9 @@
 
 namespace App\Support\Catalog;
 
-use App\Models\{CancellationCategory, Category, ProjectReviewCategory, ProjectReviewItem, ProjectReviewSubcategory, QualityRejectionCategory, Subcategory, SurveyNeCause, SurveyNeReason, User};
+use App\Models\{ActivityConclusion, CancellationCategory, Category, ConclusionList, ProjectReviewCategory, ProjectReviewItem, ProjectReviewSubcategory, QualityRejectionCategory, Subcategory, SurveyNeCause, SurveyNeReason, User};
 use App\Models\Closure\{ClosureIssueCategory, ClosureIssueSubcategory, ClosurePauseCategory};
+use App\Support\Conclusions\ConclusionDefaults;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -15,8 +16,11 @@ use Illuminate\Support\Facades\Gate;
  * Catálogo: `label`, `group` (área/atividade que usa), `icon`, `hint`, `consumers` (telas que leem o cadastro), `can` (quem edita),
  *   `levels` (1 a 3 níveis) e `settings` (configuração solta da área, opcional).
  * Nível: `label`/`plural`, `model`, `parent` (coluna FK do pai; no 1º nível, `self` = auto-relação), `order` (coluna de ordem ou null),
- *   `active` (tem coluna `active`), `description`, `code`, `uppercase`, `flags` (booleans), `numbers`, `usage` (relações que
+ *   `links` (relação N:N escolhida por marcação: `relação => [label, hint, empty, options]`), `uniqueAcross` (nome único no nível
+ *   inteiro, não só dentro do pai; valor = relação do pai para a mensagem), `active` (tem coluna `active`), `description`, `code`, `uppercase`, `flags` (booleans), `numbers`, `usage` (relações que
  *   bloqueiam a exclusão: `relação => rótulo no plural`), `atLeastOne` (flags em que ao menos uma precisa estar ligada).
+ *   `fixed` (nível só de leitura: as linhas nascem com o código), `guard` (fn(?Model, ação, ?pai): ?string — motivo da recusa de
+ *   `create`/`deactivate`/`delete`) e `badges` (fn(Model): lista de [label, hint, tone] mostrada na linha).
  */
 final class CatalogRegistry
 {
@@ -28,6 +32,7 @@ final class CatalogRegistry
         'pagamento'    => ['label' => 'Pagamento e despacho', 'icon' => 'ri-bank-card-line'],
         'qualidade'    => ['label' => 'Qualidade', 'icon' => 'ri-shield-check-line'],
         'encerramento' => ['label' => 'Encerramento', 'icon' => 'ri-lock-2-line'],
+        'atividades'   => ['label' => 'Todas as atividades', 'icon' => 'ri-stack-line'],
     ];
 
     /** @return array<string, array<string, mixed>> */
@@ -86,18 +91,24 @@ final class CatalogRegistry
                 'label'     => 'Retorno interno',
                 'group'     => 'responsavel',
                 'icon'      => 'ri-arrow-go-back-line',
-                'hint'      => 'Categoria e subcategoria escolhidas ao devolver uma nota (Retorno interno e protocolos).',
-                'consumers' => ['Órgão externo: retorno interno e protocolos', 'Encerramento: retorno interno'],
+                'hint'      => 'Motivo do RI: categoria e subcategoria escolhidas ao devolver. Em cada categoria, marque as atividades que a recebem; o mesmo motivo serve a várias sem repetir cadastro.',
+                'consumers' => ['Todo pedido de RI', 'Estatística: Painel do RI e exportações'],
                 'can'       => fn (User $user) => Gate::forUser($user)->allows('admin'),
                 'levels'    => [
                     [
                         'label'     => 'Categoria', 'plural' => 'Categorias', 'model' => Category::class,
                         'uppercase' => true, 'description' => true,
-                        'usage'     => ['Subcategories' => 'subcategorias'],
+                        'links'     => ['Services' => [
+                            'label'   => 'Vale para',
+                            'hint'    => 'Atividades que recebem o RI com esta categoria. Nenhuma marcada = todas.',
+                            'empty'   => 'Todas as atividades',
+                            'options' => fn () => app(\App\Services\InternalReturn\Support\InternalReturnSettings::class)->resolvers()->pluck('service', 'uuid')->all(),
+                        ]],
+                        'usage' => ['Subcategories' => 'subcategorias'],
                     ],
                     [
                         'label'     => 'Subcategoria', 'plural' => 'Subcategorias', 'model' => Subcategory::class, 'parent' => 'category_id',
-                        'uppercase' => true, 'description' => true,
+                        'uppercase' => true, 'description' => true, 'uniqueAcross' => 'Category',
                         'flags'     => ['needFile' => ['label' => 'Exige arquivo', 'hint' => 'Quem usar esta subcategoria precisa anexar um arquivo.', 'icon' => 'ri-attachment-2', 'default' => false]],
                         'usage'     => ['Reclaims' => 'retornos'],
                     ],
@@ -184,6 +195,30 @@ final class CatalogRegistry
                     ],
                 ],
             ],
+
+            'conclusoes' => [
+                'label'     => 'Conclusões',
+                'group'     => 'atividades',
+                'icon'      => 'ri-checkbox-circle-line',
+                'hint'      => 'Opções do campo Conclusão no encerramento de cada atividade. Mude o texto, a ordem ou desative à vontade: o valor gravado não muda, e o histórico continua igual.',
+                'consumers' => ['Formulário de encerramento de cada atividade', 'Encerramento em massa'],
+                'can'       => fn (User $user) => Gate::forUser($user)->allows('admin'),
+                'levels'    => [
+                    [
+                        'label' => 'Atividade', 'plural' => 'Atividades', 'model' => ConclusionList::class,
+                        'order' => 'display_order', 'fixed' => true, 'usage' => ['Conclusions' => 'conclusões'],
+                    ],
+                    [
+                        'label'  => 'Conclusão', 'plural' => 'Conclusões', 'model' => ActivityConclusion::class, 'parent' => 'conclusion_list_id',
+                        'order'  => 'display_order', 'active' => true,
+                        'guard'  => fn (?ActivityConclusion $row, string $action, ?int $parentId) => self::conclusionGuard($row, $action, $parentId),
+                        'badges' => fn (ActivityConclusion $row) => array_values(array_filter([
+                            mb_strtoupper($row->name) !== $row->value ? ['label' => 'Grava: ' . $row->value, 'hint' => 'Valor gravado na obra e usado nos relatórios. Não muda.', 'tone' => 'muted'] : null,
+                            ($rule = $row->rule()) ? ['label' => 'Regra do sistema', 'hint' => $rule, 'tone' => 'blue'] : null,
+                        ])),
+                    ],
+                ],
+            ],
         ];
     }
 
@@ -196,6 +231,32 @@ final class CatalogRegistry
     public static function find(string $key): ?array
     {
         return self::all()[$key] ?? null;
+    }
+
+    private static function conclusionGuard(?ActivityConclusion $row, string $action, ?int $parentId): ?string
+    {
+        if ($action === 'create') {
+            return ConclusionDefaults::isClosed((string) ConclusionList::query()->whereKey($parentId)->value('slug'))
+                ? 'Esta lista é uma decisão de duas saídas do fluxo: dá para mudar só o texto e a ordem.' : null;
+        }
+
+        $list = $row->ConclusionList->slug;
+
+        if ($action === 'deactivate') {
+            if (ConclusionDefaults::isRequired($list, $row->value)) {
+                return 'O fluxo depende desta conclusão: dá para mudar só o texto e a ordem.';
+            }
+
+            $others = ActivityConclusion::query()->where('conclusion_list_id', $row->conclusion_list_id)->where('active', true)->whereKeyNot($row->id)->exists();
+
+            return $others ? null : 'Deixe ao menos uma conclusão ativa: sem ela ninguém encerra a atividade.';
+        }
+
+        return match (true) {
+            $row->rule() !== null => 'Não dá para excluir: o sistema tem uma regra ligada a esta conclusão.',
+            $row->isUsed()        => 'Não dá para excluir: já há obras encerradas com esta conclusão. Desative para tirar da lista sem perder o histórico.',
+            default               => ($row->active ? self::conclusionGuard($row, 'deactivate', $parentId) : null),
+        };
     }
 
     private static function qualityFlags(): array

@@ -449,7 +449,7 @@ class Center extends Component
     }
 
     /**
-     * Ordens que não podem ser marcadas, com o motivo: transferência pendente ou RI com o Desenho.
+     * Ordens que não podem ser marcadas, com o motivo: transferência pendente ou RI em aberto.
      *
      * @param array<int, int|string> $stateIds
      * @return array<int, int>
@@ -488,7 +488,7 @@ class Center extends Component
 
         foreach ($states as $state) {
             if (!isset($reasons[$state->id]) && $ri->has($state->Order?->note_id)) {
-                $reasons[$state->id] = 'Travada: a obra está com RI no Desenho.';
+                $reasons[$state->id] = 'Travada: a obra está com RI em aberto.';
             }
         }
 

@@ -923,6 +923,44 @@ html:not(.ops-fit-ready) .ops-list .ops-table {
 
 @keyframes ops-fit-reveal { to { opacity: 1; } }
 
+// Ícone de cópia (<x-ops.copy>), em qualquer tela: só ele copia; número e selos abrem os detalhes. Tokens em `.ops-copy` (_tokens.scss).
+.ops-copy {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: 6px;
+    color: var(--ops-faint);
+    cursor: pointer;
+    display: inline-flex;
+    flex: 0 0 auto;
+    font-size: .85rem;
+    height: 22px;
+    justify-content: center;
+    line-height: 1;
+    padding: 0;
+    transition: color .15s ease, background-color .15s ease;
+    vertical-align: middle;
+    width: 22px;
+
+    &:hover,
+    &:focus-visible { background: var(--ops-accent-soft); color: var(--ops-accent-ink); outline: none; }
+
+    &.is-copied { color: var(--ops-accent-strong); }
+}
+
+// Número/selo da nota + ícone de cópia na mesma linha (<x-ops.note>): ícone antes do número, célula alinhada à esquerda
+// (selos de larguras diferentes centralizados ficavam em zigue-zague); os selos extras (prioridade, RI, demandas) seguem a mesma borda.
+.ops-note-line {
+    align-items: center;
+    display: inline-flex;
+    gap: 4px;
+}
+
+.ops-cell-stack.ops-note-cell {
+    align-items: flex-start;
+    text-align: left;
+}
+
 // Etiqueta do informe em duas linhas (<x-ops.informe-tag>), fora do escopo `.ops-list`: o componente também aparece em painéis e
 // relatórios (ex.: D5 aguardando resolução, Consulta de nota). Os tokens estão no próprio `.ops-informe-tag` (_tokens.scss).
 // tipo + escopo coloridos em cima; número embaixo, em branco.

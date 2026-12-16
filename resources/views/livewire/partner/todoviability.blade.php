@@ -64,7 +64,7 @@
                         </colgroup>
                         <thead>
                             <tr>
-                                <th>Nota/OV</th>
+                                <th class="is-left">Nota/OV</th>
                                 <th>Criticidade</th>
                                 <th class="text-center">Arquivos</th>
                                 <th>Ordem</th>

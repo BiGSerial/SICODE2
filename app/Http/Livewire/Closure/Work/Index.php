@@ -133,7 +133,7 @@ class Index extends Component
         return $this->scope === self::SCOPE_FOLLOW;
     }
 
-    /** Notas com RI ativo (Desenho está com a obra): as Ordens dela esperam o Desenho, não o usuário. */
+    /** Notas com RI ativo (outra atividade está com a obra): as Ordens dela esperam o RI, não o usuário. */
     private function activeRiNotes(): \Closure
     {
         return fn ($sub) => $sub->select('note_id')->from('closure_internal_returns')->where('status', 'SENT')->whereNull('closed_at');
@@ -1096,7 +1096,15 @@ class Index extends Component
         $this->emit('closureTransferOpen', $mine);
     }
 
-    /** RI ao Desenho: o responsável da Ordem (ou a gestão) devolve a OBRA inteira ao Desenho. */
+    private ?bool $riTargets = null;
+
+    /** O configurador ligou alguma atividade para receber RI do Encerramento. */
+    public function hasRiTargets(): bool
+    {
+        return $this->riTargets ??= app(\App\Services\Closure\ClosureInternalReturnService::class)->targets()->isNotEmpty();
+    }
+
+    /** RI: o responsável da Ordem (ou a gestão) devolve a OBRA inteira a outra atividade. */
     public function canSendRi(ClosureOrderState $state): bool
     {
         return ($this->isOwner($state) || $this->isManager())

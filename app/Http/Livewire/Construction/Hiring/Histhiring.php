@@ -3,65 +3,199 @@
 namespace App\Http\Livewire\Construction\Hiring;
 
 use App\Helpers\TextFormatter;
+use App\Http\Livewire\Concerns\{ShowsErrorAlert, WithListFilters, WithLocationFilterOptions};
 use App\Jobs\Construction\ExportHistHiringJob;
-use App\Models\City;
-use App\Models\File;
-use App\Models\Note;
-use App\Models\Viability;
+use App\Models\{Company, Note, Viability};
 use App\Services\Files\FileStorageService;
-use Carbon\Carbon;
-use Livewire\Component;
-use Livewire\WithFileUploads;
-use Livewire\WithPagination;
+use App\Services\Hiring\{HiringHistoryActions, HiringHistoryQuery, HiringHistoryRowPresenter};
+use App\Support\Errors\ErrorCode;
+use Livewire\{Component, WithPagination};
 
+/**
+ * "Obras contratadas" (Contratação → `construction.historic`). Lista de CONTROLE no padrão docs/PADRAO_LISTAS_OPERACIONAIS.md §10:
+ * hero índigo → cartões de situação da 0010 (filtram) → busca, tipo, período e filtros na URL → tabela sem cor de linha →
+ * paginação → barra de seleção ("Editar selecionadas").
+ *
+ * Consulta única em `HiringHistoryQuery` (tela, cartões, contador do menu e Excel); linha em `HiringHistoryRowPresenter`;
+ * regras das ações em `HiringHistoryActions`. A edição abre o modal `construction.hiring.actions.edit`.
+ */
 class Histhiring extends Component
 {
-    use WithFileUploads;
+    use ShowsErrorAlert;
     use TextFormatter;
+    use WithListFilters;
+    use WithLocationFilterOptions;
     use WithPagination;
+
+    public const PER_PAGE = [25, 50, 100, 250, 500];
 
     protected $paginationTheme = 'bootstrap';
 
-    public $perPage = 50;
-    public $cities;
+    /** uuid da atividade (link para "À contratar"). */
+    public ?string $service = null;
 
-    public $files_selected = [];
-    public $hasNoHired = false;
-    public $deleteId;
+    public string $search = '';
 
-    public $search;
-    public $advancedSearch;
-    public $multipleSearch = [];
+    public array $multiSearch = [];
 
-    // search by date
-    public $date_in;
-    public $date_out;
-    public $dateBy = 'sended_at';
+    public string $massText = '';
 
-    // Filtros dinâmicos (armazenados pelo componente de filtro)
-    private $filter_group = 'hiring_hist';
-    private $filter;
+    /** '' = Nota e OV | 1 = Nota | 2 = OV */
+    public string $type = '';
 
-    /** Seleção em massa */
-    public array $selected = [];     // IDs selecionados na página atual
-    public bool  $selectPage = false;
-    public bool  $selectAll  = false; // (se quiser extender para "selecionar tudo no filtro")
+    /** '' | pending | confirmed (`HiringHistoryQuery::SITUATIONS`) */
+    public string $situation = '';
+
+    public string $dateBy = HiringHistoryQuery::DEFAULT_DATE;
+
+    public string $dateFrom = '';
+
+    public string $dateTo = '';
+
+    public int $perPage = 50;
+
+    /** Ids das viabilidades marcadas (barra de seleção). */
+    public array $selected = [];
 
     protected $queryString = [
-        'search'  => ['except' => '', 'as' => 'buscar'],
-        'perPage' => ['as' => 'pp'],
+        'search'    => ['except' => '', 'as' => 'buscar'],
+        'type'      => ['except' => '', 'as' => 'tipo'],
+        'situation' => ['except' => '', 'as' => 'situacao'],
+        'dateBy'    => ['except' => HiringHistoryQuery::DEFAULT_DATE, 'as' => 'data'],
+        'dateFrom'  => ['except' => '', 'as' => 'de'],
+        'dateTo'    => ['except' => '', 'as' => 'ate'],
+        'perPage'   => ['except' => 50, 'as' => 'pp'],
+        'filters'   => ['except' => [], 'as' => 'f'],
     ];
 
     protected $listeners = [
         'update_list'     => '$refresh',
         'refresh_list'    => 'refreshList',
         'clear_selection' => 'clearSelection',
-        'confirmDeleteViability' => 'deleteViability',
     ];
 
-    public function mount()
+    public function mount(?string $service = null): void
     {
-        $this->cities = City::orderBy('cidade')->get();
+        $this->service = $service;
+        $this->filters = $this->normalizeFilters($this->filters);
+        $this->sanitize();
+    }
+
+    private function sanitize(): void
+    {
+        $c = HiringHistoryQuery::normalize([
+            'type'     => $this->type, 'situation' => $this->situation, 'dateBy' => $this->dateBy,
+            'dateFrom' => $this->dateFrom, 'dateTo' => $this->dateTo,
+        ]);
+
+        $this->type      = $c['type'];
+        $this->situation = $c['situation'];
+        $this->dateBy    = $c['dateBy'];
+        $this->dateFrom  = $c['dateFrom'] ?? '';
+        $this->dateTo    = $c['dateTo'] ?? '';
+        $this->perPage   = in_array((int) $this->perPage, self::PER_PAGE, true) ? (int) $this->perPage : 50;
+    }
+
+    public function updating($name): void
+    {
+        if (in_array($name, ['search', 'type', 'dateBy', 'dateFrom', 'dateTo', 'perPage'], true)) {
+            $this->resetPage();
+            $this->selected = [];
+        }
+    }
+
+    public function updated($name): void
+    {
+        if (in_array($name, ['type', 'dateBy', 'dateFrom', 'dateTo', 'perPage'], true)) {
+            $this->sanitize();
+        }
+
+        if ($name === 'search' && trim($this->search) !== '') {
+            $this->reset(['multiSearch', 'massText']);
+        }
+    }
+
+    // ── Filtros ───────────────────────────────────────────────────────────────
+
+    protected function listFilterDefinitions(): array
+    {
+        return [
+            'company'  => ['label' => 'Empreiteira'],
+            'rubrica'  => ['label' => 'Rubrica'],
+            'region'   => ['label' => 'Região'],
+            'regional' => ['label' => 'Regional', 'depends' => ['region']],
+            'city'     => ['label' => 'Município', 'depends' => ['region', 'regional']],
+        ];
+    }
+
+    protected function listFilterOptions(): array
+    {
+        return [
+            'company' => $this->rememberFilterOptions('company', fn () => Company::query()
+                ->whereIn('id', Viability::query()->where('hired', true)->whereNotNull('company_id')->select('company_id')->distinct())
+                ->orderBy('name')->get(['id', 'name'])
+                ->map(fn ($c) => ['v' => (string) $c->id, 'l' => (string) $c->name])->all()),
+            'rubrica' => $this->rememberFilterOptions('rubrica', fn () => Note::query()
+                ->whereIn('id', Viability::query()->where('hired', true)->select('note_id'))
+                ->whereNotNull('rubrica')->where('rubrica', '!=', '')
+                ->distinct()->orderBy('rubrica')->pluck('rubrica')
+                ->map(fn ($r) => ['v' => (string) $r, 'l' => (string) $r])->all()),
+        ] + $this->locationFilterOptions();
+    }
+
+    public function queryFilters(): array
+    {
+        return [
+            'search'    => $this->search,
+            'mass'      => $this->multiSearch,
+            'type'      => $this->type,
+            'situation' => $this->situation,
+            'dateBy'    => $this->dateBy,
+            'dateFrom'  => $this->dateFrom,
+            'dateTo'    => $this->dateTo,
+            'filters'   => $this->filters,
+        ];
+    }
+
+    public function hasCriteria(): bool
+    {
+        return $this->hasListFilters() || trim($this->search) !== '' || $this->multiSearch !== [] || $this->type !== ''
+            || $this->situation !== '' || $this->dateFrom !== '' || $this->dateTo !== '';
+    }
+
+    public function toggleSituation(string $situation): void
+    {
+        $this->situation = $this->situation === $situation || !isset(HiringHistoryQuery::SITUATIONS[$situation]) ? '' : $situation;
+        $this->resetPage();
+        $this->selected = [];
+    }
+
+    public function clearAllCriteria(): void
+    {
+        $this->reset(['search', 'multiSearch', 'massText', 'type', 'situation', 'dateBy', 'dateFrom', 'dateTo', 'selected']);
+        $this->clearListFilters();
+    }
+
+    public function applyMassSearch(): void
+    {
+        $values = array_values(array_unique(array_filter(array_map('trim', $this->formatTextToArray($this->massText)), fn ($v) => $v !== '')));
+
+        if ($values === []) {
+            return;
+        }
+
+        $this->multiSearch = $values;
+        $this->search      = '';
+        $this->massText    = '';
+        $this->selected    = [];
+        $this->resetPage();
+        $this->dispatchBrowserEvent('hideModal');
+    }
+
+    public function clearMultiSearch(): void
+    {
+        $this->reset(['multiSearch', 'massText']);
+        $this->resetPage();
     }
 
     public function refreshList(): void
@@ -70,279 +204,115 @@ class Histhiring extends Component
         $this->clearSelection();
     }
 
-    /** Limpar seleção (chamado pelo filho após salvar) */
-    public function clearSelection()
+    public function clearSelection(): void
     {
-        $this->reset(['selected', 'selectPage', 'selectAll']);
+        $this->selected = [];
     }
 
-    /** IDs visíveis na página atual */
-    public function getVisibleIdsProperty(): array
-    {
-        return $this->lists->pluck('id')->all();
-    }
+    // ── Ações ─────────────────────────────────────────────────────────────────
 
-    /** Marcar/desmarcar todos da página atual */
-    public function updatedSelectPage($value)
+    /** Abre o modal de edição para uma obra da lista. */
+    public function editOne(int $id): void
     {
-        $this->selected = $value ? $this->visible_ids : [];
-    }
+        try {
+            $viability = app(HiringHistoryActions::class)->find($id);
+        } catch (\Throwable $e) {
+            $this->errorAlert($e, 'Não foi possível abrir a edição', ErrorCode::HiringUnexpected, ['viability_id' => $id]);
 
-    /** Botão do topo: abrir edição em massa */
-    public function editSelected()
-    {
-        if (empty($this->selected)) {
             return;
         }
 
-        $this->emitTo(
-            'construction.hiring.actions.edit',
-            'edit_hiring_bulk',
-            $this->selected
-        );
+        $this->emitTo('construction.hiring.actions.edit', 'edit_hiring', $viability->id);
     }
 
-    public function buscarMulti()
+    /** "Editar selecionadas" (barra de seleção): só as marcadas que estão na lista vão para o modal. */
+    public function editSelected(): void
     {
-        if ($this->advancedSearch) {
-            $this->multipleSearch = $this->formatTextToArray($this->advancedSearch);
+        if ($this->selected === []) {
+            $this->dispatchBrowserEvent('swal', [
+                'position' => 'center', 'icon' => 'warning', 'title' => 'Nenhuma obra marcada', 'timer' => 3000,
+            ]);
 
-            if (count($this->multipleSearch) > 0) {
-                $this->search = null;
-                $this->goToPage(1);
-                $this->advancedSearch = null;
-
-                $this->dispatchBrowserEvent('hideModal');
-            }
+            return;
         }
+
+        try {
+            $ids = app(HiringHistoryActions::class)->scopeIds($this->selected);
+        } catch (\Throwable $e) {
+            $this->errorAlert($e, 'Não foi possível abrir a edição', ErrorCode::HiringUnexpected, ['ids' => $this->selected]);
+
+            return;
+        }
+
+        $this->emitTo('construction.hiring.actions.edit', 'edit_hiring_bulk', $ids);
     }
 
-    public function updatedSearch()
+    /** Exclui o registro (a confirmação é feita no navegador, `data-confirm`). */
+    public function deleteViability(int $id): void
     {
-        if (trim($this->search)) {
-            $this->advancedSearch = null;
-            $this->multipleSearch = [];
-            $this->goToPage(1);
+        try {
+            app(HiringHistoryActions::class)->delete(auth()->user(), $id);
+        } catch (\Throwable $e) {
+            $this->errorAlert($e, 'Não foi possível excluir', ErrorCode::HiringUnexpected, ['viability_id' => $id]);
+
+            return;
         }
+
+        $this->selected = array_values(array_diff(array_map('intval', $this->selected), [$id]));
+
+        $this->dispatchBrowserEvent('swal', [
+            'position' => 'center', 'icon' => 'success', 'title' => 'Registro excluído', 'timer' => 3000,
+        ]);
     }
 
     public function downloadFile($id)
     {
-        if ($file = File::find($id)) {
+        try {
+            $file    = app(HiringHistoryActions::class)->file((int) $id);
             $storage = app(FileStorageService::class);
 
             if ($storage->exists($file)) {
                 return $storage->download($file);
-            } else {
-                $this->dispatchBrowserEvent('swal', [
-                    'position' => 'center',
-                    'icon'     => 'error',
-                    'title'    => 'ARQUIVO INEXISTENTE!',
-                    'timer'    => 5000,
-                ]);
-                return;
             }
-        }
-    }
+        } catch (\Throwable $e) {
+            $this->errorAlert($e, 'Não foi possível baixar o arquivo', ErrorCode::HiringUnexpected, ['file_id' => $id]);
 
-    public function cleanAll()
-    {
-        $this->date_in  = "";
-        $this->date_out = "";
-        $this->dateBy   = 'sended_at';
-        $this->search   = '';
+            return null;
+        }
+
+        $this->dispatchBrowserEvent('swal', [
+            'position' => 'center', 'icon' => 'error', 'title' => 'Arquivo não encontrado', 'timer' => 5000,
+        ]);
+
+        return null;
     }
 
     public function exportToExcel(): void
     {
-        $params = [
-            'search'         => $this->search,
-            'multipleSearch' => $this->multipleSearch,
-            'date_in'        => $this->date_in,
-            'date_out'       => $this->date_out,
-            'dateBy'         => $this->dateBy,
-            'hasNoHired'     => $this->hasNoHired,
-            'filter'         => $this->getActiveFilters(),
-        ];
-
-        ExportHistHiringJob::dispatch($params, (string) auth()->id());
+        ExportHistHiringJob::dispatch($this->queryFilters(), (string) auth()->id());
 
         $this->dispatchBrowserEvent('swal', [
             'position' => 'center',
             'icon'     => 'success',
-            'title'    => 'EXPORTACAO INICIADA',
-            'text'     => 'A exportacao foi iniciada, voce recebera uma notificacao quando estiver pronta.',
+            'title'    => 'Exportação iniciada',
+            'html'     => 'As obras contratadas estão sendo exportadas. <strong>Você será notificado quando o download estiver pronto.</strong>',
             'timer'    => 5000,
         ]);
     }
 
-    public function requestDelete(int $id): void
-    {
-        $this->deleteId = $id;
-        $this->dispatchBrowserEvent('alertar', [
-            'title'         => 'Remover viabilidade',
-            'msg'           => 'Confirma remover este registro?',
-            'icon'          => 'warning',
-            'btnOktxt'      => 'Sim, Remova!',
-            'btnCanceltxt'  => 'Nao, Cancele',
-            'action'        => 'confirmDeleteViability',
-            'cancel_titulo' => 'Cancelado!',
-            'cancel_msg'    => 'Nenhum registro foi removido.',
-        ]);
-    }
-
-    public function deleteViability(): void
-    {
-        if (!$this->deleteId) {
-            return;
-        }
-
-        $viability = Viability::find($this->deleteId);
-        if (!$viability) {
-            $this->deleteId = null;
-            return;
-        }
-
-        $user = auth()->user();
-        if (!$user?->superadm) {
-            $limit = Carbon::now()->subHours(24);
-            if (!$viability->created_at || $viability->created_at->lte($limit)) {
-                $this->dispatchBrowserEvent('swal', [
-                    'position' => 'center',
-                    'icon'     => 'error',
-                    'title'    => 'Nao permitido',
-                    'text'     => 'Este registro so pode ser excluido em ate 24 horas apos a criacao.',
-                    'timer'    => 5000,
-                ]);
-                return;
-            }
-        }
-
-        $viability->delete();
-        $this->deleteId = null;
-        $this->dispatchBrowserEvent('swal', [
-            'position' => 'center',
-            'icon'     => 'success',
-            'title'    => 'Registro excluido',
-            'timer'    => 3000,
-        ]);
-    }
-
-    public function getListsProperty()
-    {
-        $this->filter = $this->getActiveFilters();
-
-        $query = Viability::query();
-
-        $query->where('hired', true);
-
-        if ($this->dateBy && ($this->date_in || $this->date_out)) {
-            if ($this->date_in && !$this->date_out) {
-                $query->whereDate($this->dateBy, '>=', $this->date_in);
-            }
-
-            if (!$this->date_in && $this->date_out) {
-                $query->whereDate($this->dateBy, '<=', $this->date_out);
-            }
-
-            if ($this->date_in && $this->date_out) {
-                $query->whereBetween($this->dateBy, [$this->date_in, $this->date_out]);
-            }
-        }
-
-        if ($this->hasNoHired) {
-            $query->whereHas('Note.Orders', function ($o) {
-                $o->whereRaw("LTRIM(statusSist) NOT LIKE 'ENT%'")
-                    ->whereRaw("LTRIM(statusSist) NOT LIKE 'ENC%'")
-                    ->whereRaw("LTRIM(statusSist) NOT LIKE 'CANCE%'")
-                    ->whereHas('Operations', function ($op) {
-                        $op->where('operacao', '0010')
-                            ->where('status', 'NOT LIKE', 'CONF%');
-                    });
-            });
-        }
-
-        if ($this->multipleSearch) {
-            $multipleSearch = $this->multipleSearch;
-            $query->whereRelation('Note', function ($q) use ($multipleSearch) {
-                $q->whereIn('note', $multipleSearch)
-                  ->orWhereHas('orders', function ($q) use ($multipleSearch) {
-                      $q->whereIn('ordem', $multipleSearch);
-                  });
-            });
-        }
-
-        $orderDateColumn = $this->dateBy ?: 'sended_at';
-        $query->orderBy($orderDateColumn, 'DESC')
-            ->orderBy(
-                Note::select('note')
-                    ->whereColumn('notes.id', 'viabilities.note_id'),
-                'ASC'
-            );
-
-        if ($this->search) {
-            $query->where(function ($q) {
-                $q->whereRelation('Note', 'note', 'like', '%' . $this->search . '%')
-                  ->orWhereRelation('Note.Orders', 'ordem', 'like', '%' . $this->search . '%');
-            });
-        }
-
-        if (!empty($this->filter['rubrica'])) {
-            $query->whereRelation('Note', function ($q) {
-                $q->whereIn('rubrica', $this->filter['rubrica']);
-            });
-        }
-
-        if (!empty($this->filter['region'])) {
-            $query->whereHas('Note.City', function ($q) {
-                $q->whereIn('regiao', $this->filter['region']);
-            });
-        }
-
-        if (!empty($this->filter['city'])) {
-            $query->whereRelation('Note', function ($q) {
-                $q->whereIn('lexp', $this->filter['city']);
-            });
-        }
-
-        $query->with([
-            'Company',
-            'User',
-            'Form',
-            'Comments.User',
-            'Files',
-            'Note.Orders' => function ($q) {
-                $q->where(function ($w) {
-                    $w->whereRaw("LTRIM(statusSist) NOT LIKE 'ENT%'")
-                        ->whereRaw("LTRIM(statusSist) NOT LIKE 'ENC%'")
-                        ->whereRaw("LTRIM(statusSist) NOT LIKE 'CANCE%'");
-                });
-            },
-            'Note.Orders.Operations',
-        ]);
-
-        return $query->paginate($this->perPage);
-    }
-
-    protected function getActiveFilters(): array
-    {
-        if (session_status() !== PHP_SESSION_ACTIVE) {
-            if (!session()->isStarted()) { session()->start(); }
-        }
-
-        $filters = session('filter.' . $this->filter_group, []);
-
-        if ((!is_array($filters) || $filters === []) && isset($_SESSION['filter'][$this->filter_group])) {
-            $filters = $_SESSION['filter'][$this->filter_group];
-        }
-
-        return is_array($filters) ? $filters : [];
-    }
-
     public function render()
     {
+        $filters = $this->queryFilters();
+        $lists   = HiringHistoryQuery::ordered($filters)->paginate($this->perPage);
+        $lists->getCollection()->load(HiringHistoryQuery::pageRelations());
+        $rows = HiringHistoryRowPresenter::rows($lists->items(), auth()->user());
+
         return view('livewire.construction.hiring.histhiring', [
-            'lists' => $this->lists
+            'lists'        => $lists,
+            'rows'         => $rows,
+            'counts'       => HiringHistoryQuery::situationCounts($filters),
+            'tacitFileIds' => HiringHistoryRowPresenter::tacitFileIds($rows),
+            'hasCriteria'  => $this->hasCriteria(),
         ]);
     }
 }

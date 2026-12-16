@@ -77,8 +77,8 @@
                             </thead>
                             <tbody>
                                 <tr>
-                                    <td class="text-center align-middle">{{ $reclaim->Note->note }}</td>
-                                    <td class="text-center align-middle">{{ $reclaim->Note->rubrica }}</td>
+                                    <td class="text-center align-middle">{{ $reclaim['note'] }}</td>
+                                    <td class="text-center align-middle">{{ $reclaim['rubrica'] ?? '—' }}</td>
                                     <td class="text-center align-middle">{{ $user ? $user->name : '' }}</td>
                                     <td class="text-center align-middle">
                                         {{ $user ? explode(' ', $user->Company?->name ?? '')[0] : '' }}

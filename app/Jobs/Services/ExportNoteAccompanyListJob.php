@@ -26,7 +26,7 @@ use Throwable;
  * (`NoteAccompanyRowPresenter`). Na tela algumas informações dividem a célula (nota e rubrica, pedido e material); no Excel cada uma
  * tem a sua coluna. A fila de outro usuário só sai para o superadm. O arquivo vai para quem pediu.
  *
- * Params: service_uuid, target_user_id, search, multi, rubrica, city.
+ * Params: service_uuid, target_user_id, search, multi, rubrica, city, only_ri.
  */
 class ExportNoteAccompanyListJob implements ShouldQueue
 {
@@ -79,6 +79,7 @@ class ExportNoteAccompanyListJob implements ShouldQueue
                 'multi'   => (array) ($this->params['multi'] ?? []),
                 'rubrica' => (array) ($this->params['rubrica'] ?? []),
                 'city'    => (array) ($this->params['city'] ?? []),
+                'only_ri' => (bool) ($this->params['only_ri'] ?? false),
             ];
             $columns = $this->columns($profile);
             $now     = now();

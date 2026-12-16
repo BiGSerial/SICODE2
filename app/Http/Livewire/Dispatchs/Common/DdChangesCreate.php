@@ -3,10 +3,7 @@
 namespace App\Http\Livewire\Dispatchs\Common;
 
 use App\Helpers\TextFormatter;
-use App\Models\Production;
-use App\Models\Service;
-use App\Models\Wpa;
-use Illuminate\Database\Eloquent\Collection;
+use App\Models\{Production, Service, Wpa};
 use Livewire\Component;
 
 class DdChangesCreate extends Component
@@ -14,8 +11,11 @@ class DdChangesCreate extends Component
     use TextFormatter;
 
     public $service;
+
     private $control = false;
+
     public $dd_text;
+
     public $ddChanges;
 
     protected $listeners = [
@@ -31,12 +31,12 @@ class DdChangesCreate extends Component
 
     public function openDdChangesCreateModal()
     {
-        $this->dd_text = null;
+        $this->dd_text   = null;
         $this->ddChanges = null;
 
         $this->dispatchBrowserEvent('showModal', [
-                'id' => 'openDdChangesCreateModal',
-            ]);
+            'id' => 'openDdChangesCreateModal',
+        ]);
     }
 
     public function assignDD()
@@ -62,17 +62,16 @@ class DdChangesCreate extends Component
         }
 
         $this->dispatchBrowserEvent('alertar', [
-                'title' =>  'Confirmar Atribuição de DD em Massa',
-                'msg' => "Você está prestes a Atribuir {$this->ddChanges->count()} DD(s)",
-                'icon' => 'warning',
-                'btnOktxt' => 'Sim, Atribua!',
-                'btnCanceltxt' => 'Não, Cancele',
-                'action' => "att_dd_massive",
-                'cancel_titulo' => 'Cancelado!',
-                'cancel_msg' => 'Nenhuma DD foi atribuída.',
+            'title'         => 'Confirmar Atribuição de DD em Massa',
+            'msg'           => "Você está prestes a Atribuir {$this->ddChanges->count()} DD(s)",
+            'icon'          => 'warning',
+            'btnOktxt'      => 'Sim, Atribua!',
+            'btnCanceltxt'  => 'Não, Cancele',
+            'action'        => "att_dd_massive",
+            'cancel_titulo' => 'Cancelado!',
+            'cancel_msg'    => 'Nenhuma DD foi atribuída.',
 
-            ]);
-
+        ]);
 
     }
 
@@ -85,6 +84,7 @@ class DdChangesCreate extends Component
                 'title'    => 'Nenhum DD foi associado. Verifique o formato do texto inserido',
                 'timer'    => 5000,
             ]);
+
             return;
         }
 
@@ -100,20 +100,18 @@ class DdChangesCreate extends Component
             ->get();
 
         $stats = [
-            'criadas' => 0,
+            'criadas'     => 0,
             'atualizadas' => 0,
-            'ignoradas' => 0,
-            'semProd' => 0,
+            'ignoradas'   => 0,
+            'semProd'     => 0,
         ];
 
-
         foreach ($this->ddChanges as $ddChange) {
-
-
 
             if (!$production = $productions->firstWhere('Note.note', $ddChange['note'])) {
 
                 $stats['semProd']++;
+
                 continue;
             }
 
@@ -121,21 +119,22 @@ class DdChangesCreate extends Component
 
                 if ($production->latestWpa->dd == $ddChange['dd']) {
                     $stats['ignoradas']++;
+
                     continue;
                 }
 
-                $production->latestWpa->dd = $ddChange['dd'];
-                $production->latestWpa->service_id = $this->service->uuid;
-                $production->latestWpa->sector = null;
-                $production->latestWpa->workcenter = null;
-                $production->latestWpa->stats = null;
-                $production->latestWpa->execstats = null;
-                $production->latestWpa->statuscomp = null;
-                $production->latestWpa->ststusexec = null;
-                $production->latestWpa->lat = null;
-                $production->latestWpa->long = null;
-                $production->latestWpa->desired_at = null;
-                $production->latestWpa->issue_at = null;
+                $production->latestWpa->dd           = $ddChange['dd'];
+                $production->latestWpa->service_id   = $this->service->uuid;
+                $production->latestWpa->sector       = null;
+                $production->latestWpa->workcenter   = null;
+                $production->latestWpa->stats        = null;
+                $production->latestWpa->execstats    = null;
+                $production->latestWpa->statuscomp   = null;
+                $production->latestWpa->ststusexec   = null;
+                $production->latestWpa->lat          = null;
+                $production->latestWpa->long         = null;
+                $production->latestWpa->desired_at   = null;
+                $production->latestWpa->issue_at     = null;
                 $production->latestWpa->completed_at = null;
 
                 $production->latestWpa->save();
@@ -144,9 +143,9 @@ class DdChangesCreate extends Component
             } else {
                 Wpa::create([
                     'production_id' => $production->id,
-                    'note_id' => $production->note_id,
-                    'service_id' => $this->service->uuid,
-                    'dd' => $ddChange['dd'],
+                    'note_id'       => $production->note_id,
+                    'service_id'    => $this->service->uuid,
+                    'dd'            => $ddChange['dd'],
                 ]);
                 $stats['criadas']++;
             }
@@ -166,14 +165,10 @@ class DdChangesCreate extends Component
                 $stats['ignoradas'],
                 $stats['semProd']
             ),
-            'timer'    => 7000,
+            'timer' => 7000,
         ]);
 
     }
-
-
-
-
 
     public function render()
     {

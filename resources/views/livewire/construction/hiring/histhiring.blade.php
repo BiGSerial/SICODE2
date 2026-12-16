@@ -1,489 +1,262 @@
 @php
-    use App\Custom\Viabilitiesstatus;
-    use Carbon\Carbon;
+    use App\Services\Hiring\HiringHistoryQuery;
+
+    $situations = HiringHistoryQuery::SITUATIONS;
 @endphp
 
-@push('css')
-    <style>
-        .hiring-page {
-            --h-bg: #f6f7fb;
-            --h-surface: #ffffff;
-            --h-ink: #1f2933;
-            --h-muted: #6b7280;
-            --h-accent: #0f766e;
-            --h-border: #e5e7eb;
-            background: radial-gradient(circle at 10% 0%, #eef2ff, transparent 40%),
-                radial-gradient(circle at 90% 10%, #ecfeff, transparent 35%),
-                var(--h-bg);
-            padding: 1.5rem 0;
-        }
+{{-- OBRAS CONTRATADAS (Contratação). Lista de controle: docs/PADRAO_LISTAS_OPERACIONAIS.md §10 — linhas sem cor de situação; a
+     situação da viabilidade e a 0010 pendente vivem nos selos. Consulta em App\Services\Hiring\HiringHistoryQuery; linha em
+     HiringHistoryRowPresenter; editar abre o modal construction.hiring.actions.edit. --}}
+<div class="closure-dash my-panel ops-list ops-control" x-data="opsSelection()">
 
-        .hiring-header {
-            background: linear-gradient(120deg, #0f172a, #0f766e 70%);
-            color: #f8fafc;
-            border-radius: 1rem;
-            padding: 1.5rem 2rem;
-            box-shadow: 0 16px 40px rgba(15, 23, 42, 0.2);
-            margin-bottom: 1.5rem;
-        }
+    <x-ops.hero
+        class="ops-hero--control"
+        eyebrow="Controle · Contratação"
+        title="Obras contratadas"
+        subtitle="Obras já contratadas: para quem foram, quando, e se a operação 0010 ainda espera a confirmação no SAP.">
+        <div class="d-flex flex-wrap gap-2 justify-content-end align-items-center">
+            <span class="ops-mode-pill" title="Aqui se acompanha o que já foi contratado; para contratar, use À contratar."><i class="ri-checkbox-circle-line" aria-hidden="true"></i> Lista de controle</span>
+            @if ($service)
+                <a class="btn btn-light btn-sm btn-dash" href="{{ route('construction.accompany', ['service' => $service]) }}"><i class="ri-arrow-left-right-line" aria-hidden="true"></i> Ir para À contratar</a>
+            @endif
+            <button type="button" class="btn btn-light btn-sm btn-dash" wire:click.prevent="exportToExcel" wire:loading.attr="disabled" wire:target="exportToExcel">
+                <i class="ri-file-excel-2-line" aria-hidden="true"></i> Exportar Excel
+            </button>
+        </div>
+    </x-ops.hero>
 
-        .hiring-header h2 {
-            font-weight: 700;
-            letter-spacing: 0.02em;
-            margin: 0;
-        }
+    <section class="ops-stats" aria-label="Obras contratadas por situação da 0010" data-tour="feitas.situacao">
+        <x-ops.stat tone="teal" label="Obras contratadas" :value="number_format($counts['total'], 0, ',', '.')" icon="ri-hammer-line"
+            :active="$situation === ''" wire:click.prevent="toggleSituation('')" title="Todas as obras contratadas do recorte" />
+        @foreach ($situations as $key => $def)
+            <x-ops.stat :tone="$def['tone']" :label="$def['label']" :value="number_format($counts[$key], 0, ',', '.')" :icon="$def['icon']"
+                :active="$situation === $key" wire:click.prevent="toggleSituation('{{ $key }}')" wire:key="situation-{{ $key }}"
+                :title="$key === 'pending' ? 'Contratadas com ordem aberta cuja operação 0010 ainda não está confirmada (CONF) no SAP' : 'Contratadas sem ordem aberta com a 0010 pendente'" />
+        @endforeach
+    </section>
 
-        .hiring-header .meta {
-            color: rgba(248, 250, 252, 0.75);
-            font-size: 0.95rem;
-        }
+    <section class="ops-toolbar" aria-label="Filtros das obras contratadas">
+        <div class="ops-toolbar-row">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota ou ordem" label="Buscar nas obras contratadas">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#hiringHistoryMassSearch" title="Buscar várias notas ou ordens de uma vez" aria-label="Buscar várias notas ou ordens de uma vez">
+                    <i class="ri-list-check-2" aria-hidden="true"></i>
+                </button>
+            </x-ops.search>
 
-        .filters-grid .filter-card {
-            background-color: var(--h-surface);
-            border: 1px solid var(--h-border);
-            border-radius: 0.9rem;
-            padding: 1rem 1.25rem;
-            height: 100%;
-            box-shadow: 0 12px 24px rgba(15, 23, 42, 0.06);
-        }
+            <x-ops.segmented name="hiringHistoryType" label="Tipo de nota" wire:model.live="type" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
 
-        .filters-grid .filter-card h6 {
-            font-size: 0.75rem;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            font-weight: 600;
-            color: var(--h-muted);
-        }
+            <span class="ops-toolbar-spacer"></span>
 
-        .filters-grid .chip-filters {
-            gap: 0.5rem;
-        }
+            @if ($hasCriteria)
+                <button type="button" class="ops-chips-clear" wire:click="clearAllCriteria"><i class="ri-filter-off-line" aria-hidden="true"></i> Limpar filtros</button>
+            @endif
+        </div>
 
-        .summary-bar {
-            background: var(--h-surface);
-            border: 1px solid var(--h-border);
-            border-radius: 0.9rem;
-            padding: 0.75rem 1.25rem;
-            box-shadow: 0 10px 24px rgba(15, 23, 42, 0.05);
-        }
+        <div class="ops-toolbar-row" data-tour="feitas.periodo">
+            <span class="ops-toolbar-label">Período</span>
+            <label class="visually-hidden" for="hiringHistoryDateBy">Tipo de data</label>
+            <select id="hiringHistoryDateBy" class="form-select form-select-sm w-auto" wire:model.live="dateBy" title="Qual data o período usa">
+                @foreach (HiringHistoryQuery::DATE_TYPES as $value => $label)
+                    <option value="{{ $value }}">{{ $label }}</option>
+                @endforeach
+            </select>
+            <label class="visually-hidden" for="hiringHistoryFrom">De</label>
+            <input id="hiringHistoryFrom" type="date" class="form-control form-control-sm w-auto" wire:model.lazy="dateFrom" max="{{ $dateTo }}" title="Data inicial">
+            <span class="ops-sub">até</span>
+            <label class="visually-hidden" for="hiringHistoryTo">Até</label>
+            <input id="hiringHistoryTo" type="date" class="form-control form-control-sm w-auto" wire:model.lazy="dateTo" min="{{ $dateFrom }}" title="Data final (o dia inteiro entra)">
+        </div>
 
-        .summary-bar .summary-item {
-            font-size: 0.92rem;
-            color: var(--h-muted);
-        }
+        <div class="ops-toolbar-row">
+            <span class="ops-toolbar-label">Filtros</span>
+            <x-ops.filters :payload="$this->listFilterPayload()" />
+        </div>
 
-        .summary-bar .summary-item strong {
-            color: var(--h-ink);
-        }
+        @if ($this->hasListFilters() || $multiSearch)
+            <div class="ops-toolbar-row">
+                @if ($multiSearch)
+                    <div class="ops-chips" aria-label="Busca em massa">
+                        <span class="ops-chip">
+                            <span title="{{ implode(', ', $multiSearch) }}"><strong>Busca em massa:</strong> {{ count($multiSearch) }} {{ count($multiSearch) === 1 ? 'código' : 'códigos' }}</span>
+                            <button type="button" class="btn-close" aria-label="Remover busca em massa" wire:click="clearMultiSearch"></button>
+                        </span>
+                    </div>
+                @endif
+                <x-ops.chips :chips="$this->listFilterChips()" />
+            </div>
+        @endif
+    </section>
 
-        .table-card {
-            background: var(--h-surface);
-            border: 1px solid var(--h-border);
-            border-radius: 1rem;
-            box-shadow: 0 16px 32px rgba(15, 23, 42, 0.08);
-            overflow: hidden;
-        }
-
-        .table-card .table thead th {
-            font-size: 0.75rem;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            white-space: nowrap;
-        }
-
-        .table-card .table tbody td {
-            font-size: 0.92rem;
-        }
-
-        .hiring-rowbar {
-            border-left: 6px solid transparent;
-        }
-
-        .hiring-pill {
-            border-radius: 999px;
-            padding: 0.35rem 0.7rem;
-            font-weight: 600;
-            font-size: 0.8rem;
-        }
-
-        @media (max-width: 991px) {
-            .hiring-header {
-                padding: 1.25rem;
-            }
-        }
-    </style>
-@endpush
-
-<div class="hiring-page">
-    <x-show-loading />
-
-    <div class="container-fluid">
-        <div class="hiring-header d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+    <section class="mp-panel" aria-label="Obras contratadas">
+        <div class="mp-panel-head">
             <div>
-                <h2>HISTORICO DE VIABILIDADE</h2>
-                <div class="meta">Controle de contratacoes e viabilidades</div>
+                <h2 class="mp-panel-title">Obras contratadas</h2>
+                <div class="mp-panel-sub">{{ number_format($lists->total(), 0, ',', '.') }} {{ $lists->total() === 1 ? 'obra' : 'obras' }}@if ($hasCriteria) com os filtros atuais @endif · mais recentes primeiro ({{ mb_strtolower(HiringHistoryQuery::DATE_TYPES[$dateBy]) }})</div>
             </div>
-            <div class="text-lg-end">
-                <div class="meta">Selecionados</div>
-                <div><strong>{{ count($selected) }}</strong></div>
-            </div>
+            <span class="mp-pill" wire:loading.delay>Atualizando…</span>
         </div>
 
-        {{-- START SearchBar and Filters --}}
-        <div class="card mb-3 border-0 bg-transparent">
-            <div class="card-body px-0">
-                <div class="row g-3 filters-grid">
-                    <div class="col-12 col-lg-5 col-xl-4">
-                        <div class="filter-card">
-                            <h6>Pesquisa</h6>
-                            <div class="row g-2">
-                                <div class="col-12 col-sm-5">
-                                    <div class="form-floating w-100">
-                                        <select class="form-select border border-secondary" wire:model.live="perPage"
-                                            id="perPageSelect">
-                                            <option value="25">25</option>
-                                            <option value="50">50</option>
-                                            <option value="100">100</option>
-                                            <option value="250">250</option>
-                                            <option value="500">500</option>
-                                        </select>
-                                        <label for="perPageSelect">Registros por pagina</label>
-                                    </div>
-                                </div>
-                                <div class="col-12 col-sm-7">
-                                    <div class="form-floating w-100 position-relative">
-                                        <input type="text" class="form-control border border-secondary" id="searchInput"
-                                            wire:model.live.debounce.2s="search" placeholder="Buscar">
-                                        <label for="searchInput">Buscar</label>
-                                        <button
-                                            class="btn btn-outline-secondary position-absolute end-0 top-50 translate-middle-y me-2"
-                                            data-bs-toggle="modal" data-bs-target="#multiSearchModal"
-                                            title="Busca multipla">
-                                            <i class="ri-checkbox-multiple-blank-line"></i>
-                                        </button>
-                                    </div>
-                                </div>
-                                <div class="col-12">
-                                    <button class="btn btn-danger w-100" wire:click.prevent="cleanAll()"
-                                        title="Limpar filtros">
-                                        <i class="ri-find-replace-line me-1"></i> Limpar filtros
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+        <x-ops.skeleton wire:loading.delay.class.remove="d-none" class="d-none" :rows="min(10, max(4, $rows->count()))" :cols="11" />
 
-                    <div class="col-12 col-lg-4 col-xl-3">
-                        <div class="filter-card">
-                            <h6>Periodo</h6>
-                            <div class="row g-2">
-                                <div class="col-12">
-                                    <div class="form-floating w-100">
-                                        <input type="date" id="date_in" class="form-control border border-secondary"
-                                            wire:model.live="date_in" placeholder="Data inicial">
-                                        <label for="date_in">Data inicial</label>
-                                    </div>
-                                </div>
-                                <div class="col-12">
-                                    <div class="form-floating w-100">
-                                        <input type="date" id="date_out" class="form-control border border-secondary"
-                                            wire:model.live="date_out" placeholder="Data final">
-                                        <label for="date_out">Data final</label>
-                                    </div>
-                                </div>
-                                <div class="col-12">
-                                    <div class="form-floating w-100">
-                                        <select class="form-select border border-secondary" wire:model.live="dateBy"
-                                            id="dateBySelect">
-                                            <option value="sended_at">Recebido</option>
-                                            <option value="returned_at">Viabilizado</option>
-                                            <option value="completed_at">Completado</option>
-                                        </select>
-                                        <label for="dateBySelect">Tipo de data</label>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+        @if ($rows->isEmpty())
+            <div class="mp-panel-body">
+                <x-closure.empty-state
+                    :title="$hasCriteria ? 'Nenhuma obra contratada para os filtros escolhidos' : 'Nenhuma obra contratada ainda'"
+                    :text="$hasCriteria ? 'Ajuste ou limpe os filtros para ver mais obras.' : 'As obras contratadas em À contratar aparecem aqui.'"
+                    icon="ri-hammer-line" />
+                @if ($hasCriteria)
+                    <div class="text-center mt-2"><button type="button" class="btn btn-outline-primary btn-sm btn-dash" wire:click="clearAllCriteria">Limpar filtros</button></div>
+                @endif
+            </div>
+        @else
+            <div class="ops-table-wrap" wire:loading.delay.class="d-none">
+                <table class="table mp-table ops-table align-middle mb-0">
+                    <colgroup>
+                        <col style="width: 44px">
+                        <col style="width: 120px">
+                        <col style="width: 140px">
+                        <col style="width: 80px">
+                        <col style="width: 112px">
+                        <col style="width: 112px">
+                        <col style="width: 170px">
+                        <col style="width: 150px">
+                        <col style="width: 90px">
+                        <col style="width: 170px">
+                        <col style="width: 170px">
+                        <col style="width: 64px">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th>
+                                <input class="form-check-input" type="checkbox" :checked="pageChecked()" @change="togglePage($event.target.checked)" aria-label="Marcar todas as obras da página">
+                            </th>
+                            <th>Nota/OV</th>
+                            <th title="Ordens abertas (fora de ENT, ENC e CANCE); o selo 0010 marca a operação ainda não confirmada no SAP">Ordens</th>
+                            <th>Arquivos</th>
+                            <th>Recebido</th>
+                            <th>Contratado</th>
+                            <th class="is-left">Empreiteira</th>
+                            <th class="is-left">Responsável</th>
+                            <th>Rubrica</th>
+                            <th class="is-left">Região · Município</th>
+                            <th>Status</th>
+                            <th><span class="visually-hidden">Ações</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($rows as $row)
+                            <tr wire:key="hiring-history-{{ $row['id'] }}">
+                                <td>
+                                    <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model="selected"
+                                        @change="recount()" aria-label="Selecionar a nota {{ $row['note'] }}">
+                                </td>
 
-                    <div class="col-12 col-xl-5">
-                        <div class="filter-card h-100">
-                            <div class="d-flex align-items-center justify-content-between mb-3">
-                                <h6 class="mb-0">Filtros adicionais</h6>
-                                @livewire('components.filter.remove-all', ['group_filter' => 'hiring_hist'], key('removeAll'))
-                            </div>
-                            <div class="d-flex flex-wrap chip-filters">
-                                @livewire(
-                                    'components.filter.filter',
-                                    [
-                                        'myKey' => 'rubrica',
-                                        'sendFilter' => '',
-                                        'model' => 'App\Models\Note',
-                                        'column' => 'rubrica',
-                                        'filter' => 'Rubrica',
-                                        'group_filter' => 'hiring_hist',
-                                        'values' => 'rubrica',
-                                        'direction' => 'ASC',
-                                        'query' => '',
-                                    ],
-                                    key('rubrica')
-                                )
+                                <td>
+                                    <x-ops.note :note="$row['note'] ?: '—'">
+                                        @if ($row['rehired'])
+                                            <x-ops.badge sm tone="blue" label="Recontratada" hint="Viabilidade criada por recontratação" />
+                                        @endif
+                                    </x-ops.note>
+                                </td>
 
-                                @livewire(
-                                    'components.filter.filter',
-                                    [
-                                        'myKey' => 'region',
-                                        'sendFilter' => 'city',
-                                        'model' => 'App\Models\City',
-                                        'column' => 'regiao',
-                                        'filter' => 'Regiao',
-                                        'group_filter' => 'hiring_hist',
-                                        'values' => 'regiao',
-                                        'direction' => 'ASC',
-                                        'query' => '',
-                                    ],
-                                    key('region')
-                                )
+                                <td>
+                                    <div class="ops-cell-stack is-center">
+                                        @forelse ($row['orders'] as $order)
+                                            <span class="d-inline-flex align-items-center gap-1">
+                                                <x-ops.copy :value="$order['number']" label="ordem" /><span class="fw-semibold">{{ $order['number'] }}</span>
+                                                @if ($order['pending'])
+                                                    <x-ops.badge sm mono tone="amber" label="0010" hint="Operação 0010 ainda não confirmada (CONF) no SAP" />
+                                                @endif
+                                            </span>
+                                        @empty
+                                            <span class="ops-empty" title="Sem ordem aberta">—</span>
+                                        @endforelse
+                                    </div>
+                                </td>
 
-                                @livewire(
-                                    'components.filter.filter',
-                                    [
-                                        'myKey' => 'city',
-                                        'sendFilter' => '',
-                                        'model' => 'App\Models\City',
-                                        'column' => 'cidade',
-                                        'filter' => 'Municipio',
-                                        'group_filter' => 'hiring_hist',
-                                        'values' => 'municipio',
-                                        'direction' => 'ASC',
-                                        'query' => '',
-                                    ],
-                                    key('city')
-                                )
-                            </div>
-                            <div class="d-flex flex-wrap gap-2 mt-3">
-                                <button type="button"
-                                    class="btn {{ $hasNoHired ? 'btn-warning' : 'btn-outline-secondary' }}"
-                                    wire:click="$toggle('hasNoHired')" title="Mostrar apenas nao contratadas">
-                                    <i class="ri-checkbox-blank-circle-line me-1"></i>
-                                    Nao contratadas
-                                    @if ($hasNoHired)
-                                        <i class="ri-toggle-fill text-warning ms-1"></i>
+                                <td>
+                                    @if ($row['files']->isNotEmpty())
+                                        <x-files.select-download-list :files="$row['files']" :tacit-file-ids="$tacitFileIds" />
                                     @else
-                                        <i class="ri-toggle-line ms-1"></i>
+                                        <span class="ops-empty">—</span>
                                     @endif
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        {{-- END SearchBar and Filters --}}
+                                </td>
 
-        @if ($lists->isEmpty())
-            <div class="text-center my-5 py-3">
-                <h3 class="text-muted">Nenhuma atividade encontrada</h3>
-            </div>
-        @endif
+                                <td><x-ops.date :date="$row['sentAt']" hint="Data em que a viabilidade foi enviada (recebida pela parceira)" /></td>
+                                <td><x-ops.date :date="$row['hiredAt']" :since="true" hint="Data da contratação; embaixo, há quanto tempo" /></td>
 
-        @if ($lists->isNotEmpty())
-            <div class="summary-bar mb-3">
-                <div class="row align-items-center">
-                    <div class="col-12 col-lg-6">
-                        {{ $lists->links() }}
-                    </div>
-                    <div class="col-12 col-lg-6 text-lg-end">
-                        <div class="summary-item">
-                            Exibindo <strong>{{ $lists->firstItem() }}</strong> ate
-                            <strong>{{ $lists->lastItem() }}</strong> de
-                            <strong>{{ $lists->total() }}</strong> registros.
-                        </div>
-                    </div>
-                </div>
-            </div>
+                                <td class="is-left"><span class="d-block text-truncate" title="{{ $row['company'] }}">{{ $row['company'] ?: '—' }}</span></td>
+                                <td class="is-left"><span class="d-block text-truncate" title="{{ $row['engineer'] }}">{{ $row['engineer'] ?: '—' }}</span></td>
+                                <td>{{ $row['rubrica'] ?: '—' }}</td>
+                                <td class="is-left">
+                                    <span class="d-block text-truncate">{{ $row['city'] ?: '—' }}</span>
+                                    <span class="ops-sub text-truncate">{{ $row['region'] ?: '—' }}</span>
+                                </td>
 
-            <div class="table-card mb-3">
-                <div class="card-header fw-bold text-bg-secondary d-flex justify-content-between align-items-center">
-                    <h4 class="mb-0">HISTORICO DE VIABILIDADE</h4>
-                    <div class="d-flex align-items-center gap-2">
-                        <button class="btn btn-success btn-sm" wire:click="exportToExcel">
-                            <i class="ri-file-excel-2-line me-1"></i> Exportar
-                        </button>
-                        <button class="btn btn-primary btn-sm" wire:click="editSelected" @disabled(!count($selected))>
-                            <i class="ri-edit-2-fill me-1"></i> Editar selecionados
-                        </button>
-                    </div>
-                </div>
+                                <td>
+                                    <div class="d-flex flex-wrap gap-1 justify-content-center">
+                                        <x-ops.badge :tone="$row['status']['tone']" :label="$row['status']['label']" hint="Situação da viabilidade" />
+                                        @if ($row['result'])
+                                            <x-ops.badge sm :tone="$row['result']['tone']" :label="$row['result']['label']" :hint="$row['result']['hint']" />
+                                        @endif
+                                    </div>
+                                </td>
 
-                <div class="table-responsive">
-                    <table class="table table-sm table-hover table-striped mb-0">
-                        <thead class="table-dark">
-                            <tr class="sticky-top bg-dark" style="z-index:1; top:0;">
-                                <th class="text-center" style="width:34px;">
-                                    <input type="checkbox" class="form-check-input" wire:model.live="selectPage">
-                                </th>
-                                <th class="text-center">Nota/OV</th>
-                                <th class="text-center">Arquivos</th>
-                                <th class="text-center">Ordem</th>
-                                <th class="text-center">Enviado</th>
-                                <th class="text-center">Contratado</th>
-                                <th class="text-center">Empreiteira</th>
-                                <th class="text-center">Responsavel</th>
-                                <th class="text-center">Rubrica</th>
-                                <th class="text-center">Regiao</th>
-                                <th class="text-center">Municipio</th>
-                                <th class="text-center">Status</th>
-                                <th class="text-center" style="width:46px;"></th>
+                                <td>
+                                    <div class="dropdown ops-row-actions">
+                                        <button class="btn btn-outline-secondary btn-sm ops-row-menu dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Ações da nota {{ $row['note'] }}"><i class="ri-more-2-fill" aria-hidden="true"></i></button>
+                                        <ul class="dropdown-menu dropdown-menu-end">
+                                            <li><button type="button" class="dropdown-item" wire:click.prevent="editOne({{ $row['id'] }})"><i class="ri-edit-2-line align-middle" aria-hidden="true"></i> Editar</button></li>
+                                            @if ($row['canDelete'])
+                                                <li><button type="button" class="dropdown-item text-danger" wire:click.prevent="deleteViability({{ $row['id'] }})"
+                                                    data-confirm="O registro de viabilidade da nota <strong>{{ $row['note'] }}</strong> será excluído. Esta ação não pode ser desfeita."
+                                                    data-confirm-title="Excluir registro?" data-confirm-ok="Sim, excluir" data-confirm-icon="warning" data-confirm-danger>
+                                                    <i class="ri-delete-bin-6-line align-middle" aria-hidden="true"></i> Excluir</button></li>
+                                            @endif
+                                        </ul>
+                                    </div>
+                                </td>
                             </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($lists as $index => $list)
-                                @php
-                                    $color = match (true) {
-                                        $list->approved && !$list->rejected && !$list->tacit => 'green',
-                                        !$list->approved && $list->rejected && !$list->tacit => 'red',
-                                        $list->tacit => 'yellow',
-                                        default => '',
-                                    };
-                                    $regiao =
-                                        optional($cities->Where('rdMunicipio', $list->Note->nexp)->first())->regiao ??
-                                        '';
-                                    $orders = $list->Note->Orders->sortBy('ordem')->values();
-                                @endphp
-
-                                <tr wire:key="viability-{{ $list->id }}" class="align-middle hiring-rowbar"
-                                    style="cursor:pointer; border-left-color: {{ $color }};">
-                                    <td class="text-center">
-                                        <input type="checkbox" class="form-check-input" value="{{ $list->id }}"
-                                            wire:model.live="selected">
-                                    </td>
-
-                                    <td class="text-center fw-bold">{{ $list->Note->note }}</td>
-                                    <td class="text-center">
-                                        <x-files.select-download-list :files='$list->Note->Files' />
-                                    </td>
-                                    <td class="text-center">
-                                        @if ($orders->isNotEmpty())
-                                            <div class="d-flex flex-column align-items-center gap-1">
-                                                @foreach ($orders as $order)
-                                                    @php
-                                                        $hasOp0010Conf = $order->Operations->contains(function ($op) {
-                                                            return $op->operacao === '0010' &&
-                                                                str_starts_with(strtoupper(ltrim((string) $op->status)), 'CONF');
-                                                        });
-                                                    @endphp
-                                                    <span class="d-inline-flex align-items-center gap-1">
-                                                        {{ $order->ordem }}
-                                                        @if (!$hasOp0010Conf)
-                                                            <i class="ri-error-warning-line text-warning"
-                                                                title="Sem operacao 0010 CONF"></i>
-                                                        @endif
-                                                    </span>
-                                                @endforeach
-                                            </div>
-                                        @else
-                                            ---
-                                        @endif
-                                    </td>
-                                    <td class="text-center fw-bold">
-                                        {{ Carbon::parse($list->sended_at)->format('d/m/Y') }}
-                                    </td>
-                                    <td class="text-center text-success fw-bold">
-                                        {{ isset($list->hired_at) ? Carbon::parse($list->hired_at)->format('d/m/Y') : '---' }}
-                                    </td>
-                                    <td class="text-center">{{ $list->Company->name ?? '---' }}</td>
-                                    <td class="text-center">{{ $list->Engineer->name ?? '---' }}</td>
-                                    <td class="text-center">{{ $list->Note->rubrica }}</td>
-                                    <td class="text-center">{{ $regiao }}</td>
-                                    <td class="text-center">{{ $list->Note->lexp }}</td>
-                                    <td class="text-center">
-                                        @php $v = Viabilitiesstatus::status($list->status); @endphp
-                                        <span class="hiring-pill {{ $v->colorbg }}">{{ $v->status }}</span>
-                                    </td>
-                                    <td class="text-center">
-                                        <i class="ri-pencil-fill text-primary fs-5" style="cursor:pointer"
-                                            wire:click.prevent="$dispatchTo('construction.hiring.actions.edit', 'edit_hiring', [{{ $list->id }}])"></i>
-                                        @if ((auth()->user()?->superadm) || ($list->created_at && $list->created_at->gt(now()->subHours(24))))
-                                            <i class="ri-delete-bin-6-line text-danger fs-5 ms-2" style="cursor:pointer"
-                                                title="Excluir registro"
-                                                wire:click.prevent="requestDelete({{ $list->id }})"></i>
-                                        @endif
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <div class="summary-bar">
-                <div class="row align-items-center">
-                    <div class="col-12 col-lg-6">
-                        {{ $lists->links() }}
-                    </div>
-                    <div class="col-12 col-lg-6 text-lg-end">
-                        <div class="summary-item">
-                            Exibindo <strong>{{ $lists->firstItem() }}</strong> ate
-                            <strong>{{ $lists->lastItem() }}</strong> de
-                            <strong>{{ $lists->total() }}</strong> registros.
-                        </div>
-                    </div>
-                </div>
+                        @endforeach
+                    </tbody>
+                </table>
             </div>
         @endif
 
-        {{-- Livewire Modals --}}
-        @livewire('partner.actions.responserviab', key('reesponser_modal_viab'))
-        @livewire('construction.hiring.actions.edit', key('hiring-edit'))
+        <x-ops.pager :paginator="$lists" :per-page="$perPage" :sizes="\App\Http\Livewire\Construction\Hiring\Histhiring::PER_PAGE" />
+    </section>
 
-        {{-- Modal: Busca Multi-notas --}}
-        <div wire:ignore.self class="modal fade" id="multiSearchModal" tabindex="-1"
-            aria-labelledby="multiSearchModalLabel" aria-hidden="true">
-            <div class="modal-dialog modal-lg modal-dialog-centered">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title" id="multiSearchModalLabel">Busca Multi-notas</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    <div wire:ignore>
+        <x-ops.selection-bar>
+            <button type="button" class="btn btn-light btn-sm btn-dash" wire:click="editSelected" wire:loading.attr="disabled" wire:target="editSelected">
+                <i class="ri-edit-2-line" aria-hidden="true"></i> Editar selecionadas
+            </button>
+        </x-ops.selection-bar>
+    </div>
+
+    {{-- Busca por várias notas ou ordens (cola direto do Excel). --}}
+    <div wire:ignore.self class="modal fade ops-modal" id="hiringHistoryMassSearch" tabindex="-1" aria-labelledby="hiringHistoryMassSearchLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content closure-dash ops-list">
+                <div class="modal-header">
+                    <div>
+                        <span class="modal-eyebrow">Obras contratadas</span>
+                        <h5 class="modal-title" id="hiringHistoryMassSearchLabel">Buscar em massa</h5>
                     </div>
-                    <textarea class="form-control" rows="12" wire:model="advancedSearch"
-                        wire:keydown.ctrl.enter="buscarMulti"
-                        placeholder="Cole aqui varias notas, uma por linha.&#10;Exemplo:&#10;123456&#10;987654&#10;ABC-2024-001"></textarea>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-primary" wire:click="buscarMulti">
-                            <i class="ri-search-line me-1"></i> Buscar
-                        </button>
-                    </div>
+                    <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body">
+                    <label class="form-label fw-semibold text-uppercase small" for="hiringHistoryMassText">Notas ou ordens</label>
+                    <textarea class="form-control" id="hiringHistoryMassText" rows="10" wire:model="massText" placeholder="Cole um código por linha ou separe por espaço, vírgula ou ponto e vírgula."></textarea>
+                    <p class="ops-modal-note mt-2 mb-0">A busca compara o número inteiro da nota ou da ordem.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary btn-dash" data-bs-dismiss="modal">Fechar</button>
+                    <button type="button" class="btn btn-primary btn-dash" wire:click="applyMassSearch"><i class="ri-search-line" aria-hidden="true"></i> Aplicar busca</button>
                 </div>
             </div>
         </div>
-
-        <script>
-            document.addEventListener('livewire:initialized', function() {
-                const dateIn = document.getElementById('date_in');
-                const dateOut = document.getElementById('date_out');
-
-                function setMin() {
-                    if (dateIn && dateOut && dateIn.value) dateOut.min = dateIn.value;
-                }
-                if (dateIn) {
-                    dateIn.addEventListener('change', setMin);
-                    setMin();
-                    dateIn.addEventListener('keydown', e => e.preventDefault());
-                }
-                if (dateOut) {
-                    dateOut.addEventListener('keydown', e => e.preventDefault());
-                }
-            });
-
-            window.addEventListener('hide-bs-modal', (e) => {
-                const id = e.detail?.id;
-                if (!id) return;
-                const el = document.getElementById(id);
-                if (!el) return;
-                const m = bootstrap.Modal.getOrCreateInstance(el);
-                m.hide();
-            });
-        </script>
     </div>
+
+    @livewire('construction.hiring.actions.edit', key('hiring-edit'))
 </div>

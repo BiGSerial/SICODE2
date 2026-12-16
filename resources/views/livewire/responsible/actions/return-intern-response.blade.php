@@ -470,20 +470,7 @@
                                     @if ($service)
                                         <div class="row mt-2">
                                             <div class="col-4">
-                                                <label for="select1" class="form-label">Motivo:</label>
-                                                <select class="form-select border-secondary" wire:model.live="category">
-                                                    <option value="" selected>
-                                                        Selecione uma Opção
-                                                    </option>
-                                                    @foreach (SelectOptions::getRejectOptions() as $option3)
-                                                        <option value="{{ $option3->value }}">
-                                                            {{ $option3->info }}
-                                                        </option>
-                                                    @endforeach
-                                                </select>
-                                                @error('category')
-                                                    <small class="text-danger">{{ $message }}</small>
-                                                @enderror
+                                                <x-ri.category-picker cols="col-12" :categories="$this->riCategories" :subcategories="$this->riSubcategories" />
                                             </div>
                                             <div class="col-8">
                                                 @if ($production)

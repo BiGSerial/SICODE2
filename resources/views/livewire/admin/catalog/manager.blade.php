@@ -81,11 +81,14 @@
                                         @if (!empty($config['order'])) · na ordem em que aparecem @else · em ordem alfabética @endif
                                     </span>
                                 </div>
-                                <button type="button" class="cat-link" wire:click="openBulk({{ $level }})" data-bs-toggle="modal" data-bs-target="#cat_bulk">
-                                    <i class="ri-list-check-2" aria-hidden="true"></i> Colar várias
-                                </button>
+                                @if (empty($config['fixed']))
+                                    <button type="button" class="cat-link" wire:click="openBulk({{ $level }})" data-bs-toggle="modal" data-bs-target="#cat_bulk">
+                                        <i class="ri-list-check-2" aria-hidden="true"></i> Colar várias
+                                    </button>
+                                @endif
                             </header>
 
+                            @if (empty($config['fixed']))
                             <form class="cat-add" wire:submit="addItem({{ $level }})">
                                 <input type="text" class="form-control form-control-sm" maxlength="120" autocomplete="off" placeholder="Nome do novo item… (Enter adiciona)"
                                     aria-label="Adicionar {{ $single }}" wire:model="add.{{ $level }}">
@@ -93,6 +96,7 @@
                                     <i class="ri-add-line" aria-hidden="true"></i> Adicionar
                                 </button>
                             </form>
+                            @endif
 
                             @if ($column['rows']->isEmpty())
                                 <x-closure.empty-state
@@ -118,6 +122,16 @@
                                                     @if (!empty($config['active']) && !$row->active)
                                                         <x-ops.badge sm tone="muted" label="Inativo" hint="Não aparece mais nas listas das atividades" />
                                                     @endif
+                                                    @foreach (isset($config['badges']) ? $config['badges']($row) : [] as $badge)
+                                                        <x-ops.badge sm :tone="$badge['tone']" :label="$badge['label']" :hint="$badge['hint']" />
+                                                    @endforeach
+                                                    @foreach ($config['links'] ?? [] as $relation => $meta)
+                                                        @forelse ($row->{$relation} as $linked)
+                                                            <x-ops.badge sm tone="blue" :label="$linked->service ?? $linked->name" :hint="$meta['label']" />
+                                                        @empty
+                                                            <x-ops.badge sm tone="muted" :label="$meta['empty']" :hint="$meta['hint']" />
+                                                        @endforelse
+                                                    @endforeach
                                                     @foreach ($config['usage'] ?? [] as $relation => $usageLabel)
                                                         @php $count = $row->{\Illuminate\Support\Str::snake($relation) . '_count'} ?? 0; @endphp
                                                         @if ($count > 0)
@@ -127,6 +141,7 @@
                                                 </span>
                                             </button>
 
+                                            @if (empty($config['fixed']))
                                             <span class="cat-row-tools">
                                                 @foreach ($config['flags'] ?? [] as $flag => $meta)
                                                     <button type="button" @class(['cat-flag', 'is-on' => $row->{$flag}]) wire:click="toggleFlag({{ $level }}, {{ $row->getKey() }}, '{{ $flag }}')"
@@ -157,6 +172,7 @@
                                                     </ul>
                                                 </div>
                                             </span>
+                                            @endif
                                         </li>
                                     @endforeach
                                 </ul>
@@ -216,6 +232,23 @@
                                 @endforeach
                             </div>
                         @endif
+
+                        @foreach ($editConfig['links'] ?? [] as $relation => $meta)
+                            <fieldset class="mt-3">
+                                <legend class="form-label text-uppercase small fw-bold mb-1">{{ $meta['label'] }}</legend>
+                                <div class="form-text mb-2">{{ $meta['hint'] }}</div>
+                                <div class="row g-1">
+                                    @foreach ($meta['options']() as $value => $text)
+                                        <div class="col-sm-6" wire:key="cat-link-{{ $relation }}-{{ $value }}">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" id="cat-link-{{ $value }}" value="{{ $value }}" wire:model="form.{{ $relation }}">
+                                                <label class="form-check-label" for="cat-link-{{ $value }}">{{ $text }}</label>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </fieldset>
+                        @endforeach
 
                         @foreach ($editConfig['numbers'] ?? [] as $field => $meta)
                             <label class="form-label text-uppercase small fw-bold mt-3" for="cat-edit-{{ $field }}">{{ $meta['label'] }}</label>

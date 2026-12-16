@@ -12,8 +12,8 @@
         <span class="ops-empty">—</span>
     @endif
 </td>
-<td class="is-left copy-text" data-value="{{ $order?->ordem }}">
-    <div class="ops-note">{{ $order?->ordem ?? '—' }} @if ($state->priority)<i class="ri-flag-2-fill ops-priority-flag" title="Prioritária" aria-label="Prioritária"></i>@endif</div>
+<td class="is-left">
+    <div class="ops-note"><x-ops.copy :value="$order?->ordem" label="ordem" />{{ $order?->ordem ?? '—' }} @if ($state->priority)<i class="ri-flag-2-fill ops-priority-flag" title="Prioritária" aria-label="Prioritária"></i>@endif</div>
     @if ($order?->Note)
         <a class="ops-sub" href="{{ route('closure.work.show', ['note' => $order->note_id, 'ctx' => 'service']) }}" title="Abrir a gestão da obra">Nota {{ $order->Note->note }}</a>
     @else

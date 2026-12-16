@@ -130,7 +130,7 @@
                     <thead>
                         <tr>
                             <th><input class="form-check-input" type="checkbox" :checked="pageChecked()" @change="togglePage($event.target.checked)" aria-label="Selecionar todas as linhas da página"></th>
-                            <th>Nota</th>
+                            <th class="is-left">Nota</th>
                             <th class="is-left">Desenhista · Empresa</th>
                             <th title="Inicial: 1ª rodada. Retorno: já foi reprovada antes e voltou para análise.">Análise</th>
                             <th>Ordens</th>
@@ -180,7 +180,7 @@
                                     </div>
                                 </td>
 
-                                <td><div class="ops-cell-stack is-center">@forelse ($row['orders'] as $order)<span class="fw-semibold copy-text" data-value="{{ $order['number'] }}">{{ $order['number'] }}</span>@empty<span class="ops-empty">—</span>@endforelse</div></td>
+                                <td><div class="ops-cell-stack is-center">@forelse ($row['orders'] as $order)<span class="ops-note-line"><x-ops.copy :value="$order['number']" label="ordem" /><span class="fw-semibold">{{ $order['number'] }}</span></span>@empty<span class="ops-empty">—</span>@endforelse</div></td>
                                 @foreach (['total', 'company', 'client'] as $cost)
                                     <td><div class="ops-cell-stack is-center">@forelse ($row['orders'] as $order)<x-ops.money :value="$order[$cost]" />@empty<span class="ops-empty">—</span>@endforelse</div></td>
                                 @endforeach

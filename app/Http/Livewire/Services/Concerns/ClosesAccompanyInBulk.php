@@ -168,6 +168,9 @@ trait ClosesAccompanyInBulk
                     'status'        => 5,
                     'production_id' => $production->id,
                 ]);
+
+                // Produção de RI concluída = RI entregue à origem (módulo de Retorno Interno).
+                app(\App\Services\InternalReturn\Contracts\InternalReturns::class)->deliverForProduction($production->id, auth()->user());
             }
 
             DB::commit();

@@ -21,7 +21,7 @@
         </colgroup>
         <thead>
             <tr>
-                <th>Nota</th>
+                <th class="is-left">Nota</th>
                 <th>Arquivos</th>
                 <th>Ordens</th>
                 @unless ($waiting)<th>Escopo</th>@endunless
@@ -104,6 +104,7 @@
                         @endphp
                         @if ($canFinish || $row['canAct'] || $canReturn)
                             <div class="ops-actions" role="group" aria-label="Ações da atividade">
+                                <x-ri.row-actions :service="$service" :id="$row['id']" :ids="$rows->pluck('id')" :can="$row['canAct'] && !$waiting">
                                 @if ($canFinish)
                                     {{-- Informe cancelado: finaliza a atividade por cancelamento e registra na análise quem cancelou e quando --}}
                                     <x-ops.act primary class="btn-danger" icon="ri-checkbox-circle-line" label="Finalizar" wire:click.prevent="askFinishCanceled({{ $row['id'] }})" />
@@ -116,6 +117,7 @@
                                     <x-ops.act class="btn-outline-danger" icon="ri-delete-back-2-line" label="Devolver"
                                         wire:click.prevent="$dispatchTo('production.return.return-{{ $row['returnKind'] === 'ramal' ? 'ramal-work' : 'work' }}', 'toReturn', [{{ $row['id'] }}])" />
                                 @endif
+                                </x-ri.row-actions>
                             </div>
                         @endif
                         @if (!$row['canAct'] && $row['block'])

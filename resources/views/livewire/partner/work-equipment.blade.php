@@ -92,7 +92,7 @@
                                 <th>Patrimônio</th>
                                 <th>Tipo</th>
                                 <th>Movimento</th>
-                                <th>Nota/OV</th>
+                                <th class="is-left">Nota/OV</th>
                                 <th>Rubrica</th>
                                 <th>Município</th>
                                 <th>Empreiteira</th>

@@ -156,15 +156,15 @@
                                         <span class="ops-empty">—</span>
                                     @endif
                                 </td>
-                                <td class="copy-text" data-value="{{ $order->note_number }}">
+                                <td>
                                     <div class="ops-cell-stack is-center">
-                                        <span class="ops-note">{{ $order->note_number }}</span>
+                                        <span class="ops-note"><x-ops.copy :value="$order->note_number" label="Nota/OV" />{{ $order->note_number }}</span>
                                         @if ($order->partial_id)
                                             <x-ops.badge sm tone="amber" label="Parcial" :hint="'Parcial #' . $order->partial_id" />
                                         @endif
                                     </div>
                                 </td>
-                                <td class="copy-text" data-value="{{ $order->ordem }}"><span class="ops-note">{{ $order->ordem }}</span></td>
+                                <td><span class="ops-note"><x-ops.copy :value="$order->ordem" label="ordem" />{{ $order->ordem }}</span></td>
                                 <td><span class="ops-sub text-body">{{ $classifier::competenceLabel($order->competence) }}</span></td>
                                 <td class="is-left">
                                     <div class="text-truncate" title="{{ $order->descricao }}">{{ $order->descricao ?: '—' }}</div>

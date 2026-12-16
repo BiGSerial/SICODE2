@@ -199,7 +199,9 @@ it('RI, D5 e status SAP 99 finalizados com o SAP igual não ficam com o usuário
 
     $rows = collect(app(ActivityDashboardAnalytics::class)->report($this->service, ['type' => '2'])['critical_all'])->keyBy('note');
 
-    expect([$ri['reason'], $d5['reason'], $closed['reason']])->each->toBe('completed_sap_exempt')
+    // A produção de RI (`d5`) não é a atividade da Nota: o avaliador nem a considera (docs/ri/PLANO_RI.md §3.8).
+    expect($ri['reason'])->toBe('no_production')
+        ->and([$d5['reason'], $closed['reason']])->each->toBe('completed_sap_exempt')
         ->and($late['reason'])->toBe('same_and_completed_confirmed')
         ->and(isset($rows['4000076001']) ? $rows['4000076001']['situation'] : 'free')->toBe('free')
         ->and(isset($rows['4000076002']) ? $rows['4000076002']['situation'] : 'free')->toBe('free')

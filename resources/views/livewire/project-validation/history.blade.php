@@ -71,7 +71,7 @@
                     <thead>
                         <tr>
                             <th><input class="form-check-input" type="checkbox" :checked="pageChecked()" @change="togglePage($event.target.checked)" aria-label="Selecionar todas as obras da página"></th>
-                            <th>Nota</th>
+                            <th class="is-left">Nota</th>
                             <th>Ordens</th>
                             <th>Arquivos</th>
                             <th class="is-left">Rubrica · Município</th>
@@ -94,7 +94,7 @@
                                         <x-ops.badge sm :tone="$row['isOv'] ? 'teal' : 'muted'" :label="$row['isOv'] ? 'OV' : 'Nota'" :hint="$row['isOv'] ? 'Ordem de venda' : 'Nota'" />
                                     </x-ops.note>
                                 </td>
-                                <td><div class="ops-cell-stack is-center">@forelse ($row['orders'] as $order)<span class="fw-semibold copy-text" data-value="{{ $order }}">{{ $order }}</span>@empty<span class="ops-empty">—</span>@endforelse</div></td>
+                                <td><div class="ops-cell-stack is-center">@forelse ($row['orders'] as $order)<span class="ops-note-line"><x-ops.copy :value="$order" label="ordem" /><span class="fw-semibold">{{ $order }}</span></span>@empty<span class="ops-empty">—</span>@endforelse</div></td>
                                 <td>
                                     @if ($row['files'] && $row['files']->isNotEmpty())
                                         <x-files.select-download-list :files="$row['files']" :tacit-file-ids="$tacitFileIds" />

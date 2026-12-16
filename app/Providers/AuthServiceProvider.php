@@ -113,12 +113,12 @@ class AuthServiceProvider extends ServiceProvider
         Gate::define('closure.manager', $isClosureManager);
         Gate::define('closure.view', fn (User $u) => $isClosureOperator($u) || $isClosureManager($u) || $linkedDispatch($u) || $linkedService($u));
 
-        // Caixas de pendência entre áreas (Medição e Fiscalização) — ver ClosureServiceAccess::hasInbox().
+        // Encerramento "Em acompanhamento" no despacho de Medição e Fiscalização: ver ClosureServiceAccess::hasInbox(). `.dispatch` = antecipar por RI.
         foreach (ClosureArea::inboxAreas() as $inboxArea) {
             $key = 'closure.inbox.' . strtolower($inboxArea);
 
             Gate::define($key, fn (User $u) => $isClosureManager($u) || ClosureServiceAccess::hasInbox($u, $inboxArea));
-            Gate::define($key . '.respond', fn (User $u) => $isClosureManager($u) || ClosureServiceAccess::hasInbox($u, $inboxArea));
+            Gate::define($key . '.dispatch', fn (User $u) => $u->admin || $u->superadm || ClosureServiceAccess::hasInbox($u, $inboxArea));
         }
     }
 }

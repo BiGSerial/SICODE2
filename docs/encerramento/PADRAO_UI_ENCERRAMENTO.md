@@ -166,7 +166,7 @@ Duas abas de naturezas diferentes **não se misturam** e têm identidade distint
 - Ação que o estado da Ordem proíbe (ex.: despachar Ordem que já tem posse) fica **desabilitada com o motivo** e é recusada também no servidor.
 
 ### Telas de caixa e de configuração (Fase 4/5)
-- A caixa vive **dentro da atividade** (menu do serviço), pelo partial `closure/partials/inbox-menu-item` e a view `closure/inbox`; o gate é `closure.inbox.{área}`. Aba de **visão** usa `inbox-note` fixo ("Só visão") e nunca traz botão de ação; aba de **ação** é a única com Responder/Devolver.
+- "Em acompanhamento" vive no **despacho da atividade** (`ActivityNavHelpers::closureInboxGroup`, view `closure/inbox`); gate `closure.inbox.{área}` (despachante) e `.dispatch` (antecipar por RI). No Serviço não há caixa: o pedido chega em Meus RIs.
 - Cartões-filtro (`<x-closure.stat-card>`) por status, tempo com `<x-closure.age-chip>`, vazio com `<x-closure.empty-state>` (explica o que fazer e quem pode configurar).
 - Configuração em lista de marcação (`.map-list`/`.map-item` em `_inbox.scss`): item indisponível aparece desabilitado **com o motivo** (nome do dono), nunca escondido.
 
