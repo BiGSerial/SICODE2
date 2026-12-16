@@ -22,6 +22,7 @@ trait IsActivityAccompanyList
     use BuildsLegalNoteTags;
     use ClosesAccompanyInBulk;
     use \App\Http\Livewire\Concerns\WithSapWaitingToggle;
+    use \App\Http\Livewire\Concerns\SplitsInternalReturns;
     use WithListFilters;
 
     public const PAGE_SIZES = [25, 50, 100, 250];
@@ -74,8 +75,9 @@ trait IsActivityAccompanyList
         ]);
     }
 
-    public function mount($service)
+    public function mount($service, bool $onlyRi = false)
     {
+        $this->onlyRi  = $onlyRi;
         $this->service = Service::where('uuid', $service)->first();
 
         $this->perPage = in_array((int) $this->perPage, self::PAGE_SIZES, true) ? (int) $this->perPage : 50;
@@ -228,6 +230,7 @@ trait IsActivityAccompanyList
             'multi'   => array_values($this->multiSearch),
             'rubrica' => array_values($this->filterValues('rubrica')),
             'city'    => array_values($this->filterValues('city')),
+            'only_ri' => $this->onlyRi,
         ];
     }
 
@@ -268,7 +271,8 @@ trait IsActivityAccompanyList
             'profile'     => $profile,
             'pageSizes'   => self::PAGE_SIZES,
             'hasCriteria' => $this->hasCriteria(),
-            'sapWaiting'  => $this->sapWaitingCounts($this->noteSapHold(), $this->targetUserId()),
+            'riViews'     => $this->internalReturnViews($lists->items()),
+            'sapWaiting'  => $this->onlyRi ? null : $this->sapWaitingCounts($this->noteSapHold(), $this->targetUserId()),
             'adminUsers'  => $this->adminUserOptions(),
             'viewingName' => $this->user_s && Gate::allows('superadm') ? \App\Models\User::whereKey($this->user_s)->value('name') : null,
         ];

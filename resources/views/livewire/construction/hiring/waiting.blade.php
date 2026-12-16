@@ -4,7 +4,7 @@
 <div class="closure-dash my-panel ops-list" x-data="opsSelection()">
 
     <x-ops.hero :eyebrow="'Contratação · ' . $service->service" title="Aguardando retorno interno"
-        subtitle="Obras que a Contratação mandou para retorno interno (RI). Depois de resolvido, envie para a viabilidade ou devolva para quem resolveu.">
+        subtitle="Obras que a Contratação mandou para retorno interno (RI). Enquanto está em resolução, atualize o pedido se algo mudou; depois de resolvido, envie para a viabilidade ou devolva para correção.">
         <div class="d-flex flex-wrap gap-2 justify-content-end">
             <x-ops.legend />
             <button type="button" class="btn btn-light btn-sm btn-dash" wire:click.prevent="exportToExcel" wire:loading.attr="disabled" wire:target="exportToExcel">
@@ -78,15 +78,15 @@
                     <table class="table mp-table ops-table align-middle mb-0">
                         <colgroup>
                             <col style="width: 40px">
-                            <col style="width: 128px">
+                            <col style="width: 166px">
                             <col style="width: 112px">
-                            <col style="width: 64px">
+                            <col style="width: 82px">
+                            <col style="width: 150px">
                             <col style="width: 160px">
-                            <col style="width: 170px">
-                            <col style="width: 112px">
+                            <col style="width: 100px">
                             <col style="width: 96px">
-                            <col style="width: 130px">
-                            <col style="width: 170px">
+                            <col style="width: 156px">
+                            <col style="width: 132px">
                             <col style="width: 190px">
                         </colgroup>
                         <thead>
@@ -115,7 +115,8 @@
                                         @endif
                                     </td>
                                     <td>
-                                        <x-ops.note :note="$row['note']" kind="ri" tone="blue" hint="Retorno interno (RI)" :sub="$row['orders'] ? implode(' · ', array_slice($row['orders'], 0, 2)) . (count($row['orders']) > 2 ? ' +' . (count($row['orders']) - 2) : '') : null">
+                                        <x-ops.note :note="$row['note']" kind="ri" :tone="$row['cycle'] > 1 ? 'green' : 'blue'" wire:click.prevent="openReturn({{ $row['id'] }})"
+                                            :hint="'RI #' . $row['ri'] . ($row['cycle'] > 1 ? ' · ' . $row['cycle'] . 'º ciclo' : '') . ' – clique para ver o pedido, a conversa e o histórico'" :sub="$row['orders'] ? implode(' · ', array_slice($row['orders'], 0, 2)) . (count($row['orders']) > 2 ? ' +' . (count($row['orders']) - 2) : '') : null">
                                             @if ($row['express'])
                                                 <x-ops.badge sm tone="red" icon="ri-fire-line" label="Expressa" :hint="'Nota expressa: prazo de execução de ' . $row['expressDays'] . ' dias'" />
                                             @endif
@@ -137,17 +138,26 @@
                                     </td>
                                     <td>
                                         <span class="fw-semibold d-block text-truncate" title="{{ $row['service'] }}">{{ $row['service'] ?: '—' }}</span>
-                                        <span class="ops-sub ops-clickable text-truncate" wire:click.prevent="$emitTo('dispatchs.common.reclaim-info', 'getInfoResponse', '{{ $row['id'] }}')"
-                                            title="Ver os detalhes e os comentários deste retorno">{{ $row['category'] ?: 'Ver detalhes' }}</span>
+                                        <span class="ops-sub text-truncate" title="{{ $row['category'] }}">{{ $row['category'] ?: '—' }}</span>
+                                        @if ($row['complements'])
+                                            <x-ops.badge sm tone="amber" icon="ri-add-circle-line" :label="$row['complements'] === 1 ? 'Pedido atualizado' : 'Pedido atualizado ' . $row['complements'] . 'x'" hint="O pedido recebeu complemento: clique no RI para ler" />
+                                        @endif
                                     </td>
                                     <td><x-ops.date :date="$row['sentAt']" time hint="Quando a obra foi para retorno interno" /></td>
                                     <td><x-ops.badge :tone="$row['resolved'] ? 'green' : 'muted'" :label="$row['activeFor'] ?? '—'" :hint="$row['resolved'] ? 'Tempo que o retorno levou para ser resolvido' : 'Tempo desde o envio do retorno'" /></td>
                                     <td>
                                         <div class="ops-cell-stack is-center">
                                             <x-ops.badge :tone="$row['statusTone']" :label="$row['status']"
-                                                :hint="$row['resolved'] ? 'O serviço resolveu o retorno: agora a decisão é da Contratação' : 'Situação da atividade aberta para o retorno'" />
+                                                :hint="match (true) {
+                                                    $row['cancelled'] => 'O despacho do serviço cancelou o retorno: envie para a viabilidade, ou cancele a espera e abra outro',
+                                                    $row['resolved']  => 'O serviço resolveu o retorno: agora a decisão é da Contratação',
+                                                    $row['breached']  => 'O prazo do serviço para resolver o retorno venceu',
+                                                    default           => 'Situação do retorno no serviço',
+                                                }" />
                                             @if ($row['resolvedAt'])
                                                 <span class="ops-sub">em {{ $row['resolvedAt']->format('d/m/Y') }}</span>
+                                            @elseif ($row['dueAt'])
+                                                <span class="ops-sub" title="Prazo do serviço para resolver o retorno">{{ $row['breached'] ? 'venceu em' : 'prazo' }} {{ $row['dueAt']->format('d/m/Y') }}</span>
                                             @endif
                                         </div>
                                     </td>
@@ -159,20 +169,26 @@
                                         @endif
                                     </td>
                                     <td>
-                                        @if ($row['canGiveBack'] || $row['canCancel'])
-                                            <div class="ops-actions" role="group" aria-label="Ações do retorno interno">
-                                                @if ($row['canGiveBack'])
-                                                    <x-ops.act primary class="btn-outline-primary" icon="ri-arrow-go-back-line" label="Devolver"
-                                                        wire:click.prevent="giveBack({{ $row['id'] }})"
-                                                        data-confirm="A obra {{ $row['note'] }} volta para quem resolveu o retorno, com prioridade." data-confirm-title="Devolver o retorno interno?" data-confirm-ok="Sim, devolver" />
-                                                @endif
-                                                @if ($row['canCancel'])
-                                                    <x-ops.act :primary="!$row['canGiveBack']" class="btn-outline-danger" icon="ri-close-circle-line" label="Cancelar"
-                                                        wire:click.prevent="cancel({{ $row['id'] }})"
-                                                        data-confirm="O retorno interno da obra {{ $row['note'] }} é cancelado: sai da lista, junto com a espera e a atividade aberta para ele." data-confirm-title="Cancelar o retorno interno?" data-confirm-ok="Sim, cancelar" data-confirm-danger />
-                                                @endif
-                                            </div>
-                                        @endif
+                                        @php $takesOver = (string) $row['requesterId'] !== (string) auth()->id(); @endphp
+                                        <div class="ops-actions" role="group" aria-label="Ações do retorno interno">
+                                            @if ($row['canGiveBack'])
+                                                <x-ops.act primary class="btn-outline-primary" icon="ri-arrow-go-back-line" label="Devolver"
+                                                    wire:click.prevent="giveBack({{ $row['id'] }})"
+                                                    :data-confirm="$takesOver ? 'Quem acompanha este retorno é ' . e($row['requester'] ?: 'outra pessoa') . '. Ao continuar, você passa a acompanhar e a receber os avisos dele.' : null"
+                                                    data-confirm-title="Assumir o acompanhamento?" data-confirm-ok="Sim, continuar" />
+                                            @elseif ($row['canUpdate'])
+                                                <x-ops.act primary class="btn-outline-primary" icon="ri-edit-2-line" label="Atualizar pedido"
+                                                    wire:click.prevent="updateRequest({{ $row['id'] }})"
+                                                    :data-confirm="$takesOver ? 'Quem acompanha este retorno é ' . e($row['requester'] ?: 'outra pessoa') . '. Ao continuar, você passa a acompanhar e a receber os avisos dele.' : null"
+                                                    data-confirm-title="Assumir o acompanhamento?" data-confirm-ok="Sim, continuar" />
+                                            @endif
+                                            <x-ops.act :primary="!$row['canGiveBack'] && !$row['canUpdate']" class="btn-outline-danger" icon="ri-close-circle-line" label="Cancelar"
+                                                wire:click.prevent="cancel({{ $row['id'] }})"
+                                                :data-confirm="$row['resolved']
+                                                    ? 'O retorno da obra ' . $row['note'] . ' já voltou do serviço: ele é encerrado e a obra sai desta lista sem ir para a viabilidade.'
+                                                    : 'O retorno da obra ' . $row['note'] . ' é cancelado: sai da pilha de quem resolve, que é avisado, e a obra sai desta lista. O histórico fica guardado.'"
+                                                data-confirm-title="Cancelar o retorno interno?" data-confirm-ok="Sim, cancelar" data-confirm-danger />
+                                        </div>
                                     </td>
                                 </tr>
                             @endforeach
@@ -222,5 +238,4 @@
 
     {{-- Modais (cada um é um componente com raiz própria). --}}
     @livewire('construction.hiring.actions.waitinghiring', key('hiring-return-viabilize'))
-    @livewire('dispatchs.common.reclaim-info', key('hiring-return-info'))
 </div>

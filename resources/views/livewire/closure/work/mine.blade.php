@@ -6,6 +6,7 @@
     $avgLabel       = $avgMin >= 1440 ? intdiv($avgMin, 1440) . 'd ' . intdiv($avgMin % 1440, 60) . 'h' : ($avgMin >= 60 ? intdiv($avgMin, 60) . 'h ' . str_pad((string) ($avgMin % 60), 2, '0', STR_PAD_LEFT) . 'm' : $avgMin . ' min');
     $showHolder     = $this->coveredUserIds() !== []; // só do usuário; com substituição vigente, a coluna mostra de quem é cada Ordem (a visão de todos é o Controle).
     $riByNote       = app(\App\Services\Closure\ClosureInternalReturnService::class)->activeForNotes($states->getCollection()->map(fn ($st) => $st->Order?->note_id)->filter());
+    $aheadByNote    = app(\App\Services\Closure\ClosureInternalReturnService::class)->anticipatedForNotes($states->getCollection()->map(fn ($st) => $st->Order?->note_id)->filter());
     $allSelected    = $states->count() > 0 && $states->every(fn ($st) => in_array($st->id, $selectedStateIds));
     $loadingTargets = 'search,type,toggleCard,gotoPage,nextPage,previousPage,perPage,clearFilters,removeAnyFilter,applyListFilters,removeListFilter,clearListFilters,applyBulkSearch,selectAllFilteredStates';
     $follow         = $this->isFollow();
@@ -16,7 +17,7 @@
 {{-- Minha atividade (Serviço): lista operacional (docs/PADRAO_LISTAS_OPERACIONAIS.md). Ordens atribuídas ao usuário; a gestão vê as de todos. --}}
 <div class="closure-dash my-panel ops-list">
 
-    <x-ops.hero eyebrow="Serviço · Encerramento" :title="$follow ? 'Acompanhamento' : 'Minha atividade'" :subtitle="$follow ? 'Ordens que não dependem de você agora: aguardando a parceira, o Desenho (RI), a liberação do depósito, a meta futura ou o SAP encerrar. Só acompanhamento.' : 'Ordens atribuídas a você para executar' . ($showHolder ? ' (e as de quem você está substituindo)' : '') . '. Inicie, pause, finalize ou passe para outra pessoa.'">
+    <x-ops.hero eyebrow="Serviço · Encerramento" :title="$follow ? 'Acompanhamento' : 'Minha atividade'" :subtitle="$follow ? 'Ordens que não dependem de você agora: aguardando a parceira, outra atividade (RI), a liberação do depósito, a meta futura ou o SAP encerrar. Só acompanhamento.' : 'Ordens atribuídas a você para executar' . ($showHolder ? ' (e as de quem você está substituindo)' : '') . '. Inicie, pause, finalize ou passe para outra pessoa.'">
         <div class="d-flex flex-wrap gap-2 justify-content-end">
             <x-ops.legend />
             @if ($selfAssignEnabled && !$follow)
@@ -36,7 +37,7 @@
         <x-ops.stat wire:key="fstat-future" wire:click="toggleCard('WAITING')" tone="blue" icon="ri-calendar-event-line" label="Meta futura" :value="number_format($stats['future'], 0, ',', '.')" :active="$this->cardActive('WAITING')" title="Resolvidas, aguardando o mês da meta para finalizar" />
         <x-ops.stat wire:key="fstat-finished" wire:click="toggleCard('FINISHED')" tone="green" icon="ri-checkbox-circle-line" label="Finalizadas" :value="number_format($stats['finished'], 0, ',', '.')" :active="$this->cardActive('FINISHED')" title="Você finalizou: aguardando o SAP encerrar" />
         <x-ops.stat wire:key="fstat-reopened" wire:click="toggleCard('CLOSED')" tone="amber" icon="ri-refresh-line" label="Reaberta no SAP" :value="number_format($stats['reopened'], 0, ',', '.')" :active="$this->cardActive('CLOSED')" title="Estavam encerradas e voltaram a ficar abertas no SAP: aguardam novo despacho" />
-        <x-ops.stat wire:key="fstat-ri" tone="teal" icon="ri-draft-line" label="Com o Desenho (RI)" :value="number_format($stats['ri'], 0, ',', '.')" disabled title="Obras com RI ativo: destravam quando o Desenho concluir" />
+        <x-ops.stat wire:key="fstat-ri" tone="teal" icon="ri-draft-line" label="Com outra atividade (RI)" :value="number_format($stats['ri'], 0, ',', '.')" disabled title="Obras com RI ativo: destravam quando o Desenho concluir" />
         <x-ops.stat wire:key="mstat-avg" tone="muted" icon="ri-time-line" label="Tempo médio no status" :value="$avgLabel" disabled title="Média de tempo da fila no status atual" />
     </div>
     @else
@@ -168,8 +169,8 @@
                                         <span class="ops-empty">—</span>
                                     @endif
                                 </td>
-                                <td class="is-left copy-text" data-value="{{ $order?->ordem }}">
-                                    <div class="ops-note">{{ $order?->ordem ?? '—' }} @if ($state->priority)<i class="ri-flag-2-fill ops-priority-flag" title="Prioritária" aria-label="Prioritária"></i>@endif</div>
+                                <td class="is-left">
+                                    <div class="ops-note"><x-ops.copy :value="$order?->ordem" label="ordem" />{{ $order?->ordem ?? '—' }} @if ($state->priority)<i class="ri-flag-2-fill ops-priority-flag" title="Prioritária" aria-label="Prioritária"></i>@endif</div>
                                     <span class="ops-sub">Nota {{ $order?->Note?->note ?? '—' }}</span>
                                 </td>
                                 <td><span class="ops-sub text-body">{{ $classifier::competenceLabel($state->competence ?? null) }}</span></td>
@@ -208,8 +209,11 @@
                                             <x-ops.badge sm :tone="$deposit['tone']" :icon="$deposit['locked'] ? 'ri-lock-line' : 'ri-error-warning-line'" :label="$deposit['label']" :hint="$deposit['hint']" />
                                         @endif
                                         @if ($ri)
-                                            <x-ops.badge sm tone="red" icon="ri-lock-line" label="RI com o Desenho" :hint="'Retorno interno enviado em ' . $ri->sent_at?->format('d/m/Y') . '. As Ordens da obra ficam travadas até o Desenho concluir.'" />
+                                            <x-ops.badge sm tone="red" icon="ri-lock-line" :label="'RI com ' . $ri->destinationName()" :hint="'Retorno interno enviado em ' . $ri->sent_at?->format('d/m/Y') . '. As Ordens da obra ficam travadas até o RI ser encerrado.'" />
                                         @endif
+                                        @foreach ($aheadByNote->get($order?->note_id, []) as $ahead)
+                                            <x-ri.ahead :ri="$ahead" />
+                                        @endforeach
                                     </div>
                                 </td>
                                 <td><span class="ops-sub text-body" title="{{ $this->holderLabel($state) }}{{ $since ? ' · desde ' . $since->format('d/m/Y H:i') : '' }}">{{ $this->elapsedLabel($state) }}</span></td>

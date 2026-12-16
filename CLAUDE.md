@@ -137,7 +137,7 @@ Toda operação física de storage (gravação, leitura, download/stream, delete
 - Ação de linha é botão com verbo (operacional) ou menu "⋮" (controle); ação em lote na `<x-ops.selection-bar>`. Conferir no navegador antes de dar como pronta. Accompany ainda não segue o padrão (a definir).
 
 ### Catálogos (categorias, subcategorias e motivos)
-Todo cadastro de categoria/motivo que o admin mantém vive em **uma tela só** (Administração → Catálogos → Categorias e motivos, `Admin\Catalog\Manager`), descrito em `App\Support\Catalog\CatalogRegistry` e servido por `CatalogService`. Antes de criar tela de cadastro de categoria/motivo/tipo, leia `docs/admin/CATALOGOS.md`: catálogo novo é uma entrada no registro (sem tela, sem CSS). Não criar CRUD de categoria à mão; não ligar reordenação onde o consumidor ordena por nome.
+Todo cadastro de categoria/motivo que o admin mantém vive em **uma tela só** (Administração → Catálogos → Categorias e motivos, `Admin\Catalog\Manager`), descrito em `App\Support\Catalog\CatalogRegistry` e servido por `CatalogService`. Antes de criar tela de cadastro de categoria/motivo/tipo, leia `docs/admin/CATALOGOS.md`: catálogo novo é uma entrada no registro (sem tela, sem CSS). Não criar CRUD de categoria à mão; não ligar reordenação onde o consumidor ordena por nome. **Conclusões das atividades** também são catálogo: na view use `<x-conclusion-options list="…">`, nunca `<option>` à mão.
 
 ### Menu superior (topbar)
 Definição única em `App\Support\Menu\TopbarNav` (ordem do fluxo: Atividades · Ocorrências · Engenharia · Responsável · Jurídico · Consultas · Relatórios · Administração), renderizada por `<x-menu.dynamic-dropdown>` em `resources/views/layouts/menu_itens.blade.php` (só um `@foreach`). Estilo em `resources/sass/nav/_topbar.scss`, comportamento em `resources/js/nav/topbar.js`; nada de `<style>`/`<script>` no menu. Contadores só pelo `TopbarCounts` (`count => 'chave'`), nunca um componente Livewire por item. Cada assunto mora em um menu só. Ver `docs/MenuSuperior.md`.
@@ -149,6 +149,12 @@ Todo menu lateral, em qualquer área, segue `docs/PADRAO_MENU_LATERAL.md` (leia 
 - Grupos são dropdowns com cabeçalho de **cor própria** (azul), distinto dos itens. Todos os itens do módulo ficam visíveis; textos em PT-BR; item ativo pela rota.
 - Já no padrão: Engenharia (`EngineerNav`, referência), Responsável (`ResponsibleNav`) e as atividades de despacho (`DispatchNav`) e de serviço (`ServiceNav`, com `service` + `variant` no contexto) Reclamações (`ProtestNav`, com `variant`) e Administração (`AdminNav`; o topo sai de `AdminNav::topNodes()`). Os `menu.blade.php` de atividade são só uma chamada ao componente; não escreva HTML de sidebar neles.
 - Menu novo ou migrado precisa de testes (`locate()`, rotas existentes, item ativo; o teste genérico varre todo `*Nav`) e de conferência no navegador.
+
+### Tutorial obrigatório em recurso novo (tour)
+**Todo recurso novo (tela, botão, mudança de rotina) sai com tutorial**; sem ele não está pronto. É uma entrada no `App\Support\Tours\TourRegistry` e `data-tour="…"` nos elementos (menu lateral já tem `nav.<chave>`). Se houver lista, formulário ou encerramento, crie a simulação em `resources/views/tours/<chave>.blade.php`: registro de exemplo e formulário fictícios, só HTML, **nunca gravados no banco** nem copiados de dado real. Recurso novo dentro de modal também: `<x-ops.modal tour="nome">` + `modal: 'nome'` no registro, e o tutorial abre com o modal. O "?" do topo lista os tutoriais da tela. Textos claros e objetivos, com a restrição de cada passo em `rule` (obrigatório, quem pode, prazo, limite), conferida no código. Sem JS por tela. **Toda modificação em tela, modal ou fluxo exige rever o tutorial dela** (passos, textos e simulação) na mesma entrega; se mudou o que o usuário faz, suba a `version`. Leia `docs/TOURS.md` antes.
+
+### Busca de telas (Ctrl+K): obrigatória em tela ou função nova
+Toda tela e toda funcionalidade nova entra na busca na mesma entrega: frase e apelidos em `App\Support\Search\ScreenCatalog` (`SCREENS` = item de menu, `EXTRA` = tela fora do menu, `ACTIONS` = o que se faz dentro da tela, `OUT` = página que não é destino, com o motivo). O acesso sai do menu e do middleware da rota (`ScreenIndex`); nunca crie lista de telas à parte. Há teste que barra item de menu sem frase e página sem entrada. Depois rode `php artisan screens:inventory` (regera `docs/BUSCA_LEVANTAMENTO.md`). Leia `docs/BUSCA_DE_TELAS.md`.
 
 ### Wall V2 (monitoramento em tela cheia)
 Arquitetura em camadas dentro de `app/Services/Wall/`:
@@ -173,6 +179,9 @@ Cada região é um deployment/banco próprio (`SICODE_RULESET`). Antes de mexer 
 
 ### Barras de rolagem (regra de layout)
 Toda barra de rolagem é **fina e complementa o layout onde está**: nunca a barra padrão larga, com setas. A regra global é `resources/sass/_scrollbars.scss` (fina, sem setas, verde-petróleo sobre fundo claro; Chrome/Edge por `::-webkit-scrollbar`, Firefox por `scrollbar-width: thin`). Área com fundo próprio (menu lateral escuro, topo) só troca a cor com `scrollbar-color` no SCSS dela, mantendo `scrollbar-width: thin`. Proibido `<style>` de scrollbar em view, barra mais grossa ou com setas.
+
+### Retorno Interno (RI) — módulo único
+Todo RI do sistema passa pelo módulo `app/Services/InternalReturn/` (plano, decisões e fases em `docs/ri/PLANO_RI.md`; leia antes de mexer em RI, `Reclaim` ou produção `d5`). Fora do módulo, **gravar** RI só por `Contracts\InternalReturns` e **ler** só por `Contracts\InternalReturnQuery`; cada origem reage pelo seu `Contracts\InternalReturnOrigin`, no módulo dela, e é registrada em `config/internal_returns.php`. O `ArchitectureGuardTest` barra código novo que toque em `Reclaim`/`reclaims`/`'d5' => true`; a lista de exceções legadas (`tests/Unit/InternalReturn/legacy_baseline.php`) só pode diminuir.
 
 ### Pint (formatação)
 Preset PSR-12 com regras adicionais: `=` e `=>` alinhados por coluna, imports agrupados, trailing comma obrigatória em multiline. Executar `./vendor/bin/pint --dirty` antes de commitar.

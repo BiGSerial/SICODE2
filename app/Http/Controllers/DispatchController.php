@@ -129,6 +129,15 @@ class DispatchController extends Controller
         ]);
     }
 
+    /** Controle dos RIs que a atividade pediu (Encerramento, Medição…): com quem estão e há quanto tempo. */
+    public function returnD5Asked(Request $request)
+    {
+        return view('dispatchs.returned', [
+            'service' => Service::where('uuid', $request->route('service'))->firstOrFail(),
+            'asked'   => true,
+        ]);
+    }
+
     public function survey_map(Request $request)
     {
         $service = Service::where('uuid', $request->route('service'))->first();
@@ -138,7 +147,7 @@ class DispatchController extends Controller
         ]);
     }
 
-    /** Caixa do Encerramento dentro do despacho (Medição = pagamento, Fiscalização = fiscalizacao). */
+    /** Encerramento, Em acompanhamento, dentro do despacho (Medição = pagamento, Fiscalização = fiscalizacao). */
     public function closureInbox(Request $request)
     {
         $service = Service::where('uuid', $request->route('service'))->firstOrFail();

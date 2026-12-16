@@ -641,7 +641,7 @@ it('os menus de atividade (despacho e serviço) levam a atividade nos parâmetro
     $items    = collect($dispatch['atividade']['groups'])->flatMap(fn ($g) => $g['items']);
 
     expect($dispatch['atividade']['label'])->toBe('Levantamento')
-        ->and($items->pluck('route')->all())->toBe(['dispatch.dashboard', 'dispatch.main', 'dispatch.stack', 'dispatch.transprod', 'dispatch.d5'])
+        ->and($items->pluck('route')->all())->toBe(['dispatch.dashboard', 'dispatch.main', 'dispatch.stack', 'dispatch.transprod']) // sem RI ligado no configurador, sem o grupo
         ->and($items->every(fn ($i) => $i['params'] === ['service' => 'abc-123']))->toBeTrue();
 
     $serviceMenu = \App\Support\Menu\ServiceNav::locate('services.historic', ['service' => $service, 'variant' => 'levantamento']);

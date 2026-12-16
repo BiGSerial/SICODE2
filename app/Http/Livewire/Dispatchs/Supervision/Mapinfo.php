@@ -15,13 +15,12 @@ class Mapinfo extends Component
     public $service;
 
     public $notas;
+
     public $user;
 
     protected $listeners = [
-        'filterUser'
+        'filterUser',
     ];
-
-
 
     public function mount($service)
     {
@@ -70,8 +69,6 @@ class Mapinfo extends Component
         }
 
     }
-
-
 
     public function getWpasProperty()
     {

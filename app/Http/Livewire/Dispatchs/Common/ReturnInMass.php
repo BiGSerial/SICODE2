@@ -2,21 +2,32 @@
 
 namespace App\Http\Livewire\Dispatchs\Common;
 
-use App\Models\Company;
-use App\Models\Reclaim;
-use App\Models\Service;
-use App\Models\Production;
-use App\Models\User;
-use Illuminate\Support\Facades\DB;
+use App\Http\Livewire\Concerns\ShowsErrorAlert;
+use App\Models\{Company, Production, Service, User};
+use App\Services\InternalReturn\Contracts\{InternalReturnQuery, InternalReturns};
+use App\Services\InternalReturn\Data\InternalReturnRef;
+use App\Support\Errors\ErrorCode;
 use Livewire\Component;
 
+/**
+ * Atribuição em massa da fila do RI: cada RI passa pelo módulo de Retorno Interno (sem atividade = assign; com atividade =
+ * transfer). Um RI que falhar não impede os outros; o resumo diz quais e por quê.
+ */
 class ReturnInMass extends Component
 {
-    public $reclaims;
+    use ShowsErrorAlert;
+
+    /** @var array<int, int> ids dos RIs selecionados */
+    public $selectedIds = [];
+
     public $service;
+
     public $companySelected;
+
     public $userSelected;
+
     public $user;
+
     public $search = '';
 
     protected $listeners = [
@@ -45,24 +56,23 @@ class ReturnInMass extends Component
         $this->user = User::find($user_id);
     }
 
-
     public function goOpenMassAtt(array $reclaims)
     {
         $this->cleanAll();
 
-        $this->reclaims = Reclaim::whereIn('id', $reclaims)->get();
+        $this->selectedIds = array_values(array_filter(array_map('intval', $reclaims)));
 
-        if ($this->reclaims->isEmpty()) {
+        if (!$this->selectedIds) {
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
                 'icon'     => 'error',
                 'title'    => 'SEM OBRAS SELECIONADAS',
-                'html'      => 'Verifique a seleção das obras e tente novamente.',
+                'html'     => 'Verifique a seleção das obras e tente novamente.',
                 'timer'    => 5000,
             ]);
+
             return;
         } else {
-
 
             $this->dispatchBrowserEvent('showModal', [
                 'id' => 'massReturnAtt',
@@ -82,7 +92,7 @@ class ReturnInMass extends Component
                             ->where('service', true);
                     })
                     ->when(trim($this->search), function ($q) {
-                        $q->where('name', 'like', "%".trim($this->search)."%");
+                        $q->where('name', 'like', "%" . trim($this->search) . "%");
                     })
                     ->select('id', 'name', 'company_id')
                     ->orderBy('name')
@@ -98,19 +108,18 @@ class ReturnInMass extends Component
                 'title'    => 'A Seleção do Usuário de destino é Obrigatória',
                 'timer'    => 5000,
             ]);
+
             return;
         }
 
+        $withActivity = collect($this->rows())->whereNotNull('user')->count();
 
-
-        if ($this->reclaims->filter(function ($reclaim) {
-            return !is_null($reclaim->production);
-        })->count() > 0) {
+        if ($withActivity > 0) {
             $this->dispatchBrowserEvent('alertar', [
-                'title'         => 'Confirmar Transferência',
-                'msg'           => "<div class='alert alert-warning' role='alert'>
+                'title' => 'Confirmar Transferência',
+                'msg'   => "<div class='alert alert-warning' role='alert'>
                                       <h4 class='alert-heading'><i class='fas fa-exclamation-triangle'></i> Atenção!</h4>
-                                      <p>Foram detectadas <strong>".count($this->reclaims->filter(function ($reclaim) { return !is_null($reclaim->production); }))." produções</strong> que já possuem usuários atribuídos.</p>
+                                      <p>Foram detectadas <strong>{$withActivity} produções</strong> que já possuem usuários atribuídos.</p>
                                       <hr>
                                       <p class='mb-0'>Ao continuar, você <span class='text-danger font-weight-bold'>substituirá</span> a titularidade das produções existentes.</p>
                                       <p class='mt-2'>Esta ação não pode ser desfeita. Confirma esta operação?</p>
@@ -127,7 +136,7 @@ class ReturnInMass extends Component
         } else {
             $this->dispatchBrowserEvent('alertar', [
                 'title'         => 'Confirmar Transferência',
-                'msg'           => "Você está preste de enviar ".count($this->reclaims)." obras. \n Deseja continuar?",
+                'msg'           => "Você está preste de enviar " . count($this->selectedIds) . " obras. \n Deseja continuar?",
                 'icon'          => 'warning',
                 'btnOktxt'      => 'Sim, Transfira!',
                 'btnCanceltxt'  => 'Não, Cancele',
@@ -143,106 +152,43 @@ class ReturnInMass extends Component
 
     public function changeInMassUser()
     {
-        if (!$this->reclaims) {
-            $this->dispatchBrowserEvent('swal', [
-                'position' => 'center',
-                'icon'     => 'error',
-                'title'    => 'ERRO INTERNO',
-                'html'      => 'Reclaims está vazio....',
-                'timer'    => 5000,
-            ]);
+        if (!$this->selectedIds || !$this->user) {
+            $this->errorAlert('Selecione as obras e o usuário de destino.', 'Não foi possível atribuir');
+
             return;
         }
 
-        $error = false;
+        $api    = app(InternalReturns::class);
+        $query  = app(InternalReturnQuery::class);
+        $actor  = auth()->user();
+        $done   = 0;
+        $failed = [];
 
-        DB::beginTransaction();
+        foreach ($this->selectedIds as $id) {
+            $ref  = InternalReturnRef::of($id);
+            $view = $query->find($ref);
 
-
-
-        foreach ($this->reclaims as $reclaim) {
-
-            if ($reclaim->production) {
-                try {
-                    $reclaim->production->update([
-                        'user_id' => $this->user->id,
-                        'att_at' => now(),
-                        'att_by' => auth()->user()->id,
-                        'dispatch_at' => now(),
-                        'dispatch_by' => auth()->user()->id,
-                        'status' => 2,
-                        'completed_at' => null,
-                        'confirmed_at' => null,
-                        'company_id' => $this->user->company_id,
-                        'note_id' => $reclaim->note->id,
-                        'dt_note' => $reclaim->note->dt_note,
-                        'd5' => true,
-                        'centroTrab' => $reclaim->note->centerjob,
-                        'status_note' => $reclaim->note->nstats,
-                    ]);
-                } catch (\Exception $e) {
-
-                    $error = true;
-                }
-
-            } else {
-
-                try {
-
-                    $production = Production::create([
-                        'user_id' => $this->user->id,
-                        'att_at' => now(),
-                        'att_by' => auth()->user()->id,
-                        'service_id' => $this->service->uuid,
-                        'dispatch_at' => now(),
-                        'dispatch_by' => auth()->user()->id,
-                        'status' => 2,
-                        'completed_at' => null,
-                        'confirmed_at' => null,
-                        'company_id' => $this->user->company_id,
-                        'note_id' => $reclaim->note->id,
-                        'dt_note' => $reclaim->note->dt_note,
-                        'd5' => true,
-                        'centroTrab' => $reclaim->note->centerjob,
-                        'status_note' => $reclaim->note->nstats,
-                    ]);
-
-                    if ($production) {
-                        $reclaim->update([
-                            'production_id' => $production->id,
-                        ]);
-                    };
-
-                } catch (\Throwable $th) {
-
-                    $error = true;
-                }
+            try {
+                $view?->productionId && !$view->effectiveStatus->isFinal() && $view->effectiveStatus !== \App\Enum\InternalReturnStatus::REQUESTED
+                    ? $api->transfer($ref, $this->user, $actor)
+                    : $api->assign($ref, $this->user, $actor);
+                $done++;
+            } catch (\Throwable $e) {
+                $failed[] = ($view?->noteNumber ?? "RI #{$id}") . ': ' . \App\Support\Errors\UnexpectedError::message($e, ErrorCode::InternalReturnUnexpected, ['reclaim_id' => $id]);
             }
-
         }
 
-        if ($error) {
+        if ($failed) {
+            $this->errorAlert("{$done} atribuída(s). Não foi possível atribuir: " . implode(' · ', $failed), 'Atribuição em massa incompleta');
+        } else {
             $this->dispatchBrowserEvent('swal', [
                 'position' => 'center',
-                'icon'     => 'error',
-                'title'    => 'ERRO INTERNO',
-                'html'      => 'Ocorreum um erro interno, refaça as etapas e tente novamente.',
+                'icon'     => 'success',
+                'title'    => 'ATRIBUIÇÃO COM SUCESSO',
+                'html'     => "{$done} obra(s) atribuída(s) a {$this->user->name}.",
                 'timer'    => 5000,
             ]);
-            DB::rollback();
-            return;
         }
-
-        $this->dispatchBrowserEvent('swal', [
-            'position' => 'center',
-            'icon'     => 'success',
-            'title'    => 'ATRIBUIÇÃO COM SUCESSO',
-            'html'      => 'As obras foram atribuídas com sucesso.',
-            'timer'    => 5000,
-        ]);
-
-
-        DB::commit();
 
         $this->dispatchBrowserEvent('hideModal');
         $this->emit('refresh_list');
@@ -250,17 +196,30 @@ class ReturnInMass extends Component
         $this->cleanAll();
     }
 
+    /** @return list<array{id: int, note: ?string, user: ?string, company: ?string}> */
+    private function rows(): array
+    {
+        $query = app(InternalReturnQuery::class);
+
+        return collect($this->selectedIds)->map(function (int $id) use ($query) {
+            $view       = $query->find(InternalReturnRef::of($id));
+            $production = $view?->productionId && !$view->effectiveStatus->isFinal()
+                ? Production::query()->with(['User:id,name', 'Company:id,name'])->where('completed', false)->find($view->productionId)
+                : null;
+
+            return ['id' => $id, 'note' => $view?->noteNumber, 'user' => $production?->User?->name, 'company' => $production?->Company?->name];
+        })->all();
+    }
+
     public function cleanAll()
     {
         $this->companySelected = null;
-        $this->userSelected = null;
-        $this->reclaims = null;
-        $this->user = null;
-        $this->search = null;
+        $this->userSelected    = null;
+        $this->selectedIds     = [];
+        $this->user            = null;
+        $this->search          = null;
 
     }
-
-
 
     public function cancelReturnMass()
     {
@@ -271,10 +230,10 @@ class ReturnInMass extends Component
     public function render()
     {
 
-
         return view('livewire.dispatchs.common.return-in-mass', [
             'companies' => $this->companies,
-            'users' => $this->users,
+            'users'     => $this->users,
+            'rows'      => $this->selectedIds ? $this->rows() : [],
         ]);
     }
 }

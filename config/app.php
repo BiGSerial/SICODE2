@@ -171,6 +171,7 @@ return [
         App\Providers\EventServiceProvider::class,
         App\Providers\RouteServiceProvider::class,
         App\Providers\HiringStatusServiceProvider::class,
+        App\Services\InternalReturn\InternalReturnServiceProvider::class,
     ])->toArray(),
 
     /*

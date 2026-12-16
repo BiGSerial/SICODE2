@@ -3,6 +3,7 @@
 namespace App\Services\Hiring;
 
 use App\Models\{City, Note};
+use App\Services\InternalReturn\Contracts\InternalReturnQuery;
 use App\Support\SicodeRules;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -93,8 +94,8 @@ final class HiringLookupQuery
      * está com a Contratação (validada, RI da Contratação concluído, viabilidade devolvida ou região sem a etapa).
      *
      * Viabilidade = aberta e ainda não aprovada pela empreiteira (com ela, ou devolvida e aguardando o programador); aprovada e não
-     * contratada volta para a Contratação. RI aberto = `reclaims.completed = 0`. Com o módulo de RI (branch BiGSerial/RI) o "aberto" passa a ser o estado ativo do RI
-     * (`status` fora de CLOSED/CANCELLED; DELIVERED = com a origem): trocar aqui e no `HiringLocation` quando ele entrar.
+     * contratada volta para a Contratação. RI aberto = ainda com o destino, pela subconsulta do módulo (`InternalReturnQuery::ids`): o
+     * entregue já voltou para quem pediu.
      */
     public static function situationSql(): string
     {
@@ -109,21 +110,22 @@ final class HiringLookupQuery
                 AND notes.id NOT IN (SELECT v2.note_id FROM viabilities v2) THEN 'validating'"
             : '';
 
+        // RIs a resolver (fila ou executor), pelo módulo de RI: já sem parâmetros soltos, para compor a expressão.
+        $open = app(InternalReturnQuery::class)->ids(withDestination: true)->toRawSql();
+
         // Sempre a ÚLTIMA viabilidade da nota (maior id): a obra pode ser recontratada (nova viabilidade) e o que vale é a situação atual.
         $last = LastViability::SQL;
 
         return "CASE
             WHEN notes.id IN (SELECT hv.note_id FROM {$last} hv WHERE hv.hired = 1) THEN 'hired'
-            WHEN notes.id IN (SELECT hw.note_id FROM hiring_waitings hw LEFT JOIN reclaims hr ON hr.id = hw.reclaim_id
-                    WHERE hw.complete = 0 AND (hw.reclaim_id IS NULL OR hr.completed = 0))
+            WHEN notes.id IN (SELECT hw.note_id FROM hiring_waitings hw
+                    WHERE hw.complete = 0 AND (hw.reclaim_id IS NULL OR hw.reclaim_id IN ({$open})))
               OR notes.id IN (SELECT va.note_id FROM viability_approvals va
                     JOIN viability_approval_reclaim var ON var.viability_approval_id = va.id
-                    JOIN reclaims rc ON rc.id = var.reclaim_id
-                    WHERE rc.completed = 0 AND va.approved = 0)
+                    WHERE var.reclaim_id IN ({$open}) AND va.approved = 0)
               OR notes.id IN (SELECT rv.note_id FROM {$last} rv
                     JOIN reclaim_viability rvr ON rvr.viability_id = rv.id
-                    JOIN reclaims rvc ON rvc.id = rvr.reclaim_id
-                    WHERE rvc.completed = 0 AND rv.hired = 0) THEN 'ri'
+                    WHERE rvr.reclaim_id IN ({$open}) AND rv.hired = 0) THEN 'ri'
             WHEN notes.id IN (SELECT ov.note_id FROM {$last} ov WHERE ov.completed = 0 AND ov.hired = 0 AND (ov.approved = 0 OR ov.status = 1)) THEN 'viability'
             {$validation}
             ELSE 'hiring'

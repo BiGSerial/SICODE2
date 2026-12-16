@@ -26,15 +26,20 @@ Cada passo guarda data, autor, origem e mensagem, e aparece no chat da obra.
 - **Obra:** abra a obra para ver o chat. A parceira só vê mensagens marcadas como **Com parceira** e só de obras ligadas à sua empresa. Ela pode escrever no chat, mas não altera posse, status interno, SAP ou operações.
 - **Quem observa (superadm):** vê as telas da parceira como **uma empresa por vez** (seletor no topo), em modo somente leitura, sem controles internos e sem responder em nome dela.
 
-## Caixa do Encerramento em Medição e Fiscalização
+## Encerramento com Medição, Fiscalização e Desenho: RI
 
-Quem trabalha em **Pagamento (Medição)** ou **Fiscalização** vê no menu da atividade o grupo **ENCERRAMENTO** com dois atalhos e seus selos: **EM ACOMPANHAMENTO** (selo azul, quantas Ordens estão nos status do serviço) e **DESPACHADAS PARA RESOLVER** (selo vermelho, pendências esperando o serviço; some quando não há). Cada atalho abre a aba correspondente da caixa, que tem duas abas:
+Pendência é só com a parceira. Para pedir correção a outra atividade, use **Abrir RI…** (menu de ações da Ordem ou Gestão da Obra): escolha para quem devolver, a categoria e o que corrigir. A obra fica travada até o RI ser encerrado. Acompanhe em **RIs solicitados**. Quem recebe resolve em **Meus RIs**, no menu da própria atividade.
 
-- **Em acompanhamento** (só visão): **todas** as Ordens do Encerramento (despachadas ou não, as mesmas da lista do Despacho) que estão, agora, em um status do usuário (SAP) que a gestão ligou a esse serviço. Não há nada a responder — quando o status muda, a Ordem sai da caixa sozinha. Cada cartão no topo é um status (clique para filtrar); a tabela mostra valor da obra, status SAP, desde quando a Ordem está no status (só para as já despachadas; "desde o 1º registro" indica que o início real pode ser anterior), se ela está despachada e com quem, e há filtros de status, responsável, empresa do informe, busca, tipo, busca em massa e exportação para Excel. A mudança de status pode levar até 5 minutos para refletir.
-- **Despachadas para o serviço** (ação): pendências que o Encerramento enviou e esperam esse serviço.
+## Em acompanhamento (despacho de Medição e Fiscalização)
+
+No menu de **Despacho** da atividade, **Encerramento › Em acompanhamento** lista todas as Ordens do Encerramento, despachadas ou não, que estão em um status do usuário (SAP) ligado à atividade. A Ordem sai sozinha quando o status muda (até 5 minutos). Cada cartão no topo é um status e filtra a lista; há também filtros, busca em massa e Excel.
+
+**Antecipar:** clique em **Despachar**, escolha o usuário da atividade, a categoria e o que precisa ser resolvido. Ele recebe um RI em **Meus RIs** e a linha passa a mostrar com quem está. A Ordem não fica travada. Quem a assumir no Encerramento vê o RI em **RIs solicitados** com o selo **Antecipado**, e é quem valida a entrega.
+
+O botão só aparece se a gestão tiver ligado **Encerramento → sua atividade** em Configurações › Retorno interno.
 
 ### Como a gestão liga um status a um serviço
-**Encerramento › Gestão do ciclo › Mapa de status por serviço** (ou o botão "Configurar status desta caixa" dentro da caixa). Em cada serviço, marque os status que pertencem a ele e clique em **Salvar**. Um status só pode pertencer a **um** serviço: se já estiver em outro, aparece desabilitado com o nome do dono — libere-o lá primeiro. O número ao lado de cada status é quantas Ordens do Encerramento estão nele agora.
+**Encerramento › Gestão do ciclo › Mapa de status por serviço**. Em cada serviço, marque os status que pertencem a ele e clique em **Salvar**. Um status só pode pertencer a **um** serviço: se já estiver em outro, aparece desabilitado com o nome do dono — libere-o lá primeiro. O número ao lado de cada status é quantas Ordens do Encerramento estão nele agora.
 
 ## Avisos
 

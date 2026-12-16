@@ -2,8 +2,12 @@
 
 namespace App\Services\Hiring;
 
-use App\Models\{File, HiringWaiting, Note, Order, Production, Reclaim, Service, User, Viability};
+use App\Enum\InternalReturnStatus;
+use App\Models\{File, HiringWaiting, Note, Order, User, Viability};
 use App\Services\Files\FileUploadService;
+use App\Services\InternalReturn\Contracts\InternalReturnQuery;
+use App\Services\InternalReturn\Data\InternalReturnRef;
+use App\Services\InternalReturn\Support\InternalReturnSettings;
 use App\Support\Errors\ErrorCode;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -14,147 +18,121 @@ use Illuminate\Support\Facades\DB;
  */
 class HiringReturnService
 {
-    public function __construct(private HiringReturnQuery $query)
+    private const GONE = 'Este retorno interno não está mais na lista da Contratação. Atualize a tela.';
+
+    public function __construct(private readonly HiringReturnQuery $query, private readonly InternalReturnQuery $returns)
     {
     }
 
     /**
-     * Abre RI para as obras escolhidas na Lista de Contratação: grava a espera (`HiringWaiting`) e o RI e, se a obra já teve
-     * atividade no serviço de destino, devolve a atividade para o mesmo usuário (prioridade de D5). Obra que já tem RI aberto no
-     * serviço por outra área não ganha RI novo: a Contratação passa a acompanhar o RI aberto (`linked`). Antes ela era pulada em
-     * silêncio, a tela dizia "sucesso" e o RI nunca aparecia em "Aguardando retorno interno". Já acompanhado pela Contratação = `skipped`.
+     * Abre RI para as obras escolhidas na Lista de Contratação: grava a espera (`HiringWaiting`) e pede o RI ao módulo, que manda para o
+     * último executor ativo ou para a fila do despacho. Obra que já tem RI aberto no serviço por outra área ganha o RI da Contratação com
+     * a marca de conflito, e o despachante do destino decide (`conflicts`). Obra que já espera um retorno desse serviço = `skipped`.
      *
      * @param array<int, int|string> $noteIds
      *
-     * @return array{created: array<int, string>, linked: array<int, string>, skipped: array<int, string>}
+     * @return array{created: array<int, string>, conflicts: array<int, string>, skipped: array<int, string>}
      */
-    public function open(array $noteIds, string $serviceUuid, string $category, string $comment, User $by): array
+    public function open(array $noteIds, string $serviceUuid, ?string $category, ?int $subcategoryId, ?string $reason, string $comment, User $by): array
     {
-        if (!Service::where('uuid', $serviceUuid)->where('canReturn', true)->exists()) {
+        HiringAccess::assertCanWork($by);
+
+        if (!app(InternalReturnSettings::class)->destinationsFor(HiringInternalReturnOrigin::KEY)->contains('uuid', $serviceUuid)) {
             throw HiringException::of(ErrorCode::HiringReturnServiceInvalid, 'Serviço de destino inválido para retorno interno.');
         }
 
-        $notes = Note::whereIn('id', array_values(array_unique(array_map('intval', $noteIds))))->get();
+        $notes = Note::whereIn('id', array_values(array_unique(array_map('intval', $noteIds))))->orderBy('id')->get();
 
         if ($notes->isEmpty()) {
             throw HiringException::of(ErrorCode::HiringReturnNothingSelected, 'Nenhuma obra válida foi selecionada para o retorno interno.');
         }
 
-        $created = [];
-        $linked  = [];
-        $skipped = [];
+        $waiting   = $this->waitingNotes($notes->pluck('id')->all(), $serviceUuid);
+        $created   = [];
+        $conflicts = [];
+        $skipped   = [];
 
-        DB::transaction(function () use ($notes, $serviceUuid, $category, $comment, $by, &$created, &$linked, &$skipped) {
+        DB::transaction(function () use ($notes, $waiting, $serviceUuid, $category, $subcategoryId, $reason, $comment, $by, &$created, &$conflicts, &$skipped) {
             foreach ($notes as $note) {
-                $active = Reclaim::where('note_id', $note->id)->where('service_id', $serviceUuid)->active()->with('Waiting')->latest('id')->first();
-
-                if ($active) {
-                    // RI já aberto no serviço (por outra área ou pela própria Contratação): não abre outro. Se a Contratação ainda não
-                    // acompanha esse RI, passa a acompanhar (espera ligada a ele) e o pedido vira comentário do RI.
-                    if ($active->Waiting && !$active->Waiting->complete) {
-                        $skipped[] = (string) $note->note;
-
-                        continue;
-                    }
-
-                    $active->Waiting?->delete();
-                    HiringWaiting::create(['note_id' => $note->id, 'user_id' => $by->id, 'category' => $category, 'reclaim_id' => $active->id]);
-                    $active->Comments()->create(['user_id' => $by->id, 'message' => $comment, 'restrict' => false, 'granted' => false, 'dismissed' => false]);
-                    $linked[] = (string) $note->note;
+                if (isset($waiting[$note->id])) {
+                    $skipped[] = (string) $note->note;
 
                     continue;
                 }
 
-                $reclaim = Reclaim::create(['note_id' => $note->id, 'service_id' => $serviceUuid, 'category' => $category, 'completed' => false]);
-
-                HiringWaiting::create(['note_id' => $note->id, 'user_id' => $by->id, 'category' => $category, 'reclaim_id' => $reclaim->id]);
-
-                $reclaim->Comments()->create(['user_id' => $by->id, 'message' => $comment, 'restrict' => false, 'granted' => false, 'dismissed' => false]);
-
-                $last = Production::where('note_id', $note->id)->where('service_id', $serviceUuid)->latest('created_at')->first();
-                $user = $last ? User::find($last->user_id) : null;
-
-                if ($user) {
-                    $production = Production::create([
-                        'note_id'     => $note->id,
-                        'service_id'  => $serviceUuid,
-                        'user_id'     => $user->id,
-                        'company_id'  => $user->company_id,
-                        'dispatch_by' => $by->id,
-                        'att_by'      => $by->id,
-                        'dt_note'     => $note->dt_status,
-                        'dispatch_at' => now(),
-                        'att_at'      => now(),
-                        'status'      => 2,
-                        'dt_status'   => $note->dt_status,
-                        'd5'          => true,
-                        'status_note' => $note->nstats,
-                    ]);
-
-                    $reclaim->update(['production_id' => $production->id]);
-                }
+                $wait = HiringWaiting::create(['note_id' => $note->id, 'user_id' => $by->id, 'category' => $reason ?: $category]);
+                $ref  = HiringInternalReturn::request($wait, $serviceUuid, $comment, $category, $by, null, $subcategoryId);
 
                 $created[] = (string) $note->note;
+
+                if ($this->returns->find($ref)?->conflictWithId) {
+                    $conflicts[] = (string) $note->note;
+                }
             }
         });
 
-        return compact('created', 'linked', 'skipped');
-    }
-
-    /** RI da espera já resolvido volta para quem resolveu (reabre o RI e a atividade, com prioridade). */
-    public function giveBack(int $reclaimId): Reclaim
-    {
-        $reclaim = $this->find($reclaimId);
-        $waiting = $this->openWaiting($reclaim);
-
-        if (!$reclaim->completed) {
-            throw HiringException::of(ErrorCode::HiringReturnStillOpen, "O retorno interno da obra {$reclaim->Note?->note} ainda está em resolução.");
-        }
-
-        if (!$reclaim->Production) {
-            throw HiringException::of(ErrorCode::HiringReturnNoActivity, "O retorno interno da obra {$reclaim->Note?->note} não tem atividade para devolver.");
-        }
-
-        DB::transaction(function () use ($reclaim, $waiting) {
-            $waiting->update(['complete' => false]);
-            $reclaim->update(['completed' => false, 'completed_at' => null]);
-            $reclaim->Production->update([
-                'completed'    => false,
-                'completed_at' => null,
-                'confirmed'    => false,
-                'confirmed_at' => null,
-                'status'       => 2,
-                'priority'     => true,
-            ]);
-        });
-
-        return $reclaim;
+        return compact('created', 'conflicts', 'skipped');
     }
 
     /**
-     * Cancela o retorno interno, de qualquer origem: apaga o RI, a espera da Contratação (se houver), a ligação com a viabilidade e a
-     * atividade aberta para ele. Qualquer usuário com acesso à Contratação cancela (`HiringAccess`).
+     * RI da espera pronto para complementar o pedido (`complement`, ainda com o destino) ou devolver a entrega (`return`, já entregue) no
+     * detalhe do RI. Só quem acompanha o RI faz isso: outra pessoa da Contratação passa a acompanhá-lo aqui.
      */
-    public function cancel(int $reclaimId, User $by): string
+    public function follow(int $waitingId, string $action, User $by): InternalReturnRef
     {
         HiringAccess::assertCanWork($by);
 
-        $reclaim = $this->find($reclaimId);
-        $note    = (string) $reclaim->Note?->note;
+        return DB::transaction(function () use ($waitingId, $action, $by) {
+            $waiting = $this->find($waitingId);
+            $ref     = HiringInternalReturn::ref($waiting);
+            $status  = $ref ? $this->returns->find($ref)?->effectiveStatus : null;
 
-        DB::transaction(function () use ($reclaim) {
-            $reclaim->Production?->delete();
-            HiringWaiting::where('reclaim_id', $reclaim->id)->delete();
-            $reclaim->Viabilities()->detach();
-            $reclaim->Comments()->detach();
-            $reclaim->delete();
+            if ($action === 'return' && $status !== InternalReturnStatus::DELIVERED) {
+                throw $status?->isWithDestination()
+                    ? HiringException::of(ErrorCode::HiringReturnStillOpen, "O retorno interno da obra {$waiting->Note?->note} ainda está em resolução.")
+                    : HiringException::of(ErrorCode::HiringReturnClosed, "O retorno interno da obra {$waiting->Note?->note} já foi encerrado: abra um novo.");
+            }
+
+            if ($action === 'complement' && !$status?->isWithDestination()) {
+                throw HiringException::of(ErrorCode::HiringReturnClosed, "O retorno interno da obra {$waiting->Note?->note} já foi entregue ou encerrado: não dá mais para atualizar o pedido. Devolva para correção.");
+            }
+
+            HiringInternalReturn::follow($ref, $by);
+
+            return $ref;
+        });
+    }
+
+    /** Detalhe do RI da espera (pedido, conversa e histórico): só consulta, não muda quem acompanha. */
+    public function detail(int $waitingId, User $by): InternalReturnRef
+    {
+        HiringAccess::assertCanWork($by);
+
+        return HiringInternalReturn::ref($this->find($waitingId))
+            ?? throw HiringException::of(ErrorCode::HiringReturnNotInList, self::GONE);
+    }
+
+    /**
+     * Cancela a espera: o RI em resolução é cancelado (o destino é avisado) e o já entregue é encerrado. O RI e a conversa ficam no
+     * histórico. Qualquer usuário com acesso à Contratação cancela (`HiringAccess`).
+     */
+    public function cancel(int $waitingId, User $by): string
+    {
+        HiringAccess::assertCanWork($by);
+
+        $waiting = $this->find($waitingId);
+        $note    = (string) $waiting->Note?->note;
+
+        DB::transaction(function () use ($waiting, $by) {
+            HiringInternalReturn::dismiss($waiting, $by);
+            $waiting->delete();
         });
 
         return $note;
     }
 
     /**
-     * Envia para a viabilidade as obras de RIs da espera já resolvidos. `items` = [reclaimId => ['contratar' => bool, 'reter' => bool,
+     * Envia para a viabilidade as obras de RIs da espera já resolvidos. `items` = [waitingId => ['contratar' => bool, 'reter' => bool,
      * 'files' => UploadedFile[]]]. Conclui a espera, cria a viabilidade com as ordens abertas e anexa os arquivos de projeto.
      *
      * @param array<int, array{contratar?: bool, reter?: bool, files?: array<int, UploadedFile>}> $items
@@ -165,33 +143,36 @@ class HiringReturnService
             throw HiringException::of(ErrorCode::HiringReturnNothingSelected, 'Nenhum retorno interno selecionado para enviar à viabilidade.');
         }
 
-        $reclaims = $this->query->query(['ids' => array_keys($items)])->with('Waiting', 'Note')->get()->keyBy('id');
+        HiringAccess::assertCanWork($by);
+
+        $waitings = $this->query->query(['ids' => array_keys($items)])->with('Note', 'User')->get()->keyBy('id');
+        $returns  = $this->returns->findMany($waitings->pluck('reclaim_id')->map(fn ($id) => (int) $id)->all());
 
         foreach (array_keys($items) as $id) {
-            $reclaim = $reclaims->get($id);
+            $waiting = $waitings->get($id);
 
-            if (!$reclaim) {
+            if (!$waiting) {
                 throw HiringException::of(ErrorCode::HiringReturnNotInList, 'Um ou mais retornos internos não estão mais na lista. Atualize a tela.');
             }
 
-            $this->openWaiting($reclaim);
-
-            if (!$reclaim->completed) {
-                throw HiringException::of(ErrorCode::HiringReturnStillOpen, "O retorno interno da obra {$reclaim->Note?->note} ainda está em resolução.");
+            if ($returns->get((int) $waiting->reclaim_id)?->effectiveStatus->isWithDestination()) {
+                throw HiringException::of(ErrorCode::HiringReturnStillOpen, "O retorno interno da obra {$waiting->Note?->note} ainda está em resolução.");
             }
         }
 
-        DB::transaction(function () use ($items, $reclaims, $companyId, $engineerId, $by) {
+        DB::transaction(function () use ($items, $waitings, $companyId, $engineerId, $by) {
             foreach ($items as $id => $item) {
-                $reclaim = $reclaims->get($id);
-                $note    = $reclaim->Note;
+                $waiting = $waitings->get($id);
+                $note    = $waiting->Note;
                 $orders  = Order::where('note_id', $note->id)->where('statusSist', 'not like', 'ENC%')->where('statusSist', 'not like', 'ENT%')->pluck('id');
 
                 if ($orders->isEmpty()) {
                     throw HiringException::of(ErrorCode::HiringReturnNoOpenOrder, "A obra {$note->note} não tem ordem aberta para a viabilidade.");
                 }
 
-                $reclaim->Waiting->update(['complete' => true]);
+                // A Contratação aceitou o retorno: o RI entregue é validado (encerrado) e a espera sai da lista.
+                HiringInternalReturn::accept($waiting, $by);
+                $waiting->update(['complete' => true]);
 
                 $retain    = !empty($item['reter']);
                 $hire      = !empty($item['contratar']);
@@ -228,24 +209,23 @@ class HiringReturnService
         return count($items);
     }
 
-    /** RI que está na lista da Contratação; fora dela, recusa com código. */
-    public function find(int $reclaimId): Reclaim
+    /** Espera que está na lista da Contratação; fora dela, recusa com código. */
+    public function find(int $waitingId): HiringWaiting
     {
-        $reclaim = $this->query->query(['ids' => [$reclaimId]])->with('Waiting', 'Note', 'Production')->first();
-
-        if (!$reclaim) {
-            throw HiringException::of(ErrorCode::HiringReturnNotInList, 'Este retorno interno não está mais na lista da Contratação. Atualize a tela.');
-        }
-
-        return $reclaim;
+        return $this->query->query(['ids' => [$waitingId]])->with('Note', 'User')->first()
+            ?? throw HiringException::of(ErrorCode::HiringReturnNotInList, self::GONE);
     }
 
-    private function openWaiting(Reclaim $reclaim): HiringWaiting
+    /**
+     * Notas que já esperam retorno do serviço e ainda não foram decididas.
+     *
+     * @param array<int, int> $noteIds
+     *
+     * @return array<int, true> note_id => true
+     */
+    private function waitingNotes(array $noteIds, string $serviceUuid): array
     {
-        if (!$reclaim->Waiting || $reclaim->Waiting->complete) {
-            throw HiringException::of(ErrorCode::HiringReturnWrongOrigin, 'Este retorno interno não é acompanhado pela Contratação.');
-        }
-
-        return $reclaim->Waiting;
+        return $this->query->query(['filters' => ['service' => [$serviceUuid]]])->whereIn('hiring_waitings.note_id', $noteIds)
+            ->pluck('hiring_waitings.note_id')->mapWithKeys(fn ($id) => [(int) $id => true])->all();
     }
 }

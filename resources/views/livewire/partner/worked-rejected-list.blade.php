@@ -75,7 +75,7 @@
                         <thead>
                             <tr>
                                 <th>Situação</th>
-                                <th>Nota/OV</th>
+                                <th class="is-left">Nota/OV</th>
                                 <th>Ordens</th>
                                 <th>Rubrica</th>
                                 <th>Município</th>

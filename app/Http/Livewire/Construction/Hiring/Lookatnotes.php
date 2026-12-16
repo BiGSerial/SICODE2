@@ -212,7 +212,6 @@ class Lookatnotes extends Component
                     ->orderBy('ordem'),
                 'Orders.Operations' => fn ($q) => $q->select('id', 'order_id', 'operacao', 'cenTrab', 'status')->where('operacao', '0010'),
                 'Approval:id,note_id,approved,approved_at,created_at',
-                'Approval.Reclaims:reclaims.id,reclaims.completed,reclaims.completed_at,reclaims.created_at',
                 'Viabilities' => fn ($q) => $q->select('id', 'note_id', 'company_id', 'hired', 'hired_at', 'completed', 'created_at')->orderBy('id'),
                 'Viabilities.Company:id,name',
             ])
@@ -221,8 +220,9 @@ class Lookatnotes extends Component
 
         $presenter = app(HiringLookupRowPresenter::class);
         $locations = app(HiringLocation::class)->forNotes($slice->pluck('id'));
+        $returns   = HiringLookupRowPresenter::analysisReturns($notes);
         $items     = $slice->filter(fn ($row) => $notes->has($row['id']))
-            ->map(fn ($row) => $presenter->present($notes[$row['id']], $row['situation'], $locations[$row['id']] ?? null))
+            ->map(fn ($row) => $presenter->present($notes[$row['id']], $row['situation'], $locations[$row['id']] ?? null, $returns->get($row['id'])))
             ->values();
 
         return new LengthAwarePaginator($items, $rows->count(), $perPage, $page, ['pageName' => 'page']);

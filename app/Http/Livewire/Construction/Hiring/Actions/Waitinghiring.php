@@ -10,7 +10,7 @@ use Livewire\{Component, WithFileUploads};
 
 /**
  * Modal "Enviar para viabilidade" de "Aguardando retorno interno" (Contratação): manda para a viabilidade as obras de RIs da espera
- * já resolvidos. Aberto por estado (`openForReturns`, ids de RI); regra em `HiringReturnService::viabilize`.
+ * já resolvidos. Aberto por estado (`openForReturns`, ids da espera); regra em `HiringReturnService::viabilize`.
  */
 class Waitinghiring extends Component
 {
@@ -23,10 +23,10 @@ class Waitinghiring extends Component
 
     public $responsible_id = '';
 
-    /** [reclaimId => ['contratar' => bool, 'reter' => bool]] */
+    /** [waitingId => ['contratar' => bool, 'reter' => bool]] */
     public array $items = [];
 
-    /** [reclaimId => UploadedFile[]] — projeto para obra sem arquivo de projeto. */
+    /** [waitingId => UploadedFile[]] — projeto para obra sem arquivo de projeto. */
     public array $uploads = [];
 
     protected $listeners = [
@@ -52,12 +52,12 @@ class Waitinghiring extends Component
         'uploads.*.*.mimes'       => 'Formato não aceito: use planilha, documento, PDF ou imagem.',
     ];
 
-    /** @param array<int, int|string> $reclaimIds */
-    public function openForReturns(array $reclaimIds): void
+    /** @param array<int, int|string> $waitingIds */
+    public function openForReturns(array $waitingIds): void
     {
         $this->resetForm();
 
-        foreach (array_unique(array_map('intval', $reclaimIds)) as $id) {
+        foreach (array_unique(array_map('intval', $waitingIds)) as $id) {
             $this->items[$id] = ['contratar' => false, 'reter' => false];
         }
 
@@ -133,16 +133,16 @@ class Waitinghiring extends Component
 
     public function render()
     {
-        $reclaims = $this->open
+        $waitings = $this->open
             ? app(HiringReturnQuery::class)->query(['ids' => array_keys($this->items)])
                 ->with(['Note:id,note,rubrica,lexp', 'Note.Orders' => fn ($q) => $q->select('id', 'note_id', 'ordem')
                     ->where('statusSist', 'not like', 'ENC%')->where('statusSist', 'not like', 'ENT%'),
-                    'Note.Files' => fn ($q) => $q->select('id', 'note_id', 'file_name')->where('file_name', 'like', 'PROJETO%'), 'Service:uuid,service'])
+                    'Note.Files' => fn ($q) => $q->select('id', 'note_id', 'file_name')->where('file_name', 'like', 'PROJETO%')])
                 ->get()->keyBy('id')
             : collect();
 
         return view('livewire.construction.hiring.actions.waitinghiring', [
-            'reclaims'     => $reclaims,
+            'waitings'     => $waitings,
             'companies'    => $this->open ? Company::whereRelation('contracts', 'construction', true)->orderBy('name')->get(['id', 'name']) : collect(),
             'responsibles' => $this->open && $this->company_id
                 ? User::where('responsible', true)->whereHas('Companies', fn ($q) => $q->where('companies.id', $this->company_id))->orderBy('name')->get(['id', 'name'])

@@ -46,18 +46,7 @@
                             @endif
                         </select>
                     </div>
-                    <div class="mb-3">
-                        <label for="service_s" class="form-label">Categoria:</label>
-                        <select class="form-select" wire:model="category">
-
-                            <option value="" selected>Selecione Um Motivo</option>
-                            @foreach (SelectOptions::getReclaimsOptions() as $option)
-                                <option value="{{ $option->value }}">{{ $option->info }}</option>
-                            @endforeach
-
-
-                        </select>
-                    </div>
+                    <x-ri.category-picker class="mb-3" :categories="$this->riCategories" :subcategories="$this->riSubcategories" />
                     @if ($lastUser)
                         <div class="mb-3">
                             <h5 class="fw-bold text-center">Produção Encontrada para Retorno</h5>

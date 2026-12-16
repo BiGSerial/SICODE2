@@ -2,7 +2,7 @@
 
 namespace App\Services\ProjectValidation;
 
-use App\Models\{Note, Production, Reclaim, Service, User, ViabilityApproval};
+use App\Models\{Note, Production, Service, User, ViabilityApproval};
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 
@@ -120,48 +120,10 @@ final class ProjectValidationActions
         }
     }
 
-    /** Sem arquivo "PROJETO…" na obra, abre retorno ao Desenho pedindo o PDF (regra do Responsável, igual ao legado). */
+    /** Sem arquivo "PROJETO…" na obra, pede ao Desenho o PDF por RI (regra única em ViabilityInternalReturn::askProjectPdf). */
     private function askForProjectPdf(Note $note, ViabilityApproval $approval, string $designId): void
     {
-        if ($note->Files()->where('file_name', 'like', 'PROJETO%')->exists() || Reclaim::hasActiveForService($note->id, $designId)) {
-            return;
-        }
-
-        // Já houve Desenho concluído: reabre para o mesmo desenhista e empresa.
-        $last = Production::where('service_id', $designId)
-            ->where('note_id', $note->id)
-            ->where('completed', true)
-            ->orderBy('completed_at', 'desc')
-            ->first();
-
-        $production = $last ? Production::create([
-            'note_id'     => $note->id,
-            'service_id'  => $designId,
-            'completed'   => false,
-            'd5'          => true,
-            'att_at'      => now(),
-            'att_by'      => $approval->user_id,
-            'dispatch_at' => now(),
-            'dispatch_by' => $approval->user_id,
-            'user_id'     => $last->user_id,
-            'company_id'  => $last->company_id,
-            'status'      => 2,
-            'dt_note'     => $note->dt_status,
-            'dhstats'     => $note->dt_status,
-            'status_note' => $note->nstats,
-            'centroTrab'  => $note->centerjob,
-        ]) : null;
-
-        $reclaim = $approval->Reclaims()->create([
-            'service_id'    => $designId,
-            'note_id'       => $note->id,
-            'production_id' => $production?->id,
-            'category'      => 'ANEXAR PDF',
-        ]);
-
-        $reclaim->Comments()->create([
-            'user_id' => $approval->user_id,
-            'message' => "Gentileza Anexar PDF.\n >> Enviado automáticamente por System Admin <<",
-        ]);
+        $approval->setRelation('note', $note);
+        \App\Services\Viability\InternalReturn\ViabilityInternalReturn::askProjectPdf($approval, $designId);
     }
 }

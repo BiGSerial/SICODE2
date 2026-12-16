@@ -22,7 +22,10 @@
             @endif
         @elseif ($activeRi)
             {{-- Obra com RI ativo: todas as Ordens estão travadas; só resta acompanhar (e a gestão pode cancelar o RI). --}}
-            <li><span class="dropdown-item disabled" title="Enviado em {{ $activeRi->sent_at?->format('d/m/Y H:i') }}. Destrava quando o Desenho concluir."><i class="ri-lock-line me-2 text-danger"></i>Obra travada: RI com o Desenho</span></li>
+            @if ($activeRi->reclaim_id)
+                <li><button type="button" class="dropdown-item" wire:click="$emitTo('internal-returns.show', 'openRi', {{ $activeRi->reclaim_id }})"><i class="ri-arrow-go-back-line me-2"></i>Ver RI</button></li>
+            @endif
+            <li><span class="dropdown-item disabled" title="Enviado em {{ $activeRi->sent_at?->format('d/m/Y H:i') }}. Destrava quando o RI for encerrado."><i class="ri-lock-line me-2 text-danger"></i>Obra travada: RI com {{ $activeRi->destinationName() }}</span></li>
             @can('closure.manage')
                 <li><button type="button" class="dropdown-item" wire:click="cancelRi({{ $activeRi->id }})"><i class="ri-lock-unlock-line me-2 text-warning"></i>Cancelar RI…</button></li>
             @endcan
@@ -33,8 +36,8 @@
                 $canFinish  = $this->canRun($state, 'finish');
                 // Menu dinâmico: "Iniciar" já leva a Em andamento (Atribuída), então "Voltar a Em andamento" só existe a partir de pausa/finalizada/etc.
                 $targets    = $this->canChangeStatus($state) ? array_values(array_diff($this->statusTargets($state), ['WAITING_PARTNER'], $canStart ? ['IN_PROGRESS'] : [])) : [];
-                // Devolver / pedir correção só existe para Medição e Fiscalização (caixas de área); um clique abre o formulário já preenchido.
-                $canReturn  = $this->canSendRi($state) && $state->Order?->note_id;
+                // Pedido a outra atividade é RI; os destinos vêm do configurador.
+                $canReturn  = $this->canSendRi($state) && $state->Order?->note_id && $this->hasRiTargets();
                 $canMove    = $this->canTransfer($state);
             @endphp
             @if ($canStart)
@@ -53,9 +56,7 @@
                 <li><button type="button" class="dropdown-item" wire:click="changeStatus({{ $state->id }}, '{{ $target }}')"><i class="{{ $statusIcons[$target] ?? 'ri-arrow-right-line' }} me-2"></i>{{ $this->statusActionLabel($target) }}</button></li>
             @endforeach
             @if ($canReturn)
-                @foreach (\App\Services\Closure\ClosureArea::inboxOptions() as $areaKey => $areaLabel)
-                    <li><a class="dropdown-item text-danger" href="{{ route('closure.work.show', ['note' => $state->Order->note_id, 'ctx' => 'service', 'devolver' => $areaKey, 'estado' => $state->id]) }}"><i class="ri-arrow-go-back-line me-2"></i>Devolver à {{ $areaLabel }}…</a></li>
-                @endforeach
+                <li><button type="button" class="dropdown-item text-danger" wire:click="sendRi({{ $state->id }})"><i class="ri-arrow-go-back-line me-2"></i>Abrir RI…</button></li>
             @endif
             @if ($canMove)
                 <li><button type="button" class="dropdown-item" wire:click="transferState({{ $state->id }})"><i class="ri-exchange-line me-2 text-primary"></i>Transferir…</button></li>

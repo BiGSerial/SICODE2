@@ -8,7 +8,9 @@ use Livewire\Component;
 class AddComments extends Component
 {
     public $observations;
+
     public $title;
+
     public $serviceId;
 
     public $external;
@@ -22,8 +24,6 @@ class AddComments extends Component
         'savedFiles',
     ];
 
-
-
     public function mount()
     {
 
@@ -34,26 +34,25 @@ class AddComments extends Component
     public function continue()
     {
         $this->dispatchBrowserEvent('swal', [
-                   'position' => 'center',
-                   'icon'     => 'success',
-                   'title'    => 'COMENTÁRIO ADICIONADO',
-                   'html'      => 'COMENTÁRIO ADICIONADO COM SUCESSO.',
-                   'timer'    => 5000,
-               ]);
+            'position' => 'center',
+            'icon'     => 'success',
+            'title'    => 'COMENTÁRIO ADICIONADO',
+            'html'     => 'COMENTÁRIO ADICIONADO COM SUCESSO.',
+            'timer'    => 5000,
+        ]);
 
         $this->closeAll();
     }
 
-
     public function savedFiles()
     {
         $this->dispatchBrowserEvent('swal', [
-                    'position' => 'center',
-                    'icon'     => 'success',
-                    'title'    => 'COMENTÁRIO ADICIONADO',
-                    'html'      => 'COMENTÁRIO ADICIONADO E EVIDÊNCIAS SALVAS COM SUCESSO.',
-                    'timer'    => 5000,
-                ]);
+            'position' => 'center',
+            'icon'     => 'success',
+            'title'    => 'COMENTÁRIO ADICIONADO',
+            'html'     => 'COMENTÁRIO ADICIONADO E EVIDÊNCIAS SALVAS COM SUCESSO.',
+            'timer'    => 5000,
+        ]);
 
         $this->closeAll();
 
@@ -62,12 +61,12 @@ class AddComments extends Component
     public function ErrorSaveFiles()
     {
         $this->dispatchBrowserEvent('swal', [
-                    'position' => 'center',
-                    'icon'     => 'error',
-                    'title'    => 'ERRO AO SALVAR EVIDÊNCIAS',
-                    'html'      => 'ENCONTRAMOS ERRO AO TENTAR SALVAR AS EVIDÊNCIAS, NENHUMA EVIDÊNCIA FOI SALVA. ADICIONE AS EVIDÊNCIAS EM UM NOVO COMENTÁRIO',
+            'position' => 'center',
+            'icon'     => 'error',
+            'title'    => 'ERRO AO SALVAR EVIDÊNCIAS',
+            'html'     => 'ENCONTRAMOS ERRO AO TENTAR SALVAR AS EVIDÊNCIAS, NENHUMA EVIDÊNCIA FOI SALVA. ADICIONE AS EVIDÊNCIAS EM UM NOVO COMENTÁRIO',
 
-                ]);
+        ]);
 
         $this->closeAll();
 
@@ -88,27 +87,27 @@ class AddComments extends Component
     {
         if (!trim($this->title) || !trim($this->observations)) {
             $this->dispatchBrowserEvent('swal', [
-                    'position' => 'center',
-                    'icon'     => 'warning',
-                    'title'    => 'Titulo e Observações são obrigatórias.',
-                    'html'      => 'NENHUMA ENTIDADE PROTOCOLAR FOI SELECIONADA.',
-                    'timer'    => 5000,
-                ]);
+                'position' => 'center',
+                'icon'     => 'warning',
+                'title'    => 'Titulo e Observações são obrigatórias.',
+                'html'     => 'NENHUMA ENTIDADE PROTOCOLAR FOI SELECIONADA.',
+                'timer'    => 5000,
+            ]);
 
             return;
         }
 
         $this->dispatchBrowserEvent('alertar', [
-              'title'         => "Entrada de Protocolo",
-              'msg'           => "Você deseja adicionar novo comentário para esta entidade?",
-              'icon'          => 'warning',
-              'btnOktxt'      => 'Sim, Adicionar!',
-              'btnCanceltxt'  => 'Não, Cancelar',
-              'action'        => 'confirm_add_new_message',
-              'cancel_titulo' => 'Cancelado!',
-              'cancel_msg'    => 'Nenhuma NOTA/OV foi encerrada!',
+            'title'         => "Entrada de Protocolo",
+            'msg'           => "Você deseja adicionar novo comentário para esta entidade?",
+            'icon'          => 'warning',
+            'btnOktxt'      => 'Sim, Adicionar!',
+            'btnCanceltxt'  => 'Não, Cancelar',
+            'action'        => 'confirm_add_new_message',
+            'cancel_titulo' => 'Cancelado!',
+            'cancel_msg'    => 'Nenhuma NOTA/OV foi encerrada!',
 
-          ]);
+        ]);
     }
 
     public function confirm_add_new_message()
@@ -119,7 +118,7 @@ class AddComments extends Component
 
         $this->external->Comments()->create([
             'user_id' => auth()->user()->id,
-            'title' => $this->title,
+            'title'   => $this->title,
             'comment' => $this->observations,
         ]);
 

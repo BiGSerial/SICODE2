@@ -78,11 +78,11 @@
                             </thead>
                             <tbody>
                                 <tr>
-                                    <td class="text-center align-middle">{{ $reclaim->Note->note }}</td>
+                                    <td class="text-center align-middle">{{ $reclaim['note'] }}</td>
                                     <td class="text-center align-middle">
-                                        {{ $reclaim->Production->User ? $reclaim->Production->User->name : '---' }}</td>
+                                        {{ $reclaim['user'] ?? '---' }}</td>
                                     <td class="text-center align-middle">
-                                        {{ $reclaim->Production->Company ? explode(' ', $reclaim->Production->Company->name)[0] : '---' }}
+                                        {{ $reclaim['company'] ? explode(' ', $reclaim['company'])[0] : '---' }}
                                     </td>
                                     <td class="text-center align-middle">{{ $user ? $user->name : '' }}</td>
                                     <td class="text-center align-middle">

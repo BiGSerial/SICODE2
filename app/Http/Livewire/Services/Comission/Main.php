@@ -18,6 +18,7 @@ use Livewire\{Component, WithPagination};
  */
 class Main extends Component
 {
+    use \App\Http\Livewire\Concerns\SplitsInternalReturns;
     use WithNoteListFilters;
     use WithPagination;
 
@@ -56,8 +57,9 @@ class Main extends Component
         'tab'       => ['except' => 'producao', 'as' => 'aba'],
     ];
 
-    public function mount($service)
+    public function mount($service, bool $onlyRi = false)
     {
+        $this->onlyRi  = $onlyRi;
         $this->service = Service::where('uuid', $service)->with('Status')->first();
         $this->tab     = in_array($this->tab, self::TABS, true) ? $this->tab : 'producao';
     }
@@ -226,6 +228,7 @@ class Main extends Component
             ->where('productions.service_id', $this->service->uuid)
             ->where('productions.user_id', Auth()->user()->id)
             ->where('productions.completed', false)
+            ->tap(fn ($q) => $this->splitInternalReturns($q))
             // Nota/OV, pedido, material e ordem: `AccompanySearch`.
             ->tap(fn ($q) => AccompanySearch::term($q, $term))
             ->when($this->note_type !== '', fn ($q) => $q->where('notes.type_note', $this->note_type))
@@ -280,8 +283,9 @@ class Main extends Component
             ->values();
 
         return view('livewire.services.comission.main', [
-            'lists' => $lists,
-            'rows'  => $rows,
+            'lists'   => $lists,
+            'rows'    => $rows,
+            'riViews' => $this->internalReturnViews($lists->items()),
         ]);
     }
 }

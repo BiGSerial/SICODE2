@@ -3,11 +3,13 @@
 
     <x-ops.hero
         :eyebrow="'Despacho · ' . $service->service"
-        :title="'Retorno interno de ' . mb_strtolower($service->service)"
-        subtitle="Retornos internos (RI) aguardando atribuição. Marque as linhas para atribuir em massa ou use o botão de cada linha.">
+        :title="($asking ? 'RIs pedidos por ' : 'Retorno interno de ') . mb_strtolower($service->service)"
+        :subtitle="$asking
+            ? 'Retornos internos (RI) que esta atividade pediu: para quem foi, com quem está e há quanto tempo. Atribuir e cancelar ficam com o despacho de quem recebe.'
+            : 'Retornos internos (RI) aguardando atribuição. Marque as linhas para atribuir em massa ou use o botão de cada linha.'">
         <div class="d-flex flex-wrap gap-2 justify-content-end">
             <x-ops.legend />
-            <button type="button" class="btn btn-light btn-sm btn-dash" wire:click.prevent="exportToExcel" wire:loading.attr="disabled" wire:target="exportToExcel">
+            <button type="button" class="btn btn-light btn-sm btn-dash" data-tour="ri.excel" wire:click.prevent="exportToExcel" wire:loading.attr="disabled" wire:target="exportToExcel">
                 <i class="ri-file-excel-2-line" aria-hidden="true"></i> Exportar Excel
             </button>
         </div>
@@ -17,9 +19,11 @@
         <div class="ops-toolbar-row">
             <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota, rubrica, município ou material" label="Buscar retornos" />
 
-            <x-ops.segmented name="returnOrigin" label="Origem do retorno" wire:model="origin" :options="['' => 'Todas'] + $origins" />
+            @unless ($asking)
+                <x-ops.segmented name="returnOrigin" label="Origem do retorno" wire:model="origin" :options="['' => 'Todas'] + $origins" />
+            @endunless
 
-            <x-ops.toggle label="Sem atribuição" icon="ri-user-unfollow-line" :on="$notAtt" wire:click.prevent="setNotAtt" title="Mostra só os retornos que ainda não têm atividade atribuída" />
+            <x-ops.toggle data-tour="ri.sem-atribuicao" label="Sem atribuição" icon="ri-user-unfollow-line" :on="$notAtt" wire:click.prevent="setNotAtt" title="Mostra só os retornos que ainda não têm atividade atribuída" />
 
             <span class="ops-toolbar-spacer"></span>
 
@@ -69,8 +73,8 @@
         @if ($rows->isEmpty())
             <div class="mp-panel-body">
                 <x-closure.empty-state
-                    :title="$hasCriteria ? 'Nenhum retorno para os filtros escolhidos' : 'Sem retornos internos em ' . $service->service . ' no momento'"
-                    :text="$hasCriteria ? 'Ajuste ou limpe os filtros para ver mais retornos.' : 'Quando um retorno interno for aberto para esta atividade, ele aparece aqui.'"
+                    :title="$hasCriteria ? 'Nenhum retorno para os filtros escolhidos' : ($asking ? 'Nenhum RI pedido por ' . $service->service : 'Sem retornos internos em ' . $service->service . ' no momento')"
+                    :text="$hasCriteria ? 'Ajuste ou limpe os filtros para ver mais retornos.' : ($asking ? 'Quando a atividade pedir um RI a outra, ele aparece aqui até ser encerrado.' : 'Quando um retorno interno for aberto para esta atividade, ele aparece aqui.')"
                     icon="ri-arrow-go-back-line" />
                 @if ($hasCriteria)
                     <div class="text-center mt-2"><button type="button" class="btn btn-outline-primary btn-sm btn-dash" wire:click="clearAllCriteria">Limpar filtros</button></div>
@@ -91,7 +95,7 @@
                         <col style="width: 104px">
                         <col style="width: 118px">
                         <col style="width: 200px">
-                        <col style="width: 100px">
+                        <col style="width: 140px">
                     </colgroup>
                     <thead>
                         <tr>
@@ -99,8 +103,8 @@
                                 <input class="form-check-input" type="checkbox" aria-label="Selecionar todas as linhas da página"
                                     @change="$root.querySelectorAll('input[data-ops-row]').forEach(c => { if (c.checked !== $event.target.checked) { c.checked = $event.target.checked; c.dispatchEvent(new Event('change', { bubbles: true })); } }); recount()">
                             </th>
-                            @foreach ([['note', 'Nota'], [null, 'Origem'], [null, 'Arquivos'], ['lexp', 'Local'], ['material', 'Material'], ['category', 'Categoria'], ['created_at', 'Enviado'], [null, 'Em atividade'], [null, 'Status'], [null, 'Responsável']] as [$field, $label])
-                                <th @class(['is-left' => in_array($label, ['Material', 'Categoria', 'Responsável'])])>
+                            @foreach ([['note', 'Nota'], [null, $asking ? 'Destino' : 'Origem'], [null, 'Arquivos'], ['lexp', 'Local'], ['material', 'Material'], ['category', 'Categoria'], ['created_at', 'Enviado'], [null, 'Em atividade'], [null, 'Status'], [null, 'Responsável']] as [$field, $label])
+                                <th @class(['is-left' => in_array($label, ['Nota', 'Material', 'Categoria', 'Responsável'])])>
                                     @if ($field)
                                         <button type="button" class="btn btn-link p-0 text-reset text-decoration-none fw-bold" wire:click="sortBy('{{ $field }}')" title="Ordenar por {{ mb_strtolower($label) }}">
                                             {{ $label }}
@@ -124,16 +128,32 @@
                                 </td>
 
                                 <td>
-                                    <x-ops.note :note="$row['note']" kind="ri" tone="blue" hint="Retorno interno (RI)">
+                                    <x-ops.note data-tour="ri.nota" :note="$row['note']" kind="ri" tone="blue" hint="Abrir o detalhe do RI" wire:click="openRi({{ $row['id'] }})">
                                         @if ($row['express'])
                                             <x-ops.badge sm tone="red" icon="ri-fire-line" label="Expressa" :hint="'Nota expressa: prazo de execução de ' . $row['expressDays'] . ' dias'" />
+                                        @endif
+                                        @if ($row['cycle'] > 1)
+                                            <x-ops.badge sm tone="amber" icon="ri-loop-left-line" :label="$row['cycle'] . 'º ciclo'" hint="A origem devolveu para correção" />
+                                        @endif
+                                        @if ($row['conflictWith'])
+                                            <x-ops.badge sm tone="red" icon="ri-git-merge-line" :label="'Conflito com RI #' . $row['conflictWith']" hint="Outro RI ativo da mesma Nota nesta atividade: defina o destino ou cancele um dos pedidos" />
+                                        @endif
+                                        @if (in_array((int) $row['id'], $ahead, true))
+                                            <x-ops.badge sm tone="teal" icon="ri-speed-line" label="Antecipado" hint="Aberto pelo despacho da atividade de destino, antes de a origem pedir" />
+                                        @endif
+                                        @if ($row['requeue'])
+                                            <x-ops.badge sm tone="red" icon="ri-user-unfollow-line" :label="$row['requeue']" hint="Voltou para a fila do despacho" />
                                         @endif
                                     </x-ops.note>
                                 </td>
 
                                 <td>
                                     <div class="ops-cell-stack is-center">
-                                        <x-ops.badge :tone="$row['originTone']" :label="$row['origin']" hint="De onde veio o retorno" />
+                                        @if ($asking)
+                                            <x-ops.badge tone="blue" :label="$row['destination'] ?? '—'" hint="Atividade que recebeu o retorno" />
+                                        @else
+                                            <x-ops.badge :tone="$row['originTone']" :label="$row['origin']" hint="De onde veio o retorno" />
+                                        @endif
                                         @if ($row['requester'])
                                             <span class="ops-sub text-truncate" title="Pedido por {{ $row['requester'] }}">{{ $row['requester'] }}</span>
                                         @endif
@@ -159,8 +179,10 @@
                                 </td>
 
                                 <td class="is-left">
-                                    <span class="ops-clickable d-block text-truncate" wire:click.prevent="$emitTo('dispatchs.common.reclaim-info', 'getInfoResponse', '{{ $row['id'] }}')"
-                                        title="Ver os detalhes e os comentários deste retorno">{{ $row['category'] ?: '—' }}</span>
+                                    <span class="d-block fw-semibold text-truncate" title="{{ $row['category'] }}">{{ $row['category'] ?: '—' }}</span>
+                                    @if ($row['subcategory'])
+                                        <span class="ops-sub text-truncate" title="{{ $row['subcategory'] }}">{{ $row['subcategory'] }}</span>
+                                    @endif
                                 </td>
 
                                 <td><x-ops.date :date="$row['sentAt']" time hint="Quando o retorno foi enviado" /></td>
@@ -170,7 +192,14 @@
                                         :hint="$row['staleTone'] === 'red' ? 'Sem andamento há mais de 24 h (vermelho)' : 'Tempo desde o envio do retorno'" />
                                 </td>
 
-                                <td><x-ops.badge :tone="$row['statusTone']" :label="$row['status']" :hint="$row['hasActivity'] ? 'Situação da atividade de desenho' : 'Ainda não há atividade atribuída'" /></td>
+                                <td>
+                                    <div class="ops-cell-stack is-center">
+                                        <x-ops.badge :tone="$row['breached'] ? 'red' : $row['statusTone']" :label="$row['status']" :hint="$row['hasActivity'] ? 'Situação do RI' : 'Ainda não há atividade atribuída'" />
+                                        @if ($row['dueAt'])
+                                            <x-ops.date :date="$row['dueAt']" due :tone="$row['breached'] ? 'red' : 'muted'" hint="Prazo do RI (congelado no despacho)" />
+                                        @endif
+                                    </div>
+                                </td>
 
                                 <td class="is-left">
                                     @if ($row['hasActivity'])
@@ -182,15 +211,17 @@
                                 </td>
 
                                 <td>
-                                    @if ($row['hasActivity'])
-                                        <button type="button" class="btn btn-primary btn-sm ops-action" wire:click.prevent="$emitTo('dispatchs.users.richange-user', 'goChangeUser', {{ $row['id'] }})" title="Trocar o responsável desta atividade">
-                                            <i class="ri-arrow-left-right-line" aria-hidden="true"></i> Trocar
-                                        </button>
-                                    @else
-                                        <button type="button" class="btn btn-primary btn-sm ops-action" wire:click.prevent="$emitTo('dispatchs.users.riatt-user', 'goAttUser', {{ $row['id'] }})" title="Atribuir a um responsável">
-                                            <i class="ri-user-add-line" aria-hidden="true"></i> Atribuir
-                                        </button>
-                                    @endif
+                                    {{-- O detalhe do RI abre pelo selo azul da nota. Quem só pediu acompanha: as ações são do despacho de quem recebe. --}}
+                                    @unless ($asking)
+                                        <div class="ops-actions" role="group" aria-label="Ações do RI" data-tour="ri.atribuir">
+                                            @if ($row['hasActivity'])
+                                                <x-ops.act primary class="btn-primary" icon="ri-arrow-left-right-line" label="Trocar" wire:click.prevent="$emitTo('dispatchs.users.richange-user', 'goChangeUser', {{ $row['id'] }})" />
+                                            @else
+                                                <x-ops.act primary class="btn-primary" icon="ri-user-add-line" label="Atribuir" wire:click.prevent="$emitTo('dispatchs.users.riatt-user', 'goAttUser', {{ $row['id'] }})" />
+                                            @endif
+                                            <x-ops.act class="btn-outline-danger" icon="ri-close-circle-line" label="Cancelar" wire:click="openCancel({{ $row['id'] }})" />
+                                        </div>
+                                    @endunless
                                 </td>
                             </tr>
                         @endforeach
@@ -204,14 +235,30 @@
 
     <div wire:ignore>
         <x-ops.selection-bar>
-            <button type="button" class="btn btn-light btn-sm btn-dash" wire:click.prevent="massAssign"><i class="ri-user-shared-line" aria-hidden="true"></i> Atribuir selecionadas</button>
+            @unless ($asking)
+                <button type="button" class="btn btn-light btn-sm btn-dash" wire:click.prevent="massAssign"><i class="ri-user-shared-line" aria-hidden="true"></i> Atribuir selecionadas</button>
+            @endunless
             <button type="button" class="btn btn-outline-light btn-sm btn-dash" wire:click.prevent="exportToExcel(true)"><i class="ri-file-excel-2-line" aria-hidden="true"></i> Exportar selecionadas</button>
         </x-ops.selection-bar>
     </div>
 
+    @if ($cancelRow)
+        <x-ops.modal close="closeCancel" eyebrow="Cancelar RI" :title="'Nota/OV ' . $cancelRow['note']">
+            <div class="ops-modal-note">O RI sai da fila e da pilha do executor. A origem é avisada e vê o motivo. Use para pedidos conflitantes ou que não procedem.</div>
+            @if ($cancelRow['request'])
+                <div class="ops-modal-card mb-3"><div class="ops-modal-card-body">{{ $cancelRow['request'] }}</div></div>
+            @endif
+            <label class="form-label text-uppercase small fw-bold" for="ri-cancel-reason">Motivo</label>
+            <textarea id="ri-cancel-reason" rows="3" maxlength="1000" class="form-control" wire:model.defer="cancelReason" placeholder="Por que este RI está sendo cancelado?"></textarea>
+            <x-slot name="footer">
+                <button type="button" class="btn btn-outline-secondary" wire:click="closeCancel">Fechar</button>
+                <button type="button" class="btn btn-danger" wire:click="confirmCancel"><i class="ri-close-circle-line" aria-hidden="true"></i> Cancelar RI</button>
+            </x-slot>
+        </x-ops.modal>
+    @endif
+
     {{-- Modais de atribuição (cada um é um componente com raiz própria) --}}
     @livewire('dispatchs.users.richange-user', key('change-users-intern-return'))
     @livewire('dispatchs.users.riatt-user', ['service' => $service], key('att-users-intern-return'))
-    @livewire('dispatchs.common.reclaim-info', key('reclaim-info-intern-return'))
     @livewire('dispatchs.common.return-in-mass', ['service' => $service], key('return-in-mass-table'))
 </div>

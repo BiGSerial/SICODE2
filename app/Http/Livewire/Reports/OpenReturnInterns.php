@@ -186,6 +186,16 @@ class OpenReturnInterns extends Component
 
     public function originMeta(Reclaim $reclaim): array
     {
+        // RI do módulo: a origem é a registrada no pedido (docs/ri/PLANO_RI.md); os vínculos abaixo valem para o legado.
+        if ($reclaim->origin_key) {
+            return [
+                'label'     => app(\App\Services\InternalReturn\Contracts\InternalReturnQuery::class)->find(\App\Services\InternalReturn\Data\InternalReturnRef::of((int) $reclaim->id))?->originLabel ?? $reclaim->origin_key,
+                'reference' => $reclaim->origin_id,
+                'icon'      => 'ri-arrow-go-back-line',
+                'class'     => 'text-bg-primary',
+            ];
+        }
+
         if ($reclaim->Viabilities->isNotEmpty()) {
             return [
                 'label'     => 'Viabilidade',

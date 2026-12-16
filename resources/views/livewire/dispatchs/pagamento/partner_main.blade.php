@@ -105,7 +105,7 @@
                         <tr>
                             <th><input class="form-check-input" type="checkbox" wire:model="selectall" wire:click="setSelectAll" @checked($this->checkAllSelect($lists)) aria-label="Selecionar todas as linhas da página"></th>
                             <th>Tipo</th>
-                            <th>Nota</th>
+                            <th class="is-left">Nota</th>
                             <th>Ordem</th>
                             <th>MOA aberto</th>
                             <th>Operações 30 · 40 · 50</th>
@@ -133,13 +133,16 @@
                                     </div>
                                 </td>
 
-                                <td class="copy-text" data-value="{{ $row['note'] }}">
-                                    <div class="ops-cell-stack is-center">
-                                        @if ($row['d5'])
-                                            <x-ops.badge class="ops-note-badge ops-clickable" :tone="$row['d5']['tone']" :hint="$row['d5']['hint']"><strong>D5</strong> {{ $row['note'] }}</x-ops.badge>
-                                        @else
-                                            <span class="ops-note">{{ $row['note'] }}</span>
-                                        @endif
+                                <td>
+                                    <div class="ops-cell-stack ops-note-cell">
+                                        <span class="ops-note-line">
+                                            <x-ops.copy :value="$row['note']" label="Nota/OV" />
+                                            @if ($row['d5'])
+                                                <x-ops.badge class="ops-note-badge ops-clickable" :tone="$row['d5']['tone']" :hint="$row['d5']['hint']"><strong>D5</strong> {{ $row['note'] }}</x-ops.badge>
+                                            @else
+                                                <span class="ops-note">{{ $row['note'] }}</span>
+                                            @endif
+                                        </span>
                                         <x-legal.note-demand-tags :note-id="$row['noteId']" :row-key="'dispatchs-payment-main-' . $row['key']" />
                                     </div>
                                 </td>

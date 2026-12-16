@@ -51,11 +51,12 @@ trait ActivityNavHelpers
     }
 
     /**
-     * Caixa do Encerramento dentro de Medição (pagamento) e Fiscalização: azul = em acompanhamento (só visão), vermelho = despachadas para resolver.
+     * Encerramento no despacho de Medição (pagamento) e Fiscalização: Ordens em acompanhamento, que o despachante pode antecipar por RI.
+     * No Serviço não há: o que o Encerramento pede chega em "Meus RIs".
      *
      * @return array<string, mixed>|null
      */
-    protected static function closureInboxGroup(object $service, string $inboxRoute): ?array
+    protected static function closureInboxGroup(object $service): ?array
     {
         $area = ClosureArea::forFolder((string) ($service->folder ?? ''));
 
@@ -63,12 +64,8 @@ trait ActivityNavHelpers
             return null;
         }
 
-        $params = ['service' => $service->uuid];
-        $gate   = 'closure.inbox.' . strtolower($area);
-
         return self::group('encerramento', 'Encerramento', 'ri-door-lock-line', [
-            self::item('enc-acomp', 'Em acompanhamento', $inboxRoute, 'ri-eye-line', [], [['components.count.closure-inbox-count', ['area' => $area, 'kind' => 'accompanying']]], $params, ['can' => $gate]),
-            self::item('enc-despachadas', 'Despachos para retorno', $inboxRoute, 'ri-send-plane-line', [], [['components.count.closure-inbox-count', ['area' => $area, 'kind' => 'dispatched']]], $params + ['tab' => 'dispatched'], ['can' => $gate]),
+            self::item('enc-acomp', 'Em acompanhamento', 'dispatch.closure_inbox', 'ri-eye-line', [], [['components.count.closure-inbox-count', ['area' => $area]]], ['service' => $service->uuid], ['can' => 'closure.inbox.' . strtolower($area)]),
         ]);
     }
 }

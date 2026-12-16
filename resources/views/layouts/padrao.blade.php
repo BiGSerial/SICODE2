@@ -135,6 +135,9 @@ $version = (object) json_decode(file_get_contents(base_path('appver.json')));
                     </div></li><!-- End Logo -->
                 @endif
 
+                <x-search.launcher />
+                <x-tour.launcher />
+
                 @livewire('components.notify.notifys', key('notify.menu.sicode'))
 
                 {{-- USER MENU --}}
@@ -251,6 +254,10 @@ $version = (object) json_decode(file_get_contents(base_path('appver.json')));
     </main><!-- End #main -->
 
     @livewire('components.modal.priority', key('modal.priority.sicode'))
+    @auth
+        @livewire('internal-returns.show', key('modal.internal-return.sicode'))
+        @livewire('internal-returns.request', key('modal.internal-return-request.sicode'))
+    @endauth
     @livewire('components.notify.all-notifies', key('notify.all.sicode'))
 
 

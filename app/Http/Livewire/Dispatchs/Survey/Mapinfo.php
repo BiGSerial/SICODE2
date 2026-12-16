@@ -3,7 +3,7 @@
 namespace App\Http\Livewire\Dispatchs\Survey;
 
 use App\Custom\WpaStatus;
-use App\Models\{Service, Production};
+use App\Models\{Production, Service};
 use Livewire\{Component, WithPagination};
 
 class Mapinfo extends Component
@@ -15,14 +15,14 @@ class Mapinfo extends Component
     public $service;
 
     public $notas;
+
     public $user;
+
     public $search;
 
     protected $listeners = [
-        'filterUser'
+        'filterUser',
     ];
-
-
 
     public function mount($service)
     {
@@ -138,9 +138,9 @@ class Mapinfo extends Component
             $q->where('user_id', $this->user);
         })->when($this->search, function ($q) {
             $q->whereRelation('Note', function ($sq) {
-                $sq->where('note', 'like', "%".trim($this->search)."%")
-                ->orWhereRelation('Orders', 'ordem', 'like', "%".trim($this->search)."%")
-                ->orWhereRelation('Wpas', 'dd', 'like', "%".trim($this->search)."%");
+                $sq->where('note', 'like', "%" . trim($this->search) . "%")
+                ->orWhereRelation('Orders', 'ordem', 'like', "%" . trim($this->search) . "%")
+                ->orWhereRelation('Wpas', 'dd', 'like', "%" . trim($this->search) . "%");
             });
         })->where('service_id', $this->service->uuid)
             ->where('confirmed', false)
@@ -184,7 +184,6 @@ class Mapinfo extends Component
     public function pegarCoordenadaNota(Production $production)
     {
 
-
         $resultados = [];
 
         if ($production) {
@@ -213,7 +212,6 @@ class Mapinfo extends Component
 
             $this->dispatchBrowserEvent('update_marks', ['wpa' => $resultados, 'clear' => true]);
         }
-
 
     }
 

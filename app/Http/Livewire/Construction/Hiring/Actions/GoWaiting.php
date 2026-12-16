@@ -2,10 +2,10 @@
 
 namespace App\Http\Livewire\Construction\Hiring\Actions;
 
-use App\Helpers\SelectOptions;
-use App\Http\Livewire\Concerns\ShowsErrorAlert;
-use App\Models\{Note, Production, Service};
-use App\Services\Hiring\HiringReturnService;
+use App\Http\Livewire\Concerns\{PicksInternalReturnCategory, ShowsErrorAlert};
+use App\Models\{Note, Production};
+use App\Services\Hiring\{HiringInternalReturnOrigin, HiringReturnService};
+use App\Services\InternalReturn\Support\InternalReturnSettings;
 use App\Support\Errors\ErrorCode;
 use Livewire\Component;
 
@@ -15,6 +15,7 @@ use Livewire\Component;
  */
 class GoWaiting extends Component
 {
+    use PicksInternalReturnCategory;
     use ShowsErrorAlert;
 
     public bool $open = false;
@@ -24,6 +25,7 @@ class GoWaiting extends Component
 
     public $service_s = '';
 
+    /** Motivo da espera: o nome da subcategoria escolhida no catálogo (preenchido pelo `PicksInternalReturnCategory`). */
     public $category = '';
 
     public $comment = '';
@@ -33,18 +35,20 @@ class GoWaiting extends Component
         'closeAll' => 'close',
     ];
 
-    protected $rules = [
-        'service_s' => 'required',
-        'category'  => 'required',
-        'comment'   => 'required|min:10',
-    ];
+    protected function rules(): array
+    {
+        return ['service_s' => 'required', 'comment' => 'required|min:10|max:5000'] + $this->riCategoryRules();
+    }
 
-    protected $messages = [
-        'service_s.required' => 'Escolha o serviço que vai resolver o retorno.',
-        'category.required'  => 'Escolha o motivo.',
-        'comment.required'   => 'Descreva o que precisa ser resolvido.',
-        'comment.min'        => 'A mensagem precisa de pelo menos 10 caracteres.',
-    ];
+    protected function messages(): array
+    {
+        return [
+            'service_s.required' => 'Escolha o serviço que vai resolver o retorno.',
+            'comment.required'   => 'Descreva o que precisa ser resolvido.',
+            'comment.min'        => 'A mensagem precisa de pelo menos 10 caracteres.',
+            'comment.max'        => 'A mensagem pode ter no máximo 5.000 caracteres.',
+        ] + $this->riCategoryMessages();
+    }
 
     /** @param array<int, int|string> $notesIds */
     public function getNotes($notesIds): void
@@ -68,7 +72,9 @@ class GoWaiting extends Component
         $this->validate();
 
         try {
-            $result = app(HiringReturnService::class)->open($this->noteIds, (string) $this->service_s, (string) $this->category, (string) $this->comment, auth()->user());
+            [$category, $subcategoryId] = $this->riClassification();
+
+            $result = app(HiringReturnService::class)->open($this->noteIds, (string) $this->service_s, $category, $subcategoryId, (string) $this->category, (string) $this->comment, auth()->user());
         } catch (\Throwable $e) {
             $this->errorAlert($e, 'Não foi possível abrir o retorno interno', ErrorCode::HiringUnexpected, ['component' => static::class]);
 
@@ -78,9 +84,8 @@ class GoWaiting extends Component
         $created = count($result['created']);
         $html    = $created === 1 ? '1 obra foi para retorno interno.' : "{$created} obras foram para retorno interno.";
 
-        if ($result['linked']) {
-            $html .= '<br><br>Já tinham retorno interno aberto neste serviço; a Contratação passou a acompanhá-lo: <strong>' . e(implode(', ', $result['linked'])) . '</strong>.';
-            $created += count($result['linked']);
+        if ($result['conflicts']) {
+            $html .= '<br><br>Já tinham retorno interno aberto neste serviço por outra área; o despachante decide como atender: <strong>' . e(implode(', ', $result['conflicts'])) . '</strong>.';
         }
 
         if ($result['skipped']) {
@@ -109,8 +114,8 @@ class GoWaiting extends Component
     {
         $this->noteIds   = [];
         $this->service_s = '';
-        $this->category  = '';
         $this->comment   = '';
+        $this->resetRiCategory();
         $this->resetErrorBag();
         $this->resetValidation();
     }
@@ -124,10 +129,9 @@ class GoWaiting extends Component
             : collect();
 
         return view('livewire.construction.hiring.actions.go-waiting', [
-            'notes'      => $notes,
-            'last'       => $last,
-            'services'   => $this->open ? Service::where('canReturn', true)->orderBy('service')->get(['uuid', 'service']) : collect(),
-            'categories' => $this->open ? SelectOptions::getReclaimsOptions() : [],
+            'notes'    => $notes,
+            'last'     => $last,
+            'services' => $this->open ? app(InternalReturnSettings::class)->destinationsFor(HiringInternalReturnOrigin::KEY) : collect(),
         ]);
     }
 }

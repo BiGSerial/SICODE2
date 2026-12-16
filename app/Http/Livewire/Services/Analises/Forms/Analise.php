@@ -336,6 +336,9 @@ class Analise extends Component
                     'production_id' => $this->production->id,
                 ]);
 
+                // Produção de RI concluída = RI entregue à origem (módulo de Retorno Interno).
+                app(\App\Services\InternalReturn\Contracts\InternalReturns::class)->deliverForProduction($this->production->id, auth()->user());
+
             }
 
             $this->dispatchBrowserEvent('swal', [

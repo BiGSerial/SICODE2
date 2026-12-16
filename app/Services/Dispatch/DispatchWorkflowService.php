@@ -43,6 +43,39 @@ class DispatchWorkflowService
         return $this->dispatch($note, $service, $company, $targetUser, $actor, $dd, $finalScopes, $workReportId, $partialId, $fiveNoteId);
     }
 
+    /**
+     * Produção (veículo de trabalho) de um ciclo do Retorno Interno, criada já atribuída ao executor.
+     * Só o módulo App\Services\InternalReturn chama (guarda de arquitetura). O RI é transparente: não passa pela regra
+     * "já existe atividade aberta neste serviço" nem pela trava da Qualidade, e entra no controle do despacho como as demais.
+     * Roda dentro da transação do módulo.
+     */
+    public function dispatchInternalReturn(Note $note, Service $service, User $executor, User $actor): Production
+    {
+        if (!$executor->company_id) {
+            throw DispatchException::of(ErrorCode::UserNotInCompany, 'O executor do RI não tem empresa cadastrada.');
+        }
+
+        $production = Production::create([
+            'note_id'     => $note->id,
+            'service_id'  => $service->uuid,
+            'user_id'     => $executor->id,
+            'company_id'  => $executor->company_id,
+            'dispatch_by' => $actor->id,
+            'dispatch_at' => now(),
+            'att_by'      => $actor->id,
+            'att_at'      => now(),
+            'dt_note'     => $note->dt_status,
+            'status_note' => $this->productionStatusNote($note),
+            'status'      => 2,
+            'centroTrab'  => $note->centerjob,
+            'd5'          => true, // marca legada de "produção de RI" (lida pelos formulários do destino até a Fase 6)
+        ]);
+
+        $this->timeline($production, $actor, 'Atribuiu o RETORNO INTERNO da NOTA/OV para: ' . $executor->name, 2);
+
+        return $production;
+    }
+
     public function claimFromCompanyStack(Production $production, User $user): Production
     {
         if (!SicodeRules::partnerCanClaimCompanyStack()) {
@@ -535,6 +568,8 @@ class DispatchWorkflowService
             ->where('service_id', $service->uuid)
             ->where('completed', false)
             ->where('confirmed', false)
+            // Produção de RI é transparente: não bloqueia o trabalho normal (docs/ri/PLANO_RI.md §3.4).
+            ->where(fn ($q) => $q->where('d5', false)->orWhereNull('d5'))
             ->lockForUpdate();
 
         $stage         = $this->informeGuardStage($serviceKey, $explicitWorkReportId);

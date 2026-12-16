@@ -38,6 +38,7 @@ class CatalogService
 
         return $this->query($config, $parentId)
             ->withCount(array_keys($config['usage'] ?? []))
+            ->with(array_keys($config['links'] ?? []))
             ->get();
     }
 
@@ -52,6 +53,7 @@ class CatalogService
     {
         $config = $this->level($catalog, $level);
         $this->requireParent($config, $level, $parentId);
+        $this->guard($config, null, 'create', $parentId);
 
         $attributes = $this->attributes($config, $data, null) + $this->parentAttributes($config, $level, $parentId);
 
@@ -69,6 +71,7 @@ class CatalogService
     {
         $config = $this->level($catalog, $level);
         $this->requireParent($config, $level, $parentId);
+        $this->guard($config, null, 'create', $parentId);
 
         $names = collect(preg_split('/\R|;/u', $payload) ?: [])
             ->map(fn ($line) => $this->normalizeName($config, (string) $line))
@@ -104,11 +107,19 @@ class CatalogService
         $model  = $this->find($config, $level, $id);
 
         $attributes = $this->attributes($config, $data, $model);
+        $this->guard($config, $model, ($model->active ?? false) && !($attributes['active'] ?? true) ? 'deactivate' : 'update', null);
 
         $this->guardDuplicate($config, $this->parentOf($config, $model), $attributes['name'], $model->getKey());
 
-        return $this->persist(function () use ($model, $attributes) {
+        return $this->persist(function () use ($model, $attributes, $config, $data) {
             $model->update($attributes);
+
+            foreach ($config['links'] ?? [] as $relation => $meta) {
+                if (array_key_exists($relation, $data)) {
+                    $options = array_map('strval', array_keys($meta['options']()));
+                    $model->{$relation}()->sync(array_values(array_intersect($options, array_map('strval', (array) $data[$relation]))));
+                }
+            }
 
             return $model;
         });
@@ -123,6 +134,7 @@ class CatalogService
         }
 
         $model = $this->find($config, $level, $id);
+        $this->guard($config, $model, $model->active ? 'deactivate' : 'activate', null);
         $model->update(['active' => !$model->active]);
 
         return $model;
@@ -154,6 +166,7 @@ class CatalogService
         $config = $this->level($catalog, $level);
         $order  = $config['order'] ?? throw new CatalogException('Este cadastro é ordenado por nome.');
         $model  = $this->find($config, $level, $id);
+        $this->guard($config, $model, 'move', null);
 
         DB::transaction(function () use ($config, $order, $model, $direction) {
             $siblings = $this->query($config, $this->parentOf($config, $model))->lockForUpdate()->get()->values();
@@ -179,6 +192,8 @@ class CatalogService
         $config = $this->level($catalog, $level);
         $model  = $this->find($config, $level, $id);
 
+        $this->guard($config, $model, 'delete', null);
+
         if ($reason = $this->usageReason($config, $model)) {
             throw new CatalogException(
                 'Não dá para excluir: ' . $reason . '.' . (!empty($config['active']) ? ' Desative para tirar das listas sem perder o histórico.' : '')
@@ -189,6 +204,18 @@ class CatalogService
     }
 
     // ------------------------------------------------------------------ internos
+
+    /** Nível só de leitura e regra própria do cadastro (`fixed` e `guard` do registro). */
+    private function guard(array $config, ?Model $model, string $action, ?int $parentId): void
+    {
+        if (!empty($config['fixed'])) {
+            throw new CatalogException('Esta lista faz parte do sistema: edite só as opções dentro dela.');
+        }
+
+        if (in_array($action, ['create', 'deactivate', 'delete'], true) && ($rule = $config['guard'] ?? null) && ($reason = $rule($model, $action, $parentId))) {
+            throw new CatalogException($reason);
+        }
+    }
 
     private function query(array $config, ?int $parentId): Builder
     {
@@ -323,6 +350,15 @@ class CatalogService
 
         if ($query->exists()) {
             throw new CatalogException('Já existe "' . $name . '" aqui.');
+        }
+
+        // O mesmo motivo em dois pais dividiria a estatística: um cadastro só.
+        if ($parent = $config['uniqueAcross'] ?? null) {
+            $twin = $config['model']::query()->with($parent)->where('name', $name)->when($ignoreId !== null, fn ($q) => $q->whereKeyNot($ignoreId))->first();
+
+            if ($twin) {
+                throw new CatalogException('Já existe "' . $name . '" em ' . ($twin->{$parent}?->name ?? 'outra categoria') . '. Use esse cadastro, para a estatística não ter duas versões do mesmo motivo.');
+            }
         }
 
         // Cadastros com identificador (slug) imutável: nomes que viram o mesmo slug colidiriam no banco.

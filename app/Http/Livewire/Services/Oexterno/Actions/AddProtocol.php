@@ -8,9 +8,13 @@ use Livewire\Component;
 class AddProtocol extends Component
 {
     public $protocol;
+
     public $observations;
+
     public $title;
+
     public $serviceId;
+
     public $external;
 
     protected $listeners = [
@@ -27,32 +31,30 @@ class AddProtocol extends Component
 
         $this->serviceId = request()->route('service');
 
-
     }
 
     public function continue()
     {
         $this->dispatchBrowserEvent('swal', [
-                   'position' => 'center',
-                   'icon'     => 'success',
-                   'title'    => 'Entrada de Protocolar',
-                   'html'      => 'ENTRADA DE PROTOCOLAR REALIZADA COM SUCESSO.',
-                   'timer'    => 5000,
-               ]);
+            'position' => 'center',
+            'icon'     => 'success',
+            'title'    => 'Entrada de Protocolar',
+            'html'     => 'ENTRADA DE PROTOCOLAR REALIZADA COM SUCESSO.',
+            'timer'    => 5000,
+        ]);
 
         $this->closeAll();
     }
 
-
     public function savedFiles()
     {
         $this->dispatchBrowserEvent('swal', [
-                    'position' => 'center',
-                    'icon'     => 'success',
-                    'title'    => 'Entrada de Entidade Protocolar',
-                    'html'      => 'ENTRADA PROTOCOLAR E EVIDÊNCIAS FORAM SALVAS COM SUCESSO.',
-                    'timer'    => 5000,
-                ]);
+            'position' => 'center',
+            'icon'     => 'success',
+            'title'    => 'Entrada de Entidade Protocolar',
+            'html'     => 'ENTRADA PROTOCOLAR E EVIDÊNCIAS FORAM SALVAS COM SUCESSO.',
+            'timer'    => 5000,
+        ]);
 
         $this->closeAll();
 
@@ -61,12 +63,12 @@ class AddProtocol extends Component
     public function ErrorSaveFiles()
     {
         $this->dispatchBrowserEvent('swal', [
-                    'position' => 'center',
-                    'icon'     => 'error',
-                    'title'    => 'ERRO AO SALVAR EVIDÊNCIAS',
-                    'html'      => 'ENCONTRAMOS ERRO AO TENTAR SALVAR AS EVIDÊNCIAS, NENHUMA EVIDÊNCIA FOI SALVA. ADICIONE AS EVIDÊNCIAS EM UM NOVO COMENTÁRIO',
+            'position' => 'center',
+            'icon'     => 'error',
+            'title'    => 'ERRO AO SALVAR EVIDÊNCIAS',
+            'html'     => 'ENCONTRAMOS ERRO AO TENTAR SALVAR AS EVIDÊNCIAS, NENHUMA EVIDÊNCIA FOI SALVA. ADICIONE AS EVIDÊNCIAS EM UM NOVO COMENTÁRIO',
 
-                ]);
+        ]);
 
         $this->closeAll();
 
@@ -87,25 +89,25 @@ class AddProtocol extends Component
     {
         if (!trim($this->protocol) || !trim($this->observations)) {
             $this->dispatchBrowserEvent('swal', [
-                    'position' => 'center',
-                    'icon'     => 'warning',
-                    'title'    => 'Protocolo e Obsrvações são obrigatórias.',
-                    'html'      => 'NENHUMA ENTIDADE PROTOCOLAR FOI SELECIONADA.',
-                    'timer'    => 5000,
-                ]);
+                'position' => 'center',
+                'icon'     => 'warning',
+                'title'    => 'Protocolo e Obsrvações são obrigatórias.',
+                'html'     => 'NENHUMA ENTIDADE PROTOCOLAR FOI SELECIONADA.',
+                'timer'    => 5000,
+            ]);
 
             return;
         }
 
         $this->dispatchBrowserEvent('alertar', [
-                'title'         => "Entrada de Protocolo",
-                'msg'           => "Você deseja adicionar a novo protocolo {$this->protocol}, para o nova entidade entidade?",
-                'icon'          => 'warning',
-                'btnOktxt'      => 'Sim, Adicionar!',
-                'btnCanceltxt'  => 'Não, Cancelar',
-                'action'        => 'confirm_add_new_protocol',
-                'cancel_titulo' => 'Cancelado!',
-                'cancel_msg'    => 'Nenhuma NOTA/OV foi encerrada!',
+            'title'         => "Entrada de Protocolo",
+            'msg'           => "Você deseja adicionar a novo protocolo {$this->protocol}, para o nova entidade entidade?",
+            'icon'          => 'warning',
+            'btnOktxt'      => 'Sim, Adicionar!',
+            'btnCanceltxt'  => 'Não, Cancelar',
+            'action'        => 'confirm_add_new_protocol',
+            'cancel_titulo' => 'Cancelado!',
+            'cancel_msg'    => 'Nenhuma NOTA/OV foi encerrada!',
         ]);
     }
 
@@ -114,9 +116,8 @@ class AddProtocol extends Component
         // $this->external->status = $this->title;
         $this->external->save();
 
-
         $this->external->Protocols()->updateOrCreate(['protocol' => $this->protocol], [
-            'protocol' => $this->protocol,
+            'protocol'    => $this->protocol,
             'description' => $this->observations,
         ]);
 

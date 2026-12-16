@@ -14,9 +14,8 @@ use App\Models\{ServiceUser, User};
  * `closure.manager` (Visão geral / Meta / Passivo) continua exclusivo da flag closure_manager
  * (+ admin/superadm): não é concedido por vínculo de serviço.
  *
- * Caixas de pendência (Medição/Fiscalização): `closure.inbox.{area}` = vínculo (despacho OU serviço) com o Service da área,
- * ou gestor/admin/superadm. `closure.inbox.{area}.respond` hoje é igual ao de visualizar; gate separado para poder restringir
- * depois sem tocar nas telas (a aba "Em acompanhamento" é sempre só visão).
+ * "Em acompanhamento" no despacho de Medição/Fiscalização: `closure.inbox.{area}` = vínculo de DESPACHO com o Service da área, ou
+ * gestor/admin/superadm (só ver). `closure.inbox.{area}.dispatch` = antecipar por RI: só o despachante da área (ou admin/superadm).
  */
 class ClosureServiceAccess
 {
@@ -43,12 +42,11 @@ class ClosureServiceAccess
             ->exists();
     }
 
-    /** Vínculo (despacho OU serviço) com o Service da área que tem caixa (Medição/Fiscalização). */
+    /** Vínculo de despacho com o Service da área que tem caixa (Medição/Fiscalização). */
     public static function hasInbox(User $user, string $area): bool
     {
         $folder = ClosureArea::serviceFolder($area);
 
-        return $folder !== null
-            && (self::hasForFolder($user, $folder, self::DISPATCH) || self::hasForFolder($user, $folder, self::SERVICE));
+        return $folder !== null && self::hasForFolder($user, $folder, self::DISPATCH);
     }
 }

@@ -3,7 +3,8 @@
 namespace App\Services\Quality;
 
 use App\Enum\{QualityEventType, QualityProcessState, QualityProcessStatus, QualityStageKind, QualityStageLevel, QualityStageStatus, QualityStageType};
-use App\Models\{Company, File, Note, Notetimeline, Production, QualityEvent, QualityMember, QualityProcess, QualityRejection, QualityRejectionCategory, QualityStage, QualityStageFile, Reclaim, User};
+use App\Models\{Company, File, Note, Notetimeline, Production, QualityEvent, QualityMember, QualityProcess, QualityRejection, QualityRejectionCategory, QualityStage, QualityStageFile, User};
+use App\Services\InternalReturn\Contracts\InternalReturns;
 use App\Support\Errors\ErrorCode;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\{DB, Schema};
@@ -538,10 +539,8 @@ class QualityWorkflowService
             $this->survey->applyToNote($note, $submitted->submission_data['survey']);
         }
 
-        Reclaim::query()->where('production_id', $production->id)->where('completed', false)->get()->each(function (Reclaim $reclaim): void {
-            $reclaim->update(['completed' => true, 'completed_at' => now()]);
-            $reclaim->Viabilities()->update(['status' => 13]);
-        });
+        // Produção de RI concluída = RI entregue à origem (módulo de Retorno Interno).
+        app(InternalReturns::class)->deliverForProduction($production->id, $actor);
 
         Notetimeline::create(['note_id' => $production->note_id, 'service_id' => $production->service_id, 'production_id' => $production->id, 'user_id' => $actor->id, 'info' => $info, 'status' => 5, 'system' => true]);
         $this->event($process, QualityEventType::PRODUCTION_CLOSED, $actor, 'N2', null, payload: ['production_id' => $production->id, 'completed_at' => (string) $production->completed_at]);

@@ -5,17 +5,19 @@ namespace App\Http\Livewire\Construction\Hiring;
 use App\Helpers\TextFormatter;
 use App\Http\Livewire\Concerns\{ShowsErrorAlert, WithListFilters, WithLocationFilterOptions};
 use App\Jobs\Hiring\ExportHiringReturnsJob;
-use App\Models\{Note, Operation, Reclaim, Service};
+use App\Models\{Note, Operation, Service};
 use App\Services\Hiring\{HiringReturnQuery, HiringReturnRowPresenter, HiringReturnService};
-use App\Services\Reclaims\ReturnD5Query;
-use App\Support\Errors\{ErrorCode};
+use App\Services\InternalReturn\Contracts\InternalReturnQuery;
+use App\Services\InternalReturn\Read\DispatchListQuery;
+use App\Support\Errors\ErrorCode;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\{Component, WithPagination};
 
 /**
  * "Aguardando retorno interno" da Contratação (`construction.waiting`): lista operacional (docs/PADRAO_LISTAS_OPERACIONAIS.md) com
  * os RIs que a Contratação enviou (espera aberta na Lista de Contratação).
- * Consulta única em `HiringReturnQuery` (tela, contador do menu e Excel); regras das ações em `HiringReturnService`.
+ * Consulta única em `HiringReturnQuery` (tela, contador do menu e Excel); regras das ações em `HiringReturnService`. Atualizar o pedido,
+ * devolver e conversar são feitos no detalhe do RI (modal global `internal-returns.show`).
  */
 class Waiting extends Component
 {
@@ -51,13 +53,16 @@ class Waiting extends Component
 
     public $sortDirection = self::DEFAULT_DIRECTION;
 
-    /** Ids (reclaims) marcados na barra de seleção. */
+    /** Ids das esperas (`hiring_waitings`) marcadas na barra de seleção. */
     public $selected = [];
 
     protected $listeners = [
         'refresh_list' => 'afterAction',
         'refresh'      => '$refresh',
         'cleanAll'     => 'afterAction',
+
+        // Detalhe do RI (complemento, devolução, cancelamento): a lista se atualiza por trás, sem perder a página nem a marcação.
+        'internalReturnChanged' => '$refresh',
     ];
 
     protected function queryString(): array
@@ -103,7 +108,7 @@ class Waiting extends Component
     {
         return [
             'service' => $this->rememberFilterOptions('hiring-ri-service', fn () => Service::query()
-                ->whereIn('uuid', Reclaim::query()->select('service_id')->distinct())
+                ->whereIn('uuid', app(InternalReturnQuery::class)->openDestinationIds())
                 ->orderBy('service')->get(['uuid', 'service'])
                 ->map(fn ($s) => ['v' => (string) $s->uuid, 'l' => (string) $s->service])->all()),
             'center' => $this->rememberFilterOptions('hiring-ri-center', fn () => Operation::query()
@@ -265,8 +270,7 @@ class Waiting extends Component
             return;
         }
 
-        $rows  = app(HiringReturnQuery::class)->query(['ids' => $ids])->with('Waiting')->get();
-        $ready = $rows->filter(fn (Reclaim $r) => $r->completed)->pluck('id')->all();
+        $ready = app(HiringReturnQuery::class)->query(['ids' => $ids, 'state' => HiringReturnQuery::STATE_RESOLVED])->pluck('hiring_waitings.id')->map(fn ($id) => (int) $id)->all();
 
         if (!$ready) {
             $this->warn('Só retorno interno concluído vai para a viabilidade. Nenhuma das linhas marcadas está concluída.');
@@ -277,31 +281,48 @@ class Waiting extends Component
         $this->emitTo('construction.hiring.actions.waitinghiring', 'openForReturns', $ready);
     }
 
-    public function giveBack(int $reclaimId): void
+    /** Detalhe do RI (pedido, conversa e histórico), sem mudar quem acompanha. */
+    public function openReturn(int $waitingId): void
     {
-        try {
-            $reclaim = app(HiringReturnService::class)->giveBack($reclaimId);
-        } catch (\Throwable $e) {
-            $this->errorAlert($e, 'Não foi possível devolver', ErrorCode::HiringUnexpected, ['component' => static::class, 'reclaim_id' => $reclaimId]);
-
-            return;
-        }
-
-        $this->success('Retorno interno devolvido', "A obra {$reclaim->Note?->note} voltou para quem resolveu, com prioridade.");
-        $this->afterAction();
+        $this->openDetail(fn () => app(HiringReturnService::class)->detail($waitingId, auth()->user()), '', $waitingId);
     }
 
-    public function cancel(int $reclaimId): void
+    /** "Atualizar pedido": acrescenta ao pedido enquanto o RI está com o destino (complemento, com anexos). */
+    public function updateRequest(int $waitingId): void
+    {
+        $this->openDetail(fn () => app(HiringReturnService::class)->follow($waitingId, 'complement', auth()->user()), 'complement', $waitingId);
+    }
+
+    /** "Devolver": a entrega não atendeu; o motivo e os anexos vão no detalhe do RI. */
+    public function giveBack(int $waitingId): void
+    {
+        $this->openDetail(fn () => app(HiringReturnService::class)->follow($waitingId, 'return', auth()->user()), 'return', $waitingId);
+    }
+
+    private function openDetail(callable $resolve, string $action, int $waitingId): void
     {
         try {
-            $note = app(HiringReturnService::class)->cancel($reclaimId, auth()->user());
+            $ref = $resolve();
         } catch (\Throwable $e) {
-            $this->errorAlert($e, 'Não foi possível cancelar', ErrorCode::HiringUnexpected, ['component' => static::class, 'reclaim_id' => $reclaimId]);
+            $this->errorAlert($e, 'Não foi possível abrir o retorno interno', ErrorCode::HiringUnexpected, ['component' => static::class, 'waiting_id' => $waitingId]);
 
             return;
         }
 
-        $this->success('Retorno interno cancelado', "O retorno interno da obra {$note} foi cancelado.");
+        $this->emitTo('internal-returns.show', 'openRi', $ref->id, $action);
+    }
+
+    public function cancel(int $waitingId): void
+    {
+        try {
+            $note = app(HiringReturnService::class)->cancel($waitingId, auth()->user());
+        } catch (\Throwable $e) {
+            $this->errorAlert($e, 'Não foi possível cancelar', ErrorCode::HiringUnexpected, ['component' => static::class, 'waiting_id' => $waitingId]);
+
+            return;
+        }
+
+        $this->success('Espera cancelada', "A obra {$note} saiu de \"Aguardando retorno interno\".");
         $this->afterAction();
     }
 
@@ -331,8 +352,7 @@ class Waiting extends Component
     {
         $ids   = $this->selectedIds();
         $query = $ids ? app(HiringReturnQuery::class)->query(['ids' => $ids]) : $this->listQuery()->forPage($this->page, $this->perPage);
-        $rows  = $query->with(HiringReturnQuery::relations())->get()
-            ->map(fn (Reclaim $r) => HiringReturnRowPresenter::row($r))
+        $rows  = HiringReturnRowPresenter::rows($query->with(HiringReturnQuery::relations())->get())
             ->map(fn (array $row) => [(string) $row['note'], $row['orders'], (string) $row['service'], (string) $row['status']])
             ->values()->all();
 
@@ -361,13 +381,12 @@ class Waiting extends Component
     {
         $lists = $this->listQuery()->paginate($this->perPage);
         $lists->getCollection()->load(HiringReturnQuery::relations());
-        $now  = now();
-        $rows = $lists->getCollection()->map(fn (Reclaim $r) => HiringReturnRowPresenter::row($r, $now));
+        $rows = HiringReturnRowPresenter::rows($lists->getCollection());
 
         return view('livewire.construction.hiring.waiting', [
             'lists'       => $lists,
             'rows'        => $rows,
-            'tacitFiles'  => app(ReturnD5Query::class)->tacitFileIds($rows->flatMap(fn ($r) => $r['files']->pluck('id'))),
+            'tacitFiles'  => app(DispatchListQuery::class)->tacitFileIds($rows->flatMap(fn ($r) => $r['files']->pluck('id'))),
             'hasCriteria' => $this->hasCriteria(),
             'states'      => HiringReturnQuery::STATES,
         ]);

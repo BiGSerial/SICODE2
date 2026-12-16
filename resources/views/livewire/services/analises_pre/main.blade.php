@@ -94,7 +94,7 @@
                     <thead>
                         <tr>
                             <th>@if ($selfAssign)<input class="form-check-input" type="checkbox" wire:model="selectAll" wire:click="setSelectAllFiltered" @checked($selectAll) aria-label="Selecionar todas as notas do filtro">@endif</th>
-                            <th>Nota · rubrica</th>
+                            <th class="is-left">Nota · rubrica</th>
                             <th>MMGD</th>
                             <th>Criada em</th>
                             <th>Retorno</th>

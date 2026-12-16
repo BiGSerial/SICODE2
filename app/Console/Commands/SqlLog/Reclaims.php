@@ -5,7 +5,7 @@ namespace App\Console\Commands\SqlLog;
 use App\Console\Commands\Concerns\ShowsProgress;
 use App\Models\{Reclaim, ScheduleExecutionLog};
 use App\Models\SicodeSql\ReclaimLog;
-use App\Services\Reclaims\ReclaimRowPresenter;
+use App\Services\InternalReturn\Read\ReclaimRowPresenter;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Schema;
 

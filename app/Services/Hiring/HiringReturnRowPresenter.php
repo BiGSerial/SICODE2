@@ -2,31 +2,50 @@
 
 namespace App\Services\Hiring;
 
-use App\Custom\Notestatus;
-use App\Models\Reclaim;
-use App\Support\Ops\{RowState, Tone};
+use App\Enum\InternalReturnStatus as Status;
+use App\Models\HiringWaiting;
+use App\Services\InternalReturn\Contracts\InternalReturnQuery;
+use App\Services\InternalReturn\Data\InternalReturnView;
+use App\Support\Ops\RowState;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Collection;
 
 /**
- * Linha de "Aguardando retorno interno" da Contratação, pronta para a tela e o Excel (só dados e tons, nunca classe Bootstrap).
+ * Linha de "Aguardando retorno interno" da Contratação, pronta para a tela e o Excel (só dados e tons, nunca classe Bootstrap): a espera
+ * (`HiringWaiting`) com o retrato do RI que o módulo entrega (`InternalReturnView`).
  */
 class HiringReturnRowPresenter
 {
-    /** @return array<string, mixed> */
-    public static function row(Reclaim $reclaim, ?CarbonInterface $now = null): array
+    /**
+     * Linhas das esperas (com `HiringReturnQuery::relations()` carregadas); os RIs vêm numa leitura só.
+     *
+     * @param Collection<int, HiringWaiting> $waitings
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    public static function rows(Collection $waitings, ?CarbonInterface $now = null): Collection
     {
         $now ??= now();
-        $note       = $reclaim->Note;
-        $production = $reclaim->Production;
-        $waiting    = $reclaim->Waiting && !$reclaim->Waiting->complete ? $reclaim->Waiting : null;
-        $resolved   = (bool) $reclaim->completed;
+        $returns = app(InternalReturnQuery::class)->findMany($waitings->pluck('reclaim_id')->filter()->map(fn ($id) => (int) $id)->all());
+
+        return $waitings->filter(fn (HiringWaiting $w) => $returns->has((int) $w->reclaim_id))
+            ->map(fn (HiringWaiting $w) => self::row($w, $returns->get((int) $w->reclaim_id), $now))->values()->toBase();
+    }
+
+    /** @return array<string, mixed> */
+    public static function row(HiringWaiting $waiting, InternalReturnView $ri, CarbonInterface $now): array
+    {
+        $note       = $waiting->Note;
         $orders     = $note?->Orders ?? collect();
-        $sentAt     = $waiting?->created_at ?? $reclaim->created_at;
-        $requester  = $waiting?->User?->name;
+        $resolved   = !$ri->effectiveStatus->isWithDestination();
+        $cancelled  = $ri->effectiveStatus === Status::CANCELLED;
+        $resolvedAt = $resolved ? ($ri->deliveredAt ?? $ri->closedAt) : null;
+        $sentAt     = $waiting->created_at ?? $ri->createdAt;
 
         return [
-            'id'          => $reclaim->id,
-            'waitingId'   => $waiting?->id,
+            'id'          => $waiting->id,
+            'ri'          => $ri->ref->id,
+            'cycle'       => $ri->cycle,
             'noteId'      => $note?->id,
             'note'        => $note?->note,
             'express'     => $note?->pze == '25',
@@ -36,36 +55,47 @@ class HiringReturnRowPresenter
             'files'       => $note?->Files ?? collect(),
             'rubrica'     => $note?->rubrica,
             'city'        => $note?->lexp,
-            'requester'   => $requester,
-            'category'    => $waiting?->category ?: $reclaim->category,
-            'service'     => $reclaim->Service?->service,
-            'comment'     => $reclaim->Comments->last()?->message,
+            'requester'   => $ri->requesterName ?? $waiting->User?->name,
+            'requesterId' => $ri->requestedBy ?? $waiting->user_id,
+            'category'    => $waiting->category ?: $ri->categoryLabel(),
+            'service'     => $ri->destinationName,
+            'complements' => $ri->complementCount,
             'sentAt'      => $sentAt,
-            'activeFor'   => $sentAt?->diffForHumans($resolved && $reclaim->completed_at ? $reclaim->completed_at : $now, ['locale' => 'pt_BR', 'syntax' => CarbonInterface::DIFF_ABSOLUTE]),
+            'activeFor'   => $sentAt?->diffForHumans($resolvedAt ?? $now, ['locale' => 'pt_BR', 'syntax' => CarbonInterface::DIFF_ABSOLUTE]),
             'resolved'    => $resolved,
-            'resolvedAt'  => $reclaim->completed_at,
-            'status'      => self::status($reclaim),
-            'statusTone'  => $resolved ? 'green' : ($production ? Tone::forProductionStatus($production->status) : 'muted'),
-            'responsible' => $production ? ($production->User?->name ?? 'Desconhecido') : null,
-            'state'       => match (true) {
-                $resolved                   => RowState::DONE,
-                $production === null        => RowState::FREE,
-                (bool) $production->user_id => RowState::ASSIGNED,
-                default                     => RowState::STACK,
+            'cancelled'   => $cancelled,
+            'resolvedAt'  => $resolvedAt,
+            'dueAt'       => $resolved ? null : $ri->dueAt,
+            'breached'    => !$resolved && $ri->breached,
+            'status'      => self::status($ri),
+            'statusTone'  => match (true) {
+                $cancelled                                 => 'red',
+                $resolved                                  => 'green',
+                $ri->breached                              => 'red',
+                $ri->effectiveStatus === Status::REQUESTED => 'muted',
+                default                                    => 'blue',
             },
-            // Ações da Contratação (a regra é conferida de novo no HiringReturnService).
+            'responsible' => $ri->executorName,
+            'state'       => match (true) {
+                $resolved                                  => RowState::DONE,
+                $ri->effectiveStatus === Status::REQUESTED => RowState::FREE,
+                default                                    => RowState::ASSIGNED,
+            },
+            // Ações da Contratação (a regra é conferida de novo no HiringReturnService e no módulo de RI).
             'canViabilize' => $resolved,
-            'canGiveBack'  => $resolved && $production !== null,
-            'canCancel'    => true, // qualquer usuário com acesso à Contratação cancela (HiringReturnService::cancel)
+            'canGiveBack'  => $ri->effectiveStatus === Status::DELIVERED || ($ri->isLegacy() && $resolved),
+            'canUpdate'    => !$resolved,
         ];
     }
 
-    public static function status(Reclaim $reclaim): string
+    public static function status(InternalReturnView $ri): string
     {
-        if ($reclaim->completed) {
-            return 'Resolvido';
-        }
-
-        return $reclaim->Production ? Notestatus::status($reclaim->Production->status)->status : 'Aguardando atribuição';
+        return match ($ri->effectiveStatus) {
+            Status::REQUESTED   => 'Aguardando atribuição',
+            Status::ASSIGNED    => 'Com o responsável',
+            Status::IN_PROGRESS => 'Em andamento',
+            Status::CANCELLED   => 'Cancelado no destino',
+            default             => 'Resolvido',
+        };
     }
 }

@@ -2,8 +2,7 @@
 
 namespace App\Console\Commands\Reclaims;
 
-use App\Models\Reclaim;
-use App\Models\Production;
+use App\Models\{Production, Reclaim};
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -16,11 +15,11 @@ class CloseCompletedProductionReclaims extends Command
         {--production_id= : Filtra por uma production especifica}
         {--chunk=500 : Quantidade de registros por lote}';
 
-    protected $description = 'Finaliza reclaims em aberto quando a production associada ja esta finalizada.';
+    protected $description = 'Finaliza reclaims LEGADOS em aberto quando a production associada ja esta finalizada.';
 
     public function handle(): int
     {
-        $dryRun = (bool) $this->option('dry-run');
+        $dryRun    = (bool) $this->option('dry-run');
         $chunkSize = max(1, (int) $this->option('chunk'));
 
         $query = $this->baseQuery();
@@ -28,6 +27,7 @@ class CloseCompletedProductionReclaims extends Command
 
         if ($total === 0) {
             $this->info('Nenhum reclaim divergente encontrado.');
+
             return self::SUCCESS;
         }
 
@@ -45,7 +45,7 @@ class CloseCompletedProductionReclaims extends Command
         }
 
         $closed = 0;
-        $bar = $this->output->createProgressBar($total);
+        $bar    = $this->output->createProgressBar($total);
         $bar->start();
 
         $query
@@ -54,18 +54,19 @@ class CloseCompletedProductionReclaims extends Command
             ->chunkById($chunkSize, function ($reclaims) use (&$closed, $bar) {
                 DB::transaction(function () use ($reclaims, &$closed, $bar) {
                     foreach ($reclaims as $reclaim) {
-                        $production = $this->matchedProduction($reclaim);
+                        $production  = $this->matchedProduction($reclaim);
                         $completedAt = $production?->completed_at;
 
                         if (!$completedAt) {
                             $bar->advance();
+
                             continue;
                         }
 
                         $reclaim->forceFill([
                             'production_id' => $reclaim->production_id ?: $production->id,
-                            'completed' => true,
-                            'completed_at' => $completedAt,
+                            'completed'     => true,
+                            'completed_at'  => $completedAt,
                         ])->save();
 
                         $closed++;
@@ -86,6 +87,8 @@ class CloseCompletedProductionReclaims extends Command
         return Reclaim::query()
             ->select('reclaims.*')
             ->where('reclaims.completed', false)
+            // Só RI legado: o do módulo é entregue na mesma transação da produção (docs/ri/PLANO_RI.md §3.4). Sai na Fase 6.
+            ->whereNull('status')
             ->where(function ($query) {
                 $query
                     ->whereHas('Production', function ($productionQuery) {

@@ -26,8 +26,8 @@ class ClosureEventLabels
         'REOPENED'                 => ['Atividade reaberta', 'ri-refresh-line'],
         'SAP_CLOSED'               => ['Encerrada no SAP', 'ri-lock-line'],
         'SAP_CANCELLED'            => ['Cancelada no SAP', 'ri-close-circle-line'],
-        'RI_SENT'                  => ['RI enviado ao Desenho', 'ri-lock-line'],
-        'RI_RETURNED'              => ['RI retornado pelo Desenho', 'ri-lock-unlock-line'],
+        'RI_SENT'                  => ['RI enviado', 'ri-lock-line'],
+        'RI_RETURNED'              => ['RI encerrado', 'ri-lock-unlock-line'],
         'RI_CANCELLED'             => ['RI cancelado pela gestão', 'ri-close-circle-line'],
     ];
 

@@ -2,7 +2,7 @@
 <div>
     @if ($open)
         <x-ops.modal title="Enviar para viabilidade" eyebrow="Contratação · Retorno interno resolvido" close="close" size="modal-xl">
-            <p class="ops-modal-note">As obras abaixo tiveram o retorno interno resolvido. Escolha a empreiteira e o responsável; a espera da Contratação é concluída e a obra segue para a viabilidade com as ordens abertas.</p>
+            <p class="ops-modal-note">As obras abaixo tiveram o retorno interno resolvido. Escolha a empreiteira e o responsável; o retorno é validado, a espera da Contratação é concluída e a obra segue para a viabilidade com as ordens abertas.</p>
 
             <div class="row g-3 mb-3">
                 <div class="col-md-6">
@@ -51,12 +51,12 @@
                     </thead>
                     <tbody>
                         @foreach ($items as $id => $item)
-                            @php $reclaim = $reclaims->get($id); $note = $reclaim?->Note; @endphp
+                            @php $waiting = $waitings->get($id); $note = $waiting?->Note; @endphp
                             <tr wire:key="hiring-viab-{{ $id }}">
                                 <td><input class="form-check-input" type="checkbox" wire:model.defer="items.{{ $id }}.contratar" aria-label="Contratar a obra {{ $note?->note }}"></td>
                                 <td><input class="form-check-input" type="checkbox" wire:model.defer="items.{{ $id }}.reter" aria-label="Reter a obra {{ $note?->note }}"></td>
                                 <td>
-                                    @if ($reclaim)
+                                    @if ($waiting)
                                         <x-ops.note :note="$note?->note" />
                                     @else
                                         <x-ops.badge tone="red" label="Saiu da lista" hint="Este retorno não está mais na lista; remova-o do envio" />

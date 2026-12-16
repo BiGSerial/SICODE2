@@ -2,38 +2,46 @@
 
 namespace App\Http\Livewire\Dispatchs\Users;
 
-use App\Models\Company;
-use App\Models\Production;
-use App\Models\Reclaim;
-use App\Models\Service;
-use App\Models\User;
-use Illuminate\Support\Facades\DB;
+use App\Http\Livewire\Concerns\ShowsErrorAlert;
+use App\Models\{Company, Note, Service, User};
+use App\Services\InternalReturn\Contracts\{InternalReturnQuery, InternalReturns};
+use App\Services\InternalReturn\Data\InternalReturnRef;
+use App\Support\Errors\ErrorCode;
 use Livewire\Component;
 
+/** Atribuir um RI da fila a um executor: pelo módulo de Retorno Interno (InternalReturns::assign). */
 class RiattUser extends Component
 {
-    public ?Reclaim $reclaim = null;
-    public ?Service $service = null;
-    public $selectAll = false;
-    public $selected = [];
-    public $user;
-    public $user_s;
-    public $search;
-    public $company;
-    public $companies;
+    use ShowsErrorAlert;
 
+    public ?int $reclaimId = null;
+
+    public ?Service $service = null;
+
+    public $selectAll = false;
+
+    public $selected = [];
+
+    public $user;
+
+    public $user_s;
+
+    public $search;
+
+    public $company;
+
+    public $companies;
 
     protected $listeners = [
         'goAttUser',
-        'confirm_attuser'
+        'confirm_attuser',
     ];
 
     public function mount($service)
     {
-        $this->service = $service;
+        $this->service   = $service;
         $this->companies = Company::OrderBy('name')->get();
     }
-
 
     public function UpdatedUserS($user)
     {
@@ -49,12 +57,11 @@ class RiattUser extends Component
             ->orderBy('name')->get();
     }
 
-
-    public function goAttUser(Reclaim $reclaim)
+    public function goAttUser($reclaim)
     {
-        $this->reclaim = $reclaim;
+        $this->reclaimId = (int) $reclaim;
 
-        if ($this->reclaim) {
+        if ($this->reclaimId) {
             $this->dispatchBrowserEvent('showModal', [
                 'id' => "ri_att_user",
             ]);
@@ -67,10 +74,8 @@ class RiattUser extends Component
 
         $this->gotoPage(1);
 
-
         $this->selectAll = false;
-        $this->selected = [];
-
+        $this->selected  = [];
 
         $this->emit('refresh_list');
     }
@@ -90,7 +95,7 @@ class RiattUser extends Component
 
         $this->dispatchBrowserEvent('alertar', [
             'title'         => 'Confirmar Atribuição?',
-            'msg'           => "Você está prestes a atribuir a NOTA/OV {$this->reclaim->Note->note} para {$this->user->name}, Deseja continuar?",
+            'msg'           => "Você está prestes a atribuir a NOTA/OV {$this->info()['note']} para {$this->user->name}, Deseja continuar?",
             'icon'          => 'warning',
             'btnOktxt'      => 'Sim, Atribua!',
             'btnCanceltxt'  => 'Não, Cancele',
@@ -100,79 +105,43 @@ class RiattUser extends Component
 
         ]);
 
-        return;
     }
 
     public function confirm_attuser()
     {
-        if (($user = User::find($this->user_s)) && !$this->reclaim->Production) {
+        $user = User::find($this->user_s);
 
-
-            DB::beginTransaction();
-
-            // Cria uma nova produção;
-            $production = Production::create([
-                'note_id' => $this->reclaim->Note->id,
-                'service_id' => $this->service->uuid,
-                'company_id' => $user->company_id,
-                'user_id' => $user->id,
-                'dispatch_by' => Auth()->User()->id,
-                'dispatch_at' => date('Y-m-d H:i:s'),
-                'att_by' => Auth()->User()->id,
-                'att_at' => date('Y-m-d H:i:s'),
-                'status' => 2,
-                'd5' => true,
-            ]);
-
-            // Associa a Produção ao Retorno Interno para manter o controle.
-            $check = $this->reclaim->update(['production_id' => $production->id]);
-
-            if ($check) {
-
-                $this->dispatchBrowserEvent('swal', [
-                    'position' => 'center',
-                    'icon'     => 'success',
-                    'title'    => 'NOTA ATRIBUIDA AO USUÁRIO COM SUCESSO',
-                    'timer'    => 5000,
-                ]);
-
-                DB::commit();
-
-                // DB::rollback();
-
-                $this->cleanThis();
-
-                $this->emitUp('cleanAll');
-
-                return;
-            } else {
-
-                $this->dispatchBrowserEvent('swal', [
-                    'position' => 'center',
-                    'icon'     => 'error',
-                    'title'    => 'FALHA AO ATRIBUITR USUARIO',
-                    'html'     => 'Ocorreu alguma falha no processo que não foi possível alterar o usuário. Cheque os dados e tente novamente.',
-                    'timer'    => 5000,
-                ]);
-
-                DB::rollback();
-
-
-
-                return;
-            }
-        } else {
-
-            $this->dispatchBrowserEvent('swal', [
-                'position' => 'center',
-                'icon'     => 'error',
-                'title'    => 'FALHA AO REGISTRAR USUARIO',
-                'html'     => 'Por algum motivo os dados foram perdidos ou não antedem a essa solicitação especíca. Revise as informações e tente novamente.',
-                'timer'    => 5000,
-            ]);
+        if (!$user || !$this->reclaimId) {
+            $this->errorAlert('Selecione o usuário de destino.', 'Não foi possível atribuir');
 
             return;
         }
+
+        try {
+            app(InternalReturns::class)->assign(InternalReturnRef::of($this->reclaimId), $user, auth()->user());
+        } catch (\Throwable $e) {
+            $this->errorAlert($e, 'Não foi possível atribuir o RI', ErrorCode::InternalReturnUnexpected, ['reclaim_id' => $this->reclaimId]);
+
+            return;
+        }
+
+        $this->dispatchBrowserEvent('swal', [
+            'position' => 'center',
+            'icon'     => 'success',
+            'title'    => 'RI atribuído a ' . $user->name,
+            'timer'    => 3000,
+        ]);
+
+        $this->cleanThis();
+        $this->emitUp('cleanAll');
+    }
+
+    /** @return array{note: ?string, rubrica: ?string} */
+    private function info(): array
+    {
+        $view = $this->reclaimId ? app(InternalReturnQuery::class)->find(InternalReturnRef::of($this->reclaimId)) : null;
+
+        return ['note' => $view?->noteNumber, 'rubrica' => $view ? Note::query()->whereKey($view->noteId)->value('rubrica') : null];
     }
 
     public function cancelRIAction()
@@ -181,24 +150,23 @@ class RiattUser extends Component
         $this->dispatchBrowserEvent('hideModal');
         $this->emitUp('cleaAll');
 
-        return;
     }
 
     public function cleanThis()
     {
-        $this->reclaim = null;
+        $this->reclaimId = null;
         $this->selectAll = false;
-        $this->selected = [];
-        $this->user_s = "";
-        $this->search = "";
-        $this->company = "";
+        $this->selected  = [];
+        $this->user_s    = "";
+        $this->search    = "";
+        $this->company   = "";
     }
-
 
     public function render()
     {
         return view('livewire.dispatchs.users.riatt-user', [
-            'users' => $this->users
+            'reclaim' => $this->reclaimId ? $this->info() : null,
+            'users'   => $this->users,
         ]);
     }
 }

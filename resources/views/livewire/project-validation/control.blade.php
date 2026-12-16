@@ -79,7 +79,7 @@
                             @if ($showValidator)
                                 <th class="is-left">Validador</th>
                             @endif
-                            <th>Nota</th>
+                            <th class="is-left">Nota</th>
                             <th>Ordens</th>
                             <th>Arquivos</th>
                             <th class="is-left">Rubrica · Município</th>
@@ -111,7 +111,7 @@
                                         </span>
                                     </x-ops.note>
                                 </td>
-                                <td><div class="ops-cell-stack is-center">@forelse ($row['orders'] as $order)<span class="fw-semibold copy-text" data-value="{{ $order }}">{{ $order }}</span>@empty<span class="ops-empty">—</span>@endforelse</div></td>
+                                <td><div class="ops-cell-stack is-center">@forelse ($row['orders'] as $order)<span class="ops-note-line"><x-ops.copy :value="$order" label="ordem" /><span class="fw-semibold">{{ $order }}</span></span>@empty<span class="ops-empty">—</span>@endforelse</div></td>
                                 <td>
                                     @if ($row['files'] && $row['files']->isNotEmpty())
                                         <x-files.select-download-list :files="$row['files']" :tacit-file-ids="$tacitFileIds" />

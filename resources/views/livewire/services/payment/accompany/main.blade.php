@@ -125,7 +125,7 @@
                         <thead>
                             <tr>
                                 <th>Tipo</th>
-                                <th>Nota</th>
+                                <th class="is-left">Nota</th>
                                 <th>Arquivos</th>
                                 <th>Ordem</th>
                                 <th>Valor ADS</th>
@@ -154,14 +154,23 @@
                                     </td>
 
                                     <td>
-                                        <div class="ops-cell-stack is-center">
-                                            @if ($row['d5'])
-                                                <x-ops.badge class="ops-note-badge ops-clickable" :tone="$row['d5']['tone']" :hint="$row['d5']['hint']"
-                                                    wire:click.prevent="$emitTo('components.d5.d5details', 'openD5Details', {{ $row['noteId'] }}, {{ $row['five'] ?? 'null' }})"><strong>D5</strong> {{ $row['note'] }}</x-ops.badge>
-                                            @else
-                                                <span class="ops-note copy-text" data-value="{{ $row['note'] }}">{{ $row['note'] }}</span>
-                                            @endif
+                                        <div class="ops-cell-stack ops-note-cell">
+                                            <span class="ops-note-line">
+                                                <x-ops.copy :value="$row['note']" label="Nota/OV" />
+                                                @if ($row['d5'])
+                                                    <x-ops.badge class="ops-note-badge ops-clickable" :tone="$row['d5']['tone']" :hint="$row['d5']['hint']"
+                                                        wire:click.prevent="$emitTo('components.d5.d5details', 'openD5Details', {{ $row['noteId'] }}, {{ $row['five'] ?? 'null' }})"><strong>D5</strong> {{ $row['note'] }}</x-ops.badge>
+                                                @else
+                                                    <span class="ops-note">{{ $row['note'] }}</span>
+                                                @endif
+                                            </span>
                                             <x-work-report.canceled-badge :report="$row['canceled']" />
+                                            @if ($row['ri'])
+                                                <x-ops.badge sm :tone="$row['ri']->effectiveStatus === \App\Enum\InternalReturnStatus::DELIVERED ? 'green' : ($row['ri']->breached ? 'red' : 'amber')" icon="ri-arrow-go-back-line"
+                                                    class="ops-clickable" :hint="'RI #' . $row['ri']->ref->id . ': ' . $row['ri']->effectiveStatus->label() . ' – clique para abrir'"
+                                                    :label="$row['ri']->effectiveStatus === \App\Enum\InternalReturnStatus::DELIVERED ? 'RI entregue: validar' : 'Pausada · aguardando RI'"
+                                                    wire:click.prevent="$emitTo('internal-returns.show', 'openRi', {{ $row['ri']->ref->id }})" />
+                                            @endif
                                             @if ($row['priority'])
                                                 <x-ops.badge sm tone="red" icon="ri-alert-fill" label="Prioridade" class="ops-clickable" hint="Clique para ver a informação da prioridade desta Nota/OV" wire:click.prevent="$emit('infoPriority', '{{ $row['id'] }}')" />
                                             @endif
@@ -227,7 +236,7 @@
                                     </td>
 
                                     <td>
-                                        @if ($row['canFinish'] || $row['canAct'] || $row['canReturn'])
+                                        @if ($row['canFinish'] || $row['canAct'] || $row['canReturn'] || $row['ri'])
                                             <div class="ops-actions" role="group" aria-label="Ações da atividade">
                                                 @if ($row['canFinish'])
                                                     {{-- Informe cancelado: finaliza a atividade por cancelamento e registra na análise quem cancelou e quando --}}
@@ -239,6 +248,8 @@
                                                 @if ($row['canReturn'])
                                                     <x-ops.act class="btn-outline-danger" icon="ri-delete-back-2-line" label="Devolver" wire:click.prevent="$emitTo('production.return.reject-inform-partial', 'toReturn', {{ $row['id'] }})" />
                                                 @endif
+                                                {{-- "Abrir RI" ou, com RI aberto, o próprio RI --}}
+                                                <x-ri.row-actions :service="$service" :id="$row['id']" :ids="$rows->pluck('id')" :can="$row['canAct']" />
                                             </div>
                                         @endif
                                         @if (!$row['canFinish'] && !$row['canAct'] && $row['blocked'])

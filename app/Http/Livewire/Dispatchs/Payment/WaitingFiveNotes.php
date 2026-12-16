@@ -4,11 +4,9 @@ namespace App\Http\Livewire\Dispatchs\Payment;
 
 use App\Helpers\TextFormatter;
 use App\Models\FiveNote;
-use App\Traits\AppliesQueryFilters;
-use App\Traits\WildcardFormmater;
+use App\Traits\{AppliesQueryFilters, WildcardFormmater};
 use Illuminate\Contracts\Database\Eloquent\Builder;
-use Livewire\Component;
-use Livewire\WithPagination;
+use Livewire\{Component, WithPagination};
 use Maatwebsite\Excel\Concerns\Exportable;
 
 class WaitingFiveNotes extends Component
@@ -22,48 +20,51 @@ class WaitingFiveNotes extends Component
     protected $paginationTheme = 'bootstrap';
 
     public $service;
+
     public $perPage = 100;
+
     public $search;
+
     public $advanceSearch;
+
     public $multisearch = [];
+
     public $type = "";
 
     public $showDetails = false;
 
-
     public $selectall = false;
-    public $selected = [];
-    public $passiveFilter = 'current';
 
+    public $selected = [];
+
+    public $passiveFilter = 'current';
 
     // Filters
     public $filtersState = [];
 
-
-
     protected $queryString = [
-        'type' => ['except' => '', 'as' => 'tipo'],
+        'type'    => ['except' => '', 'as' => 'tipo'],
         'search'  => ['except' => '', 'as' => 'buscar'],
         'page'    => ['except' => 1, 'as' => 'p'],
         'perPage' => ['as' => 'pp'],
     ];
 
     protected $listeners = [
-        'refresh_list' => '$refresh',
+        'refresh_list'    => '$refresh',
         'filters.updated' => 'onFiltersUpdated',
         'filters.applied' => 'onFiltersUpdated',
-         // MD5 of SICODE
+        // MD5 of SICODE
     ];
 
     public function updatedSearch()
     {
         $this->resetPage();
+
         if (!$this->search) {
-            $this->multisearch = [];
+            $this->multisearch   = [];
             $this->advanceSearch = "";
         }
     }
-
 
     public function buscarMulti()
     {
@@ -78,12 +79,7 @@ class WaitingFiveNotes extends Component
         $this->filtersState = $payload ?: [];
         $this->resetPage();
 
-
-
     }
-
-
-
 
     public function setSelectAll()
     {
@@ -94,8 +90,6 @@ class WaitingFiveNotes extends Component
         $visibleItems = $this->lists->items();
 
         $selectedSet = array_fill_keys(array_map('intval', $this->selected), true);
-
-
 
         if ($this->selectall) {
 
@@ -133,14 +127,17 @@ class WaitingFiveNotes extends Component
 
         // selectall fica true quando TODOS os elegíveis da página estão selecionados
         $selectedSet = array_fill_keys(array_map('intval', $this->selected), true);
+
         foreach ($eligiblePage as $id) {
             if (!isset($selectedSet[$id])) {
                 $this->selectall = false;
+
                 return false;
             }
         }
 
         $this->selectall = true;
+
         return true;
     }
 
@@ -156,13 +153,16 @@ class WaitingFiveNotes extends Component
         // se não há elegíveis na página, não marcar o master
         if (empty($eligiblePage)) {
             $this->selectall = false;
+
             return;
         }
 
         $selectedSet = array_fill_keys(array_map('intval', $this->selected), true);
+
         foreach ($eligiblePage as $id) {
             if (!isset($selectedSet[$id])) {
                 $this->selectall = false;
+
                 return;
             }
         }
@@ -192,7 +192,6 @@ class WaitingFiveNotes extends Component
             ->when($this->passiveFilter === 'passive', fn ($q) => $q->where('isPassive', true));
 
         if ($this->search) {
-
 
             $search = $this->formatWithWildcard($this->search);
 
@@ -226,11 +225,11 @@ class WaitingFiveNotes extends Component
 
         if ($this->returnFilterArray('desired_between')) {
             $dateRange = $this->returnFilterArray('desired_between');
+
             if (isset($dateRange['start']) && isset($dateRange['end'])) {
                 $base->whereBetween('dispatch_at', [$dateRange['start'], $dateRange['end']]);
             }
         }
-
 
         if (count($this->multisearch) > 0) {
 
@@ -264,13 +263,11 @@ class WaitingFiveNotes extends Component
         $this->resetPage();
     }
 
-
     public function render()
     {
         return view('livewire.dispatchs.payment.waiting-five-notes', [
             'lists' => $this->lists,
         ]);
     }
-
 
 }

@@ -30,6 +30,8 @@ Cada assunto mora **em um lugar**. Antes havia um menu "SERVIÇOS" (que não era
 | Contadores | `app/Services/Menu/TopbarCounts.php` + Livewire `components.menu.topbar-counts` |
 | Testes | `tests/Feature/TopbarMenuTest.php` |
 
+Ao lado do menu, a lupa (Ctrl+K) busca em todas as telas: `docs/BUSCA_DE_TELAS.md`. Item novo aqui precisa de frase e apelidos no `ScreenCatalog`.
+
 ## Como o dropdown funciona
 
 - **Sem submenu lateral.** Grupos abrem **no próprio lugar** (acordeão): não são cortados pela borda da tela, funcionam no toque e no teclado. `open => true` no grupo abre por padrão.

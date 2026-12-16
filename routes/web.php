@@ -51,6 +51,24 @@ Route::get('/exports/{user}/{file}', \App\Http\Controllers\ExportDownloadControl
 // });
 
 Route::get('/home', [App\Http\Controllers\HomeController::class, 'index'])->middleware('auth')->name('home');
+
+// Retorno Interno (módulo único, docs/ri/PLANO_RI.md §3.9).
+// Tutoriais de novidades: o que o usuário já viu (docs/TOURS.md).
+Route::post('/tutoriais/{tour}', [App\Http\Controllers\TourController::class, 'store'])->middleware(['auth', 'throttle:30,1'])->name('tours.store');
+
+// Busca de telas (Ctrl+K): docs/BUSCA_DE_TELAS.md.
+Route::prefix('/busca-de-telas')->middleware(['auth', 'throttle:60,1'])->name('screens.')->controller(App\Http\Controllers\ScreenSearchController::class)->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::post('/', 'log')->name('log');
+});
+
+Route::prefix('/retorno-interno')->middleware('auth')->name('internal_returns.')->controller(App\Http\Controllers\InternalReturnsController::class)->group(function () {
+    Route::get('/', 'mine')->name('mine');
+    Route::get('/painel', 'panel')->name('panel');
+    Route::get('/pool', 'pool')->name('pool');
+    Route::get('/pool/despacho', 'poolDispatch')->name('pool_dispatch');
+    Route::get('/{reclaim}', 'show')->whereNumber('reclaim')->name('show');
+});
 Route::get('/profile/{id}', [App\Http\Controllers\HomeController::class, 'profile'])->middleware('auth')->name('profile');
 
 Route::get('/company', [App\Http\Controllers\HomeController::class, 'company'])->middleware('auth')->name('company');
@@ -114,6 +132,7 @@ Route::prefix('/config')->controller(ConfigController::class)->name('config.')->
     Route::get('/analysis-closure-rules', 'analysisClosureRules')->middleware('can:superadm')->name('analysis_closure_rules');
     Route::get('/post-work-process-rules', 'postWorkProcessRules')->name('post_work_process_rules');
     Route::get('/self-assign-rules', 'selfAssignRules')->name('self_assign_rules');
+    Route::get('/internal-return-rules', 'internalReturnRules')->name('internal_return_rules');
     Route::get('/holiday-calendar', 'holidayCalendar')->name('holiday_calendar');
     Route::get('/partner-dashboard-legal-notes', 'partnerDashboardLegalNotes')->middleware('can:superadm')->name('partner_dashboard_legal_notes');
     Route::prefix('/system')->name('system.')->group(function () {
@@ -146,7 +165,8 @@ Route::prefix('/services/{service}')->controller(ServicesController::class)->nam
     Route::get('/', 'main')->name('main');
     Route::get('/production/{prod}', 'production')->name('production');
     Route::get('/to_accompany', 'accompany')->name('accompany');
-    Route::get('/closure_inbox', 'closureInbox')->name('closure_inbox');
+    // A caixa do Encerramento saiu do Serviço: o pedido chega como RI (links antigos e avisos já enviados caem em Meus RIs).
+    Route::get('/closure_inbox', fn (string $service) => redirect()->route(app(\App\Services\InternalReturn\Support\InternalReturnSettings::class)->receives($service) ? 'services.internal_returns' : 'services.main', ['service' => $service]))->name('closure_inbox');
     Route::get('/closure_transfers', 'closureTransfers')->name('transfers');
     Route::get('/my_historic', 'historic')->name('historic');
     Route::get('/waiting_d5_create', 'waiting_d5_create')->name('waiting_d5_create');
@@ -155,6 +175,10 @@ Route::prefix('/services/{service}')->controller(ServicesController::class)->nam
     Route::get('/waiting_return', 'waiting_return')->name('waiting_return');
     Route::get('/protocolNote/{note}', 'protocolNote')->name('protocolNote');
     Route::get('/ads_requests', 'adsRequests')->name('ads.requests');
+    // Retorno interno dentro da atividade (menu do Serviço → Retorno interno): os RIs com o usuário e os que ele pediu.
+    Route::get('/retorno_interno', 'internalReturns')->name('internal_returns');
+    Route::get('/retorno_interno/solicitados', 'internalReturnsRequested')->name('internal_returns.requested');
+    Route::get('/retorno_interno/painel', 'internalReturnsPanel')->name('internal_returns.panel');
 
     Route::prefix('/protests')->name('protests.')->group(function () {
         Route::get('/list', 'protests_list')->name('list');
@@ -211,6 +235,7 @@ Route::prefix('/dispatch/{service}')->controller(DispatchController::class)->nam
     Route::get('/stack2', 'survey_stack2')->name('stack2');
     Route::get('/transfer', 'survey_transfer')->name('transprod');
     Route::get('/intern_returns', 'returnD5')->name('d5');
+    Route::get('/intern_returns/pedidos', 'returnD5Asked')->name('d5.asked'); // controle dos RIs que a atividade pediu
     Route::get('/map_info', 'survey_map')->name('mapinfo');
     Route::get('/closure_inbox', 'closureInbox')->name('closure_inbox');
     Route::get('/dashboard', 'dashboard')->name('dashboard');

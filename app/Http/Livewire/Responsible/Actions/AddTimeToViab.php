@@ -8,28 +8,28 @@ use Livewire\Component;
 class AddTimeToViab extends Component
 {
     public $viability;
+
     public $limitDays = 15;
+
     public $days;
+
     public $reason;
 
     protected $listeners = ['addTime'];
 
     protected $messages = [
-        'days.required' => 'O campo dias é obrigatório.',
-        'days.numeric' => 'O campo dias deve ser um número.',
-        'days.max' => 'O campo dias deve ser no máximo :max.',
+        'days.required'   => 'O campo dias é obrigatório.',
+        'days.numeric'    => 'O campo dias deve ser um número.',
+        'days.max'        => 'O campo dias deve ser no máximo :max.',
         'reason.required' => 'O campo motivo é obrigatório.',
-        'reason.string' => 'O campo motivo deve ser uma string.',
-        'reason.min' => 'O campo motivo deve ter no mínimo 10 caracteres.',
-        'reason.max' => 'O campo motivo deve ter no máximo 255 caracteres.',
+        'reason.string'   => 'O campo motivo deve ser uma string.',
+        'reason.min'      => 'O campo motivo deve ter no mínimo 10 caracteres.',
+        'reason.max'      => 'O campo motivo deve ter no máximo 255 caracteres.',
     ];
-
 
     public function addTime(Viability $viability)
     {
         $this->viability = $viability;
-
-
 
         if ($this->viability) {
             $this->dispatchBrowserEvent('showModal', [
@@ -41,7 +41,7 @@ class AddTimeToViab extends Component
     public function addTimeToViab()
     {
         $this->validate([
-            'days' => 'required|numeric|max:' . $this->limitDays,
+            'days'   => 'required|numeric|max:' . $this->limitDays,
             'reason' => 'required|string|min:10|max:255',
         ]);
 
@@ -50,7 +50,7 @@ class AddTimeToViab extends Component
                 'position' => 'center',
                 'icon'     => 'warning',
                 'title'    => 'ERRO AO ADICIONAR DIAS.',
-                'html'    =>  'Não foi possível adicionar os dias. Verifique se há dias disponíveis ou se você está inserindo uma quantidade válida de dias.',
+                'html'     => 'Não foi possível adicionar os dias. Verifique se há dias disponíveis ou se você está inserindo uma quantidade válida de dias.',
                 'timer'    => 5000,
             ]);
 
@@ -59,14 +59,12 @@ class AddTimeToViab extends Component
 
         $this->reason = '';
 
-
     }
 
     public function closeAll()
     {
-        $this->days = null;
+        $this->days   = null;
         $this->reason = null;
-
 
         $this->emitUp('refresh_list');
         $this->dispatchBrowserEvent('hideModal', [

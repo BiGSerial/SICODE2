@@ -2,17 +2,19 @@
 
 namespace App\Services\Hiring;
 
-use App\Models\Reclaim;
-use App\Services\Reclaims\ReturnD5Query;
+use App\Models\HiringWaiting;
+use App\Services\InternalReturn\Contracts\InternalReturnQuery;
+use App\Services\InternalReturn\Read\DispatchListQuery;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * Consulta única de "Aguardando retorno interno" da Contratação: a tela, o contador do menu e o Excel leem daqui.
  *
- * A Contratação só vê os retornos internos (RI) que ELA enviou: os que têm espera (`HiringWaiting`) aberta, gravada pelo "Retorno
- * interno" da Lista de Contratação. A linha fica até a Contratação decidir (enviar para viabilidade ou cancelar), mesmo depois de o
- * RI ser resolvido. RI aberto por outra área (viabilidade, análise de projeto, órgão externo) não aparece aqui.
+ * A linha é a espera aberta (`HiringWaiting`), gravada pelo "Retorno interno" da Lista de Contratação: a Contratação só vê os RIs que ELA
+ * enviou. A linha fica até a Contratação decidir (enviar para viabilidade ou cancelar), mesmo depois de o RI ser resolvido. RI aberto
+ * por outra área (viabilidade, análise de projeto, órgão externo) não aparece aqui. Os dados do RI vêm do módulo, por
+ * `InternalReturnQuery` (ver `HiringReturnRowPresenter::rows`).
  */
 class HiringReturnQuery
 {
@@ -26,6 +28,10 @@ class HiringReturnQuery
 
     public const SORTABLE = ['note', 'rubrica', 'lexp', 'category', 'created_at'];
 
+    public function __construct(private readonly InternalReturnQuery $returns, private readonly DispatchListQuery $lookup)
+    {
+    }
+
     /**
      * @param array{search?: ?string, multi?: array<int, string>, typeNote?: ?string, state?: ?string,
      *     filters?: array<string, array<int, string>>, ids?: array<int, int|string>, sort?: ?string, direction?: ?string} $criteria
@@ -33,15 +39,16 @@ class HiringReturnQuery
     public function query(array $criteria = []): Builder
     {
         $sort = in_array($criteria['sort'] ?? null, self::SORTABLE, true) ? $criteria['sort'] : 'created_at';
-        $sort = $sort === 'created_at' ? 'reclaims.created_at' : 'n.' . $sort;
+        $sort = in_array($sort, ['created_at', 'category'], true) ? 'hiring_waitings.' . $sort : 'n.' . $sort;
         $dir  = ($criteria['direction'] ?? 'asc') === 'desc' ? 'desc' : 'asc';
 
-        $query = Reclaim::query()
-            ->join('notes as n', 'reclaims.note_id', '=', 'n.id')
-            ->select('reclaims.*')
-            ->whereExists(fn (QueryBuilder $w) => $this->openWaiting($w))
+        $query = HiringWaiting::query()
+            ->join('notes as n', 'hiring_waitings.note_id', '=', 'n.id')
+            ->select('hiring_waitings.*')
+            ->where('hiring_waitings.complete', false)
+            ->whereIn('hiring_waitings.reclaim_id', $this->returns->ids())
             ->orderBy($sort, $dir)
-            ->orderBy('reclaims.id');
+            ->orderBy('hiring_waitings.id');
 
         $this->applyCriteria($query, $criteria);
 
@@ -59,19 +66,8 @@ class HiringReturnQuery
             'Note.Files',
             'Note.Files.service',
             'Note.Files.note',
-            'Service:uuid,service',
-            'Production:id,user_id,status,att_at,completed,completed_at',
-            'Production.User:id,name',
-            'Waiting.User:id,name',
-            'Comments.User:id,name',
+            'User:id,name',
         ];
-    }
-
-    private function openWaiting(QueryBuilder $w): void
-    {
-        $w->selectRaw('1')->from('hiring_waitings as hw')
-            ->whereColumn('hw.reclaim_id', 'reclaims.id')
-            ->where('hw.complete', false);
     }
 
     private function applyCriteria(Builder $query, array $criteria): void
@@ -80,7 +76,7 @@ class HiringReturnQuery
         $multi  = collect((array) ($criteria['multi'] ?? []))->map(fn ($v) => trim((string) $v))->filter()->unique()->values()->all();
 
         if (!empty($criteria['ids'])) {
-            $query->whereIn('reclaims.id', (array) $criteria['ids']);
+            $query->whereIn('hiring_waitings.id', (array) $criteria['ids']);
         }
 
         if ($search !== '') {
@@ -100,15 +96,15 @@ class HiringReturnQuery
         }
 
         match ((string) ($criteria['state'] ?? '')) {
-            self::STATE_OPEN     => $query->where('reclaims.completed', false),
-            self::STATE_RESOLVED => $query->where('reclaims.completed', true),
+            self::STATE_OPEN     => $query->whereIn('hiring_waitings.reclaim_id', $this->returns->ids(withDestination: true)),
+            self::STATE_RESOLVED => $query->whereIn('hiring_waitings.reclaim_id', $this->returns->ids(withDestination: false)),
             default              => null,
         };
 
         $filters = (array) ($criteria['filters'] ?? []);
 
         if ($services = $this->values($filters, 'service')) {
-            $query->whereIn('reclaims.service_id', $services);
+            $query->whereIn('hiring_waitings.reclaim_id', $this->returns->ids(destinationServiceIds: $services));
         }
 
         if ($rubricas = $this->values($filters, 'rubrica')) {
@@ -123,7 +119,7 @@ class HiringReturnQuery
                 ->whereIn('op.cenTrab', $centers));
         }
 
-        if (($codes = app(ReturnD5Query::class)->cityCodes($filters)) !== null) {
+        if (($codes = $this->lookup->cityCodes($filters)) !== null) {
             $query->whereIn('n.nexp', $codes);
         }
     }

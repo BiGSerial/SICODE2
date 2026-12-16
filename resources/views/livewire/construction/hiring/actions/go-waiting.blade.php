@@ -2,20 +2,10 @@
 <div>
     @if ($open)
         <x-ops.modal title="Retorno interno" eyebrow="Contratação · Lista de contratação" close="close" size="modal-xl">
-            <p class="ops-modal-note">As obras marcadas vão para retorno interno no serviço escolhido e ficam em "Aguardando retorno interno" até a Contratação decidir. Se a obra já teve atividade nesse serviço, ela volta para o mesmo usuário.</p>
+            <p class="ops-modal-note">As obras marcadas vão para retorno interno no serviço escolhido e ficam em "Aguardando retorno interno" até a Contratação decidir. Se quem fez a última atividade nesse serviço ainda está ativo, o retorno vai direto para essa pessoa; senão, para a fila do despacho.</p>
 
             <div class="row g-3 mb-3">
-                <div class="col-md-6">
-                    <label class="form-label fw-semibold text-uppercase small" for="goWaitingCategory">Motivo</label>
-                    <select id="goWaitingCategory" class="form-select @error('category') is-invalid @enderror" wire:model.defer="category">
-                        <option value="">Escolha o motivo…</option>
-                        @foreach ($categories as $option)
-                            <option value="{{ $option->value }}">{{ $option->info }}</option>
-                        @endforeach
-                    </select>
-                    @error('category') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                </div>
-                <div class="col-md-6">
+                <div class="col-md-4">
                     <label class="form-label fw-semibold text-uppercase small" for="goWaitingService">Serviço que resolve</label>
                     <select id="goWaitingService" class="form-select @error('service_s') is-invalid @enderror" wire:model="service_s">
                         <option value="">Escolha o serviço…</option>
@@ -25,9 +15,12 @@
                     </select>
                     @error('service_s') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
+                <div class="col-md-8">
+                    <x-ri.category-picker :categories="$this->riCategories" :subcategories="$this->riSubcategories" />
+                </div>
                 <div class="col-12">
                     <label class="form-label fw-semibold text-uppercase small" for="goWaitingComment">Mensagem</label>
-                    <textarea id="goWaitingComment" class="form-control @error('comment') is-invalid @enderror" rows="4" wire:model.defer="comment" placeholder="Descreva o que precisa ser resolvido"></textarea>
+                    <textarea id="goWaitingComment" class="form-control @error('comment') is-invalid @enderror" rows="4" maxlength="5000" wire:model.defer="comment" placeholder="Descreva o que precisa ser resolvido"></textarea>
                     @error('comment') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
             </div>
@@ -64,7 +57,7 @@
                                         <span class="d-block text-truncate">{{ $prod->User?->name ?? 'Desconhecido' }}</span>
                                         <span class="ops-sub">{{ $prod->completed_at ? 'concluída em ' . $prod->completed_at->format('d/m/Y') : 'sem conclusão' }}</span>
                                     @else
-                                        <span class="ops-empty">Sem atividade anterior: o RI fica aguardando atribuição</span>
+                                        <span class="ops-empty">Sem atividade anterior: o RI vai para a fila do despacho</span>
                                     @endif
                                 </td>
                                 <td><button type="button" class="btn btn-outline-danger btn-sm ops-action" wire:click="removeNote({{ $note->id }})"><i class="ri-close-line" aria-hidden="true"></i> Tirar</button></td>

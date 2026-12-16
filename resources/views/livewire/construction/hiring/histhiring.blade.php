@@ -163,7 +163,7 @@
                                     <div class="ops-cell-stack is-center">
                                         @forelse ($row['orders'] as $order)
                                             <span class="d-inline-flex align-items-center gap-1">
-                                                <span class="fw-semibold copy-text" data-value="{{ $order['number'] }}">{{ $order['number'] }}</span>
+                                                <x-ops.copy :value="$order['number']" label="ordem" /><span class="fw-semibold">{{ $order['number'] }}</span>
                                                 @if ($order['pending'])
                                                     <x-ops.badge sm mono tone="amber" label="0010" hint="Operação 0010 ainda não confirmada (CONF) no SAP" />
                                                 @endif

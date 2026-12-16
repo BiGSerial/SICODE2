@@ -2,8 +2,10 @@
 
 namespace App\Services\Hiring;
 
-use App\Models\{Note, Reclaim};
+use App\Models\Note;
 use App\Services\HiringStatus\HiringStatusBuilder;
+use App\Services\InternalReturn\Contracts\InternalReturnQuery;
+use App\Services\InternalReturn\Data\InternalReturnView;
 use Illuminate\Support\Collection;
 use Throwable;
 
@@ -22,8 +24,8 @@ use Throwable;
  *    Programação, a localização passa a vir dele;
  *  - Inconsistência quando o SAP e o SICODE não batem.
  *
- * Com o módulo de RI (branch BiGSerial/RI), o RI "aberto" deixa de ser `completed = false` (completed passa a ser "entregue") e a
- * origem passa a vir de `reclaims.origin_key`: revisar `openReclaim()`/`origin()` e as regras de RI do `HiringStatusBuilder`.
+ * O RI vem do módulo (`InternalReturnQuery`): aberto, para a localização, é o que ainda está com o destino (fila ou executor). Entregue
+ * já voltou para quem pediu.
  */
 class HiringLocation
 {
@@ -40,7 +42,7 @@ class HiringLocation
         'orders.operations',
     ];
 
-    public function __construct(private readonly HiringStatusBuilder $builder)
+    public function __construct(private readonly HiringStatusBuilder $builder, private readonly InternalReturnQuery $returns)
     {
     }
 
@@ -58,17 +60,23 @@ class HiringLocation
             return [];
         }
 
+        $returns = $this->returns->forNotes($ids->map(fn ($id) => (int) $id)->all());
+
         // Viabilidades em ordem de criação: as regras e a localização leem a última (`->last()`).
         return Note::query()->whereIn('id', $ids)
             ->with(['viabilities' => fn ($q) => $q->orderBy('id')])
             ->with(self::RELATIONS)
             ->get()
-            ->mapWithKeys(fn (Note $note) => [$note->id => $this->locate($note)])
+            ->mapWithKeys(fn (Note $note) => [$note->id => $this->locate($note, $returns->get($note->id) ?? collect())])
             ->all();
     }
 
-    /** Localização de uma nota já com as relações de `RELATIONS` carregadas. */
-    public function locate(Note $note): array
+    /**
+     * Localização de uma nota já com as relações de `RELATIONS` carregadas.
+     *
+     * @param Collection<int, InternalReturnView> $returns RIs abertos da nota, do mais novo para o mais antigo
+     */
+    private function locate(Note $note, Collection $returns): array
     {
         try {
             $status = $this->builder->build($note);
@@ -97,15 +105,18 @@ class HiringLocation
         }
 
         if (str_starts_with($position, 'RI ')) {
-            $reclaim = $this->openReclaim($note, $local);
-            $target  = $reclaim?->service?->service;
+            $ri     = $this->openReturn($note, $local, $returns);
+            $target = $ri?->destinationName;
+            $who    = $ri?->executorName ?? $who;
+            $reason = $ri?->subcategory ?? $ri?->category;
 
             return self::make(
                 $target ? 'RI ' . $target : 'RI',
                 'Pedido pela ' . $this->origin($local),
                 'amber',
                 'ri-arrow-go-back-line',
-                trim('Retorno interno aberto' . ($reclaim?->category ? ' (' . $reclaim->category . ')' : '') . ($who ? ', com ' . $who : '')),
+                trim('Retorno interno aberto' . ($reason ? ' (' . $reason . ')' : '') . ($who ? ', com ' . $who : ', aguardando atribuição')
+                    . ($ri?->dueAt ? ', prazo ' . $ri->dueAt->format('d/m/Y') : '')),
             );
         }
 
@@ -127,15 +138,15 @@ class HiringLocation
         };
     }
 
-    /** O RI aberto que a regra apontou, pelo `local` que ela gravou. */
-    private function openReclaim(Note $note, string $local): ?Reclaim
+    /** O RI com o destino que a regra apontou pelo `local`: o da espera da Contratação, ou o mais novo pedido por outra área. */
+    private function openReturn(Note $note, string $local, Collection $returns): ?InternalReturnView
     {
-        return match ($local) {
-            'RETORNADO PELA VERIFICAÇÃO DE PROJETOS' => $note->approval?->reclaims?->last(),
-            'RETORNO DA CONTRATANTE EM ESPERA'       => $note->waitings?->last()?->reclaim,
-            'RETORNO DA VIABILIDADE'                 => $note->viabilities?->last()?->reclaims?->last(),
-            default                                  => null,
-        };
+        $open    = $returns->filter(fn (InternalReturnView $ri) => $ri->effectiveStatus->isWithDestination());
+        $waiting = $local === 'RETORNO DA CONTRATANTE EM ESPERA' ? $note->waitings?->last()?->reclaim_id : null;
+
+        return $waiting
+            ? $open->first(fn (InternalReturnView $ri) => $ri->ref->id === (int) $waiting)
+            : $open->first(fn (InternalReturnView $ri) => $ri->originKey !== HiringInternalReturnOrigin::KEY);
     }
 
     /** Quem pediu o RI. */

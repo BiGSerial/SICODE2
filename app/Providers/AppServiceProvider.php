@@ -4,7 +4,7 @@ namespace App\Providers;
 
 use App\Models\{CancellationRequest, Form, Production, ProtestJob, Reclaim};
 use App\Notifications\Channels\IdempotentDatabaseChannel;
-use App\Observers\{AuditObserver, ClosureReclaimObserver, FormObserver, ProtestJobObserver};
+use App\Observers\{AuditObserver, ClosureOrderStateObserver, ClosureReclaimObserver, FormObserver, ProtestJobObserver};
 use App\Repositories\SurveyRepository;
 use Illuminate\Notifications\Channels\DatabaseChannel;
 use Illuminate\Support\ServiceProvider;
@@ -27,6 +27,12 @@ class AppServiceProvider extends ServiceProvider
 
         // Trava da Qualidade nas listas de despacho: memo das Notas com processo aberto, por requisição.
         $this->app->scoped(\App\Services\Quality\QualityDispatchLock::class);
+
+        // Pedido de RI nas listas de atividade: uma consulta por página.
+        $this->app->scoped(\App\Services\Production\ActivityInternalReturns::class);
+
+        // Conclusões das atividades: uma consulta por requisição.
+        $this->app->scoped(\App\Support\Conclusions\Conclusions::class);
     }
 
     /**
@@ -39,6 +45,7 @@ class AppServiceProvider extends ServiceProvider
         Form::observe(FormObserver::class);
         ProtestJob::observe(ProtestJobObserver::class);
         Reclaim::observe(ClosureReclaimObserver::class);
+        \App\Models\Closure\ClosureOrderState::observe(ClosureOrderStateObserver::class);
 
         $this->configureLivewireBaseUrl();
     }

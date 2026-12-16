@@ -124,7 +124,7 @@
                                     </td>
                                     <td>
                                         @forelse ($row['orders'] as $order)
-                                            <div class="copy-text" data-value="{{ $order['ordem'] }}">{{ $order['ordem'] }}</div>
+                                            <div class="ops-note-line"><x-ops.copy :value="$order['ordem']" label="ordem" /><span>{{ $order['ordem'] }}</span></div>
                                         @empty
                                             <span class="ops-empty">—</span>
                                         @endforelse

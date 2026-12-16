@@ -223,7 +223,7 @@
                                             @forelse ($linkedOrders as $order)
                                                 <div class="ops-editor-list-row" wire:key="linked-order-{{ $order['id'] }}">
                                                     <div>
-                                                        <strong class="copy-text" title="Clique para copiar">{{ $order['ordem'] ?? '' }}</strong>
+                                                        <x-ops.copy :value="$order['ordem'] ?? ''" label="ordem" /><strong>{{ $order['ordem'] ?? '' }}</strong>
                                                         <span class="ops-sub d-block">{{ $order['statusSist'] ?? 'Status não informado' }}</span>
                                                     </div>
                                                     <button type="button" class="btn btn-outline-danger btn-sm" wire:click="removeOrder({{ $order['id'] ?? 0 }})" wire:loading.attr="disabled">
@@ -242,7 +242,7 @@
                                             @forelse ($availableOrders as $order)
                                                 <div class="ops-editor-list-row" wire:key="free-order-{{ $order['id'] }}">
                                                     <div>
-                                                        <strong class="copy-text" title="Clique para copiar">{{ $order['ordem'] ?? '' }}</strong>
+                                                        <x-ops.copy :value="$order['ordem'] ?? ''" label="ordem" /><strong>{{ $order['ordem'] ?? '' }}</strong>
                                                         <span class="ops-sub d-block">{{ $order['statusSist'] ?? 'Status não informado' }}</span>
                                                     </div>
                                                     <button type="button" class="btn btn-outline-primary btn-sm" wire:click="addOrder({{ $order['id'] ?? 0 }})" wire:loading.attr="disabled">

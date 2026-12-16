@@ -100,7 +100,7 @@
                     <thead>
                         <tr>
                             <th><input class="form-check-input" type="checkbox" wire:model="selectAll" aria-label="Selecionar todas as linhas da página"></th>
-                            <th>Nota · rubrica</th>
+                            <th class="is-left">Nota · rubrica</th>
                             <th>Grp2</th>
                             <th>Centro</th>
                             <th class="is-left">Município</th>

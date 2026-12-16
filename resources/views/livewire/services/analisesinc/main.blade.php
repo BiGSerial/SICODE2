@@ -84,7 +84,7 @@
                     </colgroup>
                     <thead>
                         <tr>
-                            <th>Nota · rubrica</th>
+                            <th class="is-left">Nota · rubrica</th>
                             <th>Criado em</th>
                             <th class="is-left">Pedido · material</th>
                             <th class="is-left">Município</th>

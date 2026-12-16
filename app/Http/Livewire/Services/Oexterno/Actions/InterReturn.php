@@ -2,7 +2,8 @@
 
 namespace App\Http\Livewire\Services\Oexterno\Actions;
 
-use App\Models\{Category, External, Production, Reclaim, Service, Subcategory, User};
+use App\Models\{External, Production, Service, Subcategory, User};
+use App\Services\InternalReturn\Support\RiCategoryCatalog;
 use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
@@ -95,8 +96,8 @@ class InterReturn extends Component
     {
         $this->serviceId  = request()->route('service');
         $this->theService = Service::where('uuid', $this->serviceId)->first();
-        $this->categories = Category::orderBy('name')->get();
-        $this->services   = Service::where('canReturn', true)->orderBy('service')->get();
+        $this->categories = collect();
+        $this->services   = app(\App\Services\InternalReturn\Support\InternalReturnSettings::class)->destinationsFor(\App\Services\ExternalOrgan\ExternalOrganInternalReturnOrigin::KEY); // destinos da configuração do RI (rotas da origem)
 
     }
 
@@ -104,6 +105,14 @@ class InterReturn extends Component
     {
         $this->userList     = [];
         $this->userSelected = null;
+
+        // Só as categorias que valem para a atividade escolhida.
+        $this->categories = RiCategoryCatalog::categoriesFor($value ?: null);
+
+        if (!$this->categories->contains('id', (int) $this->categorySelected)) {
+            $this->categorySelected = $this->subcategorySelected = null;
+            $this->subcategories    = null;
+        }
 
         $this->userList = User::whereHas('ToServices', function ($query) use ($value) {
             $query->where('service_id', $value)
@@ -129,7 +138,7 @@ class InterReturn extends Component
     public function updatedCategorySelected($value)
     {
 
-        $this->subcategories = Subcategory::where('category_id', $value)->orderBy('name')->get();
+        $this->subcategories = RiCategoryCatalog::subcategoriesFor($value, $this->serviceSelected ?: null);
     }
 
     public function closeAll()
@@ -174,68 +183,31 @@ class InterReturn extends Component
         // ]);
 
         try {
-            if (Reclaim::hasActiveForService($this->external->note_id, $this->serviceSelected)) {
-                DB::rollBack();
-                $this->dispatchBrowserEvent('swal', [
-                    'position' => 'center',
-                    'icon'     => 'warning',
-                    'title'    => 'RECLAIM JÁ EM ANDAMENTO',
-                    'html'     => 'Já existe retorno interno ativo para esta obra e serviço.',
-                    'timer'    => 5000,
-                ]);
+            // O RI é do módulo de Retorno Interno; o Órgão externo registra o comentário do protocolo e liga o RI a ele.
+            $ref = app(\App\Services\InternalReturn\Contracts\InternalReturns::class)->request(new \App\Services\InternalReturn\Data\RequestData(
+                noteId: (int) $this->external->note_id,
+                originKey: \App\Services\ExternalOrgan\ExternalOrganInternalReturnOrigin::KEY,
+                requestedBy: auth()->user()->id,
+                destinationServiceId: (string) $this->serviceSelected,
+                message: (string) $this->observations,
+                category: Subcategory::find($this->subcategorySelected)?->Category?->name,
+                subcategoryId: (int) $this->subcategorySelected,
+                originSubject: $this->external,
+                preferredExecutorId: $this->userSelected ?: null,
+            ));
 
-                return;
-            }
+            \App\Services\ExternalOrgan\ExternalOrganInternalReturnOrigin::link($this->external, $ref);
 
-            $reclaim = $this->external->Reclaims()->create([
-                'note_id'        => $this->external->note_id,
-                'service_id'     => $this->serviceSelected,
-                'subcategory_id' => $this->subcategorySelected,
-                'category'       => Subcategory::find($this->subcategorySelected)->Category->name,
+            $this->external->Comments()->create([
+                'user_id' => auth()->user()->id,
+                'title'   => 'RETORNO INTERNO',
+                'comment' => $this->observations,
             ]);
+        } catch (\App\Services\InternalReturn\Exceptions\InternalReturnException $e) {
+            DB::rollBack();
+            $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'warning', 'title' => 'RETORNO INTERNO NÃO ENVIADO', 'html' => e($e->userMessage()), 'timer' => 6000]);
 
-            if ($reclaim) {
-                $this->external->Comments()->create([
-                    'user_id' => auth()->user()->id,
-                    'title'   => 'RETORNO INTERNO',
-                    'comment' => $this->observations,
-                ]);
-
-                // $this->external->Reclaims()->attach($reclaim->id);
-
-                $reclaim->Comments()->create([
-                    'user_id' => auth()->user()->id,
-                    'message' => $this->observations,
-                ]);
-
-                if ($this->userSelected) {
-                    $user = User::find($this->userSelected);
-
-                    if ($user) {
-                        $production = Production::create([
-                            'service_id'  => $this->serviceSelected,
-                            'note_id'     => $this->external->note_id,
-                            'user_id'     => $user->id,
-                            'company_id'  => $user->company_id,
-                            'dispatch_by' => auth()->user()->id,
-                            'att_by'      => auth()->user()->id,
-                            'dispatch_at' => now(),
-                            'att_at'      => now(),
-                            'dt_note'     => $this->external->note->dt_note,
-                            'dhstats'     => $this->external->note->dt_note,
-                            'd5'          => true,
-                            'status'      => 2,
-                        ]);
-
-                        if ($production) {
-                            $reclaim->update([
-                                'production_id' => $production->id,
-                            ]);
-                        }
-                    }
-                }
-            }
-
+            return;
         } catch (\Exception $e) {
             DB::rollBack();
             $this->dispatchBrowserEvent('swal', [

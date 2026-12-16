@@ -105,18 +105,9 @@
 
                 <div class="col-12">
                     <div class="alert alert-info mb-0">
-                        Informe uma opção por linha. Use <strong>valor|rótulo</strong>. Se não houver separador, o valor será usado como rótulo.
+                        As conclusões da Análise, da Pré-análise e das demais atividades ficam em
+                        <a class="alert-link" href="{{ route('admin.category.main', ['c' => 'conclusoes']) }}">Categorias e motivos → Conclusões</a>.
                     </div>
-                </div>
-
-                <div class="col-12 col-lg-6 rules-field">
-                    <label class="form-label">Conclusões de Análise</label>
-                    <textarea class="form-control" rows="12" wire:model.defer="analysisConclusions"></textarea>
-                </div>
-
-                <div class="col-12 col-lg-6 rules-field">
-                    <label class="form-label">Conclusões de Pré-análise</label>
-                    <textarea class="form-control" rows="12" wire:model.defer="preAnalysisConclusions"></textarea>
                 </div>
             </div>
         </div>

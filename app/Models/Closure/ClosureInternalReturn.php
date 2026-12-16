@@ -2,11 +2,12 @@
 
 namespace App\Models\Closure;
 
-use App\Models\{Note, User};
+use App\Models\{Note, Service, User};
 use Illuminate\Database\Eloquent\{Builder, Model};
 
 /**
- * RI (Retorno Interno) enviado ao Desenho: liga a Nota do Encerramento ao Reclaim do fluxo existente. Vale para todas as Ordens da Nota.
+ * RI (Retorno Interno) pedido pelo Encerramento, que trava a obra: liga a Nota ao RI do módulo. Vale para todas as Ordens da Nota.
+ * `design_service_id` é a atividade de destino (o nome vem de quando só o Desenho recebia).
  * `reclaim_id` não tem FK de propósito (reclaims é compartilhada com Viabilidade/Desenho). `closed_at` libera o índice de "um ativo por Nota".
  */
 class ClosureInternalReturn extends Model
@@ -48,6 +49,17 @@ class ClosureInternalReturn extends Model
     public function isActive(): bool
     {
         return $this->status === self::STATUS_SENT && $this->closed_at === null;
+    }
+
+    /** Atividade que está com o RI. */
+    public function Destination()
+    {
+        return $this->belongsTo(Service::class, 'design_service_id', 'uuid');
+    }
+
+    public function destinationName(): string
+    {
+        return $this->Destination?->service ?? 'outra atividade';
     }
 
     public function Note()

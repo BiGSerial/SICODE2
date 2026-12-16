@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Reclaims;
+namespace App\Services\InternalReturn\Read;
 
 use App\Models\{City, Reclaim};
 use Illuminate\Database\Eloquent\Builder;
@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
  * A origem do retorno segue a mesma precedência do ReclaimRowPresenter::source() (a última regra que casa vence):
  * Contratação (padrão) < Análise de Projeto < Contratação (aguardando) < Viabilidade < Órgão Externo.
  */
-class ReturnD5Query
+class DispatchListQuery
 {
     public const ORIGIN_CONTRACT  = 'contract';
     public const ORIGIN_PROJECT   = 'project';
@@ -31,7 +31,7 @@ class ReturnD5Query
     public const SORTABLE = ['note', 'rubrica', 'lexp', 'group5', 'material', 'category', 'created_at'];
 
     /**
-     * @param array{search?: ?string, filters?: array<string, array<int, string>>, origin?: ?string, notAtt?: bool, user?: ?string, sort?: ?string, direction?: ?string, ids?: array<int, int|string>} $criteria
+     * @param array{requestedOrigins?: list<string>, search?: ?string, filters?: array<string, array<int, string>>, origin?: ?string, notAtt?: bool, user?: ?string, sort?: ?string, direction?: ?string, ids?: array<int, int|string>} $criteria
      */
     public function query(string $serviceUuid, array $criteria = []): Builder
     {
@@ -43,7 +43,12 @@ class ReturnD5Query
 
         $query = Reclaim::query()
             ->join('notes as n', 'reclaims.note_id', '=', 'n.id')
-            ->where('reclaims.service_id', $serviceUuid)
+            // Lado de quem pede (`requestedOrigins`, atividade que só pede RI, ex.: Medição): os RIs pedidos pelas origens dela.
+            ->when(
+                !empty($criteria['requestedOrigins']),
+                fn ($q) => $q->whereIn('reclaims.origin_key', (array) $criteria['requestedOrigins']),
+                fn ($q) => $q->where('reclaims.service_id', $serviceUuid)
+            )
             ->where('reclaims.completed', false)
             ->select('reclaims.*', 'n.note as note', 'n.rubrica as rubrica', 'n.group5 as group5', 'n.material as material', 'n.lexp as lexp')
             // `service`/`note` em minúsculas: é o nome que o componente de arquivos lê, e o cache de relações do Eloquent diferencia maiúscula.
@@ -84,6 +89,18 @@ class ReturnD5Query
         $this->applyOrigin($query, (string) ($criteria['origin'] ?? ''));
 
         return $query;
+    }
+
+    /** Rubricas das Notas com RI aberto no destino (opções do filtro). @return list<string> */
+    public function rubricas(string $serviceUuid, array $requestedOrigins = []): array
+    {
+        $open = Reclaim::query()->where('completed', false)
+            ->when($requestedOrigins, fn ($q) => $q->whereIn('origin_key', $requestedOrigins), fn ($q) => $q->where('service_id', $serviceUuid));
+
+        return \App\Models\Note::query()
+            ->whereIn('id', $open->select('note_id'))
+            ->whereNotNull('rubrica')->where('rubrica', '!=', '')
+            ->distinct()->orderBy('rubrica')->pluck('rubrica')->map(fn ($r) => (string) $r)->all();
     }
 
     /**

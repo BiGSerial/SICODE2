@@ -155,10 +155,10 @@ it('busca em massa por notas e ordens inteiras', function () {
         ->set('advancedSearch', "4001000003\n300000000001; 4009000002")
         ->call('buscarMulti')
         ->assertSet('multiSearch', ['4001000003', '300000000001', '4009000002'])
-        ->assertSeeHtml('data-value="4001000003"')
-        ->assertSeeHtml('data-value="4001000001"')
-        ->assertDontSeeHtml('data-value="4001000002"')
-        ->assertDontSeeHtml('data-value="4009000002"')
+        ->assertSeeHtml('data-ops-copy="4001000003"')
+        ->assertSeeHtml('data-ops-copy="4001000001"')
+        ->assertDontSeeHtml('data-ops-copy="4001000002"')
+        ->assertDontSeeHtml('data-ops-copy="4009000002"')
         ->call('clearMultiSearch')
         ->assertSee('4001000002');
 });

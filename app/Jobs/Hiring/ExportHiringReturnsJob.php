@@ -3,10 +3,12 @@
 namespace App\Jobs\Hiring;
 
 use App\Exports\Viability\ViabilityReviewListExport;
-use App\Models\{Reclaim, Service, User};
+use App\Models\{Service, User};
 use App\Notifications\SystemNotification;
 use App\Services\Files\ExportStorage;
 use App\Services\Hiring\{HiringReturnQuery, HiringReturnRowPresenter};
+use App\Services\InternalReturn\Contracts\InternalReturnQuery;
+use App\Services\InternalReturn\Data\InternalReturnRef;
 use App\Support\Notifications\UserNotificationData;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -54,11 +56,8 @@ class ExportHiringReturnsJob implements ShouldQueue
         }
 
         try {
-            $rows = app(HiringReturnQuery::class)->query($this->criteria)
-                ->with(HiringReturnQuery::relations())
-                ->get()
-                ->map(fn (Reclaim $r) => $this->line(HiringReturnRowPresenter::row($r)))
-                ->all();
+            $waitings = app(HiringReturnQuery::class)->query($this->criteria)->with(HiringReturnQuery::relations())->get();
+            $rows     = HiringReturnRowPresenter::rows($waitings)->map(fn (array $row) => $this->line($row))->all();
 
             $fileName = now()->format('YmdHis') . '_' . $user->id . '_contratacao_retorno_interno.xlsx';
             $filePath = 'exports/' . $fileName;
@@ -103,7 +102,7 @@ class ExportHiringReturnsJob implements ShouldQueue
     public function headings(): array
     {
         return ['Nota/OV', 'Ordens', 'Centro de trabalho', 'Enviado por', 'Serviço', 'Categoria', 'Rubrica', 'Município',
-            'Enviado em', 'Em atividade', 'Situação', 'Responsável', 'Resolvido em', 'Último comentário'];
+            'Enviado em', 'Em atividade', 'Situação', 'Responsável', 'Resolvido em', 'Última mensagem', 'Prazo do RI', 'RI'];
     }
 
     /** @param array<string, mixed> $row */
@@ -123,7 +122,9 @@ class ExportHiringReturnsJob implements ShouldQueue
             $row['status'],
             $row['responsible'],
             $row['resolvedAt']?->format('d/m/Y H:i'),
-            $row['comment'],
+            app(InternalReturnQuery::class)->conversation(InternalReturnRef::of($row['ri']))->where('fromThisReturn', true)->last()?->message,
+            $row['dueAt']?->format('d/m/Y H:i'),
+            $row['ri'],
         ];
     }
 

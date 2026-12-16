@@ -24,7 +24,7 @@ Rota `/dispatch/{atividade}/dashboard` (Gestão do ciclo → Painel analítico),
 4. **Principais problemas**: ranking (top 10) e quadro "De onde vêm" (por origem).
 5. **Pausas e tempo parado**: tabela por causa de pausa (pausas, Ordens, em pausa agora, tempo parado, média e %).
 6. **Problemas por parceira**: gráfico (top 10) e quadro completo.
-7. **Problemas por atividade**: Parceiras, Medição, Fiscalização e Desenho (RI).
+7. **Problemas por atividade**: Parceiras (pendências) e as atividades que recebem RI.
 8. **Operação agora** (situação de hoje, filtros próprios: tipo, empresa, no status desde/até): cartões, volumetria por usuário, Ordens por status, matriz clicável, lista de Ordens, pedidos de prioridade, pendências por usuário e obras críticas.
 
 ## Regras de cálculo
@@ -37,7 +37,7 @@ Rota `/dispatch/{atividade}/dashboard` (Gestão do ciclo → Painel analítico),
 - **Principais problemas**: lista única, do maior para o menor, de motivos de pendência (categoria · subcategoria, origem = área de destino), motivos de RI (subcategoria/categoria do `Reclaim`; "Sem motivo informado" quando não há) e depósitos bloqueados (rótulo do depósito; mostra as Ordens afetadas). O gráfico/lista mostra 10; o Excel traz todos.
 - **Pausas e tempo parado**: períodos de status `PAUSED` (`closure_order_state_periods`) **iniciados** no período, somados por `pause_category_id` (causa cadastrada em Administração → Catálogos → Causas de pausa do Encerramento). Tempo = `started_at` → `ended_at` (pausa em curso conta até agora). Pausas anteriores à categorização aparecem como "Sem categoria". Toda pausa nova exige a causa (Minha atividade, Controle, lote e Gestão da Obra); a causa vai também no `meta` do evento e zera ao sair da pausa. Semente inicial: *Problema de comparação no EO*, *Aguardando informação ou documento*, *Dependência de outra área*, *Instabilidade ou indisponibilidade do SAP*, *Outro motivo*.
 - **Por parceira**: pendências com `destination_company_id`. Recebidas e devoluções usam o período; "em aberto" e "aguardando" são de agora; "principal motivo" é a categoria mais frequente no período.
-- **Por atividade**: pendência sem `destination_area` é da **Parceira** (padrão histórico); Medição e Fiscalização pelo `destination_area`; **Desenho** = RI. "Recebidas" comparadas ao período imediatamente anterior de **mesma duração** (menos é melhor). "Ordens na caixa" = Ordens hoje nos status mapeados da área (`ClosureInboxQuery::accompanyingCounts`).
+- **Por atividade**: pendência sem `destination_area` é da **Parceira** (padrão histórico); RI conta na atividade de destino; Medição e Fiscalização somam as pendências antigas (`destination_area`). A antecipação pelo despacho da atividade não entra aqui: está no Painel do RI. "Recebidas" comparadas ao período imediatamente anterior de **mesma duração** (menos é melhor). "Ordens na caixa" = Ordens hoje nos status mapeados da área (`ClosureInboxQuery::accompanyingCounts`).
 - Tempos em dias corridos; só o que existe no banco (sem estimativas). ES e SP são deployments separados: a tela mostra a região do deployment.
 
 ## Desempenho

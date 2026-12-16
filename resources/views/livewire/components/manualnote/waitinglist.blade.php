@@ -66,7 +66,7 @@
                             @foreach ($lists as $list)
                                 {{-- @dump($list->Productions) --}}
                                 <tr class="align-middle">
-                                    <td class="fw-bold copy-text" data-value="{{ $list->note }}">{{ $list->note }}
+                                    <td class="fw-bold"><x-ops.copy :value="$list->note" label="Nota/OV" />{{ $list->note }}
                                     </td>
                                     <td class="fw-light">{{ date('d/m/Y H:i:s', strToTime($list->created_at)) }}</td>
                                     <td class="fw-light">
@@ -117,28 +117,3 @@
         </div>
     </div>
 </div>
-
-@push('script')
-    <script>
-        const copyTextCells = document.querySelectorAll('.copy-text');
-
-        copyTextCells.forEach(cell => {
-            cell.addEventListener('click', () => {
-                const value = cell.getAttribute('data-value');
-                copyToClipboard(value);
-                livewire.emit('getCopy',
-                    `Valor "${value}" copiado para a área de transferência.`);
-                // alert(`Valor "${value}" copiado para a área de transferência.`);
-            });
-        });
-
-        function copyToClipboard(text) {
-            const textArea = document.createElement('textarea');
-            textArea.value = text;
-            document.body.appendChild(textArea);
-            textArea.select();
-            document.execCommand('copy');
-            document.body.removeChild(textArea);
-        }
-    </script>
-@endpush

@@ -13,8 +13,8 @@
 
     <x-ops.hero
         :eyebrow="'Serviços · ' . $service->service"
-        :title="'Minhas atividades de ' . mb_strtolower($service->service)"
-        subtitle="Acompanhamento de produção. Ordenação: prioridade, D5, tipo, prazo real e identificação."
+        :title="$onlyRi ? 'Meus RIs de ' . mb_strtolower($service->service) : 'Minhas atividades de ' . mb_strtolower($service->service)"
+        :subtitle="$onlyRi ? 'Retornos internos com você nesta atividade: têm prioridade e prazo curto (veja quanto tempo cada um está parado). Inicie, entregue pelo formulário da atividade e acompanhe o retorno.' : 'Acompanhamento de produção. Ordenação: prioridade, D5, tipo, prazo real e identificação.'"
         :updated-at="null">
     </x-ops.hero>
 
@@ -103,7 +103,7 @@
                             </colgroup>
                             <thead>
                                 <tr>
-                                    <th>Nota · rubrica</th>
+                                    <th class="is-left">Nota · rubrica</th>
                                     <th>Arquivos</th>
                                     <th>DOE</th>
                                     <th class="is-left">Localização</th>
@@ -122,14 +122,26 @@
                                     <tr wire:key="mine-{{ $row['id'] }}" @class(['ops-row-late' => $row['qualityReturn'] ?? null, 'ops-row-priority' => $row['priority'] && !($row['qualityReturn'] ?? null), 'ops-row-' . ($row['sap']['state'] ?? '') => $row['sap']])>
                                         <td>
                                             @if ($row['reviewTracked'] && in_array($row['status'], [30, 31, 32], true))
-                                                <div class="ops-cell-stack is-center">
-                                                    <x-ops.badge class="ops-note-badge ops-clickable" :tone="$row['reviewBadge']['tone']" :hint="$row['reviewBadge']['hint']"
-                                                        wire:click="openProjectReviewReadonly({{ $row['id'] }}, {{ $row['noteId'] }})">{{ $row['note'] }}</x-ops.badge>
+                                                <div class="ops-cell-stack ops-note-cell">
+                                                    <span class="ops-note-line">
+                                                        <x-ops.copy :value="$row['note']" label="Nota/OV" />
+                                                        <x-ops.badge class="ops-note-badge ops-clickable" :tone="$row['reviewBadge']['tone']" :hint="$row['reviewBadge']['hint']"
+                                                            wire:click="openProjectReviewReadonly({{ $row['id'] }}, {{ $row['noteId'] }})">{{ $row['note'] }}</x-ops.badge>
+                                                    </span>
                                                     @include('livewire.services.desenho.partials.note-extras', ['row' => $row])
                                                 </div>
+                                            @elseif (isset($riViews[$row['id']]))
+                                                <x-ops.ri-note :ri="$riViews[$row['id']]" :note="$row['note']" :sub="$row['rubrica'] ?: null">
+                                                    @include('livewire.services.desenho.partials.note-extras', ['row' => $row])
+                                                </x-ops.ri-note>
                                             @elseif ($row['ri'])
-                                                <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null" kind="ri" tone="blue" hint="Retorno Interno – clique para ver"
+                                                <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null" kind="ri" tone="blue" hint="Retorno interno – clique para ver"
                                                     wire:click="$emitTo('services.desenho.actions.responserinfo', 'getInfoResponse', {{ $row['id'] }})">
+                                                    @include('livewire.services.desenho.partials.note-extras', ['row' => $row])
+                                                </x-ops.note>
+                                            @elseif ($row['ri'])
+                                                <x-ops.note :note="$row['note']" :sub="$row['rubrica'] ?: null" kind="ri" tone="blue" hint="Retorno interno – clique para ver o pedido, a conversa e o histórico"
+                                                    wire:click="{{ isset($riViews[$row['id']]) ? '$emitTo(\'internal-returns.show\', \'openRi\', ' . $riViews[$row['id']]->ref->id . ')' : '$emitTo(\'services.desenho.actions.responserinfo\', \'getInfoResponse\', ' . $row['id'] . ')' }}">
                                                     @include('livewire.services.desenho.partials.note-extras', ['row' => $row])
                                                 </x-ops.note>
                                             @else
@@ -198,7 +210,8 @@
 
                                         <td>
                                             @if (!$row['block'] && (!$row['completed'] || $row['reviewTracked']) && !($row['reviewTracked'] && $row['status'] === 30))
-                                                <div class="ops-actions" role="group" aria-label="Ações da atividade">
+                                                <div class="ops-actions" role="group" aria-label="Ações da atividade" data-tour="{{ $onlyRi ? 'ri.acoes' : 'linha.acoes' }}">
+                                                    <x-ri.row-actions :service="$service" :id="$row['id']" :ids="$rows->pluck('id')" :is-ri="$onlyRi" :can="!$row['completed'] && !$row['reviewTracked'] && !$row['quality']">
                                                     @php $qi = $row['qualityIssues'] ?? null; @endphp
                                                     <x-ops.act primary class="btn-primary" icon="ri-play-circle-line" label="Iniciar" wire:click.prevent="getAnalise({{ $row['id'] }}, {{ $row['noteId'] }})" />
                                                     {{-- Apontamentos do checklist do N1: só com item a responder ou resposta aguardando o N1 --}}
@@ -211,6 +224,7 @@
                                                     @if (!$row['reviewTracked'] && !$row['quality'])
                                                         <x-ops.act class="btn-outline-secondary" icon="ri-exchange-fill" label="Transferir" wire:click.prevent="goTransferProd({{ $row['id'] }})" />
                                                     @endif
+                                                    </x-ri.row-actions>
                                                 </div>
                                             @endif
                                         </td>

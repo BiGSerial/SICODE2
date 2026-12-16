@@ -2,7 +2,8 @@
 
 namespace App\Http\Livewire\Services\Oexterno\Actions;
 
-use App\Models\{Category, File, Note, Production, Reclaim, Service, Subcategory, User};
+use App\Models\{File, Note, Production, Service, User};
+use App\Services\InternalReturn\Support\RiCategoryCatalog;
 use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\{DB, Storage};
 use Livewire\Component;
@@ -61,8 +62,8 @@ class Protocols extends Component
 
     public function mount()
     {
-        $this->categories = Category::orderBy('name')->get();
-        $this->services   = Service::where('canReturn', true)->orderBy('service')->get();
+        $this->categories = collect();
+        $this->services   = app(\App\Services\InternalReturn\Support\InternalReturnSettings::class)->destinationsFor(\App\Services\ExternalOrgan\ExternalOrganInternalReturnOrigin::KEY); // destinos da configuração do RI (rotas da origem)
 
         $this->theService = Service::where('uuid', request()->route()->parameter('service'))->first();
 
@@ -75,6 +76,12 @@ class Protocols extends Component
                                     ->orderBy('completed_at', 'DESC')
                                     ->first();
 
+        // Só as categorias que valem para a atividade escolhida.
+        $this->categories = RiCategoryCatalog::categoriesFor($this->service_id ?: null);
+
+        if (!$this->categories->contains('id', (int) $this->category_id)) {
+            $this->category_id = $this->subcategory_id = '';
+        }
     }
 
     public function save()
@@ -338,9 +345,7 @@ class Protocols extends Component
 
     public function getSubcategoriesProperty()
     {
-        return Subcategory::where('category_id', $this->category_id)
-            ->orderBy('name')
-            ->get();
+        return RiCategoryCatalog::subcategoriesFor($this->category_id, $this->service_id ?: null);
     }
 
     public function returnReclaims()
@@ -399,59 +404,25 @@ class Protocols extends Component
         DB::beginTransaction();
 
         try {
-            if (Reclaim::hasActiveForService($this->note->id, $this->service_id)) {
-                DB::rollBack();
+            // O RI é do módulo de Retorno Interno; o protocolo só fica ligado a ele.
+            $ref = app(\App\Services\InternalReturn\Contracts\InternalReturns::class)->request(new \App\Services\InternalReturn\Data\RequestData(
+                noteId: (int) $this->note->id,
+                originKey: \App\Services\ExternalOrgan\ExternalOrganInternalReturnOrigin::KEY,
+                requestedBy: auth()->user()->id,
+                destinationServiceId: (string) $this->service_id,
+                message: (string) $this->reason,
+                category: $this->subcategories->where('id', $this->subcategory_id)->first()?->category?->name,
+                subcategoryId: (int) $this->subcategory_id,
+                originSubject: $this->note->External,
+                preferredExecutorId: $this->production?->user_id,
+            ));
 
-                $this->dispatchBrowserEvent('swal', [
-                    'position' => 'center',
-                    'icon'     => 'warning',
-                    'title'    => 'RECLAIM JÁ EM ANDAMENTO',
-                    'html'     => 'Já existe retorno interno ativo para esta obra e serviço.',
-                    'timer'    => 5000,
-                ]);
+            \App\Services\ExternalOrgan\ExternalOrganInternalReturnOrigin::link($this->note->External, $ref);
+        } catch (\App\Services\InternalReturn\Exceptions\InternalReturnException $e) {
+            DB::rollBack();
+            $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'warning', 'title' => 'RETORNO INTERNO NÃO ENVIADO', 'html' => e($e->userMessage()), 'timer' => 6000]);
 
-                return;
-            }
-
-            $reclaim = Reclaim::create([
-                'user_id'        => Auth()->User()->id,
-                'service_id'     => $this->service_id,
-                'note_id'        => $this->note->id,
-                'category'       => $this->subcategories->where('id', $this->subcategory_id)->first()->category->name,
-                'subcategory_id' => $this->subcategory_id,
-            ]);
-
-            $reclaim->Comments()->Create(
-                [
-                    'user_id' => Auth()->User()->id,
-                    'message' => $this->reason,
-                ]
-            );
-
-            $this->note->External->Reclaims()->attach($reclaim->id);
-
-            if ($reclaim && $this->production) {
-
-                $production = Production::create([
-                    'user_id'     => $this->production->user_id,
-                    'service_id'  => $this->service_id,
-                    'note_id'     => $this->note->id,
-                    'company_id'  => $this->production->user->company_id,
-                    'dispatch_by' => auth()->user()->id,
-                    'att_by'      => auth()->user()->id,
-                    'dispatch_at' => now(),
-                    'att_at'      => now(),
-                    'completed'   => false,
-                    'status'      => 2,
-                    'dt_note'     => $this->note->dt_status,
-                ]);
-
-                if ($production) {
-                    $reclaim->production_id = $production->id;
-                    $reclaim->save();
-                }
-            }
-
+            return;
         } catch (\Throwable $th) {
 
             DB::rollBack();

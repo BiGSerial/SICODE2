@@ -20,8 +20,15 @@ final class ActivityAccompanyProfile
 {
     public const MODAL = 'analise_form';
 
+    /** "Meus RIs" das atividades sem formulário próprio de correção (Services\InternalReturn\Main). */
+    public const INTERNAL_RETURN = 'retorno_interno';
+
     /** @var array<string, array<string, mixed>> */
     private const PROFILES = [
+        self::INTERNAL_RETURN => [
+            'form'  => 'services.internal-return.form', 'event' => 'open_analise_ri', 'limitPause' => 1000, 'bulk' => null,
+            'prazo' => PrazoReal::SOURCE_SAP, 'order' => 'created', 'group2' => false, 'pauseColumn' => true,
+        ],
         'analises' => [
             'form'  => 'services.analises.forms.analise', 'event' => 'open_analise_analise', 'limitPause' => 50, 'bulk' => 'analysis',
             'prazo' => PrazoReal::SOURCE_CREATED, 'order' => 'created', 'group2' => true, 'pauseColumn' => false,

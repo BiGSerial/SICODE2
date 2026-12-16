@@ -213,6 +213,8 @@ class Main extends Component
             ->join('notes', 'productions.note_id', '=', 'notes.id')
             ->where('productions.service_id', $this->service->uuid)
             ->where('productions.user_id', $this->targetUserId())
+            // RI fica em "Meus RIs" da atividade (Serviço → Retorno interno).
+            ->tap(fn ($q) => app(\App\Services\InternalReturn\Contracts\InternalReturnQuery::class)->excludeInternalReturns($q))
             // Finalizada fica até o SAP confirmar a 0020 em todas as ordens do informe (24 h sem isso = vermelha).
             ->tap(fn ($q) => $this->sapWaitingScope($q, WorkReportFlowProduction::STAGE_PUBLICATION))
             ->select('productions.*');

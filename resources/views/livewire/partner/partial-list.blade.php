@@ -80,7 +80,7 @@
                         </colgroup>
                         <thead>
                             <tr>
-                                <th>Nota/OV</th>
+                                <th class="is-left">Nota/OV</th>
                                 <th>Escopo</th>
                                 <th>Ordem</th>
                                 <th>Arquivos</th>

@@ -38,8 +38,17 @@ class ReclaimInfo extends Component
         }
     }
 
-    public function getInfoByProduction($productionId): void
+    public function getInfoByProduction($productionId)
     {
+        // RI do módulo: o Detalhe do RI (pedido, conversa e histórico) é a única tela dele (docs/ri/PLANO_RI.md §3.9).
+        $view = app(\App\Services\InternalReturn\Contracts\InternalReturnQuery::class)->findByProduction((int) $productionId);
+
+        if ($view && !$view->isLegacy()) {
+            $this->emitTo('internal-returns.show', 'openRi', $view->ref->id);
+
+            return;
+        }
+
         $production = Production::query()
             ->select(['id', 'note_id', 'service_id'])
             ->find($productionId);
@@ -103,8 +112,25 @@ class ReclaimInfo extends Component
 
     public function addComment()
     {
+        $ri = $this->reclaim;
+
+        // RI do módulo: o comentário é uma mensagem da conversa do RI (avisa solicitante e executor).
+        if (trim((string) $this->newComment) && $ri?->status !== null) {
+            try {
+                app(\App\Services\InternalReturn\Contracts\InternalReturns::class)->postMessage(\App\Services\InternalReturn\Data\InternalReturnRef::of((int) $ri->id), auth()->user(), (string) $this->newComment);
+            } catch (\Throwable $e) {
+                $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'error', 'title' => 'NÃO FOI POSSÍVEL COMENTAR', 'text' => \App\Support\Errors\UnexpectedError::message($e, \App\Support\Errors\ErrorCode::InternalReturnUnexpected, ['component' => static::class])]);
+
+                return;
+            }
+
+            $this->reset(['newComment']);
+
+            return;
+        }
+
         if (trim($this->newComment)) {
-            $this->reclaim->Comments()->create([
+            $ri->Comments()->create([
                 'user_id' => auth()->user()->id,
                 'message' => $this->newComment,
             ]);

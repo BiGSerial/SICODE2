@@ -57,7 +57,7 @@
                             <td class="text-center align-middle">{{ $list->Note->lexp }}</td>
                             <td class="text-center align-middle text-danger fw-bold">
                                 {{ $list->ReturnRamal->last()->category }}</td>
-                            <td class="text-center align-middle">{{ $list->ReturnRamal->last()->User->name }}</td>
+                            <td class="text-center align-middle">{{ $list->ReturnRamal->last()->User?->name ?? '—' }}</td>
                             <td class="text-center align-middle">
                                 {{ date('d/m/Y H:i:s', strToTime($list->ReturnRamal->last()->created_at)) }}</td>
                             <td class="text-center align-middle text-primary fw-bold">

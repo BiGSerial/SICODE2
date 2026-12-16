@@ -147,6 +147,11 @@ trait LoadsReturnInternDetails
 
     protected function returnInternDetailOrigin(Reclaim $reclaim): string
     {
+        // RI do módulo: a origem é a registrada no pedido; os vínculos abaixo valem para o legado.
+        if ($reclaim->origin_key) {
+            return app(\App\Services\InternalReturn\Contracts\InternalReturnQuery::class)->find(\App\Services\InternalReturn\Data\InternalReturnRef::of((int) $reclaim->id))?->originLabel ?? $reclaim->origin_key;
+        }
+
         if ($reclaim->Viabilities->isNotEmpty()) {
             return 'Viabilidade';
         }

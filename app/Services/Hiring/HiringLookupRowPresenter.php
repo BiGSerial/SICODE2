@@ -3,13 +3,16 @@
 namespace App\Services\Hiring;
 
 use App\Models\Note;
+use App\Services\InternalReturn\Contracts\InternalReturnQuery;
+use App\Services\InternalReturn\Data\InternalReturnView;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Linha pronta da Consulta de notas/OV da Contratação (`HiringLookupQuery`). Só dados e tons; a view só desenha.
  *
- * Relações esperadas (carregadas só para a página): `Orders` (abertas) com `Operations` (0010), `Approval.Reclaims` e
- * `Viabilities.Company` (contratadas ou abertas).
+ * Relações esperadas (carregadas só para a página): `Orders` (abertas) com `Operations` (0010), `Approval` e `Viabilities.Company`
+ * (contratadas ou abertas). Os RIs da análise vêm do módulo, de uma vez para a página (`analysisReturns`).
  *
  * Marcos da análise (mesma leitura da tela antiga): Análise em = criação da aprovação; RI início = 1º RI da análise; RI fim =
  * conclusão do último RI (só se concluído); Aprovado em = data da aprovação. "Aguardando" (quem tem a vez) também é o da tela
@@ -23,18 +26,36 @@ class HiringLookupRowPresenter
         'cip'        => ['label' => 'CIP', 'tone' => 'amber', 'hint' => 'Retorno interno da análise em aberto, com o CIP'],
     ];
 
-    public function present(Note $note, string $situation, ?array $location = null): array
+    /**
+     * RIs pedidos pela análise (Validação de Projetos) das notas, do mais antigo para o mais novo: note_id => RIs.
+     *
+     * @param  Collection<int, Note>  $notes com `Approval`
+     * @return Collection<int, Collection<int, InternalReturnView>>
+     */
+    public static function analysisReturns(Collection $notes): Collection
+    {
+        $approvals = $notes->mapWithKeys(fn (Note $note) => $note->Approval ? [(int) $note->Approval->id => (int) $note->id] : []);
+        $links     = $approvals->isEmpty() ? collect() : DB::table('viability_approval_reclaim')
+            ->whereIn('viability_approval_id', $approvals->keys())->orderBy('reclaim_id')->get(['viability_approval_id', 'reclaim_id']);
+        $returns = app(InternalReturnQuery::class)->findMany($links->pluck('reclaim_id')->map(fn ($id) => (int) $id)->all());
+
+        return $links->groupBy(fn ($link) => $approvals[(int) $link->viability_approval_id])
+            ->map(fn (Collection $group) => $group->map(fn ($link) => $returns->get((int) $link->reclaim_id))->filter()->values());
+    }
+
+    /** @param Collection<int, InternalReturnView>|null $returns RIs da análise desta nota (`analysisReturns`) */
+    public function present(Note $note, string $situation, ?array $location = null, ?Collection $returns = null): array
     {
         $orders   = $note->Orders ?? collect();
         $approval = $note->Approval;
-        $reclaims = $approval?->Reclaims?->sortBy('id')->values() ?? collect();
-        $firstRi  = $reclaims->first();
-        $lastRi   = $reclaims->last();
+        $returns ??= collect();
+        $firstRi = $returns->first();
+        $lastRi  = $returns->last();
 
         $analysisAt = $approval?->created_at;
         $approvedAt = $approval?->approved ? $approval->approved_at : null;
-        $riStart    = $firstRi?->created_at;
-        $riEnd      = ($lastRi && $lastRi->completed) ? $lastRi->completed_at : null;
+        $riStart    = $firstRi?->createdAt;
+        $riEnd      = $lastRi && !$lastRi->effectiveStatus->isWithDestination() ? ($lastRi->deliveredAt ?? $lastRi->closedAt) : null;
 
         $waiting = match (true) {
             !$analysisAt       => 'programmer',
@@ -61,7 +82,7 @@ class HiringLookupRowPresenter
             'analysisAt' => $analysisAt,
             'riStart'    => $riStart,
             'riEnd'      => $riEnd,
-            'riCount'    => $reclaims->count(),
+            'riCount'    => $returns->count(),
             'approvedAt' => $approvedAt,
             'waiting'    => ['key' => $waiting] + self::WAITING[$waiting],
             'location'   => $location,

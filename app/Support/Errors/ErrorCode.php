@@ -10,7 +10,7 @@ use App\Support\SicodeRules;
  * O código mostrado é D{região}-NNN: DSP-001 em SP, DES-001 em ES. Assim o
  * suporte sabe de qual deployment veio o erro só pelo print.
  *
- * Faixas: 001–099 despacho · 100–199 Qualidade · 200–299 Encerramento · 300–379 Cancelamento/Descancelamento · 500–549 Contratação · 550–569 Usuários · 900–999 erro não previsto.
+ * Faixas: 001–099 despacho · 100–199 Qualidade · 200–299 Encerramento · 300–379 Cancelamento/Descancelamento · 400–499 Retorno Interno · 500–549 Contratação · 550–569 Usuários · 900–999 erro não previsto.
  * Número publicado nunca muda de significado: regra nova ganha número novo.
  */
 enum ErrorCode: int
@@ -107,13 +107,30 @@ enum ErrorCode: int
     case UncancelOpenRequestExists = 358;
     case UncancellationRule        = 379;
 
+    // Retorno Interno (App\Services\InternalReturn)
+    case RiInvalidData            = 401;
+    case RiActionNotAllowed       = 402;
+    case RiUnknownOrigin          = 403;
+    case RiDuplicateActive        = 404;
+    case RiOriginDisabled         = 405;
+    case RiRouteNotAllowed        = 406;
+    case RiRequestTypeInvalid     = 407;
+    case RiNotRequester           = 408;
+    case RiNotExecutor            = 409;
+    case RiExecutorInactive       = 410;
+    case RiNotFound               = 411;
+    case RiFileRequired           = 412;
+    case RiNotDispatcher          = 413;
+    case RiSettingsRule           = 414;
+    case RiCategoryNotForActivity = 415;
+    case InternalReturnRule       = 499;
+
     // Contratação de obras (App\Services\Hiring\*; telas construction.*). 500–509 retorno interno · 510–519 lista de contratação
     // e envio à viabilidade · 520–529 à contratar · 530–539 obras contratadas · 540–548 consulta e responsável
     case HiringReturnServiceInvalid  = 500;
     case HiringReturnNotInList       = 501;
     case HiringReturnStillOpen       = 502;
-    case HiringReturnNoActivity      = 503;
-    case HiringReturnWrongOrigin     = 504;
+    case HiringReturnClosed          = 503;
     case HiringReturnNoOpenOrder     = 508;
     case HiringReturnNothingSelected = 509;
     // 510–519 lista de contratação e envio à viabilidade (Construction\Hiring\Main e Actions\Viability)
@@ -141,18 +158,19 @@ enum ErrorCode: int
     case UserAdminRule            = 569;
 
     // Não previstos (sempre acompanhados de referência no log)
-    case DispatchUnexpected    = 900;
-    case ClosureUnexpected     = 901;
-    case QualityUnexpected     = 902;
-    case PaymentUnexpected     = 903;
-    case ProtestUnexpected     = 904;
-    case ServiceUnexpected     = 905;
-    case PartnerUnexpected     = 906;
-    case HiringUnexpected      = 907;
-    case FileUnexpected        = 908;
-    case EngineeringUnexpected = 909;
-    case AdminUnexpected       = 910;
-    case GeneralUnexpected     = 999;
+    case DispatchUnexpected       = 900;
+    case ClosureUnexpected        = 901;
+    case QualityUnexpected        = 902;
+    case PaymentUnexpected        = 903;
+    case ProtestUnexpected        = 904;
+    case ServiceUnexpected        = 905;
+    case PartnerUnexpected        = 906;
+    case HiringUnexpected         = 907;
+    case FileUnexpected           = 908;
+    case EngineeringUnexpected    = 909;
+    case AdminUnexpected          = 910;
+    case InternalReturnUnexpected = 911;
+    case GeneralUnexpected        = 999;
 
     public function code(): string
     {
@@ -204,7 +222,7 @@ enum ErrorCode: int
             self::ClosureNoOrderSelected         => 'Nenhuma Ordem selecionada.',
             self::ClosureUserNotInCompany        => 'Usuário não pertence à empresa de destino.',
             self::ClosureNoteCanceled            => 'Nota/OV cancelada.',
-            self::ClosureLockedByRi              => 'Obra travada por RI com o Desenho.',
+            self::ClosureLockedByRi              => 'Obra travada por RI em aberto.',
             self::ClosureServiceMissing          => 'Serviço de Encerramento não provisionado.',
             self::ClosureOrderNotFound           => 'Ordem inexistente.',
             self::ClosureOrderIneligible         => 'Ordem não elegível para o Encerramento.',
@@ -235,11 +253,35 @@ enum ErrorCode: int
             self::CancelInvalidDecision          => 'Decisão de aprovação inválida.',
             self::CancelNoWorkForm               => 'Nota sem WorkForm para cancelar.',
             self::CancellationRule               => 'Regra do cancelamento (sem código específico).',
+            self::UncancelAlreadyClaimed         => 'Solicitação já assumida por outro usuário.',
+            self::UncancelWrongStatus            => 'Solicitação não está na situação exigida pela ação.',
+            self::UncancelNotOwner               => 'Ação só do responsável ou supervisor.',
+            self::UncancelReasonRequired         => 'Motivo obrigatório.',
+            self::UncancelNothingCanceled        => 'Nada cancelado ou em cancelamento para descancelar.',
+            self::UncancelNothingSelected        => 'Nenhuma ordem ou informe selecionado.',
+            self::UncancelScopeInvalid           => 'Informe de outra nota.',
+            self::UncancelOpenRequestExists      => 'Já existe descancelamento em aberto para o escopo.',
+            self::UncancellationRule             => 'Regra do descancelamento (sem código específico).',
+            self::RiInvalidData                  => 'Dados do RI incompletos ou inválidos.',
+            self::RiActionNotAllowed             => 'Ação não permitida na situação atual do RI.',
+            self::RiUnknownOrigin                => 'Origem de RI não registrada.',
+            self::RiDuplicateActive              => 'Já existe RI ativo do solicitante para o serviço.',
+            self::RiOriginDisabled               => 'Atividade não habilitada para abrir RI.',
+            self::RiRouteNotAllowed              => 'Destino não permitido para a origem do RI.',
+            self::RiRequestTypeInvalid           => 'Tipo de solicitação inválido para o destino.',
+            self::RiNotRequester                 => 'Ação só do solicitante do RI.',
+            self::RiNotExecutor                  => 'Ação só do executor do RI.',
+            self::RiExecutorInactive             => 'Executor excluído ou inativo na atividade.',
+            self::RiNotFound                     => 'RI inexistente.',
+            self::RiFileRequired                 => 'Tipo de solicitação exige anexo.',
+            self::RiNotDispatcher                => 'Ação só do despachante.',
+            self::RiSettingsRule                 => 'Regra da configuração do RI.',
+            self::RiCategoryNotForActivity       => 'Categoria do RI não vale para a atividade.',
+            self::InternalReturnRule             => 'Regra do RI (sem código específico).',
             self::HiringReturnServiceInvalid     => 'Serviço de destino inválido para retorno interno.',
             self::HiringReturnNotInList          => 'Retorno interno fora da lista da Contratação.',
             self::HiringReturnStillOpen          => 'Retorno interno ainda em resolução.',
-            self::HiringReturnNoActivity         => 'Retorno interno sem atividade para devolver.',
-            self::HiringReturnWrongOrigin        => 'Retorno interno não acompanhado pela Contratação.',
+            self::HiringReturnClosed             => 'Retorno interno já entregue ou encerrado para a ação pedida.',
             self::HiringReturnNoOpenOrder        => 'Obra sem ordem aberta para a viabilidade.',
             self::HiringReturnNothingSelected    => 'Nenhuma obra ou retorno interno selecionado.',
             self::HiringListOutOfList            => 'Obra fora da Lista de Contratação (já em viabilidade, em retorno interno ou fora das regras).',
@@ -260,15 +302,6 @@ enum ErrorCode: int
             self::UserEmailTaken                 => 'E-mail já usado por outro cadastro (ativo ou removido).',
             self::UserReactivateOutOfScope       => 'Reativação de cadastro de empresa fora do alcance.',
             self::UserAdminRule                  => 'Regra do cadastro de usuários (sem código específico).',
-            self::UncancelAlreadyClaimed         => 'Solicitação já assumida por outro usuário.',
-            self::UncancelWrongStatus            => 'Solicitação não está na situação exigida pela ação.',
-            self::UncancelNotOwner               => 'Ação só do responsável ou supervisor.',
-            self::UncancelReasonRequired         => 'Motivo obrigatório.',
-            self::UncancelNothingCanceled        => 'Nada cancelado ou em cancelamento para descancelar.',
-            self::UncancelNothingSelected        => 'Nenhuma ordem ou informe selecionado.',
-            self::UncancelScopeInvalid           => 'Informe de outra nota.',
-            self::UncancelOpenRequestExists      => 'Já existe descancelamento em aberto para o escopo.',
-            self::UncancellationRule             => 'Regra do descancelamento (sem código específico).',
             self::DispatchUnexpected             => 'Erro não previsto no despacho.',
             self::ClosureUnexpected              => 'Erro não previsto no Encerramento.',
             self::QualityUnexpected              => 'Erro não previsto na Qualidade.',
@@ -280,6 +313,7 @@ enum ErrorCode: int
             self::FileUnexpected                 => 'Erro não previsto em arquivos.',
             self::EngineeringUnexpected          => 'Erro não previsto na Engenharia/Responsável.',
             self::AdminUnexpected                => 'Erro não previsto na Administração/Configuração.',
+            self::InternalReturnUnexpected       => 'Erro não previsto no RI (Retorno Interno).',
             self::GeneralUnexpected              => 'Erro não previsto (outras telas).',
         };
     }
