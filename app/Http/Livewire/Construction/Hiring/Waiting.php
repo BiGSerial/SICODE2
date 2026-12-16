@@ -2,488 +2,374 @@
 
 namespace App\Http\Livewire\Construction\Hiring;
 
-use App\Models\{Company, File, HiringWaiting, Note, Operation, Service, User};
-use App\Services\Files\FileStorageService;
-use App\Support\Errors\{ErrorCode, UnexpectedError};
-use Illuminate\Support\Facades\DB;
-use Livewire\{Component, WithFileUploads, WithPagination};
+use App\Helpers\TextFormatter;
+use App\Http\Livewire\Concerns\{ShowsErrorAlert, WithListFilters, WithLocationFilterOptions};
+use App\Jobs\Hiring\ExportHiringReturnsJob;
+use App\Models\{Note, Operation, Reclaim, Service};
+use App\Services\Hiring\{HiringReturnQuery, HiringReturnRowPresenter, HiringReturnService};
+use App\Services\Reclaims\ReturnD5Query;
+use App\Support\Errors\{ErrorCode};
+use Illuminate\Database\Eloquent\Builder;
+use Livewire\{Component, WithPagination};
 
+/**
+ * "Aguardando retorno interno" da Contratação (`construction.waiting`): lista operacional (docs/PADRAO_LISTAS_OPERACIONAIS.md) com
+ * os RIs que a Contratação enviou (espera aberta na Lista de Contratação).
+ * Consulta única em `HiringReturnQuery` (tela, contador do menu e Excel); regras das ações em `HiringReturnService`.
+ */
 class Waiting extends Component
 {
+    use ShowsErrorAlert;
+    use TextFormatter;
+    use WithListFilters;
+    use WithLocationFilterOptions;
     use WithPagination;
-    use WithFileUploads;
+
+    private const DEFAULT_SORT = 'created_at';
+
+    private const DEFAULT_DIRECTION = 'asc';
 
     protected $paginationTheme = 'bootstrap';
 
-    public $deleteNote;
+    public $service;
 
     public $perPage = 50;
 
-    public $service;
+    public $search = '';
 
-    public $advanceSearch;
-
-    public $search;
-
-    public $selectAll;
-
-    public $selected = [];
-
-    public $typeNote = '';
+    public $advanceSearch = '';
 
     public $multiSearch = [];
 
-    public $page = 1;
+    /** '' = Nota e OV | 1 = só notas | 2 = só OVs */
+    public $typeNote = '';
 
-    public $files = [];
+    /** '' | em_resolucao | resolvidos */
+    public $state = '';
 
-    public $show_files = [];
+    public $sortField = self::DEFAULT_SORT;
 
-    public $show_existing_files = [];
+    public $sortDirection = self::DEFAULT_DIRECTION;
 
-    public $show_registers = [];
-
-    public $hiring = false;
-
-    public $cjobes;
-
-    //Selects
-    public $companies = null;
-
-    public $company_s;
-
-    public $engineers = null;
-
-    public $engineer_s;
-
-    public $services;
-
-    public $service_s;
-
-    public $category;
-
-    public $action;
-
-    public $comment;
-
-    public $waiting;
-
-    // Clipboard
-    public $clipboardData = [];
+    /** Ids (reclaims) marcados na barra de seleção. */
+    public $selected = [];
 
     protected $listeners = [
-        'refresh_list'      => '$refresh',
-        'refresh'           => '$refresh',
-        'confirm_viability' => 'confirm_viability',
-        'cleanAll'          => 'closeall',
-        'giveBack'          => 'giveBack',
-        'deleteWaiting',
+        'refresh_list' => 'afterAction',
+        'refresh'      => '$refresh',
+        'cleanAll'     => 'afterAction',
     ];
 
-    protected $queryString = [
-        'typeNote' => ['except' => '', 'as' => 'tipo'],
-    ];
-
-    public function mount($service)
+    protected function queryString(): array
     {
-        if ($this->perPage > 500) {
-            $this->perPage = 500;
-        }
-
-        if (!(session_status() == PHP_SESSION_ACTIVE)) {
-            if (!session()->isStarted()) {
-                session()->start();
-            }
-        }
-
-        $this->service   = Service::where('uuid', $service)->first();
-        $this->companies = Company::WhereRelation('contracts', 'construction', true)->Select('id', 'name')->orderBy('name')->get();
-        $this->engineers = User::where('engineer', true)->Select('id', 'name')->orderBy('name')->get();
-        $this->services  = Service::orderBy('service')->get();
+        return [
+            'search'        => ['except' => '', 'as' => 'buscar'],
+            'typeNote'      => ['except' => '', 'as' => 'tipo'],
+            'state'         => ['except' => '', 'as' => 'situacao'],
+            'sortField'     => ['except' => self::DEFAULT_SORT, 'as' => 'ordem'],
+            'sortDirection' => ['except' => self::DEFAULT_DIRECTION, 'as' => 'dir'],
+            'page'          => ['except' => 1, 'as' => 'p'],
+            'perPage'       => ['except' => 50, 'as' => 'pp'],
+            'filters'       => ['except' => [], 'as' => 'f'],
+        ];
     }
 
-    public function buscarMulti()
+    public function mount($service): void
     {
+        $this->service       = Service::where('uuid', $service)->firstOrFail();
+        $this->filters       = $this->normalizeFilters((array) $this->filters);
+        $this->perPage       = $this->sanePerPage($this->perPage);
+        $this->typeNote      = in_array((string) $this->typeNote, ['1', '2'], true) ? (string) $this->typeNote : '';
+        $this->state         = array_key_exists((string) $this->state, HiringReturnQuery::STATES) ? (string) $this->state : '';
+        $this->sortField     = in_array($this->sortField, HiringReturnQuery::SORTABLE, true) ? $this->sortField : self::DEFAULT_SORT;
+        $this->sortDirection = $this->sortDirection === 'desc' ? 'desc' : 'asc';
+    }
 
-        if ($this->advanceSearch) {
+    // ---------- Filtros ----------
 
-            $this->gotoPage(1);
+    protected function listFilterDefinitions(): array
+    {
+        return [
+            'service'  => ['label' => 'Serviço'],
+            'center'   => ['label' => 'Centro de trabalho'],
+            'rubrica'  => ['label' => 'Rubrica'],
+            'region'   => ['label' => 'Região'],
+            'regional' => ['label' => 'Regional', 'depends' => ['region']],
+            'city'     => ['label' => 'Município', 'depends' => ['region', 'regional']],
+        ];
+    }
 
-            $this->multiSearch = explode("\n", $this->advanceSearch);
+    protected function listFilterOptions(): array
+    {
+        return [
+            'service' => $this->rememberFilterOptions('hiring-ri-service', fn () => Service::query()
+                ->whereIn('uuid', Reclaim::query()->select('service_id')->distinct())
+                ->orderBy('service')->get(['uuid', 'service'])
+                ->map(fn ($s) => ['v' => (string) $s->uuid, 'l' => (string) $s->service])->all()),
+            'center' => $this->rememberFilterOptions('hiring-ri-center', fn () => Operation::query()
+                ->where('operacao', '0010')->where('descOperacao', 'like', '%EMPREITAR E VIABIL%')
+                ->whereNotNull('cenTrab')->where('cenTrab', '!=', '')
+                ->distinct()->orderBy('cenTrab')->pluck('cenTrab')
+                ->map(fn ($c) => ['v' => (string) $c, 'l' => (string) $c])->all()),
+            'rubrica' => $this->rememberFilterOptions('rubrica', fn () => Note::query()
+                ->whereNotNull('rubrica')->where('rubrica', '!=', '')
+                ->distinct()->orderBy('rubrica')->pluck('rubrica')
+                ->map(fn ($r) => ['v' => (string) $r, 'l' => (string) $r])->all()),
+        ] + $this->locationFilterOptions();
+    }
 
-            if (!count($this->multiSearch)) {
-                $this->multiSearch = explode(' ', $this->advanceSearch);
-            }
+    protected function afterListFiltersChanged(): void
+    {
+        $this->resetAfterCriteria();
+    }
 
-            if (!count($this->multiSearch)) {
-                $this->multiSearch = explode(',', $this->advanceSearch);
-            }
+    // ---------- Estado da tela ----------
 
-            if (!count($this->multiSearch)) {
-                $this->multiSearch = explode(';', $this->advanceSearch);
-            }
+    public function updatingSearch(): void
+    {
+        $this->resetPage();
+    }
 
-            $this->multiSearch = array_map('trim', $this->multiSearch);
-        }
-
-        if (count($this->multiSearch)) {
-
-            $limpar = [];
-
-            foreach ($this->multiSearch as $value) {
-                if ($value) {
-                    $limpar[] = $value;
-                }
-            }
-
-            $this->multiSearch = $limpar;
-            $this->search      = '';
-            $this->dispatchBrowserEvent('hideModal');
-            $this->closeAll();
+    public function updatedSearch(): void
+    {
+        if (trim((string) $this->search) !== '') {
+            $this->multiSearch   = [];
+            $this->advanceSearch = '';
         }
     }
 
-    public function exportExcel()
+    public function updatedTypeNote(): void
     {
-        if (count($this->selected)) {
-
-            return (new \App\Exports\Hiring\WaitingListExport($this->getQueryBase()->whereIn('id', $this->selected)))->download('lista_espera_contratacao_selecionador_' . now()->format('Y_m_d_H_i_s') . '.xlsx');
-        }
-
-        return (new \App\Exports\Hiring\WaitingListExport($this->getQueryBase()))->download('lista_espera_contratacao_' . now()->format('Y_m_d_H_i_s') . '.xlsx');
+        $this->typeNote = in_array((string) $this->typeNote, ['1', '2'], true) ? (string) $this->typeNote : '';
+        $this->resetAfterCriteria();
     }
 
-    // Lógica para selecionar todos os registros
-    public function setSelectAll()
+    public function updatedState(): void
     {
+        $this->state = array_key_exists((string) $this->state, HiringReturnQuery::STATES) ? (string) $this->state : '';
+        $this->resetAfterCriteria();
+    }
 
-        if ($this->selectAll) {
-            // Adicionar os IDs que cumprem as regras à lista de selecionados
-            foreach ($this->lists as $item) {
-                $id = $item->id;
+    public function updatedPerPage(): void
+    {
+        $this->perPage = $this->sanePerPage($this->perPage);
+        $this->resetPage();
+    }
 
-                if (!in_array($id, $this->selected)) {
-                    if ($item->Reclaim->completed) {
-                        $this->selected[] = $id;
-                    }
-                }
-            }
+    public function sortBy(string $field): void
+    {
+        if (!in_array($field, HiringReturnQuery::SORTABLE, true)) {
+            return;
+        }
+
+        if ($this->sortField !== $field) {
+            [$this->sortField, $this->sortDirection] = [$field, 'asc'];
+        } elseif ($this->sortDirection === 'asc') {
+            $this->sortDirection = 'desc';
         } else {
-            // Remover os IDs de $selected que estão presentes em $this->lists
-            $visibleIds     = $this->lists->pluck('id')->toArray();
-            $this->selected = array_filter($this->selected, function ($id) use ($visibleIds) {
-                return !in_array($id, $visibleIds);
-            });
+            [$this->sortField, $this->sortDirection] = [self::DEFAULT_SORT, self::DEFAULT_DIRECTION];
         }
 
+        $this->resetPage();
     }
 
-    public function openMultiNotas()
+    public function sortDir(string $field): string
     {
-        $this->dispatchBrowserEvent('showModal', [
-            'id' => "modal_multi_notas",
+        return $this->sortField === $field ? $this->sortDirection : '';
+    }
+
+    public function buscarMulti(): void
+    {
+        $values = array_values(array_unique(array_filter(array_map('trim', $this->formatTextToArray((string) $this->advanceSearch)))));
+
+        if ($values) {
+            $this->multiSearch   = $values;
+            $this->search        = '';
+            $this->advanceSearch = '';
+            $this->resetAfterCriteria();
+            $this->dispatchBrowserEvent('hideModal');
+        }
+    }
+
+    public function clearMultiSearch(): void
+    {
+        $this->multiSearch = [];
+        $this->resetAfterCriteria();
+    }
+
+    public function clearAllCriteria(): void
+    {
+        $this->search        = '';
+        $this->multiSearch   = [];
+        $this->advanceSearch = '';
+        $this->typeNote      = '';
+        $this->state         = '';
+        $this->clearListFilters();
+        $this->resetAfterCriteria();
+    }
+
+    public function hasCriteria(): bool
+    {
+        return $this->hasListFilters() || trim((string) $this->search) !== '' || $this->multiSearch !== []
+            || $this->typeNote !== '' || $this->state !== '';
+    }
+
+    public function afterAction(): void
+    {
+        $this->selected = [];
+        $this->resetPage();
+    }
+
+    private function resetAfterCriteria(): void
+    {
+        $this->resetPage();
+        $this->selected = [];
+    }
+
+    private function sanePerPage($value): int
+    {
+        return in_array((int) $value, [25, 50, 100, 250, 500], true) ? (int) $value : 50;
+    }
+
+    // ---------- Consulta ----------
+
+    /** @return array<string, mixed> */
+    public function criteria(): array
+    {
+        return [
+            'search'    => (string) $this->search,
+            'multi'     => array_values((array) $this->multiSearch),
+            'typeNote'  => (string) $this->typeNote,
+            'state'     => (string) $this->state,
+            'filters'   => $this->filters,
+            'sort'      => (string) $this->sortField,
+            'direction' => (string) $this->sortDirection,
+        ];
+    }
+
+    private function listQuery(): Builder
+    {
+        return app(HiringReturnQuery::class)->query($this->criteria());
+    }
+
+    // ---------- Ações ----------
+
+    /** Abre o envio à viabilidade só para as linhas marcadas que são da espera e já foram resolvidas. */
+    public function viabilizeSelected(): void
+    {
+        $ids = $this->selectedIds();
+
+        if (!$ids) {
+            $this->warn('Marque os retornos internos resolvidos que devem ir para a viabilidade.');
+
+            return;
+        }
+
+        $rows  = app(HiringReturnQuery::class)->query(['ids' => $ids])->with('Waiting')->get();
+        $ready = $rows->filter(fn (Reclaim $r) => $r->completed)->pluck('id')->all();
+
+        if (!$ready) {
+            $this->warn('Só retorno interno concluído vai para a viabilidade. Nenhuma das linhas marcadas está concluída.');
+
+            return;
+        }
+
+        $this->emitTo('construction.hiring.actions.waitinghiring', 'openForReturns', $ready);
+    }
+
+    public function giveBack(int $reclaimId): void
+    {
+        try {
+            $reclaim = app(HiringReturnService::class)->giveBack($reclaimId);
+        } catch (\Throwable $e) {
+            $this->errorAlert($e, 'Não foi possível devolver', ErrorCode::HiringUnexpected, ['component' => static::class, 'reclaim_id' => $reclaimId]);
+
+            return;
+        }
+
+        $this->success('Retorno interno devolvido', "A obra {$reclaim->Note?->note} voltou para quem resolveu, com prioridade.");
+        $this->afterAction();
+    }
+
+    public function cancel(int $reclaimId): void
+    {
+        try {
+            $note = app(HiringReturnService::class)->cancel($reclaimId, auth()->user());
+        } catch (\Throwable $e) {
+            $this->errorAlert($e, 'Não foi possível cancelar', ErrorCode::HiringUnexpected, ['component' => static::class, 'reclaim_id' => $reclaimId]);
+
+            return;
+        }
+
+        $this->success('Retorno interno cancelado', "O retorno interno da obra {$note} foi cancelado.");
+        $this->afterAction();
+    }
+
+    public function exportToExcel(bool $onlySelected = false): void
+    {
+        $ids = $onlySelected ? $this->selectedIds() : [];
+
+        if ($onlySelected && !$ids) {
+            $this->warn('Marque as linhas que devem ir para o Excel.');
+
+            return;
+        }
+
+        ExportHiringReturnsJob::dispatch($this->criteria() + ['ids' => $ids], (string) auth()->id());
+
+        $this->dispatchBrowserEvent('swal', [
+            'position' => 'center',
+            'icon'     => 'info',
+            'title'    => 'Exportação iniciada',
+            'html'     => 'Você recebe uma notificação com o link do Excel quando ele ficar pronto.',
+            'timer'    => 5000,
         ]);
     }
 
-    // Lógiva para verificar se todos os registros estão selecionados
-    public function checkAllSelect($items)
+    /** "Copiar para Excel": nota e ordens das linhas marcadas (ou da página). */
+    public function copyToExcel(): void
     {
+        $ids   = $this->selectedIds();
+        $query = $ids ? app(HiringReturnQuery::class)->query(['ids' => $ids]) : $this->listQuery()->forPage($this->page, $this->perPage);
+        $rows  = $query->with(HiringReturnQuery::relations())->get()
+            ->map(fn (Reclaim $r) => HiringReturnRowPresenter::row($r))
+            ->map(fn (array $row) => [(string) $row['note'], $row['orders'], (string) $row['service'], (string) $row['status']])
+            ->values()->all();
 
-        $items = $items->filter(function ($item) {
-            return $item->Reclaim->completed;
-        })->pluck('id')->toArray();
-
-        $this->selectAll = empty(array_diff($items, $this->selected));
-
-        return $this->selectAll;
+        $this->dispatchBrowserEvent('copyToExcel', ['lists' => $rows]);
     }
 
-    public function go_att_mass()
+    /** @return array<int, int> */
+    private function selectedIds(): array
     {
-
-        // Bloqueia Caso Nenhuma Nota/Ov Tiver sido selecionada
-        if (!count($this->selected)) {
-            $this->dispatchBrowserEvent('swal', [
-                'position' => 'center',
-                'icon'     => 'warning',
-                'title'    => 'Nenhuma nota foi selecionada para Envio.',
-                'timer'    => 5000,
-            ]);
-
-            return;
-        }
-
-        $this->emitTo('construction.hiring.actions.waitinghiring', 'getNotes', $this->selected);
-
+        return array_values(array_unique(array_filter(array_map('intval', (array) $this->selected))));
     }
 
-    public function copyClipboard()
+    private function warn(string $text): void
     {
-        if (count($this->selected)) {
-            $notes = Note::with('Orders.Operations', 'Files')
-            ->whereIn('id', HiringWaiting::whereIn('id', $this->selected)->pluck('note_id'))
-            ->orderBy('type_note', 'DESC')
-            ->orderBy('days_left')
-            ->orderBy('note')
-            ->get();
-
-            if ($notes) {
-                foreach ($notes as $note) {
-                    foreach ($note->Orders->filter(function ($order) {
-                        return !(strpos($order->statusSist, 'ENT') === 0 || strpos($order->statusSist, 'ENC') === 0);
-                    }) as $order) {
-                        $this->clipboardData[] = [
-                            $order->ordem,
-                            $order->Note->note,
-                            $order->Note->pep,
-                        ];
-                    }
-                }
-
-                $this->dispatchBrowserEvent('copyToBoard', $this->clipboardData);
-
-                $this->dispatchBrowserEvent('torrada', [
-                    'status'   => 'success',
-                    'menssage' => "Copiado para a área de transferência",
-                ]);
-            }
-        }
+        $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'warning', 'title' => 'Atenção', 'html' => e($text), 'timer' => 6000]);
     }
 
-    public function closeall()
+    private function success(string $title, string $text): void
     {
-        $this->dispatchBrowserEvent('hideModal');
-
-        $this->gotoPage(1);
-
-        $this->selectAll = false;
-        $this->selected  = [];
-        $this->cjobes    = "";
-
-        $this->emit('refresh_list');
+        $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'success', 'title' => $title, 'html' => e($text), 'timer' => 5000]);
     }
 
-    public function cancelWaiting($waiting)
-    {
-        $this->deleteNote = $waiting;
-
-        if ($this->deleteNote) {
-            $this->dispatchBrowserEvent('alertar', [
-                'title'         => "Remopver Espera",
-                'msg'           => "Deseja Remover a Espera de Resolução Interna?",
-                'icon'          => 'question',
-                'btnOktxt'      => 'Sim, Remova!',
-                'btnCanceltxt'  => 'Não, Cancele',
-                'action'        => 'deleteWaiting',
-                'cancel_titulo' => 'Cancelado!',
-                'cancel_msg'    => 'Nenhuma espera foi removida!',
-
-            ]);
-
-            return;
-        }
-    }
-
-    public function deleteWaiting()
-    {
-        $this->deleteNote = HiringWaiting::find($this->deleteNote);
-
-        // dd($this->deleteNote);
-
-        DB::beginTransaction();
-
-        try {
-
-            if (isset($this->deleteNote->Reclaim->Production)) {
-
-                $this->deleteNote->Reclaim->Production->delete();
-            }
-
-            if (isset($this->deleteNote->Reclaim)) {
-                $this->deleteNote->Reclaim->delete();
-            }
-
-            $this->deleteNote->delete();
-
-            DB::commit();
-
-            $this->dispatchBrowserEvent('swal', [
-                'position' => 'center',
-                'icon'     => 'success',
-                'title'    => 'Espera removida com Sucesso.',
-                'timer'    => 5000,
-            ]);
-
-            $this->deleteNote = null;
-            $this->emit('refresh_list');
-        } catch (\Throwable $th) {
-
-
-            $this->dispatchBrowserEvent('swal', [
-                'position' => 'center',
-                'icon'     => 'error',
-                'title'    => 'Ocorreu algum erro ao tentar remover espera.' . UnexpectedError::suffix($th, ErrorCode::HiringUnexpected, ['component' => static::class]),
-                'timer'    => 5000,
-            ]);
-            $this->deleteNote = null;
-            DB::rollback();
-        }
-    }
-
-    public function getQueryBase()
-    {
-        return HiringWaiting::where('complete', false)
-            ->when($this->cjobes, function ($query) {
-                $query->whereHas('Note.Orders.Operations', function ($subquery) {
-                    $subquery->where('cenTrab', $this->cjobes)->where('operacao', '0010');
-                });
-            })
-            ->when($this->typeNote, function ($query) {
-                $query->whereHas('Note', function ($subquery) {
-                    $subquery->where('type_note', $this->typeNote);
-                });
-            })
-            ->when($this->search, function ($query) {
-
-                $this->advanceSearch = '';
-                $this->multiSearch   = [];
-
-                $query->whereHas('Note', function ($subquery) {
-                    $subquery->where('note', 'like', '%' . $this->search . '%')
-                        ->orWhereRelation('Orders', 'ordem', 'like', '%' . $this->search . '%');
-                });
-
-            })
-            ->when($this->multiSearch, function ($query) {
-                $query->whereHas('Note', function ($subquery) {
-                    $subquery->whereIn('note', $this->multiSearch)
-                            ->orWhereRelation('Orders', function ($q) {
-                                $q->whereIn('ordem', $this->multiSearch);
-                            });
-
-                });
-            })
-            ->orderBy('created_at');
-    }
-
-    public function getListsProperty()
-    {
-        $query = $this->getQueryBase();
-
-        $paginated = $query->paginate($this->perPage);
-
-        // Carrega as relações apenas para os itens da página atual
-        $paginated->getCollection()->load([
-            'Note.Orders.Operations' => function ($query) {
-                $query->where('operacao', '0010');
-            },
-            'Note.Files',
-            'Reclaim.Production',
-        ]);
-
-        return $paginated;
-    }
-
-    public function getCentroTrabProperty()
-    {
-        return Operation::where('operacao', '0010')
-            ->where('descOperacao', 'like', '%EMPREITAR E VIABIL%')
-            ->select('cenTrab')
-            ->orderBy('cenTrab')
-            ->groupBy('cenTrab')
-            ->get();
-    }
-
-    public function go_giveBack(HiringWaiting $waiting)
-    {
-        $this->waiting = $waiting;
-
-        if ($this->waiting) {
-            $this->dispatchBrowserEvent('alertar', [
-                'title'         => "DEVOLVER (RI)",
-                'msg'           => "Deseja devolver a RESOLUÇÃO INTERNA novamente para o Responsável pela Resolução?",
-                'icon'          => 'question',
-                'btnOktxt'      => 'Sim, Delvolva!',
-                'btnCanceltxt'  => 'Não, Cancele',
-                'action'        => 'giveBack',
-                'cancel_titulo' => 'Cancelado!',
-                'cancel_msg'    => 'Nenhuma Ordem foi Enviada!',
-
-            ]);
-
-            return;
-        }
-    }
-
-    public function downloadFile($id)
-    {
-        if ($file = File::find($id)) {
-
-            $storage = app(FileStorageService::class);
-
-            if ($storage->exists($file)) {
-                return $storage->download($file);
-            }
-        }
-    }
-
-    public function giveBack()
-    {
-
-        DB::beginTransaction();
-
-        try {
-
-            $this->waiting->update([
-                'complete' => false,
-            ]);
-
-            $this->waiting->Reclaim->update([
-                'completed'    => false,
-                'completed_at' => null,
-            ]);
-
-            $this->waiting->Reclaim->Production->update([
-                'completed'    => false,
-                'completed_at' => null,
-                'confirmed'    => false,
-                'confirmed_at' => null,
-                'status'       => 2,
-                'priority'     => true,
-            ]);
-
-            DB::commit();
-
-            $this->dispatchBrowserEvent('swal', [
-                'position' => 'center',
-                'icon'     => 'success',
-                'title'    => 'RESOLUÇÂO DEVOLVIDA',
-                'timer'    => 5000,
-            ]);
-
-            $this->emit('refresh_list');
-
-            // DB::rollback();
-
-        } catch (\Throwable $th) {
-
-            DB::rollback();
-
-            $this->dispatchBrowserEvent('swal', [
-                'position' => 'center',
-                'icon'     => 'warning',
-                'title'    => 'ERRO AO RETORNAR',
-                'html'     => UnexpectedError::message($th, ErrorCode::HiringUnexpected, ['component' => static::class]),
-                'timer'    => 2500,
-            ]);
-        }
-    }
+    // ---------- Render ----------
 
     public function render()
     {
+        $lists = $this->listQuery()->paginate($this->perPage);
+        $lists->getCollection()->load(HiringReturnQuery::relations());
+        $now  = now();
+        $rows = $lists->getCollection()->map(fn (Reclaim $r) => HiringReturnRowPresenter::row($r, $now));
+
         return view('livewire.construction.hiring.waiting', [
-            'lists'      => $this->lists,
-            'centerJobs' => $this->centroTrab,
+            'lists'       => $lists,
+            'rows'        => $rows,
+            'tacitFiles'  => app(ReturnD5Query::class)->tacitFileIds($rows->flatMap(fn ($r) => $r['files']->pluck('id'))),
+            'hasCriteria' => $this->hasCriteria(),
+            'states'      => HiringReturnQuery::STATES,
         ]);
     }
 }

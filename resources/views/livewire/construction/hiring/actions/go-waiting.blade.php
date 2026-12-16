@@ -1,130 +1,86 @@
-@php
-    use App\Helpers\SelectOptions;
-    use Carbon\Carbon;
-@endphp
+{{-- Modal "Retorno interno" da Lista de Contratação. Padrão ops-modal, aberto por estado. --}}
 <div>
-    <x-show-loading />
-    <div wire:ignore.self class="modal fade" id="return_modal" tabindex="-1" aria-labelledby="exampleModalLabel"
-        aria-hidden="true">
-        <div class="modal-dialog modal-lg ">
-            <div class="modal-content bg-light">
-                <div class="modal-header edp-bg-sprucegreen-70 text-edp-verde">
-                    <h5 class="modal-title" id="exampleModalLabel">RETORNO PARA SERVIÇOS</h5>
+    @if ($open)
+        <x-ops.modal title="Retorno interno" eyebrow="Contratação · Lista de contratação" close="close" size="modal-xl">
+            <p class="ops-modal-note">As obras marcadas vão para retorno interno no serviço escolhido e ficam em "Aguardando retorno interno" até a Contratação decidir. Se a obra já teve atividade nesse serviço, ela volta para o mesmo usuário.</p>
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold text-uppercase small" for="goWaitingCategory">Motivo</label>
+                    <select id="goWaitingCategory" class="form-select @error('category') is-invalid @enderror" wire:model.defer="category">
+                        <option value="">Escolha o motivo…</option>
+                        @foreach ($categories as $option)
+                            <option value="{{ $option->value }}">{{ $option->info }}</option>
+                        @endforeach
+                    </select>
+                    @error('category') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
-                <div class="modal-body  edp-bg-stategrey-50">
-
-                    <div class="row mb-3">
-                        <div class="col">
-                            <label for="category" class="form-label">Selecione o Motivo <span
-                                    class="text-danger fw-bold">*</span></label>
-                            <select class="form-select @error('category') is-invalid @enderror" id="category"
-                                wire:model.defer='category'>
-                                <option value="" selected>Selecione...</option>
-                                @foreach (SelectOptions::getReclaimsOptions() as $option)
-                                    <option value="{{ $option->value }}">{{ $option->info }}</option>
-                                @endforeach
-                            </select>
-                            @error('category')
-                                <span class="text-danger">{{ $message }}</span>
-                            @enderror
-                        </div>
-                        <div class="col">
-                            <label for="service_s" class="form-label">Selecione o Serviço <span
-                                    class="text-danger fw-bold">*</span></label>
-                            <select class="form-select @error('service_s') is-invalid @enderror" id="service_s"
-                                wire:model.debounce.500ms="service_s">
-                                <option value="" selected>Selecione...</option>
-                                @if ($services)
-                                    @foreach ($services as $serv)
-                                        <option value="{{ $serv->uuid }}">{{ $serv->service }}</option>
-                                    @endforeach
-                                @endif
-                            </select>
-                            @error('service_s')
-                                <span class="text-danger">{{ $message }}</span>
-                            @enderror
-                        </div>
-                    </div>
-
-                    <div class="row mb-3">
-                        <div class="col">
-                            <div class="mb-3">
-                                <label for="comment" class="form-label">Mensagem <span
-                                        class="text-danger fw-bold">*</span></label>
-                                <textarea name="message" class="form-control shadow @error('comment') is-invalid @enderror" id="comment"
-                                    cols="30" rows="5" wire:model.defer="comment" placeholder="Informe os Detalhes do retorno..."></textarea>
-                                @error('comment')
-                                    <span class="text-danger">{{ $message }}</span>
-                                @enderror
-                            </div>
-                        </div>
-                    </div>
-
-
-                    <div class="row edp-bg-sprucegreen-70 text-edp-verde py-1">
-                        {{-- <h5 class="modal-title" id="exampleModalLabel">RETORNO PARA
-                            {{ $this->services->where('uuid', $service_s)->first() ? mb_strToUpper($this->services->where('uuid', $service_s)->first()->service) : 'SERVIÇOS' }}
-                            ({{ $show_returns ? $show_returns->count() : '' }})</h5> --}}
-                    </div>
-                    <div class="mx-0 px-0 border-botton border-2 border-secondary rounded mb-3"
-                        style="
-                        overflow: auto;
-                        max-height: 200px;
-
-                        scrollbar-width: thin; /* para Firefox */
-                        scrollbar-color: rgb(16, 16, 16) rgb(161, 161, 160); /* para Firefox */
-                        ">
-                        <table class="table bordered table-sm table-condensed table-striped-columns mx-0 px-0">
-                            <thead class="sticky-top table-success">
-                                <tr class="text-center">
-                                    <th>Note</th>
-                                    <th>Rubrica</th>
-                                    <th>Localidade</th>
-                                    <th>Ultimo Usuario</th>
-                                    <th>Data Conclusao</th>
-                                </tr>
-                            </thead>
-
-                            <tbody>
-                                @if (count($this->productions) > 0)
-                                    @foreach ($this->productions as $prod)
-                                        <tr class="text-center border-botton">
-                                            <td>{{ $prod['note']['note'] }}</td>
-                                            <td>{{ $prod['note']['rubrica'] }}</td>
-                                            <td>{{ $prod['note']['lexp'] }}</td>
-                                            <td>{{ $prod['production'] && isset($prod['production']['user']) ? $prod['production']['user']['name'] : '---' }}
-                                            </td>
-                                            <td>{{ $prod['production'] ? Carbon::parse($prod['production']['completed_at'])->format('d/m/Y H:i:s') : '---' }}
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                @endif
-                            </tbody>
-
-                        </table>
-
-                    </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold text-uppercase small" for="goWaitingService">Serviço que resolve</label>
+                    <select id="goWaitingService" class="form-select @error('service_s') is-invalid @enderror" wire:model="service_s">
+                        <option value="">Escolha o serviço…</option>
+                        @foreach ($services as $serv)
+                            <option value="{{ $serv->uuid }}">{{ $serv->service }}</option>
+                        @endforeach
+                    </select>
+                    @error('service_s') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
-                <div class="modal-footer edp-bg-sprucegreen-70 text-edp-verde">
-                    <button class="btn btn-danger" wire:click.prevent="closeAll">Cancelar</button>
-                    <button class="btn btn-primary" wire:click.prevent="go_return">Enviar</button>
+                <div class="col-12">
+                    <label class="form-label fw-semibold text-uppercase small" for="goWaitingComment">Mensagem</label>
+                    <textarea id="goWaitingComment" class="form-control @error('comment') is-invalid @enderror" rows="4" wire:model.defer="comment" placeholder="Descreva o que precisa ser resolvido"></textarea>
+                    @error('comment') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
             </div>
-        </div>
 
-    </div>
+            <div class="ops-table-wrap">
+                <table class="table mp-table ops-table align-middle mb-0">
+                    <colgroup>
+                        <col style="width: 140px">
+                        <col style="width: 140px">
+                        <col>
+                        <col style="width: 25%">
+                        <col style="width: 110px">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th>Nota/OV</th>
+                            <th>Rubrica</th>
+                            <th class="is-left">Município</th>
+                            <th class="is-left">Última atividade no serviço</th>
+                            <th><span class="visually-hidden">Tirar</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($notes as $note)
+                            @php $prod = $last->get($note->id); @endphp
+                            <tr wire:key="go-waiting-{{ $note->id }}">
+                                <td><x-ops.note :note="$note->note" /></td>
+                                <td>{{ $note->rubrica ?: '—' }}</td>
+                                <td class="is-left">{{ $note->lexp ?: '—' }}</td>
+                                <td class="is-left">
+                                    @if (!$service_s)
+                                        <span class="ops-empty">Escolha o serviço</span>
+                                    @elseif ($prod)
+                                        <span class="d-block text-truncate">{{ $prod->User?->name ?? 'Desconhecido' }}</span>
+                                        <span class="ops-sub">{{ $prod->completed_at ? 'concluída em ' . $prod->completed_at->format('d/m/Y') : 'sem conclusão' }}</span>
+                                    @else
+                                        <span class="ops-empty">Sem atividade anterior: o RI fica aguardando atribuição</span>
+                                    @endif
+                                </td>
+                                <td><button type="button" class="btn btn-outline-danger btn-sm ops-action" wire:click="removeNote({{ $note->id }})"><i class="ri-close-line" aria-hidden="true"></i> Tirar</button></td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
 
-    <script>
-        // Capturando o evento de fechamento do modal
-        document.getElementById('return_modal').addEventListener('hidden.bs.modal', () => {
-
-            // Emitindo o evento para o componente pai
-            // Livewire.emitTo('construction.hiring.main', 'closeAll');
-            // Livewire.emitTo('construction.hiring.main', 'closeAll');
-            Livewire.emitTo('construction.hiring.actions.go-waiting', 'closeAll');
-
-
-        });
-    </script>
-
+            <x-slot name="footer">
+                <button type="button" class="btn btn-outline-secondary btn-dash" wire:click="close">Cancelar</button>
+                <button type="button" class="btn btn-primary btn-dash" wire:click="send" wire:loading.attr="disabled" wire:target="send"
+                    data-confirm="As {{ count($notes) }} obra(s) vão para retorno interno no serviço escolhido." data-confirm-title="Abrir retorno interno?" data-confirm-ok="Sim, enviar">
+                    <i class="ri-arrow-go-back-line" aria-hidden="true"></i> Enviar para retorno interno
+                </button>
+            </x-slot>
+        </x-ops.modal>
+    @endif
 </div>

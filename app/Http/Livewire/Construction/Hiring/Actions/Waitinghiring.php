@@ -2,300 +2,151 @@
 
 namespace App\Http\Livewire\Construction\Hiring\Actions;
 
-use App\Models\{Company, File, HiringWaiting, Note, Order, User, Viability as ModelsViability};
-use App\Services\Files\FileUploadService;
-use App\Support\Errors\{ErrorCode, UnexpectedError};
-use Exception;
-use Illuminate\Support\Facades\{DB};
+use App\Http\Livewire\Concerns\ShowsErrorAlert;
+use App\Models\{Company, User};
+use App\Services\Hiring\{HiringReturnQuery, HiringReturnService};
+use App\Support\Errors\ErrorCode;
 use Livewire\{Component, WithFileUploads};
 
+/**
+ * Modal "Enviar para viabilidade" de "Aguardando retorno interno" (Contratação): manda para a viabilidade as obras de RIs da espera
+ * já resolvidos. Aberto por estado (`openForReturns`, ids de RI); regra em `HiringReturnService::viabilize`.
+ */
 class Waitinghiring extends Component
 {
+    use ShowsErrorAlert;
     use WithFileUploads;
 
-    public $notes;
+    public bool $open = false;
 
-    public $companies;
+    public $company_id = '';
 
-    public $company_id;
+    public $responsible_id = '';
 
-    public $responsible_id;
+    /** [reclaimId => ['contratar' => bool, 'reter' => bool]] */
+    public array $items = [];
 
-    public $responsibles;
-
-    public $toViabilities = [];
+    /** [reclaimId => UploadedFile[]] — projeto para obra sem arquivo de projeto. */
+    public array $uploads = [];
 
     protected $listeners = [
-        'getNotes',
-        'closeAll',
-        'd1b5f6f9e5e1c1e8e4e8e5e8e5e8e5e8' => 'goViability',
+        'openForReturns',
+        'closeAll' => 'close',
     ];
 
-    protected $rules = [
-        'company_id'                         => 'required',
-        'responsible_id'                     => 'required',
-        'toViabilities.*.temp_files.files.*' => 'file|max:10240|mimes:xlsx,xls,ods,ots,doc,docx,odt,ott,pdf,jpg,jpeg,png,webp,gif,bmp,tiff',
-    ];
+    protected function rules(): array
+    {
+        return [
+            'company_id'     => 'required|exists:companies,id',
+            'responsible_id' => 'required|exists:users,id',
+            'uploads.*.*'    => 'file|max:10240|mimes:xlsx,xls,ods,ots,doc,docx,odt,ott,pdf,jpg,jpeg,png,webp,gif,bmp,tiff',
+        ];
+    }
 
     protected $messages = [
-        'company_id.required'                      => 'Selecione a empresa',
-        'responsible_id.required'                  => 'Selecione o responsável',
-        'toViabilities.*.temp_files.files.*.file'  => 'O arquivo deve ser um documento',
-        'toViabilities.*.temp_files.files.*.max'   => 'O arquivo deve ter no máximo 10MB',
-        'toViabilities.*.temp_files.files.*.mimes' => 'O arquivo deve ser um dos seguintes tipos: xlsx,xls,ods,ots,doc,docx,odt,ott,pdf,jpg,jpeg,png,webp,gif,bmp,tiff',
+        'company_id.required'     => 'Escolha a empreiteira.',
+        'company_id.exists'       => 'Empreiteira inválida.',
+        'responsible_id.required' => 'Escolha o responsável.',
+        'responsible_id.exists'   => 'Responsável inválido.',
+        'uploads.*.*.max'         => 'Cada arquivo pode ter no máximo 10 MB.',
+        'uploads.*.*.mimes'       => 'Formato não aceito: use planilha, documento, PDF ou imagem.',
     ];
 
-    public function mount()
+    /** @param array<int, int|string> $reclaimIds */
+    public function openForReturns(array $reclaimIds): void
     {
-        $this->companies = Company::WhereRelation('contracts', 'construction', true)->Select('id', 'name')->orderBy('name')->get();
+        $this->resetForm();
 
+        foreach (array_unique(array_map('intval', $reclaimIds)) as $id) {
+            $this->items[$id] = ['contratar' => false, 'reter' => false];
+        }
+
+        $this->open = $this->items !== [];
     }
 
-    public function getNotes($waitings_id)
+    public function updatedCompanyId(): void
     {
-        // $this->notes = Note::whereIn('id', $notes_id)
-        //         ->with([
-        //         'files' => function ($q) {
-        //             $q->where('file_name', 'like', 'PROJETO%');
-        //         },
-        //         'orders' => function ($q) {
-        //             $q->where('statusSist', 'not like', 'ENC%')
-        //               ->where('statusSist', 'not like', 'ENT%');
-        //         }
-        //         ])
-        //         ->get();
+        $this->responsible_id = '';
+    }
 
-        $waitings = HiringWaiting::whereIn('id', $waitings_id)
-                                ->with([
-                                    'note' => function ($q) {
-                                        $q->with([
-                                            'files' => function ($q) {
-                                                $q->where('file_name', 'like', 'PROJETO%');
-                                            },
-                                            'orders' => function ($q) {
-                                                $q->where('statusSist', 'not like', 'ENC%')
-                                                  ->where('statusSist', 'not like', 'ENT%');
-                                            },
-                                        ]);
-                                    },
-                                ])
-                                ->get();
+    public function removeItem(int $id): void
+    {
+        unset($this->items[$id], $this->uploads[$id]);
 
-        if ($waitings->count()) {
-            $this->mountViabilities($waitings);
-            $this->dispatchBrowserEvent('showModal', [
-                'id' => "modal_viability",
-            ]);
+        if (!$this->items) {
+            $this->close();
         }
     }
 
-    public function updatedCompanyId($company_id)
+    public function send(): void
     {
-        $this->responsibles = User::whereHas('Companies', function ($query) use ($company_id) {
-            $query->where('companies.id', $company_id);
-        })
-                                    ->where('users.responsible', true)
-                                    ->select('id', 'name')
-                                    ->orderBy('name')
-                                    ->get();
-    }
+        $this->validate();
 
-    private function mountViabilities($waitings)
-    {
-        foreach ($waitings as $waiting) {
-            $this->toViabilities[$waiting->id] = [
-                'company_id'     => $this->company_id,
-                'responsible_id' => $this->responsible_id,
-                'contratar'      => false,
-                'reter'          => false,
-                'note'           => $waiting->Note,
-                'waiting'        => $waiting,
-                'temp_files'     => [],
-            ];
-        }
-    }
-
-    public function toViability()
-    {
-
-        $validate = $this->validate();
-
-        if (!$validate) {
-            $this->dispatchBrowserEvent('swal', [
-                'position' => 'center',
-                'icon'     => 'error',
-                'title'    => 'ERRO',
-                'html'     => 'TEM PROBLEMA DE VALIDADE.',
-                'timer'    => 10000,
-            ]);
-        }
-
-        if (count($this->toViabilities) <= 0) {
-            $this->dispatchBrowserEvent('swal', [
-                'position' => 'center',
-                'icon'     => 'error',
-                'title'    => 'ERRO',
-                'html'     => 'Ocorreu algum erro interno onde não foi possível recuperar a lista, tente novamente.',
-                'timer'    => 10000,
-            ]);
+        if (!User::where('id', $this->responsible_id)->where('responsible', true)
+            ->whereHas('Companies', fn ($q) => $q->where('companies.id', $this->company_id))->exists()) {
+            $this->addError('responsible_id', 'O responsável não é da empreiteira escolhida.');
 
             return;
         }
 
-        $count = count($this->toViabilities);
+        $payload = [];
 
-        $company = Company::find($this->company_id)->name;
-        $user    = User::find($this->responsible_id)->name;
-
-        $this->dispatchBrowserEvent('alertar', [
-            'title' => "ENVIAR VIABILIDADE",
-            'msg'   => "
-                <p>Deseja enviar <span class='fw-bold'>{$count}</span> obra(s) para <span class='fw-bold'>{$company}</span>?</p>
-                <div class='card'>
-                    <div class='card-body text-left'>
-                        <p class='fw-bold'>Responsável:<span class='fw-normal'> {$user}</span></p>
-                    </div>
-                </div>
-            ",
-            'icon'          => 'question',
-            'btnOktxt'      => 'Sim, Envie!',
-            'btnCanceltxt'  => 'Não, Cancele',
-            'action'        => 'd1b5f6f9e5e1c1e8e4e8e5e8e5e8e5e8',
-            'confirm'       => 'Sim envie',
-            'cancel_titulo' => 'Cancelado!',
-            'cancel_msg'    => 'Nenhuma Ordem foi Enviada!',
-
-        ]);
-
-    }
-
-    public function removeViability($key)
-    {
-        if (isset($this->toViabilities[$key])) {
-            unset($this->toViabilities[$key]);
+        foreach ($this->items as $id => $item) {
+            $payload[$id] = ['contratar' => !empty($item['contratar']), 'reter' => !empty($item['reter']), 'files' => $this->uploads[$id] ?? []];
         }
-
-        if (count($this->toViabilities) <= 0) {
-            $this->closeAll();
-        }
-    }
-
-    public function goViability()
-    {
-        $note = '';
-
-        DB::beginTransaction();
 
         try {
-            foreach ($this->toViabilities as $toViability) {
+            $count = app(HiringReturnService::class)->viabilize($payload, (string) $this->company_id, (string) $this->responsible_id, auth()->user());
+        } catch (\Throwable $e) {
+            $this->errorAlert($e, 'Não foi possível enviar para a viabilidade', ErrorCode::HiringUnexpected, ['component' => static::class]);
 
-                $hiring = HiringWaiting::find($toViability['waiting']['id']);
-
-                if ($hiring) {
-                    $hiring->update([
-                        'complete' => true,
-                    ]);
-
-                    $hiring->save();
-
-                } else {
-                    throw new Exception("Um ou mais registros não foram encontrados", 1);
-                }
-
-                $viability = ModelsViability::create([
-                    'note_id'         => $toViability['note']['id'],
-                    'user_id'         => Auth()->User()->id,
-                    'company_id'      => $this->company_id,
-                    'engineer_id'     => $this->responsible_id,
-                    'sended_at'       => $toViability['reter'] ? null : date('Y-m-d H:i:s'),
-                    'visible_partner' => $toViability['reter'] ? true : false,
-                    'hired'           => $toViability['contratar'] ? true : false,
-                    'hired_at'        => $toViability['contratar'] ? date('Y-m-d H:i:s') : null,
-                    'status'          => $toViability['reter'] ? 16 : 1,
-                ]);
-
-                $orders = Order::where('statusSist', 'NOT LIKE', 'ENC%')
-                                ->where('statusSist', 'NOT LIKE', 'ENT%')
-                                ->where('note_id', $toViability['note']['id'])
-                                ->get();
-
-                if ($orders->count()) {
-                    foreach ($orders as $order) {
-                        $viability->orders()->syncWithoutDetaching([$order->id]);
-                    }
-                } else {
-                    throw new Exception("Um ou mais registros não possue(m) Ordem(ns) válida(s) para contratação", 1);
-                }
-
-                if (isset($toViability['temp_files']['files']) && count($toViability['temp_files']['files']) > 0) {
-
-                    $note = Note::find($toViability['note']['id']);
-
-                    if ($note->exists()) {
-                        foreach ($toViability['temp_files']['files'] as $index => $file) {
-                            $new_name = 'PROJETO_DESE_' . $note->note . '_F' . str_pad($index + 1, 2, '0', STR_PAD_LEFT) . '-' . str_pad(count($toViability['temp_files']['files']), 2, '0', STR_PAD_LEFT);
-                            $rev      = File::where('file_name', 'like', $new_name . "%")->count();
-
-                            $createdFile = app(FileUploadService::class)->create(
-                                $file,
-                                $note,
-                                '/arquivos/PROJETO',
-                                $new_name . "_Rev-" . $rev,
-                                $file->extension(),
-                                [
-                                    'service_id' => null,
-                                    'suspicious' => false,
-                                ],
-                            );
-
-                            // Garante que o arquivo fique associado a origem (viabilidade)
-                            $viability->files()->syncWithoutDetaching([$createdFile->id]);
-                        }
-                    }
-                }
-
-            }
-
-            DB::commit();
-
-            $this->dispatchBrowserEvent('swal', [
-                'position' => 'center',
-                'icon'     => 'success',
-                'title'    => 'SUCESSO',
-                'html'     => 'A Viabilidade foi enviada com sucesso.',
-                'timer'    => 5000,
-            ]);
-
-            $this->closeAll();
-
-        } catch (\Throwable $th) {
-            DB::rollBack();
-            $this->dispatchBrowserEvent('swal', [
-                'position' => 'center',
-                'icon'     => 'error',
-                'title'    => 'ERRO',
-                'html'     => 'Ocorreu um erro ao tentar enviar a viabilidade, tente novamente.<br><br>' . UnexpectedError::message($th, ErrorCode::HiringUnexpected, ['component' => static::class]),
-                // 'timer'    => 10000,
-            ]);
+            return;
         }
 
+        $this->dispatchBrowserEvent('swal', [
+            'position' => 'center',
+            'icon'     => 'success',
+            'title'    => 'Enviado para a viabilidade',
+            'html'     => $count === 1 ? '1 obra seguiu para a viabilidade.' : "{$count} obras seguiram para a viabilidade.",
+            'timer'    => 5000,
+        ]);
+
+        $this->close();
+        $this->emitTo('construction.hiring.waiting', 'refresh_list');
     }
 
-    public function closeAll()
+    public function close(): void
     {
-        $this->toViabilities  = [];
-        $this->notes          = null;
-        $this->company_id     = null;
-        $this->responsible_id = null;
+        $this->resetForm();
+        $this->open = false;
+    }
+
+    private function resetForm(): void
+    {
+        $this->items          = [];
+        $this->uploads        = [];
+        $this->company_id     = '';
+        $this->responsible_id = '';
         $this->resetErrorBag();
         $this->resetValidation();
-
-        $this->emitUp('cleanAll');
-        $this->dispatchBrowserEvent('hideModal');
     }
 
     public function render()
     {
-        return view('livewire.construction.hiring.actions.waitinghiring');
+        $reclaims = $this->open
+            ? app(HiringReturnQuery::class)->query(['ids' => array_keys($this->items)])
+                ->with(['Note:id,note,rubrica,lexp', 'Note.Orders' => fn ($q) => $q->select('id', 'note_id', 'ordem')
+                    ->where('statusSist', 'not like', 'ENC%')->where('statusSist', 'not like', 'ENT%'),
+                    'Note.Files' => fn ($q) => $q->select('id', 'note_id', 'file_name')->where('file_name', 'like', 'PROJETO%'), 'Service:uuid,service'])
+                ->get()->keyBy('id')
+            : collect();
+
+        return view('livewire.construction.hiring.actions.waitinghiring', [
+            'reclaims'     => $reclaims,
+            'companies'    => $this->open ? Company::whereRelation('contracts', 'construction', true)->orderBy('name')->get(['id', 'name']) : collect(),
+            'responsibles' => $this->open && $this->company_id
+                ? User::where('responsible', true)->whereHas('Companies', fn ($q) => $q->where('companies.id', $this->company_id))->orderBy('name')->get(['id', 'name'])
+                : collect(),
+        ]);
     }
 }

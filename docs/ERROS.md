@@ -160,6 +160,45 @@ Como entra no padrão:
 | D{UF}-358 | Já existe descancelamento em aberto para o mesmo escopo. | Seguir a solicitação aberta. |
 | D{UF}-379 | Regra do descancelamento sem código específico. | Ler a mensagem. |
 
+## Contratação (500–549)
+
+Telas `construction.*` (menu da Contratação). Exceção `App\Services\Hiring\HiringException`. Sub-faixas: 500–509 retorno interno · 510–519 lista de contratação e envio à viabilidade · 520–529 à contratar · 530–539 obras contratadas · 540–548 consulta e responsável.
+
+| Código | Causa | O que fazer |
+|---|---|---|
+| D{UF}-500 | Serviço de destino do retorno interno não aceita retorno (`canReturn`). | Escolher outro serviço. |
+| D{UF}-501 | O retorno interno não está mais na lista "Aguardando retorno interno" (já decidido ou excluído). | Atualizar a tela. |
+| D{UF}-502 | O retorno interno ainda está em resolução: só depois de resolvido dá para enviar à viabilidade ou devolver. | Aguardar o serviço resolver. |
+| D{UF}-503 | Devolver exige atividade aberta para o retorno; este não tem. | Abrir novo retorno interno. |
+| D{UF}-504 | O retorno interno não é acompanhado pela Contratação (sem espera aberta). | Atualizar a tela. |
+| D{UF}-508 | A obra não tem ordem aberta (fora ENT/ENC) para a viabilidade. | Conferir as ordens no SAP. |
+| D{UF}-509 | Nenhuma obra ou retorno interno selecionado. | Marcar as linhas. |
+| D{UF}-510 | Lista de Contratação: obra marcada para viabilidade ou retorno interno não está mais disponível (já tem viabilidade, está em retorno interno ou saiu das regras da lista). | Atualizar a tela. |
+| D{UF}-511 | Envio à viabilidade: a obra não tem ordem aberta (fora ENT/ENC) para vincular. | Conferir as ordens no SAP. |
+| D{UF}-520 | À contratar: "Contratar" sem nenhuma obra marcada. | Marcar as obras e repetir. |
+| D{UF}-521 | À contratar: obra marcada saiu da lista (já contratada, concluída ou inexistente). | Atualizar a tela; conferir em Obras contratadas. |
+| D{UF}-522 | À contratar: viabilidade não aprovada ou rejeitada não pode ser contratada. | Aguardar a aprovação da viabilidade. |
+| D{UF}-523 | Usuário sem vínculo de serviço com a Contratação tentou agir na tela (À contratar ou modal de edição). | Pedir o acesso ao administrador. |
+| D{UF}-524 | Editar/recontratar: viabilidade inexistente ou fora das listas da Contratação. | Atualizar a tela. |
+| D{UF}-525 | Editar: trocar parceira/responsável de viabilidade já concluída. | Usar "Recontratação" (cria novo envio). |
+| D{UF}-526 | Editar em massa sem nenhuma viabilidade selecionada. | Marcar as viabilidades e repetir. |
+| D{UF}-530 | Obras contratadas: a obra pedida (editar, excluir, baixar arquivo) não está na lista (inexistente, já excluída ou não contratada). | Atualizar a tela. |
+| D{UF}-531 | Obras contratadas: exclusão depois de 24 h da criação do registro (só o superadm exclui depois disso). | Pedir ao superadm. |
+| D{UF}-549 | Regra da Contratação sem código específico. | Ler a mensagem. |
+
+## Usuários (550–569)
+
+Administração → Cadastros → Usuários (`Admin\User\Table`, editor `Admin\User\Actions\Usuario`). Exceção `App\Services\Users\UserAdminException`. Busca por contexto e duplicidade: `docs/admin/USUARIOS.md`.
+
+| Código | Causa | O que fazer |
+|---|---|---|
+| D{UF}-550 | "Novo usuário": há cadastro que provavelmente é a mesma pessoa e ele não foi conferido (nem reativado, nem descartado com justificativa). | Conferir os parecidos; reativar o antigo ou justificar por que é outra pessoa. |
+| D{UF}-551 | O usuário pedido não está no alcance de quem age (empresa fora das visíveis do perfil contrato) ou não existe mais. | Atualizar a tela; pedir à administração EDP. |
+| D{UF}-552 | Remover a si mesmo ou o administrador principal. | Pedir a outro administrador. |
+| D{UF}-553 | O e-mail já pertence a outro cadastro, ativo ou removido. | Usar "Conferir" do assistente e reativar o cadastro antigo. |
+| D{UF}-554 | Reativar ou trazer para a sua empresa um cadastro de empresa que você não administra. | Pedir à administração EDP a transferência. |
+| D{UF}-569 | Regra do cadastro de usuários sem código específico. | Ler a mensagem. |
+
 ## Não previstos (900–999)
 
 | Código | Onde | O que fazer |

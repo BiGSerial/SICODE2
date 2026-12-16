@@ -1,195 +1,186 @@
-<div>
-    <div class="d-flex align-items-center justify-content-between mb-3">
-        <!-- Campo de busca com botão e tooltip -->
-        <div class="input-group me-3" style="width: 250px;">
-            <select class="form-select" wire:model="perPage" aria-label="Itens por página">
-                <option value="20">20 itens</option>
-                <option value="50">50 itens</option>
-                <option value="100">100 itens</option>
-                <option value="250">250 itens</option>
-                <option value="500">500 itens</option>
-            </select>
+@php
+    $hasCriteria = $this->hasCriteria();
+    $rows        = collect($lists->items());
+@endphp
 
+{{-- CONSULTA DE NOTAS/OV DA CONTRATAÇÃO (só consulta, sem ação de fluxo). Padrão: docs/PADRAO_LISTAS_OPERACIONAIS.md, variante de
+     controle (§10): sem cor de linha; a situação vive no selo. Consulta em App\Services\Hiring\HiringLookupQuery, linha pronta em
+     App\Services\Hiring\HiringLookupRowPresenter. --}}
+<div class="closure-dash my-panel ops-list ops-control">
+
+    <x-ops.hero
+        class="ops-hero--control"
+        :eyebrow="'Consulta · ' . ($service?->service ?: 'Contratação de obras')"
+        title="Situação de contratação das obras"
+        subtitle="Obras com a operação 0010 aberta: em que pé está cada uma na Contratação e de quem é a vez."
+        :updated-at="null">
+        <div class="d-flex flex-wrap gap-2 justify-content-end align-items-center">
+            <span class="ops-mode-pill" title="Aqui só se consulta; as ações ficam nas listas da Contratação."><i class="ri-search-eye-line" aria-hidden="true"></i> Consulta</span>
+            @if ($service)
+                <a class="btn btn-light btn-sm btn-dash" href="{{ route('construction.main', ['service' => $service->uuid]) }}"><i class="ri-arrow-left-right-line" aria-hidden="true"></i> Ir para a Lista de {{ $service->service }}</a>
+            @endif
         </div>
-        <div class="input-group me-3">
-            <input type="text" class="form-control" placeholder="Buscar..." aria-label="Buscar"
-                wire:model.debounce.1s="search">
-            <span data-bs-toggle="tooltip" data-bs-trigger="hover" data-bs-placement="top" data-bs-content="Multinotas">
-                <button class="btn btn-outline-secondary" type="button" data-bs-toggle="modal"
-                    data-bs-target="#modal_multi_notas" title="Multinotas">
-                    <i class="ri-checkbox-multiple-blank-fill"></i>
+    </x-ops.hero>
+
+    <section class="ops-stats" aria-label="Obras por situação na Contratação">
+        <x-ops.stat tone="teal" label="Obras" :value="number_format($counts['total'], 0, ',', '.')" icon="ri-building-2-line"
+            :active="$situation === ''" wire:click.prevent="toggleSituation('')" title="Todas as obras do recorte" />
+        @foreach ($situations as $key => $def)
+            <x-ops.stat :tone="$def['tone']" :label="$def['label']" :value="number_format($counts[$key], 0, ',', '.')" :icon="$def['icon']"
+                :active="$situation === $key" wire:click.prevent="toggleSituation('{{ $key }}')" wire:key="situation-{{ $key }}" :title="$def['hint']" />
+        @endforeach
+    </section>
+
+    <section class="ops-toolbar" aria-label="Filtros da consulta">
+        <div class="ops-toolbar-row">
+            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota, OV ou ordem…" label="Buscar nota, OV ou ordem">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#hiringLookupMulti" title="Buscar várias notas ou ordens de uma vez" aria-label="Buscar várias notas ou ordens de uma vez">
+                    <i class="ri-list-check-2" aria-hidden="true"></i>
                 </button>
-            </span>
+            </x-ops.search>
+
+            <x-ops.segmented name="hiringLookupType" label="Tipo de nota" wire:model="typeNote" :options="['1' => 'Nota', '2' => 'OV', '' => 'Ambos']" />
+
+            <span class="ops-toolbar-spacer"></span>
+
+            @if ($hasCriteria)
+                <button type="button" class="ops-chips-clear" wire:click="clearAllCriteria"><i class="ri-filter-off-line" aria-hidden="true"></i> Limpar filtros</button>
+            @endif
         </div>
 
-        <!-- Botões do tipo radio para seleção individual -->
-        <div class="btn-group me-3" role="group" aria-label="Seleção de Opções">
-            <input type="radio" class="btn-check" name="selecao" id="nota" autocomplete="off"
-                wire:model="typeNote" value="1">
-            <label class="btn btn-outline-primary" for="nota">Nota</label>
-
-            <input type="radio" class="btn-check" name="selecao" id="ov" autocomplete="off"
-                wire:model="typeNote" value="2">
-            <label class="btn btn-outline-primary" for="ov">Ov</label>
-
-            <input type="radio" class="btn-check" name="selecao" id="ambas" autocomplete="off"
-                wire:model="typeNote" value="">
-            <label class="btn btn-outline-primary" for="ambas">Ambas</label>
+        <div class="ops-toolbar-row">
+            <span class="ops-toolbar-label">Filtros</span>
+            <x-ops.filters :payload="$this->listFilterPayload()" />
         </div>
 
-        <!-- Botão SEM ATRIBUIÇÃO com indicador de ativado/desativado -->
+        @if ($this->hasListFilters() || $multiSearch)
+            <div class="ops-toolbar-row">
+                @if ($multiSearch)
+                    <div class="ops-chips" aria-label="Busca em massa">
+                        <span class="ops-chip">
+                            <span title="{{ implode(', ', $multiSearch) }}"><strong>Busca em massa:</strong> {{ count($multiSearch) }} {{ count($multiSearch) === 1 ? 'código' : 'códigos' }}</span>
+                            <button type="button" class="btn-close" aria-label="Remover busca em massa" wire:click="clearMultiSearch"></button>
+                        </span>
+                    </div>
+                @endif
+                <x-ops.chips :chips="$this->listFilterChips()" />
+            </div>
+        @endif
+    </section>
 
+    <section class="mp-panel" aria-label="Obras em situação de contratação">
+        <div class="mp-panel-head">
+            <div>
+                <h2 class="mp-panel-title">Obras em situação de contratação</h2>
+                <div class="mp-panel-sub">{{ number_format($lists->total(), 0, ',', '.') }} {{ $lists->total() === 1 ? 'obra' : 'obras' }}@if ($hasCriteria) com os filtros atuais @endif</div>
+            </div>
+            <span class="mp-pill" wire:loading.delay>Atualizando…</span>
+        </div>
 
-        <!-- Quatro botões alinhados -->
-        <div class="btn-group" role="group" aria-label="Ações">
-            @livewire('components.filter.filter', ['myKey' => 'operacao', 'sendFilter' => '', 'model' => 'App\Models\Operation', 'column' => 'cenTrab', 'filter' => 'Empreiteira', 'group_filter' => 'lookatnotes', 'values' => 'cenTrab', 'direction' => 'ASC', 'query' => "operacao = '0010'"], key('operacao'))
-            @livewire('components.filter.filter', ['myKey' => 'rubrica', 'sendFilter' => '', 'model' => 'App\Models\Note', 'column' => 'rubrica', 'filter' => 'Rubrica', 'group_filter' => 'lookatnotes', 'values' => 'rubrica', 'direction' => 'ASC', 'query' => ''], key('rubrica'))
-            @livewire('components.filter.filter', ['myKey' => 'region', 'sendFilter' => 'city', 'model' => 'App\Models\City', 'column' => 'baseConstrucao', 'filter' => 'Regiao', 'group_filter' => 'lookatnotes', 'values' => 'baseConstrucao', 'direction' => 'ASC', 'query' => ''], key('region'))
-            {{-- @livewire('components.filter.filter', ['myKey' => 'regional', 'sendFilter' => 'city', 'model' => 'App\Models\City', 'column' => 'regional', 'filter' => 'Regional', 'group_filter' => 'lookatnotes', 'values' => 'regional', 'direction' => 'ASC', 'query' => ''], key('regional')) --}}
-            @livewire('components.filter.filter', ['myKey' => 'city', 'sendFilter' => '', 'model' => 'App\Models\City', 'column' => 'cidade', 'filter' => 'Municipio', 'group_filter' => 'lookatnotes', 'values' => 'cidade', 'direction' => 'ASC', 'query' => ''], key('city'))
-            @livewire('components.filter.remove-all', ['group_filter' => 'lookatnotes'], key('removeAll'))
-        </div>
-    </div>
+        <x-ops.skeleton wire:loading.delay.class.remove="d-none" class="d-none" :rows="min(10, max(4, $rows->count()))" :cols="12" />
 
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <div>
-            {{ $lists->links() }}
-        </div>
-        <div>
-            <span class="text-muted">Mostrando {{ $lists->firstItem() ?? 0 }} - {{ $lists->lastItem() ?? 0 }} de
-                {{ $lists->total() ?? 0 }} resultados</span>
-        </div>
-    </div>
-    <div class="card">
-        <div class="card-header py-1 edp-bg-sprucegreen-100 edp-text-verde-dark">
-            <h4 class="card-title py-1 my-1">OBRAS EM SITUAÇÃO DE CONTRATAÇÃO</h4>
-        </div>
-        <div class="table-responsible">
-            @if ($lists->count())
-                <table class="table table-sm table-condensed table-striped table-hover">
+        @if ($rows->isEmpty())
+            <div class="mp-panel-body">
+                <x-closure.empty-state
+                    :title="$hasCriteria ? 'Nenhuma obra para os filtros escolhidos' : 'Nenhuma obra em situação de contratação'"
+                    :text="$hasCriteria ? 'Ajuste ou limpe os filtros para ver mais obras.' : 'Quando uma nota ou OV tiver a operação 0010 aberta para contratar, ela aparece aqui.'"
+                    icon="ri-search-eye-line" />
+                @if ($hasCriteria)
+                    <div class="text-center mt-2"><button type="button" class="btn btn-outline-primary btn-sm btn-dash" wire:click="clearAllCriteria">Limpar filtros</button></div>
+                @endif
+            </div>
+        @else
+            <div class="ops-table-wrap" wire:loading.delay.class="d-none">
+                <table class="table ops-table">
+                    <colgroup>
+                        @foreach ([140, 140, 130, 110, 104, 100, 100, 100, 100, 160, 170, 110] as $w)
+                            <col style="width: {{ $w }}px">
+                        @endforeach
+                    </colgroup>
                     <thead>
-                        <tr class="align-middle table-dark">
-
-                            <th class="text-center" scope="col">Nota</th>
-                            <th class="text-center" scope="col">RUBRICA</th>
-                            <th class="text-center" scope="col">MUNICÍPIO</th>
-                            <th class="text-center" scope="col">DATA STATUS</th>
-                            <th class="text-center" scope="col">ANALISE EM</th>
-                            <th class="text-center" scope="col">RI EM (1º)</th>
-                            <th class="text-center" scope="col">RI FIM (ULTIMO)</th>
-                            <th class="text-center" scope="col">APROVADO EM</th>
-                            <th class="text-center" scope="col">AGUARDANDO</th>
+                        <tr>
+                            <th>Nota/OV</th>
+                            <th class="is-left">Rubrica</th>
+                            <th class="is-left">Município</th>
+                            <th>Empreiteira</th>
+                            <th>Data do status</th>
+                            <th>Análise em</th>
+                            <th>RI início (1º)</th>
+                            <th>RI fim (último)</th>
+                            <th>Aprovado em</th>
+                            <th>Situação</th>
+                            <th>Localização</th>
+                            <th>Aguardando</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach ($lists as $list)
-                            @php
-                                $init_analise = $list->approval?->created_at
-                                    ? $list->approval?->created_at->format('d/m/Y')
-                                    : '---';
-                                $ri_fim =
-                                    $list->approval?->reclaims?->last() &&
-                                    $list->approval?->reclaims?->last()->completed
-                                        ? $list->approval?->reclaims?->last()->completed_at->format('d/m/Y')
-                                        : '---';
-                                $ri_init =
-                                    $list->approval?->reclaims?->first() &&
-                                    $list->approval?->reclaims?->first()->created_at
-                                        ? $list->approval?->reclaims?->first()->created_at->format('d/m/Y')
-                                        : '---';
-
-                                $approved_at = $list->approval?->approved
-                                    ? $list->approval?->approved_at->format('d/m/Y')
-                                    : '---';
-
-                                if ($init_analise == '---') {
-                                    $responsible = 'PROGRAMADOR';
-                                } elseif ($approved_at !== '---') {
-                                    $responsible = 'CONTRATANTE';
-                                } elseif ($ri_init == '---') {
-                                    $responsible = 'PROGRAMADOR';
-                                } elseif ($ri_fim == '---') {
-                                    $responsible = 'CIP';
-                                } else {
-                                    $responsible = 'PROGRAMADOR';
-                                }
-
-                            @endphp
-                            <tr class="align-middle">
-
-                                <td class="text-center fw-bold">
-                                    {{ $list->note }}
+                        @foreach ($rows as $row)
+                            <tr wire:key="lookup-{{ $row['id'] }}">
+                                <td>
+                                    <x-ops.note :note="$row['note']" :sub="$row['ordersLabel']" />
                                 </td>
-                                <td class="text-center">
-                                    {{ $list->rubrica }}
+                                <td class="is-left"><span class="d-block text-truncate" title="{{ $row['rubrica'] }}">{!! $row['rubrica'] ? e($row['rubrica']) : '<span class="ops-empty">—</span>' !!}</span></td>
+                                <td class="is-left"><span class="d-block text-truncate" title="{{ $row['city'] }}">{!! $row['city'] ? e($row['city']) : '<span class="ops-empty">—</span>' !!}</span></td>
+                                <td>
+                                    @if ($row['contractors'])
+                                        <span class="d-block text-truncate" title="Centro de trabalho da operação 0010: {{ implode(', ', $row['contractors']) }}">{{ implode(', ', $row['contractors']) }}</span>
+                                    @else
+                                        <span class="ops-empty">—</span>
+                                    @endif
                                 </td>
-                                <td class="text-center">
-                                    {{ $list->lexp }}
+                                <td><x-ops.date :date="$row['dtStatus']" :since="true" :hint="$row['nstats'] ? 'Status ' . $row['nstats'] . ' desde esta data' : 'Data do status atual da nota'" /></td>
+                                <td><x-ops.date :date="$row['analysisAt']" hint="Envio para a análise" /></td>
+                                <td><x-ops.date :date="$row['riStart']" :hint="$row['riCount'] ? 'Início do 1º retorno interno da análise (' . $row['riCount'] . ' no total)' : 'Sem retorno interno na análise'" /></td>
+                                <td><x-ops.date :date="$row['riEnd']" hint="Conclusão do último retorno interno da análise" /></td>
+                                <td><x-ops.date :date="$row['approvedAt']" hint="Aprovação da análise" /></td>
+                                <td>
+                                    @php
+                                        $detail = $row['situation']['detail'];
+                                        $detailText = $detail ? trim(($detail['company'] ?: '—') . ($detail['date'] ? ' · ' . $detail['date']->format('d/m/Y') : '')) : null;
+                                    @endphp
+                                    <x-ops.badge :tone="$row['situation']['tone']" :label="$row['situation']['label']" :icon="$row['situation']['icon']"
+                                        :hint="collect([$detailText, $row['situation']['hint']])->filter()->implode(' · ')" />
                                 </td>
-                                <td class="text-center">
-                                    {{ $list->dt_status?->format('d/m/Y') }}
+                                <td>
+                                    @if ($row['location'])
+                                        <x-ops.badge :tone="$row['location']['tone']" :label="$row['location']['place']" :icon="$row['location']['icon']"
+                                            :hint="collect([$row['location']['detail'], $row['location']['hint']])->filter()->unique()->implode(' · ')" />
+                                    @else
+                                        <span class="ops-empty">—</span>
+                                    @endif
                                 </td>
-                                <td class="text-center">
-                                    {{ $init_analise }}
-                                </td>
-                                <td class="text-center">
-                                    {{ $ri_init }}
-                                </td>
-                                <td class="text-center">
-                                    {{ $ri_fim }}
-                                </td>
-                                <td class="text-center">
-                                    {{ $approved_at }}
-                                </td>
-                                <td class="text-center fw-bold">
-                                    {{ $responsible }}
-                                </td>
+                                <td><x-ops.badge :tone="$row['waiting']['tone']" :label="$row['waiting']['label']" :hint="$row['waiting']['hint']" /></td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
-            @else
-                <div class="card-body">
-                    <div class="alert alert-warning" role="alert">
-                        <h4 class="text-center fw-bold">Sem resultados</h4>
-                        <p class="text-center">Não foram encontrados resultados para a pesquisa realizada.</p>
-                    </div>
+            </div>
+        @endif
+
+        <x-ops.pager :paginator="$lists" :per-page="$perPage" :sizes="[25, 50, 100, 200]" />
+    </section>
+
+    {{-- MODAIS --}}
+    <div wire:ignore.self class="modal fade ops-modal" id="hiringLookupMulti" tabindex="-1" aria-labelledby="hiringLookupMultiLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content closure-dash ops-list">
+                <div class="modal-header">
+                    <h1 class="modal-title" id="hiringLookupMultiLabel">
+                        <span class="modal-eyebrow">Busca</span>
+                        Buscar em massa
+                    </h1>
+                    <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="modal" aria-label="Fechar"></button>
                 </div>
-            @endif
-        </div>
-    </div>
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <div>
-            {{ $lists->links() }}
-        </div>
-        <div>
-            <span class="text-muted">Mostrando {{ $lists->firstItem() ?? 0 }} - {{ $lists->lastItem() ?? 0 }} de
-                {{ $lists->total() ?? 0 }} resultados</span>
-        </div>
-    </div>
-
-    {{-- MODALS --}}
-    <div wire:ignore.self class="modal fade" id="modal_multi_notas" tabindex="-1"
-        aria-labelledby="exampleModalLabel" aria-hidden="true">
-
-
-        <div class="modal-dialog">
-
-            <div class="modal-content edp-bg-stategrey-50">
-                <div class="modal-header edp-bg-sprucegreen-70 text-edp-verde">
-                    Buscar Multi-Notas
-                </div>
-                <div>
-                    <textarea class="form-control" name="advancedSearch" id="advancedSearch" cols="50" rows="10"
-                        wire:model.defer="advancedSearch"></textarea>
+                <div class="modal-body">
+                    <label class="form-label" for="hiringLookupAdvancedSearch">Notas, OVs ou ordens</label>
+                    <textarea class="form-control" id="hiringLookupAdvancedSearch" rows="8" wire:model.defer="advancedSearch" wire:keydown.ctrl.enter="buscarMulti"
+                        placeholder="Cole uma nota ou ordem por linha, ou separe por espaço, vírgula ou ponto e vírgula."></textarea>
                 </div>
                 <div class="modal-footer">
-
-                    <button type="button" class="btn btn-primary" wire:click="buscarMulti">OK</button>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" wire:click="buscarMulti"><i class="ri-search-line" aria-hidden="true"></i> Aplicar busca</button>
                 </div>
             </div>
-
         </div>
-
     </div>
 </div>

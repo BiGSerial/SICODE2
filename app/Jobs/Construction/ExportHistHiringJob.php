@@ -3,19 +3,21 @@
 namespace App\Jobs\Construction;
 
 use App\Exports\Viability\HistoricReport;
-use App\Models\Note;
 use App\Models\User;
-use App\Models\Viability;
 use App\Notifications\SystemNotification;
+use App\Services\Hiring\HiringHistoryQuery;
+use App\Support\Notifications\UserNotificationData;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Queue\{InteractsWithQueue, SerializesModels};
+use Illuminate\Support\Facades\{Log, Storage};
 use Throwable;
 
+/**
+ * Excel da tela "Obras contratadas" (`Construction\Hiring\Histhiring`): mesmas linhas e mesma ordem da tela, pela consulta
+ * única `HiringHistoryQuery` (os parâmetros são os `queryFilters()` do componente).
+ */
 class ExportHistHiringJob implements ShouldQueue
 {
     use Dispatchable;
@@ -25,10 +27,13 @@ class ExportHistHiringJob implements ShouldQueue
 
     /** @var array<string,mixed> */
     public array $params;
+
     public string $userId;
 
-    public $tries   = 2;
+    public $tries = 2;
+
     public $backoff = [30, 120];
+
     public int $timeout = 1200; // 20 min
 
     public function __construct(array $params, string $userId)
@@ -40,118 +45,33 @@ class ExportHistHiringJob implements ShouldQueue
 
     public function handle(): void
     {
-        $user = User::find($this->userId);
+        $user     = User::find($this->userId);
         $filePath = null;
 
         try {
-            $query = Viability::query()->where('hired', true);
-
-            $dateBy = $this->params['dateBy'] ?? 'sended_at';
-            $dateIn = $this->params['date_in'] ?? null;
-            $dateOut = $this->params['date_out'] ?? null;
-
-            if ($dateBy && ($dateIn || $dateOut)) {
-                if ($dateIn && !$dateOut) {
-                    $query->whereDate($dateBy, '>=', $dateIn);
-                }
-
-                if (!$dateIn && $dateOut) {
-                    $query->whereDate($dateBy, '<=', $dateOut);
-                }
-
-                if ($dateIn && $dateOut) {
-                    $query->whereBetween($dateBy, [$dateIn, $dateOut]);
-                }
-            }
-
-            if (!empty($this->params['hasNoHired'])) {
-                $query->whereHas('Note.Orders', function ($o) {
-                    $o->whereRaw("LTRIM(statusSist) NOT LIKE 'ENT%'")
-                        ->whereRaw("LTRIM(statusSist) NOT LIKE 'ENC%'")
-                        ->whereRaw("LTRIM(statusSist) NOT LIKE 'CANCE%'")
-                        ->whereHas('Operations', function ($op) {
-                            $op->where('operacao', '0010')
-                                ->where('status', 'NOT LIKE', 'CONF%');
-                        });
-                });
-            }
-
-            $multipleSearch = $this->params['multipleSearch'] ?? [];
-            if (!empty($multipleSearch)) {
-                $query->whereRelation('Note', function ($q) use ($multipleSearch) {
-                    $q->whereIn('note', $multipleSearch)
-                        ->orWhereHas('orders', function ($q) use ($multipleSearch) {
-                            $q->whereIn('ordem', $multipleSearch);
-                        });
-                });
-            }
-
-            $search = $this->params['search'] ?? null;
-            if (!empty($search)) {
-                $query->where(function ($q) use ($search) {
-                    $q->whereRelation('Note', 'note', 'like', '%' . $search . '%')
-                        ->orWhereRelation('Note.Orders', 'ordem', 'like', '%' . $search . '%');
-                });
-            }
-
-            $filters = $this->params['filter'] ?? [];
-            if (!empty($filters['rubrica'])) {
-                $query->whereRelation('Note', function ($q) use ($filters) {
-                    $q->whereIn('rubrica', $filters['rubrica']);
-                });
-            }
-
-            if (!empty($filters['region'])) {
-                $query->whereHas('Note.City', function ($q) use ($filters) {
-                    $q->whereIn('regiao', $filters['region']);
-                });
-            }
-
-            if (!empty($filters['city'])) {
-                $query->whereRelation('Note', function ($q) use ($filters) {
-                    $q->whereIn('lexp', $filters['city']);
-                });
-            }
-
-            $data = $query
-                ->with([
-                    'Company',
-                    'Justification',
-                    'Note.Orders' => function ($q) {
-                        $q->where(function ($w) {
-                            $w->whereRaw("LTRIM(statusSist) NOT LIKE 'ENT%'")
-                                ->whereRaw("LTRIM(statusSist) NOT LIKE 'ENC%'")
-                                ->whereRaw("LTRIM(statusSist) NOT LIKE 'CANCE%'");
-                        });
-                    },
-                    'Note.Orders.Operations',
-                ])
-                ->orderBy($dateBy, 'DESC')
-                ->orderBy(
-                    Note::select('note')
-                        ->whereColumn('notes.id', 'viabilities.note_id'),
-                    'ASC'
-                )
+            // Sem a nota o relatório não tem linha (registro órfão): fica de fora só no Excel.
+            $data = HiringHistoryQuery::ordered($this->params)
+                ->whereHas('Note')
+                ->with(HiringHistoryQuery::exportRelations())
                 ->get();
 
-            $stamp = now()->format('YmdHis');
+            $stamp    = now()->format('YmdHis');
             $filePath = "exports/{$stamp}_hist_hiring.xlsx";
 
             Storage::disk('local')->makeDirectory('exports');
 
             (new HistoricReport($data))->store($filePath, 'local');
 
-            if ($user && Storage::disk('local')->exists($filePath)) {
-                $user->notify(new SystemNotification(
-                    'Exportacao concluida!',
-                    'Historico de viabilidades pronto para download.',
-                    Storage::url($filePath),
-                    4,
-                    []
-                ));
-            } else {
-                throw new \RuntimeException('Arquivo nao foi gerado no disco esperado.');
+            if (!Storage::disk('local')->exists($filePath)) {
+                throw new \RuntimeException('Arquivo não foi gerado no disco esperado.');
             }
+
+            $user?->notify(new SystemNotification(new UserNotificationData(
+                title: 'Exportação concluída!',
+                message: 'As obras contratadas estão prontas para download em Excel.',
+                link: Storage::url($filePath),
+                status: 'download',
+            )));
         } catch (Throwable $e) {
             Log::error('ExportHistHiringJob falhou', [
                 'user_id' => $this->userId,
@@ -175,14 +95,10 @@ class ExportHistHiringJob implements ShouldQueue
             'error'   => $exception->getMessage(),
         ]);
 
-        if ($user = User::find($this->userId)) {
-            $user->notify(new SystemNotification(
-                'Exportacao falhou',
-                'A geracao do relatorio de historico falhou apos novas tentativas.',
-                null,
-                5,
-                []
-            ));
-        }
+        User::find($this->userId)?->notify(new SystemNotification(new UserNotificationData(
+            title: 'Erro na exportação',
+            message: 'Não foi possível gerar o Excel das obras contratadas. Tente novamente com um período menor ou fale com o suporte.',
+            status: 'error',
+        )));
     }
 }

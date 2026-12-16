@@ -1,167 +1,123 @@
-@php
-
-    use App\Helpers\SelectOptions;
-
-@endphp
+{{-- Modal "Enviar para viabilidade" da Lista de Contratação (padrão .ops-modal, docs/PADRAO_LISTAS_OPERACIONAIS.md §11).
+     Aberto por estado (`$open`); a confirmação do envio é do SweetAlert2 (`data-confirm`). Uma raiz só. --}}
 <div>
-    <x-show-loading />
-    <div wire:ignore.self class="modal" tabindex="-1" id="modal_viability">
-        <div class="modal-dialog modal-xl">
-            <div class="modal-content edp-bg-stategrey-50">
-                <div class="modal-header edp-bg-sprucegreen-70 text-edp-verde">
-                    <h5 class="modal-title">VIABILIDADE</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    @if ($open)
+        <x-ops.modal title="Enviar para viabilidade" eyebrow="Contratação de obras" close="closeAll" size="modal-xl">
+            <p class="ops-modal-note">
+                Escolha a empreiteira e o responsável que vão receber as obras. <strong>Contratar</strong> já marca a obra como contratada;
+                <strong>Reter</strong> grava a viabilidade sem enviar (fica só visível para a parceira). Obras sem arquivo de projeto podem receber os projetos aqui.
+            </p>
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold text-uppercase small" for="viabCompany">Empreiteira</label>
+                    <select id="viabCompany" class="form-select @error('company_id') is-invalid @enderror" wire:model="company_id">
+                        <option value="">Selecione…</option>
+                        @foreach ($companies as $company)
+                            <option value="{{ $company->id }}">{{ $company->name }}</option>
+                        @endforeach
+                    </select>
+                    @error('company_id')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
-                <div class="modal-body">
-                    <div class="card">
-                        <div class="card-header edp-bg-sprucegreen-70 text-edp-verde d-flex justify-content-start">
-                            <h4 class="my-auto">Dados de Envio</h4>
-                        </div>
-                        <div class="card-body d-flex justify-content-between">
-                            <div class="mb-3 col-5">
-                                <label for="form-label" class="text-secondary">Selecione a Empreiteira</label>
-                                <select class="form-select border-secondary" wire:model="company_id">
-                                    <option>----</option>
-                                    @if ($companies)
-                                        @foreach ($companies as $company)
-                                            <option value="{{ $company->id }}">{{ $company->name }}</option>
-                                        @endforeach
-                                    @endif
-                                </select>
-                                @error('company_id')
-                                    <span class="text-danger">{{ $message }}</span>
-                                @enderror
-                            </div>
-                            <div class="mb-3 col-5">
-                                <label for="form-label" class="text-secondary">Selecione o Responsável</label>
-                                <select class="form-select border-secondary" wire:model.defer="responsible_id">
-                                    @if ($responsibles)
-                                        <option>----</option>
-                                        @foreach ($responsibles as $responsible)
-                                            <option value="{{ $responsible->id }}">{{ $responsible->name }}</option>
-                                        @endforeach
-                                    @endif
-                                </select>
-                                @error('responsible_id')
-                                    <span class="text-danger">{{ $message }}</span>
-                                @enderror
-                            </div>
-                        </div>
-                    </div>
-                    <div class="card">
-                        <div class="card-header edp-bg-sprucegreen-70 text-edp-verde d-flex justify-content-start">
-                            <h4 class="my-auto">Obras para Viabilidade</h4>
-                        </div>
-                        <table class="table table-sm table-condensed table-striped">
-                            <thead>
-                                <tr class="align-middle text-center">
-                                    <th scope="">
-                                        <div class="form-check">
-                                            {{-- <input type="checkbox" class="form-check-input border-secondary"
-                                                id="contratar" wire:model="hiringAll" wire:click="selectAllHiring"
-                                                @checked($this->checkAllHiringSelected()) /> --}}
-                                            <label class="form-check-label">Contratar</label>
-                                        </div>
-                                    </th>
-                                    <th scope="">
-                                        {{-- <div class="form-check">
-                                            <input type="checkbox" class="form-check-input border-secondary"
-                                                id="reter" wire:model="reteinAll" wire:click="selectAllRetain"
-                                                @checked($this->checkAllRetainSelected()) /> --}}
-                                        <label class="form-check-label">Reter</label>
-                                    </th>
-
-                                    </th>
-                                    <th scope="col">Obra</th>
-                                    <th scope="col">Ordens</th>
-                                    <th scope="col">Rubrica</th>
-                                    <th scope="col">Município</th>
-                                    <th scope="col">Arquivos</th>
-                                    <th scope="col"></th>
-                                    <th scope="col"></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @if (count($toViabilities))
-                                    @foreach ($toViabilities as $key => $viability)
-                                        <tr class="align-middle text-center">
-                                            <td><input type="checkbox" class="form-check-input border-secondary"
-                                                    id="contratar"
-                                                    wire:model="toViabilities.{{ $key }}.contratar" /></td>
-                                            <td><input type="checkbox" class="form-check-input border-secondary"
-                                                    id="reter" wire:model="toViabilities.{{ $key }}.reter">
-                                            </td>
-
-                                            <td>{{ $viability['note']['note'] }}</td>
-                                            <td>
-                                                @if (!empty($viability['note']['orders']))
-                                                    @foreach ($viability['note']['orders'] as $order)
-                                                        <p class="py-0 my-0">{{ $order['ordem'] }}</p>
-                                                    @endforeach
-                                                @endif
-                                            </td>
-                                            <td>{{ $viability['note']['rubrica'] }}</td>
-                                            <td>{{ $viability['note']['lexp'] }}</td>
-                                            <td>
-                                                @if (count($viability['note']['files']))
-                                                    @foreach ($viability['note']['files'] as $file)
-                                                        <p class="py-0 my-0">{{ $file['file_name'] }}</p>
-                                                    @endforeach
-                                                @endif
-
-                                                @if (isset($viability['temp_files']['files']) && count($viability['temp_files']['files']))
-                                                    @foreach ($viability['temp_files']['files'] as $file)
-                                                        <p class="my-0 py-0">{{ $viability['temp_files']['typeFile'] }}
-                                                        </p>
-                                                        <p class="py-0 my-0">{{ $file->getClientOriginalName() }}</p>
-                                                    @endforeach
-                                                @endif
-
-                                            </td>
-                                            <td>
-                                                @if (!count($viability['note']['files']))
-                                                    <select
-                                                        wire:model="toViabilities.{{ $key }}.temp_files.typeFile"
-                                                        class="form-select border-secondary">
-                                                        <option value="">Selecione o tipo</option>
-                                                        <option value="PROJETO">PROJETO</option>
-                                                    </select>
-                                                    <input type="file" class="form-control border-secondary"
-                                                        @disabled(!isset($toViabilities[$key]['temp_files']['typeFile'])) name="file"
-                                                        wire:model="toViabilities.{{ $key }}.temp_files.files"
-                                                        multiple />
-                                                    @error('toViabilities.{{ $key }}.temp_files.files')
-                                                        <span class="error text-danger">{{ $message }}</span>
-                                                    @enderror
-                                                @endif
-                                            </td>
-
-                                            <td>
-                                                <button class="btn btn-sm btn-danger"
-                                                    wire:click.prevent="removeViability({{ $key }})">Remover</button>
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                @endif
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-                <div class="modal-footer edp-bg-sprucegreen-70 text-edp-verde">
-                    <button type="button" class="btn btn-secondary" wire:click.prevent="closeAll">Cancelar</button>
-                    <button type="button" class="btn btn-primary" wire:click.prevent="toViability">Enviar</button>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold text-uppercase small" for="viabResponsible">Responsável</label>
+                    <select id="viabResponsible" class="form-select @error('responsible_id') is-invalid @enderror" wire:model="responsible_id" @disabled(!$company_id)>
+                        <option value="">{{ $company_id ? 'Selecione…' : 'Escolha a empreiteira primeiro' }}</option>
+                        @foreach ($responsibles as $responsible)
+                            <option value="{{ $responsible->id }}">{{ $responsible->name }}</option>
+                        @endforeach
+                    </select>
+                    @error('responsible_id')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
             </div>
-        </div>
-    </div>
 
+            <div class="ops-table-wrap">
+                <table class="table mp-table ops-table align-middle mb-0">
+                    <colgroup>
+                        <col style="width: 90px">
+                        <col style="width: 80px">
+                        <col style="width: 120px">
+                        <col style="width: 120px">
+                        <col style="width: 120px">
+                        <col style="width: 150px">
+                        <col>
+                        <col style="width: 110px">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th title="Marca a obra como contratada já no envio">Contratar</th>
+                            <th title="Grava a viabilidade sem enviar à parceira">Reter</th>
+                            <th>Nota/OV</th>
+                            <th>Ordens</th>
+                            <th>Rubrica</th>
+                            <th class="is-left">Município</th>
+                            <th class="is-left">Projetos</th>
+                            <th><span class="visually-hidden">Ação</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($notes as $note)
+                            <tr wire:key="viab-note-{{ $note->id }}">
+                                <td><input type="checkbox" class="form-check-input" wire:model.defer="choices.{{ $note->id }}.contratar" aria-label="Contratar a nota {{ $note->note }}"></td>
+                                <td><input type="checkbox" class="form-check-input" wire:model.defer="choices.{{ $note->id }}.reter" aria-label="Reter a nota {{ $note->note }}"></td>
+                                <td><x-ops.note :note="$note->note" /></td>
+                                <td>
+                                    @forelse ($note->orders as $order)
+                                        <div>{{ $order->ordem }}</div>
+                                    @empty
+                                        <x-ops.badge sm tone="red" label="Sem ordem aberta" hint="A obra precisa de ordem aberta para ir à viabilidade" />
+                                    @endforelse
+                                </td>
+                                <td>{{ $note->rubrica ?: '—' }}</td>
+                                <td class="is-left">{{ $note->lexp ?: '—' }}</td>
+                                <td class="is-left">
+                                    @if ($note->files->isNotEmpty())
+                                        @foreach ($note->files as $file)
+                                            <div class="text-truncate" title="{{ $file->file_name }}">{{ $file->file_name }}</div>
+                                        @endforeach
+                                    @else
+                                        @foreach ($uploads[$note->id] ?? [] as $index => $upload)
+                                            <div class="d-flex align-items-center gap-1" wire:key="viab-up-{{ $note->id }}-{{ $index }}">
+                                                <span class="text-truncate" title="{{ $upload->getClientOriginalName() }}">{{ $upload->getClientOriginalName() }}</span>
+                                                <button type="button" class="btn btn-link btn-sm p-0" wire:click="removeUpload({{ $note->id }}, {{ $index }})" aria-label="Remover o arquivo">
+                                                    <i class="ri-close-line" aria-hidden="true"></i>
+                                                </button>
+                                            </div>
+                                        @endforeach
+                                        <input type="file" class="form-control form-control-sm @error('uploads.' . $note->id . '.*') is-invalid @enderror"
+                                            wire:model="uploads.{{ $note->id }}" multiple aria-label="Projetos da nota {{ $note->note }}">
+                                        <div class="form-text">Projeto (vira PROJETO_DESE_{{ $note->note }}…).</div>
+                                        @foreach ($errors->get('uploads.' . $note->id . '.*') as $messages)
+                                            @foreach ((array) $messages as $message)
+                                                <div class="invalid-feedback d-block">{{ $message }}</div>
+                                            @endforeach
+                                        @endforeach
+                                    @endif
+                                </td>
+                                <td>
+                                    <button type="button" class="btn btn-outline-danger btn-sm" wire:click="removeViability({{ $note->id }})">
+                                        <i class="ri-delete-bin-line" aria-hidden="true"></i> Remover
+                                    </button>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
 
-    <script>
-        // Capturando o evento de fechamento do modal
-        document.getElementById('modal_viability').addEventListener('hidden.bs.modal', () => {
-
-            Livewire.emitTo('construction.hiring.actions.viability', 'closeAll');
-        });
-    </script>
-
+            <x-slot name="footer">
+                <button type="button" class="btn btn-outline-secondary btn-dash" wire:click="closeAll">Fechar</button>
+                <button type="button" class="btn btn-primary btn-dash" wire:click="toViability" wire:loading.attr="disabled" wire:target="toViability,uploads"
+                    @disabled(!$company_id || !$responsible_id)
+                    data-confirm="Enviar <strong>{{ count($noteIds) }}</strong> {{ count($noteIds) === 1 ? 'obra' : 'obras' }} para <strong>{{ e($companyName) }}</strong>?<br>Responsável: <strong>{{ e($responsibleName) }}</strong>"
+                    data-confirm-title="Enviar para viabilidade?" data-confirm-ok="Sim, enviar">
+                    <i class="ri-send-plane-line" aria-hidden="true"></i> Enviar para viabilidade
+                </button>
+            </x-slot>
+        </x-ops.modal>
+    @endif
 </div>
