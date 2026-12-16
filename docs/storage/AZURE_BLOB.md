@@ -34,12 +34,13 @@ AzureBlobClient (REST, x-ms-version 2021-08-06)  put (bloco único/blocos, condi
 | Rota do modo proxy | `FilesController::blob` (`files.blob`, `routes/web.php`) |
 | Entrega ao navegador (fluxo, Range) | `app/Services/Files/FileResponder.php` |
 | Isolamento ES × SP | `app/Services/Files/Azure/AzureContainerGuard.php` |
-| Diagnóstico | `app/Console/Commands/Files/StorageProbe.php` (`sicode:storage-probe`), conferência em `AzureFileVerifier.php` |
+| Diagnóstico | `app/Console/Commands/Files/StorageProbe.php` (`sicode:storage-probe`); conferência em `AzureFileVerifier.php`, contadores em `ProbeTally.php`, natureza dos erros em `AzureFailure.php`, DNS/TLS em `AzureNetworkCheck.php` |
+| Caminho do banco → caminho no container | `MigratedPath.php`, `FileStorageService::locate()` |
 | Validade do certificado | `AzureCertificateMonitor.php`, `sicode:azure-certificate-check` (diário, 07:30) |
 
 Sem SDK e sem dependência nova: só Guzzle e OpenSSL (já no projeto). Sem Azure CLI, sem AzCopy e sem Redis obrigatório.
 
-**Versão do PHP.** O módulo usa só sintaxe do PHP 8.2 (um teste barra constante tipada, que é do 8.3). Em 2026-12-15 ele foi executado em PHP 8.2.36 com o Laravel 10.48 da develop: 66 testes unitários e gravação, leitura, faixa e exclusão no Azurite. A **branch** do Laravel 13, porém, exige PHP 8.4.
+**Versão do PHP.** O módulo usa só sintaxe do PHP 8.2 (um teste barra constante tipada, que é do 8.3). Em 2026-12-15 ele foi executado em PHP 8.2.36 com o Laravel 10.48 da develop: 66 testes unitários e gravação, leitura, faixa e exclusão no Azurite. A **branch** do Laravel 13 exige PHP 8.4, que no servidor do SP é o `php84`.
 
 ## 2. Modos de autenticação
 
@@ -110,17 +111,43 @@ O banco grava `files.disk` = `null`/`local`/`public` e o caminho relativo ao dis
 | `SICODE_STORAGE_ALIAS_LOCAL` | `azure_local` | **obrigatório**: sem ele, registro `disk=local` seria procurado no disco do servidor |
 | `SICODE_STORAGE_ALIAS_PUBLIC` | `azure_public` | idem para `disk=public` e legado `null` |
 | `SICODE_FILES_DISK` | `azure` | uploads novos gravam `disk=azure` no registro |
-| `SICODE_STORAGE_LOCAL_FALLBACK` | `false` | servidor novo: nada de documento no disco local |
+| `SICODE_STORAGE_LOCAL_FALLBACK` | `false` | só na fase 4 (ver 4.1): nada de documento no disco local |
+
+**Como um caminho é resolvido.** Manda o que está no banco (disco + caminho):
+- nenhuma pasta de região é acrescentada. O acervo antigo está em `arquivos/…`, na raiz; só o mais novo está em `sp/…`;
+- a pasta que o disco já acrescenta não se repete: `public/fotos/a.png` no disco `public` é lido em `public/fotos/a.png`, nunca em `public/public/…`. Vale também para `sp/sp/…`, e o diagnóstico acusa `AZURE_STORAGE_PREFIX`/`AZURE_STORAGE_LOCAL_PREFIX` terminado na pasta da região;
+- caminho legado com `storage/` ou `public/` na frente também é tentado sem essa parte;
+- a busca começa no disco do registro e depois passa por `local` e `public`. Evidências incluem o disco de evidências novas.
+
+| Registro no banco | Endereço no container |
+|---|---|
+| `local`, `arquivos/X/a.pdf` | `arquivos/X/a.pdf` |
+| `local`, `sp/arquivos/X/a.pdf` | `sp/arquivos/X/a.pdf` |
+| `local`, `a.pdf` (raiz) | `a.pdf` |
+| `local`, `thumbnails/…` ou `downloads/…` | igual |
+| `public`, `evidences/…` ou `protest_attachments/…` | `public/evidences/…`, `public/protest_attachments/…` |
+| Jurídico com disco vazio, `legal/…` | `public/legal/…` |
+| `azure`, qualquer | igual (com `AZURE_STORAGE_PREFIX`, se houver) |
+
+**Leitura híbrida (apelidos e fallback ligados).** Para cada caminho, o Azure vem primeiro. O arquivo do servidor é usado em dois casos:
+1. o Azure **confirma** (404) que não tem o arquivo;
+2. o do servidor é **mais novo** que o do Azure: foi substituído depois da cópia do AzCopy, e abrir o do Azure mostraria a versão antiga.
+
+Erro de rede, credencial ou permissão não é ausência: a abertura falha, em vez de entregar a cópia local sem aviso. Enquanto o Azure estiver fora do ar, documentos não abrem na fase 2; a saída é esvaziar os apelidos.
 
 `diskName($nomeDoBanco)` aplica o apelido e `disk($nomeReal)` recebe o nome real (o que `resolvedDiskName()` e `putUploadedAs()` devolvem). Quem tem um nome vindo do banco usa `$storage->disk($storage->diskName($x))`.
 
 **Trava do disco local.** Com `SICODE_STORAGE_LOCAL_FALLBACK=false`, se um nome de disco de documento resolver para um disco com driver `local` (por exemplo, apelido esquecido), o `FileStorageService` **lança erro** em vez de ler ou gravar no servidor. O que só existe no disco local não é achado. Com `true` (migração), o que não está no Blob ainda é procurado no disco local.
 
 **Somente leitura (`AZURE_STORAGE_READ_ONLY=true`).** Para abrir os documentos migrados sem que o SICODE grave nada no container:
-- o driver recusa gravar, mover e apagar, seja qual for o chamador;
+- o adaptador e o cliente recusam gravar, sobrescrever, copiar, mover, apagar, criar container e gerar SAS de escrita, com mensagem que cita `AZURE_STORAGE_READ_ONLY`. Criar pasta e mudar visibilidade não enviam nada ao Azure;
 - upload novo vai para o disco do servidor (o registro guarda `disk=local`). Se o Blob já tiver o mesmo caminho, o novo ganha um sufixo;
 - apagar um documento no SICODE remove o registro e deixa o blob no container, com log;
-- miniatura que ainda não existe não é gerada: a tela usa a imagem original.
+- substituir um documento grava a versão nova no servidor e ela passa a ser a aberta, mesmo que o registro fosse do disco `azure`;
+- renomear (folhas de uma revisão) muda o nome no sistema e mantém o blob onde está;
+- miniatura de arquivo que está no Azure e ainda não a tem não é gerada: a tela usa a imagem original. As de arquivos novos ficam no servidor.
+
+Upload só vai para o servidor quando a configuração pede (`SICODE_FILES_DISK=local`). Com `SICODE_FILES_DISK=azure` em somente leitura, o upload é recusado, sem troca de disco.
 
 Exige `SICODE_FILES_DISK=local` e `SICODE_STORAGE_LOCAL_FALLBACK=true`; o probe acusa a combinação errada.
 
@@ -129,6 +156,54 @@ Exige `SICODE_FILES_DISK=local` e `SICODE_STORAGE_LOCAL_FALLBACK=true`; o probe 
 **Integridade.** Download cortado no meio é erro, não arquivo menor. Mover só apaga a origem depois de conferir o tamanho da cópia, que preserva tipo e `Content-Disposition`. Falha de rede, 401 ou 403 nunca vira "arquivo não existe" (só o 404 vira), então não aciona o fallback local. Falha ao gravar é exceção (`throw=true` nos discos do Blob).
 
 **Fica no disco local, por ser operacional e não documento de negócio:** temporário de upload do Livewire (`LIVEWIRE_TEMPORARY_FILE_UPLOAD_DISK=local`), exportações (`app/Jobs/*Export*`, `ExportStorage`, `ClearOldExports`), ZIP temporário, cache, sessões, views compiladas e logs. Cópias temporárias para bibliotecas que exigem caminho físico usam `FileStorageService::temporaryLocalCopy()` e são apagadas depois.
+
+### 4.1 As quatro fases
+
+Comum a todas (SP). `FILESYSTEM_DISK` e `EXPORTS_DISK` ficam `local` sempre: temporários, exportações e logs não são documentos.
+
+```dotenv
+FILESYSTEM_DISK=local
+EXPORTS_DISK=local
+SICODE_RULESET=sp
+SICODE_STORAGE_STATE=sp
+SICODE_STORAGE_PREFIX_ES=es
+SICODE_STORAGE_PREFIX_SP=sp
+
+AZURE_STORAGE_AUTH_METHOD=certificate
+AZURE_STORAGE_ACCOUNT=sicoddevst01
+AZURE_STORAGE_CONTAINER=sicode-sp
+AZURE_STORAGE_ENDPOINT=https://sicoddevst01.blob.core.windows.net
+AZURE_STORAGE_KEY=
+AZURE_TENANT_ID=<já configurado>
+AZURE_CLIENT_ID=<já configurado>
+AZURE_CERT_PATH=/etc/sicode/certs/azure-storage.crt
+AZURE_KEY_PATH=/etc/sicode/certs/azure-storage.key
+AZURE_OPENSSL_BINARY=/usr/local/ssl/bin/openssl
+AZURE_TOKEN_CACHE_STORE=file
+AZURE_TOKEN_REFRESH_MARGIN=300
+AZURE_STORAGE_CONNECT_TIMEOUT=10
+AZURE_STORAGE_TIMEOUT=60
+AZURE_STORAGE_URL_MODE=proxy
+AZURE_STORAGE_URL_TTL=3600
+AZURE_STORAGE_PREFIX=
+AZURE_STORAGE_LOCAL_PREFIX=
+AZURE_STORAGE_PUBLIC_PREFIX=public
+```
+
+O que muda por fase (valores exatos):
+
+| Variável | 1. Homologação | 2. Leitura híbrida | 3. Escrita no Azure | 4. Concluída |
+|---|---|---|---|---|
+| `AZURE_STORAGE_READ_ONLY` | `true` | `true` | `false` | `false` |
+| `SICODE_STORAGE_ALIAS_LOCAL` | *(vazio)* | `azure_local` | `azure_local` | `azure_local` |
+| `SICODE_STORAGE_ALIAS_PUBLIC` | *(vazio)* | `azure_public` | `azure_public` | `azure_public` |
+| `SICODE_STORAGE_LOCAL_FALLBACK` | **`true`** | `true` | `true` | `false` |
+| `SICODE_FILES_DISK` e `SICODE_FILES_DISK_SP` | `local` | `local` | `azure` | `azure` |
+| `SICODE_EVIDENCE_DISK` e `SICODE_EVIDENCE_DISK_SP` | `local` | `local` | `azure` | `azure` |
+
+- **Na fase 1 o fallback precisa ser `true`.** Com `false` e apelidos vazios não sobra nenhum disco permitido, e o SICODE se recusa a abrir e a salvar documentos. A trava está certa; a combinação é que não serve para a fase.
+- A fase 4 só depois de o `--verify` e a amostra não apontarem nenhum arquivo fora do Azure, e de copiar para lá o que foi gravado no servidor nas fases 1 e 2.
+- O diagnóstico mostra em que fase a configuração está. Passo a passo e rollback: [IMPLANTACAO_AZURE_BLOB.md](IMPLANTACAO_AZURE_BLOB.md).
 
 ## 5. Permissões RBAC (menor privilégio)
 
@@ -153,23 +228,37 @@ O SICODE grava (uploads e miniaturas), então em produção o papel é **Storage
 - Compatível com Private Endpoint: nada exige acesso público ao Storage, e o modo `proxy` não exige que o navegador alcance o Blob.
 - **Pendente de decisão:** `files.download` e `files.preview` exigem login e barram a ADS tácita, mas não conferem se o usuário (ex.: de uma parceira) tem relação com a Nota do arquivo. É anterior ao Blob e vale também para o disco local.
 
-## 7. Diagnóstico: `php artisan sicode:storage-probe`
+## 7. Diagnóstico: `php84 artisan sicode:storage-probe`
 
-Só lê, salvo com `--write-test`. Saída: 0 sem problemas, 1 com pontos a conferir, 2 configuração inválida.
+Só lê, salvo com `--write-test`. Não muda configuração, `.env` nem banco, e só consulta o container da instância.
 
 | Opção | O que faz |
 |---|---|
-| *(nenhuma)* | Configuração efetiva, DNS e TLS, certificado e token, listagem do container (até 20 nomes), amostra do banco e URL temporária |
-| `--certificate` | CN, início e fim da validade, dias restantes, SHA-1, par com a chave. Sem rede |
+| *(nenhuma)* | Configuração efetiva e fase, DNS e TLS, certificado e token, listagem do container, amostra do banco e URL temporária |
+| `--certificate` | CN, validade, dias restantes, SHA-1, par com a chave. Sem rede |
 | `--auth` | Configuração, rede, certificado, token do Entra ID e se o cache está guardando o token |
-| `--path="sp/arquivos/…/x.pdf"` | Lê **um** arquivo inteiro do Blob e confere tamanho, MD5, SHA-256 e tipo com o banco e com o original no servidor, se existir |
-| `--verify [--per-type=2]` | O mesmo para arquivos do banco, com alguns de cada formato |
+| `--azure-only` | Só o Azure: não avalia de onde o SICODE abre hoje. Problema de configuração da aplicação vira aviso e não reprova |
+| `--simulate-aliases` | Mostra de onde cada registro abriria na fase 2, sem ligar os apelidos |
 | `--discover [--prefixes=a,b]` | Em que pasta do container estão os que faltam, com o nome da variável a ajustar |
-| `--sample=30` `--read=3` | Registros por tabela (máx. 500) e quantos abrir |
-| `--write-test` | Cria, atualiza, confere e apaga um blob próprio em `_sicode_storage_probe/{uuid}/` (`--write` é o mesmo) |
+| `--path="arquivos/…/x.pdf"` | Lê **um** arquivo inteiro e confere tamanho, MD5, SHA-256 e tipo |
+| `--verify [--per-type=2]` | O mesmo para a amostra do banco, com alguns de cada formato, do mais antigo ao mais novo |
+| `--sample=30` `--read=3` | Registros por tabela (máx. 500; vale para `--verify`) e quantos abrir |
+| `--write-test` | Cria, confere e apaga um blob próprio em `_sicode_storage_probe/{uuid}/`. Recusado em somente leitura |
 
-- **A leitura só conta como "do Azure" se veio do Blob**, mesmo com os apelidos desligados. O disco do servidor serve apenas para comparar. À parte, o comando mostra de onde o SICODE entrega o arquivo hoje.
-- O teste de escrita usa nome único e criação condicional (`If-None-Match: *`): não sobrescreve nem apaga nada que já existia. Com soft delete ou versionamento na conta, as versões do blob de teste ficam retidas pelo prazo da política.
+**Três perguntas separadas.** (1) O arquivo está no Azure? Consulta direta, sem depender dos apelidos. (2) De onde o SICODE abre hoje? Omitida com `--azure-only`. (3) De onde abriria na leitura híbrida? Só com `--simulate-aliases`. O servidor nunca conta como leitura do Azure.
+
+**Contadores.** *Verificado* é o registro sobre o qual o Azure respondeu que existe ou que não existe. Se houve erro, ele é *não verificado*, nunca ausente. Os erros são separados em configuração, caminho, autenticação, autorização, comunicação e inesperado; os iguais aparecem uma vez, com a quantidade e até três exemplos. Depois de três falhas seguidas de credencial, permissão ou rede, o comando para de insistir e conta o resto como não verificado.
+
+**Integridade** (`--verify`, `--path`). O blob é lido inteiro em fluxo.
+- *Íntegro*: o SHA-256 bate com o original do servidor ou com o do banco, e nada mais diverge.
+- *Sem referência*: lido, mas sem nada para comparar. Não é aprovado como íntegro.
+- *Divergente*: alguma conferência falhou. Se o arquivo do servidor for mais novo que a cópia, o comando avisa que é preciso copiar de novo.
+
+O ETag não é usado: não é um hash do conteúdo.
+
+**URL.** São provas separadas: endereço gerado, assinatura válida e conteúdo servido (uma faixa de um arquivo achado, pelo mesmo código da rota). Login, permissões e PHP-FPM só se conferem no navegador. O modo `proxy` não pede SAS nem chave.
+
+**Saída.** `0` sem problemas; `1` há pontos a conferir (erro, divergência, nenhum achado, ou arquivo que não está nem no servidor); `2` configuração inválida. Na amostra, arquivo ausente no Azure que ainda está no servidor é só aviso (`!`), porque é o esperado para uploads feitos depois da cópia.
 
 ## 8. Testes
 
@@ -179,6 +268,7 @@ Só lê, salvo com `--write-test`. Saída: 0 sem problemas, 1 com pontos a confe
 | `tests/Unit/Files/AzureEntraAuthTest.php` | JWT PS256 (PHP e executável), claims, certificado (inválido, vencido, ainda não válido, chave trocada), pedido de token, cache (renovação antecipada, concorrência, queda, ambientes separados), 401/403/429, identidade gerenciada, SAS de delegação, fábrica sem fallback, nada de segredo em erro ou `print_r` |
 | `tests/Unit/Files/AzureBlobSafetyTest.php` | Isolamento de região, download truncado, faixa, mover com conferência, escrita condicional, somente leitura, caminhos inválidos, erro ≠ ausente, sem redirecionamento, paginação, log sem dado sensível, sintaxe 8.2 |
 | `tests/Feature/Files/AzureBlobStorageTest.php` | Apelidos, legados, fallback e trava do disco local; no Azurite: operações, download, SAS e rota proxy |
+| `tests/Feature/Files/StorageProbeTest.php` | O comando inteiro e as quatro fases sobre um Azure em memória (`tests/Unit/Files/FakeAzureBlob.php`), sem Azurite: aliases vazios, fallback desligado, contadores, códigos de saída, caminhos, SHA-256, híbrida, somente leitura, modo certificado, rota proxy, ES × SP e os tipos declarados por todas as classes do módulo |
 | `tests/Feature/Files/AzureRolloutTest.php` | Nomes do `.env`, config em cache, ES × SP, fase só de leitura, Range, CSP, aviso do certificado; no Azurite: `--path`, `--verify`, `--write-test` e arquivo de 48 MB sem encher a memória |
 
 Rodar: `./vendor/bin/pest tests/Unit/Files tests/Feature/Files`. Sem `AZURE_TEST_ENDPOINT`, os que precisam do Azurite são pulados. Nenhum teste usa o Azure corporativo nem credencial real.
@@ -196,3 +286,4 @@ As telas com evidência, tamanho ou logo quebrados no Blob foram corrigidas em 2
 | 2026-12-01 | Driver `azure-blob` (Shared Key), discos, apelidos e fallback, `sicode:storage-probe`, testes no Azurite. |
 | 2026-12-01 | Autenticação Entra ID: service principal com certificado (PS256) e identidade gerenciada; token em cache criptografado; SAS de delegação de usuário; modo de URL `proxy` (rota autenticada); trava do disco local; diagnóstico de rede/TLS/token/autorização; 22 testes novos de autenticação (vetores do SDK oficial) e 4 de feature. |
 | 2026-12-15 | Revisão para a homologação do SP: modo somente leitura, isolamento ES × SP, PHP 8.2, assinatura opcional pelo OpenSSL externo, validade e aviso do certificado, cache do token por ambiente, conferência de integridade, entrega em fluxo com Range, URL proxy presa ao usuário, log estruturado, probe `--certificate/--auth/--path/--verify/--write-test` e telas de evidência. **Nada foi executado no Azure real.** |
+| 2026-12-16 | Homologação no servidor do SP (`php84`): certificado, token, RBAC de listagem e rede funcionaram. Corrigidos o `--discover` (import ausente do `AzureBlobAdapter`), os contadores e os códigos de saída; criados `--azure-only` e `--simulate-aliases`; fase híbrida com preferência pela cópia local mais nova; substituição com o mesmo nome na fase 3 não apaga mais o arquivo novo; miniatura e renomeação em somente leitura. **Leitura de documento real no Azure ainda não confirmada.** |

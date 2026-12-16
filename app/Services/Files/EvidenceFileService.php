@@ -51,12 +51,13 @@ class EvidenceFileService
 
     public function exists(EvidenceFile $file): bool
     {
-        return $this->resolveLocation($file) !== null;
+        return $this->location($file) !== null;
     }
 
+    /** Mesma busca do FileStorageService (apelidos, fallback, cópia local mais nova). @return array{0: string, 1: string, 2: string}|null */
     public function location(EvidenceFile $file): ?array
     {
-        return $this->resolveLocation($file);
+        return $this->storage->locate([$file->disk ?: null, $this->context->evidenceDisk(), 'public', 'local'], (string) $file->path);
     }
 
     public function get(EvidenceFile $file): string
@@ -97,7 +98,7 @@ class EvidenceFileService
 
     public function deletePhysical(EvidenceFile $file): bool
     {
-        $location = $this->resolveLocation($file);
+        $location = $this->location($file);
 
         if ($location === null) {
             return false;
@@ -105,12 +106,7 @@ class EvidenceFileService
 
         [$disk, $path] = $location;
 
-        // Mesma regra do FileStorageService::delete(): no Blob somente leitura o arquivo continua no container.
-        if ($this->storage->isReadOnly($disk)) {
-            return true;
-        }
-
-        return Storage::disk($disk)->delete($path);
+        return $this->storage->deleteAt($disk, $path);
     }
 
     private function ensureExtension(string $name, string $extension): string
@@ -126,60 +122,12 @@ class EvidenceFileService
 
     private function requireLocation(EvidenceFile $file): array
     {
-        $location = $this->resolveLocation($file);
+        $location = $this->location($file);
 
         if ($location === null) {
             throw new \RuntimeException('Arquivo de evidencia nao encontrado no storage.');
         }
 
         return $location;
-    }
-
-    private function resolveLocation(EvidenceFile $file): ?array
-    {
-        foreach ($this->locationCandidates($file) as [$disk, $path]) {
-            if ($path !== '' && Storage::disk($disk)->exists($path)) {
-                return [$disk, $path];
-            }
-        }
-
-        return null;
-    }
-
-    private function locationCandidates(EvidenceFile $file): array
-    {
-        $rawPath = ltrim((string) $file->path, '/');
-
-        if ($rawPath === '') {
-            return [];
-        }
-
-        $paths = array_values(array_unique(array_filter([
-            $rawPath,
-            str_starts_with($rawPath, 'storage/') ? substr($rawPath, strlen('storage/')) : null,
-            str_starts_with($rawPath, 'public/') ? substr($rawPath, strlen('public/')) : null,
-        ])));
-
-        // Mesmos apelidos do FileStorageService (local/public => Blob quando os arquivos foram migrados).
-        $disks = array_values(array_unique(array_filter([
-            $file->disk ? $this->storage->diskName($file->disk) : null,
-            $this->storage->diskName($this->context->evidenceDisk()),
-            $this->storage->diskName('public'),
-            $this->storage->diskName('local'),
-        ])));
-
-        if (config('sicode.storage.disk_aliases') && config('sicode.storage.local_fallback', true)) {
-            $disks = array_values(array_unique([...$disks, 'public', 'local']));
-        }
-
-        $candidates = [];
-
-        foreach ($disks as $disk) {
-            foreach ($paths as $path) {
-                $candidates[] = [$disk, $path];
-            }
-        }
-
-        return $candidates;
     }
 }

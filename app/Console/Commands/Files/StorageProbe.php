@@ -5,38 +5,46 @@ namespace App\Console\Commands\Files;
 use App\Models\{EvidenceFile, File};
 use App\Models\Legal\LegalDemandFile;
 use App\Services\Files\Azure\Auth\BearerTokenAuth;
-use App\Services\Files\Azure\{AzureBlobClient, AzureCertificateMonitor, AzureFileVerifier};
-use App\Services\Files\{EvidenceFileService, FileStorageService, StorageContextResolver};
+use App\Services\Files\Azure\{AzureBlobAdapter, AzureBlobClient, AzureCertificateMonitor, AzureFailure, AzureFileVerifier, AzureNetworkCheck, MigratedPath, ProbeTally};
+use App\Services\Files\{EvidenceFileService, FileResponder, FileStorageService, StorageContextResolver};
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\{Schema, Storage};
-use Illuminate\Support\Str;
+use Illuminate\Http\Request;
+use Illuminate\Support\{Collection, Str};
+use Illuminate\Support\Facades\{Schema, Storage, URL};
 use Throwable;
 
 /**
- * Diagnóstico e homologação do Azure Blob (docs/storage/AZURE_BLOB.md). NÃO DESTRUTIVO por padrão: só lê.
+ * Diagnóstico e homologação do Azure Blob (docs/storage/AZURE_BLOB.md). NÃO DESTRUTIVO por padrão: só lê. Não muda
+ * configuração, `.env` nem registro do banco, e só consulta o container configurado para a instância.
  *
- *  (sem opção)      tudo: configuração, rede/TLS, credencial, container, amostra do banco e URL temporária
- *  --certificate    só o certificado (validade, par com a chave), sem rede
- *  --auth           configuração, rede, certificado e token do Entra ID
- *  --path=…         lê UM arquivo inteiro do Blob e confere tamanho, tipo e SHA-256
- *  --verify         o mesmo para arquivos do banco, variando os formatos (PDF, JPG, PNG, XLSX, DOCX…)
- *  --discover       em que pasta do container estão os arquivos que faltam
- *  --write-test     cria, atualiza e apaga um blob próprio em `_sicode_storage_probe/{uuid}/`
+ *  (sem opção)         tudo: configuração, rede/TLS, credencial, container, amostra do banco e URL temporária
+ *  --certificate       só o certificado (validade, par com a chave), sem rede
+ *  --auth              configuração, rede, certificado e token do Entra ID
+ *  --path=…            lê UM arquivo inteiro do Blob e confere tamanho, tipo e SHA-256
+ *  --verify            o mesmo para a amostra do banco, variando os formatos (PDF, JPG, PNG, XLSX, DOCX…)
+ *  --discover          em que pasta do container estão os arquivos que faltam
+ *  --write-test        cria, atualiza e apaga um blob próprio em `_sicode_storage_probe/{uuid}/`
  *
- * A leitura conta como "do Azure" só quando veio do Blob: o disco do servidor serve apenas para comparar.
+ * São três perguntas separadas, nunca misturadas:
+ *  1. o arquivo está no Azure? (sempre; direto no container, sem depender dos apelidos nem usar o servidor)
+ *  2. de onde o SICODE o abre hoje? (omitida com --azure-only)
+ *  3. de onde abriria na leitura híbrida? (só com --simulate-aliases)
+ *
  * Saída: 0 = sem problemas, 1 = há pontos a conferir, 2 = configuração inválida.
  * Nunca imprime chave, token, senha ou a assinatura de URL.
  */
 class StorageProbe extends Command
 {
-    private const DEFAULT_READ = 3;
-
     private const MAX_SAMPLE = 500;
+
+    private const COLUMNS = ['id', 'path', 'disk', 'size', 'sha256'];
 
     protected $signature = 'sicode:storage-probe
         {--disk=azure : Disco Azure para conexão, credencial e URL}
         {--auth : Só configuração, rede, certificado e token}
         {--certificate : Só o certificado (sem rede)}
+        {--azure-only : Só o Azure: não avalia de onde o SICODE abre os arquivos hoje}
+        {--simulate-aliases : Simula a leitura híbrida (fase 2) para os mesmos registros, sem mudar a configuração}
         {--sample=30 : Registros por tabela (metade mais recentes, metade mais antigos; máx. 500)}
         {--read=3 : Quantos arquivos achados ler do Blob (primeiros bytes)}
         {--path= : Lê e confere um arquivo, pelo caminho gravado no banco}
@@ -52,10 +60,14 @@ class StorageProbe extends Command
 
     private int $problems = 0;
 
-    public function handle(FileStorageService $storage, EvidenceFileService $evidences, AzureFileVerifier $verifier): int
+    private ProbeTally $tally;
+
+    public function handle(FileStorageService $storage, EvidenceFileService $evidences, AzureFileVerifier $verifier, AzureNetworkCheck $network): int
     {
-        $diskName = (string) $this->option('disk');
-        $config   = (array) config("filesystems.disks.{$diskName}", []);
+        $this->problems = 0;
+        $this->tally    = new ProbeTally();
+        $diskName       = (string) $this->option('disk');
+        $config         = (array) config("filesystems.disks.{$diskName}", []);
 
         $this->section('Configuração');
 
@@ -84,10 +96,10 @@ class StorageProbe extends Command
         }
 
         $this->section('Rede e TLS');
-        $this->network($client->endpoint(), 'Storage');
+        $this->network($network, $client->endpoint(), 'Storage');
 
         if (AzureCertificateMonitor::applies($config)) {
-            $this->network((string) ($config['authority_host'] ?? 'https://login.microsoftonline.com'), 'Entra ID');
+            $this->network($network, (string) ($config['authority_host'] ?? 'https://login.microsoftonline.com'), 'Entra ID');
         }
 
         $this->section('Credencial');
@@ -98,7 +110,7 @@ class StorageProbe extends Command
 
         if ((string) $this->option('path') !== '') {
             $this->section('Arquivo');
-            $this->verifyPath($verifier, $storage, (string) $this->option('path'));
+            $this->verifyPath($verifier, (string) $this->option('path'));
 
             return $this->finish();
         }
@@ -110,24 +122,37 @@ class StorageProbe extends Command
         }
 
         if ($this->option('verify')) {
-            $this->section('Leitura completa por formato (só do Blob)');
-            $this->verifyByType($verifier, $storage);
+            $this->section('Leitura completa por formato (só do Azure)');
+            $this->verifyByType($verifier);
         } else {
-            $this->section('Arquivos do banco (amostra)');
-            $missing = $this->sampleDatabase($verifier, $storage, $evidences);
+            $this->section('1. Arquivos do banco, direto no Azure');
+            [$records, $missing, $served] = $this->sampleAzure($verifier);
 
             if ($missing && $this->option('discover')) {
                 $this->section('Onde estão os que faltam');
                 $this->discover($client, $missing);
             }
 
+            if (!$this->option('azure-only')) {
+                $this->section('2. De onde o SICODE abre hoje (configuração atual)');
+                $this->resolution($records, $storage, $evidences);
+            }
+
+            if ($this->option('simulate-aliases')) {
+                $this->section('3. Simulação da leitura híbrida (fase 2), sem mudar nada');
+                $hybrid = $storage->simulating(['local' => 'azure_local', 'public' => 'azure_public'], true);
+                $this->resolution($records, $hybrid, new EvidenceFileService($hybrid, app(StorageContextResolver::class)));
+            }
+
             $this->section('URL temporária');
-            $this->temporaryUrl($disk, $adapter, $config);
+            $this->temporaryUrl($disk, $adapter, $config, $served);
         }
 
         if ($this->option('write-test') || $this->option('write')) {
             $this->section('Escrita (blob próprio do teste)');
-            $this->writeTest($disk);
+            $adapter->isReadOnly()
+                ? $this->bad('Azure em modo somente leitura (AZURE_STORAGE_READ_ONLY=true): o teste de escrita não foi feito.')
+                : $this->writeTest($disk);
         }
 
         return $this->finish();
@@ -136,63 +161,67 @@ class StorageProbe extends Command
     private function configuration(FileStorageService $storage, array $config): void
     {
         $context  = app(StorageContextResolver::class);
-        $local    = $this->safe(fn () => $storage->diskName('local'));
-        $public   = $this->safe(fn () => $storage->diskName('public'));
+        $aliases  = (array) config('sicode.storage.disk_aliases', []);
         $fallback = (bool) config('sicode.storage.local_fallback', true);
         $readOnly = (bool) ($config['read_only'] ?? false);
         $prefix   = fn (string $disk) => ((string) config("filesystems.disks.{$disk}.prefix")) ?: '(raiz)';
+        $reads    = fn (string $name) => $this->safe(fn () => $storage->diskName($name));
 
         $this->line('  região: <comment>' . strtoupper($context->state()) . '</comment> · container: <comment>' . ($config['container'] ?: '(vazio)') . '</comment> · conta: ' . ($config['account'] ?: '(vazia)'));
         $this->line('  endpoint: ' . (($config['endpoint'] ?? '') ?: 'https://' . ($config['account'] ?? '') . '.blob.core.windows.net (padrão)'));
         $this->line('  autenticação: <comment>' . ($config['auth_mode'] ?: 'shared_key') . '</comment> · assinatura: ' . (($config['openssl_binary'] ?? '') ?: 'PHP') . ' · cache do token: ' . (($config['token_cache_store'] ?? '') ?: config('cache.default')));
         $this->line('  URL: ' . ($config['url_mode'] ?? 'proxy') . ' · somente leitura: ' . ($readOnly ? 'sim' : 'não') . ' · configuração do Laravel em cache: ' . (app()->configurationIsCached() ? 'sim' : 'não'));
         $this->line('  prefixos: azure → ' . $prefix('azure') . ' · azure_local → ' . $prefix('azure_local') . ' · azure_public → ' . $prefix('azure_public'));
-        $this->line("  apelidos: local → {$local} · public → {$public} · fallback local: " . ($fallback ? 'sim' : 'não') . ' · arquivos novos: ' . $this->safe(fn () => $context->filesDisk()));
+        $this->line('  apelidos: ' . ($aliases ? 'local → ' . $reads('local') . ' · public → ' . $reads('public') : 'desligados') . ' · fallback local: ' . ($fallback ? 'sim' : 'não') . ' · arquivos novos: ' . $context->filesDisk() . ' · evidências novas: ' . $context->evidenceDisk());
+        $this->line('  fase: <comment>' . $this->phase($aliases, $fallback, $readOnly, [$context->filesDisk(), $context->evidenceDisk()]) . '</comment>');
 
         if ($context->state() !== strtolower((string) config('sicode.ruleset', 'es'))) {
             $this->bad('SICODE_STORAGE_STATE (' . $context->state() . ') e SICODE_RULESET (' . config('sicode.ruleset') . ') apontam regiões diferentes.');
         }
 
-        if ($readOnly && !$fallback) {
-            $this->bad('Somente leitura com SICODE_STORAGE_LOCAL_FALLBACK=false: upload novo vai dar erro. Na fase de leitura use fallback true.');
+        if (($folder = $context->pathPrefix()) !== '' && in_array($folder, array_map(fn (string $d) => basename((string) config("filesystems.disks.{$d}.prefix")), ['azure', 'azure_local']), true)) {
+            $this->bad("AZURE_STORAGE_PREFIX/AZURE_STORAGE_LOCAL_PREFIX termina em '{$folder}', que já faz parte do caminho no banco: formaria {$folder}/{$folder}/. Deixe vazio.");
         }
 
-        if ($readOnly && $storage->isReadOnly($this->safe(fn () => $context->filesDisk()))) {
-            $this->bad('Somente leitura com SICODE_FILES_DISK no Azure: upload novo vai dar erro. Na fase de leitura use SICODE_FILES_DISK=local.');
+        // Daqui em diante é a aplicação, não o Azure: com --azure-only vira só aviso.
+        $app = fn (string $message) => $this->option('azure-only') ? $this->warn('  ' . $message) : $this->bad($message);
+
+        if (!$fallback && count($aliases) < 2) {
+            $app('SICODE_STORAGE_LOCAL_FALLBACK=false sem os dois apelidos: com esta configuração o SICODE se recusa a abrir e a salvar documentos. Na fase 1 use SICODE_STORAGE_LOCAL_FALLBACK=true.');
+        } elseif (!$fallback && $readOnly) {
+            $app('Somente leitura com SICODE_STORAGE_LOCAL_FALLBACK=false: upload novo vai dar erro. Na fase de leitura use SICODE_STORAGE_LOCAL_FALLBACK=true.');
+        }
+
+        if ($readOnly && ($storage->isReadOnly($context->filesDisk()) || $storage->isReadOnly($context->evidenceDisk()))) {
+            $app('Somente leitura com SICODE_FILES_DISK/SICODE_EVIDENCE_DISK no Azure: upload novo vai dar erro. Na fase de leitura use local.');
+        }
+
+        if (!$readOnly && isset($aliases['local']) && in_array('local', [$context->filesDisk(), $context->evidenceDisk()], true)) {
+            $app('Apelido ligado sem AZURE_STORAGE_READ_ONLY=true: arquivo novo com disco local será gravado no Azure.');
         }
     }
 
-    private function network(string $url, string $label): void
+    /** @param list<string> $newFiles discos dos arquivos novos */
+    private function phase(array $aliases, bool $fallback, bool $readOnly, array $newFiles): string
     {
-        $host = (string) parse_url($url, PHP_URL_HOST);
-        $port = (int) (parse_url($url, PHP_URL_PORT) ?: (str_starts_with($url, 'https') ? 443 : 80));
-        $ips  = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : (gethostbynamel($host) ?: []);
+        $both  = ($aliases['local'] ?? null) === 'azure_local' && ($aliases['public'] ?? null) === 'azure_public';
+        $local = array_unique($newFiles) === ['local'];
+        $azure = array_unique($newFiles) === ['azure'];
 
-        if (!$ips) {
-            $this->bad("{$label}: DNS não resolveu {$host}. Com Private Endpoint, o DNS do servidor precisa resolver o nome para o IP privado (zona privatelink).");
+        return match (true) {
+            !$aliases && $local && $fallback            => '1 (homologação isolada: o SICODE só usa o servidor)',
+            $both && $local && $fallback && $readOnly   => '2 (leitura híbrida)',
+            $both && $azure && $fallback && !$readOnly  => '3 (escrita no Azure, fallback local ligado)',
+            $both && $azure && !$fallback && !$readOnly => '4 (documentos só no Azure)',
+            default                                     => 'nenhuma das quatro fases documentadas',
+        };
+    }
 
-            return;
+    private function network(AzureNetworkCheck $check, string $url, string $label): void
+    {
+        foreach ($check->run($url) as [$ok, $message]) {
+            $this->check("{$label}: {$message}", $ok, false);
         }
-        $private = array_filter($ips, fn ($ip) => !filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE));
-        $this->ok("{$label}: {$host} → " . implode(', ', $ips) . ($private ? ' (IP privado: Private Endpoint/rede interna)' : ' (IP público)'));
-
-        if (!str_starts_with($url, 'https')) {
-            $this->line("  {$label}: http (emulador local), sem TLS.");
-
-            return;
-        }
-        $context = stream_context_create(['ssl' => ['verify_peer' => true, 'verify_peer_name' => true, 'peer_name' => $host, 'capture_peer_cert' => true, 'SNI_enabled' => true]]);
-        $socket  = @stream_socket_client("ssl://{$host}:{$port}", $errno, $error, 10, STREAM_CLIENT_CONNECT, $context);
-
-        if ($socket === false) {
-            $this->bad("{$label}: HTTPS/TLS falhou em {$host}:{$port} ({$error}). Confira firewall/proxy e a cadeia de certificados do servidor (CA).");
-
-            return;
-        }
-        $cert = openssl_x509_parse(stream_context_get_params($socket)['options']['ssl']['peer_certificate'] ?? '') ?: [];
-        fclose($socket);
-        $days = isset($cert['validTo_time_t']) ? (int) floor(($cert['validTo_time_t'] - time()) / 86400) : null;
-        $this->ok("{$label}: TLS válido (certificado de " . ($cert['subject']['CN'] ?? '?') . ', emitido por ' . ($cert['issuer']['CN'] ?? '?') . ($days !== null ? ", vence em {$days} dias" : '') . ')');
     }
 
     private function credential(AzureBlobClient $client, array $config): bool
@@ -281,158 +310,298 @@ class StorageProbe extends Command
     }
 
     /**
-     * Cada registro é procurado SÓ no Blob (mesmo com os apelidos desligados) e, à parte, mostra-se de onde o SICODE o
-     * leria hoje.
+     * Cada registro é procurado SÓ no container, pelo disco e caminho gravados no banco.
      *
-     * @return list<array{table: string, id: int, disk: ?string, path: string}> os que não estão no Blob
+     * @return array{0: array<string, Collection>, 1: list<array{table: string, id: int, disk: ?string, path: string}>, 2: ?array} registros, os que não estão no Azure e um achado para testar a URL
      */
-    private function sampleDatabase(AzureFileVerifier $verifier, FileStorageService $storage, EvidenceFileService $evidences): array
+    private function sampleAzure(AzureFileVerifier $verifier): array
     {
-        $sample  = min(self::MAX_SAMPLE, max(2, (int) $this->option('sample')));
-        $toRead  = max(0, (int) ($this->option('read') ?? self::DEFAULT_READ));
-        $missing = [];
+        $toRead = max(0, (int) $this->option('read'));
+        $all    = $missing = [];
+        $served = null;
 
-        foreach ($this->tables($storage, $evidences) as $table => [$query, $origin, $disk]) {
-            $azure = $app = $absent = [];
-            $total = 0;
+        foreach ($this->tables() as $table => $query) {
+            $records     = $all[$table] = $this->sampleOf($query, $this->sampleSize());
+            $tally       = new ProbeTally();
+            $disks       = $absent = [];
+            $tableErrors = 0;
+            $this->count($tally, 'selected', $records->count());
 
-            foreach ($this->sampleOf($query, $sample) as $record) {
-                $total++;
+            foreach ($records as $record) {
+                $label = "{$table}#{$record->id}";
 
-                try {
-                    $location = $verifier->locate($disk($record), (string) $record->path);
-                    $source   = $origin($record) ?? 'não acha';
-
-                    if ($location && $toRead > 0) {
-                        $toRead--;
-                        $stream = Storage::disk($location['disk'])->readStream($location['path']);
-                        $bytes  = strlen((string) fread($stream, 1024));
-                        fclose($stream);
-                        $this->line("    leu {$table}#{$record->id} do Blob: {$bytes} de {$location['size']} bytes, container {$location['container']}");
-                    }
-                } catch (Throwable $e) {
-                    $this->bad("{$table}#{$record->id}: " . $e->getMessage());
+                if ($this->tally->broken()) {
+                    $this->count($tally, 'unverified');
 
                     continue;
                 }
-                $app[$source] = ($app[$source] ?? 0) + 1;
 
-                if ($location) {
-                    $azure[$location['disk']] = ($azure[$location['disk']] ?? 0) + 1;
-                } else {
-                    $absent[] = ['table' => $table, 'id' => $record->id, 'disk' => $disk($record), 'path' => ltrim((string) $record->path, '/'), 'source' => $source];
+                try {
+                    $location = $verifier->locate($record->disk, (string) $record->path);
+                    $this->count($tally, 'verified');
+                } catch (Throwable $e) {
+                    $this->tally->error($e, $label);
+                    $tableErrors++;
+                    $this->count($tally, 'unverified');
+
+                    continue;
+                }
+
+                if ($location === null) {
+                    $local = $verifier->localOriginal($record->disk, (string) $record->path);
+                    $this->count($tally, 'missing');
+                    $this->count($tally, $local ? 'local_only' : 'nowhere');
+                    $absent[] = ['table' => $table, 'id' => $record->id, 'disk' => $record->disk, 'path' => ltrim((string) $record->path, '/'), 'local' => $local !== null];
+
+                    continue;
+                }
+                $this->count($tally, 'found');
+                $disks[$location['disk']] = ($disks[$location['disk']] ?? 0) + 1;
+                $served ??= $location;
+
+                if ($toRead > 0) {
+                    $toRead--;
+
+                    try {
+                        $stream = Storage::disk($location['disk'])->readStream($location['path']);
+                        $bytes  = strlen((string) fread($stream, 1024));
+                        fclose($stream);
+                        $this->count($tally, 'read');
+                        $this->line("    leu {$label} do Azure: {$bytes} de {$location['size']} bytes, container {$location['container']}");
+                    } catch (Throwable $e) {
+                        $this->tally->error($e, "{$label} (leitura)");
+                        $tableErrors++;
+                    }
                 }
             }
-            $count = fn (array $by) => collect($by)->map(fn ($n, $name) => "{$name}: {$n}")->implode(' · ') ?: '0';
-            $line  = "{$table}: {$total} conferidos · no Blob " . $count($azure) . ' · fora do Blob ' . count($absent) . ' | o SICODE lê hoje de ' . $count($app);
-            $lost  = array_filter($absent, fn ($m) => $m['source'] === 'não acha');
-            $lost ? $this->bad($line) : ($absent ? $this->warn('  ' . $line) : $this->ok($line));
+            $this->tableLine($table, $tally, $disks, $tableErrors);
 
             foreach (array_slice($absent, 0, 10) as $m) {
-                $this->line("    fora do Blob: #{$m['id']} disk=" . ($m['disk'] ?? 'null') . " {$m['path']} (hoje: {$m['source']})");
+                $this->line("    ausente no Azure: #{$m['id']} disk=" . ($m['disk'] ?? 'null') . " {$m['path']} (" . ($m['local'] ? 'existe no servidor' : 'também não está no servidor') . ')');
             }
             $missing = array_merge($missing, $absent);
         }
 
-        return $missing;
+        return [$all, $missing, $served];
+    }
+
+    private function tableLine(string $table, ProbeTally $tally, array $disks, int $errors): void
+    {
+        if ($tally->count('selected') === 0) {
+            $this->line("  <fg=gray>–</> {$table}: nenhum registro com arquivo");
+
+            return;
+        }
+        $line = "{$table}: {$tally->count('selected')} selecionados · {$tally->count('verified')} verificados no Azure · {$tally->count('found')} encontrados"
+            . ($disks ? ' (' . $this->pairs($disks) . ')' : '') . " · {$tally->count('missing')} ausentes · {$errors} com erro · {$tally->count('unverified')} não verificados";
+
+        // Nenhum achado, erro ou arquivo perdido nunca é sucesso; ausente que ainda está no servidor é só aviso.
+        $failed = $errors > 0 || $tally->count('unverified') > 0 || $tally->count('found') === 0 || $tally->count('nowhere') > 0;
+        $failed ? $this->bad($line) : ($tally->count('missing') > 0 ? $this->line('  <fg=yellow>!</> ' . $line) : $this->ok($line));
     }
 
     /**
-     * Tabelas com arquivo: consulta, de onde o SICODE lê hoje (null = não acha) e disco gravado no registro.
+     * De onde o SICODE abriria cada registro com o serviço recebido (o real ou o simulado). Não conta como leitura do Azure.
      *
-     * @return array<string, array{0: \Illuminate\Database\Eloquent\Builder, 1: callable, 2: callable}>
+     * @param array<string, Collection> $all
      */
-    private function tables(FileStorageService $storage, EvidenceFileService $evidences): array
+    private function resolution(array $all, FileStorageService $storage, EvidenceFileService $evidences): void
     {
-        $tables = ['files' => [File::query(), fn (File $f) => $storage->exists($f) ? $storage->resolvedDiskName($f) : null, fn (File $f) => $f->disk]];
+        $names = [
+            FileStorageService::FROM_REMOTE      => 'Azure',
+            FileStorageService::FROM_LOCAL       => 'servidor',
+            FileStorageService::FROM_FALLBACK    => 'servidor, por fallback (ausente no Azure)',
+            FileStorageService::FROM_NEWER_LOCAL => 'servidor, por ser mais novo que o do Azure',
+        ];
+        $tally = new ProbeTally();
 
-        if (Schema::hasTable('evidence_files')) {
-            $tables['evidence_files'] = [EvidenceFile::query(), fn (EvidenceFile $f) => $evidences->location($f)[0] ?? null, fn (EvidenceFile $f) => $f->disk];
+        foreach ($all as $table => $records) {
+            if ($records->isEmpty()) {
+                continue;
+            }
+            $sources = [];
+            $bad     = 0;
+            $skipped = 0;
+
+            foreach ($records as $record) {
+                if ($tally->broken()) {
+                    $skipped++;
+
+                    continue;
+                }
+
+                try {
+                    $location = $record instanceof EvidenceFile ? $evidences->location($record) : $storage->location(new File(['path' => $record->path, 'disk' => $record->disk]));
+                    $tally->add('verified');
+                    $source           = $location ? $names[$location[2]] : 'não abre (não existe)';
+                    $sources[$source] = ($sources[$source] ?? 0) + 1;
+                    $bad += $location ? 0 : 1;
+                } catch (Throwable $e) {
+                    $tally->error($e, "{$table}#{$record->id}");
+                    $sources['erro'] = ($sources['erro'] ?? 0) + 1;
+                    $bad++;
+                }
+            }
+
+            if ($skipped > 0) {
+                $sources['não avaliados'] = $skipped;
+            }
+            $bad + $skipped > 0 ? $this->bad("{$table}: " . $this->pairs($sources)) : $this->ok("{$table}: " . $this->pairs($sources));
         }
-
-        if (Schema::hasTable('legal_demand_files')) {
-            $tables['legal_demand_files'] = [LegalDemandFile::query(), function (LegalDemandFile $f) use ($storage) {
-                $file = new File(['path' => $f->path, 'disk' => $f->storageDisk()]);
-
-                return $storage->exists($file) ? $storage->resolvedDiskName($file) : null;
-            }, fn (LegalDemandFile $f) => $f->storageDisk()];
-        }
-
-        return $tables;
+        $this->errorGroups($tally);
     }
 
-    private function verifyPath(AzureFileVerifier $verifier, FileStorageService $storage, string $path): void
+    /**
+     * Tabelas com arquivo, só com as colunas usadas. O Jurídico trata disco vazio como `public`.
+     *
+     * @return array<string, \Illuminate\Database\Eloquent\Builder>
+     */
+    private function tables(): array
     {
-        foreach ($this->tables($storage, app(EvidenceFileService::class)) as $table => [$query, $origin, $disk]) {
-            if ($record = $query->where('path', $path)->first()) {
-                $this->verifyOne($verifier, "{$table}#{$record->id}", $disk($record), $path, $record, $origin);
+        $tables = ['files' => File::query(), 'evidence_files' => EvidenceFile::query(), 'legal_demand_files' => LegalDemandFile::query()];
+
+        return array_filter($tables, fn ($query, string $table) => $table === 'files' || Schema::hasTable($table), ARRAY_FILTER_USE_BOTH);
+    }
+
+    private function verifyPath(AzureFileVerifier $verifier, string $path): void
+    {
+        foreach ($this->tables() as $table => $query) {
+            if ($record = $query->select(self::COLUMNS)->where('path', $path)->first()) {
+                $this->verifyOne($verifier, "{$table}#{$record->id}", $this->originalDisk($record), $path, $record);
 
                 return;
             }
         }
-        $this->line('  Sem registro no banco com esse caminho: conferindo só o Blob.');
+        $this->line('  Sem registro no banco com esse caminho: conferindo só o Azure.');
         $this->verifyOne($verifier, 'caminho informado', 'local', $path);
     }
 
-    private function verifyByType(AzureFileVerifier $verifier, FileStorageService $storage): void
+    private function verifyByType(AzureFileVerifier $verifier): void
     {
         $perType = min(20, max(1, (int) $this->option('per-type')));
-        $sample  = self::MAX_SAMPLE;
         $checked = 0;
 
-        foreach ($this->tables($storage, app(EvidenceFileService::class)) as $table => [$query, $origin, $disk]) {
-            $byType = $this->sampleOf($query, $sample)->groupBy(fn ($f) => strtolower(pathinfo((string) $f->path, PATHINFO_EXTENSION)) ?: 'sem extensão')->take(20);
+        foreach ($this->tables() as $table => $query) {
+            $byType = $this->sampleOf($query, $this->sampleSize())->groupBy(fn ($f) => strtolower(pathinfo((string) $f->path, PATHINFO_EXTENSION)) ?: 'sem extensão');
 
             foreach ($byType as $records) {
-                foreach ($records->take($perType) as $record) {
-                    $this->verifyOne($verifier, "{$table}#{$record->id}", $disk($record), (string) $record->path, $record, $origin);
+                foreach ($this->spread($records, $perType) as $record) {
+                    $this->verifyOne($verifier, "{$table}#{$record->id}", $record->disk, (string) $record->path, $record);
                     $checked++;
                 }
             }
         }
-        $checked === 0 ? $this->warn('  Nenhum arquivo no banco para conferir.') : $this->line("  {$checked} arquivo(s) conferidos, até {$perType} por formato.");
+        $checked === 0
+            ? $this->warn('  Nenhum arquivo no banco para conferir.')
+            : $this->line("  {$checked} arquivo(s) escolhidos: até {$perType} por formato, de uma amostra de {$this->sampleSize()} por tabela.");
     }
 
-    private function verifyOne(AzureFileVerifier $verifier, string $label, ?string $disk, string $path, $record = null, ?callable $origin = null): void
+    private function verifyOne(AzureFileVerifier $verifier, string $label, ?string $disk, string $path, $record = null): void
     {
-        try {
-            $location = $verifier->locate($disk, $path);
+        $this->tally->add('selected');
 
-            if ($location === null) {
-                $this->bad("{$label} (disk=" . ($disk ?? 'null') . ") não está no Blob: {$path}");
-
-                return;
-            }
-            $size   = $record?->getRawOriginal('size');
-            $result = $verifier->verify($location, $disk, $path, $record?->getRawOriginal('sha256'), is_numeric($size) ? (int) $size : null);
-            $today  = $origin ? ($origin($record) ?? 'não acha') : null;
-        } catch (Throwable $e) {
-            $this->bad("{$label}: " . $e->getMessage());
+        if ($this->tally->broken()) {
+            $this->tally->add('unverified');
 
             return;
         }
+
+        try {
+            $location = $verifier->locate($disk, $path);
+        } catch (Throwable $e) {
+            $this->tally->error($e, $label);
+            $this->tally->add('unverified');
+            $this->bad("{$label}: não verificado, erro de " . AzureFailure::describe($e)[0]);
+
+            return;
+        }
+        $this->tally->add('verified');
+
+        if ($location === null) {
+            $local = $verifier->localOriginal($disk, $path);
+            $this->tally->add('missing');
+            $this->tally->add($local ? 'local_only' : 'nowhere');
+            $this->bad("{$label} (disk=" . ($disk ?? 'null') . ") não está no Azure: {$path} (" . ($local ? "existe no servidor, disco {$local['disk']}" : 'também não está no servidor') . ')');
+
+            return;
+        }
+        $this->tally->add('found');
+
+        try {
+            $size   = $record?->getRawOriginal('size');
+            $result = $verifier->verify($location, $disk, $path, $record?->getRawOriginal('sha256'), is_numeric($size) ? (int) $size : null);
+        } catch (Throwable $e) {
+            $this->tally->error($e, "{$label} (leitura)");
+            $this->bad("{$label}: está no Azure, mas a leitura falhou por erro de " . AzureFailure::describe($e)[0]);
+
+            return;
+        }
+        $this->tally->add('read');
+        $this->tally->add([AzureFileVerifier::INTACT => 'intact', AzureFileVerifier::DIVERGENT => 'divergent', AzureFileVerifier::NO_REFERENCE => 'no_reference'][$result['state']]);
+
+        match ($result['state']) {
+            AzureFileVerifier::INTACT    => $this->ok("{$label} lido do Azure: íntegro"),
+            AzureFileVerifier::DIVERGENT => $this->bad("{$label} lido do Azure, com divergência"),
+            default                      => $this->line("  <fg=yellow>!</> {$label} lido do Azure, sem referência: não há SHA-256 no banco nem original no servidor para comparar"),
+        };
         $checks = collect($result['checks'])->map(fn (?bool $ok, string $name) => $name . ': ' . match ($ok) {
             true    => 'ok',
             false   => 'DIVERGE',
             default => 'sem referência',
         })->implode(' · ');
-
-        $result['ok'] ? $this->ok("{$label} lido do Azure") : $this->bad("{$label} lido do Azure, com divergência");
         $this->line('    registro: disk=' . ($disk ?? 'null') . " {$path}");
-        $this->line("    blob: {$location['container']}/{$location['key']} (disco {$location['disk']})");
-        $this->line("    {$result['bytes']} bytes · tipo no Blob: " . ($location['mime'] ?: '—') . " · tipo pelo conteúdo: {$result['mime']}");
+        $this->line("    origem: Azure, {$location['container']}/{$location['key']} (disco {$location['disk']}, prefixo " . (config("filesystems.disks.{$location['disk']}.prefix") ?: '(raiz)') . ')');
+        $this->line('    original no servidor: ' . ($result['local'] ? "disco {$result['local']['disk']}" : 'não existe mais'));
+        $this->line("    {$result['bytes']} bytes · tipo no Azure: " . ($location['mime'] ?: '—') . " · tipo pelo conteúdo: {$result['mime']}");
         $this->line("    SHA-256: {$result['sha256']}");
-        $this->line("    {$checks}" . ($today ? " · o SICODE entrega hoje de: {$today}" : ''));
+        $this->line("    {$checks}");
+
+        if ($result['state'] === AzureFileVerifier::DIVERGENT && $result['local'] && $result['local']['modified'] > $location['modified']) {
+            $this->line('    O arquivo do servidor foi alterado depois da cópia para o Azure: copie-o de novo (na leitura híbrida o SICODE abre o do servidor).');
+        }
     }
 
-    private function sampleOf($query, int $sample)
+    /** Disco gravado no registro; no Jurídico, vazio vale `public`. */
+    private function originalDisk($record): ?string
+    {
+        return $record instanceof LegalDemandFile ? $record->storageDisk() : $record->disk;
+    }
+
+    private function sampleSize(): int
+    {
+        return min(self::MAX_SAMPLE, max(2, (int) $this->option('sample')));
+    }
+
+    /** Soma na tabela e no total. */
+    private function count(ProbeTally $tally, string $counter, int $by = 1): void
+    {
+        $tally->add($counter, $by);
+        $this->tally->add($counter, $by);
+    }
+
+    /** @param array<string, int> $counts */
+    private function pairs(array $counts): string
+    {
+        return implode(' · ', array_map(fn (string $name, int $n) => "{$name}: {$n}", array_keys($counts), $counts));
+    }
+
+    /** Do mais antigo ao mais novo, em intervalos iguais: os mais novos podem ser posteriores à cópia para o Azure. */
+    private function spread(Collection $records, int $take): Collection
+    {
+        $sorted = $records->sortBy('id')->values();
+        $last   = $sorted->count() - 1;
+
+        return $last < $take ? $sorted->take($take) : collect(range(0, $take - 1))->map(fn (int $i) => $sorted[$take === 1 ? 0 : intdiv($i * $last, $take - 1)]);
+    }
+
+    private function sampleOf($query, int $sample): Collection
     {
         $half = intdiv($sample, 2);
-        $base = (clone $query)->whereNotNull('path')->where('path', '!=', '');
+        $base = (clone $query)->select(self::COLUMNS)->whereNotNull('path')->where('path', '!=', '');
 
         return (clone $base)->latest('id')->limit($half)->get()
             ->merge((clone $base)->oldest('id')->limit($sample - $half)->get())
-            ->unique('id')->values();
+            ->unique('id')->values()->each(fn ($record) => $record->disk = $this->originalDisk($record));
     }
 
     /** @param list<array{table: string, id: int, disk: ?string, path: string}> $missing */
@@ -447,17 +616,23 @@ class StorageProbe extends Command
         $hits = [];
 
         foreach (array_slice($missing, 0, 40) as $m) {
-            $paths = array_unique(array_filter([
-                $m['path'],
-                str_starts_with($m['path'], 'storage/') ? substr($m['path'], 8) : null,
-                str_starts_with($m['path'], 'public/') ? substr($m['path'], 7) : null,
-            ]));
-
             foreach ($prefixes as $prefix) {
-                foreach ($paths as $path) {
-                    $key = ($prefix === '' ? '' : trim($prefix, '/') . '/') . $path;
+                foreach (MigratedPath::variants($m['path']) as $path) {
+                    $folder = $prefix === '' ? '' : trim($prefix, '/') . '/';
 
-                    if ($client->properties($key) !== null) {
+                    if ($folder !== '' && str_starts_with($path, $folder)) {
+                        continue; // formaria public/public/…
+                    }
+
+                    try {
+                        $exists = $client->properties($folder . $path) !== null;
+                    } catch (Throwable $e) {
+                        $this->bad('procura interrompida: ' . $e->getMessage());
+
+                        break 3;
+                    }
+
+                    if ($exists) {
                         $hits[$prefix][($m['disk'] ?? 'null')][] = "{$m['table']}#{$m['id']}";
 
                         continue 3;
@@ -480,27 +655,62 @@ class StorageProbe extends Command
         }
     }
 
-    private function temporaryUrl($disk, AzureBlobAdapter $adapter, array $config): void
+    /**
+     * Gerar o endereço e servir o conteúdo são provas diferentes: aqui se gera a URL, confere-se a assinatura e, se houver
+     * arquivo achado na amostra, pede-se a primeira faixa ao mesmo código que atende a rota.
+     *
+     * @param array{disk: string, path: string, size: int}|null $served
+     */
+    private function temporaryUrl($disk, AzureBlobAdapter $adapter, array $config, ?array $served): void
     {
-        $path = '_sicode-probe-url-inexistente.txt';
+        $sas  = ($config['url_mode'] ?? 'proxy') === 'sas';
+        $disk = $served ? Storage::disk($served['disk']) : $disk;
+        $path = $served['path'] ?? '_sicode-probe-url-inexistente.txt';
 
         try {
             $url = $disk->temporaryUrl($path, now()->addMinutes(5));
-            $this->ok(($config['url_mode'] ?? 'proxy') === 'sas'
-                ? 'SAS direta gerada (só leitura, sp=r): ' . $this->redact($url)
-                : 'rota autenticada do SICODE (modo proxy): ' . $this->redact($url));
         } catch (Throwable $e) {
-            $this->bad('URL temporária: ' . $e->getMessage());
+            $this->bad('URL temporária não gerada: ' . $e->getMessage());
+
+            return;
+        }
+        $this->ok(($sas ? 'endereço gerado, SAS direta só de leitura (sp=r): ' : 'endereço gerado, rota autenticada do SICODE (modo proxy, sem SAS): ') . $this->redact($url));
+
+        if (!$sas) {
+            $this->check('assinatura e validade do endereço', URL::hasValidSignature(Request::create($url)));
         }
 
-        if (($config['url_mode'] ?? 'proxy') !== 'sas') {
-            try {
-                $adapter->sasUrl($path, 300);
-                $this->line('  SAS direta (opcional) também disponível' . (($config['auth_mode'] ?? '') !== 'shared_key' ? ' (User Delegation Key obtida).' : '.'));
-            } catch (Throwable $e) {
-                $this->line('  SAS direta indisponível (não é necessária no modo proxy): ' . $e->getMessage());
-            }
+        if (!$served) {
+            $this->line('  Conteúdo não conferido: nenhum arquivo da amostra foi achado no Azure.');
+
+            return;
         }
+
+        try {
+            $this->check('conteúdo servido pelo SICODE em fluxo, com Range (206)', $this->serves($disk, $served));
+        } catch (Throwable $e) {
+            $this->bad('conteúdo não servido: ' . $e->getMessage());
+        }
+        $this->line('  Login, permissões, PHP-FPM e Apache só se conferem no navegador.');
+    }
+
+    private function serves($disk, array $served): bool
+    {
+        $length = min(1024, (int) $served['size']);
+
+        if ($length === 0) {
+            return true;
+        }
+        $response = FileResponder::make($disk, $served['path'], basename($served['path']), request: Request::create('/', 'GET', server: ['HTTP_RANGE' => 'bytes=0-' . ($length - 1)]));
+        ob_start();
+
+        try {
+            $response->sendContent();
+        } finally {
+            $body = (string) ob_get_clean();
+        }
+
+        return $response->getStatusCode() === 206 && strlen($body) === $length && $response->headers->get('Content-Type') !== null && $response->headers->get('Content-Disposition') !== null;
     }
 
     /** Só mexe no blob que ele mesmo criou (nome único + criação condicional). Nunca roda sem a opção explícita. */
@@ -545,9 +755,9 @@ class StorageProbe extends Command
         }
     }
 
-    private function check(string $label, bool $ok): void
+    private function check(string $label, bool $ok, bool $explain = true): void
     {
-        $ok ? $this->ok($label) : $this->bad("{$label}: falhou");
+        $ok ? $this->ok($label) : $this->bad($label . ($explain ? ': falhou' : ''));
     }
 
     private function section(string $title): void
@@ -569,10 +779,43 @@ class StorageProbe extends Command
 
     private function finish(): int
     {
+        if ($this->tally->count('selected') > 0) {
+            $this->section('Resumo (Azure)');
+            $rows = [];
+
+            foreach (ProbeTally::LABELS as $counter => $label) {
+                $rows[] = [$label, $this->tally->count($counter)];
+            }
+
+            foreach (AzureFailure::KINDS as $kind) {
+                $rows[] = [$kind === AzureFailure::UNEXPECTED ? 'Erros inesperados' : "Erros de {$kind}", $this->tally->errorCount($kind)];
+            }
+            $this->table(['Métrica', 'Total'], $rows);
+            $this->errorGroups($this->tally);
+        }
         $this->newLine();
+
+        if ($this->tally->blockedByConfiguration()) {
+            $this->line('<fg=red>Configuração inválida: nenhum registro pôde ser verificado.</>');
+
+            return self::INVALID;
+        }
         $this->problems === 0 ? $this->line('<fg=green>Sem problemas.</>') : $this->line("<fg=yellow>{$this->problems} ponto(s) a conferir acima.</>");
 
         return $this->problems === 0 ? self::SUCCESS : self::FAILURE;
+    }
+
+    /** Erros iguais aparecem uma vez, com a quantidade e alguns exemplos. */
+    private function errorGroups(ProbeTally $tally): void
+    {
+        foreach ($tally->groups() as $group) {
+            $this->bad('erro ' . ($group['kind'] === AzureFailure::UNEXPECTED ? '' : 'de ') . "{$group['kind']} ({$group['count']}×): {$group['message']}");
+            $this->line('    exemplos: ' . implode(', ', $group['examples']));
+        }
+
+        if ($tally->broken()) {
+            $this->line('  Parou após falhas seguidas de credencial, permissão ou rede: os demais registros ficaram sem verificar.');
+        }
     }
 
     private function safe(callable $fn): string
@@ -580,7 +823,7 @@ class StorageProbe extends Command
         try {
             return (string) $fn();
         } catch (Throwable) {
-            return '(erro: fallback desligado sem apelido)';
+            return 'bloqueado (fallback desligado sem apelido)';
         }
     }
 

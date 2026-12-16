@@ -4,7 +4,7 @@ namespace App\Services\Files;
 
 use App\Services\Files\Azure\AzureBlobAdapter;
 use Illuminate\Filesystem\FilesystemAdapter;
-use Symfony\Component\HttpFoundation\{HeaderUtils, Response, StreamedResponse};
+use Symfony\Component\HttpFoundation\{HeaderUtils, Request, Response, StreamedResponse};
 
 /**
  * Entrega um arquivo de qualquer disco (servidor, Blob, S3) pelo SICODE, em fluxo: nunca o carrega inteiro na memória.
@@ -17,8 +17,9 @@ class FileResponder
     private const ACTIVE_TYPES = ['image/svg+xml', 'text/html', 'application/xhtml+xml', 'text/xml', 'application/xml'];
 
     /** @param array<string, string> $headers */
-    public static function make(FilesystemAdapter $disk, string $path, string $name, string $disposition = 'inline', array $headers = [], ?string $mime = null): Response
+    public static function make(FilesystemAdapter $disk, string $path, string $name, string $disposition = 'inline', array $headers = [], ?string $mime = null, ?Request $request = null): Response
     {
+        $request ??= request();
         $size = (int) $disk->size($path);
         $mime = $mime ?: ($disk->mimeType($path) ?: 'application/octet-stream');
         $name = FileStorageService::safeDownloadName($name);
@@ -35,7 +36,7 @@ class FileResponder
             $headers['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox";
         }
 
-        $range = self::range((string) request()->headers->get('Range'), $size, request()->headers->has('If-Range'));
+        $range = self::range((string) $request->headers->get('Range'), $size, $request->headers->has('If-Range'));
 
         if ($range === false) {
             return new Response('', Response::HTTP_REQUESTED_RANGE_NOT_SATISFIABLE, ['Content-Range' => "bytes */{$size}"]);

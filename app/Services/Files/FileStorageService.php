@@ -3,6 +3,7 @@
 namespace App\Services\Files;
 
 use App\Models\File;
+use App\Services\Files\Azure\{AzureBlobAdapter, MigratedPath};
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\{Log, Storage};
@@ -10,6 +11,18 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class FileStorageService
 {
+    /** Origem do arquivo achado por `location()`. */
+    public const FROM_REMOTE = 'azure';
+
+    public const FROM_LOCAL = 'local';
+
+    public const FROM_FALLBACK = 'fallback';
+
+    public const FROM_NEWER_LOCAL = 'local mais novo';
+
+    /** @var array{aliases: array<string, string>, fallback: bool}|null configuração simulada pelo diagnóstico */
+    private ?array $simulated = null;
+
     /**
      * Disco real para o nome gravado no banco. `null` = `local` (compatibilidade); `local`/`public` viram o disco do Blob
      * quando `sicode.storage.disk_aliases` aponta (arquivos migrados para o Azure). Ver docs/storage/AZURE_BLOB.md.
@@ -17,11 +30,11 @@ class FileStorageService
     public function diskName(?string $disk = null): string
     {
         $disk = $disk ?: 'local';
-        $real = (string) (config("sicode.storage.disk_aliases.{$disk}") ?: $disk);
+        $real = (string) (($this->aliases()[$disk] ?? null) ?: $disk);
 
         // SICODE_STORAGE_LOCAL_FALLBACK=false: documento de negócio nunca é lido nem gravado no disco local do servidor.
-        if (config('sicode.storage.local_fallback', true) === false && config("filesystems.disks.{$real}.driver") === 'local') {
-            throw new \RuntimeException("Armazenamento local desativado para documentos (SICODE_STORAGE_LOCAL_FALLBACK=false), mas o disco '{$disk}' resolve para o disco local '{$real}'. Configure SICODE_STORAGE_ALIAS_LOCAL/SICODE_STORAGE_ALIAS_PUBLIC (azure_local/azure_public) e SICODE_FILES_DISK.");
+        if (!$this->localFallback() && config("filesystems.disks.{$real}.driver") === 'local') {
+            throw new StorageConfigurationException("Armazenamento local desativado para documentos (SICODE_STORAGE_LOCAL_FALLBACK=false), mas o disco '{$disk}' resolve para o disco local '{$real}'. Configure SICODE_STORAGE_ALIAS_LOCAL/SICODE_STORAGE_ALIAS_PUBLIC (azure_local/azure_public) e SICODE_FILES_DISK.");
         }
 
         return $real;
@@ -49,7 +62,7 @@ class FileStorageService
 
     public function exists(File $file): bool
     {
-        return $this->resolveLocation($file) !== null;
+        return $this->location($file) !== null;
     }
 
     public function get(File $file): string
@@ -96,16 +109,20 @@ class FileStorageService
 
     public function delete(File $file): bool
     {
-        $location = $this->resolveLocation($file);
+        $location = $this->location($file);
 
         if ($location === null) {
             return false;
         }
 
-        [$disk, $path] = $location;
+        return $this->deleteAt($location[0], $location[1]);
+    }
 
+    /** Apaga num endereço já resolvido (disco real). No Azure somente leitura o arquivo fica no container, com log. */
+    public function deleteAt(string $disk, string $path): bool
+    {
         if ($this->isReadOnly($disk)) {
-            Log::info('azure-blob: exclusão ignorada (somente leitura); o arquivo continua no container', ['disk' => $disk, 'file_id' => $file->id]);
+            Log::info('azure-blob: exclusão ignorada (somente leitura); o arquivo continua no container', ['disk' => $disk]);
 
             return true;
         }
@@ -116,9 +133,16 @@ class FileStorageService
     public function move(File $file, string $newPath): bool
     {
         [$diskName, $path] = $this->requireLocation($file);
-        $disk              = $this->disk($diskName);
 
-        return $path === $newPath || $disk->move($path, $newPath);
+        if ($path === $newPath) {
+            return true;
+        }
+
+        if ($this->isReadOnly($diskName)) {
+            throw new StorageConfigurationException('O arquivo está no Azure em modo somente leitura (AZURE_STORAGE_READ_ONLY=true) e não pode ser movido.');
+        }
+
+        return $this->disk($diskName)->move($path, $newPath);
     }
 
     /**
@@ -216,6 +240,7 @@ class FileStorageService
     {
         $diskName = $this->diskName($disk);
         $path     = trim($directory, '/') . '/' . $name;
+        $path     = $diskName === ($disk ?: 'local') ? $path : MigratedPath::withoutPrefix($diskName, $path);
 
         if ($this->isReadOnly($diskName)) {
             [$diskName, $path] = $this->writableLocation($disk, $diskName, $path);
@@ -251,8 +276,8 @@ class FileStorageService
     {
         $local = $disk ?: 'local';
 
-        if (config("filesystems.disks.{$local}.driver") !== 'local' || config('sicode.storage.local_fallback', true) === false) {
-            throw new \RuntimeException('O Azure está em modo somente leitura (AZURE_STORAGE_READ_ONLY=true) e não há disco local para o arquivo novo. Nesta fase use SICODE_FILES_DISK=local e SICODE_STORAGE_LOCAL_FALLBACK=true.');
+        if (config("filesystems.disks.{$local}.driver") !== 'local' || !$this->localFallback()) {
+            throw new StorageConfigurationException('O Azure está em modo somente leitura (AZURE_STORAGE_READ_ONLY=true) e não há disco local para o arquivo novo. Nesta fase use SICODE_FILES_DISK=local e SICODE_STORAGE_LOCAL_FALLBACK=true.');
         }
 
         if ($this->disk($blobDisk)->exists($path)) {
@@ -265,17 +290,17 @@ class FileStorageService
 
     public function resolvedDiskName(File $file): string
     {
-        return $this->resolveLocation($file)[0] ?? $this->diskName($file->disk ?: null);
+        return $this->location($file)[0] ?? $this->diskName($file->disk ?: null);
     }
 
     public function resolvedPath(File $file): ?string
     {
-        return $this->resolveLocation($file)[1] ?? null;
+        return $this->location($file)[1] ?? null;
     }
 
     private function requireLocation(File $file): array
     {
-        $location = $this->resolveLocation($file);
+        $location = $this->location($file);
 
         if ($location === null) {
             throw new \RuntimeException('Arquivo não encontrado no storage.');
@@ -284,50 +309,104 @@ class FileStorageService
         return $location;
     }
 
-    private function resolveLocation(File $file): ?array
+    /**
+     * Onde o arquivo está: disco real, caminho e origem (`FROM_*`). null = ausência confirmada em todos os discos; falha de
+     * rede, credencial ou configuração é exceção, nunca "não existe".
+     *
+     * @return array{0: string, 1: string, 2: string}|null
+     */
+    public function location(File $file): ?array
     {
-        foreach ($this->locationCandidates($file) as [$disk, $path]) {
-            if ($path !== '' && $this->disk($disk)->exists($path)) {
-                return [$disk, $path];
+        return $this->locate([$file->disk ?: null, 'local', 'public'], (string) $file->path);
+    }
+
+    /**
+     * Procura nos discos pelo nome gravado no banco, na ordem. Disco migrado (com apelido) é lido do Azure; com o fallback
+     * ligado, a cópia do servidor entra quando o Azure confirma que não tem o arquivo ou quando ela é MAIS NOVA que o blob
+     * (documento substituído no servidor depois da cópia para o Azure).
+     *
+     * @param  list<?string>  $names
+     * @return array{0: string, 1: string, 2: string}|null
+     */
+    public function locate(array $names, string $rawPath): ?array
+    {
+        $disks = [];
+
+        foreach (array_filter($names) as $name) {
+            $disks[$name] = $this->diskName($name);
+        }
+
+        foreach ($disks as $name => $real) {
+            $migrated = $real !== $name;
+            $original = $migrated && $this->localFallback() && config("filesystems.disks.{$name}.driver") === 'local';
+
+            foreach (MigratedPath::variants($rawPath) as $path) {
+                if (!$migrated) {
+                    if ($this->disk($real)->exists($path)) {
+                        return [$real, $path, config("filesystems.disks.{$real}.driver") === 'local' ? self::FROM_LOCAL : self::FROM_REMOTE];
+                    }
+
+                    continue;
+                }
+                $remotePath = MigratedPath::withoutPrefix($real, $path);
+                $remoteTime = $this->modifiedAt($real, $remotePath);
+                $localTime  = $original ? $this->modifiedAt($name, $path) : null;
+
+                if ($localTime !== null && ($remoteTime === null || $localTime > $remoteTime)) {
+                    return [$name, $path, $remoteTime === null ? self::FROM_FALLBACK : self::FROM_NEWER_LOCAL];
+                }
+
+                if ($remoteTime !== null) {
+                    return [$real, $remotePath, self::FROM_REMOTE];
+                }
             }
         }
 
         return null;
     }
 
-    private function locationCandidates(File $file): array
+    /**
+     * Cópia deste serviço com outra configuração de migração, só para o diagnóstico: não muda config, `.env` nem quem usa
+     * o serviço normal.
+     *
+     * @param  array<string, string>  $aliases
+     */
+    public function simulating(array $aliases, bool $localFallback): self
     {
-        $rawPath = ltrim((string) $file->path, '/');
+        $copy            = clone $this;
+        $copy->simulated = ['aliases' => $aliases, 'fallback' => $localFallback];
 
-        if ($rawPath === '') {
-            return [];
+        return $copy;
+    }
+
+    /** Nome a gravar no banco: o original (`local`/`public`) e não o disco do Azure que o apelido usa hoje. */
+    public function recordDiskName(File $file): string
+    {
+        $real = $this->resolvedDiskName($file);
+
+        return (string) (array_search($real, $this->aliases(), true) ?: $real);
+    }
+
+    private function modifiedAt(string $disk, string $path): ?int
+    {
+        $storage = $this->disk($disk);
+        $adapter = $storage->getAdapter();
+
+        if ($adapter instanceof AzureBlobAdapter) {
+            return $adapter->modifiedAt($path);
         }
 
-        $paths = array_values(array_unique(array_filter([
-            $rawPath,
-            str_starts_with($rawPath, 'storage/') ? substr($rawPath, strlen('storage/')) : null,
-            str_starts_with($rawPath, 'public/') ? substr($rawPath, strlen('public/')) : null,
-        ])));
+        return $storage->exists($path) ? (int) $storage->lastModified($path) : null;
+    }
 
-        $disks = array_values(array_unique(array_filter([
-            $file->disk ? $this->diskName($file->disk) : null,
-            $this->diskName('local'),
-            $this->diskName('public'),
-        ])));
+    /** @return array<string, string> */
+    private function aliases(): array
+    {
+        return $this->simulated['aliases'] ?? (array) config('sicode.storage.disk_aliases', []);
+    }
 
-        // Migração para o Blob: o que ainda não foi copiado continua sendo achado no disco local de verdade.
-        if (config('sicode.storage.disk_aliases') && config('sicode.storage.local_fallback', true)) {
-            $disks = array_values(array_unique([...$disks, 'local', 'public']));
-        }
-
-        $candidates = [];
-
-        foreach ($disks as $disk) {
-            foreach ($paths as $path) {
-                $candidates[] = [$disk, $path];
-            }
-        }
-
-        return $candidates;
+    private function localFallback(): bool
+    {
+        return $this->simulated['fallback'] ?? (bool) config('sicode.storage.local_fallback', true);
     }
 }

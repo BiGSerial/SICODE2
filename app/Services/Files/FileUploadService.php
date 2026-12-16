@@ -65,16 +65,20 @@ class FileUploadService
 
     public function replace(File $file, UploadedFile $upload, string $directory, string $baseName, string $extension): File
     {
-        $oldPath   = $file->path;
-        $oldDisk   = $file->disk ?: 'local';
+        // Endereço real do arquivo antigo, resolvido ANTES de gravar: `local` e `azure_local` podem ser o mesmo blob.
+        $old       = $file->path ? $this->storage->location(new File(['path' => $file->path, 'disk' => $file->disk])) : null;
         $extension = strtolower(trim($extension, '.'));
         $disk      = $file->disk ?: $this->context->filesDisk();
+
+        // Documento gravado no Azure e Azure agora só de leitura: a versão nova vai para o disco configurado para arquivos novos.
+        if ($this->storage->isReadOnly($disk)) {
+            $disk = $this->context->filesDisk();
+        }
         $directory = $this->context->scopedDirectory($directory);
         $stored    = $this->storage->putUploadedAs($upload, $directory, $baseName . '.' . $extension, $disk);
 
-        if ($oldPath && ($oldPath !== $stored['path'] || $oldDisk !== $stored['disk'])) {
-            $oldFile = new File(['path' => $oldPath, 'disk' => $oldDisk]);
-            $this->storage->delete($oldFile);
+        if ($old && [$old[0], $old[1]] !== [$stored['disk'], $stored['path']]) {
+            $this->storage->deleteAt($old[0], $old[1]);
         }
 
         $file->forceFill([
@@ -89,7 +93,7 @@ class FileUploadService
             'noexists'      => false,
         ]);
 
-        $this->thumbnails->ensure($file);
+        $this->thumbnails->refresh($file);
 
         return $file;
     }
@@ -105,7 +109,10 @@ class FileUploadService
         $directory = trim((string) dirname((string) $file->path), '.');
         $newPath   = ltrim($directory ? $directory . '/' : '', '/') . $baseName . ($extension !== '' ? '.' . $extension : '');
 
-        if (!$this->storage->move($file, $newPath)) {
+        // No Azure somente leitura o blob não é movido: muda só o nome no sistema (é o que aparece e o que vai no download).
+        if ($this->storage->isReadOnly($this->storage->resolvedDiskName($file))) {
+            $newPath = (string) $file->path;
+        } elseif (!$this->storage->move($file, $newPath)) {
             throw new RuntimeException('Falha ao renomear arquivo no disco.');
         }
 

@@ -27,13 +27,37 @@ class FileThumbnailService
         return in_array($extension, ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'], true);
     }
 
+    /** Conteúdo da miniatura, do Azure ou do servidor (na fase híbrida as novas ficam no servidor). null = não há. */
+    public function content(?FileDerivative $thumbnail): ?string
+    {
+        if (!$thumbnail || !$this->storage->exists($file = $this->asFile($thumbnail))) {
+            return null;
+        }
+
+        return $this->storage->get($file);
+    }
+
+    /** Arquivo substituído: a miniatura antiga não vale mais. */
+    public function refresh(File $file): ?FileDerivative
+    {
+        $file->thumbnail()->delete();
+        $file->unsetRelation('thumbnail');
+
+        return $this->ensure($file);
+    }
+
+    private function asFile(FileDerivative $thumbnail): File
+    {
+        return new File(['path' => $thumbnail->path, 'disk' => $thumbnail->disk]);
+    }
+
     public function ensure(File $file, int $maxWidth = 480, int $maxHeight = 480): ?FileDerivative
     {
         if (!$this->supportsWebp() || !$this->canThumbnail($file) || !$this->storage->exists($file)) {
             return $file->thumbnail;
         }
 
-        if ($file->thumbnail && $this->storage->disk($this->storage->diskName($file->thumbnail->disk))->exists($file->thumbnail->path)) {
+        if ($file->thumbnail && $this->storage->exists($this->asFile($file->thumbnail))) {
             return $file->thumbnail;
         }
 

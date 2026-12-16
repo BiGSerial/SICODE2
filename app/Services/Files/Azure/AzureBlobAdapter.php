@@ -6,7 +6,6 @@ namespace App\Services\Files\Azure;
 
 use Closure;
 use DateTimeInterface;
-use InvalidArgumentException;
 use League\Flysystem\{Config, DirectoryAttributes, FileAttributes, FilesystemAdapter, UnableToCheckDirectoryExistence, UnableToCheckFileExistence, UnableToCopyFile, UnableToDeleteDirectory, UnableToDeleteFile, UnableToMoveFile, UnableToReadFile, UnableToRetrieveMetadata, UnableToWriteFile, Visibility};
 use League\MimeTypeDetection\{FinfoMimeTypeDetector, MimeTypeDetector};
 use Throwable;
@@ -67,6 +66,18 @@ final class AzureBlobAdapter implements FilesystemAdapter
         } catch (Throwable $e) {
             throw UnableToCheckFileExistence::forLocation($path, $e);
         }
+    }
+
+    /** Data da última gravação (epoch) numa consulta só; null = não existe. Falha de rede ou permissão é exceção. */
+    public function modifiedAt(string $path): ?int
+    {
+        try {
+            $props = $this->client->properties($this->key($path));
+        } catch (Throwable $e) {
+            throw UnableToCheckFileExistence::forLocation($path, $e);
+        }
+
+        return $props === null ? null : (int) $props['last_modified'];
     }
 
     public function directoryExists(string $path): bool
@@ -231,6 +242,10 @@ final class AzureBlobAdapter implements FilesystemAdapter
     /** Cópia por leitura + gravação (em vez do Copy Blob assíncrono): mais lenta, mas termina antes de retornar. */
     public function copy(string $source, string $destination, Config $config): void
     {
+        if ($this->readOnly) {
+            throw UnableToCopyFile::because(self::READ_ONLY, $source, $destination);
+        }
+
         try {
             $props  = $this->properties($source, 'copy');
             $stream = $this->readStream($source);
@@ -255,6 +270,10 @@ final class AzureBlobAdapter implements FilesystemAdapter
     {
         if ($source === $destination) {
             return;
+        }
+
+        if ($this->readOnly) {
+            throw UnableToMoveFile::because(self::READ_ONLY, $source, $destination);
         }
 
         // A origem só é apagada depois da cópia conferida (o copy() lança se algo falhar).
@@ -341,7 +360,7 @@ final class AzureBlobAdapter implements FilesystemAdapter
     private function assertSafe(string $path): void
     {
         if (preg_match('#(^|[/\\\\])\.\.([/\\\\]|$)|^[a-z][a-z0-9+.-]*://|[\x00-\x1F]#i', $path) === 1) {
-            throw new InvalidArgumentException('Azure: caminho de arquivo inválido.');
+            throw new InvalidBlobPathException('Azure: caminho de arquivo inválido.');
         }
     }
 

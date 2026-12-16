@@ -2,11 +2,11 @@
 
 Passo a passo para ligar o SICODE ao Blob. Detalhes técnicos em [AZURE_BLOB.md](AZURE_BLOB.md). **Nenhum valor real de credencial vai para o Git nem para este documento.**
 
-> **Antes de tudo: versão do PHP.** Esta branch é Laravel 13 e **não roda em PHP 8.2.4** (exige 8.4). Confira no servidor com `php -v` e no PHP-FPM. O módulo do Azure é compatível com 8.2 e foi testado com o Laravel 10 da develop, então há dois caminhos: servidor em 8.4 com esta branch, ou levar só o módulo para a develop.
+> **PHP.** Esta branch é Laravel 13 e exige PHP 8.4. No servidor do SP use sempre `php84`, e confirme que o PHP-FPM do site também é o 8.4.
 
 ## Parte A: on-premises (servidor da EDP), service principal com certificado
 
-Ambiente: conta `sicoddevst01`, containers `sicode-sp` e `sicode-es`, aplicação `sicode-br-onprem-storage-dev`. Já homologado pela EDP em 2026-12: obtenção do token e listagem dos dois containers. **Ainda não homologado:** leitura de arquivo, escrita, exclusão, URLs, driver do Laravel e PHP-FPM.
+Ambiente: conta `sicoddevst01`, containers `sicode-sp` e `sicode-es`, aplicação `sicode-br-onprem-storage-dev`. Já homologado em 2026-12 pelo Laravel, com `php84`: certificado, token em cache `file`, Private Endpoint, TLS e listagem do `sicode-sp`. **Ainda não homologado:** leitura de documento, escrita, exclusão, rota proxy no navegador e PHP-FPM.
 
 ### A1. No Azure (equipe de nuvem/segurança)
 
@@ -23,7 +23,7 @@ Ambiente: conta `sicoddevst01`, containers `sicode-sp` e `sicode-es`, aplicaçã
 - **Redis** (`AZURE_TOKEN_CACHE_STORE=redis`): precisa do store `redis` em `config/cache.php` e de `REDIS_*` no `.env`. ES e SP podem dividir o mesmo Redis. Sem Redis, deixe vazio: vale o cache padrão, que no servidor precisa ser gravável pelo `apache`.
 - Rode os comandos como o usuário do PHP-FPM (`sudo -u apache`): como root, o teste passaria mesmo sem o `apache` conseguir ler a chave, e deixaria cache e log com dono errado.
 
-### A3. Configuração do SICODE SP (fase 2: só autenticação, nada muda para o usuário)
+### A3. Configuração do SICODE SP (fase 1: homologação isolada, nada muda para o usuário)
 
 ```dotenv
 AZURE_STORAGE_AUTH_METHOD=certificate
@@ -38,7 +38,7 @@ AZURE_CERT_PATH=/etc/sicode/certs/azure-storage.crt
 AZURE_KEY_PATH=/etc/sicode/certs/azure-storage.key
 AZURE_OPENSSL_BINARY=/usr/local/ssl/bin/openssl
 
-AZURE_TOKEN_CACHE_STORE=redis
+AZURE_TOKEN_CACHE_STORE=file
 AZURE_TOKEN_REFRESH_MARGIN=300
 AZURE_STORAGE_CONNECT_TIMEOUT=10
 AZURE_STORAGE_TIMEOUT=60
@@ -56,6 +56,7 @@ SICODE_RULESET=sp
 SICODE_STORAGE_STATE=sp
 SICODE_FILES_DISK=local
 SICODE_FILES_DISK_SP=local
+SICODE_EVIDENCE_DISK=local
 SICODE_EVIDENCE_DISK_SP=local
 SICODE_STORAGE_ALIAS_LOCAL=
 SICODE_STORAGE_ALIAS_PUBLIC=
@@ -84,55 +85,69 @@ Confirme os prefixos do ES com `--discover`: a cópia pode ter ido para outra pa
 Depois de **qualquer** mudança no `.env`:
 
 ```bash
-sudo -u apache php artisan config:cache
-sudo -u apache php artisan queue:restart
-sudo systemctl reload php-fpm
+cd /dados/sites/ftpcip/sicode_sp
+sudo -u apache php84 artisan config:cache
+sudo -u apache php84 artisan queue:restart
+systemctl list-units 'php*fpm*'          # mostra o nome do serviço do PHP 8.4
+sudo systemctl reload <serviço do PHP 8.4>
 ```
+
+Valores exatos de cada fase: [AZURE_BLOB.md §4.1](AZURE_BLOB.md).
 
 | Fase | O que muda | Rollback |
 |---|---|---|
-| 1. Código | Deploy do código, sem nenhuma variável do Azure. Tudo segue no disco do servidor | Voltar o código |
-| 2. Autenticação | Bloco A3. Apelidos vazios: o usuário não percebe nada | Remover as variáveis `AZURE_*` |
-| 3. Leitura do SP | `SICODE_STORAGE_ALIAS_LOCAL=azure_local` e `SICODE_STORAGE_ALIAS_PUBLIC=azure_public`. Continua `READ_ONLY=true` e `LOCAL_FALLBACK=true` | Esvaziar os dois apelidos. **Nada se perde:** os uploads da fase ficaram no servidor |
-| 4. Novos uploads | `AZURE_STORAGE_READ_ONLY=false`, `SICODE_FILES_DISK_SP=azure`, `SICODE_EVIDENCE_DISK_SP=azure` | Ver abaixo: há arquivos que só existem no Azure |
-| 5. ES | Fases 2 a 4 com o bloco A4 | Igual |
+| 1. Homologação isolada | Bloco A3, com apelidos vazios e **`SICODE_STORAGE_LOCAL_FALLBACK=true`**. O SICODE só usa o servidor; o Azure é consultado só pelo Artisan | Remover as variáveis `AZURE_*` |
+| 2. Leitura híbrida | `SICODE_STORAGE_ALIAS_LOCAL=azure_local`, `SICODE_STORAGE_ALIAS_PUBLIC=azure_public` | Esvaziar os dois apelidos. **Nada se perde:** o que foi gravado na fase ficou no servidor |
+| 3. Escrita no Azure | `AZURE_STORAGE_READ_ONLY=false`; `SICODE_FILES_DISK`, `SICODE_FILES_DISK_SP`, `SICODE_EVIDENCE_DISK` e `SICODE_EVIDENCE_DISK_SP` = `azure` | Voltar à configuração da fase 2, **mantendo credenciais e apelidos**: há arquivos que só existem no Azure |
+| 4. Concluída | `SICODE_STORAGE_LOCAL_FALLBACK=false` | `SICODE_STORAGE_LOCAL_FALLBACK=true` |
 
-`SICODE_STORAGE_LOCAL_FALLBACK=false` só depois da fase 4 estável **e** de o probe não apontar nenhum arquivo fora do Blob. Não apague os arquivos do servidor antes disso.
+O ES repete as quatro fases com o bloco A4, depois do SP.
 
-### Fase 2: validar a autenticação e os arquivos
+### Fase 1: conferir os arquivos sem tocar na operação
 
 ```bash
-cd <pasta do SICODE SP>
-sudo -u apache php artisan config:clear
-sudo -u apache php artisan sicode:storage-probe --certificate
-sudo -u apache php artisan sicode:storage-probe --auth
-sudo -u apache php artisan sicode:storage-probe --discover --sample=100
-sudo -u apache php artisan sicode:storage-probe --path="sp/arquivos/PROJETO/<arquivo>.pdf"
-sudo -u apache php artisan sicode:storage-probe --verify --per-type=3
+cd /dados/sites/ftpcip/sicode_sp
+sudo -u apache php84 artisan config:clear
+sudo -u apache php84 artisan sicode:storage-probe --certificate
+sudo -u apache php84 artisan sicode:storage-probe --auth
+# os arquivos do banco estão no Azure? (sem apelidos, sem avaliar a aplicação)
+sudo -u apache php84 artisan sicode:storage-probe --discover --azure-only --sample=100 --read=5
+# conteúdo: compara com o original do servidor e com o SHA-256 do banco
+sudo -u apache php84 artisan sicode:storage-probe --verify --azure-only --sample=100 --per-type=3
+# um arquivo específico, pela coluna `path` do banco
+sudo -u apache php84 artisan sicode:storage-probe --azure-only --path="arquivos/PROJETO/<arquivo>.pdf"
+# de onde cada um abriria na fase 2, sem ligar nada
+sudo -u apache php84 artisan sicode:storage-probe --simulate-aliases --sample=100
+echo $?      # 0 sem problemas, 1 pontos a conferir, 2 configuração inválida
 ```
 
-Passe para a fase 3 quando `--certificate` mostrar CN `sicode-br-onprem-storage-dev` e SHA-1 `C62150BCDA5A1FA0A0A509BEACFEB8896BA2E3A8`, `--auth` disser que o token está no cache e `--verify` terminar com saída 0 e o container `sicode-sp` em todas as linhas. O caminho do `--path` é o da coluna `path` do banco.
+Se `config:cache` estava em uso, rode-o de novo no fim. Passe para a fase 2 quando:
+- nenhum registro estiver com erro, não verificado ou divergente sem explicação;
+- os ausentes no Azure existirem no servidor (uploads posteriores à cópia);
+- a simulação não mostrar "não abre" para nada que hoje abre.
 
-### Fase 3: abrir os documentos históricos pelo SICODE
+### Fase 2: abrir os documentos históricos pelo SICODE
 
-1. Ligue os dois apelidos e aplique.
-2. `sicode:storage-probe --sample=100`: "o SICODE lê hoje de" deve mostrar `azure_local`/`azure_public`.
+1. Ligue os dois apelidos e aplique. O diagnóstico deve dizer `fase: 2 (leitura híbrida)`.
+2. `sicode:storage-probe --sample=100`: a seção 2 mostra quantos abrem do Azure, por fallback e por serem mais novos no servidor.
 3. **No navegador** (é o que prova o PHP-FPM): abrir e baixar PDF, JPG, PNG, XLSX e DOCX antigos, miniaturas, evidências de reclamação e de cancelamento, documentos do Jurídico e um ZIP.
-4. Fazer um upload e abri-lo: deve funcionar e ficar no servidor.
+4. Fazer um upload, substituí-lo e abri-lo: deve aparecer a versão nova, gravada no servidor. Repetir a substituição com um documento antigo.
 5. Entrar com um usuário de parceira e confirmar que só vê o que já via.
 6. Acompanhar os erros: `grep "azure-blob:" storage/logs/laravel.log | tail`.
 
-### Fase 4: novos uploads no Azure
+Se o Azure ficar fora do ar nesta fase, os documentos não abrem: volte esvaziando os apelidos.
 
-Com `AZURE_STORAGE_READ_ONLY=false` aplicado e **antes** de trocar `SICODE_FILES_DISK_SP`:
+### Fase 3: novos arquivos no Azure
+
+Com `AZURE_STORAGE_READ_ONLY=false` aplicado e **antes** de trocar os discos (esse intervalo tem de ser curto: com apelido ligado e sem somente leitura, upload já vai para o Azure):
 
 ```bash
-sudo -u apache php artisan sicode:storage-probe --write-test
+sudo -u apache php84 artisan sicode:storage-probe --azure-only --write-test
 ```
 
-Os arquivos criados durante a fase 3 continuam no servidor e são achados pelo fallback, por isso ele fica ligado. Copiá-los para o Blob é uma tarefa separada.
+Os arquivos criados nas fases 1 e 2 continuam no servidor e são achados pelo fallback. Copiá-los para o Azure é uma tarefa separada, necessária antes da fase 4.
 
-**Rollback da fase 4.** Arquivos gravados nessa fase existem **só no Azure**. Volte `SICODE_FILES_DISK_SP` e `SICODE_EVIDENCE_DISK_SP` para `local` e ligue `AZURE_STORAGE_READ_ONLY=true`, mas **mantenha as credenciais e os apelidos**: é a fase 3, os novos passam ao servidor e tudo continua abrindo. Só esvazie os apelidos ou as credenciais depois de trazer esses arquivos de volta. Para saber quantos são:
+**Rollback da fase 3.** Só esvazie os apelidos ou as credenciais depois de trazer de volta os arquivos que só existem no Azure. Para saber quantos são:
 
 ```sql
 SELECT disk, COUNT(*) FROM files WHERE disk LIKE 'azure%' GROUP BY disk;
@@ -147,7 +162,7 @@ SELECT disk, COUNT(*) FROM legal_demand_files WHERE disk LIKE 'azure%' GROUP BY 
 3. Confira com `--certificate` e `--auth`.
 4. Remova o antigo do App Registration só depois de ES e SP validados. O token já emitido segue válido até vencer (cerca de 1 h).
 
-O aviso sai sozinho a 60, 30, 15 e 7 dias do vencimento (o atual vence em 27/11/2027). Para consultar: `php artisan sicode:azure-certificate-check --dry-run`.
+O aviso sai sozinho a 60, 30, 15 e 7 dias do vencimento (o atual vence em 27/11/2027). Para consultar: `php84 artisan sicode:azure-certificate-check --dry-run`.
 
 ## Problemas comuns
 
@@ -163,6 +178,7 @@ O aviso sai sozinho a 60, 30, 15 e 7 dias do vencimento (o atual vence em 27/11/
 | `InvalidAuthenticationInfo` (401) | Token de outro tenant/recurso, ou relógio errado |
 | `não aponta para um arquivo legível` no navegador, mas não no terminal | O terminal rodou como root; o `apache` não lê a chave (ou o SELinux barrou) |
 | `AZURE_OPENSSL_BINARY falhou ao assinar` | Chave com senha, sem permissão para o `apache` ou biblioteca do OpenSSL 3 não encontrada pelo PHP-FPM. Deixar a variável vazia assina pelo PHP |
+| `se recusa a abrir e a salvar documentos` | `SICODE_STORAGE_LOCAL_FALLBACK=false` com apelidos vazios. Na fase 1, use `true` |
 | `container … é de outra região` | `AZURE_STORAGE_CONTAINER` não combina com `SICODE_STORAGE_STATE` |
 | `cache do token não está guardando` | Redis fora do ar ou store inexistente em `config/cache.php` |
 | SAS: 403 no `user_delegation_key` | Falta Storage Blob Delegator na conta (só modo `sas`) |
@@ -182,7 +198,7 @@ O aviso sai sozinho a 60, 30, 15 e 7 dias do vencimento (o atual vence em 27/11/
    AZURE_CLIENT_PRIVATE_KEY_PATH=
    ```
    `IDENTITY_ENDPOINT` e `IDENTITY_HEADER` são definidos pelo App Service; não configurar à mão. Nenhum certificado, chave ou segredo no App Service.
-5. `php artisan sicode:storage-probe --discover` pelo console (SSH/Kudu) e a mesma conferência no navegador.
+5. `php84 artisan sicode:storage-probe --discover` pelo console (SSH/Kudu) e a mesma conferência no navegador.
 
 Nenhuma alteração de código entre a Parte A e a Parte B: só configuração.
 

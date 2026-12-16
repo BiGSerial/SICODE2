@@ -26,16 +26,16 @@ class RetrofillStorageMetadata extends Command
 
     public function handle(FileStorageService $storage, FileThumbnailService $thumbnails): int
     {
-        $limit          = max(0, (int) $this->option('limit'));
-        $chunk          = max(1, (int) $this->option('chunk'));
-        $dryRun         = (bool) $this->option('dry-run');
-        $onlyMissing    = (bool) $this->option('only-missing');
-        $withChecksum   = !(bool) $this->option('no-checksum');
-        $withThumbs     = !(bool) $this->option('no-thumbnails');
-        $onlyThumbs     = (bool) $this->option('only-thumbnails');
-        $fromId         = max(0, (int) $this->option('from-id'));
-        $toId           = max(0, (int) $this->option('to-id'));
-        $supportsWebp   = $thumbnails->supportsWebp();
+        $limit        = max(0, (int) $this->option('limit'));
+        $chunk        = max(1, (int) $this->option('chunk'));
+        $dryRun       = (bool) $this->option('dry-run');
+        $onlyMissing  = (bool) $this->option('only-missing');
+        $withChecksum = !(bool) $this->option('no-checksum');
+        $withThumbs   = !(bool) $this->option('no-thumbnails');
+        $onlyThumbs   = (bool) $this->option('only-thumbnails');
+        $fromId       = max(0, (int) $this->option('from-id'));
+        $toId         = max(0, (int) $this->option('to-id'));
+        $supportsWebp = $thumbnails->supportsWebp();
 
         if ($onlyThumbs) {
             $withThumbs = true;
@@ -74,13 +74,13 @@ class RetrofillStorageMetadata extends Command
         }
 
         $stats = [
-            'processed' => 0,
-            'found' => 0,
-            'missing' => 0,
+            'processed'        => 0,
+            'found'            => 0,
+            'missing'          => 0,
             'metadata_updated' => 0,
-            'thumbnails' => 0,
-            'unchanged' => 0,
-            'errors' => 0,
+            'thumbnails'       => 0,
+            'unchanged'        => 0,
+            'errors'           => 0,
         ];
 
         $this->info(($dryRun ? '[dry-run] ' : '') . "Processando {$total} arquivo(s)...");
@@ -177,9 +177,9 @@ class RetrofillStorageMetadata extends Command
     private function fillMetadata(File $file, FileStorageService $storage, bool $withChecksum, bool $dryRun): bool
     {
         $updates = [
-            'disk' => $storage->resolvedDiskName($file),
-            'mime' => $storage->mimeType($file),
-            'size' => $storage->size($file),
+            'disk'     => $storage->recordDiskName($file),
+            'mime'     => $storage->mimeType($file),
+            'size'     => $storage->size($file),
             'noexists' => false,
         ];
 
@@ -200,6 +200,7 @@ class RetrofillStorageMetadata extends Command
         foreach ($updates as $key => $value) {
             if ($this->isDifferent($file, $key, $value)) {
                 $dirty = true;
+
                 break;
             }
         }

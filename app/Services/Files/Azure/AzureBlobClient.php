@@ -27,6 +27,9 @@ final class AzureBlobClient
 {
     public const VERSION = '2021-08-06';
 
+    /** Código de erro da gravação barrada por AZURE_STORAGE_READ_ONLY. */
+    public const READ_ONLY = 'SicodeReadOnly';
+
     private const BLOCK_SIZE = 4 * 1024 * 1024;
 
     private const MAX_BLOCKS = 50_000;
@@ -61,6 +64,7 @@ final class AzureBlobClient
         private readonly UserDelegationKeys $delegationKeys = new UserDelegationKeys(),
         private readonly ?LoggerInterface $logger = null,
         private readonly array $logContext = [],
+        private readonly bool $readOnly = false,
     ) {
         if (preg_match('/^[a-z0-9]{3,24}$/', $account) !== 1) {
             throw new InvalidArgumentException('Azure: nome de conta invalido (3-24 letras minusculas/numeros).');
@@ -283,6 +287,9 @@ final class AzureBlobClient
      */
     public function sas(string $key, string $permissions, int $ttlSeconds, ?string $disposition = null, ?string $contentType = null, ?int $now = null): string
     {
+        if ($this->readOnly && $permissions !== 'r') {
+            throw self::readOnlyFailure('sas');
+        }
         $now ??= time();
         $expiry   = gmdate('Y-m-d\TH:i:s\Z', $now + $ttlSeconds);
         $start    = gmdate('Y-m-d\TH:i:s\Z', $now - 60); // tolerancia a relogio
@@ -351,6 +358,10 @@ final class AzureBlobClient
      */
     private function request(string $method, string $url, array $headers, string $body, string $operation, bool $stream = false): ResponseInterface
     {
+        // Última barreira do modo somente leitura: nenhum chamador grava ou apaga, nem quem usa o cliente direto.
+        if ($this->readOnly && in_array($method, ['PUT', 'DELETE'], true)) {
+            throw self::readOnlyFailure($operation);
+        }
         $clientRequestId                   = $this->uuid();
         $headers['x-ms-client-request-id'] = $clientRequestId;
         $headers['x-ms-version']           = self::VERSION;
@@ -406,6 +417,11 @@ final class AzureBlobClient
             }
             ($this->sleep)($this->backoff($attempt++, $response->getHeaderLine('Retry-After')));
         }
+    }
+
+    private static function readOnlyFailure(string $operation): AzureBlobException
+    {
+        return new AzureBlobException("Azure: {$operation} bloqueado, o armazenamento está em modo somente leitura (AZURE_STORAGE_READ_ONLY=true).", 0, self::READ_ONLY);
     }
 
     private function backoff(int $attempt, ?string $retryAfter): int

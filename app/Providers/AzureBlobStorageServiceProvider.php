@@ -40,6 +40,7 @@ class AzureBlobStorageServiceProvider extends ServiceProvider
                 delegationKeys: new UserDelegationKeys($cache, $app['encrypter'], (int) ($config['delegation_key_ttl'] ?? 86400), null, $scope),
                 logger: Log::driver(),
                 logContext: ['region' => $state],
+                readOnly: (bool) ($config['read_only'] ?? false),
             );
 
             $adapter = new AzureBlobAdapter(

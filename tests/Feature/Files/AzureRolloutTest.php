@@ -244,7 +244,7 @@ describe('diagnóstico contra o Azurite', function () {
         Storage::disk('local')->put('sp/arquivos/so-local.pdf', $this->pdf);
 
         [$exit, $out] = ($this->probe)(['--path' => 'sp/arquivos/so-local.pdf']);
-        expect($exit)->toBe(1)->and($out)->toContain('não está no Blob')->not->toContain('lido do Azure');
+        expect($exit)->toBe(1)->and($out)->toContain('não está no Azure')->not->toContain('lido do Azure:')->not->toContain('SHA-256: ');
     });
 
     it('--verify confere os arquivos do banco por formato', function () {
@@ -258,7 +258,7 @@ describe('diagnóstico contra o Azurite', function () {
             (new File())->forceFill(['note_id' => $note->id, 'user_id' => $user->id, 'path' => $path, 'disk' => $disk, 'file_name' => basename($path), 'ext' => pathinfo($path, PATHINFO_EXTENSION)])->saveQuietly();
         }
         [$exit, $out] = ($this->probe)(['--verify' => true]);
-        expect($out)->toContain('2 arquivo(s) conferidos', 'disco azure_local', 'disco azure_public')->and($exit)->toBe(0);
+        expect($out)->toContain('2 arquivo(s) escolhidos', 'disco azure_local', 'disco azure_public', 'sem referência')->and($exit)->toBe(0);
     });
 
     it('o teste de escrita só roda quando pedido e não deixa nada para trás', function () {

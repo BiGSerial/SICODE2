@@ -72,8 +72,8 @@ class FilesController extends Controller
         if ($request->boolean('thumbnail')) {
             $thumbnail = $thumbnails->ensure($file);
 
-            if ($thumbnail && $storage->disk($storage->diskName($thumbnail->disk))->exists($thumbnail->path)) {
-                return response($storage->disk($storage->diskName($thumbnail->disk))->get($thumbnail->path), 200, [
+            if (($content = $thumbnails->content($thumbnail)) !== null) {
+                return response($content, 200, [
                     'Content-Type'        => $thumbnail->mime ?: 'image/webp',
                     'Content-Disposition' => 'inline; filename="' . addslashes(pathinfo($name, PATHINFO_FILENAME) . '.webp') . '"',
                     'Cache-Control'       => 'private, max-age=86400',
