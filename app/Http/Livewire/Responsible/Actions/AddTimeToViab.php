@@ -2,14 +2,25 @@
 
 namespace App\Http\Livewire\Responsible\Actions;
 
+use App\Http\Livewire\Concerns\ShowsErrorAlert;
 use App\Models\Viability;
+use App\Support\Errors\ErrorCode;
 use Livewire\Component;
 
+/**
+ * Prazo extra da viabilidade (Em viabilidade → "Adicionar prazo"). Modal no padrão (<x-ops.modal>, aberto por estado):
+ * a parceira tem 7 dias a partir do envio, e a Engenharia/Responsável pode somar até `limitDays` dias no total, com motivo.
+ * Dias negativos devolvem dias já somados (nunca abaixo de zero).
+ */
 class AddTimeToViab extends Component
 {
-    public $viability;
+    use ShowsErrorAlert;
 
-    public $limitDays = 15;
+    public const BASE_DAYS = 7;
+
+    public ?int $viabilityId = null;
+
+    public int $limitDays = 15;
 
     public $days;
 
@@ -18,59 +29,73 @@ class AddTimeToViab extends Component
     protected $listeners = ['addTime'];
 
     protected $messages = [
-        'days.required'   => 'O campo dias é obrigatório.',
-        'days.numeric'    => 'O campo dias deve ser um número.',
-        'days.max'        => 'O campo dias deve ser no máximo :max.',
-        'reason.required' => 'O campo motivo é obrigatório.',
-        'reason.string'   => 'O campo motivo deve ser uma string.',
-        'reason.min'      => 'O campo motivo deve ter no mínimo 10 caracteres.',
-        'reason.max'      => 'O campo motivo deve ter no máximo 255 caracteres.',
+        'days.required'   => 'Informe quantos dias.',
+        'days.integer'    => 'Informe um número inteiro de dias.',
+        'days.not_in'     => 'Informe uma quantidade diferente de zero.',
+        'days.min'        => 'Só é possível devolver até :min dias (os dias já somados).',
+        'days.max'        => 'Restam só :max dias para somar nesta viabilidade.',
+        'reason.required' => 'Escreva o motivo.',
+        'reason.min'      => 'O motivo precisa de pelo menos 10 caracteres.',
+        'reason.max'      => 'O motivo pode ter no máximo 255 caracteres.',
     ];
 
-    public function addTime(Viability $viability)
+    public function addTime($viability): void
     {
-        $this->viability = $viability;
-
-        if ($this->viability) {
-            $this->dispatchBrowserEvent('showModal', [
-                'id' => 'addTimeToViabModal',
-            ]);
-        }
+        $this->resetErrorBag();
+        $this->days        = null;
+        $this->reason      = null;
+        $this->viabilityId = Viability::whereKey($viability instanceof Viability ? $viability->id : $viability)->value('id');
     }
 
-    public function addTimeToViab()
+    public function getViabilityProperty(): ?Viability
     {
-        $this->validate([
-            'days'   => 'required|numeric|max:' . $this->limitDays,
-            'reason' => 'required|string|min:10|max:255',
-        ]);
+        return $this->viabilityId ? Viability::with('Note')->find($this->viabilityId) : null;
+    }
 
-        if (!$this->viability->addDays($this->limitDays, $this->days, $this->reason)) {
-            $this->dispatchBrowserEvent('swal', [
-                'position' => 'center',
-                'icon'     => 'warning',
-                'title'    => 'ERRO AO ADICIONAR DIAS.',
-                'html'     => 'Não foi possível adicionar os dias. Verifique se há dias disponíveis ou se você está inserindo uma quantidade válida de dias.',
-                'timer'    => 5000,
-            ]);
+    public function addTimeToViab(): void
+    {
+        $viability = $this->viability;
+
+        if (!$viability) {
+            $this->closeAll();
 
             return;
         }
 
-        $this->reason = '';
+        $used = $viability->getDays();
 
-    }
-
-    public function closeAll()
-    {
-        $this->days   = null;
-        $this->reason = null;
-
-        $this->emitUp('refresh_list');
-        $this->dispatchBrowserEvent('hideModal', [
-            'id' => 'addTimeToViabModal',
+        $this->validate([
+            'days'   => ['required', 'integer', 'not_in:0', 'min:' . (-1 * $used), 'max:' . max(0, $this->limitDays - $used)],
+            'reason' => ['required', 'string', 'min:10', 'max:255'],
         ]);
 
+        try {
+            $viability->addDays($this->limitDays, (int) $this->days, trim((string) $this->reason));
+        } catch (\Throwable $e) {
+            $this->errorAlert($e, 'Não foi possível ajustar o prazo', ErrorCode::EngineeringUnexpected, ['viability_id' => $viability->id]);
+
+            return;
+        }
+
+        $this->dispatchBrowserEvent('swal', [
+            'position' => 'center',
+            'icon'     => 'success',
+            'title'    => 'Prazo ajustado',
+            'html'     => 'O novo prazo da viabilidade ' . e($viability->Note?->note) . ' já vale para a parceira.',
+            'timer'    => 3000,
+        ]);
+
+        $this->closeAll();
+    }
+
+    public function closeAll(): void
+    {
+        $this->viabilityId = null;
+        $this->days        = null;
+        $this->reason      = null;
+        $this->resetErrorBag();
+
+        $this->emitUp('refresh_list');
     }
 
     public function render()

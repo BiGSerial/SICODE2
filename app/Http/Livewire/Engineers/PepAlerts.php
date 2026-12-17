@@ -141,7 +141,12 @@ class PepAlerts extends Component
 
         $this->handlingId  = $id;
         $this->handleNotes = '';
-        $this->dispatchBrowserEvent('showModal', ['id' => 'pepAlertHandleModal']);
+    }
+
+    public function cancelHandle(): void
+    {
+        $this->handlingId  = null;
+        $this->handleNotes = '';
     }
 
     public function confirmHandle(): void
@@ -162,9 +167,7 @@ class PepAlerts extends Component
             ]);
         }
 
-        $this->handlingId  = null;
-        $this->handleNotes = '';
-        $this->dispatchBrowserEvent('hideModal');
+        $this->cancelHandle();
         $this->refreshCharts();
     }
 

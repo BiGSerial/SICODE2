@@ -235,6 +235,22 @@ Administração → Cadastros → Empresas (`Admin\Company\Table`, editor `Admin
 | D{UF}-575 | Associar como unidade uma empresa que já é unidade de outra ou que tem unidades próprias. | Desassociar antes, ou escolher outra empresa. |
 | D{UF}-589 | Regra do cadastro de empresas sem código específico. | Ler a mensagem. |
 
+## Carta de pagamento (590–599)
+
+Encerramento da Medição/Pagamento (`Services\Payment\Forms\Jobform`) portal da parceira → Carta de pagamento (`Partner\PaymentLetters`) e Engenharia → Cartas de pagamento (`Engineers\PaymentLetters`). Exceção `App\Services\Payment\Letters\PaymentLetterException`; regras em `PaymentLetterService`. Ver `docs/pagamento/CARTA_DE_PAGAMENTO.md`.
+
+| Código | Causa | O que fazer |
+|---|---|---|
+| D{UF}-590 | Encerrar a medição sem anexar a carta e sem marcar "Não há carta" com o motivo. | Anexar a carta ou descrever por que ela não existe. |
+| D{UF}-591 | O motivo de não haver carta tem menos de 20 caracteres. | Descrever o motivo com mais detalhe (fica na auditoria). |
+| D{UF}-592 | A carta não é PDF, JPG ou PNG, ou passa de 20 MB. | Anexar o arquivo no formato e tamanho aceitos. |
+| D{UF}-593 | A parceira tentou baixar carta ainda retida (D5 aberta), sem arquivo ou de outra empresa. | Aguardar a Medição encerrar a D5; conferir a empresa do usuário. |
+| D{UF}-594 | Recebimento sem o nome completo (nome e sobrenome) de quem recebe. | Escrever o nome completo. |
+| D{UF}-595 | Recebimento sem marcar a declaração de recebimento. | Ler e marcar a declaração. |
+| D{UF}-596 | O arquivo guardado não confere com a assinatura (sha256) gravada no anexo: foi alterado depois. | Não baixar; avisar a Medição/TI com o id (o log registra a divergência). |
+| D{UF}-597 | Engenharia tentou baixar carta retida, sem arquivo ou que a parceira ainda não assinou. | Aguardar o aceite da parceira (a lista mostra a situação). |
+| D{UF}-599 | Regra da carta de pagamento sem código específico (ex.: mais de 1.000 cartas num ZIP). | Ler a mensagem. |
+
 ## Não previstos (900–999)
 
 | Código | Onde | O que fazer |

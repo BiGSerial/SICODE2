@@ -28,6 +28,10 @@ class TourRegistry
 
     public const TOPIC_COMPANIES = 'Empresas e contratos';
 
+    public const TOPIC_PAYMENT = 'Medição e pagamento';
+
+    public const TOPIC_ENGINEERING = 'Engenharia e viabilidade';
+
     public const TOPIC_HELP = 'Em todas as telas';
 
     /** Tutorial do próprio "?": em todas as telas, abre em seguida ao primeiro tutorial da pessoa (resources/js/tours). */
@@ -150,6 +154,22 @@ class TourRegistry
                 ['anchor' => 'demo.emp-contrato', 'title' => 'Cadastre o contrato', 'text' => 'Informe o número, a validade e as atividades que a empresa pode fazer.', 'side' => 'top', 'rule' => 'Número, validade, tipo e ao menos uma atividade são obrigatórios. O número não se repete na mesma empresa.'],
             ]),
 
+            new Tour('carta-pagamento', self::TOPIC_PAYMENT, 'Como baixar a carta de pagamento', 'Onde ficam as cartas liberadas e como confirmar o recebimento.', ['partner.payment_letters.final', 'partner.payment_letters.partial'], '2027-06-30', [
+                ['anchor' => 'nav.conc-carta', 'title' => 'Carta nova avisa no menu', 'text' => 'O número vermelho ao lado de Carta de pagamento conta as cartas liberadas que a sua empresa ainda não baixou.', 'side' => 'right', 'rule' => 'O número some quando todas forem baixadas. As cartas das parciais avisam no item de Informes parciais.'],
+                ['anchor' => 'carta.cartoes', 'title' => 'O que falta baixar', 'text' => 'Os cartões contam as cartas liberadas, as que a sua empresa ainda não baixou e as já recebidas. Clique para filtrar.', 'side' => 'bottom', 'rule' => 'Final e parcial ficam em abas diferentes: Informes de conclusão e Informes parciais.'],
+                ['anchor' => 'carta.linha', 'title' => 'Uma carta por medição', 'text' => 'A data é a da liberação pela EDP. Em Recebimento aparece quem assinou e quando.', 'side' => 'bottom', 'rule' => 'Com D5, a carta só aparece depois que a D5 for resolvida e a Medição encerrar a D5.'],
+                ['anchor' => 'carta.baixar', 'title' => 'Baixe a carta', 'text' => 'Abre a declaração de recebimento. O arquivo só baixa depois do aceite.', 'side' => 'left'],
+                ['anchor' => 'demo.carta-aceite', 'title' => 'Assine o recebimento', 'text' => 'Escreva o seu nome completo e marque a declaração. Pode preencher à vontade: é só um exemplo.', 'side' => 'top', 'rule' => 'Nome e sobrenome são obrigatórios. Cada download fica registrado com o seu usuário, a data, a hora e o endereço de acesso.'],
+                ['anchor' => 'demo.carta-fim', 'title' => 'Pronto', 'text' => 'A carta baixa e a linha passa para Recebida.', 'rule' => 'Se o arquivo não conferir com a assinatura gravada no anexo, o download é bloqueado.'],
+            ]),
+
+            new Tour('engenharia-cartas', self::TOPIC_PAYMENT, 'Como acompanhar as cartas de pagamento', 'Situação de cada carta, o termo assinado e o download em massa.', ['engineers.payment_letters'], '2027-06-30', [
+                ['anchor' => 'engcarta.cartoes', 'title' => 'Em que pé está cada carta', 'text' => 'Retida (a D5 ainda não foi encerrada), aguardando o aceite da parceira, assinada ou sem carta. Clique para filtrar.', 'side' => 'bottom'],
+                ['anchor' => 'engcarta.linha', 'title' => 'Uma carta por medição', 'text' => 'Mostra quando foi anexada e por quem, quando foi liberada e quem assinou o recebimento.', 'side' => 'bottom', 'rule' => 'Carta sem carta mostra o motivo que a Medição registrou.'],
+                ['anchor' => 'engcarta.acoes', 'title' => 'Baixe e confira o termo', 'text' => 'Depois do aceite, baixe quantas vezes quiser. "Ver termo" mostra a declaração assinada, por quem, o dia e a hora.', 'side' => 'left', 'rule' => 'Só aparece depois que a parceira assina o recebimento. Retida e aguardando aceite não baixam.'],
+                ['anchor' => 'engcarta.marcar', 'title' => 'Baixe várias de uma vez', 'text' => 'Marque as cartas e use "Baixar selecionadas", ou baixe todas as assinadas do filtro pelo botão do topo.', 'side' => 'bottom', 'rule' => 'Só cartas assinadas. Até 1.000 por ZIP; o link chega na Central de Notificações e expira em 24 horas.'],
+            ]),
+
             // Modais: abrem quando o modal abre. O do RI é global, por isso vale em todas as telas.
             new Tour('modal-ri-detalhe', self::TOPIC_RI, 'O detalhe do RI', 'Situação, pedido, conversa e ações em uma janela só.', ['*'], '2027-02-28', [
                 ['anchor' => 'rid.resumo', 'title' => 'A situação do RI', 'text' => 'Em que etapa está, com quem e até quando.', 'side' => 'bottom', 'rule' => 'Se o prazo de validação vencer, o RI é aceito sozinho.'],
@@ -170,6 +190,37 @@ class TourRegistry
                 ['anchor' => 'empresa.contratos', 'title' => 'Contratos e atividades', 'text' => 'Crie, renove ou remova contratos e marque quais atividades podem despachar.', 'side' => 'top', 'rule' => 'Contrato ligado a usuários não pode ser removido.'],
                 ['anchor' => 'empresa.salvar', 'title' => 'Salve o que mudou', 'text' => 'Vale para Dados e Permissões. Endereços, centros, contratos e unidades já são gravados um a um.', 'side' => 'top'],
             ], modal: 'empresa-cadastro', intro: ['title' => 'Cadastro da empresa', 'text' => 'Esta janela reúne tudo da empresa: dados, endereços, centros, contratos, unidades e permissões.']),
+
+            new Tour('modal-carta-recebimento', self::TOPIC_PAYMENT, 'O recebimento da carta', 'A declaração, o nome completo e o aceite.', ['partner.payment_letters.final', 'partner.payment_letters.partial'], '2027-06-30', [
+                ['anchor' => 'recebimento.declaracao', 'title' => 'Leia a declaração', 'text' => 'Ela diz qual carta você está recebendo e o código de integridade do arquivo.', 'side' => 'bottom'],
+                ['anchor' => 'recebimento.nome', 'title' => 'Seu nome completo', 'text' => 'O nome assina o recebimento junto com o usuário logado.', 'side' => 'bottom', 'rule' => 'Nome e sobrenome são obrigatórios.'],
+                ['anchor' => 'recebimento.aceite', 'title' => 'Aceite a declaração', 'text' => 'Sem o aceite o arquivo não baixa.', 'side' => 'bottom', 'rule' => 'É obrigatório.'],
+                ['anchor' => 'recebimento.assinar', 'title' => 'Assine e baixe', 'text' => 'O sistema grava o aceite assinado e entrega o arquivo.', 'side' => 'top', 'rule' => 'Cada download gera um registro; o primeiro marca a data de recebimento.'],
+            ], modal: 'carta-recebimento', intro: ['title' => 'Recebimento da carta', 'text' => 'Esta janela registra que a sua empresa recebeu a carta de pagamento, antes do download.']),
+
+            new Tour('modal-carta-termo', self::TOPIC_PAYMENT, 'O termo de recebimento', 'Quem assinou, quando e o arquivo entregue.', ['engineers.payment_letters'], '2027-06-30', [
+                ['anchor' => 'termo.carta', 'title' => 'A carta', 'text' => 'A miniatura mostra a 1ª página e abre a carta; ao lado, quem anexou e liberou e o código de integridade (SHA-256).', 'side' => 'bottom'],
+                ['anchor' => 'termo.aceites', 'title' => 'Os aceites', 'text' => 'Cada download da parceira tem o nome assinado, o usuário logado, o dia, a hora e o texto aceito.', 'side' => 'top', 'rule' => 'O primeiro é o recebimento; os seguintes são novos downloads.'],
+            ], modal: 'carta-termo', intro: ['title' => 'Termo de recebimento', 'text' => 'Esta janela mostra o recebimento assinado pela parceira, para auditoria.']),
+
+            new Tour('modal-medicao-carta', self::TOPIC_PAYMENT, 'A carta de pagamento no encerramento', 'Anexar a carta, ou dizer por que não há, para encerrar a medição.', ['services.accompany'], '2027-06-30', [
+                ['anchor' => 'medicao.carta', 'title' => 'Carta de pagamento', 'text' => 'O selo diz o que acontece com a carta: liberada ao encerrar, retida pela D5 ou liberada agora (D5 encerrada).', 'side' => 'top', 'rule' => 'Sem a carta ou o motivo, ENCERRAR fica bloqueado.'],
+                ['anchor' => 'medicao.carta-arquivo', 'title' => 'Anexe a carta', 'text' => 'Arraste o arquivo para a área ou clique nela. A barra mostra o envio, e a carta aparece abaixo para remover se precisar. Ao encerrar, ela é assinada (SHA-256).', 'side' => 'top', 'rule' => 'PDF, JPG ou PNG, até 20 MB. Com D5 a carta fica oculta para a parceira até a Medição encerrar a D5.'],
+                ['anchor' => 'medicao.carta-sem', 'title' => 'Não há carta?', 'text' => 'Marque e explique o motivo. Ele fica no histórico da nota para auditoria.', 'side' => 'top', 'rule' => 'O motivo é obrigatório, com pelo menos 20 caracteres.'],
+            ], version: 2, modal: 'medicao-encerrar', intro: ['title' => 'Encerramento da medição', 'text' => 'Nesta janela você encerra a medição. Agora ela também pede a carta de pagamento.']),
+
+            new Tour('modal-pep-tratado', self::TOPIC_ENGINEERING, 'Marcar informe como tratado', 'Tirar da fila um informe sem saldo no PEP, com registro.', ['engineers.pep_alerts'], '2027-03-31', [
+                ['anchor' => 'peptratado.informe', 'title' => 'Confira o informe', 'text' => 'Motivo, empresa, escopo, valor e há quanto tempo está na fila.', 'side' => 'bottom'],
+                ['anchor' => 'peptratado.obs', 'title' => 'Diga o que foi feito', 'text' => 'A observação aparece no Histórico, junto com o seu nome e a data.', 'side' => 'top', 'rule' => 'Opcional, até 1.000 caracteres.'],
+                ['anchor' => 'peptratado.confirmar', 'title' => 'Marque como tratado', 'text' => 'O informe sai dos Pendentes e vai para o Histórico.', 'side' => 'top', 'rule' => 'Se o saldo passar a cobrir, o informe sai sozinho 48 h depois, sem precisar marcar.'],
+            ], modal: 'pep-tratado', intro: ['title' => 'Informe tratado', 'text' => 'Nesta janela você registra que o saldo do informe foi tratado.']),
+
+            new Tour('modal-viab-prazo', self::TOPIC_ENGINEERING, 'Adicionar prazo à viabilidade', 'Dar mais dias para a parceira responder, com motivo.', ['responsible.viab_list', 'engineers.viab_list'], '2027-03-31', [
+                ['anchor' => 'viabprazo.resumo', 'title' => 'Veja o prazo', 'text' => 'Prazo original, prazo atual, dias já somados e quanto ainda dá para somar.', 'side' => 'bottom'],
+                ['anchor' => 'viabprazo.dias', 'title' => 'Quantos dias', 'text' => 'Número positivo soma dias; negativo devolve dias já somados.', 'side' => 'top', 'rule' => 'No máximo 15 dias somados no total; nunca abaixo de zero.'],
+                ['anchor' => 'viabprazo.motivo', 'title' => 'Explique o motivo', 'text' => 'O motivo fica gravado com o seu usuário.', 'side' => 'top', 'rule' => 'Obrigatório, de 10 a 255 caracteres.'],
+                ['anchor' => 'viabprazo.salvar', 'title' => 'Ajuste o prazo', 'text' => 'O novo prazo vale na hora para a parceira.', 'side' => 'top'],
+            ], modal: 'viab-prazo', intro: ['title' => 'Prazo da viabilidade', 'text' => 'Nesta janela você dá mais prazo para a parceira responder a viabilidade.']),
 
             new Tour('modal-enc-antecipar', self::TOPIC_CLOSURE, 'Como preencher o despacho', 'Quem resolve e o que precisa ser feito.', ['dispatch.closure_inbox'], '2027-02-28', [
                 ['anchor' => 'antecipar.quem', 'title' => 'Escolha quem resolve', 'text' => 'Primeiro a empresa, depois a pessoa.', 'side' => 'bottom', 'rule' => 'Só aparecem pessoas que atendem a sua atividade.'],

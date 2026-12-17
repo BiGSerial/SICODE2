@@ -1,78 +1,47 @@
-@php
-
-    use Carbon\Carbon;
-
-@endphp
+{{-- Prazo extra da viabilidade: modal no padrão (<x-ops.modal>, aberto por estado). Regras em App\Http\Livewire\Responsible\Actions\AddTimeToViab. --}}
 <div>
-    <div wire:ignore.self class="modal fade" id="addTimeToViabModal" tabindex="-1" aria-labelledby="exampleModalLabel"
-        aria-hidden="true">
-        <div class="modal-dialog">
-            <div class="modal-content edp-bg-stategrey-50">
-                @if ($viability)
-                    <div class="modal-header edp-bg-sprucegreen-70 text-edp-verde">
-                        <h4 class="my-auto fw-bold">
-                            ADICIONAR TEMPO PARA {{ $viability->Note->note }}
-                        </h4>
-                    </div>
-                    <div class="modal-body">
-                        <table class="table table-striped">
-
-                            <tbody>
-                                <tr>
-                                    <td class="text-end fw-bold" style="width: 40%;">
-                                        Limite de Dias:
-                                    </td>
-                                    <td class="text-center align-middle">
-                                        {{ $limitDays }}
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td class="text-end fw-bold" style="width: 40%;">
-                                        Dias Adicionados:
-                                    </td>
-                                    <td class="text-center align-middle">
-                                        {{ $viability->getDays() }}
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td class="text-end fw-bold" style="width: 40%;">
-                                        Prazo Original:
-                                    </td>
-                                    <td class="text-center align-middle fw-bold">
-                                        {{ Carbon::parse($viability->sended_at)->addDays(7)->format('d/m/Y') }}
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td class="text-end fw-bold" style="width: 40%;">
-                                        Prazo Atual:
-                                    </td>
-                                    <td class="text-center align-middle fw-bold text-primary">
-                                        {{ Carbon::parse($viability->sended_at)->addDays(7 + $viability->getDays())->format('d/m/Y') }}
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                        <div class="form-group mt-3">
-                            <label for="reason" class="fw-bold">Motivo</label>
-                            <textarea id="reason" class="form-control @error('reason') is-invalid @enderror" wire:model.defer="reason"
-                                rows="4" required></textarea>
-                            @error('reason')
-                                <span class="text-danger">{{ $message }}</span>
-                            @enderror
-                        </div>
-
-                        <div class="input-group mt-3">
-                            <input type="number" class="form-control @error('days') is-invalid @enderror"
-                                wire:model.defer="days">
-                            <button class="btn btn-primary" type="button" wire:click="addTimeToViab">Adicionar</button>
-                            @error('days')
-                                <span class="text-danger">{{ $message }}</span>
-                            @enderror
-                        </div>
-                    </div>
-                @endif
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" wire:click.defer="closeAll">Fechar</button>
+    @if ($viabilityId && ($viab = $this->viability))
+        @php
+            $used      = $viab->getDays();
+            $remaining = max(0, $limitDays - $used);
+            $sent      = \Carbon\Carbon::parse($viab->sended_at);
+            $eyebrow   = 'Viabilidade · Nota/OV ' . ($viab->Note?->note ?? '—');
+        @endphp
+        <x-ops.modal title="Adicionar prazo" :eyebrow="$eyebrow" close="closeAll" tour="viab-prazo">
+            <div class="ops-modal-box mb-3" data-tour="viabprazo.resumo">
+                <div class="row g-2 text-center">
+                    <div class="col-6 col-md-3"><div class="small text-muted">Prazo original</div><strong>{{ $sent->copy()->addDays(\App\Http\Livewire\Responsible\Actions\AddTimeToViab::BASE_DAYS)->format('d/m/Y') }}</strong></div>
+                    <div class="col-6 col-md-3"><div class="small text-muted">Prazo atual</div><strong class="text-primary">{{ $sent->copy()->addDays(\App\Http\Livewire\Responsible\Actions\AddTimeToViab::BASE_DAYS + $used)->format('d/m/Y') }}</strong></div>
+                    <div class="col-6 col-md-3"><div class="small text-muted">Dias já somados</div><strong>{{ $used }}</strong></div>
+                    <div class="col-6 col-md-3"><div class="small text-muted">Ainda pode somar</div><strong>{{ $remaining }} de {{ $limitDays }}</strong></div>
                 </div>
             </div>
-        </div>
+            <p class="ops-modal-note">O prazo da parceira é de {{ \App\Http\Livewire\Responsible\Actions\AddTimeToViab::BASE_DAYS }} dias a partir do envio. Some até {{ $limitDays }} dias no total, com o motivo; número negativo devolve dias já somados.</p>
+
+            <div class="row g-3">
+                <div class="col-sm-4">
+                    <label class="form-label" for="addTimeDays">Dias</label>
+                    <input id="addTimeDays" type="number" step="1" class="form-control @error('days') is-invalid @enderror" wire:model.defer="days" data-tour="viabprazo.dias">
+                    @error('days')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+                <div class="col-sm-8">
+                    <label class="form-label" for="addTimeReason">Motivo</label>
+                    <textarea id="addTimeReason" rows="3" maxlength="255" class="form-control @error('reason') is-invalid @enderror" wire:model.defer="reason" data-tour="viabprazo.motivo"
+                        placeholder="Por que a parceira precisa de mais prazo"></textarea>
+                    @error('reason')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+            </div>
+
+            <x-slot name="footer">
+                <button type="button" class="btn btn-outline-secondary" wire:click="closeAll">Fechar</button>
+                <button type="button" class="btn btn-primary" wire:click="addTimeToViab" wire:loading.attr="disabled" wire:target="addTimeToViab" data-tour="viabprazo.salvar">
+                    <i class="ri-map-pin-time-line" aria-hidden="true"></i> Ajustar prazo
+                </button>
+            </x-slot>
+        </x-ops.modal>
+    @endif
+</div>

@@ -174,7 +174,7 @@ it('a lista de pagamento do despacho não carrega CSS nem JS inline', function (
 });
 
 it('o CSS das listas operacionais não tem cor literal fora de _tokens.scss', function () {
-    foreach (['_ops.scss', '_modal.scss'] as $file) {
+    foreach (['_ops.scss', '_modal.scss', '_files.scss'] as $file) {
         $scss = file_get_contents(resource_path('sass/ops/' . $file));
 
         expect(preg_match('/#[0-9a-fA-F]{3,8}\b|rgba?\(/', $scss))->toBe(0, "{$file} tem cor literal; use um token em _tokens.scss");

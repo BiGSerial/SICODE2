@@ -101,10 +101,10 @@
     <section class="mp-panel" aria-label="{{ $title }}">
         <div class="mp-panel-head">
             <div>
-                <h2 class="mp-panel-title">{{ $profile->showsDashboard() ? 'D5 nos filtros atuais' : $title }}</h2>
+                {{-- O título da tela já está no topo: aqui só a quantidade e a ordem. --}}
+                <h2 class="mp-panel-title">{{ number_format($lists->total(), 0, ',', '.') }} D5{{ $profile->showsDashboard() ? ' nos filtros atuais' : '' }}</h2>
                 <div class="mp-panel-sub">
-                    {{ number_format($lists->total(), 0, ',', '.') }} {{ $lists->total() === 1 ? 'registro' : 'registros' }}
-                    · {{ $tracking ? 'retorno da empreiteira mais antigo primeiro (sem retorno por último). "Tempo": dias desde a devolução da D5 e a data prevista de resolução (' . $forecastRule . ' contados da devolução; previsão, não prazo regulatório)' : 'despacho mais antigo primeiro' }}
+                    {{ $tracking ? 'retorno da empreiteira mais antigo primeiro (sem retorno por último)' : 'despacho mais antigo primeiro' }}
                 </div>
             </div>
             <span class="mp-pill" wire:loading.delay>Atualizando…</span>
@@ -123,151 +123,148 @@
             </div>
         @else
             <div class="ops-table-wrap" wire:loading.delay.class="d-none">
+                {{-- Gramática da linha (docs/PADRAO_LISTAS_OPERACIONAIS.md §4.1, decisão em docs/decisoes/LISTA_GRAMATICA_DA_LINHA.md): no máximo
+                     duas linhas por célula, pares que se leem juntos na mesma coluna, um selo forte por célula, nada repetido. O Excel não muda. --}}
                 <table class="table ops-table">
-                    @if ($tracking)
-                        <colgroup>
-                            <col style="width: 38px">
-                            <col style="width: 120px">
-                            <col style="width: 116px">
-                            <col style="width: 110px">
-                            <col style="width: 100px">
+                    <colgroup>
+                        <col style="width: 40px">
+                        <col style="width: 170px">
+                        @if ($tracking)
                             <col style="width: 130px">
-                            <col style="width: 150px">
-                            <col style="width: 96px">
-                            <col style="width: 96px">
-                            <col style="width: 100px">
-                            <col style="width: 150px">
-                            <col style="width: 150px">
-                            <col style="width: 96px">
-                        </colgroup>
-                    @else
-                        <colgroup>
-                            <col style="width: 38px">
-                            <col style="width: 140px">
-                            <col style="width: 140px">
-                            <col style="width: 220px">
-                            <col style="width: 320px">
                             <col style="width: 130px">
-                            <col style="width: 110px">
-                        </colgroup>
-                    @endif
+                        @endif
+                        <col style="width: {{ $tracking ? 230 : 360 }}px">
+                        <col style="width: {{ $tracking ? 140 : 150 }}px">
+                        @if ($tracking)
+                            <col style="width: 190px">
+                            <col style="width: 180px">
+                        @endif
+                        <col style="width: 104px">
+                    </colgroup>
                     <thead>
                         <tr>
                             <th><input class="form-check-input" type="checkbox" :checked="pageChecked()" @change="togglePage($event.target.checked)" aria-label="Marcar todas as D5 da página"></th>
-                            <th>Nota D5</th>
-                            <th class="is-left">Nota</th>
+                            <th class="is-left">D5 · Nota</th>
                             @if ($tracking)
-                                <th>Informe</th>
-                                <th>Ordens</th>
+                                <th class="is-left">Informe</th>
+                                <th class="is-left">Ordens</th>
                             @endif
-                            <th class="is-left">Empreiteira</th>
-                            <th class="is-left">Motivo</th>
-                            <th>Despacho</th>
+                            <th class="is-left">Empreiteira · Motivo</th>
+                            <th class="is-left">{{ $tracking ? 'Despacho · Retorno' : 'Despacho' }}</th>
                             @if ($tracking)
-                                <th>Retorno</th>
-                                <th title="Tempo decorrido e data prevista de resolução (previsão, não prazo regulatório)">Tempo</th>
-                                <th>Etapa</th>
-                                <th class="is-left">Responsável</th>
+                            <th class="is-left" title="Etapa da D5 e o tempo nela: com a parceira, desde o despacho; devolvida, desde a devolução, com a data prevista ({{ $forecastRule }}; previsão, não prazo regulatório)">Etapa · Tempo</th>
+                            <th class="is-left">Responsável</th>
                             @endif
                             <th><span class="visually-hidden">Ação</span></th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach ($rows as $row)
+                            @php
+                                $informes = collect($row['informes'] ?? []);
+                                $orders   = $informes->pluck('orders')->flatten()->filter()->unique()->values();
+                                $informed = optional($informes->firstWhere('showDate', true))['informedAt'] ?? null;
+                                $time     = ! $tracking || $row['finalized'] ? null : ($row['forecast']
+                                    ? ['days' => $row['forecast']['elapsed'], 'tone' => $row['forecast']['tone'], 'text' => 'prev. ' . \Carbon\Carbon::parse($row['forecast']['at'])->format('d/m/Y'), 'hint' => $row['forecast']['hint']]
+                                    : ['days' => $row['sinceDays'], 'tone' => $row['withPartner'] ? $row['sinceTone'] : 'muted', 'text' => $row['withPartner'] ? 'desde o despacho' : 'sem previsão',
+                                       'hint' => $row['withPartner'] ? 'Com a parceira desde o despacho; a previsão começa quando ela devolver a D5.' : 'Sem data de devolução: não há como prever a resolução.']);
+                                $assignee = $row['assignee'];
+                            @endphp
                             <tr wire:key="d5-{{ $row['id'] }}">
-                                <td>
-                                    <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model.defer="selected" @change="recount()" aria-label="Selecionar a D5 {{ $row['d5'] }}">
-                                </td>
+                                <td><input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model.defer="selected" @change="recount()" aria-label="Selecionar a D5 {{ $row['d5'] }}"></td>
 
-                                <td>
-                                    <x-ops.note :note="$row['d5']" kind="d5" :tone="$row['d5Tone']" :hint="$row['d5Hint']">
-                                        @if ($row['passive'])
-                                            <x-ops.badge sm tone="amber" label="Passivo" hint="Registro passivo: não conta como meta atual" />
-                                        @endif
-                                        @if (!$tracking && $row['supervised'])
-                                            <x-ops.badge sm tone="green" label="Fiscalizada" hint="A fiscalização já aprovou esta D5" />
-                                        @endif
-                                        @if ($tracking && ($row['cycle'] ?? 1) === 2)
-                                            <x-ops.badge sm tone="green" label="Ciclo 2" hint="Retorno de D5: concluída e aprovada pela fiscalização" />
-                                        @endif
-                                    </x-ops.note>
+                                {{-- D5 em cima (o tom diz o ciclo), a nota embaixo com a rubrica. --}}
+                                <td class="is-left">
+                                    <div class="ops-cell">
+                                        <span class="ops-cell-main ops-note-line">
+                                            <x-ops.copy :value="$row['d5']" label="D5" />
+                                            <x-ops.badge class="ops-note-badge" :tone="$row['d5Tone']" :hint="$row['d5Hint']"><strong>D5</strong> {{ $row['d5'] }}</x-ops.badge>
+                                            @if ($row['passive'])
+                                                <x-ops.badge sm tone="amber" label="Passivo" hint="Registro passivo: não conta como meta atual" />
+                                            @endif
+                                            @if (! $tracking && $row['supervised'])
+                                                <x-ops.badge sm tone="green" label="Fiscalizada" hint="A fiscalização já aprovou esta D5" />
+                                            @endif
+                                        </span>
+                                        <span class="ops-cell-sub ops-note-line" title="Nota {{ $row['note'] }}{{ $row['rubrica'] ? ' · ' . $row['rubrica'] : '' }}">
+                                            <x-ops.copy :value="$row['note']" label="Nota/OV" />
+                                            <strong class="ops-cell-strong">{{ $row['note'] ?? '—' }}</strong>{{ $row['rubrica'] ? ' · ' . $row['rubrica'] : '' }}
+                                        </span>
+                                    </div>
                                 </td>
-
-                                <td><x-ops.note :note="$row['note'] ?? '—'" :sub="$row['rubrica']" /></td>
 
                                 @if ($tracking)
-                                    <td>
-                                        @forelse ($row['informes'] as $informe)
-                                            <div class="ops-cell-stack is-center mb-1">
-                                                <x-ops.informe-tag :id="$informe['report']" :scopes="[$informe['scope']]" compact />
-                                                @if ($informe['showDate'])
-                                                    <x-ops.date :date="$informe['informedAt']" time hint="Data de entrega do informe" />
-                                                @endif
-                                            </div>
-                                        @empty
-                                            <span class="ops-empty">—</span>
-                                        @endforelse
-                                    </td>
-                                    <td>
-                                        {{-- Ordens do informe, uma linha por etiqueta: cada escopo (Rede/Ligação) só com as suas. --}}
-                                        @forelse ($row['informes'] as $informe)
-                                            <span class="ops-sub d-block text-break mb-1">{{ $informe['orders'] ? implode(', ', $informe['orders']) : '—' }}</span>
-                                        @empty
-                                            <span class="ops-empty">—</span>
-                                        @endforelse
-                                    </td>
+                                {{-- Etiqueta do informe e a data de entrega; as ordens têm coluna própria (carimbo não se mistura com ordem). --}}
+                                <td class="is-left">
+                                    @if ($informes->isEmpty())
+                                        <x-ops.cell muted />
+                                    @else
+                                        <x-ops.cell :sub="$informed ? \Carbon\Carbon::parse($informed)->format('d/m/Y H:i') : null">
+                                            @foreach ($informes as $informe)
+                                                <x-ops.informe-tag :id="$informe['report']" :scopes="[$informe['scope']]" compact inline />
+                                            @endforeach
+                                        </x-ops.cell>
+                                    @endif
+                                </td>
+
+                                {{-- Primeira ordem em cima, as demais embaixo (todas no title). --}}
+                                <td class="is-left">
+                                    <x-ops.cell :title="$orders->implode(', ')" :sub="$orders->count() > 1 ? $orders->slice(1)->implode(', ') : null" :muted="$orders->isEmpty()">{{ $orders->first() }}</x-ops.cell>
+                                </td>
                                 @endif
 
                                 <td class="is-left">
-                                    <span class="fw-semibold d-block text-truncate" title="{{ $row['company'] }}">{{ $row['company'] ?: '—' }}</span>
-                                </td>
-
-                                <td class="is-left">
-                                    <span class="d-block text-truncate" title="{{ $row['reason'] }}">{{ $row['reason'] ?: '—' }}</span>
-                                    <span class="ops-sub d-block text-truncate" title="Codificação {{ $row['codify'] }}">{{ $row['codify'] ? 'Cód. ' . $row['codify'] : '—' }}</span>
+                                    <x-ops.cell :title="$row['company']" :muted="! $row['company']"
+                                        :sub="trim(($row['reason'] ?: '—') . ($row['codify'] ? ' · ' . $row['codify'] : ''))">{{ $row['company'] }}</x-ops.cell>
                                 </td>
 
                                 @if ($tracking)
-                                    <td><x-ops.date :date="$row['dispatchAt']" time hint="Quando a D5 foi despachada para a empreiteira" /></td>
-                                    <td><x-ops.date :date="$row['completedAt']" time hint="Quando a empreiteira concluiu a D5" /></td>
-                                    <td>
-                                        @if ($row['finalized'])
-                                            <x-ops.badge tone="green" icon="ri-check-line" label="Finalizada" hint="D5 finalizada" />
-                                        @elseif ($row['forecast'])
-                                            <x-ops.forecast-tag :elapsed="$row['forecast']['elapsed']" :at="$row['forecast']['at']" :tone="$row['forecast']['tone']" :hint="$row['forecast']['hint']" />
-                                        @elseif ($row['withPartner'])
-                                            <x-ops.forecast-tag :elapsed="$row['sinceDays']" :tone="$row['sinceTone']" note="com a parceira"
-                                                :hint="'Com a parceira desde o despacho. A previsão de resolução começa a contar quando a parceira devolver a D5 (' . $forecastRule . ', pelo prazo total do processo pós-obra).'" />
-                                        @else
-                                            <x-ops.forecast-tag :elapsed="$row['sinceDays']" note="sem previsão" hint="Sem data de devolução da D5 pela parceira: não há como prever a resolução." />
-                                        @endif
-                                    </td>
-                                    <td>
-                                        <div class="ops-cell-stack is-center">
-                                            <x-ops.badge :tone="$row['stageTone']" :label="$row['stageLabel']" hint="Etapa da D5: fornecedor, fiscalização ou medição" />
-                                            <x-ops.badge sm :tone="$row['statusTone']" :label="$row['status']" hint="Status atual (o mesmo da consulta do informe)" />
-                                        </div>
-                                    </td>
-                                    <td class="is-left">
-                                        @if ($row['assignee']['has'])
-                                            <span class="fw-semibold d-block text-truncate" title="{{ $row['assignee']['name'] }}">{{ $row['assignee']['name'] }}</span>
-                                            <span class="ops-sub d-block text-truncate">{{ $row['assignee']['company'] ?: '—' }}</span>
-                                        @else
-                                            <span class="ops-empty d-block">—</span>
-                                        @endif
-                                        @if ($row['assignee']['productionId'] ?? null)
-                                            <x-ops.badge sm class="ops-clickable" :tone="$row['assignee']['tone']" :label="$row['assignee']['status']"
-                                                hint="Clique para ver o histórico de status (quando mudou, quem registrou e o motivo, ex.: da pausa)"
-                                                wire:click="$emitTo('components.status.show-status', 'showStatus', {{ $row['assignee']['productionId'] }}, {{ $row['assignee']['productionStatus'] }})" />
-                                        @else
-                                            <x-ops.badge sm :tone="$row['assignee']['tone']" :label="$row['assignee']['status']" hint="Situação da atividade de quem segura a D5 nesta etapa" />
-                                        @endif
-                                    </td>
+                                {{-- Duas datas com rótulo curto; a hora fica no title. --}}
+                                <td class="is-left">
+                                    <div class="ops-cell ops-dates">
+                                        <span class="ops-cell-main" @if ($row['dispatchAt']) title="Despachada para a empreiteira em {{ \Carbon\Carbon::parse($row['dispatchAt'])->format('d/m/Y H:i') }}" @endif>
+                                            <small>Desp.</small> {{ $row['dispatchAt'] ? \Carbon\Carbon::parse($row['dispatchAt'])->format('d/m/Y') : '—' }}
+                                        </span>
+                                        <span class="ops-cell-sub" @if ($row['completedAt']) title="Concluída pela empreiteira em {{ \Carbon\Carbon::parse($row['completedAt'])->format('d/m/Y H:i') }}" @endif>
+                                            <small>Ret.</small> {{ $row['completedAt'] ? \Carbon\Carbon::parse($row['completedAt'])->format('d/m/Y') : '—' }}
+                                        </span>
+                                    </div>
+                                </td>
                                 @else
-                                    <td><x-ops.date :date="$row['dispatchAt']" :tone="$row['sinceTone']" :since="$row['sinceDays']" :hint="$row['sinceHint']" /></td>
+                                    <td class="is-left"><x-ops.date :date="$row['dispatchAt']" :tone="$row['sinceTone']" :since="$row['sinceDays']" :hint="$row['sinceHint']" /></td>
                                 @endif
 
-                                <td>
+                                @if ($tracking)
+                                {{-- Etapa (selo) e, embaixo, há quanto tempo está nela, na cor do prazo. O status só quando diz algo além da etapa. --}}
+                                <td class="is-left">
+                                    <div class="ops-cell">
+                                        <span class="ops-cell-main is-row">
+                                            <x-ops.badge :tone="$row['finalized'] ? 'green' : $row['stageTone']" :label="$row['finalized'] ? 'Finalizada' : $row['stageLabel']" :hint="'Etapa da D5. Status: ' . $row['status']" />
+                                            @if ($row['statusNote'])
+                                                <span class="ops-cell-note" title="Status atual (o mesmo da consulta do informe)">{{ $row['statusNote'] }}</span>
+                                            @endif
+                                        </span>
+                                        @if ($time)
+                                            <span class="ops-cell-sub" title="{{ $time['hint'] }}">
+                                                <x-ops.state :tone="$time['tone']"><strong>{{ $time['days'] === null ? '—' : \App\Support\Ops\DateLabel::since((int) $time['days']) }}</strong> · {{ $time['text'] }}</x-ops.state>
+                                            </span>
+                                        @endif
+                                    </div>
+                                </td>
+
+                                <td class="is-left">
+                                    @if ($assignee['has'])
+                                        <x-ops.cell :title="$assignee['name'] . ($assignee['company'] ? ' · ' . $assignee['company'] : '')">
+                                            {{ $assignee['name'] }}
+                                            <x-slot:sub>@include('livewire.d5.partials.assignee-state', ['assignee' => $assignee]){{ $assignee['company'] ? ' · ' . $assignee['company'] : '' }}</x-slot:sub>
+                                        </x-ops.cell>
+                                    @else
+                                        <x-ops.cell>@include('livewire.d5.partials.assignee-state', ['assignee' => $assignee])</x-ops.cell>
+                                    @endif
+                                </td>
+                                @endif
+
+                                <td class="is-right">
                                     <button type="button" class="btn btn-primary btn-sm ops-action" wire:click="$emitTo('components.d5.d5details', 'openD5Details', {{ $row['noteId'] }}, {{ $row['id'] }})" title="Ver os detalhes e as evidências desta D5">
                                         <i class="ri-eye-line" aria-hidden="true"></i> Ver D5
                                     </button>

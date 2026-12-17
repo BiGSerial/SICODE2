@@ -66,6 +66,22 @@ class EngineerController extends Controller
         return view('engineers.pep_alerts');
     }
 
+    /** Cartas de pagamento das parceiras (docs/pagamento/CARTA_DE_PAGAMENTO.md). */
+    public function paymentLetters()
+    {
+        return view('engineers.payment-letters');
+    }
+
+    /** Carta assinada aberta no navegador (miniatura e "Abrir" da tela de cartas). Antes do aceite da parceira: 403. */
+    public function paymentLetterPreview(\App\Models\Payment\PaymentLetter $letter, \App\Services\Payment\Letters\PaymentLetterService $letters)
+    {
+        try {
+            return $letters->previewForEngineer($letter, auth()->user());
+        } catch (\App\Services\Payment\Letters\PaymentLetterException $e) {
+            abort(403, $e->userMessage());
+        }
+    }
+
     public function hist_parc()
     {
         return view('engineers.parcial_hist');

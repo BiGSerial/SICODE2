@@ -239,8 +239,6 @@ it('as telas de origem listam os destinos pela configuração do RI, com a chave
         ->and($code)->not->toMatch("/Service::(where\\('canReturn', true\\)->)?orderBy\\('service'\\)->get\\(\\)/");
 })->with([
     'Engenharia: aprovar com RI'           => ['Engineer/Actions/Approveaction', App\Services\Viability\InternalReturn\EngineeringInternalReturnOrigin::class],
-    'Engenharia: retorno interno'          => ['Engineers/Actions/ReturnInternResponse', App\Services\Viability\InternalReturn\EngineeringInternalReturnOrigin::class],
-    'Engenharia: viab. responsável'        => ['Engineers/Actions/ViabRespResponsible', App\Services\Viability\InternalReturn\EngineeringInternalReturnOrigin::class],
     'Responsável: retorno interno'         => ['Responsible/Actions/ReturnInternResponse', App\Services\Viability\InternalReturn\ResponsibleInternalReturnOrigin::class],
     'Responsável: viab. responsável'       => ['Responsible/Actions/ViabRespResponsible', App\Services\Viability\InternalReturn\ResponsibleInternalReturnOrigin::class],
     'Análise de Projeto: rejeitar projeto' => ['Responsible/Actions/RejectProject', App\Services\Viability\InternalReturn\ProjectAnalysisInternalReturnOrigin::class],

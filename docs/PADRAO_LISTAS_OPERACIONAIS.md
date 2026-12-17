@@ -76,6 +76,18 @@ Cor por prazo vem de `Deadline`, nunca de `if` na view:
 
 Prazos da Lista para Pagamento: **ADS** = idade (14/20); **Vencimento** = dias para vencer (15); **Fiscalizado** da Parcial = fiscalização + 5 dias, dias para vencer com aviso abaixo de 5 (o Informe Final mostra a data sem cor); Informe e Final OP20 são informativos. O texto do tooltip da data diz a regra.
 
+### 4.1 Gramática da linha (decidida em 17/12/2026; piloto: D5 aguardando resolução)
+
+Decisão e análise: `docs/decisoes/LISTA_GRAMATICA_DA_LINHA.md`. Vale para toda lista nova ou alterada.
+
+1. **Duas linhas no máximo por célula**: principal (0,86rem) e apoio (0,72rem, cinza), cada uma numa linha só, cortada com reticências e com o texto inteiro no `title`. Use `<x-ops.cell :sub="…">principal</x-ops.cell>` (o `sub` aceita slot). A linha da tabela fica sempre com a mesma altura.
+2. **Nada sai da célula**: o CSS limita todo conteúdo à largura da coluna; se a tabela não cabe, ela rola na horizontal. Nunca sobrepõe, em nenhuma resolução ou zoom.
+3. **Pares na mesma coluna** quando um dado qualifica o outro (nota → rubrica, empreiteira → motivo, etapa → tempo nela, pessoa → status) ou quando são do mesmo tipo e se comparam (despacho / retorno). Cabeçalho "A · B". **Não juntar** carimbo de informe com ordem (cada um na sua coluna), nem dois dados que o usuário filtra ou ordena separadamente sem oferecer a ordem no seletor.
+4. **Alinhamento à esquerda** para texto, nota e data, com o `th` na mesma borda (`is-left`); seleção e ação nas pontas.
+5. **Um selo forte por célula.** Estado secundário é `<x-ops.state tone>` (ponto + texto; clicável quando abre algo). Marca extra pequena (Passivo) vai ao lado do selo principal.
+6. **Sem repetição**: não mostrar o que a cor já diz (ciclo da D5), o status que repete a etapa, "—" junto de "Não atribuído", nem o título da tela de novo no painel (o painel mostra a quantidade). Explicação longa vai no `title` do cabeçalho.
+7. **No Excel, cada dado na sua coluna**: o que a tela junta numa célula (D5 · Nota, Empreiteira · Motivo, Despacho · Retorno, Etapa · Tempo, nome · status · empresa) sai em colunas separadas, com data e hora completas. A tela mescla, a exportação separa; mudar o desenho da linha nunca muda as colunas do Excel.
+
 ## 5. Filtros centralizados (`WithListFilters`)
 
 Nenhum filtro é componente Livewire à parte (o `components.filter.filter` legado custa um roundtrip por filtro, guarda estado em `$_SESSION` e não vai para a URL). No padrão:
@@ -170,16 +182,19 @@ Lista de **acompanhamento** do que já foi despachado (ex.: Despacho → Control
 
 ## 11. Modais
 
-**Cadastro com vários assuntos** é um modal só, com `<x-ops.modal-tabs>` (seção no estado do servidor) e blocos `ops-modal-box`. Referência: `Admin\Company\Action\Update`.
+**A regra é a de `docs/PADRAO_TELAS.md` §8** (sempre `<x-ops.modal>` aberto por estado, sem `data-bs-toggle="modal"`, sem
+`showModal`/`hideModal`, sem modal sobre modal) e, para arquivos no modal, §9 (`<x-ops.files>`, `<x-ops.dropzone>`, carrossel
+que fecha só ele). Aqui fica só o desenho que o `<x-ops.modal>` já entrega (SCSS global `resources/sass/ops/_modal.scss`):
 
-Todo modal aberto a partir de uma lista segue o mesmo desenho (SCSS global `resources/sass/ops/_modal.scss`, porque os modais ficam fora do `.ops-list`):
-
-- `<div class="modal fade ops-modal">` → `.modal-dialog.modal-dialog-centered` → `.modal-content.closure-dash.ops-list` (as classes do conteúdo liberam os selos `<x-ops.badge>` e os tons).
-- **Cabeçalho** em degradê (mesmo do hero) com `<span class="modal-eyebrow">` (o assunto, ex.: "Histórico de status", "Definir prioridade") e o título (nota/ordem); fechar com `btn-close btn-close-white ms-auto`.
-- **Corpo** sobre fundo claro: explicação em `.ops-modal-note`; informação em `.ops-modal-card` (cabeçalho no tom do assunto, corpo, `.ops-modal-meta` com data, pessoa e atividade); campos com `form-label` em caixa alta.
-- **Rodapé** branco: "Fechar" (`btn-outline-secondary`) à esquerda da ação principal (`btn-primary`, ícone + verbo).
-- Uma raiz só por componente Livewire: `<style>`/`<script>` dentro da `<div>` raiz, nunca fora (fora dela o modal abre vazio).
-- Já no padrão: Histórico de status (`components.status.show-status`), Prioridade e Info da prioridade (`components.modal.priority`) e Busca em massa das listas.
+- **Cabeçalho** em degradê (mesmo do hero) com o `eyebrow` (o assunto ou a nota/ordem) e o título; fechar com o X branco.
+- **Corpo** sobre fundo claro: explicação em `.ops-modal-note`; blocos em `.ops-modal-box`; informação em `.ops-modal-card`
+  (cabeçalho no tom do assunto, corpo, `.ops-modal-meta` com data, pessoa e atividade); campos com `form-label`.
+- **Rodapé** branco: "Fechar"/"Cancelar" (`btn-outline-secondary`) à esquerda da ação principal (`btn-primary`, ícone + verbo).
+- **Cadastro com vários assuntos** é um modal só, com `<x-ops.modal-tabs>` (seção no estado do servidor) e blocos
+  `ops-modal-box`. Referência: `Admin\Company\Action\Update`.
+- Sem `<style>`/`<script>` na view do modal: estilo no SCSS e comportamento em `resources/js/ops/`.
+- Modais antigos ainda no Bootstrap (`<div class="modal fade ops-modal">` aberto por `data-bs-toggle` ou `showModal`) estão
+  nas listas de exceção do teste e saem conforme as telas são mexidas.
 
 ## 12. Tokens (CSS centralizado)
 

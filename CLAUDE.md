@@ -121,7 +121,8 @@ Toda operação física de storage (gravação, leitura, download/stream, delete
 ### Qualquer tela: comece por `docs/PADRAO_TELAS.md`
 Guia único e **obrigatório** antes de criar ou mudar tela, botão, ícone, cor, filtro, lista, modal, aviso ou tutorial. Em resumo:
 - **Um assunto, uma tela.** Procure antes (Ctrl+K, `docs/BUSCA_LEVANTAMENTO.md`). Dado que pertence a um cadastro é seção dele (contrato fica na empresa); outra visão do mesmo dado é filtro ou cartão. Ao juntar telas, apague a antiga e deixe a rota redirecionando.
-- Lista em `ops-table-wrap` + `colgroup` em px (em `table-responsive` o cabeçalho não fixa); modal só `<x-ops.modal>`, com `<x-ops.modal-tabs>` quando há vários assuntos; selo só `<x-ops.badge tone>`; ícone só `ri-*` que exista na versão instalada; cor só em token; confirmação por `data-confirm` ou modal.
+- Lista em `ops-table-wrap` + `colgroup` em px (em `table-responsive` o cabeçalho não fixa); modal só `<x-ops.modal>` aberto por estado (nunca `data-bs-toggle="modal"`, `showModal`/`hideModal` ou modal sobre modal), com `<x-ops.modal-tabs>` quando há vários assuntos; selo só `<x-ops.badge tone>`; ícone só `ri-*` que exista na versão instalada; cor só em token; confirmação por `data-confirm` ou modal.
+- **Arquivos (modal e página):** mostrar só com `<x-ops.files>` (imagem e PDF com miniatura, demais em lista que não distorce; imagem abre no carrossel do sistema, que fecha só ele e nunca o modal); enviar só com `<x-ops.dropzone>` (arrastar e soltar, barra de carregamento, remover antes de salvar). Ver §9.
 - `tests/Unit/Screens/ScreenPatternGuardTest.php` barra desvio novo. `legacy_baseline.php` (telas antigas) só pode diminuir: mexeu na tela, migre o que tocou e rode `UPDATE_SCREEN_BASELINE=1 ./vendor/bin/pest tests/Unit/Screens`.
 
 ### Telas analíticas (dashboards e relatórios gerenciais)

@@ -201,7 +201,7 @@
         </style>
     @endonce
 
-    <div wire:ignore.self class="modal fade payment-close-modal" id="formProductionModal" tabindex="-1"
+    <div wire:ignore.self class="modal fade payment-close-modal" id="formProductionModal" tabindex="-1" data-tour-modal="medicao-encerrar"
         aria-labelledby="formProductionModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-fullscreen">
             @if ($production)
@@ -1061,6 +1061,67 @@
                                     </div>
                                 </div>
                             </div>
+
+                            {{-- Carta de pagamento (docs/pagamento/CARTA_DE_PAGAMENTO.md): regra em PaymentLetterService. --}}
+                            @php $letterPlan = $this->paymentLetterPlan; @endphp
+                            @if ($letterPlan)
+                                <div class="close-form-card" data-tour="medicao.carta">
+                                    <div class="close-form-card__head">
+                                        <h5 class="close-form-card__title">
+                                            <i class="ri-mail-check-line text-primary" aria-hidden="true"></i>
+                                            Carta de pagamento <span class="close-required">*</span>
+                                        </h5>
+                                        @if ($letterPlan['mode'] === 'attach_retain')
+                                            <x-ops.badge tone="amber" label="Retida pela D5" hint="A parceira só vê a carta quando a Medição encerrar a D5" />
+                                        @elseif ($letterPlan['mode'] === 'release_retained')
+                                            <x-ops.badge tone="green" label="Será liberada agora" hint="A carta retida no 1º ciclo é liberada para a parceira neste encerramento" />
+                                        @else
+                                            <x-ops.badge tone="blue" label="Liberada ao encerrar" hint="A parceira pode baixar a carta logo após o encerramento" />
+                                        @endif
+                                    </div>
+                                    <div class="close-form-card__body">
+                                        @if ($letterPlan['mode'] === 'release_retained')
+                                            <div class="close-alert-inline">
+                                                <i class="ri-lock-unlock-line fs-5" aria-hidden="true"></i>
+                                                <div>
+                                                    @foreach ($letterPlan['retained'] as $retained)
+                                                        <p class="m-0">Carta <strong>{{ $retained->original_name }}</strong>, anexada em {{ $retained->attached_at->format('d/m/Y H:i') }} por {{ $retained->AttachedBy?->name ?? '—' }}.</p>
+                                                    @endforeach
+                                                    <p class="m-0 mt-1">Ao encerrar, ela fica disponível para a parceira com a data de hoje.</p>
+                                                </div>
+                                            </div>
+                                        @else
+                                            <p class="close-help mt-0 mb-3">
+                                                @if ($letterPlan['mode'] === 'attach_retain')
+                                                    Esta medição despacha uma D5: a carta fica guardada e só é liberada para a parceira quando a Medição encerrar a D5.
+                                                @else
+                                                    A carta fica disponível para a parceira dona do {{ $production->partial ? 'informe parcial' : 'informe' }} assim que você encerrar.
+                                                @endif
+                                                O arquivo é assinado (SHA-256) ao anexar.
+                                            </p>
+                                            <div class="row g-3">
+                                                <div class="col-md-6 close-field" data-tour="medicao.carta-arquivo">
+                                                    <span class="form-label d-block">Arquivo da carta</span>
+                                                    <x-ops.dropzone model="paymentLetterFile" :files="$paymentLetterFile" accept=".pdf,.jpg,.jpeg,.png"
+                                                        hint="PDF, JPG ou PNG, até 20 MB" :disabled="$noPaymentLetter" />
+                                                </div>
+                                                <div class="col-md-6 close-field" data-tour="medicao.carta-sem">
+                                                    <div class="form-check mb-2">
+                                                        <input class="form-check-input" type="checkbox" id="noPaymentLetter" wire:model="noPaymentLetter">
+                                                        <label class="form-check-label" for="noPaymentLetter">Não há carta de pagamento</label>
+                                                    </div>
+                                                    @if ($noPaymentLetter)
+                                                        <label class="form-label" for="noPaymentLetterReason">Motivo <span class="close-required">*</span></label>
+                                                        <textarea id="noPaymentLetterReason" rows="3" class="form-control border border-secondary" maxlength="2000"
+                                                            wire:model.debounce.500ms="noPaymentLetterReason" placeholder="Explique por que esta medição não tem carta (fica registrado para auditoria)."></textarea>
+                                                        <div class="close-help">Mínimo de {{ \App\Services\Payment\Letters\PaymentLetterService::MIN_REASON }} caracteres ({{ mb_strlen(trim($noPaymentLetterReason)) }} até agora).</div>
+                                                    @endif
+                                                </div>
+                                            </div>
+                                        @endif
+                                    </div>
+                                </div>
+                            @endif
 
                             <div class="close-form-card">
                                 <div class="close-form-card__head">

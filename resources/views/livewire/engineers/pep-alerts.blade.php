@@ -306,27 +306,38 @@
         </div>
     </div>
 
-    {{-- Tratar --}}
-    <div class="modal fade" id="pepAlertHandleModal" tabindex="-1" aria-hidden="true" wire:ignore.self>
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">Marcar informe como tratado</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+    {{-- Tratar: modal no padrão (<x-ops.modal>, aberto por $handlingId). --}}
+    @if ($handlingId)
+        @php
+            $handling        = collect($snapshot['open'])->firstWhere('id', $handlingId);
+            $handlingEyebrow = $handling ? 'Nota/OV ' . $handling['note'] . ' · ' . $handling['type_label'] : 'Informe sem saldo no PEP';
+        @endphp
+        <x-ops.modal title="Marcar informe como tratado" :eyebrow="$handlingEyebrow" close="cancelHandle" tour="pep-tratado">
+            @if ($handling)
+                <div class="ops-modal-box mb-3" data-tour="peptratado.informe">
+                    <div class="d-flex flex-wrap gap-2 align-items-center mb-1">
+                        <x-ops.badge :tone="$handling['reason'] === 'no_balance' ? 'red' : 'amber'" :label="$handling['reason_label']" sm />
+                        <span class="text-muted small">{{ $handling['company'] ?? '—' }}</span>
+                    </div>
+                    <div class="small text-muted">
+                        {{ $handling['scope_label'] }} · valor {{ $money($handling['value']) }} · na lista há {{ $days($handling['age_days']) }}
+                    </div>
                 </div>
-                <div class="modal-body">
-                    <label class="form-label" for="pepAlertNotes">Observação (opcional)</label>
-                    <textarea id="pepAlertNotes" class="form-control" rows="4" wire:model.defer="handleNotes"
-                        placeholder="O que foi feito para tratar o saldo deste informe"></textarea>
-                    <small class="text-muted">O item sai da fila e fica registrado no histórico.</small>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="button" class="btn btn-primary" wire:click="confirmHandle">Confirmar</button>
-                </div>
-            </div>
-        </div>
-    </div>
+            @endif
+            <p class="ops-modal-note">O item sai da fila de pendentes e fica no Histórico com o seu nome, a data e a observação.</p>
+            <label class="form-label" for="pepAlertNotes">Observação (opcional)</label>
+            <textarea id="pepAlertNotes" class="form-control" rows="4" wire:model.defer="handleNotes" maxlength="1000" data-tour="peptratado.obs"
+                placeholder="O que foi feito para tratar o saldo deste informe"></textarea>
+
+            <x-slot name="footer">
+                <button type="button" class="btn btn-outline-secondary" wire:click="cancelHandle">Cancelar</button>
+                <button type="button" class="btn btn-primary" wire:click="confirmHandle" wire:loading.attr="disabled" wire:target="confirmHandle" data-tour="peptratado.confirmar">
+                    <i class="ri-check-double-line" aria-hidden="true"></i> Marcar como tratado
+                </button>
+            </x-slot>
+        </x-ops.modal>
+    @endif
+
     @livewire('engineers.inform-detail', key('pep-inform-detail'))
 </div>
 

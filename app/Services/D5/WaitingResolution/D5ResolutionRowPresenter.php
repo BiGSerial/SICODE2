@@ -153,8 +153,10 @@ final class D5ResolutionRowPresenter
             'stageTone'   => self::STAGE_TONES[$phase] ?? 'muted',
             'status'      => $activity['label'],
             'statusTone'  => BootstrapTone::tone($activity['color']),
-            'assignee'    => $assignee,
-            'informes'    => $associations->map(function (array $association) use ($orders, $informedAt, &$seen) {
+            // Status na tela só quando diz algo além da etapa ("Liberando Carta", "Devolvida"); o Excel continua com o status inteiro.
+            'statusNote' => $this->statusNote($phase, D5ConsultAnalytics::STAGE_LABELS[$phase] ?? '', (string) $activity['label']),
+            'assignee'   => $assignee,
+            'informes'   => $associations->map(function (array $association) use ($orders, $informedAt, &$seen) {
                 $reportOrders = $orders[$association['report']] ?? [];
                 // Mesmo informe em dois escopos (Rede e Ligação): a data de entrega aparece uma vez só.
                 $firstOfReport                = !isset($seen[$association['report']]);
@@ -278,6 +280,23 @@ final class D5ResolutionRowPresenter
             ?? $forService->where('completed', false)->sortByDesc($latest)->first();
 
         return $this->assigneeFrom($candidate);
+    }
+
+    /** Status que só repete a etapa ("Fiscalização D5" em Fiscalização, "D5 com a Empreiteira" em Fornecedor) não vai para a tela. */
+    private function statusNote(string $phase, string $stageLabel, string $status): ?string
+    {
+        $plain = static fn (string $text): string => \Illuminate\Support\Str::of($text)->ascii()->lower()->squish()->toString();
+        $value = $plain($status);
+
+        if ($value === '' || ($stageLabel !== '' && str_contains($value, $plain($stageLabel)))) {
+            return null;
+        }
+
+        if ($phase === D5StageResolver::SUPPLIER && str_contains($value, 'com a empreiteira')) {
+            return null;
+        }
+
+        return $status;
     }
 
     private function assigneeFrom(?Production $production): array

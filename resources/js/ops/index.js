@@ -9,3 +9,6 @@ import './sticky-head';
 import './confirm';
 import './error-alert';
 import './pending-alert';
+import './gallery';
+import './dropzone';
+import './pdf-thumb';

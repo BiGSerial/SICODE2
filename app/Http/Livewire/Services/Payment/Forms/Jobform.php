@@ -4,15 +4,18 @@ namespace App\Http\Livewire\Services\Payment\Forms;
 
 use App\Models\{Analise, Company, FiveNote, Notetimeline, Production};
 use App\Services\D5\D5WorkflowService;
+use App\Services\Payment\Letters\{PaymentLetterException, PaymentLetterService};
 use App\Services\Payment\{MeasurementProductionContextService, PaymentD5CreationService};
 use App\Services\WorkReports\WorkReportScopedProductionSplitter;
 use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
-use Livewire\Component;
+use Livewire\{Component, WithFileUploads};
 
 class Jobform extends Component
 {
+    use WithFileUploads;
+
     public ?Production $production = null;
 
     public ?Analise $analise = null;
@@ -38,6 +41,13 @@ class Jobform extends Component
     public string $d5Fiscal = '';
 
     public array $newD5 = [];
+
+    /** Carta de pagamento (docs/pagamento/CARTA_DE_PAGAMENTO.md): o arquivo, ou "não há carta" com o motivo. */
+    public $paymentLetterFile = null;
+
+    public bool $noPaymentLetter = false;
+
+    public string $noPaymentLetterReason = '';
 
     protected $listeners = [
         'refresh' => '$refresh',
@@ -236,6 +246,10 @@ class Jobform extends Component
 
         $steps[] = $this->closeStep('Resultado', $hasConclusion, 'Selecione o resultado da medição.', 'ri-checkbox-circle-line');
 
+        if ($this->production) {
+            $steps[] = $this->closeStep('Carta de pagamento', $this->paymentLetterReady(), 'Anexe a carta de pagamento ou marque "Não há carta" e descreva o motivo.', 'ri-mail-check-line');
+        }
+
         $steps[] = [
             'label'   => 'Observações',
             'message' => $this->filledValue($this->analise?->info)
@@ -257,6 +271,53 @@ class Jobform extends Component
         }
 
         return $this->markCurrentCloseStep($steps);
+    }
+
+    /** O que o encerramento faz com a carta: liberar na hora, reter pela D5 ou liberar a retida (PaymentLetterService::plan). */
+    public function getPaymentLetterPlanProperty(): ?array
+    {
+        return $this->production
+            ? app(PaymentLetterService::class)->plan($this->production, $this->five instanceof FiveNote ? $this->five : null, $this->creatingD5)
+            : null;
+    }
+
+    private function paymentLetterReady(): bool
+    {
+        $plan = $this->paymentLetterPlan;
+
+        if (!$plan || $plan['mode'] === 'release_retained') {
+            return true;
+        }
+
+        return $this->noPaymentLetter
+            ? mb_strlen(trim($this->noPaymentLetterReason)) >= PaymentLetterService::MIN_REASON
+            : $this->paymentLetterFile !== null;
+    }
+
+    public function updatedPaymentLetterFile(): void
+    {
+        $this->validateOnly('paymentLetterFile', [
+            'paymentLetterFile' => 'nullable|file|mimes:' . implode(',', PaymentLetterService::MIMES) . '|max:' . PaymentLetterService::MAX_KB,
+        ], [
+            'paymentLetterFile.mimes' => 'A carta deve ser PDF, JPG ou PNG.',
+            'paymentLetterFile.max'   => 'A carta pode ter até 20 MB.',
+        ]);
+
+        $this->noPaymentLetter = false;
+    }
+
+    public function updatedNoPaymentLetter(): void
+    {
+        if ($this->noPaymentLetter) {
+            $this->paymentLetterFile = null;
+        }
+    }
+
+    private function resetPaymentLetter(): void
+    {
+        $this->paymentLetterFile     = null;
+        $this->noPaymentLetter       = false;
+        $this->noPaymentLetterReason = '';
     }
 
     private function closeStep(string $label, bool $done, string $message, string $icon): array
@@ -293,6 +354,7 @@ class Jobform extends Component
         $this->five       = null;
         $this->production = $production;
         $this->resetCreateD5();
+        $this->resetPaymentLetter();
 
         if ($this->production) {
             $this->syncCloseFinalScopeSelections();
@@ -613,6 +675,14 @@ class Jobform extends Component
             }
         }
 
+        try {
+            app(PaymentLetterService::class)->validateInput($this->paymentLetterPlan, $this->paymentLetterFile, $this->noPaymentLetter, $this->noPaymentLetterReason);
+        } catch (PaymentLetterException $e) {
+            $this->dispatchBrowserEvent('ops-error', ['title' => 'Carta de pagamento', 'message' => $e->userMessage(['production_id' => $this->production->id])]);
+
+            return;
+        }
+
         if ($this->production->partial) {
             $this->dispatchBrowserEvent('alertar', [
                 'title' => 'ENCERRAMENTO DE SERVIÇO PARCIAL',
@@ -661,6 +731,9 @@ class Jobform extends Component
         if (!$this->saveForm(true)) {
             return;
         }
+
+        // Decidido antes de mexer na D5: quem cria a D5 agora retém a carta; a D5 fiscalizada libera a retida.
+        $letterPlan = $this->paymentLetterPlan;
 
         DB::beginTransaction();
 
@@ -752,6 +825,17 @@ class Jobform extends Component
                 $this->five->Productions()->syncWithoutDetaching([$this->production->id]);
             }
 
+            app(PaymentLetterService::class)->close(
+                $this->production,
+                $this->five instanceof FiveNote ? $this->five : null,
+                $letterPlan,
+                $this->noPaymentLetter ? null : $this->paymentLetterFile,
+                $this->noPaymentLetter,
+                $this->noPaymentLetterReason,
+                auth()->user(),
+                collect($this->closingStamp()['scopes'] ?? [])->pluck('label')->filter()->join(', ') ?: null,
+            );
+
             if ($chk) {
                 $user = Auth()->User()->name;
 
@@ -823,6 +907,7 @@ class Jobform extends Component
     public function closeAll()
     {
         $this->resetCreateD5();
+        $this->resetPaymentLetter();
         $this->production                = null;
         $this->analise                   = null;
         $this->five                      = null;

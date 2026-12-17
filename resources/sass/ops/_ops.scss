@@ -340,6 +340,86 @@
     .ops-cell-stack.is-center { align-items: center; }
     .ops-cell-stack.is-end { align-items: flex-end; }
 
+    // ---------- Gramática da linha (docs/PADRAO_LISTAS_OPERACIONAIS.md §4.1) ----------
+    // Toda célula: no máximo duas linhas (principal + apoio), cada uma em uma linha só, cortada com reticências. Assim a linha tem
+    // sempre a mesma altura e nenhum conteúdo passa por cima da coluna vizinha em qualquer resolução ou zoom.
+    .ops-cell {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        min-width: 0;
+    }
+
+    .ops-cell-main,
+    .ops-cell-sub {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .ops-cell-main {
+        color: var(--ops-ink);
+        font-size: .86rem;
+        font-weight: 600;
+        line-height: 1.25;
+
+        &.is-muted { color: var(--ops-faint); font-weight: 500; }
+    }
+
+    .ops-cell-sub {
+        color: var(--ops-muted);
+        font-size: .72rem;
+        font-weight: 600;
+        line-height: 1.25;
+    }
+
+    td:not(.is-left) > .ops-cell { align-items: center; }
+
+    .ops-cell-strong { color: var(--ops-ink); font-weight: 800; }
+    .ops-cell-main.is-row { align-items: center; display: flex; gap: 6px; }
+    .ops-cell-main.is-row > .ops-badge { flex: 0 0 auto; }
+    .ops-cell-note { color: var(--ops-muted); font-size: .72rem; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ops-cell-main .ops-badge + .ops-badge { margin-left: 4px; }
+    .ops-dates small { color: var(--ops-faint); display: inline-block; font-size: .66rem; font-weight: 700; width: 34px; }
+    .ops-dates .ops-cell-sub { color: var(--ops-ink); font-size: .86rem; }
+    .ops-cell-sub .ops-state { font-size: inherit; }
+
+    // Estado secundário (<x-ops.state>): ponto na cor do tom + texto discreto, no lugar de um segundo selo na mesma célula.
+    .ops-state {
+        align-items: center;
+        background: none;
+        border: 0;
+        color: var(--ops-muted);
+        display: inline-flex;
+        font-size: .72rem;
+        font-weight: 600;
+        gap: 5px;
+        line-height: 1.25;
+        max-width: 100%;
+        min-width: 0;
+        overflow: hidden;
+        padding: 0;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+
+        i { background: var(--tone); border-radius: 50%; flex: 0 0 7px; height: 7px; width: 7px; }
+
+        &.is-action { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+        &.is-action:hover,
+        &.is-action:focus-visible { color: var(--ops-ink); outline: none; }
+    }
+
+    // Nada vaza da célula: o que não quebra linha (selo, data, etiqueta) encolhe até a largura da coluna e corta. O menu "⋮" fica de fora.
+    .ops-table td > :not(.dropdown-menu):not(.dropdown) { max-width: 100%; }
+    .ops-table .ops-note-line { max-width: 100%; min-width: 0; }
+    .ops-table .ops-note-line > .ops-badge { min-width: 0; }
+    .ops-table .ops-date { max-width: 100%; overflow: hidden; }
+
+    // Célula à esquerda: data e pilhas encostam na mesma borda do texto (centralizadas ficavam em zigue-zague).
+    .ops-table td.is-left .ops-date { align-items: flex-start; }
+    .ops-table td.is-left .ops-date:not(.is-alert) { padding-left: 0; padding-right: 0; }
+
     // Carimbo de tempos do acompanhamento (<x-ops.times>): linhas "rótulo · N dias", o valor na cor da faixa.
     .ops-times {
         background: var(--ops-surface);
@@ -1021,17 +1101,14 @@ html:not(.ops-fit-ready) .ops-list .ops-table {
     }
 }
 
-// Carimbo tempo + previsão (<x-ops.forecast-tag>): mesma etiqueta do informe; a faixa de cima leva o tom da previsão.
-.ops-forecast-seg {
-    background: var(--ops-surface-soft);
-    color: var(--ops-muted);
+// Etiqueta do informe numa linha só (`inline`): siglas e número lado a lado, para caber na linha principal da célula.
+.ops-informe-tag.is-inline {
+    flex-direction: row;
 
-    &.tone-green { background: var(--ops-tag-final); color: var(--ops-tag-final-ink); }
-    &.tone-amber { background: var(--ops-tag-connection); color: var(--ops-tag-connection-ink); }
-    &.tone-red { background: var(--ops-tag-canceled); color: var(--ops-tag-final-ink); }
+    .ops-informe-tag-id { align-items: center; border-left: 1px solid var(--ops-line); display: inline-flex; }
 }
 
-.ops-forecast-tag .ops-informe-tag-id {
+.ops-informe-tag-id {
     white-space: nowrap;
 }
 

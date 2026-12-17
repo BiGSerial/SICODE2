@@ -14,4 +14,13 @@ export default defineConfig({
             refresh: true,
         }),
     ],
+    build: {
+        rollupOptions: {
+            output: {
+                // O worker do pdf.js (miniatura de PDF, resources/js/ops/pdf-thumb.js) vem como .mjs, e servidor sem esse tipo
+                // cadastrado entrega como binário (o navegador recusa). Saindo como .js, qualquer servidor manda como JavaScript.
+                assetFileNames: (asset) => (asset.name?.endsWith('.mjs') ? 'assets/[name]-[hash].js' : 'assets/[name]-[hash][extname]'),
+            },
+        },
+    },
 });

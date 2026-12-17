@@ -2,7 +2,7 @@
 
 > Gerado por `php artisan screens:inventory`. Não edite à mão: mude o menu (`*Nav`) ou `App\Support\Search\ScreenCatalog` e rode de novo.
 
-**212** telas · **23** funcionalidades · **17** tutoriais de tela
+**215** telas · **24** funcionalidades · **19** tutoriais de tela
 
 ## Administração
 
@@ -143,6 +143,7 @@
 | Solicitações | ADS · Engenharia | ADS que a empreiteira pediu, para a Engenharia tratar. |
 | Situação | ADS · Engenharia | Em que pé está cada ADS. |
 | Aguardando resolução | Notas D5 · Engenharia | Notas D5 que esperam solução. |
+| Cartas das parceiras | Carta de pagamento · Engenharia | Cartas de pagamento das parceiras: situação, termo assinado e download. |
 | Informes sem saldo | Orçamento (PEP) · Engenharia | Informes parados porque o PEP não tem saldo. |
 | Aprovações | Cancelamentos · Engenharia | Aprovar ou recusar pedidos de cancelamento. |
 | Histórico de aprovações | Cancelamentos · Engenharia | Cancelamentos que a Engenharia já avaliou. |
@@ -181,8 +182,10 @@
 | Solicitações de ADS | Informes de conclusão · Portal da parceira | Pedir ADS e acompanhar os pedidos. |
 | Obras concluídas informadas | Informes de conclusão · Portal da parceira | Obras que a sua empresa já informou. |
 | Equipamentos declarados | Informes de conclusão · Portal da parceira | Equipamentos que a sua empresa declarou. |
+| Carta de pagamento | Informes de conclusão · Portal da parceira | Baixar a carta de pagamento das medições finais. |
 | Informar parcialmente | Informes parciais · Portal da parceira | Informar uma parte da obra já pronta. |
 | Obras parciais informadas | Informes parciais · Portal da parceira | Informes parciais que a sua empresa enviou. |
+| Carta de pagamento | Informes parciais · Portal da parceira | Baixar a carta de pagamento das parciais pagas. |
 | Aguardando resolução | Reclamações · Portal da parceira | Reclamações para a sua empresa responder. |
 | Meu histórico | Reclamações · Portal da parceira | Reclamações que a sua empresa já respondeu. |
 | Aguardando resolução | Notas D5 · Portal da parceira | Notas D5 para a sua empresa resolver. |
@@ -310,6 +313,7 @@
 
 | O que se faz | Onde | Como chamam |
 |---|---|---|
+| Anexar a carta de pagamento | Acompanhamento · Pagamento · Serviço | carta de pagamento, anexar carta, sem carta, reter carta, liberar carta |
 | Associar DD às notas | Lista para Fiscalização · Fiscalização · Despacho; Lista para Levantamento · Levantamento · Despacho | numero de dd, dd, vincular dd |
 | Assumir uma obra | Lista de Análise · Análise · Serviço; Lista de Analise (inc) · Analise (inc) · Serviço; Lista de Cadastro · Cadastro · Serviço; Lista de Fluxo Reverso · Fluxo Reverso · Serviço; Lista de Pagamento · Pagamento · Serviço; Lista de Pré-análise · Pré-análise · Serviço | assumir obra, pegar obra, auto atribuir, autoatribuicao |
 | Atualizar o pedido de um RI | Aguardando retorno interno · Contratação · Serviço; RIs solicitados · Retorno interno · Contratação · Serviço; RIs solicitados · Retorno interno · Encerramento · Serviço; RIs solicitados · Retorno interno · Entidade Externa · Serviço; RIs solicitados · Retorno interno · Pagamento · Serviço | complementar ri, mudar pedido do ri, corrigir pedido de ri |
@@ -353,6 +357,8 @@
 | Como achar onde a obra está | Contratação | Situação, localização e a história da obra. |
 | Como cadastrar sem duplicar | Usuários | Confira se a pessoa já existe, reative e mande o acesso. |
 | Empresas e contratos em uma tela só | Empresas e contratos | Ache, confira a validade e edite tudo no mesmo lugar. |
+| Como baixar a carta de pagamento | Medição e pagamento | Onde ficam as cartas liberadas e como confirmar o recebimento. |
+| Como acompanhar as cartas de pagamento | Medição e pagamento | Situação de cada carta, o termo assinado e o download em massa. |
 | Como usar a busca de telas | Em todas as telas | Procure pelo nome ou pelo que você quer fazer. |
 | Onde ficam os tutoriais | Em todas as telas | Como rever um tutorial e saber o que há de novo. |
 
@@ -403,6 +409,7 @@
 | `engineers.d5` | Endereço antigo |
 | `engineers.informes` | Endereço antigo |
 | `engineers.parciais` | Endereço antigo |
+| `engineers.payment_letters.preview` | Ver um arquivo (carta assinada) |
 | `engineers.validation` | Endereço antigo |
 | `engineers.viability` | Endereço antigo |
 | `engineers.viability_waiting` | Endereço antigo |

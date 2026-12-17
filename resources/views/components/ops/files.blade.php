@@ -1,0 +1,109 @@
+@props([
+    'files'   => [],
+    'gallery' => null,
+    'remove'  => null,
+    'downloadAction' => null,
+    'empty'   => null,
+])
+
+{{-- Arquivos em tela ou modal (docs/PADRAO_TELAS.md §9). `files`: File, EvidenceFile, upload do Livewire, FileItem ou array (App\Support\Files\FileItem::of).
+     Imagem e PDF viram miniatura (PDF: 1ª página, desenhada no navegador); imagem abre no carrossel do sistema (resources/js/ops/gallery.js),
+     navegando entre as imagens deste bloco, e fechar o carrossel não fecha o modal. Demais arquivos em lista que se ajusta à largura.
+     `remove`: chamada Livewire com `{key}` no lugar da chave do arquivo (ex.: "removeUpload('anexos', '{key}')") para tirar antes de salvar.
+     `downloadAction`: método Livewire que baixa pelo id (quando o download precisa conferir acesso no componente). --}}
+
+@php
+    use App\Support\Files\FileItem;
+
+    $items   = collect($files ?? [])->filter()->map(fn ($file) => FileItem::of($file))->values();
+    $thumbs  = $items->filter(fn (FileItem $item) => $item->hasThumb());
+    $others  = $items->reject(fn (FileItem $item) => $item->hasThumb());
+    $group   = $gallery ?: 'ops-gallery-' . \Illuminate\Support\Str::random(8);
+    $removeOf = fn (FileItem $item) => $remove ? str_replace('{key}', $item->key, $remove) : null;
+@endphp
+
+<div {{ $attributes->class(['ops-files']) }}>
+    @if ($items->isEmpty())
+        @if ($empty)
+            <p class="ops-files-empty mb-0">{{ $empty }}</p>
+        @endif
+    @endif
+
+    @if ($thumbs->isNotEmpty())
+        <div class="ops-files-grid">
+            @foreach ($thumbs as $item)
+                @php
+                    [$icon, $tone] = $item->icon();
+                    $sub = collect([mb_strtoupper($item->ext), $item->sizeLabel(), $item->meta])->filter()->implode(' · ');
+                @endphp
+                <div class="ops-file-card" wire:key="ops-file-{{ $item->key }}">
+                    @if ($item->opensGallery())
+                        <button type="button" class="ops-file-thumb is-zoom" title="Ver {{ $item->name }}"
+                            data-ops-gallery="{{ $group }}" data-src="{{ $item->preview }}" data-title="{{ $item->name }}" data-download="{{ $item->download }}">
+                            <i class="{{ $icon }} ops-file-tone-{{ $tone }}" aria-hidden="true"></i>
+                            <img src="{{ $item->thumb }}" alt="{{ $item->name }}" loading="lazy" onerror="this.remove()">
+                        </button>
+                    @else
+                        <a class="ops-file-thumb is-pdf" href="{{ $item->preview }}" target="_blank" rel="noopener" title="Abrir {{ $item->name }}"
+                            data-ops-pdf-thumb="{{ $item->preview }}">
+                            <i class="{{ $icon }} ops-file-tone-{{ $tone }}" aria-hidden="true"></i>
+                            <span class="ops-file-ext">{{ $item->ext }}</span>
+                        </a>
+                    @endif
+                    <div class="ops-file-card-body">
+                        <strong title="{{ $item->name }}">{{ $item->name }}</strong>
+                        @if ($sub !== '')
+                            <small title="{{ $sub }}">{{ $sub }}</small>
+                        @endif
+                    </div>
+                    <div class="ops-file-actions">
+                        @if ($item->opensGallery())
+                            <button type="button" title="Ver" aria-label="Ver {{ $item->name }}" data-ops-gallery-open="{{ $group }}" data-src="{{ $item->preview }}"><i class="ri-zoom-in-line" aria-hidden="true"></i></button>
+                        @elseif ($item->preview)
+                            <a href="{{ $item->preview }}" target="_blank" rel="noopener" title="Abrir" aria-label="Abrir {{ $item->name }}"><i class="ri-external-link-line" aria-hidden="true"></i></a>
+                        @endif
+                        @if ($downloadAction && $item->id !== null && !$item->locked)
+                            <button type="button" title="Baixar" aria-label="Baixar {{ $item->name }}" wire:click="{{ $downloadAction }}(@js($item->id))"><i class="ri-download-2-line" aria-hidden="true"></i></button>
+                        @elseif ($item->download)
+                            <a href="{{ $item->download }}" title="Baixar" aria-label="Baixar {{ $item->name }}"><i class="ri-download-2-line" aria-hidden="true"></i></a>
+                        @endif
+                        @if ($removeOf($item))
+                            <button type="button" class="is-remove" title="Remover" aria-label="Remover {{ $item->name }}" wire:click="{{ $removeOf($item) }}" wire:loading.attr="disabled"><i class="ri-delete-bin-line" aria-hidden="true"></i></button>
+                        @endif
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    @endif
+
+    @if ($others->isNotEmpty())
+        <ul class="ops-files-list">
+            @foreach ($others as $item)
+                @php
+                    [$icon, $tone] = $item->icon();
+                    $sub = collect([mb_strtoupper($item->ext ?: 'arquivo'), $item->sizeLabel(), $item->meta])->filter()->implode(' · ');
+                @endphp
+                <li class="ops-file-row" wire:key="ops-file-{{ $item->key }}">
+                    <span class="ops-file-icon ops-file-tone-{{ $tone }}"><i class="{{ $icon }}" aria-hidden="true"></i></span>
+                    <span class="ops-file-text">
+                        <strong title="{{ $item->name }}">{{ $item->name }}</strong>
+                        <small title="{{ $sub }}">{{ $sub }}</small>
+                    </span>
+                    <span class="ops-file-actions">
+                        @if ($item->locked)
+                            <i class="ri-lock-line ops-file-lock" title="{{ $item->lockedReason ?: 'Download bloqueado' }}" aria-label="{{ $item->lockedReason ?: 'Download bloqueado' }}"></i>
+                        @endif
+                        @if ($downloadAction && $item->id !== null && !$item->locked)
+                            <button type="button" title="Baixar" aria-label="Baixar {{ $item->name }}" wire:click="{{ $downloadAction }}(@js($item->id))"><i class="ri-download-2-line" aria-hidden="true"></i></button>
+                        @elseif ($item->download)
+                            <a href="{{ $item->download }}" title="Baixar" aria-label="Baixar {{ $item->name }}"><i class="ri-download-2-line" aria-hidden="true"></i></a>
+                        @endif
+                        @if ($removeOf($item))
+                            <button type="button" class="is-remove" title="Remover" aria-label="Remover {{ $item->name }}" wire:click="{{ $removeOf($item) }}" wire:loading.attr="disabled"><i class="ri-delete-bin-line" aria-hidden="true"></i></button>
+                        @endif
+                    </span>
+                </li>
+            @endforeach
+        </ul>
+    @endif
+</div>

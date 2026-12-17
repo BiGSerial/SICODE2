@@ -63,7 +63,7 @@ it('Responsável: mesma tela da Engenharia (etapas, acompanhamento, carimbo), s�
         ->assertSee('ops-filters', false)
         ->assertSee('Empreiteira Própria')
         ->assertSee('Etapa da D5')
-        ->assertSee('ops-forecast-tag', false)
+        ->assertSee('Etapa · Tempo')
         ->assertSee('Ver D5');
 
     // Todas as etapas em aberto (com a empreiteira e a devolvida); fora: outra empresa e a finalizada.

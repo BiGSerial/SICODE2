@@ -53,10 +53,6 @@
                         $groupedFiles = $files
                             ->groupBy(fn ($file) => mb_strtoupper($file->service->service ?? 'OUTROS'))
                             ->sortKeys();
-                        $previewFiles = $files
-                            ->filter(fn ($f) => in_array(mb_strtolower($f->ext), $imageExtensions, true))
-                            ->sortBy('file_name')
-                            ->values();
                         $modalScope = 'partial-' . $form->id;
 
                         $money     = fn (?float $v) => $v === null ? '—' : 'R$ ' . number_format($v, 2, ',', '.');
@@ -257,15 +253,14 @@
                                                             @foreach ($imageFiles as $file)
                                                                 @php
                                                                     $hasPreviewImage = $canPreviewImage($file);
-                                                                    $previewIndex = $previewFiles->search(fn ($previewFile) => $previewFile->id === $file->id);
                                                                 @endphp
                                                                 <div class="work-thumb work-thumb-image"
                                                                     title="Visualizar {{ $file->file_name }}">
                                                                     <button type="button" class="work-thumb-preview"
-                                                                        data-work-preview-open
-                                                                        data-preview-modal="#{{ $modalScope }}-preview-modal"
-                                                                        data-preview-carousel="#{{ $modalScope }}-preview-carousel"
-                                                                        data-preview-index="{{ $previewIndex }}">
+                                                                        data-ops-gallery="{{ $modalScope }}-gallery"
+                                                                        data-src="{{ route('files.preview', ['file' => $file->id]) }}"
+                                                                        data-title="{{ $file->file_name }}"
+                                                                        data-download="{{ route('files.download', ['file' => $file->id]) }}">
                                                                         @if ($hasPreviewImage)
                                                                         <img src="{{ route('files.preview', ['file' => $file->id, 'thumbnail' => 1]) }}"
                                                                                 alt="{{ $file->file_name }}" loading="lazy"
@@ -386,61 +381,6 @@
         </div>
     </div>
 
-    @if ($form && $previewFiles->isNotEmpty())
-        <div class="modal fade work-preview-modal" id="{{ $modalScope }}-preview-modal" tabindex="-1"
-            aria-hidden="true" wire:ignore.self>
-            <div class="modal-dialog modal-xl modal-dialog-centered">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title">VISUALIZAÇÃO RÁPIDA</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
-                    </div>
-                    <div class="modal-body p-0">
-                        <div id="{{ $modalScope }}-preview-carousel" class="carousel slide" data-bs-interval="false">
-                            <div class="carousel-inner">
-                                @foreach ($previewFiles as $file)
-                                    @php
-                                        $hasPreviewImage = $canPreviewImage($file);
-                                    @endphp
-                                    <div class="carousel-item {{ $loop->first ? 'active' : '' }}">
-                                        <div class="work-preview-stage">
-                                            @if ($hasPreviewImage)
-                                                <img src="{{ route('files.preview', ['file' => $file->id]) }}"
-                                                    alt="{{ $file->file_name }}"
-                                                    onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');">
-                                                <div class="work-preview-placeholder d-none">SEM IMAGEM</div>
-                                            @else
-                                                <div class="work-preview-placeholder">SEM IMAGEM</div>
-                                            @endif
-                                        </div>
-                                        <div class="work-preview-caption">
-                                            <strong>{{ $file->file_name }}</strong>
-                                            <a class="btn btn-sm btn-outline-primary"
-                                                href="{{ route('files.download', ['file' => $file->id]) }}">
-                                                <i class="ri-download-2-line me-1"></i>Baixar
-                                            </a>
-                                        </div>
-                                    </div>
-                                @endforeach
-                            </div>
-                            @if ($previewFiles->count() > 1)
-                                <button class="carousel-control-prev" type="button"
-                                    data-bs-target="#{{ $modalScope }}-preview-carousel" data-bs-slide="prev">
-                                    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-                                    <span class="visually-hidden">Anterior</span>
-                                </button>
-                                <button class="carousel-control-next" type="button"
-                                    data-bs-target="#{{ $modalScope }}-preview-carousel" data-bs-slide="next">
-                                    <span class="carousel-control-next-icon" aria-hidden="true"></span>
-                                    <span class="visually-hidden">Próxima</span>
-                                </button>
-                            @endif
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    @endif
 </div>
 
 @pushOnce('css')
@@ -682,47 +622,6 @@
             font-size: 2rem;
         }
 
-        .work-preview-stage {
-            display: grid;
-            place-items: center;
-            min-height: 70vh;
-            background: #111827;
-        }
-
-        .work-preview-stage img {
-            display: block;
-            max-width: 100%;
-            max-height: 70vh;
-            object-fit: contain;
-        }
-
-        .work-preview-placeholder {
-            display: grid;
-            place-items: center;
-            width: min(620px, 90%);
-            min-height: 360px;
-            border: 1px dashed #6b7280;
-            border-radius: 8px;
-            background: #374151;
-            color: #f8f9fa;
-            font-size: 1.25rem;
-            font-weight: 800;
-            text-align: center;
-        }
-
-        .work-preview-caption {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 1rem;
-            padding: .85rem 1rem;
-            background: #fff;
-        }
-
-        .work-preview-caption strong {
-            overflow-wrap: anywhere;
-        }
-
         @media (max-width: 992px) {
             .work-summary-grid,
             .work-info-grid {
@@ -736,8 +635,7 @@
                 grid-template-columns: 1fr;
             }
 
-            .work-file-row,
-            .work-preview-caption {
+            .work-file-row {
                 align-items: stretch;
                 flex-direction: column;
             }
@@ -782,35 +680,6 @@
             sessionStorage.setItem('work-files-active-tab:' + manager.getAttribute('data-work-files'), event.target.id);
         });
 
-        document.addEventListener('click', function (event) {
-            const trigger = event.target.closest('[data-work-preview-open]');
-            if (!trigger || typeof bootstrap === 'undefined') {
-                return;
-            }
-
-            const modalSelector = trigger.getAttribute('data-preview-modal');
-            const carouselSelector = trigger.getAttribute('data-preview-carousel');
-            const index = parseInt(trigger.getAttribute('data-preview-index') || '0', 10);
-            const modal = document.querySelector(modalSelector);
-            const carousel = document.querySelector(carouselSelector);
-
-            if (!modal || !carousel) {
-                return;
-            }
-
-            bootstrap.Carousel.getOrCreateInstance(carousel, {
-                interval: false,
-                ride: false,
-                touch: true
-            }).to(index);
-
-            bootstrap.Modal.getOrCreateInstance(modal, {
-                backdrop: true,
-                keyboard: true,
-                focus: true
-            }).show();
-        });
-
         document.addEventListener('livewire:load', function () {
             restoreWorkFileTabs(document);
 
@@ -829,7 +698,7 @@
 
         document.addEventListener('show.bs.modal', function (event) {
             const target = event.target;
-            if (target.id !== 'modal_partial_info' && !target.classList.contains('work-preview-modal')) {
+            if (target.id !== 'modal_partial_info') {
                 return;
             }
             const openCount = document.querySelectorAll('.modal.show').length;

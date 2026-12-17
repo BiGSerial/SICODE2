@@ -106,3 +106,10 @@ O passo entra sozinho na contagem. Há teste que cobra os dois.
 | `modal-obra-linha` | Modal da linha do tempo da obra |
 | `modal-pendencias` | Aviso diário de pendências, em qualquer tela |
 | `modal-enc-antecipar` | Modal "Despachar para antecipar" |
+| `carta-pagamento` | Parceira → Informes de conclusão / Informes parciais → Carta de pagamento |
+| `modal-carta-recebimento` | Modal do recebimento da carta (parceira) |
+| `engenharia-cartas` | Engenharia → Informes → Carta de pagamento |
+| `modal-carta-termo` | Modal do termo de recebimento (Engenharia) |
+| `modal-medicao-carta` | Modal de encerramento da Medição/Pagamento: carta de pagamento (arrastar e soltar; v2) |
+| `modal-pep-tratado` | Modal "Marcar informe como tratado" (Engenharia → Informes sem saldo no PEP) |
+| `modal-viab-prazo` | Modal "Adicionar prazo" da viabilidade (Em viabilidade, Engenharia e Responsável) |

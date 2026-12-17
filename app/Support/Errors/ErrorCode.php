@@ -10,7 +10,7 @@ use App\Support\SicodeRules;
  * O código mostrado é D{região}-NNN: DSP-001 em SP, DES-001 em ES. Assim o
  * suporte sabe de qual deployment veio o erro só pelo print.
  *
- * Faixas: 001–099 despacho · 100–199 Qualidade · 200–299 Encerramento · 300–379 Cancelamento/Descancelamento · 400–499 Retorno Interno · 500–549 Contratação · 550–569 Usuários · 900–999 erro não previsto.
+ * Faixas: 001–099 despacho · 100–199 Qualidade · 200–299 Encerramento · 300–379 Cancelamento/Descancelamento · 400–499 Retorno Interno · 500–549 Contratação · 550–569 Usuários · 570–589 Empresas · 590–599 Carta de pagamento · 900–999 erro não previsto.
  * Número publicado nunca muda de significado: regra nova ganha número novo.
  */
 enum ErrorCode: int
@@ -166,6 +166,17 @@ enum ErrorCode: int
     case CompanyUnitInvalid  = 575;
     case CompanyAdminRule    = 589;
 
+    // Carta de pagamento (Medição/Pagamento e portal da parceira; App\Services\Payment\Letters\*). 590–599
+    case PaymentLetterRequired       = 590;
+    case PaymentLetterReasonTooShort = 591;
+    case PaymentLetterFileInvalid    = 592;
+    case PaymentLetterNotAvailable   = 593;
+    case PaymentLetterNameRequired   = 594;
+    case PaymentLetterNotAccepted    = 595;
+    case PaymentLetterIntegrity      = 596;
+    case PaymentLetterNotSigned      = 597;
+    case PaymentLetterRule           = 599;
+
     // Não previstos (sempre acompanhados de referência no log)
     case DispatchUnexpected       = 900;
     case ClosureUnexpected        = 901;
@@ -318,6 +329,15 @@ enum ErrorCode: int
             self::CompanyItemNotFound            => 'Empresa, contrato, endereço ou vínculo inexistente ou de outra empresa.',
             self::CompanyUnitInvalid             => 'Associação de unidade não permitida.',
             self::CompanyAdminRule               => 'Regra do cadastro de empresas (sem código específico).',
+            self::PaymentLetterRequired          => 'Medição encerrada sem anexar a carta de pagamento e sem informar o motivo.',
+            self::PaymentLetterReasonTooShort    => 'Motivo de não haver carta de pagamento curto demais.',
+            self::PaymentLetterFileInvalid       => 'Arquivo da carta de pagamento em formato ou tamanho não aceito.',
+            self::PaymentLetterNotAvailable      => 'Carta de pagamento não liberada ou de outra empresa.',
+            self::PaymentLetterNameRequired      => 'Recebimento da carta sem o nome completo de quem recebe.',
+            self::PaymentLetterNotAccepted       => 'Recebimento da carta sem aceitar a declaração.',
+            self::PaymentLetterIntegrity         => 'Arquivo da carta difere do que foi assinado no anexo (integridade).',
+            self::PaymentLetterNotSigned         => 'Engenharia: carta retida, sem arquivo ou ainda sem o aceite da parceira.',
+            self::PaymentLetterRule              => 'Regra da carta de pagamento (sem código específico).',
             self::DispatchUnexpected             => 'Erro não previsto no despacho.',
             self::ClosureUnexpected              => 'Erro não previsto no Encerramento.',
             self::QualityUnexpected              => 'Erro não previsto na Qualidade.',

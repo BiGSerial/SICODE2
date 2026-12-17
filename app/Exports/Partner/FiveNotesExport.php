@@ -42,7 +42,7 @@ class FiveNotesExport implements FromQuery, WithHeadings, WithMapping, WithPrope
             'PEP',
             'Local',
             'Motivo',
-            'CodificaÃ§Ã£o',
+            'Codificação',
             'Despachado em',
             'Retorno Empreiteira',
             'Etapa',
@@ -88,7 +88,7 @@ class FiveNotesExport implements FromQuery, WithHeadings, WithMapping, WithPrope
 
         $row[] = $this->buildTimelineText($five);
         $row[] = optional($five->company)->name;
-        $row[] = $five->isPassive ? 'Sim' : 'NÃ£o';
+        $row[] = $five->isPassive ? 'Sim' : 'Não';
 
         return $row;
     }
@@ -98,8 +98,8 @@ class FiveNotesExport implements FromQuery, WithHeadings, WithMapping, WithPrope
         return [
             'creator'        => 'SICODE',
             'lastModifiedBy' => 'SICODE',
-            'title'          => $this->historic ? 'HistÃ³rico de D5' : 'Lista de D5 pendentes',
-            'description'    => 'ExportaÃ§Ã£o contendo os registros filtrados em tela.',
+            'title'          => $this->historic ? 'Histórico de D5' : 'Lista de D5 pendentes',
+            'description'    => 'Exportação contendo os registros filtrados em tela.',
             'subject'        => 'FiveNotes',
             'keywords'       => 'five, notas, export, excel',
             'category'       => 'Exports',
@@ -139,15 +139,15 @@ class FiveNotesExport implements FromQuery, WithHeadings, WithMapping, WithPrope
             }
 
             if ($five->is_supervisioned) {
-                return 'Aguardando LiberaÃ§Ã£o Medição';
+                return 'Aguardando Liberação Medição';
             }
 
             if ($five->is_completed) {
-                return 'Aguardando FiscalizaÃ§Ã£o';
+                return 'Aguardando Fiscalização';
             }
 
             if ($five->visible_partner) {
-                return 'Aguardando ConclusÃ£o Parceira';
+                return 'Aguardando Conclusão Parceira';
             }
         }
 
@@ -173,12 +173,12 @@ class FiveNotesExport implements FromQuery, WithHeadings, WithMapping, WithPrope
             'PEP',
             'Local',
             'Motivo',
-            'CodificaÃ§Ã£o',
+            'Codificação',
             'Despachado em',
         ];
 
         if ($this->historic) {
-            $columns[] = 'ConcluÃ­do em';
+            $columns[] = 'Concluído em';
             $columns[] = 'Status';
         } else {
             $columns[] = 'Dias em aberto';
@@ -216,7 +216,7 @@ class FiveNotesExport implements FromQuery, WithHeadings, WithMapping, WithPrope
         }
 
         $row[] = optional($five->company)->name;
-        $row[] = $five->isPassive ? 'Sim' : 'NÃ£o';
+        $row[] = $five->isPassive ? 'Sim' : 'Não';
 
         return $row;
     }

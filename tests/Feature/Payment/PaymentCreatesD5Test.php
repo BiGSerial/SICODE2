@@ -2,8 +2,10 @@
 
 use App\Http\Livewire\Services\Payment\Forms\Jobform;
 use App\Models\{Analise, Company, FiveNote, MeasurementProductionContext, Note, Production, Service, User};
+use App\Models\Payment\PaymentLetter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\{DB, Storage};
 use Livewire\Livewire;
 
 // Encerramento do 1º ciclo (Medição/Pagamento) criando a D5 que o fiscal não solicitou: assistente fiscal → dados,
@@ -13,6 +15,10 @@ uses(RefreshDatabase::class);
 
 function createD5Fixture(bool $withFiscal = true): array
 {
+    // Carta de pagamento: obrigatória no encerramento (docs/pagamento/CARTA_DE_PAGAMENTO.md).
+    config(['sicode.storage.state' => 'es', 'sicode.storage.files_disk_by_state.es' => 'letters']);
+    Storage::fake('letters');
+
     $company = Company::create(['name' => 'Compel', 'email' => 'c@example.com']);
     $pay     = Service::create(['service' => 'Pagamento', 'folder' => 'pagamento']);
     $fis     = Service::create(['service' => 'Fiscalização', 'folder' => 'fiscalizacao']);
@@ -67,7 +73,8 @@ function fillD5($component, array $f, string $fiscalChoice)
         ->set('newD5.codify', '01')
         ->set('newD5.loc_install', '708-EP-1')
         ->set('analise.postes', 3)
-        ->set('analise.conclusion', 'MEDIDO');
+        ->set('analise.conclusion', 'MEDIDO')
+        ->set('paymentLetterFile', UploadedFile::fake()->createWithContent('carta.pdf', '%PDF-1.4 carta'));
 }
 
 it('só cadastra a D5 ao encerrar: antes disso nada é gravado', function () {
@@ -90,6 +97,9 @@ it('cria a D5, associa fiscal e própria produção, marca dfive e despacha à e
 
     $five       = FiveNote::first();
     $production = $f['production']->fresh();
+
+    // A D5 criada no encerramento retém a carta até a Medição encerrar a D5.
+    expect(PaymentLetter::where('five_note_id', $five->id)->value('status'))->toBe(PaymentLetter::STATUS_RETAINED);
 
     expect($five->note_d5)->toBe('987654')
         ->and($five->work_report_id)->toBe($f['reportId'])

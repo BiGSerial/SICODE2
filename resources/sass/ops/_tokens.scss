@@ -130,3 +130,41 @@
     --ops-row-h: 56px;
     --ops-edge: 18px; // respiro entre o texto e a borda do card/tabela/modal
 }
+
+// ---------- Arquivos: lista, miniatura, carrossel e envio (docs/PADRAO_TELAS.md §9; resources/sass/ops/_files.scss) ----------
+// Escopo próprio: os componentes de arquivo também aparecem em modais e telas antigas, fora de `.ops-list`.
+.ops-files,
+.ops-dropzone-wrap,
+.ops-gallery {
+    --ops-file-ink: #0f172a;
+    --ops-file-muted: #64748b;
+    --ops-file-line: #dbe2ea;
+    --ops-file-line-soft: #eef2f6;
+    --ops-file-surface: #fff;
+    --ops-file-thumb-bg: #f1f5f9;
+    --ops-file-hover: #f3f8fb;
+    --ops-file-radius: 10px;
+    --ops-file-shadow: 0 6px 18px rgba(15, 23, 42, .06);
+    --ops-file-shadow-hover: 0 10px 24px rgba(15, 23, 42, .12);
+    --ops-file-accent: #0891b2;
+    --ops-file-accent-soft: rgba(8, 145, 178, .1);
+    --ops-file-accent-glow: rgba(8, 145, 178, .28);
+    --ops-file-stripe: rgba(255, 255, 255, .25);
+    --ops-file-danger: #b42318;
+    --ops-file-danger-soft: rgba(227, 44, 44, .1);
+    // Tom do ícone por tipo (FileItem::icon): o mesmo em toda tela.
+    --ops-file-red: #c2410c;
+    --ops-file-blue: #1d4ed8;
+    --ops-file-green: #0f8a77;
+    --ops-file-amber: #a16207;
+    --ops-file-teal: #155f67;
+    --ops-file-gray: #64748b;
+    // Carrossel (fundo escuro por cima de tudo, inclusive do modal).
+    --ops-gallery-bg: rgba(2, 6, 23, .96);
+    --ops-gallery-ink: #f8fafc;
+    --ops-gallery-ink-soft: rgba(248, 250, 252, .7);
+    --ops-gallery-btn: rgba(248, 250, 252, .12);
+    --ops-gallery-btn-hover: rgba(248, 250, 252, .26);
+    --ops-gallery-active: #2dd4bf;
+    --ops-gallery-shadow: 0 10px 40px rgba(0, 0, 0, .45);
+}

@@ -242,6 +242,24 @@ it('o engenheiro vê a pilha, marca como tratado e o item vai ao histórico com 
         ->and($alert->handled_by)->toBe($eng->id);
 });
 
+it('o modal "Marcar como tratado" abre e fecha por estado, no padrão, mostrando o informe', function () {
+    [$report] = watchWorkReport(0.0);
+    $alert    = app(PepBudgetWatchService::class)->registerWorkReport($report);
+
+    Livewire::actingAs(watchEngineer(['BASE-VIT']))->test(PepAlerts::class)
+        ->assertDontSee('Marcar informe como tratado')
+        ->call('askHandle', $alert->id)
+        ->assertSet('handlingId', $alert->id)
+        ->assertSeeHtml('data-tour-modal="pep-tratado"')
+        ->assertSee('Nota/OV ' . $report->Note->note)
+        ->assertNotDispatchedBrowserEvent('showModal')
+        ->call('cancelHandle')
+        ->assertSet('handlingId', null)
+        ->assertDontSeeHtml('data-tour-modal="pep-tratado"');
+
+    expect($alert->fresh()->status)->toBe('open');
+});
+
 it('engenheiro de outra região não consegue tratar item que não enxerga', function () {
     [$report] = watchWorkReport(0.0, 'BASE-VIT');
     $alert    = app(PepBudgetWatchService::class)->registerWorkReport($report);

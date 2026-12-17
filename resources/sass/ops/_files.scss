@@ -1,0 +1,415 @@
+// Arquivos em tela e modal (docs/PADRAO_TELAS.md §9): <x-ops.files> (miniaturas + lista), <x-ops.dropzone> (arrastar e soltar)
+// e o carrossel (resources/js/ops/gallery.js). Cor só por var(--ops-file-*) / var(--ops-gallery-*) (resources/sass/ops/_tokens.scss).
+//
+// Regra de tamanho: a miniatura tem largura máxima e proporção fixa (4:3), então em tela grande sobram colunas, nunca cartões
+// esticados; a lista vira colunas de no mínimo 280px e no máximo 1fr, e o nome corta com reticências (nome completo no title).
+
+.ops-files {
+    display: grid;
+    gap: .75rem;
+    min-width: 0;
+}
+
+.ops-files-empty {
+    color: var(--ops-file-muted);
+    font-size: .85rem;
+}
+
+// ---------- Miniaturas (imagem e PDF) ----------
+.ops-files-grid {
+    display: grid;
+    gap: .65rem;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 180px));
+}
+
+.ops-file-card {
+    background: var(--ops-file-surface);
+    border: 1px solid var(--ops-file-line);
+    border-radius: var(--ops-file-radius);
+    box-shadow: var(--ops-file-shadow);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+    transition: box-shadow .15s ease, transform .15s ease;
+
+    &:hover { box-shadow: var(--ops-file-shadow-hover); transform: translateY(-1px); }
+}
+
+.ops-file-thumb {
+    align-items: center;
+    aspect-ratio: 4 / 3;
+    background: var(--ops-file-thumb-bg);
+    border: 0;
+    color: var(--ops-file-muted);
+    display: flex;
+    font-size: 2rem;
+    justify-content: center;
+    overflow: hidden;
+    padding: 0;
+    position: relative;
+    text-decoration: none;
+    width: 100%;
+
+    img { height: 100%; inset: 0; object-fit: cover; position: absolute; transition: transform .2s ease; width: 100%; }
+
+    // PDF: 1ª página desenhada no navegador (resources/js/ops/pdf-thumb.js); mostra o topo da folha.
+    &.is-pdf img { object-fit: cover; object-position: top center; }
+    &.has-thumb > i { display: none; }
+
+    &.is-zoom { cursor: zoom-in; }
+    &:hover img { transform: scale(1.04); }
+
+    .ops-file-ext {
+        background: var(--ops-file-surface);
+        border-radius: 999px;
+        bottom: .4rem;
+        box-shadow: var(--ops-file-shadow);
+        color: var(--ops-file-ink);
+        font-size: .62rem;
+        font-weight: 700;
+        left: .4rem;
+        letter-spacing: .04em;
+        padding: .08rem .45rem;
+        position: absolute;
+        text-transform: uppercase;
+    }
+}
+
+.ops-file-card-body {
+    display: grid;
+    gap: .1rem;
+    min-width: 0;
+    padding: .45rem .6rem .35rem;
+
+    strong { color: var(--ops-file-ink); font-size: .76rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    small { color: var(--ops-file-muted); font-size: .68rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+.ops-file-card .ops-file-actions {
+    border-top: 1px solid var(--ops-file-line-soft);
+    justify-content: stretch;
+    padding: .15rem;
+
+    > * { flex: 1; }
+}
+
+// ---------- Lista (demais arquivos) ----------
+.ops-files-list {
+    display: grid;
+    gap: .5rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.ops-file-row {
+    align-items: center;
+    background: var(--ops-file-surface);
+    border: 1px solid var(--ops-file-line);
+    border-radius: var(--ops-file-radius);
+    display: grid;
+    gap: .65rem;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    min-width: 0;
+    padding: .55rem .6rem .55rem .7rem;
+    transition: background .15s ease, border-color .15s ease;
+
+    &:hover { background: var(--ops-file-hover); border-color: var(--ops-file-accent-glow); }
+}
+
+.ops-file-icon {
+    align-items: center;
+    background: var(--ops-file-thumb-bg);
+    border-radius: 8px;
+    display: inline-flex;
+    font-size: 1.25rem;
+    height: 38px;
+    justify-content: center;
+    width: 38px;
+}
+
+.ops-file-text {
+    display: grid;
+    min-width: 0;
+
+    strong { color: var(--ops-file-ink); font-size: .82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    small { color: var(--ops-file-muted); font-size: .72rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+// Tom do ícone por tipo (FileItem::icon).
+.ops-file-tone-red { color: var(--ops-file-red); }
+.ops-file-tone-blue { color: var(--ops-file-blue); }
+.ops-file-tone-green { color: var(--ops-file-green); }
+.ops-file-tone-amber { color: var(--ops-file-amber); }
+.ops-file-tone-teal { color: var(--ops-file-teal); }
+.ops-file-tone-muted { color: var(--ops-file-gray); }
+
+// ---------- Ações (ver, abrir, baixar, remover) ----------
+.ops-file-actions {
+    align-items: center;
+    display: flex;
+    gap: .15rem;
+
+    a,
+    button {
+        align-items: center;
+        background: none;
+        border: 0;
+        border-radius: 6px;
+        color: var(--ops-file-accent);
+        display: inline-flex;
+        font-size: 1rem;
+        height: 30px;
+        justify-content: center;
+        min-width: 30px;
+        text-decoration: none;
+
+        &:hover { background: var(--ops-file-accent-soft); }
+        &.is-remove { color: var(--ops-file-danger); }
+        &.is-remove:hover { background: var(--ops-file-danger-soft); }
+    }
+
+    .ops-file-lock { color: var(--ops-file-muted); font-size: 1rem; padding: 0 .35rem; }
+}
+
+// ---------- Arrastar e soltar ----------
+.ops-dropzone-wrap {
+    display: grid;
+    gap: .6rem;
+    min-width: 0;
+}
+
+.ops-dropzone {
+    align-items: center;
+    background: var(--ops-file-surface);
+    border: 2px dashed var(--ops-file-line);
+    border-radius: var(--ops-file-radius);
+    color: var(--ops-file-muted);
+    cursor: pointer;
+    display: grid;
+    gap: .2rem;
+    justify-items: center;
+    padding: 1.1rem 1rem;
+    position: relative;
+    text-align: center;
+    transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
+
+    &:hover,
+    &:focus-visible { border-color: var(--ops-file-accent); outline: none; }
+    &:focus-visible { box-shadow: 0 0 0 .2rem var(--ops-file-accent-glow); }
+
+    &.is-over {
+        background: var(--ops-file-accent-soft);
+        border-color: var(--ops-file-accent);
+        border-style: solid;
+
+        .ops-dropzone-icon { transform: translateY(-3px) scale(1.08); }
+    }
+
+    &.is-busy { cursor: progress; }
+    &.is-disabled { cursor: not-allowed; opacity: .6; }
+
+    // Já tem arquivo: a área encolhe para "adicionar mais" / "trocar".
+    &.is-compact {
+        grid-auto-flow: column;
+        justify-content: center;
+        padding: .6rem 1rem;
+
+        .ops-dropzone-icon { font-size: 1.3rem; }
+        .ops-dropzone-hint { display: none; }
+    }
+}
+
+.ops-dropzone-idle { display: contents; }
+
+.ops-dropzone-icon {
+    color: var(--ops-file-accent);
+    font-size: 2rem;
+    line-height: 1;
+    transition: transform .15s ease;
+}
+
+.ops-dropzone-text {
+    color: var(--ops-file-ink);
+    font-size: .86rem;
+
+    u { color: var(--ops-file-accent); }
+}
+
+.ops-dropzone-hint { font-size: .74rem; }
+
+// Carregamento: barra com listras em movimento + nome do arquivo e porcentagem.
+// Barra de envio e erro do navegador: aparecem pela classe `is-active` (Alpine), escondendo o texto da área.
+.ops-dropzone-busy { display: none; }
+.ops-dropzone-busy.is-active { display: grid; }
+.ops-dropzone:has(.ops-dropzone-busy.is-active) .ops-dropzone-idle { display: none; }
+.ops-dropzone-error.is-client:not(.is-active) { display: none; }
+
+.ops-dropzone-busy.is-active {
+    gap: .3rem;
+    width: min(100%, 420px);
+
+    small { color: var(--ops-file-muted); font-size: .74rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+.ops-dropzone-bar {
+    background: var(--ops-file-line-soft);
+    border-radius: 999px;
+    height: 8px;
+    overflow: hidden;
+
+    span {
+        animation: ops-dropzone-stripes 1s linear infinite;
+        background-color: var(--ops-file-accent);
+        background-image: linear-gradient(45deg, var(--ops-file-stripe) 25%, transparent 25%, transparent 50%, var(--ops-file-stripe) 50%, var(--ops-file-stripe) 75%, transparent 75%);
+        background-size: 16px 16px;
+        border-radius: inherit;
+        display: block;
+        height: 100%;
+        min-width: 6%;
+        transition: width .2s ease;
+    }
+}
+
+.ops-dropzone-spin { animation: ops-dropzone-spin 1s linear infinite; display: inline-block; }
+
+.ops-dropzone-error {
+    color: var(--ops-file-danger);
+    font-size: .78rem;
+}
+
+@keyframes ops-dropzone-stripes { from { background-position: 0 0; } to { background-position: 16px 0; } }
+@keyframes ops-dropzone-spin { to { transform: rotate(360deg); } }
+
+// ---------- Carrossel (abre por cima de tudo; Esc e o X fecham só ele) ----------
+body.ops-gallery-lock { overflow: hidden; }
+
+.ops-gallery {
+    backdrop-filter: blur(3px);
+    background: var(--ops-gallery-bg);
+    display: none;
+    flex-direction: column;
+    inset: 0;
+    position: fixed;
+    z-index: 2000;
+
+    &.is-open { display: flex; }
+
+    .ops-gallery-bar {
+        align-items: center;
+        color: var(--ops-gallery-ink);
+        display: flex;
+        gap: .75rem;
+        padding: .75rem 1rem;
+    }
+
+    .ops-gallery-title { flex: 1; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ops-gallery-count { color: var(--ops-gallery-ink-soft); font-size: .85rem; white-space: nowrap; }
+
+    .ops-gallery-btn {
+        align-items: center;
+        background: var(--ops-gallery-btn);
+        border: 0;
+        border-radius: 999px;
+        color: var(--ops-gallery-ink);
+        display: inline-flex;
+        font-size: 1.15rem;
+        height: 36px;
+        justify-content: center;
+        text-decoration: none;
+        width: 36px;
+
+        &:hover { background: var(--ops-gallery-btn-hover); color: var(--ops-gallery-ink); }
+        &[hidden] { display: none; }
+    }
+
+    .ops-gallery-stage {
+        align-items: center;
+        display: flex;
+        flex: 1;
+        justify-content: center;
+        min-height: 0;
+        padding: 0 4.5rem;
+        position: relative;
+    }
+
+    .ops-gallery-img { border-radius: 6px; box-shadow: var(--ops-gallery-shadow); max-height: 100%; max-width: 100%; object-fit: contain; }
+
+    .ops-gallery-missing {
+        align-items: center;
+        color: var(--ops-gallery-ink-soft);
+        display: grid;
+        gap: .5rem;
+        justify-items: center;
+        text-align: center;
+
+        i { font-size: 3rem; }
+        &[hidden] { display: none; }
+    }
+
+    .ops-gallery-thumb i { color: var(--ops-gallery-ink-soft); font-size: 1.4rem; }
+    .ops-gallery-img[hidden],
+    .ops-gallery-loading[hidden] { display: none; }
+
+    .ops-gallery-loading {
+        color: var(--ops-gallery-ink-soft);
+        font-size: 2rem;
+        left: 50%;
+        position: absolute;
+        top: 50%;
+        transform: translate(-50%, -50%);
+    }
+
+    .ops-gallery-nav {
+        background: var(--ops-gallery-btn);
+        border: 0;
+        border-radius: 999px;
+        color: var(--ops-gallery-ink);
+        font-size: 2rem;
+        height: 52px;
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 52px;
+
+        &:hover { background: var(--ops-gallery-btn-hover); }
+        &.is-prev { left: 1rem; }
+        &.is-next { right: 1rem; }
+    }
+
+    .ops-gallery-strip {
+        display: flex;
+        gap: .4rem;
+        justify-content: center;
+        overflow-x: auto;
+        padding: .75rem 1rem 1rem;
+    }
+
+    .ops-gallery-thumb {
+        background: none;
+        border: 2px solid transparent;
+        border-radius: 6px;
+        flex: 0 0 auto;
+        height: 56px;
+        opacity: .55;
+        overflow: hidden;
+        padding: 0;
+        width: 76px;
+
+        img { height: 100%; object-fit: cover; width: 100%; }
+        &:hover { opacity: .85; }
+        &.is-active { border-color: var(--ops-gallery-active); opacity: 1; }
+    }
+
+    &.is-single {
+        .ops-gallery-nav,
+        .ops-gallery-strip { display: none; }
+    }
+
+    @media (max-width: 576px) {
+        .ops-gallery-stage { padding: 0 .5rem; }
+        .ops-gallery-nav { font-size: 1.5rem; height: 40px; width: 40px; }
+    }
+}
