@@ -11,50 +11,76 @@ use App\Models\User;
  *   Usuário: Fulano de Tal
  *   Empresa: Company Name
  *   E-mail: xpto@empresa.com.br
- *   Senha: 123456
+ *   Senha: Kp7m-Qx4t
  *   Servidor: http://edpbr1204/es/
  *   ==========================
  *   Troque a senha no primeiro acesso.
+ *
+ * A senha é a temporária gerada para a pessoa (TemporaryPassword) e só aparece enquanto ela não trocou.
  */
 final class AccessMessage
 {
-    /** Senha temporária padrão: a pessoa é obrigada a trocar no primeiro acesso (`first_pass`). */
-    public const TEMP_PASSWORD = '123456';
-
     public static function serverUrl(): string
     {
         return rtrim((string) config('app.url'), '/') . '/';
     }
 
-    /**
-     * @param bool|null $temporaryPassword true = senha temporária (novo ou senha redefinida); null = lê `first_pass` do usuário.
-     */
-    public static function for(User $user, ?bool $temporaryPassword = null): string
+    public static function for(User $user): string
     {
         return self::text(
             (string) $user->name,
             (string) ($user->Company?->name ?? ''),
             (string) $user->email,
-            $temporaryPassword ?? (bool) $user->first_pass,
+            TemporaryPassword::current($user),
+            (bool) $user->first_pass,
         );
     }
 
-    public static function text(string $name, string $company, string $email, bool $temporaryPassword): string
+    /**
+     * Lista para a janela "Senhas geradas" depois de uma redefinição em massa.
+     *
+     * @param iterable<User> $users
+     * @return list<array{id: string, name: string, email: string, company: string, password: ?string, access: string}>
+     */
+    public static function issued(iterable $users): array
     {
-        $lines = [
+        $out = [];
+
+        foreach ($users as $user) {
+            $out[] = [
+                'id'       => (string) $user->id,
+                'name'     => (string) $user->name,
+                'email'    => (string) $user->email,
+                'company'  => (string) ($user->Company?->name ?? ''),
+                'password' => TemporaryPassword::current($user),
+                'access'   => self::for($user),
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param string|null $password  senha temporária que ainda vale (null = não há uma para mostrar)
+     * @param bool        $mustChange a pessoa ainda precisa trocar a senha (`first_pass`)
+     */
+    public static function text(string $name, string $company, string $email, ?string $password, bool $mustChange): string
+    {
+        $passwordLine = match (true) {
+            $password !== null => $password,
+            $mustChange        => 'a temporária enviada antes (se não tiver, peça ao administrador para redefinir)',
+            default            => 'a mesma que você já usa',
+        };
+
+        return implode("\n", [
             '==== ACESSO AO SICODE ====',
             'Usuário: ' . (trim($name) ?: '—'),
             'Empresa: ' . (trim($company) ?: '—'),
             'E-mail: ' . trim($email),
-            'Senha: ' . ($temporaryPassword ? self::TEMP_PASSWORD : 'a mesma que você já usa'),
+            'Senha: ' . $passwordLine,
             'Servidor: ' . self::serverUrl(),
             '==========================',
-        ];
-
-        $lines[] = $temporaryPassword
-            ? 'Troque a senha no primeiro acesso.'
-            : 'Esqueceu a senha? Peça ao administrador para redefinir.';
-
-        return implode("\n", $lines);
+            $mustChange ? 'Troque a senha no primeiro acesso.' : 'Esqueceu a senha? Peça ao administrador para redefinir.',
+        ]);
     }
 }

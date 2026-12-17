@@ -72,8 +72,20 @@ it('resets the password after confirmation and forces a change', function () {
         ->call('ask', 'reset_password', (string) $user->id)->assertSet('confirming.action', 'reset_password')
         ->call('confirm')->assertSet('confirming', null);
 
-    expect($user->fresh()->first_pass)->toBeTrue()
-        ->and(Hash::check('123456', $user->fresh()->password))->toBeTrue();
+    $fresh = $user->fresh();
+    $temp  = \App\Support\Users\TemporaryPassword::current($fresh);
+
+    Livewire::actingAs($this->admin)->test(Users::class)
+        ->call('ask', 'reset_password', (string) $user->id)->call('confirm')
+        ->assertSee('Senhas geradas')->assertSee('Copiar todos');
+
+    $fresh = $user->fresh();
+    $temp  = \App\Support\Users\TemporaryPassword::current($fresh);
+
+    expect($fresh->first_pass)->toBeTrue()
+        ->and($temp)->toMatch('/^[A-Za-z2-9]{4}-[A-Za-z2-9]{4}$/')
+        ->and(Hash::check($temp, $fresh->password))->toBeTrue()
+        ->and(Hash::check('123456', $fresh->password))->toBeFalse();
     expect(PartnerAdminAuditEvent::where('event_type', 'reset_user_password')->where('target_user_id', $user->id)->exists())->toBeTrue();
 });
 
@@ -148,4 +160,22 @@ it('keeps the partner users page free of inline style, script and hardcoded colo
 
 it('renders the page through the route', function () {
     $this->actingAs($this->admin)->get(route('partner.admin.users'))->assertOk()->assertSee('Usuários ativos')->assertSee('Novo usuário');
+});
+
+it('volta da importação por planilha com a lista dos criados e a senha temporária de cada um', function () {
+    $a     = puUser($this->company, ['first_pass' => false]);
+    $b     = puUser($this->company, ['first_pass' => false]);
+    $ta    = \App\Support\Users\TemporaryPassword::reset($a);
+    $tb    = \App\Support\Users\TemporaryPassword::reset($b);
+    $outra = puUser(puCompany());
+    \App\Support\Users\TemporaryPassword::reset($outra);
+
+    session()->flash('issued_user_ids', [(string) $a->id, (string) $b->id, (string) $outra->id]);
+
+    $issued = collect(Livewire::actingAs($this->admin)->test(Users::class)
+        ->assertSee('Senhas geradas')->assertSee($ta)->assertSee($tb)
+        ->get('issued'))->pluck('id')->all();
+
+    // Só quem está no escopo da empresa: id de fora vindo pela sessão não aparece.
+    expect($issued)->toEqualCanonicalizing([(string) $a->id, (string) $b->id]);
 });

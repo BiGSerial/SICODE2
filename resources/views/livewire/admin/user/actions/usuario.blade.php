@@ -364,7 +364,7 @@
                         $contractNum = collect($contractList ?? [])->firstWhere('id', $contract)?->number;
                         $activityCnt = $user->exists ? $user->ToServices->count() : count($temporaryServices);
                     @endphp
-                    <p class="ops-modal-note">Confira antes de {{ $mode === 'reactivate' ? 'reativar' : 'criar' }}. A senha inicial é a temporária; no fim você copia o acesso para mandar à pessoa.</p>
+                    <p class="ops-modal-note">Confira antes de {{ $mode === 'reactivate' ? 'reativar' : 'criar' }}. A senha inicial é temporária, gerada só para esta pessoa; no fim você copia o acesso para mandar à pessoa.</p>
                     <dl class="ops-modal-meta ops-users-facts ops-users-summary">
                         <div><dt>Nome</dt><dd>{{ $user->name }}</dd></div>
                         <div><dt>E-mail</dt><dd>{{ $user->email }}</dd></div>
@@ -391,7 +391,7 @@
                             <i class="ri-file-copy-line" aria-hidden="true"></i> Copiar acesso
                         </button>
                         @if ($isEdit)
-                            <button type="button" class="btn btn-outline-warning btn-dash" wire:click="resetPassword" title="A senha volta para a temporária ao salvar">
+                            <button type="button" class="btn btn-outline-warning btn-dash" wire:click="resetPassword" title="Gera uma senha temporária nova ao salvar">
                                 <i class="ri-key-2-line" aria-hidden="true"></i> Redefinir senha
                             </button>
                         @endif

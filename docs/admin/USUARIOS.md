@@ -74,14 +74,21 @@ No menu "⋮" da linha, no rodapé do editor e na tela "Pronto". O texto é copi
 Usuário: Fulano de Tal
 Empresa: Company Name
 E-mail: xpto@empresa.com.br
-Senha: 123456
+Senha: Kp7m-Qx4t
 Servidor: http://edpbr1204/es/
 ==========================
 Troque a senha no primeiro acesso.
 ```
 
 - **Servidor:** vem do `APP_URL` do ambiente (cada região tem o seu).
-- **Senha:** só aparece a temporária quando ela vale (usuário novo, reativado, senha redefinida ou `first_pass` ainda ligado). Fora disso, o texto diz "a mesma que você já usa".
+- **Senha temporária (`App\Support\Users\TemporaryPassword`):** gerada na hora, uma para cada pessoa (8 caracteres e um hífen, sem 0/O/1/l/I), sempre que o cadastro é criado (assistente, parceira, planilhas), reativado ou tem a senha redefinida (uma a uma ou em massa). No assistente ela só é gerada ao **salvar**; antes disso nada vai ao navegador.
+- **Onde fica:** o hash em `users.password` e uma cópia **criptografada com a APP_KEY** em `users.temporary_password` (oculta do `toArray`), só para o "Copiar acesso" repetir o texto. Trocar a senha (primeiro acesso, perfil) ou desligar `first_pass` apaga a cópia (`User::booted`).
+- **Senha no texto:** a temporária enquanto vale. Com `first_pass` ligado e sem cópia (cadastro de antes de 2026-12-17, ainda com a senha antiga), diz para pedir a redefinição: redefina e copie de novo. Fora disso, "a mesma que você já usa".
+- **Redefinição em massa:** ao confirmar, abre a janela **Senhas geradas** (`<x-users.issued-passwords>`, itens de `AccessMessage::issued()`): uma linha por pessoa com nome, e-mail e senha, botão **Copiar** (o carimbo dela) e **Copiar todos** (os carimbos um embaixo do outro). Fechou a janela, cada acesso continua no menu "⋮" até a pessoa trocar a senha.
+- **Senhas de quem não trocou (botão no topo da lista):** no recorte da lista (busca, filtros e situação), pega quem está ativo e ainda não trocou a senha temporária (`first_pass`), gera senha nova para cada um (a anterior não pode ser recuperada e deixa de valer) e abre **Senhas geradas** com **Copiar todos** e **Baixar Excel**. Quem já trocou não entra; para incluir, redefina a senha da pessoa antes. O Excel (`IssuedPasswordsExport`) sai na hora e não vai para o Controle Exportação, porque tem senha: não fica guardado no servidor nem na notificação. A planilha é montada do banco, nunca do que veio do navegador.
+- **Planilhas de cadastro:** a importação da parceira volta para a lista com **Senhas geradas** dos criados (só os ids passam pela sessão); a ficha de cadastro da empresa (Administração → Empresas) mostra a lista dos criados logo abaixo, com **Copiar todos**.
+- **Parceira:** a administradora da empresa tem o mesmo "Copiar acesso" no menu "⋮" da lista e no aviso após criar ou redefinir.
+- **Entra ID (planejado, `docs/identidade/PLANO_IDENTIDADE_CENTRAL.md`):** quem entra pela conta Microsoft não recebe senha do SICODE; a senha é administrada pela EDP.
 
 ## Lista
 

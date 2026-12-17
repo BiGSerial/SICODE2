@@ -136,9 +136,10 @@ class TourRegistry
                 ['anchor' => 'usu.novo', 'title' => 'Novo usuário', 'text' => 'O cadastro é um passo a passo que confere se a pessoa já existe.', 'side' => 'bottom'],
                 ['anchor' => 'demo.usu-quem-form', 'title' => 'Comece por quem é', 'text' => 'Enquanto você digita, aparecem ao lado os cadastros parecidos, inclusive de quem saiu ou mudou de empresa.', 'rule' => 'Nome e e-mail são obrigatórios.'],
                 ['anchor' => 'demo.usu-conferir', 'title' => 'É a mesma pessoa?', 'text' => 'Reative o cadastro antigo em vez de criar outro: a história continua com a pessoa.', 'rule' => 'Para criar mesmo com um cadastro muito parecido, é preciso justificar com pelo menos 15 letras.'],
-                ['anchor' => 'demo.usu-acesso', 'title' => 'Mande o acesso', 'text' => 'Copie o texto pronto e cole no Teams. Ele também fica no menu de três pontos de cada usuário.', 'rule' => 'A senha só aparece enquanto for a temporária.'],
+                ['anchor' => 'demo.usu-acesso', 'title' => 'Mande o acesso', 'text' => 'Copie o texto pronto e cole no Teams. Ele também fica no menu de três pontos de cada usuário.', 'rule' => 'Cada pessoa recebe uma senha temporária própria, que só aparece até ela trocar no primeiro acesso.'],
+                ['anchor' => 'usu.senhas', 'title' => 'Senhas de quem não trocou', 'text' => 'Gera de novo a senha de quem ainda não entrou e trocou, e mostra a lista para copiar ou baixar em Excel. Use a busca e os filtros para escolher, por exemplo, uma empresa.', 'side' => 'bottom', 'rule' => 'Só entra quem ainda não trocou a senha temporária, e a anterior deixa de valer. Para incluir quem já trocou, redefina a senha dele antes.'],
                 ['anchor' => 'usu.acoes', 'title' => 'Mude um acesso', 'text' => 'Edite, redefina a senha ou remova. Quem foi removido pode ser reativado depois.', 'side' => 'left', 'rule' => 'Ninguém remove o próprio acesso nem o do administrador principal.'],
-            ]),
+            ], version: 2),
 
             // Modais: abrem quando o modal abre. O do RI é global, por isso vale em todas as telas.
             new Tour('modal-ri-detalhe', self::TOPIC_RI, 'O detalhe do RI', 'Situação, pedido, conversa e ações em uma janela só.', ['*'], '2027-02-28', [

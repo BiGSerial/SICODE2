@@ -3,8 +3,9 @@
 namespace App\Services\PartnerAccess;
 
 use App\Models\{Company, PartnerAdminAuditEvent, User};
+use App\Support\Users\TemporaryPassword;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\{DB, Hash};
+use Illuminate\Support\Facades\DB;
 
 /**
  * Gerência dos usuários de uma empresa terceira (e das filiais dela) pelo administrador da própria empresa. Uma só implementação para a
@@ -13,14 +14,12 @@ use Illuminate\Support\Facades\{DB, Hash};
  * Regras:
  *  - O alvo é sempre um usuário de parceira (`onlyparner`) da empresa gerenciada ou de uma filial dela; nunca outro.
  *  - Ninguém desativa a si mesmo nem tira o próprio acesso de administrador.
- *  - Redefinir senha devolve a senha temporária e força a troca no próximo acesso (`first_pass`). Só em usuário ativo.
+ *  - Redefinir senha gera uma senha temporária nova (TemporaryPassword) e força a troca no próximo acesso (`first_pass`). Só em usuário ativo.
  *  - Desativar é reversível (soft delete); reativar devolve o acesso com a senha atual.
  *  - Toda ação grava um evento de auditoria da empresa.
  */
 class PartnerUserManager
 {
-    public const TEMP_PASSWORD = '123456';
-
     public const ONLINE_MINUTES = 5;
 
     /** Em ação em massa, os eventos individuais são suprimidos: vale um só, com a lista de usuários. */
@@ -73,7 +72,7 @@ class PartnerUserManager
 
         $user = $this->find($userId);
 
-        $user->forceFill(['password' => Hash::make(self::TEMP_PASSWORD), 'first_pass' => true])->save();
+        TemporaryPassword::reset($user);
         $this->audit('reset_user_password', $user);
 
         return $user;

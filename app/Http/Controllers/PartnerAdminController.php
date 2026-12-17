@@ -6,9 +6,10 @@ use App\Exports\Partner\PartnerUserImportTemplateExport;
 use App\Imports\PartnerUserBulkImport;
 use App\Models\{Andresscompany, Company, Contract, PartnerAdminAuditEvent, PartnerUserBranch, PartnerUserPermissionException, User};
 use App\Services\PartnerAccess\{PartnerAccessGate, PartnerPermissionCatalog, PartnerUserManager};
+use App\Support\Users\TemporaryPassword;
 use Illuminate\Contracts\View\View as ViewContract;
 use Illuminate\Http\{RedirectResponse, Request};
-use Illuminate\Support\Facades\{DB, Hash};
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -47,15 +48,13 @@ class PartnerAdminController extends Controller
         $branchIds           = $this->validBranchIds($request, $permissionCompanyId);
 
         $user = DB::transaction(function () use ($data, $branchIds, $companyId, $permissionCompanyId, $request) {
-            $user = User::query()->create([
+            $user = User::query()->forceCreate([
                 'name'       => $data['name'],
                 'email'      => $data['email'],
-                'password'   => Hash::make(123456),
-                'first_pass' => true,
                 'onlyparner' => true,
                 'user'       => true,
                 'company_id' => $companyId,
-            ]);
+            ] + TemporaryPassword::attributes());
 
             $user->Companies()->syncWithoutDetaching([$companyId]);
             $this->syncBranches($user, $permissionCompanyId, $branchIds, $request->user()->id);
@@ -68,7 +67,7 @@ class PartnerAdminController extends Controller
 
         return redirect()
             ->route('partner.admin.users.edit', $user)
-            ->with('status', 'Usuário criado com senha temporária 123456.');
+            ->with('status', 'Usuário criado com uma senha temporária só dele. Use "Copiar acesso" para mandar.');
     }
 
     public function editUser(Request $request, User $user): ViewContract
@@ -162,7 +161,7 @@ class PartnerAdminController extends Controller
 
         return redirect()
             ->route('partner.admin.users.edit', $target)
-            ->with('status', 'Senha redefinida. No próximo acesso será pedida uma nova senha.');
+            ->with('status', 'Senha redefinida. Use "Copiar acesso" para mandar a senha temporária nova; no próximo acesso será pedida a troca.');
     }
 
     public function auditEvents(Request $request): ViewContract
@@ -221,8 +220,9 @@ class PartnerAdminController extends Controller
 
         abort_if(empty($rows), 422);
 
-        $created = DB::transaction(function () use ($rows, $permissionCompanyId, $request) {
+        $createdIds = DB::transaction(function () use ($rows, $permissionCompanyId, $request) {
             $count = 0;
+            $ids   = [];
 
             foreach ($rows as $row) {
                 // A preview can become stale while another administrator imports the same file.
@@ -236,15 +236,13 @@ class PartnerAdminController extends Controller
                 abort_if(!empty($row['contract_id']) && !$contract, 422);
                 $userCompanyId = $row['company_id'] ?? $permissionCompanyId;
 
-                $user = User::query()->create([
+                $user = User::query()->forceCreate([
                     'name'       => $row['name'],
                     'email'      => $row['email'],
-                    'password'   => Hash::make(123456),
-                    'first_pass' => true,
                     'onlyparner' => true,
                     'user'       => true,
                     'company_id' => $userCompanyId,
-                ]);
+                ] + TemporaryPassword::attributes());
 
                 $user->Companies()->syncWithoutDetaching([$userCompanyId]);
 
@@ -259,6 +257,7 @@ class PartnerAdminController extends Controller
                 }
                 $this->syncBranches($user, $permissionCompanyId, [$row['branch_id']], $request->user()->id);
                 $count++;
+                $ids[] = (string) $user->id;
             }
 
             $this->audit($request, PartnerAdminAuditEvent::BULK_IMPORTED_USERS, null, [
@@ -271,12 +270,14 @@ class PartnerAdminController extends Controller
                 ])->values()->all(),
             ]);
 
-            return $count;
+            return $ids;
         });
 
+        // Só os ids passam pela sessão; a lista abre a janela "Senhas geradas" com o acesso de cada um.
         return redirect()
             ->route('partner.admin.users')
-            ->with('status', "{$created} usuário(s) importado(s).");
+            ->with('status', count($createdIds) . ' usuário(s) importado(s). Cada um recebeu uma senha temporária própria.')
+            ->with('issued_user_ids', $createdIds);
     }
 
     private function companyId(Request $request): string

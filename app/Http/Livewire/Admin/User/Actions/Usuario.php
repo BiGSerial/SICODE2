@@ -7,8 +7,8 @@ use App\Models\{City, Company, Contract, Service, ServiceUser, User};
 use App\Services\Users\{UserAdminException, UserIdentityMatcher, UserListQuery, UserMatch};
 use App\Support\Errors\ErrorCode;
 use App\Support\SicodeRules;
-use App\Support\Users\AccessMessage;
-use Illuminate\Support\Facades\{Hash, Log, Schema};
+use App\Support\Users\{AccessMessage, TemporaryPassword};
+use Illuminate\Support\Facades\{Log, Schema};
 use Illuminate\Validation\{Rule, ValidationException};
 use Livewire\Component;
 
@@ -122,7 +122,6 @@ class Usuario extends Component
     public $companySelect;
 
     // public $newUser;
-    public $temporaryPassword;
 
     public $temporaryFirstPass;
 
@@ -321,7 +320,6 @@ class Usuario extends Component
         $this->user->permission_locks = $this->normalizePermissionLocks([]);
         $this->user->user             = true;
 
-        $this->temporaryPassword  = Hash::make(AccessMessage::TEMP_PASSWORD);
         $this->temporaryFirstPass = 1;
 
         $this->mode = 'create';
@@ -538,7 +536,6 @@ class Usuario extends Component
 
         if ($existing->trashed()) {
             $this->mode               = 'reactivate';
-            $this->temporaryPassword  = Hash::make(AccessMessage::TEMP_PASSWORD);
             $this->temporaryFirstPass = 1;
             $this->step               = 'company';
         } else {
@@ -577,7 +574,6 @@ class Usuario extends Component
         $this->contractList           = null;
         $this->serviceSelect          = null;
         $this->companySelect          = null;
-        $this->temporaryPassword      = null;
         $this->temporaryFirstPass     = null;
     }
 
@@ -805,8 +801,8 @@ class Usuario extends Component
         $temporaryPassword = (bool) $this->temporaryFirstPass;
 
         if ($temporaryPassword) {
-            $this->user->password   = $this->temporaryPassword;
-            $this->user->first_pass = $this->temporaryFirstPass;
+            // Senha nova gerada só agora, ao salvar; nunca passa pelo navegador antes disso.
+            TemporaryPassword::assign($this->user);
         }
 
         if ($reactivating) {
@@ -861,7 +857,7 @@ class Usuario extends Component
 
             if ($temporaryPassword) {
                 // Senha redefinida na edição: mostra o carimbo para mandar a senha temporária.
-                $this->showDone(false, true);
+                $this->showDone(false);
 
                 return;
             }
@@ -871,18 +867,18 @@ class Usuario extends Component
             return;
         }
 
-        $this->showDone($reactivating, $temporaryPassword);
+        $this->showDone($reactivating);
     }
 
     /** Tela final com o carimbo de acesso pronto para copiar (Teams). */
-    private function showDone(bool $reactivated, bool $temporaryPassword): void
+    private function showDone(bool $reactivated): void
     {
         $user = $this->user->fresh(['Company']) ?? $this->user;
 
         $this->done = [
             'title'  => $reactivated ? 'Cadastro reativado' : ($this->mode === 'edit' ? 'Senha redefinida' : 'Usuário criado'),
             'name'   => $user->name,
-            'access' => AccessMessage::for($user, $temporaryPassword),
+            'access' => AccessMessage::for($user),
         ];
     }
 
@@ -1012,12 +1008,11 @@ class Usuario extends Component
 
     public function resetPassword()
     {
-        $this->temporaryPassword  = Hash::make(AccessMessage::TEMP_PASSWORD);
         $this->temporaryFirstPass = 1;
 
         $this->dispatchBrowserEvent('torrada', [
             'status'   => 'warning',
-            'menssage' => 'A senha volta para a temporária (' . AccessMessage::TEMP_PASSWORD . ') ao salvar. Cancelar desfaz.',
+            'menssage' => 'Uma senha temporária nova será gerada ao salvar. Cancelar desfaz.',
         ]);
     }
 
@@ -1071,7 +1066,7 @@ class Usuario extends Component
             'contractActivities' => $this->serviceList ? $this->serviceList->sortBy('service')->values() : collect(),
             'serviceNames'       => $serviceNames,
             'accessText'         => $this->user->exists
-                ? AccessMessage::for($this->user, $this->temporaryFirstPass ? true : null)
+                ? AccessMessage::for($this->user)
                 : '',
         ]);
     }

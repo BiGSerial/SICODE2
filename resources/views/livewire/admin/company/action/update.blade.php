@@ -534,6 +534,13 @@
                                                 </button>
                                             </div>
                                         @endif
+                                        @if ($issued)
+                                            {{-- Criados pela planilha: mande a cada pessoa o próprio acesso. --}}
+                                            <div class="col-12">
+                                                <p class="ops-modal-note mb-2"><strong>{{ count($issued) }} usuário(s) criado(s)</strong>, cada um com uma senha temporária própria, trocada no primeiro acesso. Depois, o acesso continua no menu “⋮” de cada um em Usuários.</p>
+                                                <x-users.issued-list :issued="$issued" copy-all />
+                                            </div>
+                                        @endif
                                     </div>
 
                             </div>

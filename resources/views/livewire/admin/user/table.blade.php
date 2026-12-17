@@ -10,6 +10,9 @@
     <x-ops.hero class="ops-hero--control" eyebrow="Administração · Cadastros" title="Gestão de usuários"
         subtitle="Quem acessa o sistema, com qual perfil, empresa e atividades. Antes de cadastrar, o assistente confere se a pessoa já existe.">
         <div class="d-flex flex-wrap gap-2 justify-content-end align-items-center">
+            <button type="button" class="btn btn-light btn-sm btn-dash" data-tour="usu.senhas" wire:click="askPending" title="Gera e lista as senhas de quem ainda não trocou a temporária (no recorte da lista)">
+                <i class="ri-key-2-line" aria-hidden="true"></i> Senhas de quem não trocou
+            </button>
             <button type="button" class="btn btn-light btn-sm btn-dash" wire:click="export" wire:loading.attr="disabled" wire:target="export">
                 <i class="ri-file-excel-2-line" aria-hidden="true"></i> Exportar Excel
             </button>
@@ -249,8 +252,12 @@
                     @case('restore')
                         A pessoa volta a entrar com a senha que já tinha. Se mudou de empresa, ajuste em “Editar” depois de reativar.
                         @break
+                    @case('reissue_pending')
+                        Gera uma <strong>senha temporária nova</strong> para quem está ativo e <strong>ainda não trocou</strong> a senha, dentro da busca e dos filtros da lista. A senha anterior deixa de valer.
+                        Quem já trocou não entra; para incluir alguém, redefina a senha dele antes. Depois, copie ou baixe a lista.
+                        @break
                     @case('reset_password')
-                        A senha volta para a <strong>senha temporária padrão</strong> e, no próximo acesso, a pessoa precisará criar uma nova. Depois, use “Copiar acesso” para avisá-la.
+                        Cada pessoa recebe uma <strong>senha temporária nova, só dela</strong>, e no próximo acesso precisará criar a própria. Depois, use “Copiar acesso” no menu de cada uma para mandar.
                         @break
                 @endswitch
             </p>
@@ -270,6 +277,10 @@
                 <button type="button" class="btn {{ $confirmAction === 'remove' ? 'btn-danger' : 'btn-primary' }} btn-dash" wire:click="confirm" wire:loading.attr="disabled">Confirmar</button>
             </x-slot>
         </x-ops.modal>
+    @endif
+
+    @if ($issued)
+        <x-users.issued-passwords :issued="$issued" close="closeIssued" download="downloadIssued" />
     @endif
 
     {{-- Busca em massa: lista exata de e-mails, matrículas ou IDs. --}}

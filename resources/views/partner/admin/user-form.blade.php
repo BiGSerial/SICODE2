@@ -46,7 +46,14 @@
         <div class="partner-admin-panel">
             <div class="partner-admin-panel-body">
             @if (session('status'))
-                <div class="alert alert-success">{{ session('status') }}</div>
+                <div class="alert alert-success d-flex flex-wrap align-items-center gap-2">
+                    <span>{{ session('status') }}</span>
+                    @if ($user->exists && $user->first_pass)
+                        <button type="button" class="btn btn-outline-success btn-sm ms-auto" data-ops-copy="{{ \App\Support\Users\AccessMessage::for($user) }}" data-ops-copy-message="Acesso de {{ $user->name }} copiado. Cole no Teams.">
+                            <i class="ri-file-copy-line" aria-hidden="true"></i> Copiar acesso
+                        </button>
+                    @endif
+                </div>
             @endif
 
             <form method="POST" action="{{ $user->exists ? route('partner.admin.users.update', $user) : route('partner.admin.users.store') }}">

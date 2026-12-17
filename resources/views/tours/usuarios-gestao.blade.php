@@ -32,6 +32,6 @@
         </div>
     </x-tour.scene>
     <x-tour.scene title="Cadastro reativado" sub="Ana Exemplo">
-        <x-tour.done data-tour="demo.usu-acesso" title="Pronto para mandar" text="O botão Copiar acesso leva nome, e-mail, senha temporária e endereço do sistema." />
+        <x-tour.done data-tour="demo.usu-acesso" title="Pronto para mandar" text="O botão Copiar acesso leva nome, e-mail, a senha temporária gerada só para esta pessoa e o endereço do sistema." />
     </x-tour.scene>
 </x-tour.demo>

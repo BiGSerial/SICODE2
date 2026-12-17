@@ -92,6 +92,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'temporary_password',
     ];
 
     /**
@@ -102,6 +103,8 @@ class User extends Authenticatable
     protected $casts = [
         'email_verified_at' => 'datetime',
         'password'          => 'hashed',
+        // Só até a primeira troca (App\Support\Users\TemporaryPassword).
+        'temporary_password' => 'encrypted',
 
         // booleans
         'first_pass'       => 'boolean',
@@ -137,6 +140,11 @@ class User extends Authenticatable
     protected static function booted(): void
     {
         static::saving(function (self $user): void {
+            // Senha trocada (ou troca obrigatória cumprida): a temporária deixa de valer e a cópia é apagada.
+            if (($user->isDirty('password') && !$user->isDirty('temporary_password')) || ($user->isDirty('first_pass') && !$user->first_pass)) {
+                $user->temporary_password = null;
+            }
+
             foreach (self::BOOLEAN_PERMISSIONS as $permission) {
                 if ($user->{$permission} === null) {
                     $user->{$permission} = false;

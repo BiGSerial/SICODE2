@@ -718,7 +718,11 @@ it('resets a partner user password from the edit action', function () {
 
     $target->refresh();
 
-    expect(Hash::check('123456', $target->password))->toBeTrue()
+    $temp = \App\Support\Users\TemporaryPassword::current($target);
+
+    expect($temp)->not->toBeNull()
+        ->and(Hash::check($temp, $target->password))->toBeTrue()
+        ->and(Hash::check('senha-antiga', $target->password))->toBeFalse()
         ->and($target->first_pass)->toBeTrue();
 });
 

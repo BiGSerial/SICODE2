@@ -8,8 +8,7 @@ use App\Models\{Company, Service, User};
 use App\Services\Users\{UserAdminException, UserListQuery};
 use App\Support\Errors\ErrorCode;
 use App\Support\SicodeRules;
-use App\Support\Users\AccessMessage;
-use Illuminate\Support\Facades\Hash;
+use App\Support\Users\{AccessMessage, TemporaryPassword};
 use Livewire\{Component, WithPagination};
 
 /**
@@ -27,9 +26,10 @@ class Table extends Component
 
     /** Ações que pedem confirmação antes de executar. */
     private const ACTIONS = [
-        'remove'         => 'Remover acesso',
-        'restore'        => 'Reativar acesso',
-        'reset_password' => 'Redefinir senha',
+        'remove'          => 'Remover acesso',
+        'restore'         => 'Reativar acesso',
+        'reset_password'  => 'Redefinir senha',
+        'reissue_pending' => 'Senhas de quem não trocou',
     ];
 
     public string $search = '';
@@ -41,6 +41,9 @@ class Table extends Component
 
     /** @var array<int, string> */
     public array $selected = [];
+
+    /** Senhas geradas na última redefinição em massa (janela "Senhas geradas"); some ao fechar. */
+    public ?array $issued = null;
 
     /** Confirmação pendente: ['action' => ..., 'ids' => [...]] ou null. */
     public ?array $confirming = null;
@@ -246,6 +249,51 @@ class Table extends Component
         }
     }
 
+    /**
+     * "Senhas de quem não trocou": no recorte atual da lista (busca, filtros e situação), quem está ativo e ainda não trocou
+     * a senha temporária. Gera senha nova para cada um (a anterior não pode ser recuperada) e abre "Senhas geradas" para
+     * copiar ou baixar. Quem já trocou não entra; para incluir, o admin redefine a senha da pessoa antes.
+     */
+    public function askPending(): void
+    {
+        $ids = $this->listQuery()->query()
+            ->whereNull('users.deleted_at')
+            ->where('users.first_pass', true)
+            ->pluck('users.id')->map(fn ($id) => (string) $id)->all();
+
+        if ($ids === []) {
+            $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'info', 'title' => 'Ninguém neste recorte está com a senha temporária: todos já trocaram.', 'timer' => 3500]);
+
+            return;
+        }
+
+        $this->openConfirmation('reissue_pending', $ids);
+    }
+
+    /** Planilha da janela "Senhas geradas", montada de novo do banco (nunca do que veio do navegador). */
+    public function downloadIssued()
+    {
+        $ids = $this->visibleIds(collect($this->issued ?? [])->pluck('id')->all());
+
+        if ($ids === []) {
+            return null;
+        }
+
+        $users = User::query()->with('Company')->whereIn('id', $ids)->where('first_pass', true)->orderBy('name')->get();
+
+        error_reporting(error_reporting() & ~E_DEPRECATED);
+
+        return \Maatwebsite\Excel\Facades\Excel::download(
+            new \App\Exports\Admin\User\IssuedPasswordsExport(AccessMessage::issued($users), AccessMessage::serverUrl()),
+            'acessos-sicode-' . now()->format('Ymd-His') . '.xlsx',
+        );
+    }
+
+    public function closeIssued(): void
+    {
+        $this->issued = null;
+    }
+
     public function cancelConfirmation(): void
     {
         $this->confirming = null;
@@ -262,12 +310,23 @@ class Table extends Component
 
         try {
             $count = 0;
+            $done  = [];
 
-            foreach (User::withTrashed()->whereIn('id', $this->visibleIds($ids))->get() as $user) {
-                $count += $this->apply($action, $user) ? 1 : 0;
+            foreach (User::withTrashed()->with('Company')->whereIn('id', $this->visibleIds($ids))->orderBy('name')->get() as $user) {
+                if ($this->apply($action, $user)) {
+                    $count++;
+                    $done[] = $user;
+                }
             }
 
             $this->selected = [];
+
+            if (in_array($action, ['reset_password', 'reissue_pending'], true) && $done !== []) {
+                $this->issued = AccessMessage::issued($done);
+
+                return;
+            }
+
             $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'success', 'title' => $this->doneMessage($action, $count), 'timer' => 2500]);
         } catch (UserAdminException $e) {
             $this->errorAlert($e->userMessage(), 'Não foi possível concluir');
@@ -279,10 +338,11 @@ class Table extends Component
     private function apply(string $action, User $user): bool
     {
         return match ($action) {
-            'remove'         => $this->remove($user),
-            'restore'        => $user->trashed() ? (bool) $user->restore() : false,
-            'reset_password' => $user->trashed() ? false : $this->resetPassword($user),
-            default          => false,
+            'remove'          => $this->remove($user),
+            'restore'         => $user->trashed() ? (bool) $user->restore() : false,
+            'reset_password'  => $user->trashed() ? false : $this->resetPassword($user),
+            'reissue_pending' => !$user->trashed() && $user->first_pass ? $this->resetPassword($user) : false,
+            default           => false,
         };
     }
 
@@ -301,8 +361,7 @@ class Table extends Component
 
     private function resetPassword(User $user): bool
     {
-        $user->password   = Hash::make(AccessMessage::TEMP_PASSWORD);
-        $user->first_pass = true;
+        TemporaryPassword::assign($user);
 
         return $user->save();
     }
@@ -314,7 +373,7 @@ class Table extends Component
         return match ($action) {
             'remove'         => "Acesso removido de {$who}. O histórico fica guardado e dá para reativar.",
             'restore'        => "Acesso reativado para {$who}.",
-            'reset_password' => "Senha redefinida para {$who}. Use \"Copiar acesso\" para mandar a senha temporária.",
+            'reset_password' => "Senha redefinida para {$who}. Cada um recebeu uma senha temporária própria: use \"Copiar acesso\" no menu de cada usuário para mandar.",
             default          => 'Alteração concluída.',
         };
     }

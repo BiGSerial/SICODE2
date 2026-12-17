@@ -5,6 +5,7 @@ namespace App\Http\Livewire\Partner\Admin;
 use App\Http\Livewire\Concerns\WithListFilters;
 use App\Models\{Company};
 use App\Services\PartnerAccess\{PartnerAccessGate, PartnerUserManager};
+use App\Support\Users\AccessMessage;
 use Livewire\{Component, WithPagination};
 
 /**
@@ -41,6 +42,9 @@ class Users extends Component
     /** Confirmação pendente: ['action' => ..., 'ids' => [...]] ou null. */
     public ?array $confirming = null;
 
+    /** Senhas geradas na última redefinição em massa (janela "Senhas geradas"); some ao fechar. */
+    public ?array $issued = null;
+
     public string $targetCompany = '';
 
     protected $queryString = [
@@ -62,6 +66,13 @@ class Users extends Component
 
         $this->tab     = $this->tab === 'disabled' ? 'disabled' : 'active';
         $this->filters = $this->normalizeFilters($this->filters);
+
+        // Volta da importação por planilha: mostra os criados com a senha temporária de cada um.
+        $ids = array_filter((array) session('issued_user_ids', []), 'is_string');
+
+        if ($ids !== []) {
+            $this->issued = AccessMessage::issued($this->manager()->scope()->with('Company')->whereIn('id', $ids)->orderBy('name')->get()) ?: null;
+        }
     }
 
     protected function listFilterDefinitions(): array
@@ -224,6 +235,11 @@ class Users extends Component
         $this->confirming    = ['action' => $action, 'ids' => $ids];
     }
 
+    public function closeIssued(): void
+    {
+        $this->issued = null;
+    }
+
     public function cancelConfirmation(): void
     {
         $this->confirming = null;
@@ -248,6 +264,13 @@ class Users extends Component
 
         $this->confirming = null;
         $this->selected   = [];
+
+        if ($action === 'reset_password' && $count > 0) {
+            $this->issued = AccessMessage::issued($this->manager()->scope()->with('Company')->whereIn('id', $ids)->orderBy('name')->get());
+
+            return;
+        }
+
         $this->notify('success', $this->successMessage($action, $count));
     }
 
@@ -256,7 +279,7 @@ class Users extends Component
         $who = $count === 1 ? '1 usuário' : "{$count} usuários";
 
         return match ($action) {
-            'reset_password' => "Senha redefinida para {$who}. No próximo acesso será pedida uma nova senha.",
+            'reset_password' => "Senha redefinida para {$who}. Use \"Copiar acesso\" no menu de cada usuário para mandar a senha temporária.",
             'make_admin'     => "{$who} agora " . ($count === 1 ? 'é administrador' : 'são administradores') . '.',
             'remove_admin'   => "Administração removida de {$who}.",
             'move_company'   => "{$who} transferido(s) de empresa.",

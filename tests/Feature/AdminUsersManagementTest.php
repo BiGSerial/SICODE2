@@ -5,9 +5,9 @@ use App\Http\Livewire\Admin\User\Table;
 use App\Jobs\Reports\ExportUserListJob;
 use App\Models\{Company, User, UserIdentityHistory};
 use App\Services\Users\UserIdentityMatcher;
-use App\Support\Users\{AccessMessage, PersonName};
+use App\Support\Users\{AccessMessage, PersonName, TemporaryPassword};
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\{DB, Hash, Queue};
 use Livewire\Livewire;
 
 // Gestão de Usuários: busca por contexto, assistente "Novo usuário" sem duplicidade e lista no padrão. docs/admin/USUARIOS.md
@@ -84,14 +84,15 @@ it('guarda e-mail antigo no histórico e a busca continua achando a pessoa por e
 
 it('monta o carimbo de acesso com usuário, empresa, e-mail, senha e servidor do APP_URL', function () {
     config(['app.url' => 'http://edpbr1204/es']);
-    $user = umUser(['name' => 'Fulano de Tal', 'email' => 'xpto@empresa.example', 'company_id' => umCompany('Company Name')->id, 'first_pass' => true]);
+    $user = umUser(['name' => 'Fulano de Tal', 'email' => 'xpto@empresa.example', 'company_id' => umCompany('Company Name')->id]);
+    $temp = TemporaryPassword::reset($user);
 
     expect(AccessMessage::for($user))->toBe(implode("\n", [
         '==== ACESSO AO SICODE ====',
         'Usuário: Fulano de Tal',
         'Empresa: Company Name',
         'E-mail: xpto@empresa.example',
-        'Senha: 123456',
+        'Senha: ' . $temp,
         'Servidor: http://edpbr1204/es/',
         '==========================',
         'Troque a senha no primeiro acesso.',
@@ -249,4 +250,151 @@ it('exporta o Excel com os mesmos critérios da tela', function () {
         ->call('export');
 
     Queue::assertPushed(ExportUserListJob::class, fn ($job) => $job->params['search'] === 'rabelo' && $job->params['tab'] === 'all');
+});
+
+// ---- senha temporária gerada na hora -----------------------------------------------------------------------------
+
+it('gera senha temporária diferente para cada pessoa, legível e com maiúscula, minúscula e número', function () {
+    $senhas = collect(range(1, 200))->map(fn () => TemporaryPassword::generate());
+
+    expect($senhas->unique()->count())->toBe(200);
+
+    $senhas->each(fn ($s) => expect($s)->toMatch('/^[A-HJ-NP-Za-km-z2-9]{4}-[A-HJ-NP-Za-km-z2-9]{4}$/')
+        ->and(preg_match('/[A-Z]/', $s) && preg_match('/[a-z]/', $s) && preg_match('/[2-9]/', $s))->toBeTruthy());
+});
+
+it('guarda a senha temporária criptografada só até a pessoa trocar', function () {
+    $user = umUser();
+    $temp = TemporaryPassword::reset($user);
+
+    $raw = DB::table('users')->where('id', $user->id)->value('temporary_password');
+
+    expect($raw)->not->toBeNull()->not->toContain($temp)
+        ->and(Hash::check($temp, $user->fresh()->password))->toBeTrue()
+        ->and(TemporaryPassword::current($user->fresh()))->toBe($temp)
+        ->and(AccessMessage::for($user->fresh()))->toContain('Senha: ' . $temp)
+        ->and($user->fresh()->toArray())->not->toHaveKey('temporary_password');
+
+    // Troca obrigatória cumprida (tela de primeiro acesso): a cópia some.
+    $user->fresh()->update(['password' => Hash::make('MinhaSenha#2027'), 'first_pass' => false]);
+
+    expect(DB::table('users')->where('id', $user->id)->value('temporary_password'))->toBeNull()
+        ->and(AccessMessage::for($user->fresh()))->toContain('Senha: a mesma que você já usa');
+});
+
+it('apaga a cópia quando a senha muda pelo perfil, mesmo sem mexer em first_pass', function () {
+    $user = umUser();
+    TemporaryPassword::reset($user);
+
+    $fresh           = $user->fresh();
+    $fresh->password = 'OutraSenha#2027';
+    $fresh->save();
+
+    expect(DB::table('users')->where('id', $user->id)->value('temporary_password'))->toBeNull()
+        ->and(AccessMessage::for($user->fresh()))->toContain('peça ao administrador para redefinir');
+});
+
+it('redefinir senha em massa dá uma senha própria para cada pessoa', function () {
+    $admin = umAdmin();
+    $a     = umUser(['first_pass' => false]);
+    $b     = umUser(['first_pass' => false]);
+
+    $list = Livewire::actingAs($admin)->test(Table::class)
+        ->set('selected', [(string) $a->id, (string) $b->id])
+        ->call('askSelected', 'reset_password')
+        ->call('confirm');
+
+    $ta = TemporaryPassword::current($a->fresh());
+    $tb = TemporaryPassword::current($b->fresh());
+
+    expect($ta)->not->toBeNull()->and($tb)->not->toBeNull()->and($ta)->not->toBe($tb)
+        ->and(Hash::check($ta, $a->fresh()->password))->toBeTrue();
+
+    // Janela "Senhas geradas": uma linha por pessoa, com o carimbo dela, e "Copiar todos".
+    $issued = collect($list->get('issued'))->keyBy('id');
+
+    expect($issued)->toHaveCount(2)
+        ->and($issued[(string) $a->id]['password'])->toBe($ta)
+        ->and($issued[(string) $b->id]['access'])->toContain('Senha: ' . $tb);
+
+    $list->assertSee('Senhas geradas')->assertSee($ta)->assertSee($tb)->assertSee('Copiar todos')
+        ->call('closeIssued')->assertSet('issued', null)->assertDontSee('Senhas geradas');
+});
+
+it('o assistente gera a senha só ao salvar e o carimbo final traz a senha nova', function () {
+    $user  = umUser(['first_pass' => false, 'company_id' => umCompany()->id]);
+    $antes = $user->password;
+
+    $c = Livewire::actingAs(umAdmin())->test(Usuario::class)
+        ->call('openUser', ['id' => $user->id])
+        ->assertSet('mode', 'edit')
+        ->call('resetPassword');
+
+    expect($user->fresh()->password)->toBe($antes); // nada muda antes de salvar
+
+    $c->call('Save')->assertHasNoErrors()->assertSet('done.title', 'Senha redefinida');
+
+    $fresh = $user->fresh();
+    $temp  = TemporaryPassword::current($fresh);
+
+    expect($temp)->not->toBeNull()
+        ->and(Hash::check($temp, $fresh->password))->toBeTrue()
+        ->and($c->get('done')['access'])->toContain('Senha: ' . $temp);
+});
+
+it('cadastro novo pelo assistente já sai com senha própria no carimbo', function () {
+    $c = Livewire::actingAs(umAdmin())->test(Usuario::class)
+        ->call('newUser')
+        ->set('user.name', 'Wanderleia Quintanilha Prado')
+        ->set('user.email', 'wanderleia@empresa.example')
+        ->call('next')
+        ->set('user.company_id', umCompany()->id)
+        ->call('next')->call('next')->call('next')
+        ->call('Save')
+        ->assertHasNoErrors();
+
+    $user = User::query()->where('email', 'wanderleia@empresa.example')->firstOrFail();
+    $temp = TemporaryPassword::current($user);
+
+    expect($user->first_pass)->toBeTrue()
+        ->and($temp)->not->toBeNull()
+        ->and(Hash::check($temp, $user->password))->toBeTrue()
+        ->and($c->get('done')['access'])->toContain('Senha: ' . $temp)
+        ->and($c->html())->not->toContain('$2y$'); // o hash nunca vai ao navegador
+});
+
+it('senhas de quem não trocou: gera de novo só para quem ainda está com a temporária, no recorte da lista', function () {
+    $admin    = umAdmin();
+    $co       = umCompany('Recorte');
+    $pendente = umUser(['company_id' => $co->id]);
+    $antiga   = TemporaryPassword::reset($pendente);
+    $trocou   = umUser(['company_id' => $co->id, 'first_pass' => false]);
+    $removido = umUser(['company_id' => $co->id, 'first_pass' => true]);
+    $removido->delete();
+    $outraCo = umUser(['company_id' => umCompany('Outra')->id, 'first_pass' => true]);
+
+    $list = Livewire::actingAs($admin)->test(Table::class)
+        ->set('filters', ['company' => [$co->id]])
+        ->call('askPending')
+        ->assertSet('confirming.action', 'reissue_pending')
+        ->call('confirm');
+
+    $ids  = collect($list->get('issued'))->pluck('id')->all();
+    $nova = TemporaryPassword::current($pendente->fresh());
+
+    expect($ids)->toBe([(string) $pendente->id])
+        ->and($nova)->not->toBeNull()->not->toBe($antiga)
+        ->and(Hash::check($antiga, $pendente->fresh()->password))->toBeFalse()
+        ->and($trocou->fresh()->first_pass)->toBeFalse()
+        ->and(TemporaryPassword::current($outraCo->fresh()))->toBeNull();
+
+    $list->assertSee('Baixar Excel')->call('downloadIssued')->assertFileDownloaded();
+});
+
+it('senhas de quem não trocou avisa quando todos já trocaram', function () {
+    umUser(['first_pass' => false]);
+
+    Livewire::actingAs(umAdmin(['first_pass' => false]))->test(Table::class)
+        ->call('askPending')
+        ->assertSet('confirming', null);
 });

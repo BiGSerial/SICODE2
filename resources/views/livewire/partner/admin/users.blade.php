@@ -169,6 +169,11 @@
                                                     <button class="btn btn-outline-secondary btn-sm ops-row-menu dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Mais ações para {{ $user->name }}"><i class="ri-more-2-fill" aria-hidden="true"></i></button>
                                                     <ul class="dropdown-menu dropdown-menu-end">
                                                         @if ($canUpdate)
+                                                            <li>
+                                                                <button type="button" class="dropdown-item" data-ops-copy="{{ \App\Support\Users\AccessMessage::for($user) }}" data-ops-copy-message="Acesso de {{ $user->name }} copiado. Cole no Teams.">
+                                                                    <i class="ri-file-copy-line align-middle"></i> Copiar acesso
+                                                                </button>
+                                                            </li>
                                                             <li><button type="button" class="dropdown-item" wire:click="ask('reset_password', '{{ $user->id }}')"><i class="ri-key-2-line text-primary align-middle"></i> Redefinir senha</button></li>
                                                             @if ($user->admin && !$isMe)
                                                                 <li><button type="button" class="dropdown-item" wire:click="ask('remove_admin', '{{ $user->id }}')"><i class="ri-shield-user-line align-middle"></i> Remover administrador</button></li>
@@ -218,6 +223,10 @@
     </section>
 
     {{-- Confirmação: explica o que muda antes de qualquer alteração de acesso. --}}
+    @if ($issued)
+        <x-users.issued-passwords :issued="$issued" close="closeIssued" />
+    @endif
+
     @if ($confirming)
         <div class="modal fade show d-block ops-modal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="partnerUsersConfirmTitle">
             <div class="modal-dialog modal-dialog-centered">
@@ -230,7 +239,7 @@
                         <p class="mb-2">
                             @switch($confirmAction)
                                 @case('reset_password')
-                                    A senha volta para a <strong>senha temporária padrão</strong> e, no próximo acesso, a pessoa precisará criar uma nova. Avise-a depois de confirmar.
+                                    Cada pessoa recebe uma <strong>senha temporária nova, só dela</strong>, e no próximo acesso precisará criar a própria. Depois de confirmar, use “Copiar acesso” no menu de cada uma para mandar.
                                     @break
                                 @case('make_admin')
                                     Administradores gerenciam os usuários e as permissões da empresa. Conceda só a quem precisa.

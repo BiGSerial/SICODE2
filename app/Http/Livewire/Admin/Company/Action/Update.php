@@ -3,10 +3,11 @@
 namespace App\Http\Livewire\Admin\Company\Action;
 
 use App\Exports\Admin\Company\{UserRegistrationErrorsExport, UserRegistrationWorkbookExport};
-use App\Models\{Andresscompany, Centerjob, Company, Contract, PartnerCompanyPermissionGrant, Service};
+use App\Models\{Andresscompany, Centerjob, Company, Contract, PartnerCompanyPermissionGrant, Service, User};
 use App\Services\Admin\Company\UserRegistrationWorkbookService;
 use App\Services\Files\EntityImageService;
 use App\Services\PartnerAccess\PartnerPermissionCatalog;
+use App\Support\Users\AccessMessage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\{Component, WithFileUploads};
@@ -67,6 +68,9 @@ class Update extends Component
     public $registrationWorkbook;
 
     public array $registrationValidation = [];
+
+    /** Usuários criados pela última planilha, com a senha temporária de cada um (AccessMessage::issued). */
+    public ?array $issued = null;
 
     public array $partnerGrantPermissions = [];
 
@@ -149,6 +153,7 @@ class Update extends Component
 
     public function openModal(Company $company)
     {
+        $this->issued = null;
 
         $this->company   = $company->load('parent', 'branches.Address', 'branches.contracts.services', 'Address', 'Centerjobs', 'contracts.services');
         $this->addresses = $this->company->Address;
@@ -521,6 +526,7 @@ class Update extends Component
 
         $service                      = app(UserRegistrationWorkbookService::class);
         $result                       = $service->processValid($this->company, $this->registrationValidation);
+        $this->issued                 = AccessMessage::issued(User::query()->with('Company')->whereIn('id', $result['createdIds'] ?? [])->orderBy('name')->get()) ?: null;
         $this->registrationValidation = [];
         $this->registrationWorkbook   = null;
         $this->reloadCompany();
