@@ -11,7 +11,7 @@
             ];
         @endphp
 
-        <x-ops.modal :title="$company->getOriginal('name')" :eyebrow="$eyebrow" close="closeEditor" size="modal-xl modal-dialog-scrollable" tour="empresa-cadastro">
+        <x-ops.modal tour="empresa-cadastro" :title="$company->getOriginal('name')" :eyebrow="$eyebrow" close="closeEditor" size="modal-xl modal-dialog-scrollable">
             <x-ops.modal-tabs :tabs="\App\Http\Livewire\Admin\Company\Action\Update::SECTIONS" :current="$section" :counts="$counts" label="Seções do cadastro" data-tour="empresa.secoes" />
 
             @if ($section === 'dados')

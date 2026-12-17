@@ -1,5 +1,5 @@
 <x-tour.demo>
-    <x-tour.scene title="Empresa Exemplo" sub="Contratos e atividades" intro="Este é o cadastro da empresa, aberto na parte dos contratos. Aqui você cria, renova e remove contratos.">
+    <x-tour.scene title="Empresa Exemplo" sub="Contratos e atividades" intro='Este é o cadastro da empresa, aberto na parte dos contratos. Aqui você cria, renova e remove contratos.'>
         <div class="mp-panel-body">
             <div data-tour="demo.emp-contrato">
                 <div class="row g-3">
