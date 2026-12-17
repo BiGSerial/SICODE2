@@ -113,6 +113,17 @@ return [
         'azure_local'  => $azureBlob + ['name' => 'azure_local', 'prefix' => env('AZURE_STORAGE_LOCAL_PREFIX', '')],
         'azure_public' => $azureBlob + ['name' => 'azure_public', 'prefix' => env('AZURE_STORAGE_PUBLIC_PREFIX', 'public')],
 
+        // Documentos esperando o Azure voltar (App\Services\Files\PendingUploads). Faz parte dos dados: não limpar nem apagar no deploy.
+        'azure_pending' => [
+            'driver'      => 'local',
+            'root'        => storage_path('app/azure-pending'),
+            'throw'       => false,
+            'permissions' => [
+                'file' => ['public' => 0664, 'private' => 0664],
+                'dir'  => ['public' => 02775, 'private' => 02775],
+            ],
+        ],
+
         's3' => [
             'driver'                  => 's3',
             'key'                     => env('AWS_ACCESS_KEY_ID'),

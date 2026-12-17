@@ -133,7 +133,7 @@ O banco grava `files.disk` = `null`/`local`/`public` e o caminho relativo ao dis
 1. o Azure **confirma** (404) que não tem o arquivo;
 2. o do servidor é **mais novo** que o do Azure: foi substituído depois da cópia do AzCopy, e abrir o do Azure mostraria a versão antiga.
 
-Erro de rede, credencial ou permissão não é ausência: a abertura falha, em vez de entregar a cópia local sem aviso. Enquanto o Azure estiver fora do ar, documentos não abrem na fase 2; a saída é esvaziar os apelidos.
+Erro de rede, credencial ou permissão não é ausência: a abertura falha, em vez de entregar a cópia local sem aviso. Enquanto o Azure estiver fora do ar, documentos que só estão lá não abrem; o que for salvo nesse período abre (ver 9.1). Na fase 2, a saída de emergência é esvaziar os apelidos.
 
 `diskName($nomeDoBanco)` aplica o apelido e `disk($nomeReal)` recebe o nome real (o que `resolvedDiskName()` e `putUploadedAs()` devolvem). Quem tem um nome vindo do banco usa `$storage->disk($storage->diskName($x))`.
 
@@ -279,6 +279,21 @@ As telas com evidência, tamanho ou logo quebrados no Blob foram corrigidas em 2
 
 `LegalDemandFile::legacyPublicUrl()` não tem chamador. Os fallbacks finais de `FilesController::preview()` só rodam com o fallback local ligado.
 
+## 9.1 Azure fora do ar: salvar não falha, a tela não cai
+
+**Ao salvar** (`PendingUploads`, ligado por `SICODE_STORAGE_CONTINGENCY=true`, o padrão). Se o Azure não responder, ou recusar por container, credencial ou permissão, o documento vai para `storage/app/azure-pending/{disco}/{caminho}` no servidor:
+- o registro do banco já nasce com o disco e o caminho definitivos; não há tabela de fila nem ajuste depois do envio;
+- enquanto espera, é a versão que vale: abre, baixa, entra no ZIP, pode ser substituída, renomeada e excluída. A miniatura só é gerada depois do envio;
+- `sicode:storage-sync` roda a cada 5 minutos. A cópia do servidor só sai depois de o Azure confirmar o tamanho (o conteúdo vai com MD5). Nunca apaga nada no container;
+- versão nova salva com a antiga ainda na fila também entra na fila, para a antiga não prevalecer;
+- espera acima de 60 minutos avisa os superadministradores, no máximo uma vez por dia. Consulta: `php artisan sicode:storage-sync --list`.
+
+É a única exceção à trava do disco local (`SICODE_STORAGE_LOCAL_FALLBACK=false`), é temporária e fica no log. Não vale para o modo somente leitura, que não é queda. **Exige o agendador (`schedule:run`) ativo** e o mesmo usuário do PHP-FPM. A pasta é dado de produção: não limpar, não apagar no deploy e incluir no backup. Com mais de um servidor web, ela precisa ser compartilhada.
+
+**Na tela** (`StorageOutage`, código `D{UF}-912`): a foto do usuário cai para a imagem padrão, o Gerenciador de arquivos mostra "Não verificado" (e não "não localizado"), e o download de um documento que só está no Azure responde 503 com o código do erro. Queda de rede é lembrada por 30 s para todos: sem isso, cada tela esperaria o tempo limite e ocuparia o servidor. Código de tela usa `FileStorageService::available()` (`null` = não deu para saber); quem grava, apaga ou confere usa `exists()`.
+
+**Miniaturas.** Excluir um `File` (em qualquer tela) ou substituir o arquivo apaga a miniatura do armazenamento; nas evidências, `deletePhysical()` faz o mesmo. Miniatura que não puder ser removida vai para o log e não impede a exclusão. As que sobraram de exclusões anteriores a 2026-12-16 continuam em `thumbnails/`.
+
 ## 10. Histórico
 
 | Data | O que |
@@ -287,3 +302,4 @@ As telas com evidência, tamanho ou logo quebrados no Blob foram corrigidas em 2
 | 2026-12-01 | Autenticação Entra ID: service principal com certificado (PS256) e identidade gerenciada; token em cache criptografado; SAS de delegação de usuário; modo de URL `proxy` (rota autenticada); trava do disco local; diagnóstico de rede/TLS/token/autorização; 22 testes novos de autenticação (vetores do SDK oficial) e 4 de feature. |
 | 2026-12-15 | Revisão para a homologação do SP: modo somente leitura, isolamento ES × SP, PHP 8.2, assinatura opcional pelo OpenSSL externo, validade e aviso do certificado, cache do token por ambiente, conferência de integridade, entrega em fluxo com Range, URL proxy presa ao usuário, log estruturado, probe `--certificate/--auth/--path/--verify/--write-test` e telas de evidência. **Nada foi executado no Azure real.** |
 | 2026-12-16 | Homologação no servidor do SP (`php84`): certificado, token, RBAC de listagem e rede funcionaram. Corrigidos o `--discover` (import ausente do `AzureBlobAdapter`), os contadores e os códigos de saída; criados `--azure-only` e `--simulate-aliases`; fase híbrida com preferência pela cópia local mais nova; substituição com o mesmo nome na fase 3 não apaga mais o arquivo novo; miniatura e renomeação em somente leitura. **Leitura de documento real no Azure ainda não confirmada.** |
+| 2026-12-16 | Contingência: upload com o Azure fora espera no servidor e o `sicode:storage-sync` envia depois. Falha do armazenamento vira aviso com código (`D{UF}-912`) e não derruba a página. Miniatura apagada junto com o arquivo. |

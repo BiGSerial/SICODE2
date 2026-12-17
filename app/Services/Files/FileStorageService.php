@@ -20,6 +20,8 @@ class FileStorageService
 
     public const FROM_NEWER_LOCAL = 'local mais novo';
 
+    public const FROM_PENDING = 'aguardando envio';
+
     /** @var array{aliases: array<string, string>, fallback: bool}|null configuração simulada pelo diagnóstico */
     private ?array $simulated = null;
 
@@ -55,6 +57,24 @@ class FileStorageService
         return config("filesystems.disks.{$disk}.driver") === 'azure-blob' && (bool) config("filesystems.disks.{$disk}.read_only");
     }
 
+    /** Salvo no servidor, esperando o Azure voltar. Azure fora e arquivo já enviado antes = false. */
+    public function isPending(File $file): bool
+    {
+        $pending = app(PendingUploads::class);
+
+        foreach (array_unique([$file->disk ?: 'local', 'local', 'public']) as $name) {
+            $real = $this->aliases()[$name] ?? $name;
+
+            foreach (MigratedPath::variants((string) $file->path) as $path) {
+                if ($pending->has($real, $path) || $pending->has($real, MigratedPath::withoutPrefix($real, $path))) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     public function fileDisk(File $file): FilesystemAdapter
     {
         return $this->disk($this->resolvedDiskName($file));
@@ -63,6 +83,33 @@ class FileStorageService
     public function exists(File $file): bool
     {
         return $this->location($file) !== null;
+    }
+
+    /**
+     * `exists()` para a TELA: null = não deu para saber (armazenamento inacessível), e a página continua abrindo. Quem grava,
+     * apaga, exporta ou confere arquivo usa `exists()`, em que a falha continua sendo exceção.
+     */
+    public function available(File $file): ?bool
+    {
+        $outage = app(StorageOutage::class);
+
+        // O que espera o envio está no servidor: abre mesmo com o Azure fora.
+        if ($outage->isDown()) {
+            return $this->isPending($file) ? true : null;
+        }
+
+        try {
+            return $this->exists($file);
+        } catch (\Throwable $e) {
+            // Caminho inválido é problema só deste registro; o resto derruba todos da mesma forma.
+            if (StorageOutage::isStorageFailure($e)) {
+                $outage->record($e);
+            } else {
+                report($e);
+            }
+
+            return null;
+        }
     }
 
     public function get(File $file): string
@@ -121,6 +168,26 @@ class FileStorageService
     /** Apaga num endereço já resolvido (disco real). No Azure somente leitura o arquivo fica no container, com log. */
     public function deleteAt(string $disk, string $path): bool
     {
+        if ($disk === PendingUploads::DISK) {
+            [$disk, $path] = PendingUploads::target($path);
+        }
+        $pending = app(PendingUploads::class);
+
+        if ($pending->has($disk, $path)) {
+            $pending->forget($disk, $path);
+
+            // Pode haver no Azure uma versão anterior no mesmo caminho. Sem conexão, ela fica lá, sem registro que a mostre.
+            try {
+                if (!$this->isReadOnly($disk) && $this->disk($disk)->exists($path)) {
+                    $this->disk($disk)->delete($path);
+                }
+            } catch (\Throwable $e) {
+                Log::warning('azure-blob: versão anterior não removida (indisponível)', ['error_id' => app(StorageOutage::class)->record($e), 'disk' => $disk, 'path' => $path]);
+            }
+
+            return true;
+        }
+
         if ($this->isReadOnly($disk)) {
             Log::info('azure-blob: exclusão ignorada (somente leitura); o arquivo continua no container', ['disk' => $disk]);
 
@@ -133,6 +200,12 @@ class FileStorageService
     public function move(File $file, string $newPath): bool
     {
         [$diskName, $path] = $this->requireLocation($file);
+
+        if ($diskName === PendingUploads::DISK) {
+            [$target, $current] = PendingUploads::target($path);
+
+            return $current === $newPath || $this->disk($diskName)->move($path, PendingUploads::key($target, $newPath));
+        }
 
         if ($path === $newPath) {
             return true;
@@ -245,17 +318,7 @@ class FileStorageService
         if ($this->isReadOnly($diskName)) {
             [$diskName, $path] = $this->writableLocation($disk, $diskName, $path);
         }
-        $stream = fopen($upload->getRealPath(), 'rb');
-
-        try {
-            if ($this->disk($diskName)->put($path, $stream) === false) {
-                throw new \RuntimeException("Não foi possível gravar o arquivo no disco '{$diskName}'.");
-            }
-        } finally {
-            if (is_resource($stream)) {
-                fclose($stream);
-            }
-        }
+        $this->putOrHold($upload, $diskName, $path);
 
         return [
             'disk'   => $diskName,
@@ -264,6 +327,73 @@ class FileStorageService
             'size'   => $upload->getSize(),
             'sha256' => hash_file('sha256', $upload->getRealPath()),
         ];
+    }
+
+    /** Grava no disco; com o Azure fora, o arquivo espera no servidor (PendingUploads) e quem está salvando não perde o envio. */
+    private function putOrHold(UploadedFile $upload, string $disk, string $path): void
+    {
+        $pending     = app(PendingUploads::class);
+        $outage      = app(StorageOutage::class);
+        $contingency = PendingUploads::enabled() && config("filesystems.disks.{$disk}.driver") === 'azure-blob';
+
+        // Com uma versão do mesmo caminho na espera, a nova também entra na fila: direto no Azure, a sincronização da antiga
+        // poderia terminar depois e prevalecer.
+        if ($contingency && ($pending->has($disk, $path) || $outage->isDown())) {
+            $pending->hold($upload, $disk, $path);
+
+            return;
+        }
+        $stream = fopen($upload->getRealPath(), 'rb');
+
+        try {
+            if ($this->disk($disk)->put($path, $stream) === false) {
+                throw new \RuntimeException("Não foi possível gravar o arquivo no disco '{$disk}'.");
+            }
+            // Contingência desligada com arquivo ainda na espera: o que acabou de subir é o que vale.
+            $pending->forget($disk, $path);
+        } catch (\Throwable $e) {
+            if (!$contingency || !StorageOutage::isStorageFailure($e)) {
+                throw $e;
+            }
+            $id = $outage->record($e);
+            $pending->hold($upload, $disk, $path);
+            Log::warning('azure-blob: indisponível ao salvar; o arquivo espera no servidor', ['error_id' => $id, 'disk' => $disk, 'path' => $path]);
+        } finally {
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+        }
+    }
+
+    /** Disco e caminho definitivos de um endereço: o que está em espera responde pelo lugar no Azure para onde vai. */
+    private static function address(array $location): array
+    {
+        return $location[0] === PendingUploads::DISK ? PendingUploads::target($location[1]) : [$location[0], $location[1]];
+    }
+
+    /**
+     * Versão antiga de um documento que está sendo substituído. Azure fora não impede a troca: null, e a antiga fica no container.
+     *
+     * @return array{0: string, 1: string}|null
+     */
+    public function replaceableAddress(File $file): ?array
+    {
+        if (!$file->path) {
+            return null;
+        }
+
+        try {
+            $location = $this->location($file);
+        } catch (\Throwable $e) {
+            if (!PendingUploads::enabled() || !StorageOutage::isStorageFailure($e)) {
+                throw $e;
+            }
+            Log::warning('azure-blob: versão anterior não removida (indisponível)', ['error_id' => app(StorageOutage::class)->record($e), 'file_id' => $file->id]);
+
+            return null;
+        }
+
+        return $location === null ? null : self::address($location);
     }
 
     /**
@@ -280,7 +410,16 @@ class FileStorageService
             throw new StorageConfigurationException('O Azure está em modo somente leitura (AZURE_STORAGE_READ_ONLY=true) e não há disco local para o arquivo novo. Nesta fase use SICODE_FILES_DISK=local e SICODE_STORAGE_LOCAL_FALLBACK=true.');
         }
 
-        if ($this->disk($blobDisk)->exists($path)) {
+        try {
+            $taken = $this->disk($blobDisk)->exists($path);
+        } catch (\Throwable $e) {
+            if (!StorageOutage::isStorageFailure($e)) {
+                throw $e;
+            }
+            $taken = true; // sem resposta do Azure: com o sufixo, o nome nunca coincide
+        }
+
+        if ($taken) {
             $extension = pathinfo($path, PATHINFO_EXTENSION);
             $path      = ($extension !== '' ? substr($path, 0, -strlen($extension) - 1) : $path) . '-' . bin2hex(random_bytes(4)) . ($extension !== '' ? '.' . $extension : '');
         }
@@ -330,7 +469,8 @@ class FileStorageService
      */
     public function locate(array $names, string $rawPath): ?array
     {
-        $disks = [];
+        $disks   = [];
+        $pending = app(PendingUploads::class);
 
         foreach (array_filter($names) as $name) {
             $disks[$name] = $this->diskName($name);
@@ -342,6 +482,10 @@ class FileStorageService
 
             foreach (MigratedPath::variants($rawPath) as $path) {
                 if (!$migrated) {
+                    if ($pending->has($real, $path)) {
+                        return [PendingUploads::DISK, PendingUploads::key($real, $path), self::FROM_PENDING];
+                    }
+
                     if ($this->disk($real)->exists($path)) {
                         return [$real, $path, config("filesystems.disks.{$real}.driver") === 'local' ? self::FROM_LOCAL : self::FROM_REMOTE];
                     }
@@ -349,6 +493,10 @@ class FileStorageService
                     continue;
                 }
                 $remotePath = MigratedPath::withoutPrefix($real, $path);
+
+                if ($pending->has($real, $remotePath)) {
+                    return [PendingUploads::DISK, PendingUploads::key($real, $remotePath), self::FROM_PENDING];
+                }
                 $remoteTime = $this->modifiedAt($real, $remotePath);
                 $localTime  = $original ? $this->modifiedAt($name, $path) : null;
 
@@ -382,7 +530,8 @@ class FileStorageService
     /** Nome a gravar no banco: o original (`local`/`public`) e não o disco do Azure que o apelido usa hoje. */
     public function recordDiskName(File $file): string
     {
-        $real = $this->resolvedDiskName($file);
+        $location = $this->location($file);
+        $real     = $location ? self::address($location)[0] : $this->diskName($file->disk ?: null);
 
         return (string) (array_search($real, $this->aliases(), true) ?: $real);
     }

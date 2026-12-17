@@ -12,6 +12,13 @@ class EvidenceThumbnailService
     {
     }
 
+    public static function path(EvidenceFile $file): string
+    {
+        return 'thumbnails/evidence/' . $file->id . '/'
+            . Str::slug(pathinfo((string) ($file->original_name ?: $file->stored_name), PATHINFO_FILENAME) ?: 'evidencia')
+            . '.webp';
+    }
+
     public function ensure(EvidenceFile $file, int $maxWidth = 480, int $maxHeight = 480): ?array
     {
         if (!function_exists('imagewebp') || !(gd_info()['WebP Support'] ?? false)) {
@@ -26,14 +33,13 @@ class EvidenceThumbnailService
 
         $location = $this->evidence->location($file);
 
-        if (!$location) {
+        // Esperando o Azure: a miniatura é gerada quando o arquivo estiver lá.
+        if (!$location || $location[0] === PendingUploads::DISK) {
             return null;
         }
 
         [$disk, $sourcePath] = $location;
-        $path                = 'thumbnails/evidence/' . $file->id . '/'
-            . Str::slug(pathinfo((string) ($file->original_name ?: $file->stored_name), PATHINFO_FILENAME) ?: 'evidencia')
-            . '.webp';
+        $path                = self::path($file);
 
         $storage = Storage::disk($disk);
 

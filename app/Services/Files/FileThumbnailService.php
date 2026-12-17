@@ -40,10 +40,29 @@ class FileThumbnailService
     /** Arquivo substituído: a miniatura antiga não vale mais. */
     public function refresh(File $file): ?FileDerivative
     {
+        $old = $file->thumbnail()->get();
         $file->thumbnail()->delete();
+        $this->deletePhysical($old);
         $file->unsetRelation('thumbnail');
 
         return $this->ensure($file);
+    }
+
+    /**
+     * Apaga do armazenamento as miniaturas de um arquivo excluído ou substituído. O registro some pela chave estrangeira; o
+     * arquivo, não. Falha aqui só vai para o log: miniatura que sobra não pode impedir a exclusão do documento.
+     *
+     * @param  iterable<FileDerivative>  $derivatives
+     */
+    public function deletePhysical(iterable $derivatives): void
+    {
+        foreach ($derivatives as $derivative) {
+            try {
+                $this->storage->delete($this->asFile($derivative));
+            } catch (\Throwable $e) {
+                Log::warning('Miniatura não removida do armazenamento.', ['file_id' => $derivative->file_id, 'disk' => $derivative->disk, 'message' => $e->getMessage()]);
+            }
+        }
     }
 
     private function asFile(FileDerivative $thumbnail): File
@@ -53,6 +72,11 @@ class FileThumbnailService
 
     public function ensure(File $file, int $maxWidth = 480, int $maxHeight = 480): ?FileDerivative
     {
+        // Esperando o Azure: a miniatura é gerada quando o arquivo estiver lá; até então a tela usa a imagem original.
+        if ($this->canThumbnail($file) && $this->storage->isPending($file)) {
+            return null;
+        }
+
         if (!$this->supportsWebp() || !$this->canThumbnail($file) || !$this->storage->exists($file)) {
             return $file->thumbnail;
         }

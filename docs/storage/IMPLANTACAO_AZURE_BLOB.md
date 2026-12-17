@@ -145,6 +145,8 @@ Com `AZURE_STORAGE_READ_ONLY=false` aplicado e **antes** de trocar os discos (es
 sudo -u apache php84 artisan sicode:storage-probe --azure-only --write-test
 ```
 
+Teste a contingência (docs/storage/AZURE_BLOB.md §9.1): com o agendador ativo, `sicode:storage-sync --list` mostra o que foi salvo durante uma queda. Antes de qualquer rollback desta fase, a lista tem de estar vazia.
+
 Os arquivos criados nas fases 1 e 2 continuam no servidor e são achados pelo fallback. Copiá-los para o Azure é uma tarefa separada, necessária antes da fase 4.
 
 **Rollback da fase 3.** Só esvazie os apelidos ou as credenciais depois de trazer de volta os arquivos que só existem no Azure. Para saber quantos são:

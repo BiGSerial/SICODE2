@@ -66,7 +66,7 @@ class FileUploadService
     public function replace(File $file, UploadedFile $upload, string $directory, string $baseName, string $extension): File
     {
         // Endereço real do arquivo antigo, resolvido ANTES de gravar: `local` e `azure_local` podem ser o mesmo blob.
-        $old       = $file->path ? $this->storage->location(new File(['path' => $file->path, 'disk' => $file->disk])) : null;
+        $old       = $this->storage->replaceableAddress($file);
         $extension = strtolower(trim($extension, '.'));
         $disk      = $file->disk ?: $this->context->filesDisk();
 
@@ -77,7 +77,7 @@ class FileUploadService
         $directory = $this->context->scopedDirectory($directory);
         $stored    = $this->storage->putUploadedAs($upload, $directory, $baseName . '.' . $extension, $disk);
 
-        if ($old && [$old[0], $old[1]] !== [$stored['disk'], $stored['path']]) {
+        if ($old && $old !== [$stored['disk'], $stored['path']]) {
             $this->storage->deleteAt($old[0], $old[1]);
         }
 

@@ -5,7 +5,7 @@ namespace App\Services\Files;
 use App\Models\EvidenceFile;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\{Log, Storage};
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class EvidenceFileService
@@ -105,6 +105,16 @@ class EvidenceFileService
         }
 
         [$disk, $path] = $location;
+
+        try {
+            $thumbnail = EvidenceThumbnailService::path($file);
+
+            if (Storage::disk($disk)->exists($thumbnail)) {
+                $this->storage->deleteAt($disk, $thumbnail);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Miniatura da evidência não removida do armazenamento.', ['evidence_file_id' => $file->id, 'message' => $e->getMessage()]);
+        }
 
         return $this->storage->deleteAt($disk, $path);
     }

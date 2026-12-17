@@ -17,3 +17,27 @@ app/Exports/oexterno/ProtocolsList.php
 
 # Componente do rodapé removido (tecnologias e versões foram para Administração → Sistema)
 resources/views/components/layout/tech-stack.blade.php
+
+# Merge da develop de 2026-12-16 (RI, Contratação, usuários)
+app/Exports/Hiring/WaitingListExport.php
+app/Http/Livewire/Admin/User/Create.php
+app/Http/Livewire/Admin/User/Delete.php
+app/Http/Livewire/Admin/User/Update.php
+app/Http/Livewire/Construction/Hiring/Actions/Hiring.php
+app/Http/Livewire/Construction/Hiring/Actions/ReturnD5.php
+app/Http/Livewire/Construction/Hiring/Counts/Returnviab.php
+app/Http/Livewire/Construction/Hiring/Main_bkp.php
+app/Http/Livewire/Construction/Hiring/Returned.php
+app/Services/Reclaims/ReclaimRowPresenter.php
+app/Services/Reclaims/ReturnD5Query.php
+resources/views/closure/partials/inbox-menu-item.blade.php
+resources/views/livewire/admin/user/create.blade.php
+resources/views/livewire/admin/user/delete.blade.php
+resources/views/livewire/admin/user/table.blade-bkp.php
+resources/views/livewire/admin/user/update.blade.php
+resources/views/livewire/construction/hiring/actions/hiring.blade.php
+resources/views/livewire/construction/hiring/actions/return-d5.blade.php
+resources/views/livewire/construction/hiring/counts/returnviab.blade.php
+resources/views/livewire/construction/hiring/returned.blade.php
+resources/views/services/contratacao/dashboard.blade.php
+resources/views/services/contratacao/returned.blade.php

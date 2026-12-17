@@ -22,6 +22,9 @@ class AppServiceProvider extends ServiceProvider
             return new SurveyRepository();
         });
 
+        // Por requisição: a primeira falha do armazenamento vale para as consultas seguintes da mesma página.
+        $this->app->scoped(\App\Services\Files\StorageOutage::class);
+
         // Uma instância por requisição: a regra de auto-atribuição é consultada a cada render da lista (memo da liberação individual).
         $this->app->scoped(\App\Services\SelfAssign\SelfAssignPolicy::class);
 

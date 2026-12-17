@@ -2,6 +2,7 @@
 
 namespace App\Exceptions;
 
+use App\Services\Files\StorageOutage;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -34,6 +35,18 @@ class Handler extends ExceptionHandler
             }
 
             return $this->sessionExpiredResponse($request);
+        });
+
+        // Azure fora do ar, container ou credencial errada: 503 com código do erro, nunca a tela crua de 500.
+        $this->renderable(function (Throwable $e, Request $request) {
+            if (!StorageOutage::isStorageFailure($e)) {
+                return null;
+            }
+            $message = app(StorageOutage::class)->message($e);
+
+            return $request->expectsJson() || $request->hasHeader('X-Livewire')
+                ? response()->json(['storageError' => true, 'message' => $message], 503)
+                : response()->view('errors.storage', ['message' => $message], 503);
         });
 
         $this->reportable(function (Throwable $e) {

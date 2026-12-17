@@ -38,11 +38,16 @@ class EntityImageService
 
     public function url(?string $path, string $disk = 'public'): ?string
     {
-        if (!$this->exists($path, $disk)) {
+        if ($path === null || $path === '') {
             return null;
         }
 
         $file = $this->toStorageFile($path, $disk);
+
+        // A foto do usuário está no topo de toda página: sem o armazenamento, a tela abre com a imagem padrão.
+        if ($this->storage->available($file) !== true || $this->storage->isPending($file)) {
+            return null;
+        }
 
         return $this->storage->disk($this->storage->resolvedDiskName($file))->url((string) $this->storage->resolvedPath($file));
     }

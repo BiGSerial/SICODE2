@@ -237,6 +237,7 @@ Administração → Cadastros → Usuários (`Admin\User\Table`, editor `Admin\U
 | D{UF}-909 | Engenharia e Responsável. | Buscar o id no log do dia. |
 | D{UF}-910 | Administração e Configuração. | Buscar o id no log do dia. |
 | D{UF}-911 | Retorno Interno (pedido, despacho, entrega, validação, configuração). | Buscar o id no log do dia. |
+| D{UF}-912 | Armazenamento de arquivos indisponível (Azure Blob ou configuração). Qualquer tela que abra, liste ou grave documento. | Não é bug da tela: buscar o id no log, que traz a natureza (configuração, autenticação, autorização, comunicação), e rodar `php artisan sicode:storage-probe --auth`. |
 | D{UF}-999 | Outras telas (Project Review, relatórios, componentes…). | Buscar o id no log do dia. |
 
 Nos 9xx a mensagem pode trazer o texto da regra legada (`Nota já cancelada. (DSP-903-261210143205-K3XQ)`). Nesse caso não é bug: é regra que ainda não ganhou código próprio, registrada no log como *warning*. Sem texto de regra (`Erro inesperado (…)`, ou o texto fixo da tela com o sufixo), é bug: o log traz a exceção como *error*.

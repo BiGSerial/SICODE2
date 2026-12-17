@@ -412,6 +412,7 @@ class StorageProbe extends Command
             FileStorageService::FROM_LOCAL       => 'servidor',
             FileStorageService::FROM_FALLBACK    => 'servidor, por fallback (ausente no Azure)',
             FileStorageService::FROM_NEWER_LOCAL => 'servidor, por ser mais novo que o do Azure',
+            FileStorageService::FROM_PENDING     => 'servidor, aguardando envio ao Azure',
         ];
         $tally = new ProbeTally();
 

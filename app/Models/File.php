@@ -3,9 +3,10 @@
 namespace App\Models;
 
 use App\Models\Files\FileDerivative;
-use App\Services\Files\FileStorageService;
+use App\Services\Files\{FileStorageService, FileThumbnailService};
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 class File extends Model
 {
@@ -96,6 +97,20 @@ class File extends Model
     public function Reclaims()
     {
         return $this->morphedByMany(Reclaim::class, 'fileable')->withTimestamps();
+    }
+
+    /** Excluiu o registro, sai também a miniatura do armazenamento (qualquer tela; só depois de a transação confirmar). */
+    protected static function booted(): void
+    {
+        static::deleting(fn (File $file) => $file->load('derivatives'));
+
+        static::deleted(function (File $file) {
+            $derivatives = $file->derivatives;
+
+            if ($derivatives->isNotEmpty()) {
+                DB::afterCommit(fn () => app(FileThumbnailService::class)->deletePhysical($derivatives));
+            }
+        });
     }
 
     public function derivatives()

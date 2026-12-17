@@ -319,7 +319,7 @@
                         @forelse ($lists as $list)
                             @php
                                 $fileStorage = app(\App\Services\Files\FileStorageService::class);
-                                $f_exists = $fileStorage->exists($list);
+                                $f_exists = $fileStorage->available($list); // null = armazenamento inacessível
                                 $isTacitRestricted = (bool) ($list->has_tacit_ads_restriction ?? false);
                                 $isBlockedForUser = !$isSuperAdm && $isTacitRestricted;
                             @endphp
@@ -356,6 +356,8 @@
                                         <span class="status-pill warn"><i class="ri-lock-2-line"></i>Restrito</span>
                                     @elseif ($f_exists)
                                         <span class="status-pill ok"><i class="ri-check-line"></i>Disponivel</span>
+                                    @elseif ($f_exists === null)
+                                        <span class="status-pill warn" title="O armazenamento de arquivos não respondeu. O arquivo pode existir."><i class="ri-cloud-off-line"></i>Não verificado</span>
                                     @else
                                         <span class="status-pill warn"><i class="ri-error-warning-line"></i>Nao localizado</span>
                                     @endif

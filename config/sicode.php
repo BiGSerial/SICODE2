@@ -31,6 +31,9 @@ return [
         // Durante a migração: arquivo que não está no Blob ainda é procurado no disco local/public de verdade.
         'local_fallback' => (bool) env('SICODE_STORAGE_LOCAL_FALLBACK', true),
 
+        // Azure fora na hora de salvar: o documento espera no servidor e o `sicode:storage-sync` envia depois.
+        'contingency' => (bool) env('SICODE_STORAGE_CONTINGENCY', true),
+
         // Dias antes do vencimento do certificado do Azure em que os superadministradores são avisados (uma vez cada).
         'certificate_alert_days' => env('AZURE_CERT_ALERT_DAYS', '60,30,15,7'),
     ],

@@ -56,6 +56,10 @@ class Kernel extends ConsoleKernel
         $this->scheduleCommand($schedule, 'sicode:azure-certificate-check', 'azure-certificate-check')
             ->dailyAt('07:30');
 
+        // Arquivos salvos no servidor enquanto o Azure estava fora. Sem nada esperando, não faz nada.
+        $this->scheduleCommand($schedule, 'sicode:storage-sync', 'storage-sync')
+            ->everyFiveMinutes();
+
         // Busca de telas (Ctrl+K): o registro do que foi procurado vale 6 meses.
         $this->scheduleCommand($schedule, 'model:prune --model="App\Models\ScreenSearch"', 'screen-searches-prune')
             ->dailyAt('00:40');

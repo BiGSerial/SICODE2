@@ -88,7 +88,7 @@
     $fileStorage = app(FileStorageService::class);
 
     $fmtSize = function ($file) use ($fileStorage): string {
-        if (!$file || !$fileStorage->exists($file)) {
+        if (!$file || $fileStorage->available($file) !== true) {
             return '---';
         }
         $size = $fileStorage->size($file);

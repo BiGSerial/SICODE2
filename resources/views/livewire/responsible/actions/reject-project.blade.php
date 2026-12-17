@@ -21,7 +21,7 @@
                             return false;
                         }
 
-                        return app(\App\Services\Files\FileStorageService::class)->exists($file);
+                        return app(\App\Services\Files\FileStorageService::class)->available($file) === true;
                     };
 
                     $attachedFiles = $note->files ?? collect();

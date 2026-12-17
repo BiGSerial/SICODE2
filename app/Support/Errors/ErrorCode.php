@@ -170,6 +170,7 @@ enum ErrorCode: int
     case EngineeringUnexpected    = 909;
     case AdminUnexpected          = 910;
     case InternalReturnUnexpected = 911;
+    case StorageUnavailable       = 912;
     case GeneralUnexpected        = 999;
 
     public function code(): string
@@ -314,6 +315,7 @@ enum ErrorCode: int
             self::EngineeringUnexpected          => 'Erro não previsto na Engenharia/Responsável.',
             self::AdminUnexpected                => 'Erro não previsto na Administração/Configuração.',
             self::InternalReturnUnexpected       => 'Erro não previsto no RI (Retorno Interno).',
+            self::StorageUnavailable             => 'Armazenamento de arquivos indisponível.',
             self::GeneralUnexpected              => 'Erro não previsto (outras telas).',
         };
     }
