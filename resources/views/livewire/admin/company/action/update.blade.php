@@ -19,22 +19,22 @@
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label class="form-label" for="companyName">Nome</label>
-                            <input wire:model.defer="company.name" type="text" @class(['form-control', 'is-invalid' => $errors->has('company.name')]) id="companyName" maxlength="255">
+                            <input wire:model="company.name" type="text" @class(['form-control', 'is-invalid' => $errors->has('company.name')]) id="companyName" maxlength="255">
                             @error('company.name')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
                         <div class="col-md-6">
                             <label class="form-label" for="companyEmail">E-mail</label>
-                            <input wire:model.defer="company.email" type="email" @class(['form-control', 'is-invalid' => $errors->has('company.email')]) id="companyEmail" maxlength="255">
+                            <input wire:model="company.email" type="email" @class(['form-control', 'is-invalid' => $errors->has('company.email')]) id="companyEmail" maxlength="255">
                             @error('company.email')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
                         <div class="col-md-6">
                             <label class="form-label" for="companyPhone">Telefone</label>
-                            <input wire:model.defer="company.telephone" type="text" @class(['form-control', 'is-invalid' => $errors->has('company.telephone')]) id="companyPhone" maxlength="30">
+                            <input wire:model="company.telephone" type="text" @class(['form-control', 'is-invalid' => $errors->has('company.telephone')]) id="companyPhone" maxlength="30">
                             @error('company.telephone')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
                         <div class="col-md-6">
                             <label class="form-label" for="companyInactivity">Desativar usuário parado há (dias sem login)</label>
-                            <input wire:model.defer="company.partner_user_inactivity_days" type="number" min="1" max="3650" @class(['form-control', 'is-invalid' => $errors->has('company.partner_user_inactivity_days')]) id="companyInactivity">
+                            <input wire:model="company.partner_user_inactivity_days" type="number" min="1" max="3650" @class(['form-control', 'is-invalid' => $errors->has('company.partner_user_inactivity_days')]) id="companyInactivity">
                             @error('company.partner_user_inactivity_days')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             <div class="form-text">Vazio = ninguém é desativado por inatividade.</div>
                         </div>
@@ -48,7 +48,7 @@
                                 <span @class(['ops-logo is-large', 'is-light' => $i % 2 === 0])><img src="{{ $this->logoPreviewUrl($i) }}" alt="{{ $label }}"></span>
                                 <div class="flex-grow-1 min-w-0">
                                     <label for="photo{{ $i }}" class="form-label">{{ $label }}</label>
-                                    <input type="file" id="photo{{ $i }}" @class(['form-control form-control-sm', 'is-invalid' => $errors->has('photo' . $i)]) wire:model="photo{{ $i }}" accept="image/*">
+                                    <input type="file" id="photo{{ $i }}" @class(['form-control form-control-sm', 'is-invalid' => $errors->has('photo' . $i)]) wire:model.live="photo{{ $i }}" accept="image/*">
                                     @error('photo' . $i)<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
                             </div>
@@ -65,16 +65,16 @@
                 @if ($newAddress !== null)
                     <div class="ops-modal-box">
                         <div class="row g-3">
-                            <div class="col-md-5"><label class="form-label" for="addrStreet">Endereço</label><input type="text" class="form-control" id="addrStreet" wire:model.defer="newAddress.street"></div>
-                            <div class="col-md-2"><label class="form-label" for="addrComplement">Complemento</label><input type="text" class="form-control" id="addrComplement" wire:model.defer="newAddress.complement"></div>
+                            <div class="col-md-5"><label class="form-label" for="addrStreet">Endereço</label><input type="text" class="form-control" id="addrStreet" wire:model="newAddress.street"></div>
+                            <div class="col-md-2"><label class="form-label" for="addrComplement">Complemento</label><input type="text" class="form-control" id="addrComplement" wire:model="newAddress.complement"></div>
                             <div class="col-md-3">
                                 <label class="form-label" for="addrCity">Município</label>
-                                <input type="text" @class(['form-control', 'is-invalid' => $errors->has('newAddress.city')]) id="addrCity" wire:model.defer="newAddress.city">
+                                <input type="text" @class(['form-control', 'is-invalid' => $errors->has('newAddress.city')]) id="addrCity" wire:model="newAddress.city">
                                 @error('newAddress.city')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             </div>
                             <div class="col-md-2">
                                 <label class="form-label" for="addrUf">UF</label>
-                                <select @class(['form-select', 'is-invalid' => $errors->has('newAddress.uf')]) id="addrUf" wire:model.defer="newAddress.uf">
+                                <select @class(['form-select', 'is-invalid' => $errors->has('newAddress.uf')]) id="addrUf" wire:model="newAddress.uf">
                                     <option value="">Escolha</option>
                                     @foreach ($ufs as $uf)<option value="{{ $uf }}">{{ $uf }}</option>@endforeach
                                 </select>
@@ -118,11 +118,11 @@
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <label class="form-label" for="cjCenterjob">Centro de trabalho</label>
-                                <input type="text" @class(['form-control', 'is-invalid' => $errors->has('centerjob.centerjob')]) id="cjCenterjob" wire:model.defer="centerjob.centerjob" placeholder="Ex.: ENGELCAC">
+                                <input type="text" @class(['form-control', 'is-invalid' => $errors->has('centerjob.centerjob')]) id="cjCenterjob" wire:model="centerjob.centerjob" placeholder="Ex.: ENGELCAC">
                                 @error('centerjob.centerjob')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             </div>
-                            <div class="col-md-3"><label class="form-label" for="cjCenter">Centro</label><input type="text" class="form-control" id="cjCenter" wire:model.defer="centerjob.center" placeholder="Ex.: 5503"></div>
-                            <div class="col-md-3"><label class="form-label" for="cjDeposit">Depósito</label><input type="text" class="form-control" id="cjDeposit" wire:model.defer="centerjob.deposit" placeholder="Ex.: 5011"></div>
+                            <div class="col-md-3"><label class="form-label" for="cjCenter">Centro</label><input type="text" class="form-control" id="cjCenter" wire:model="centerjob.center" placeholder="Ex.: 5503"></div>
+                            <div class="col-md-3"><label class="form-label" for="cjDeposit">Depósito</label><input type="text" class="form-control" id="cjDeposit" wire:model="centerjob.deposit" placeholder="Ex.: 5011"></div>
                         </div>
                         <div class="d-flex justify-content-end gap-2 mt-3">
                             <button type="button" class="btn btn-outline-secondary btn-sm btn-dash" wire:click="cancelCenterjob">Cancelar</button>
@@ -164,19 +164,19 @@
                             <div class="row g-3">
                                 <div class="col-md-5">
                                     <label class="form-label" for="contractNumber">Número do contrato</label>
-                                    <input type="text" @class(['form-control', 'is-invalid' => $errors->has('contractNumber')]) id="contractNumber" wire:model.defer="contractNumber" maxlength="255">
+                                    <input type="text" @class(['form-control', 'is-invalid' => $errors->has('contractNumber')]) id="contractNumber" wire:model="contractNumber" maxlength="255">
                                     @error('contractNumber')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
                                 <div class="col-md-3">
                                     <label class="form-label" for="contractDateEnd">Validade</label>
-                                    <input type="date" @class(['form-control', 'is-invalid' => $errors->has('contractDateEnd')]) id="contractDateEnd" wire:model.defer="contractDateEnd">
+                                    <input type="date" @class(['form-control', 'is-invalid' => $errors->has('contractDateEnd')]) id="contractDateEnd" wire:model="contractDateEnd">
                                     @error('contractDateEnd')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
                                 <div class="col-md-4">
                                     <span class="form-label d-block">Tipo</span>
                                     <div class="d-flex gap-3">
-                                        <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="contractService" wire:model="contractService"><label class="form-check-label" for="contractService">Serviços</label></div>
-                                        <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="contractConstruction" wire:model="contractConstruction"><label class="form-check-label" for="contractConstruction">Construção</label></div>
+                                        <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="contractService" wire:model.live="contractService"><label class="form-check-label" for="contractService">Serviços</label></div>
+                                        <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="contractConstruction" wire:model.live="contractConstruction"><label class="form-check-label" for="contractConstruction">Construção</label></div>
                                     </div>
                                     @error('contractService')<div class="text-danger small">{{ $message }}</div>@enderror
                                 </div>
@@ -187,18 +187,18 @@
                                     <h6>Atividades liberadas <x-ops.badge sm tone="teal" :label="count($contractSelectedServices) . ' ' . (count($contractSelectedServices) === 1 ? 'marcada' : 'marcadas')" /></h6>
                                     @error('contractSelectedServices')<p class="text-danger">{{ $message }}</p>@enderror
                                 </div>
-                                <x-ops.search wire:model.debounce.500ms="contractActivitySearch" placeholder="Buscar atividade" label="Buscar atividade" />
+                                <x-ops.search wire:model.live.debounce.500ms="contractActivitySearch" placeholder="Buscar atividade" label="Buscar atividade" />
                             </div>
                             <div class="ops-company-grid">
                                 @forelse ($activities as $activity)
                                     @php $on = in_array((string) $activity->id, array_map('strval', $contractSelectedServices), true); @endphp
                                     <div @class(['ops-company-activity', 'is-on' => $on]) wire:key="activity-{{ $activity->id }}">
                                         <div class="form-check">
-                                            <input class="form-check-input" type="checkbox" value="{{ $activity->id }}" wire:model="contractSelectedServices" id="activity{{ $activity->id }}">
+                                            <input class="form-check-input" type="checkbox" value="{{ $activity->id }}" wire:model.live="contractSelectedServices" id="activity{{ $activity->id }}">
                                             <label class="form-check-label fw-semibold" for="activity{{ $activity->id }}">{{ $activity->service }}</label>
                                         </div>
                                         <div class="form-check form-switch">
-                                            <input class="form-check-input" type="checkbox" wire:model.defer="contractServiceDispatch.{{ $activity->id }}" id="dispatch{{ $activity->id }}" @disabled(!$on)>
+                                            <input class="form-check-input" type="checkbox" wire:model="contractServiceDispatch.{{ $activity->id }}" id="dispatch{{ $activity->id }}" @disabled(!$on)>
                                             <label class="form-check-label small" for="dispatch{{ $activity->id }}">Permitir despacho</label>
                                         </div>
                                     </div>
@@ -251,15 +251,15 @@
                         <div class="row g-3">
                             <div class="col-md-5">
                                 <label class="form-label" for="branchName">Nome da unidade</label>
-                                <input type="text" @class(['form-control', 'is-invalid' => $errors->has('branchName')]) id="branchName" wire:model.defer="branchName">
+                                <input type="text" @class(['form-control', 'is-invalid' => $errors->has('branchName')]) id="branchName" wire:model="branchName">
                                 @error('branchName')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label" for="branchEmail">E-mail</label>
-                                <input type="email" @class(['form-control', 'is-invalid' => $errors->has('branchEmail')]) id="branchEmail" wire:model.defer="branchEmail">
+                                <input type="email" @class(['form-control', 'is-invalid' => $errors->has('branchEmail')]) id="branchEmail" wire:model="branchEmail">
                                 @error('branchEmail')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             </div>
-                            <div class="col-md-3"><label class="form-label" for="branchTelephone">Telefone</label><input type="text" class="form-control" id="branchTelephone" wire:model.defer="branchTelephone"></div>
+                            <div class="col-md-3"><label class="form-label" for="branchTelephone">Telefone</label><input type="text" class="form-control" id="branchTelephone" wire:model="branchTelephone"></div>
                         </div>
                         <div class="d-flex justify-content-end gap-2 mt-3">
                             <button type="button" class="btn btn-outline-secondary btn-sm btn-dash" wire:click="cancelBranch">Cancelar</button>
@@ -269,10 +269,10 @@
                 @endif
                 <div class="ops-modal-box">
                     <div class="row g-3 align-items-end">
-                        <div class="col-md-4"><label class="form-label" for="branchSearch">Empresa já cadastrada</label><input type="search" class="form-control" id="branchSearch" wire:model.debounce.500ms="branchSearch" placeholder="Nome ou e-mail"></div>
+                        <div class="col-md-4"><label class="form-label" for="branchSearch">Empresa já cadastrada</label><input type="search" class="form-control" id="branchSearch" wire:model.live.debounce.500ms="branchSearch" placeholder="Nome ou e-mail"></div>
                         <div class="col-md-5">
                             <label class="form-label" for="branchAttach">Associar como unidade</label>
-                            <select class="form-select" id="branchAttach" wire:model="branchAttachId">
+                            <select class="form-select" id="branchAttach" wire:model.live="branchAttachId">
                                 <option value="">{{ $branchCandidates->isEmpty() ? 'Nenhuma empresa livre' : 'Escolha a empresa' }}</option>
                                 @foreach ($branchCandidates as $candidate)
                                     <option value="{{ $candidate->id }}">{{ $candidate->name }} · {{ $candidate->email }}</option>
@@ -322,7 +322,7 @@
                         <div class="ops-modal-box mb-0" wire:key="permission-{{ $groupKey }}">
                             <div class="ops-company-perm-head">
                                 <div class="form-check form-switch mb-0">
-                                    <input class="form-check-input" type="checkbox" id="perm_{{ $groupKey }}" wire:model.defer="partnerGrantPermissions.{{ $this->permissionInputKey($groupKey) }}">
+                                    <input class="form-check-input" type="checkbox" id="perm_{{ $groupKey }}" wire:model="partnerGrantPermissions.{{ $this->permissionInputKey($groupKey) }}">
                                     <label class="form-check-label fw-bold" for="perm_{{ $groupKey }}">{{ $group['label'] }}</label>
                                 </div>
                                 <button type="button" class="ops-company-link" wire:click="setGroupPermissions('{{ $groupKey }}', true)">Marcar todas</button>
@@ -330,7 +330,7 @@
                             </div>
                             @foreach ($group['items'] as $permissionKey => $label)
                                 <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" id="perm_{{ $this->permissionInputKey($permissionKey) }}" wire:model.defer="partnerGrantPermissions.{{ $this->permissionInputKey($permissionKey) }}">
+                                    <input class="form-check-input" type="checkbox" id="perm_{{ $this->permissionInputKey($permissionKey) }}" wire:model="partnerGrantPermissions.{{ $this->permissionInputKey($permissionKey) }}">
                                     <label class="form-check-label small" for="perm_{{ $this->permissionInputKey($permissionKey) }}">{{ $label }}</label>
                                 </div>
                             @endforeach
@@ -349,7 +349,7 @@
                     <div class="row g-3 align-items-end">
                         <div class="col-md-8">
                             <label class="form-label" for="registrationWorkbook">Ficha preenchida</label>
-                            <input type="file" @class(['form-control', 'is-invalid' => $errors->has('registrationWorkbook')]) id="registrationWorkbook" wire:model="registrationWorkbook" accept=".xlsx,.xls">
+                            <input type="file" @class(['form-control', 'is-invalid' => $errors->has('registrationWorkbook')]) id="registrationWorkbook" wire:model.live="registrationWorkbook" accept=".xlsx,.xls">
                             @error('registrationWorkbook')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
                         <div class="col-md-4 d-grid"><button type="button" class="btn btn-primary btn-dash" wire:click="processUserRegistrationWorkbook" wire:loading.attr="disabled" wire:target="processUserRegistrationWorkbook,registrationWorkbook"><i class="ri-shield-check-line" aria-hidden="true"></i> Conferir ficha</button></div>

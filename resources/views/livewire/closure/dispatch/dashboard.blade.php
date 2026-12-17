@@ -360,7 +360,7 @@
         <div class="row g-3 align-items-end">
             <div class="col-6 col-md-2">
                 <label class="form-label small mb-1" for="dash-type">Tipo</label>
-                <select id="dash-type" class="form-select form-select-sm" wire:model="filterType">
+                <select id="dash-type" class="form-select form-select-sm" wire:model.live="filterType">
                     <option value="">Todos</option>
                     <option value="P">P - Passivo</option>
                     <option value="M">M - Meta atual</option>
@@ -369,7 +369,7 @@
             </div>
             <div class="col-12 col-md-4">
                 <label class="form-label small mb-1" for="dash-company">Empresa (posse atual)</label>
-                <select id="dash-company" class="form-select form-select-sm" wire:model="filterCompany">
+                <select id="dash-company" class="form-select form-select-sm" wire:model.live="filterCompany">
                     <option value="">Todas</option>
                     @foreach ($companies as $company)
                         <option value="{{ $company->id }}">{{ $company->name }}</option>
@@ -378,11 +378,11 @@
             </div>
             <div class="col-6 col-md-2">
                 <label class="form-label small mb-1" for="dash-from">No status desde</label>
-                <input id="dash-from" type="date" class="form-control form-control-sm" wire:model="dateFrom">
+                <input id="dash-from" type="date" class="form-control form-control-sm" wire:model.live="dateFrom">
             </div>
             <div class="col-6 col-md-2">
                 <label class="form-label small mb-1" for="dash-to">Até</label>
-                <input id="dash-to" type="date" class="form-control form-control-sm" wire:model="dateTo">
+                <input id="dash-to" type="date" class="form-control form-control-sm" wire:model.live="dateTo">
             </div>
         </div>
     </section>

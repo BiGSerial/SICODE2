@@ -46,7 +46,7 @@
             <div class="row g-3 align-items-end">
                 <div class="col-12 col-lg-9">
                     <label class="form-label fw-semibold text-uppercase small" for="adsNotesInput">Notas</label>
-                    <textarea id="adsNotesInput" class="form-control" rows="3" wire:model.defer="notesInput" placeholder="Ex.: 4001800922, 4001800923"></textarea>
+                    <textarea id="adsNotesInput" class="form-control" rows="3" wire:model="notesInput" placeholder="Ex.: 4001800922, 4001800923"></textarea>
                 </div>
                 <div class="col-12 col-lg-3 d-flex gap-2">
                     @if ($canRequest)
@@ -108,7 +108,7 @@
                     <tbody>
                         @foreach ($previewItems as $item)
                             <tr wire:key="preview_{{ $item['note_number'] }}">
-                                <td><input type="checkbox" class="form-check-input" wire:model="selectedPreviewItems" value="{{ $item['note_number'] }}" aria-label="Selecionar a nota {{ $item['note_number'] }}"></td>
+                                <td><input type="checkbox" class="form-check-input" wire:model.live="selectedPreviewItems" value="{{ $item['note_number'] }}" aria-label="Selecionar a nota {{ $item['note_number'] }}"></td>
                                 <td><x-ops.note :note="$item['note_number']" /></td>
                                 <td><x-ops.badge :tone="$item['status_tone']" :label="$item['status_label']" /></td>
                                 <td>
@@ -151,12 +151,12 @@
     {{-- Listas: duas abas, só a aberta é consultada --}}
     <section class="ops-toolbar" aria-label="Filtros das solicitações">
         <div class="ops-toolbar-row">
-            <x-ops.segmented name="adsTab" label="Lista" wire:model="tab" :options="$tabs" />
+            <x-ops.segmented name="adsTab" label="Lista" wire:model.live="tab" :options="$tabs" />
 
             @if ($isActive)
-                <x-ops.search wire:model.debounce.500ms="activeSearch" placeholder="Buscar notas (separe por vírgula ou espaço)…" label="Buscar nota em andamento" />
+                <x-ops.search wire:model.live.debounce.500ms="activeSearch" placeholder="Buscar notas (separe por vírgula ou espaço)…" label="Buscar nota em andamento" />
             @else
-                <x-ops.search wire:model.debounce.500ms="historySearch" placeholder="Buscar notas (separe por vírgula ou espaço)…" label="Buscar nota no histórico" />
+                <x-ops.search wire:model.live.debounce.500ms="historySearch" placeholder="Buscar notas (separe por vírgula ou espaço)…" label="Buscar nota no histórico" />
             @endif
 
             <span class="ops-toolbar-spacer"></span>
@@ -171,7 +171,7 @@
         <div class="ops-toolbar-row">
             @if ($companyChoices->count() > 1)
                 <span class="ops-toolbar-label">Empresa</span>
-                <select class="form-select form-select-sm w-auto" wire:model="partnerCompanyFilter" aria-label="Empresa da solicitação">
+                <select class="form-select form-select-sm w-auto" wire:model.live="partnerCompanyFilter" aria-label="Empresa da solicitação">
                     <option value="">Todas as empresas permitidas</option>
                     @foreach ($companyChoices as $company)
                         <option value="{{ $company->id }}">{{ $company->name }}</option>
@@ -181,8 +181,8 @@
 
             @if (!$isActive)
                 <span class="ops-toolbar-label">Período</span>
-                <input type="date" class="form-control form-control-sm w-auto" wire:model="historyStart" aria-label="Criadas a partir de">
-                <input type="date" class="form-control form-control-sm w-auto" wire:model="historyEnd" aria-label="Criadas até">
+                <input type="date" class="form-control form-control-sm w-auto" wire:model.live="historyStart" aria-label="Criadas a partir de">
+                <input type="date" class="form-control form-control-sm w-auto" wire:model.live="historyEnd" aria-label="Criadas até">
 
                 @if (count($this->listFilterPayload()['defs']))
                     <span class="ops-toolbar-label">Filtros</span>

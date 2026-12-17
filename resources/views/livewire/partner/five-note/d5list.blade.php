@@ -22,11 +22,11 @@
 
     <section class="ops-toolbar" aria-label="Filtros das D5">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar por nota, ordem, PEP ou local…" label="Buscar D5">
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar por nota, ordem, PEP ou local…" label="Buscar D5">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#multiSearchModal" title="Busca em massa" aria-label="Busca em massa"><i class="ri-checkbox-multiple-blank-line" aria-hidden="true"></i></button>
             </x-ops.search>
 
-            <x-ops.segmented name="d5Show" label="Mostrar" wire:model="passiveFilter" :options="$tabs" />
+            <x-ops.segmented name="d5Show" label="Mostrar" wire:model.live="passiveFilter" :options="$tabs" />
 
             <span class="ops-toolbar-spacer"></span>
 
@@ -37,9 +37,9 @@
 
         <div class="ops-toolbar-row">
             <span class="ops-toolbar-label">Período</span>
-            <input type="month" class="form-control form-control-sm w-auto" wire:model="month" aria-label="Mês de despacho">
-            <input type="date" class="form-control form-control-sm w-auto" wire:model="startDate" aria-label="Despachada a partir de">
-            <input type="date" class="form-control form-control-sm w-auto" wire:model="endDate" aria-label="Despachada até">
+            <input type="month" class="form-control form-control-sm w-auto" wire:model.live="month" aria-label="Mês de despacho">
+            <input type="date" class="form-control form-control-sm w-auto" wire:model.live="startDate" aria-label="Despachada a partir de">
+            <input type="date" class="form-control form-control-sm w-auto" wire:model.live="endDate" aria-label="Despachada até">
             @if (count($this->listFilterPayload()['defs']))
                 <span class="ops-toolbar-label">Filtros</span>
                 <x-ops.filters :payload="$this->listFilterPayload()" />
@@ -135,7 +135,7 @@
                                     <td>{{ $five->company?->name ?? '—' }}</td>
                                     <td class="text-end">
                                         @if ($canFinish)
-                                            <button type="button" class="btn btn-primary btn-sm ops-action" wire:click="$emitTo('partner.five-note.actions.finish-d5', 'getInfoResponse', {{ $five->id }})"><i class="ri-check-double-line" aria-hidden="true"></i> Concluir</button>
+                                            <button type="button" class="btn btn-primary btn-sm ops-action" wire:click="$dispatchTo('partner.five-note.actions.finish-d5', 'getInfoResponse', [{{ $five->id }}])"><i class="ri-check-double-line" aria-hidden="true"></i> Concluir</button>
                                         @else
                                             <button type="button" class="btn btn-outline-secondary btn-sm ops-action" disabled title="Seu perfil não tem permissão para concluir D5"><i class="ri-check-double-line" aria-hidden="true"></i> Concluir</button>
                                         @endif
@@ -164,7 +164,7 @@
                 </div>
                 <div class="modal-body">
                     <p class="ops-modal-note">Cole uma nota, ordem ou PEP por linha.</p>
-                    <textarea class="form-control" rows="12" wire:model.defer="multiSearch" aria-label="Termos da busca em massa" placeholder="Cole aqui as notas/OV (uma por linha)"></textarea>
+                    <textarea class="form-control" rows="12" wire:model="multiSearch" aria-label="Termos da busca em massa" placeholder="Cole aqui as notas/OV (uma por linha)"></textarea>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary btn-dash" data-bs-dismiss="modal">Fechar</button>

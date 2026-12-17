@@ -293,7 +293,7 @@
                                                             <td class="text-center">
                                                                 <input class="form-check-input border border-1 border-secondary"
                                                                     type="checkbox" value="{{ $file->id }}"
-                                                                    wire:model.defer="selectedFiles">
+                                                                    wire:model="selectedFiles">
                                                             </td>
                                                             <td>{{ $file->Service->service ?? '' }}</td>
                                                             <td class="text-center">
@@ -411,7 +411,7 @@
                                         </div>
 
                                         <div class="mt-3">
-                                            <textarea class="form-control" wire:model.defer="newComment" rows="2"
+                                            <textarea class="form-control" wire:model="newComment" rows="2"
                                                 placeholder="Digite seu comentario..."></textarea>
                                             <button class="btn btn-primary btn-sm mt-2" wire:click="addComment"
                                                 wire:loading.attr="disabled" wire:target="addComment">
@@ -477,7 +477,7 @@
             }
 
             registerLivewireHook();
-            document.addEventListener('livewire:load', registerLivewireHook);
+            document.addEventListener('livewire:initialized', registerLivewireHook);
         })();
     </script>
 @endonce

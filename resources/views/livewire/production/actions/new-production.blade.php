@@ -333,7 +333,7 @@
                             <div class="production-edit-modal__controls">
                                 <div>
                                     <label class="form-label" for="edit_production_company">Empresa</label>
-                                    <select id="edit_production_company" class="form-select" wire:model="companySelected">
+                                    <select id="edit_production_company" class="form-select" wire:model.live="companySelected">
                                         <option value="" selected>Selecione</option>
                                         @if ($companies && $companies->count())
                                             @foreach ($companies as $company)
@@ -348,7 +348,7 @@
 
                                 <div>
                                     <label class="form-label" for="edit_production_user">Usuário</label>
-                                    <select id="edit_production_user" class="form-select" wire:model.defer="userSelected">
+                                    <select id="edit_production_user" class="form-select" wire:model="userSelected">
                                         @if ($users && $users->count())
                                             <option value="" selected>Selecione um usuário</option>
                                             @foreach ($users as $user)
@@ -364,7 +364,7 @@
                                 </div>
 
                                 <div class="production-edit-modal__toggle">
-                                    <input class="form-check-input" type="checkbox" wire:model.defer="ri" id="ri_checkbox">
+                                    <input class="form-check-input" type="checkbox" wire:model="ri" id="ri_checkbox">
                                     <label class="production-edit-modal__toggle-label" for="ri_checkbox">
                                         Retorno interno
                                     </label>

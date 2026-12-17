@@ -17,13 +17,13 @@
             <input id="ri-p-from" type="date" class="form-control form-control-sm w-auto" wire:model.lazy="from" max="{{ now()->toDateString() }}">
             <label class="form-label small mb-0" for="ri-p-to">Até</label>
             <input id="ri-p-to" type="date" class="form-control form-control-sm w-auto" wire:model.lazy="to" max="{{ now()->toDateString() }}">
-            <select class="form-select form-select-sm w-auto" wire:model="origin" aria-label="Origem">
+            <select class="form-select form-select-sm w-auto" wire:model.live="origin" aria-label="Origem">
                 <option value="">Todas as origens</option>
                 @foreach ($origins as $key => $label)
                     <option value="{{ $key }}">{{ $label }}</option>
                 @endforeach
             </select>
-            <select class="form-select form-select-sm w-auto" wire:model="destination" aria-label="Destino">
+            <select class="form-select form-select-sm w-auto" wire:model.live="destination" aria-label="Destino">
                 <option value="">Todos os destinos</option>
                 @foreach ($destinations as $uuid => $label)
                     <option value="{{ $uuid }}">{{ $label }}</option>

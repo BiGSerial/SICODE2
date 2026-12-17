@@ -37,7 +37,7 @@
 
                     <label class="form-label">Ação</label>
                     <div class="mb-2">
-                        <x-ops.segmented name="hiringEditAction" label="Ação da viabilidade" wire:model="newsend" :options="['0' => 'Alterar destino', '1' => 'Recontratação']" />
+                        <x-ops.segmented name="hiringEditAction" label="Ação da viabilidade" wire:model.live="newsend" :options="['0' => 'Alterar destino', '1' => 'Recontratação']" />
                     </div>
                     <p class="ops-modal-note">
                         @if ($newsend)
@@ -53,7 +53,7 @@
                     <div class="row g-3">
                         <div class="col-12 col-lg-6">
                             <label class="form-label" for="hiringEditCompany">Parceira</label>
-                            <select id="hiringEditCompany" class="form-select form-select-sm @error('companyS') is-invalid @enderror" wire:model="companyS">
+                            <select id="hiringEditCompany" class="form-select form-select-sm @error('companyS') is-invalid @enderror" wire:model.live="companyS">
                                 <option value="">—</option>
                                 @foreach ($companies as $company)
                                     <option value="{{ $company->id }}">{{ $company->name }}</option>
@@ -66,7 +66,7 @@
 
                         <div class="col-12 col-lg-6">
                             <label class="form-label" for="hiringEditUser">Responsável</label>
-                            <select id="hiringEditUser" class="form-select form-select-sm @error('user_s') is-invalid @enderror" wire:model="user_s">
+                            <select id="hiringEditUser" class="form-select form-select-sm @error('user_s') is-invalid @enderror" wire:model.live="user_s">
                                 <option value="">—</option>
                                 @foreach ($users as $user)
                                     <option value="{{ $user->id }}">{{ $user->name }}</option>

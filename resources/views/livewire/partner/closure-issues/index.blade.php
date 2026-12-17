@@ -110,9 +110,9 @@
 
     <section class="ops-toolbar" aria-label="Filtros das pendências">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar por nota ou ordem…" label="Buscar pendência" />
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar por nota ou ordem…" label="Buscar pendência" />
 
-            <x-ops.segmented name="partnerIssuesTab" label="Situação da pendência" wire:model="status" :options="$tabs" />
+            <x-ops.segmented name="partnerIssuesTab" label="Situação da pendência" wire:model.live="status" :options="$tabs" />
 
             <span class="ops-toolbar-spacer"></span>
 
@@ -175,7 +175,7 @@
                                     $waitingReply = in_array($issue->status, ['REQUESTED', 'RETURNED'], true);
                                     $canReply     = $waitingReply && $canRespond;
                                     $since        = $issue->requested_at ?? $issue->opened_at;
-                                    $sinceDays    = $since ? (int) $since->copy()->startOfDay()->diffInDays(now()->startOfDay()) : null;
+                                    $sinceDays    = $since ? (int) $since->copy()->startOfDay()->diffInDays(now()->startOfDay(), true) : null;
                                 @endphp
                                 <tr wire:key="closure-issue-{{ $issue->id }}">
                                     <td><x-ops.note :note="$issue->Order?->ordem ?? '—'" :sub="'Nota ' . ($issue->Order?->Note?->note ?? '—')" /></td>
@@ -229,7 +229,7 @@
                     <div class="modal-body">
                         <p class="ops-modal-note">Confirme que o depósito foi desbloqueado. As <strong>{{ $releasing->affected_count }}</strong> Ordem(ns) bloqueadas voltam, de uma vez, ao status que tinham antes do bloqueio.</p>
                         <label for="release-note" class="form-label fw-semibold text-uppercase small">Observação (opcional)</label>
-                        <textarea id="release-note" class="form-control" rows="3" wire:model.defer="releaseNote" maxlength="1000" placeholder="Ex.: depósito regularizado em 21/10."></textarea>
+                        <textarea id="release-note" class="form-control" rows="3" wire:model="releaseNote" maxlength="1000" placeholder="Ex.: depósito regularizado em 21/10."></textarea>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-outline-secondary btn-dash" wire:click="cancelRelease">Cancelar</button>

@@ -32,13 +32,13 @@
 
     <section class="ops-toolbar" aria-label="Filtros dos usuários">
         <div class="ops-toolbar-row">
-            <x-ops.search data-tour="usu.busca" wire:model.debounce.500ms="search" placeholder="Nome (mesmo incompleto), e-mail, matrícula ou ID…" label="Buscar usuário">
+            <x-ops.search data-tour="usu.busca" wire:model.live.debounce.500ms="search" placeholder="Nome (mesmo incompleto), e-mail, matrícula ou ID…" label="Buscar usuário">
                 <button type="button" class="btn btn-outline-secondary btn-sm" wire:click="openBulk" title="Busca em massa: cole vários e-mails, matrículas ou IDs" aria-label="Busca em massa">
                     <i class="ri-list-check-2" aria-hidden="true"></i>
                 </button>
             </x-ops.search>
 
-            <x-ops.segmented name="usersTab" label="Situação do acesso" wire:model="tab" :options="['active' => 'Com acesso', 'deleted' => 'Removidos', 'all' => 'Todos']" />
+            <x-ops.segmented name="usersTab" label="Situação do acesso" wire:model.live="tab" :options="['active' => 'Com acesso', 'deleted' => 'Removidos', 'all' => 'Todos']" />
 
             <span class="ops-toolbar-spacer"></span>
 
@@ -128,7 +128,7 @@
                                     $match     = $matches[(string) $user->id] ?? null;
                                 @endphp
                                 <tr wire:key="user-{{ $user->id }}" @class(['ops-users-removed' => $removed])>
-                                    <td><input class="form-check-input" type="checkbox" data-ops-row value="{{ $user->id }}" wire:model.defer="selected" aria-label="Selecionar {{ $user->name }}" @change="recount()"></td>
+                                    <td><input class="form-check-input" type="checkbox" data-ops-row value="{{ $user->id }}" wire:model="selected" aria-label="Selecionar {{ $user->name }}" @change="recount()"></td>
                                     <td class="is-left">
                                         <div class="ops-person">
                                             <span class="ops-avatar" aria-hidden="true">{{ mb_strtoupper($initials) }}</span>
@@ -277,7 +277,7 @@
         <x-ops.modal title="Busca em massa" eyebrow="Usuários" close="closeBulk">
             <p class="ops-modal-note">Cole um por linha (ou separados por vírgula): e-mail, matrícula ou ID. A lista mostra só quem for encontrado.</p>
             <label class="form-label" for="usersBulkText">E-MAILS, MATRÍCULAS OU IDS</label>
-            <textarea id="usersBulkText" class="form-control" rows="8" wire:model.defer="bulkText"></textarea>
+            <textarea id="usersBulkText" class="form-control" rows="8" wire:model="bulkText"></textarea>
             <x-slot name="footer">
                 <button type="button" class="btn btn-outline-secondary btn-dash" wire:click="closeBulk">Fechar</button>
                 <button type="button" class="btn btn-primary btn-dash" wire:click="applyBulk"><i class="ri-search-line" aria-hidden="true"></i> Buscar</button>

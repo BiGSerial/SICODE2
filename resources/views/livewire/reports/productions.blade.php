@@ -51,7 +51,7 @@
             <div class="col-12 col-md-6 col-xl-4">
                 <label class="form-label small mb-1" for="pr-search">Buscar</label>
                 <div class="input-group input-group-sm">
-                    <input id="pr-search" type="search" class="form-control" wire:model.debounce.700ms="search" placeholder="Nota, ordem, material, grupo 2 ou 5 (use * como curinga)">
+                    <input id="pr-search" type="search" class="form-control" wire:model.live.debounce.700ms="search" placeholder="Nota, ordem, material, grupo 2 ou 5 (use * como curinga)">
                     <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#buscar_multi" type="button" title="Busca por várias notas, materiais ou ordens">
                         <i class="ri-file-copy-line"></i>
                     </button>
@@ -66,7 +66,7 @@
             @if ($canPickCompany)
                 <div class="col-12 col-md-6 col-xl-2">
                     <label class="form-label small mb-1" for="pr-company">Empresa</label>
-                    <select id="pr-company" class="form-select form-select-sm" wire:model="company">
+                    <select id="pr-company" class="form-select form-select-sm" wire:model.live="company">
                         <option value="">Todas</option>
                         @foreach ($companyList as $c)
                             <option value="{{ $c->id }}">{{ $c->name }}</option>
@@ -76,7 +76,7 @@
             @endif
             <div class="col-12 col-md-6 col-xl-3">
                 <label class="form-label small mb-1" for="pr-user">Pessoa</label>
-                <select id="pr-user" class="form-select form-select-sm" wire:model="selectedUser">
+                <select id="pr-user" class="form-select form-select-sm" wire:model.live="selectedUser">
                     <option value="">Todas as pessoas</option>
                     @foreach ($peopleList as $person)
                         <option value="{{ $person->id }}">{{ $person->name }}</option>
@@ -85,7 +85,7 @@
             </div>
             <div class="col-12 col-md-6 col-xl-3">
                 <label class="form-label small mb-1" for="pr-confirmed">Contabilização</label>
-                <select id="pr-confirmed" class="form-select form-select-sm" wire:model="confirmed">
+                <select id="pr-confirmed" class="form-select form-select-sm" wire:model.live="confirmed">
                     <option value="">Todas</option>
                     <option value="sim">Contabilizado</option>
                     <option value="nao">Não contabilizado</option>
@@ -94,7 +94,7 @@
 
             <div class="col-12 col-md-6 col-xl-4">
                 <label class="form-label small mb-1" for="pr-services">Atividades <span class="text-muted">(Ctrl para várias)</span></label>
-                <select id="pr-services" class="form-select form-select-sm" wire:model="service" multiple size="5">
+                <select id="pr-services" class="form-select form-select-sm" wire:model.live="service" multiple size="5">
                     @foreach ($serviceList as $item)
                         <option value="{{ $item->uuid }}">{{ $item->service }}</option>
                     @endforeach
@@ -102,7 +102,7 @@
             </div>
             <div class="col-12 col-md-6 col-xl-4">
                 <label class="form-label small mb-1" for="pr-conclusions">Conclusões <span class="text-muted">(Ctrl para várias)</span></label>
-                <select id="pr-conclusions" class="form-select form-select-sm" wire:model="conclusions" multiple size="5">
+                <select id="pr-conclusions" class="form-select form-select-sm" wire:model.live="conclusions" multiple size="5">
                     <option value="{{ Data::NO_CONCLUSION }}">{{ Data::NO_CONCLUSION }}</option>
                     @foreach ($conclusionList as $item)
                         <option value="{{ $item['value'] }}">{{ $item['label'] }}</option>
@@ -113,7 +113,7 @@
                 <div class="row g-3">
                     <div class="col-6">
                         <label class="form-label small mb-1" for="pr-doe">Órgão externo</label>
-                        <select id="pr-doe" class="form-select form-select-sm" wire:model="doe">
+                        <select id="pr-doe" class="form-select form-select-sm" wire:model.live="doe">
                             <option value="">Todos</option>
                             <option value="sim">Depende</option>
                             <option value="nao">Não depende</option>
@@ -121,7 +121,7 @@
                     </div>
                     <div class="col-6">
                         <label class="form-label small mb-1" for="pr-ma">Meio ambiente</label>
-                        <select id="pr-ma" class="form-select form-select-sm" wire:model="ma">
+                        <select id="pr-ma" class="form-select form-select-sm" wire:model.live="ma">
                             <option value="">Todos</option>
                             <option value="sim">Depende</option>
                             <option value="nao">Não depende</option>
@@ -129,11 +129,11 @@
                     </div>
                     <div class="col-12">
                         <div class="form-check form-switch mb-1">
-                            <input id="pr-open" class="form-check-input" type="checkbox" role="switch" wire:model="complete">
+                            <input id="pr-open" class="form-check-input" type="checkbox" role="switch" wire:model.live="complete">
                             <label class="form-check-label small" for="pr-open">Incluir em aberto</label>
                         </div>
                         <div class="form-check form-switch mb-0">
-                            <input id="pr-ri" class="form-check-input" type="checkbox" role="switch" wire:model="d5">
+                            <input id="pr-ri" class="form-check-input" type="checkbox" role="switch" wire:model.live="d5">
                             <label class="form-check-label small" for="pr-ri">Incluir RI</label>
                         </div>
                     </div>
@@ -478,7 +478,7 @@
                 </div>
                 <div class="modal-body">
                     <label class="form-label small" for="advanceSearch">Um valor por linha (ou separados por vírgula/espaço)</label>
-                    <textarea class="form-control" id="advanceSearch" rows="10" wire:model.defer="advanceSearch"></textarea>
+                    <textarea class="form-control" id="advanceSearch" rows="10" wire:model="advanceSearch"></textarea>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Fechar</button>

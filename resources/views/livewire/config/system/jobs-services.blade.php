@@ -251,7 +251,7 @@
                                             </div>
                                         </td>
                                         <td class="text-end" title="{{ $job->failed_at->format('d/m/Y H:i:s') }}">
-                                            {{ Monitor::human($snap['now']->diffInSeconds($job->failed_at)) }}
+                                            {{ Monitor::human((int) $snap['now']->diffInSeconds($job->failed_at, true)) }}
                                         </td>
                                         <td class="text-end">
                                             <div class="btn-group btn-group-sm">
@@ -339,7 +339,7 @@
                                 <td class="fw-semibold" title="{{ $row->name }}">{{ $row->short }}</td>
                                 <td class="text-end">{{ $row->attempts }}</td>
                                 <td class="text-end">{{ Monitor::human((int) round($row->runtime_ms / 1000)) }}</td>
-                                <td class="text-end" title="{{ $row->finished_at->format('d/m/Y H:i:s') }}">{{ Monitor::human($snap['now']->diffInSeconds($row->finished_at)) }}</td>
+                                <td class="text-end" title="{{ $row->finished_at->format('d/m/Y H:i:s') }}">{{ Monitor::human((int) $snap['now']->diffInSeconds($row->finished_at, true)) }}</td>
                             </tr>
                         @empty
                             <tr>

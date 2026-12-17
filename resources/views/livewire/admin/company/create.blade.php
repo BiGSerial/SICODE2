@@ -6,13 +6,13 @@
 
             <div class="ops-modal-box">
                 <div class="form-check form-switch mb-0">
-                    <input wire:model="isBranch" class="form-check-input" type="checkbox" id="isBranch" role="switch">
+                    <input wire:model.live="isBranch" class="form-check-input" type="checkbox" id="isBranch" role="switch">
                     <label class="form-check-label fw-semibold" for="isBranch">É unidade de uma empresa já cadastrada</label>
                 </div>
                 @if ($isBranch)
                     <div class="mt-3">
                         <label class="form-label" for="parent_id">Matriz</label>
-                        <select wire:model="parent_id" id="parent_id" @class(['form-select', 'is-invalid' => $errors->has('parent_id')])>
+                        <select wire:model.live="parent_id" id="parent_id" @class(['form-select', 'is-invalid' => $errors->has('parent_id')])>
                             <option value="">Escolha a matriz</option>
                             @foreach ($parentCompanies as $parentCompany)
                                 <option value="{{ $parentCompany->id }}">{{ $parentCompany->name }}</option>
@@ -49,19 +49,19 @@
                 <div class="row g-3">
                     <div class="col-md-8">
                         <label for="newStreet" class="form-label">Endereço</label>
-                        <input wire:model.defer="street" type="text" class="form-control" id="newStreet" maxlength="255" autocomplete="off">
+                        <input wire:model="street" type="text" class="form-control" id="newStreet" maxlength="255" autocomplete="off">
                     </div>
                     <div class="col-md-4">
                         <label for="newComplement" class="form-label">Complemento</label>
-                        <input wire:model.defer="complement" type="text" class="form-control" id="newComplement" maxlength="255" autocomplete="off">
+                        <input wire:model="complement" type="text" class="form-control" id="newComplement" maxlength="255" autocomplete="off">
                     </div>
                     <div class="col-md-8">
                         <label for="newCity" class="form-label">Município</label>
-                        <input wire:model.defer="city" type="text" class="form-control" id="newCity" maxlength="255" autocomplete="off">
+                        <input wire:model="city" type="text" class="form-control" id="newCity" maxlength="255" autocomplete="off">
                     </div>
                     <div class="col-md-4">
                         <label for="newUf" class="form-label">UF</label>
-                        <select wire:model.defer="uf" id="newUf" class="form-select">
+                        <select wire:model="uf" id="newUf" class="form-select">
                             <option value="">Escolha</option>
                             @foreach ($ufs as $option)
                                 <option value="{{ $option }}">{{ $option }}</option>

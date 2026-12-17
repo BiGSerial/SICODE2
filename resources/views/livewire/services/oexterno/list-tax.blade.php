@@ -109,7 +109,7 @@
                         <span class="input-group-text bg-white"><i class="ri-search-line"></i></span>
                         <input type="text" class="form-control"
                             placeholder="Nota, município, entidade ou responsável"
-                            wire:model.debounce.400ms="search" autocomplete="off">
+                            wire:model.live.debounce.400ms="search" autocomplete="off">
                     </div>
                     <div class="collapse mt-2" id="taxWildHelp">
                         <div class="alert alert-light border small mb-0 py-2">
@@ -198,7 +198,7 @@
                                     $lastMovement = $ext->last_comment_at
                                         ? \Carbon\Carbon::parse($ext->last_comment_at)
                                         : null;
-                                    $daysAgo = $lastMovement?->diffInDays(now());
+                                    $daysAgo = $lastMovement?->diffInDays(now(), true);
                                     $movementClass = match (true) {
                                         $daysAgo === null => 'tax-movement--neutral',
                                         $daysAgo > 30 => 'tax-movement--danger',

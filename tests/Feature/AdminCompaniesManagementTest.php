@@ -162,7 +162,7 @@ it('só desativa empresa sem usuário e sem unidade ativa, e reativar devolve o 
 it('empresa nova já abre nos contratos', function () {
     Livewire::test(Create::class)->call('openCreate')->set('name', 'Nova')->set('email', 'nova@empresa.com')->call('save')
         ->assertHasNoErrors()->assertSet('open', false)
-        ->assertEmitted('openModal', (string) Company::query()->where('name', 'Nova')->value('id'), 'contratos');
+        ->assertDispatched('openModal', (string) Company::query()->where('name', 'Nova')->value('id'), 'contratos');
 });
 
 it('o Excel sai por job com os filtros da tela, uma linha por contrato', function () {

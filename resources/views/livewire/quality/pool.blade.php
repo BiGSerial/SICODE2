@@ -25,7 +25,7 @@
     {{-- Ferramentas --}}
     <section class="ops-toolbar" aria-label="Busca e filtros">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar por Nota ou OV" label="Buscar no Pool" />
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar por Nota ou OV" label="Buscar no Pool" />
             <span class="ops-toolbar-label">Status da Nota</span>
             <label class="visually-hidden" for="qpool-from">De</label>
             <input id="qpool-from" type="date" class="form-control form-control-sm w-auto" wire:model.lazy="dtFrom" title="Data do status da Nota a partir de">

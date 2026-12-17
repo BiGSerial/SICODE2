@@ -22,7 +22,7 @@
     <div class="container-fluid py-3">
         @php
             $noteDue = $note->dueDate();
-            $dueDiff = $noteDue instanceof Carbon ? now()->diffInDays($noteDue, false) : null;
+            $dueDiff = $noteDue instanceof Carbon ? (int) now()->diffInDays($noteDue, false) : null;
             $noteStatusBadge = [
                 'color' => 'secondary',
                 'text' => 'Sem prazo calculado',
@@ -277,11 +277,11 @@
                 }
 
                 $openedAt = $protest->dtAberturaNota;
-                $totalDays = $openedAt && $mainDeadline ? max($openedAt->diffInDays($mainDeadline), 1) : null;
+                $totalDays = $openedAt && $mainDeadline ? max((int) $openedAt->diffInDays($mainDeadline, true), 1) : null;
                 $elapsedDays =
-                    $openedAt && $mainDeadline ? min($openedAt->diffInDays(min($now, $mainDeadline)), $totalDays) : null;
+                    $openedAt && $mainDeadline ? min((int) $openedAt->diffInDays(min($now, $mainDeadline), true), $totalDays) : null;
                 $timelinePct = $totalDays && $elapsedDays !== null ? round(($elapsedDays / $totalDays) * 100) : null;
-                $daysDiff = $mainDeadline ? $now->diffInDays($mainDeadline, false) : null;
+                $daysDiff = $mainDeadline ? (int) $now->diffInDays($mainDeadline, false) : null;
 
                 if (!$mainDeadline) {
                     $globalStatus = ['color' => 'secondary', 'icon' => 'ri-question-line', 'text' => 'Sem prazo definido'];
@@ -656,9 +656,9 @@
 
                                                 $pct = 0;
                                                 if ($startAt && $dueAt) {
-                                                    $totalSeconds = max($dueAt->diffInSeconds($startAt), 1);
+                                                    $totalSeconds = max((int) $dueAt->diffInSeconds($startAt, true), 1);
                                                     $until = $finishAt ?: $nowRef;
-                                                 	  $spent = max(min($until->diffInSeconds($startAt), $totalSeconds), 0);
+                                                 	  $spent = max(min((int) $until->diffInSeconds($startAt, true), $totalSeconds), 0);
                                                     $pct = max(0, min(100, round(($spent / $totalSeconds) * 100)));
                                                 }
 
@@ -814,9 +814,9 @@
                                                                     $jFinish = $job->finished_at;
                                                                     $jPct = 0;
                                                                     if ($jStart && $jDue) {
-                                                                        $jTotal = max($jDue->diffInSeconds($jStart), 1);
+                                                                        $jTotal = max((int) $jDue->diffInSeconds($jStart, true), 1);
                                                                         $jUntil = $jFinish ?: now();
-                                                                        $jSpent = max(min($jUntil->diffInSeconds($jStart), $jTotal), 0);
+                                                                        $jSpent = max(min((int) $jUntil->diffInSeconds($jStart, true), $jTotal), 0);
                                                                         $jPct = max(0, min(100, round(($jSpent / $jTotal) * 100)));
                                                                     }
 

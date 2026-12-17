@@ -10,10 +10,10 @@
 
     <section class="ops-toolbar" aria-label="Filtros da auditoria">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="note" placeholder="Nota ou OV…" label="Buscar por nota ou OV" />
-            <x-ops.search wire:model.debounce.500ms="record" placeholder="ID da atividade…" label="Buscar pelo ID do registro" />
+            <x-ops.search wire:model.live.debounce.500ms="note" placeholder="Nota ou OV…" label="Buscar por nota ou OV" />
+            <x-ops.search wire:model.live.debounce.500ms="record" placeholder="ID da atividade…" label="Buscar pelo ID do registro" />
 
-            <x-ops.segmented name="auditPeriod" label="Período" wire:model="period" :options="\App\Http\Livewire\Admin\Audits\NoteAudit::PERIODS" />
+            <x-ops.segmented name="auditPeriod" label="Período" wire:model.live="period" :options="\App\Http\Livewire\Admin\Audits\NoteAudit::PERIODS" />
 
             @if ($period === 'custom')
                 <input type="date" class="form-control form-control-sm w-auto" wire:model.lazy="dateFrom" aria-label="De">

@@ -19,7 +19,7 @@
                     <div class="ops-modal-box h-100 mb-0">
                         <div class="ops-modal-section"><div><h6>2. Envie para conferir</h6><p>Nada é gravado agora: você vê antes o que vai mudar.</p></div></div>
                         <label class="visually-hidden" for="companyBulkFile">Planilha preenchida</label>
-                        <input type="file" id="companyBulkFile" @class(['form-control', 'is-invalid' => $errors->has('upload')]) wire:model="upload" accept=".xlsx" wire:loading.attr="disabled" wire:target="upload">
+                        <input type="file" id="companyBulkFile" @class(['form-control', 'is-invalid' => $errors->has('upload')]) wire:model.live="upload" accept=".xlsx" wire:loading.attr="disabled" wire:target="upload">
                         @error('upload')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         <div class="ops-person-sub mt-2" wire:loading wire:target="upload">Conferindo a planilha…</div>
                     </div>
@@ -59,7 +59,7 @@
                 </p>
 
                 @if ($rows)
-                    <div class="mb-2"><x-ops.segmented name="companyBulkFilter" label="O que mostrar" wire:model="filter" :options="['errors' => 'Erros', 'warn' => 'Avisos', 'changes' => 'Alterações', 'all' => 'Tudo']" /></div>
+                    <div class="mb-2"><x-ops.segmented name="companyBulkFilter" label="O que mostrar" wire:model.live="filter" :options="['errors' => 'Erros', 'warn' => 'Avisos', 'changes' => 'Alterações', 'all' => 'Tudo']" /></div>
                     <div class="ops-modal-card ops-modal-scroll"><table class="ops-table">
                         <colgroup><col style="width: 200px"><col style="width: 30%"><col style="width: 130px"><col></colgroup>
                         <thead><tr><th class="is-left">Aba e linha</th><th class="is-left">Item</th><th>Resultado</th><th class="is-left">Detalhe</th></tr></thead>

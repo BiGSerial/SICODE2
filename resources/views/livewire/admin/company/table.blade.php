@@ -13,7 +13,7 @@
             <button type="button" class="btn btn-light btn-sm btn-dash" wire:click="export" wire:loading.attr="disabled" wire:target="export">
                 <i class="ri-file-excel-2-line" aria-hidden="true"></i> Exportar Excel
             </button>
-            <button type="button" class="btn btn-light btn-sm btn-dash" wire:click="$emitTo('admin.company.bulk', 'openBulk')">
+            <button type="button" class="btn btn-light btn-sm btn-dash" wire:click="$dispatchTo('admin.company.bulk', 'openBulk')">
                 <i class="ri-file-upload-line" aria-hidden="true"></i> Planilha em massa
             </button>
             <button type="button" class="btn btn-primary btn-sm btn-dash" data-tour="emp.nova" wire:click="newCompany">
@@ -39,8 +39,8 @@
 
     <section class="ops-toolbar" aria-label="Filtros das empresas">
         <div class="ops-toolbar-row">
-            <x-ops.search data-tour="emp.busca" wire:model.debounce.500ms="search" placeholder="Empresa, contrato, município, e-mail ou atividade…" label="Buscar empresa ou contrato" />
-            <x-ops.segmented name="companiesTab" label="Situação da empresa" wire:model="tab" :options="['active' => 'Ativas', 'inactive' => 'Inativas', 'all' => 'Todas']" />
+            <x-ops.search data-tour="emp.busca" wire:model.live.debounce.500ms="search" placeholder="Empresa, contrato, município, e-mail ou atividade…" label="Buscar empresa ou contrato" />
+            <x-ops.segmented name="companiesTab" label="Situação da empresa" wire:model.live="tab" :options="['active' => 'Ativas', 'inactive' => 'Inativas', 'all' => 'Todas']" />
             <span class="ops-toolbar-spacer"></span>
             @if ($hasCriteria || $tab !== 'active')
                 <button type="button" class="ops-chips-clear" wire:click="clearAllCriteria"><i class="ri-filter-off-line" aria-hidden="true"></i> Limpar filtros</button>
