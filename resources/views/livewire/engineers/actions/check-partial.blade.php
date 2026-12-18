@@ -354,10 +354,9 @@
         </div>
     </div>
 
-</div>
 
-@pushOnce('css')
-    <style>
+{{-- Livewire 3: um elemento raiz por componente; o que estava fora da raiz veio para dentro dela. --}}
+<style>
         .work-show-modal {
             border: 0;
             border-radius: 8px;
@@ -618,7 +617,10 @@
             }
         }
     </style>
-@endpushOnce
+</div>
+
+@pushOnce('css')
+    @endpushOnce
 
 @pushOnce('script')
     <script>

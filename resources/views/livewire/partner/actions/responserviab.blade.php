@@ -339,10 +339,9 @@
             </div>
         </div>
     </div>
-</div>
 
-@pushOnce('css')
-    <style>
+{{-- Livewire 3: um elemento raiz por componente; o que estava fora da raiz veio para dentro dela. --}}
+<style>
         .work-card {
             border: 1px solid rgba(0, 0, 0, .08);
             border-radius: 8px;
@@ -436,7 +435,10 @@
 
         }
     </style>
-@endpushOnce
+</div>
+
+@pushOnce('css')
+    @endpushOnce
 
 @pushOnce('script')
     <script>
