@@ -48,7 +48,8 @@ function medicaoFinishFixture(): array
 $medicaoPending    = fn ($c) => collect($c->instance()->finishSteps)->filter(fn ($s) => $s->pending())->pluck('key')->values()->all();
 $medicaoDispatched = fn ($c) => collect($c->payload['effects']['dispatches'] ?? [])->pluck('event')->all();
 
-it('sem resultado e sem carta o passo a passo aponta os dois e o ENCERRAR não encerra', function () use ($medicaoPending, $medicaoDispatched) {
+it('com a carta obrigatória, sem resultado e sem carta o passo a passo aponta os dois e o ENCERRAR não encerra', function () use ($medicaoPending, $medicaoDispatched) {
+    config(['sicode.payment_letter.required' => true]);
     [$user, $production] = medicaoFinishFixture();
 
     $c = Livewire::actingAs($user)->test(Jobform::class)
@@ -68,6 +69,23 @@ it('sem resultado e sem carta o passo a passo aponta os dois e o ENCERRAR não e
     expect($medicaoDispatched($c))->not->toContain('alertar');
 
     // "Não há carta" com motivo curto também barra.
+    $c->set('noPaymentLetter', true)->set('noPaymentLetterReason', 'curto');
+    expect($medicaoPending($c))->toBe(['carta']);
+});
+
+it('carta opcional (padrão por ora): só o resultado é exigido; "não há carta" com motivo curto ainda barra', function () use ($medicaoPending) {
+    config(['sicode.payment_letter.required' => false]);
+    [$user, $production] = medicaoFinishFixture();
+
+    $c = Livewire::actingAs($user)->test(Jobform::class)
+        ->call('showProduction', $production->id)
+        ->assertSee('Carta de pagamento (opcional por ora)')->assertSee('(opcional por ora)');
+
+    expect($medicaoPending($c))->toBe(['resultado']);
+
+    $c->set('analise.conclusion', 'MEDIDO');
+    expect($medicaoPending($c))->toBe([]);
+
     $c->set('noPaymentLetter', true)->set('noPaymentLetterReason', 'curto');
     expect($medicaoPending($c))->toBe(['carta']);
 });

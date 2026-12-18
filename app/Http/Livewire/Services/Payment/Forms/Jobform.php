@@ -320,9 +320,10 @@ class Jobform extends Component
         $plan = $this->paymentLetterPlan;
 
         if ($plan && $plan['mode'] !== 'release_retained') {
-            $steps[] = FinishStep::check('carta', 'Anexar a carta de pagamento (ou dizer por que não há)', $this->paymentLetterReady() && $this->paymentLetterFileValid(), $this->noPaymentLetter
+            $required = PaymentLetterService::required();
+            $steps[]  = FinishStep::check('carta', $required ? 'Anexar a carta de pagamento (ou dizer por que não há)' : 'Carta de pagamento (opcional por ora)', $this->paymentLetterReady() && $this->paymentLetterFileValid(), $this->noPaymentLetter
                 ? 'Motivo com pelo menos ' . PaymentLetterService::MIN_REASON . ' caracteres, em Carta de pagamento.'
-                : 'PDF, JPG ou PNG até 20 MB, em Carta de pagamento; ou marque "Não há carta" e explique.');
+                : ($required ? 'PDF, JPG ou PNG até 20 MB, em Carta de pagamento; ou marque "Não há carta" e explique.' : 'Se anexar: PDF, JPG ou PNG até 20 MB. Pode encerrar sem a carta.'));
         }
 
         $steps[] = FinishStep::final('Clicar em "ENCERRAR" e confirmar no aviso', match (true) {
@@ -359,6 +360,11 @@ class Jobform extends Component
         $plan = $this->paymentLetterPlan;
 
         if (!$plan || $plan['mode'] === 'release_retained') {
+            return true;
+        }
+
+        // Carta opcional (PaymentLetterService::required): sem arquivo e sem "Não há carta", segue sem carta.
+        if (!PaymentLetterService::required() && !$this->noPaymentLetter) {
             return true;
         }
 

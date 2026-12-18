@@ -5,7 +5,11 @@ portal, depois de assinar o recebimento. Regra única em `App\Services\Payment\L
 
 ## Encerramento (Medição/Pagamento)
 
-O modal de encerramento (`Services\Payment\Forms\Jobform`) tem o bloco **Carta de pagamento**. ENCERRAR só libera com:
+> **Por ora a carta é opcional** (`config('sicode.payment_letter.required')`, env `SICODE_PAYMENT_LETTER_REQUIRED`, padrão `false`):
+> dá para encerrar sem anexar nem marcar "Não há carta", e nada é gravado em `payment_letters`. Quem anexa ou marca "Não há carta"
+> segue as regras abaixo (formato, tamanho, motivo ≥ 20). Com `true`, volta a obrigação descrita a seguir.
+
+O modal de encerramento (`Services\Payment\Forms\Jobform`) tem o bloco **Carta de pagamento**. Com a carta obrigatória, ENCERRAR só libera com:
 
 - o arquivo da carta (PDF, JPG ou PNG, até 20 MB), **ou**
 - "Não há carta de pagamento" marcado e o **motivo** (mínimo de 20 caracteres), que fica registrado para auditoria.

@@ -73,10 +73,22 @@ class PaymentLetterService
         return ['mode' => $retained->isNotEmpty() ? 'release_retained' : 'attach_release', 'kind' => $kind, 'retained' => $retained];
     }
 
+    /** A carta (ou o motivo de não haver) é obrigatória para encerrar? Hoje não: config `sicode.payment_letter.required`. */
+    public static function required(): bool
+    {
+        return (bool) config('sicode.payment_letter.required', false);
+    }
+
+    /** Sem carta e sem "Não há carta": só vale quando a carta não é obrigatória (nada é gravado). */
+    public static function skipped(?UploadedFile $upload, bool $noLetter): bool
+    {
+        return !self::required() && !$noLetter && !$upload;
+    }
+
     /** Recusa antes de abrir a transação: carta ou motivo, formato e tamanho. */
     public function validateInput(array $plan, ?UploadedFile $upload, bool $noLetter, ?string $reason): void
     {
-        if ($plan['mode'] === 'release_retained') {
+        if ($plan['mode'] === 'release_retained' || self::skipped($upload, $noLetter)) {
             return;
         }
 
@@ -110,6 +122,10 @@ class PaymentLetterService
 
         if ($plan['mode'] === 'release_retained') {
             return $plan['retained']->map(fn (PaymentLetter $letter) => $this->release($letter, $production, $user));
+        }
+
+        if (self::skipped($upload, $noLetter)) {
+            return collect();
         }
 
         $retain   = $plan['mode'] === 'attach_retain';

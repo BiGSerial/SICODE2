@@ -119,7 +119,8 @@ it('criar a D5 no encerramento também retém a carta', function () {
     expect($this->letters->plan(letterProduction(), null, true)['mode'])->toBe('attach_retain');
 });
 
-it('sem carta exige o motivo, que fica gravado e assinado; sem nada é recusado', function () {
+it('com a carta obrigatória (sicode.payment_letter.required), sem carta exige o motivo, que fica gravado e assinado; sem nada é recusado', function () {
+    config(['sicode.payment_letter.required' => true]);
     letterReport();
     $prod = letterProduction();
     $plan = $this->letters->plan($prod, null);
@@ -276,4 +277,19 @@ it('o ZIP em massa leva só as assinadas e avisa na Central de Notificações', 
         ->and($zip->getNameIndex(0))->toBe('4000099001/' . $this->letters->downloadName($signed));
 
     Illuminate\Support\Facades\Notification::assertSentTo($this->payer, App\Notifications\SystemNotification::class);
+});
+
+it('carta opcional (padrão por ora): sem carta e sem motivo encerra sem gravar nada; anexada ou "não há carta" segue igual', function () {
+    config(['sicode.payment_letter.required' => false]);
+    letterReport();
+    $prod = letterProduction();
+    $plan = $this->letters->plan($prod, null);
+
+    expect($this->letters->close($prod, null, $plan, null, false, null, $this->payer))->toHaveCount(0)
+        ->and(PaymentLetter::count())->toBe(0)
+        // Motivo curto e arquivo inválido continuam recusados quando a pessoa escolhe informar.
+        ->and(letterErrorCode(fn () => $this->letters->close($prod, null, $plan, null, true, 'curto', $this->payer)))->toBe(ErrorCode::PaymentLetterReasonTooShort)
+        ->and(letterErrorCode(fn () => $this->letters->close($prod, null, $plan, UploadedFile::fake()->create('carta.exe', 10), false, null, $this->payer)))->toBe(ErrorCode::PaymentLetterFileInvalid);
+
+    expect($this->letters->close($prod, null, $plan, letterPdf(), false, null, $this->payer)->first()->status)->toBe(PaymentLetter::STATUS_RELEASED);
 });

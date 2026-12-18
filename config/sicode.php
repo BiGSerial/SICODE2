@@ -5,6 +5,12 @@ return [
 
     'display_name' => env('SICODE_DISPLAY_NAME', env('APP_NAME', 'sicode')),
 
+    // Carta de pagamento no encerramento da Medição (docs/pagamento/CARTA_DE_PAGAMENTO.md). Desligada por ora: anexar a carta
+    // ou marcar "Não há carta" é opcional. Com true, volta a ser obrigatório (carta ou motivo) para encerrar.
+    'payment_letter' => [
+        'required' => (bool) env('SICODE_PAYMENT_LETTER_REQUIRED', false),
+    ],
+
     'storage' => [
         'state'                => strtolower(env('SICODE_STORAGE_STATE', env('SICODE_RULESET', 'es'))),
         'path_prefix_by_state' => [

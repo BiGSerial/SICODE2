@@ -217,10 +217,10 @@ class TourRegistry
             // Encerramento da Medição: o passo a passo e a carta de pagamento (o antigo 'modal-medicao-carta' entrou aqui).
             self::finishTour('medicao', 'Medição', ['services.accompany'], [
                 ['anchor' => 'medicaoencerrar.resultado', 'title' => 'Resultado', 'text' => 'Escolha o resultado da medição (e o escopo, se houver mais de um).', 'side' => 'bottom', 'rule' => 'Resultado é obrigatório.'],
-                ['anchor' => 'medicao.carta', 'title' => 'Carta de pagamento', 'text' => 'O selo diz o que acontece com a carta: liberada ao encerrar, retida pela D5 ou liberada agora (D5 encerrada).', 'side' => 'top', 'rule' => 'Sem a carta ou o motivo, ENCERRAR fica bloqueado.'],
+                ['anchor' => 'medicao.carta', 'title' => 'Carta de pagamento', 'text' => 'O selo diz o que acontece com a carta: liberada ao encerrar, retida pela D5 ou liberada agora (D5 encerrada).', 'side' => 'top', 'rule' => 'Por ora é opcional: dá para encerrar sem a carta. Anexada, a parceira recebe; sem anexo, nada é registrado.'],
                 ['anchor' => 'medicao.carta-arquivo', 'title' => 'Anexe a carta', 'text' => 'Arraste o arquivo para a área ou clique nela. A barra mostra o envio, e a carta aparece abaixo para remover se precisar. Ao encerrar, ela é assinada (SHA-256).', 'side' => 'top', 'rule' => 'PDF, JPG ou PNG, até 20 MB. Com D5 a carta fica oculta para a parceira até a Medição encerrar a D5.'],
                 ['anchor' => 'medicao.carta-sem', 'title' => 'Não há carta?', 'text' => 'Marque e explique o motivo. Ele fica no histórico da nota para auditoria.', 'side' => 'top', 'rule' => 'O motivo é obrigatório, com pelo menos 20 caracteres.'],
-            ]),
+            ], 2),
             self::finishTour('fiscalizacao', 'Fiscalização', ['services.main', 'services.internal_returns'], [
                 ['anchor' => 'fiscalizacaoencerrar.d5', 'title' => 'Precisa de D5?', 'text' => 'Responda primeiro; com SIM, preencha os dados da D5 e clique em "Próximo".', 'side' => 'bottom', 'rule' => 'Obrigatório fora da parcial e do retorno de D5.'],
                 ['anchor' => 'fiscalizacaoencerrar.conclusao', 'title' => 'Conclusão', 'text' => 'Com D5: Fiscalizado Com Pendências. Retorno de D5: Resolvido ou Não Resolvido. Parcial: de Acordo ou Rejeitar.', 'side' => 'bottom', 'rule' => 'Conclusão, fotos da parceira e postes são obrigatórios.'],

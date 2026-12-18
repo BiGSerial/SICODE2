@@ -711,7 +711,12 @@
                                     <div class="card-header justify-content-between">
                                         <span class="d-inline-flex align-items-center gap-2">
                                             <i class="ri-mail-check-line text-primary" aria-hidden="true"></i>
-                                            Carta de pagamento <span class="close-required">*</span>
+                                            Carta de pagamento
+                                            @if (\App\Services\Payment\Letters\PaymentLetterService::required())
+                                                <span class="close-required">*</span>
+                                            @else
+                                                <span class="text-muted fw-normal small">(opcional por ora)</span>
+                                            @endif
                                         </span>
                                         @if ($letterPlan['mode'] === 'attach_retain')
                                             <x-ops.badge tone="amber" label="Retida pela D5" hint="A parceira só vê a carta quando a Medição encerrar a D5" />
