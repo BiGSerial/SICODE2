@@ -71,3 +71,10 @@ em recusa de regra, avisa quem enviou por `SystemNotification` com o código.
 
 - Fiscal (`AdsExtractionService::fiscalStatus`): `missing` · `correction` (correção pedida e ainda sem resposta) · `outdated` (parceira reenviou depois da entrega) · `ok`.
 - Comparação (`AdsComparisonService::paymentStatus`): `none` (sem ADS do fiscal) · `tacit` (sem ADS da parceira; vale a do fiscal) · `partner_missing` · `fiscal_pending` · `pending` (há diferença sem "Conferido") · `ok`.
+
+## Log no SQL Server (`dbo.log_ads_itens`)
+
+Uma linha por linha lida da ADS, de todas as versões, criada por `docs/sql/log_ads_itens.sql` e publicada por `sicode:sync-log-ads-itens` (`App\Console\Commands\SqlLog\SyncAdsItensToSqlServer`): de hora em hora (:22) as leituras alteradas nas últimas 2 h, e completo às 01:22 (que também remove do log o que saiu da origem).
+
+- `origem` (Parceira | Fiscal) é de quem é o arquivo, onde quer que tenha sido processado; `canal` é só onde foi processado (Fila, Entrega do fiscal, Medição).
+- `is_current = 1` é a leitura vigente de cada origem; `sem_valor = 1` com `total_material` nulo é a linha cuja "Valor" veio com erro na planilha.

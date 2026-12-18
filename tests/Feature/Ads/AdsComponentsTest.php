@@ -539,3 +539,28 @@ it('linha sem valor na comparação: compara só a quantidade, fica fora dos tot
         ->and($diff['totals']['partner_total'])->toBe(20.0)
         ->and($partner->total_material)->toBe(20.0);
 });
+
+it('log SQL das ADS: linha leva informe, origem pelo arquivo, canal só onde processou, e "sem valor" quando a Valor veio com erro', function () {
+    $wr      = adsInforme('4001000088');
+    $service = app(AdsExtractionService::class);
+    $headers = ['A' => 'Oper.', 'B' => 'Código', 'C' => 'Planejado', 'D' => 'Aplicado', 'E' => 'Valor'];
+
+    // ADS da parceira processada à mão na Medição continua sendo origem Parceira.
+    $service->extractFromPath($wr, AdsWorkbookFactory::custom($headers, [
+        ['A' => 2000, 'B' => 1, 'C' => 2, 'D' => 2, 'E' => 20],
+        ['A' => '180-2000', 'B' => 2, 'C' => 0, 'D' => 48, 'E' => '#VALUE!'],
+    ], '200000000001'), AdsExtraction::SOURCE_PARTNER, channel: AdsExtraction::CHANNEL_MANUAL);
+
+    $command = app(\App\Console\Commands\SqlLog\SyncAdsItensToSqlServer::class);
+    $query   = (new ReflectionMethod($command, 'query'))->invoke($command);
+    $map     = new ReflectionMethod($command, 'mapRow');
+    $rows    = $query->orderBy('ai.row_number')->get()->map(fn ($r) => $map->invoke($command, $r));
+
+    expect($rows)->toHaveCount(2)
+        ->and($rows[0])->toMatchArray(['inform_id' => $wr->id, 'note_number' => '4001000088', 'origem' => 'Parceira', 'canal' => 'Medição', 'operacao' => '2000', 'sem_valor' => false, 'is_current' => true, 'ordens_checklist' => '200000000001'])
+        ->and($rows[1]['sem_valor'])->toBeTrue()
+        ->and($rows[1]['total_material'])->toBeNull()
+        ->and($rows[1]['operacao'])->toBe('2000');
+
+    $this->artisan('sicode:sync-log-ads-itens --dry-run')->assertSuccessful(); // fora de produção sem --force: não grava
+});

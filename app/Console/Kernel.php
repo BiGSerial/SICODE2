@@ -27,6 +27,8 @@ class Kernel extends ConsoleKernel
         'sync-note-inform-flows-to-sqlserver',
         'sync-note-inform-flows-to-sqlserver-full',
         'sync-five-notes-report',
+        'sync-log-ads-itens',
+        'sync-log-ads-itens-full',
         'log-production',
         'log-production-yesterday',
         'log-hiring-and-hired-status',
@@ -230,6 +232,13 @@ class Kernel extends ConsoleKernel
         $this->scheduleCommand($schedule, 'sicode:sync-log-five-notes-report --hours=2 --if-empty', 'sync-five-notes-report')
             ->hourlyAt(19);
 
+        // Linhas lidas das ADS (parceira e fiscal): incremental de hora em hora; completo de madrugada, que também tira do log o que saiu.
+        $this->scheduleCommand($schedule, 'sicode:sync-log-ads-itens --hours=2 --if-empty', 'sync-log-ads-itens')
+            ->hourlyAt(22);
+
+        $this->scheduleCommand($schedule, 'sicode:sync-log-ads-itens --all', 'sync-log-ads-itens-full')
+            ->dailyAt('01:22');
+
         /*
         |--------------------------------------------------------------------------
         | Produção
@@ -423,6 +432,8 @@ class Kernel extends ConsoleKernel
             'sync-note-inform-flows-to-sqlserver'      => 'Atualizar fluxo informes SQL',
             'sync-note-inform-flows-to-sqlserver-full' => 'Atualizar fluxo informes SQL (base completa)',
             'sync-five-notes-report'                   => 'Atualizar relatório D5 SQL',
+            'sync-log-ads-itens'                       => 'Log itens das ADS SQL',
+            'sync-log-ads-itens-full'                  => 'Log itens das ADS SQL (base completa)',
             'log-production'                           => 'Log produção',
             'log-production-yesterday'                 => 'Log produção (ontem)',
             'log-hiring-and-hired-status'              => 'Log contratação',
