@@ -402,9 +402,10 @@
             });
         });
     </script>
+</div>
 
-{{-- Livewire 3: um elemento raiz por componente; o que estava fora da raiz veio para dentro dela. --}}
-<style>
+@pushOnce('css')
+    <style>
         .reject-empty-files {
             display: grid;
             place-items: center;
@@ -421,10 +422,7 @@
             font-size: 2rem;
         }
     </style>
-</div>
-
-@pushOnce('css')
-    @endpushOnce
+@endpushOnce
 
 @pushOnce('script')
     <script>

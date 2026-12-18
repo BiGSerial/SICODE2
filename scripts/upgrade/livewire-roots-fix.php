@@ -41,7 +41,7 @@ sort($views);
 /** Mesmo texto com trechos que não são HTML trocados por espaços (offsets iguais). */
 function mask(string $s): string
 {
-    return preg_replace_callback('/\{\{--.*?--\}\}|<!--.*?-->|@push\b.*?@endpush|@php\b.*?@endphp|\{\{.*?\}\}|\{!!.*?!!\}/s', fn ($m) => preg_replace('/[^\n]/', ' ', $m[0]), $s);
+    return preg_replace_callback('/\{\{--.*?--\}\}|<!--.*?-->|@push(?:Once)?\b.*?@endpush(?:Once)?|@prepend\b.*?@endprepend|@once\b.*?@endonce|@php\b.*?@endphp|\{\{.*?\}\}|\{!!.*?!!\}/s', fn ($m) => preg_replace('/[^\n]/', ' ', $m[0]), $s);
 }
 
 /** Fim de um @diretiva(...) com parênteses balanceados. */

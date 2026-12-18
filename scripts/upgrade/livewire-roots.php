@@ -24,7 +24,7 @@ $multi = 0;
 foreach ($files as $file) {
     $s = file_get_contents($file);
     // Remove comentários Blade/HTML, diretivas @php...@endphp e blocos {{ }} para não confundir a contagem.
-    $s = preg_replace(['/\{\{--.*?--\}\}/s', '/<!--.*?-->/s', '/@php\b.*?@endphp/s', '/@push\b.*?@endpush/s', '/\{\{.*?\}\}/s', '/\{!!.*?!!\}/s'], '', $s);
+    $s = preg_replace(['/\{\{--.*?--\}\}/s', '/<!--.*?-->/s', '/@php\b.*?@endphp/s', '/@push(?:Once)?\b.*?@endpush(?:Once)?|@prepend\b.*?@endprepend|@once\b.*?@endonce/s', '/\{\{.*?\}\}/s', '/\{!!.*?!!\}/s'], '', $s);
 
     $depth = 0;
     $roots = [];
