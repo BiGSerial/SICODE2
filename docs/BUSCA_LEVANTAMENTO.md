@@ -2,7 +2,7 @@
 
 > Gerado por `php artisan screens:inventory`. Não edite à mão: mude o menu (`*Nav`) ou `App\Support\Search\ScreenCatalog` e rode de novo.
 
-**216** telas · **26** funcionalidades · **20** tutoriais de tela
+**216** telas · **27** funcionalidades · **22** tutoriais de tela
 
 ## Administração
 
@@ -339,6 +339,7 @@
 | Trocar o responsável de uma obra | Controle de Análise · Análise · Despacho; Controle de Analise (inc) · Analise (inc) · Despacho; Controle de Cadastro · Cadastro · Despacho; Controle de Comissionamento · Comissionamento · Despacho; Controle de Contratação · Contratação · Despacho; Controle de Desenho · Desenho · Despacho; Controle de Encerramento · Encerramento · Despacho; Controle de Entidade Externa · Entidade Externa · Despacho; Controle de Fiscalização · Fiscalização · Despacho; Controle de Fluxo Reverso · Fluxo Reverso · Despacho; Controle de Levantamento · Levantamento · Despacho; Controle de Pagamento · Pagamento · Despacho; Controle de Pré-análise · Pré-análise · Despacho; Controle de Publicação · Publicação · Despacho | reatribuir, desatribuir, remover despacho, tirar obra do usuario, mudar responsavel |
 | Validar ou devolver um RI | RIs solicitados · Retorno interno · Contratação · Serviço; RIs solicitados · Retorno interno · Encerramento · Serviço; RIs solicitados · Retorno interno · Entidade Externa · Serviço; RIs solicitados · Retorno interno · Pagamento · Serviço | aceitar ri, aprovar ri, recusar ri |
 | Ver a linha do tempo de uma obra | Situação de contratação · Contratação · Consultas; Consulta de notas/OV · Consulta · Contratação · Serviço | historia da obra, historico da obra, o que aconteceu com a obra |
+| Ver as pendências D5 das obras informadas | Obras concluídas informadas · Informes de conclusão · Portal da parceira | pendencia d5, d5 aberta, d5 liberada, d5 realizada, conclusao do fiscal, historico do fiscal, pendencias da obra |
 | Ver o sistema como outro usuário | Usuários · Usuários · Administração | impersonar, entrar como, visao de outro usuario |
 
 ## Tutoriais
@@ -358,11 +359,13 @@
 | Como contratar obras | Contratação | Filtre as aptas e contrate várias de uma vez. |
 | Como conferir o que foi contratado | Contratação | Veja para quem foi e o que ainda espera o SAP. |
 | Como achar onde a obra está | Contratação | Situação, localização e a história da obra. |
+| Como propor as datas | Programação de obras | As obras que o programador enviou à sua empresa. |
 | Como cadastrar sem duplicar | Usuários | Confira se a pessoa já existe, reative e mande o acesso. |
 | Empresas e contratos em uma tela só | Empresas e contratos | Ache, confira a validade e edite tudo no mesmo lugar. |
 | Comparar a ADS da parceira com a do fiscal | Medição e pagamento | Onde fica e para que serve. |
 | Como baixar a carta de pagamento | Medição e pagamento | Onde ficam as cartas liberadas e como confirmar o recebimento. |
 | Como acompanhar as cartas de pagamento | Medição e pagamento | Situação de cada carta, o termo assinado e o download em massa. |
+| Pendências D5 nas obras informadas | Encerramento | Onde ver se a obra tem D5 e o que o fiscal concluiu. |
 | Como usar a busca de telas | Em todas as telas | Procure pelo nome ou pelo que você quer fazer. |
 | Onde ficam os tutoriais | Em todas as telas | Como rever um tutorial e saber o que há de novo. |
 

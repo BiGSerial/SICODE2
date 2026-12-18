@@ -56,8 +56,13 @@ final class AdsWorkbookFactory
      */
     public static function custom(array $headers, array $rows, string $order, int $headerRow = 1, string $adsSheetName = 'ADS', array $hidden = []): string
     {
-        $esc  = fn ($v) => htmlspecialchars((string) $v, ENT_XML1);
-        $cell = fn ($ref, $v) => is_numeric($v) ? '<c r="' . $ref . '"><v>' . $v . '</v></c>' : '<c r="' . $ref . '" t="inlineStr"><is><t>' . $esc($v) . '</t></is></c>';
+        $esc = fn ($v) => htmlspecialchars((string) $v, ENT_XML1);
+        // "#VALUE!", "#N/A"…: célula de erro, como o Excel salva (t="e").
+        $cell = fn ($ref, $v) => match (true) {
+            is_numeric($v)                                                        => '<c r="' . $ref . '"><v>' . $v . '</v></c>',
+            in_array($v, ['#VALUE!', '#N/A', '#REF!', '#DIV/0!', '#NAME?'], true) => '<c r="' . $ref . '" t="e"><v>' . $esc($v) . '</v></c>',
+            default                                                               => '<c r="' . $ref . '" t="inlineStr"><is><t>' . $esc($v) . '</t></is></c>',
+        };
         $line = fn (int $n, array $cells) => '<row r="' . $n . '">' . implode('', array_map(fn ($c, $v) => $cell($c . $n, $v), array_keys($cells), $cells)) . '</row>';
 
         $xml = ($headerRow > 1 ? $line(1, ['A' => 'ANÁLISE DE DIFERENÇA DE SERVIÇO']) : '') . $line($headerRow, $headers);

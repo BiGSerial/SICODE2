@@ -145,10 +145,12 @@ class AdsComparisonService
             $base = $p ?? $f;
 
             $status = match (true) {
-                $p === null                                                                                          => 'only_fiscal',
-                $f === null                                                                                          => 'only_partner',
-                abs($p['applied'] - $f['applied']) > self::EPSILON || abs($p['total'] - $f['total']) > self::EPSILON => 'changed',
-                default                                                                                              => 'equal',
+                $p === null => 'only_fiscal',
+                $f === null => 'only_partner',
+                // Sem valor (erro na planilha) num dos lados: compara só a quantidade.
+                abs($p['applied'] - $f['applied']) > self::EPSILON
+                    || ($p['total'] !== null && $f['total'] !== null && abs($p['total'] - $f['total']) > self::EPSILON) => 'changed',
+                default                                                                                                 => 'equal',
             };
 
             $rows[] = [
@@ -166,8 +168,11 @@ class AdsComparisonService
                 'partner_unit_cost'     => $p['unit_cost'] ?? null,
                 'fiscal_unit_cost'      => $f['unit_cost'] ?? null,
                 'applied_diff'          => round(($f['applied'] ?? 0) - ($p['applied'] ?? 0), 3),
-                'total_diff'            => round(($f['total'] ?? 0) - ($p['total'] ?? 0), 2),
-                'status'                => $status,
+                'total_diff'            => ($p !== null && $p['total'] === null) || ($f !== null && $f['total'] === null)
+                    ? null
+                    : round(($f['total'] ?? 0) - ($p['total'] ?? 0), 2),
+                'missing_value' => ($p !== null && $p['total'] === null) || ($f !== null && $f['total'] === null),
+                'status'        => $status,
             ];
         }
 
@@ -200,6 +205,8 @@ class AdsComparisonService
                 'changed'       => count(array_filter($rows, fn ($r) => $r['status'] === 'changed')),
                 'only_partner'  => count(array_filter($rows, fn ($r) => $r['status'] === 'only_partner')),
                 'only_fiscal'   => count(array_filter($rows, fn ($r) => $r['status'] === 'only_fiscal')),
+                // Linhas cuja "Valor" veio com erro na planilha e não deu para calcular: ficam fora dos totais.
+                'missing_value' => count(array_filter($rows, fn ($r) => $r['missing_value'])),
             ],
         ];
     }
@@ -227,17 +234,19 @@ class AdsComparisonService
                     'applied'               => 0.0,
                     'divisor'               => 0.0,
                     'total'                 => 0.0,
+                    'missing'               => 0,
                 ];
                 $row['applied'] += $item->applied;
                 $row['divisor'] += $item->planned + $item->added - $item->removed;
-                $row['total'] += $item->total_material;
+                $item->total_material === null ? $row['missing']++ : $row['total'] += $item->total_material;
                 unset($row);
             });
 
         foreach ($out as &$row) {
-            $row['applied']   = round($row['applied'], 3);
-            $row['total']     = round($row['total'], 2);
-            $row['unit_cost'] = abs($row['divisor']) > 0.0000001 ? round($row['total'] / $row['divisor'], 6) : null;
+            $row['applied'] = round($row['applied'], 3);
+            // Alguma linha sem valor (erro na planilha): o total do material é desconhecido.
+            $row['total']     = $row['missing'] > 0 ? null : round($row['total'], 2);
+            $row['unit_cost'] = $row['total'] !== null && abs($row['divisor']) > 0.0000001 ? round($row['total'] / $row['divisor'], 6) : null;
         }
 
         return $out;

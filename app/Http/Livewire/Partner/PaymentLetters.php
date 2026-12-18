@@ -13,7 +13,8 @@ use Livewire\{Component, WithPagination};
 /**
  * Carta de pagamento no portal da parceira (docs/pagamento/CARTA_DE_PAGAMENTO.md): uma tela só, aberta pela aba Informes de
  * conclusão (`kind` final) ou Informes parciais (`kind` partial). Só aparecem cartas liberadas da empresa do usuário; baixar exige
- * aceitar a declaração de recebimento com o nome completo, e cada download fica registrado e assinado (`PaymentLetterService::receive`).
+ * aceitar a declaração de recebimento com o nome completo (`PaymentLetterService::receive`), uma vez por carta: depois do recebimento
+ * assinado, a empresa baixa de novo sem assinar (`PaymentLetterService::downloadReceived`).
  */
 class PaymentLetters extends Component
 {
@@ -37,6 +38,13 @@ class PaymentLetters extends Component
 
     public $perPage = 50;
 
+    /** Período pela data de liberação da carta (mês, ou de/até). */
+    public $month = '';
+
+    public $date_in = '';
+
+    public $date_out = '';
+
     /** Carta aberta no modal de recebimento. */
     public ?int $receivingId = null;
 
@@ -45,10 +53,13 @@ class PaymentLetters extends Component
     public bool $accepted = false;
 
     protected $queryString = [
-        'search'  => ['except' => ''],
-        'page'    => ['except' => 1, 'as' => 'p'],
-        'perPage' => ['as' => 'pp'],
-        'filters' => ['except' => [], 'as' => 'f'],
+        'search'   => ['except' => ''],
+        'page'     => ['except' => 1, 'as' => 'p'],
+        'perPage'  => ['as' => 'pp'],
+        'filters'  => ['except' => [], 'as' => 'f'],
+        'month'    => ['except' => '', 'as' => 'mes'],
+        'date_in'  => ['except' => '', 'as' => 'de'],
+        'date_out' => ['except' => '', 'as' => 'ate'],
     ];
 
     public function mount(string $kind = PaymentLetter::KIND_FINAL): void
@@ -98,26 +109,68 @@ class PaymentLetters extends Component
         $this->applyListFilters(array_merge($this->filters, ['receipt' => $current === [$receipt] ? [] : [$receipt]]));
     }
 
+    public function updatedMonth(): void
+    {
+        if ($this->month) {
+            $date           = \Carbon\Carbon::createFromFormat('Y-m', $this->month);
+            $this->date_in  = $date->copy()->startOfMonth()->format('Y-m-d');
+            $this->date_out = $date->copy()->endOfMonth()->format('Y-m-d');
+        } else {
+            $this->date_in  = '';
+            $this->date_out = '';
+        }
+
+        $this->resetPage();
+    }
+
+    public function updatedDateIn(): void
+    {
+        $this->month = '';
+        $this->resetPage();
+    }
+
+    public function updatedDateOut(): void
+    {
+        $this->month = '';
+        $this->resetPage();
+    }
+
     public function clearAllCriteria(): void
     {
-        $this->search = '';
+        $this->search   = '';
+        $this->month    = '';
+        $this->date_in  = '';
+        $this->date_out = '';
         $this->clearListFilters();
     }
 
-    public function openReceive(int $letterId): void
+    /** Primeiro download: abre a declaração para assinar. Já recebida pela empresa: baixa direto, sem assinar de novo. */
+    public function openReceive(int $letterId)
     {
         $letter = $this->baseQuery()->find($letterId);
 
         if (!$letter) {
             $this->errorAlert(PaymentLetterException::of(ErrorCode::PaymentLetterNotAvailable, 'Esta carta de pagamento não está disponível para a sua empresa.'), 'Carta de pagamento', ErrorCode::PartnerUnexpected);
 
-            return;
+            return null;
+        }
+
+        if ($letter->first_received_at) {
+            try {
+                return app(PaymentLetterService::class)->downloadReceived($letter, auth()->user());
+            } catch (\Throwable $e) {
+                $this->errorAlert($e, 'Não foi possível baixar a carta', ErrorCode::PartnerUnexpected, ['payment_letter_id' => $letter->id]);
+
+                return null;
+            }
         }
 
         $this->receivingId = $letter->id;
         $this->signedName  = '';
         $this->accepted    = false;
         $this->resetErrorBag();
+
+        return null;
     }
 
     public function closeReceive(): void
@@ -166,9 +219,25 @@ class PaymentLetters extends Component
         return $query;
     }
 
-    public function getListsProperty()
+    /** Lista e cartões: a base com o período da liberação. O download não usa o período (`baseQuery`). */
+    private function periodQuery(): Builder
     {
         $query = $this->baseQuery();
+
+        if ($this->date_in) {
+            $query->whereDate('released_at', '>=', $this->date_in);
+        }
+
+        if ($this->date_out) {
+            $query->whereDate('released_at', '<=', $this->date_out);
+        }
+
+        return $query;
+    }
+
+    public function getListsProperty()
+    {
+        $query = $this->periodQuery();
 
         if (($receipt = $this->filterValues('receipt')) && count($receipt) === 1) {
             $receipt === ['received'] ? $query->whereNotNull('first_received_at') : $query->whereNull('first_received_at');
@@ -183,7 +252,7 @@ class PaymentLetters extends Component
 
     private function counts(): array
     {
-        $row = $this->baseQuery()->toBase()
+        $row = $this->periodQuery()->toBase()
             ->selectRaw('COUNT(*) as total, SUM(CASE WHEN first_received_at IS NULL THEN 1 ELSE 0 END) as pending')
             ->first();
 
@@ -201,8 +270,8 @@ class PaymentLetters extends Component
             'counts'      => $this->counts(),
             'receiptMeta' => self::RECEIPT,
             'receiving'   => $receiving,
-            'statement'   => $receiving ? app(PaymentLetterService::class)->statementText($receiving) : null,
-            'hasCriteria' => $this->hasListFilters() || trim((string) $this->search) !== '',
+            'facts'       => $receiving ? app(PaymentLetterService::class)->statementFacts($receiving) : [],
+            'hasCriteria' => $this->hasListFilters() || trim((string) $this->search) !== '' || $this->date_in || $this->date_out,
             'isPartial'   => $this->kind === PaymentLetter::KIND_PARTIAL,
         ]);
     }

@@ -17,7 +17,8 @@
     </x-tour.scene>
     <x-tour.scene title="Recebimento da carta de pagamento" sub="Nota 0000000000" intro='Esta é a janela do recebimento. O arquivo só baixa depois do aceite assinado.'>
         <div class="mp-panel-body" data-tour="demo.carta-aceite">
-            <p>Declaro que recebi a carta de pagamento da Nota/OV 0000000000, liberada pela EDP em 01/01/2030…</p>
+            <p>{{ \App\Services\Payment\Letters\PaymentLetterService::STATEMENT_INTRO }}</p>
+            <p class="ops-sub">Nota/OV 0000000000 · Informe final nº 0000 · Liberada pela EDP em 01/01/2030 08:00</p>
             <div class="row g-3">
                 <div class="col-md-7"><label class="form-label" for="tour-carta-nome">Nome completo de quem recebe</label><input id="tour-carta-nome" type="text" class="form-control" value="Ana Exemplo da Silva" autocomplete="off"></div>
                 <div class="col-md-5 d-flex align-items-end"><div class="form-check"><input class="form-check-input" type="checkbox" id="tour-carta-aceite" checked><label class="form-check-label" for="tour-carta-aceite">Li e aceito a declaração de recebimento</label></div></div>

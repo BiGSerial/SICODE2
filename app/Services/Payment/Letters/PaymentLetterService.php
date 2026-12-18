@@ -32,7 +32,7 @@ class PaymentLetterService
 
     public const MIN_REASON = 20;
 
-    public const STATEMENT_VERSION = 'payment_letter_receipt_2026_12_17_v1';
+    public const STATEMENT_VERSION = 'payment_letter_receipt_2026_12_18_v2';
 
     public const TIMELINE_CATEGORY = 'payment_letter';
 
@@ -265,6 +265,23 @@ class PaymentLetterService
         return $receipt;
     }
 
+    /**
+     * Parceira: depois do recebimento assinado (por qualquer usuário da empresa), baixa de novo sem assinar outra vez.
+     * Continua conferindo a visibilidade e a integridade do arquivo.
+     */
+    public function downloadReceived(PaymentLetter $letter, User $user): StreamedResponse
+    {
+        $this->assertPartnerCanSee($letter, $user);
+
+        if ($letter->first_received_at === null) {
+            throw PaymentLetterException::of(ErrorCode::PaymentLetterNotSigned, 'Assine o recebimento da carta antes do primeiro download.');
+        }
+
+        $this->assertIntegrity($letter);
+
+        return $this->download($letter);
+    }
+
     public function download(PaymentLetter $letter): StreamedResponse
     {
         return $this->storage->download($this->transientFile($letter), $this->downloadName($letter));
@@ -365,17 +382,39 @@ class PaymentLetterService
     }
 
     /** Declaração que a parceira aceita; entra inteira no recebimento e na assinatura. */
+    /** Abertura e fecho da declaração (o meio são os dados da carta, `statementFacts`). */
+    public const STATEMENT_INTRO = 'Declaro, em nome da empresa, que recebi a carta de pagamento identificada abaixo e que o arquivo entregue é o mesmo registrado no SICODE.';
+
+    public const STATEMENT_CLOSING = 'Assino com o meu nome completo. O recebimento fica registrado com o meu usuário, a data, a hora e o endereço de acesso.';
+
+    /**
+     * Dados da carta mostrados na declaração (rótulo, valor, ícone) e gravados no texto assinado.
+     *
+     * @return array<int, array{label: string, value: string, icon: string}>
+     */
+    public function statementFacts(PaymentLetter $letter): array
+    {
+        $reference = match (true) {
+            $letter->kind === PaymentLetter::KIND_PARTIAL => 'Informe parcial nº ' . ($letter->partial_id ?? '—'),
+            (bool) $letter->work_report_id                => 'Informe final nº ' . $letter->work_report_id,
+            default                                       => 'D5 nº ' . ($letter->FiveNote?->note_d5 ?? '—'),
+        };
+
+        return [
+            ['label' => 'Nota/OV', 'value' => (string) ($letter->Note?->note ?? '—'), 'icon' => 'ri-file-list-3-line'],
+            ['label' => 'Referência', 'value' => $reference, 'icon' => 'ri-links-line'],
+            ['label' => 'Empresa', 'value' => (string) ($letter->Company?->name ?? '—'), 'icon' => 'ri-building-line'],
+            ['label' => 'Liberada pela EDP em', 'value' => $letter->released_at?->format('d/m/Y H:i') ?? '—', 'icon' => 'ri-calendar-check-line'],
+            ['label' => 'Código de integridade (SHA-256)', 'value' => (string) $letter->sha256, 'icon' => 'ri-shield-check-line'],
+        ];
+    }
+
+    /** Texto assinado no recebimento: abertura, os dados da carta (um por linha) e o fecho. */
     public function statementText(PaymentLetter $letter): string
     {
-        $note      = $letter->Note?->note ?? '—';
-        $reference = $letter->kind === PaymentLetter::KIND_PARTIAL
-            ? 'ao informe parcial nº ' . ($letter->partial_id ?? '—')
-            : ($letter->work_report_id ? 'ao informe final nº ' . $letter->work_report_id : 'à D5 nº ' . ($letter->FiveNote?->note_d5 ?? '—'));
-        $released = $letter->released_at?->format('d/m/Y H:i') ?? '—';
+        $facts = collect($this->statementFacts($letter))->map(fn ($f) => $f['label'] . ': ' . $f['value'])->implode("\n");
 
-        return "Declaro que recebi a carta de pagamento da Nota/OV {$note}, referente {$reference}, liberada pela EDP em {$released}, "
-            . 'e que o arquivo que estou baixando é o registrado no SICODE sob o código de integridade (SHA-256) ' . $letter->sha256 . '. '
-            . 'Assino este recebimento com o meu nome completo, ciente de que ele fica registrado com o meu usuário, a data, a hora e o endereço de acesso.';
+        return self::STATEMENT_INTRO . "\n\n" . $facts . "\n\n" . self::STATEMENT_CLOSING;
     }
 
     /** A parceira só vê carta liberada, com arquivo, da empresa dela (matriz enxerga as unidades). */

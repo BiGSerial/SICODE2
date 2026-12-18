@@ -299,6 +299,15 @@
         overflow-wrap: anywhere;
     }
 
+    // Fato que ocupa a linha inteira (ex.: código de integridade) e valor em fonte monoespaçada, menor.
+    .ops-finish-fact.is-wide { grid-column: 1 / -1; }
+
+    .ops-finish-fact-value.is-code {
+        font-family: var(--bs-font-monospace);
+        font-size: .78rem;
+        font-weight: 600;
+    }
+
     // Número da nota em destaque no topo do resumo (Fiscalização).
     .ops-finish-lead {
         display: flex;
