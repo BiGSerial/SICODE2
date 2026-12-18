@@ -168,11 +168,12 @@ class TourRegistry
             new Tour('carta-pagamento', self::TOPIC_PAYMENT, 'Como baixar a carta de pagamento', 'Onde ficam as cartas liberadas e como confirmar o recebimento.', ['partner.payment_letters.final', 'partner.payment_letters.partial'], '2027-06-30', [
                 ['anchor' => 'nav.conc-carta', 'title' => 'Carta nova avisa no menu', 'text' => 'O número vermelho ao lado de Carta de pagamento conta as cartas liberadas que a sua empresa ainda não baixou.', 'side' => 'right', 'rule' => 'O número some quando todas forem baixadas. As cartas das parciais avisam no item de Informes parciais.'],
                 ['anchor' => 'carta.cartoes', 'title' => 'O que falta baixar', 'text' => 'Os cartões contam as cartas liberadas, as que a sua empresa ainda não baixou e as já recebidas. Clique para filtrar.', 'side' => 'bottom', 'rule' => 'Final e parcial ficam em abas diferentes: Informes de conclusão e Informes parciais.'],
+                ['anchor' => 'carta.periodo', 'title' => 'Filtre pelo período', 'text' => 'Escolha o mês ou o intervalo De/Até da liberação da carta. Os cartões e a lista passam a contar só esse período.', 'side' => 'bottom', 'rule' => 'O período vale pela data em que a EDP liberou a carta.'],
                 ['anchor' => 'carta.linha', 'title' => 'Uma carta por medição', 'text' => 'A data é a da liberação pela EDP. Em Recebimento aparece quem assinou e quando.', 'side' => 'bottom', 'rule' => 'Com D5, a carta só aparece depois que a D5 for resolvida e a Medição encerrar a D5.'],
-                ['anchor' => 'carta.baixar', 'title' => 'Baixe a carta', 'text' => 'Abre a declaração de recebimento. O arquivo só baixa depois do aceite.', 'side' => 'left'],
+                ['anchor' => 'carta.baixar', 'title' => 'Baixe a carta', 'text' => 'Na primeira vez abre a declaração de recebimento e o arquivo só baixa depois do aceite. Depois de recebida, baixa direto.', 'side' => 'left', 'rule' => 'A assinatura é uma vez por carta, por qualquer usuário da empresa.'],
                 ['anchor' => 'demo.carta-aceite', 'title' => 'Assine o recebimento', 'text' => 'Escreva o seu nome completo e marque a declaração. Pode preencher à vontade: é só um exemplo.', 'side' => 'top', 'rule' => 'Nome e sobrenome são obrigatórios. Cada download fica registrado com o seu usuário, a data, a hora e o endereço de acesso.'],
                 ['anchor' => 'demo.carta-fim', 'title' => 'Pronto', 'text' => 'A carta baixa e a linha passa para Recebida.', 'rule' => 'Se o arquivo não conferir com a assinatura gravada no anexo, o download é bloqueado.'],
-            ]),
+            ], 2),
 
             new Tour('engenharia-cartas', self::TOPIC_PAYMENT, 'Como acompanhar as cartas de pagamento', 'Situação de cada carta, o termo assinado e o download em massa.', ['engineers.payment_letters'], '2027-06-30', [
                 ['anchor' => 'engcarta.cartoes', 'title' => 'Em que pé está cada carta', 'text' => 'Retida (a D5 ainda não foi encerrada), aguardando o aceite da parceira, assinada ou sem carta. Clique para filtrar.', 'side' => 'bottom'],
@@ -206,8 +207,18 @@ class TourRegistry
                 ['anchor' => 'recebimento.declaracao', 'title' => 'Leia a declaração', 'text' => 'Ela diz qual carta você está recebendo e o código de integridade do arquivo.', 'side' => 'bottom'],
                 ['anchor' => 'recebimento.nome', 'title' => 'Seu nome completo', 'text' => 'O nome assina o recebimento junto com o usuário logado.', 'side' => 'bottom', 'rule' => 'Nome e sobrenome são obrigatórios.'],
                 ['anchor' => 'recebimento.aceite', 'title' => 'Aceite a declaração', 'text' => 'Sem o aceite o arquivo não baixa.', 'side' => 'bottom', 'rule' => 'É obrigatório.'],
-                ['anchor' => 'recebimento.assinar', 'title' => 'Assine e baixe', 'text' => 'O sistema grava o aceite assinado e entrega o arquivo.', 'side' => 'top', 'rule' => 'Cada download gera um registro; o primeiro marca a data de recebimento.'],
+                ['anchor' => 'recebimento.assinar', 'title' => 'Assine e baixe', 'text' => 'O sistema grava o aceite assinado e entrega o arquivo.', 'side' => 'top', 'rule' => 'Assina-se uma vez por carta; o aceite marca a data de recebimento e os próximos downloads não pedem assinatura.'],
             ], modal: 'carta-recebimento', intro: ['title' => 'Recebimento da carta', 'text' => 'Esta janela registra que a sua empresa recebeu a carta de pagamento, antes do download.']),
+
+            new Tour('obras-d5', self::TOPIC_CLOSURE, 'Pendências D5 nas obras informadas', 'Onde ver se a obra tem D5 e o que o fiscal concluiu.', ['partner.report.workedlist'], '2027-06-30', [
+                ['anchor' => 'obras.d5-cartao', 'title' => 'Quantas obras têm pendência', 'text' => 'O cartão conta as obras com D5 aberta ou liberada para conclusão. Clique para ver só elas; clique de novo para tirar o filtro.', 'side' => 'bottom', 'rule' => 'D5 realizada não entra no cartão; use o filtro D5 para ver as realizadas.'],
+                ['anchor' => 'obras.d5-selo', 'title' => 'O selo da D5', 'text' => 'Amarelo: pendência aberta (D5 ainda não despachada). Verde: liberada para a sua empresa concluir. Cinza: realizada. Clique para ver a linha do tempo do fiscal.', 'side' => 'right', 'rule' => 'Só aparece quando o informe tem D5.'],
+            ]),
+
+            new Tour('modal-d5-linha-do-tempo', self::TOPIC_CLOSURE, 'A linha do tempo da D5', 'As fiscalizações da D5 e o que o fiscal concluiu.', ['partner.report.workedlist'], '2027-06-30', [
+                ['anchor' => 'd5linha.situacao', 'title' => 'Situação da D5', 'text' => 'O selo diz se a pendência está aberta, liberada para a sua empresa ou realizada.', 'side' => 'bottom'],
+                ['anchor' => 'd5linha.eventos', 'title' => 'O que o fiscal concluiu', 'text' => 'Cada fiscalização mostra a data, o fiscal, a conclusão e as observações. Também aparecem a abertura, o despacho e a conclusão da D5.', 'side' => 'top', 'rule' => 'Só entram as fiscalizações associadas a esta D5.'],
+            ], modal: 'd5-linha-do-tempo', intro: ['title' => 'Linha do tempo da D5', 'text' => 'Esta janela mostra o histórico da pendência (D5) do informe, com as conclusões do fiscal.']),
 
             new Tour('modal-carta-termo', self::TOPIC_PAYMENT, 'O termo de recebimento', 'Quem assinou, quando e o arquivo entregue.', ['engineers.payment_letters'], '2027-06-30', [
                 ['anchor' => 'termo.carta', 'title' => 'A carta', 'text' => 'A miniatura mostra a 1ª página e abre a carta; ao lado, quem anexou e liberou e o código de integridade (SHA-256).', 'side' => 'bottom'],

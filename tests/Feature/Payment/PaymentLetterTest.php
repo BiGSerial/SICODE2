@@ -198,6 +198,28 @@ it('a tela da parceira lista só cartas liberadas da aba e da empresa dela, e ba
     expect(PaymentLetterReceipt::where('payment_letter_id', $final->id)->where('user_id', $partner->id)->exists())->toBeTrue();
 });
 
+it('depois do recebimento assinado, a empresa baixa de novo sem a declaração e sem gravar outro aceite', function () {
+    letterReport();
+    $prod   = letterProduction();
+    $letter = $this->letters->close($prod, null, $this->letters->plan($prod, null), letterPdf(), false, null, $this->payer)->first();
+    $signer = letterPartner();
+    $this->letters->receive($letter, $signer, 'Ana Exemplo', true);
+
+    // Outro usuário da mesma empresa: baixa direto, sem abrir o modal.
+    $colleague = letterPartner();
+
+    Livewire::actingAs($colleague)->test(PaymentLetters::class, ['kind' => PaymentLetter::KIND_FINAL])
+        ->call('openReceive', $letter->id)
+        ->assertSet('receivingId', null)
+        ->assertFileDownloaded();
+
+    expect(PaymentLetterReceipt::where('payment_letter_id', $letter->id)->count())->toBe(1);
+
+    // Arquivo alterado depois do anexo continua bloqueado no download direto.
+    PaymentLetter::whereKey($letter->id)->update(['sha256' => str_repeat('0', 64)]);
+    expect(letterErrorCode(fn () => $this->letters->downloadReceived($letter->fresh(), $colleague)))->not->toBeNull();
+});
+
 it('grava com o nome original e a versão, sem sobrescrever carta de mesmo nome', function () {
     letterReport();
     $first  = letterProduction();
@@ -292,4 +314,28 @@ it('carta opcional (padrão por ora): sem carta e sem motivo encerra sem gravar 
         ->and(letterErrorCode(fn () => $this->letters->close($prod, null, $plan, UploadedFile::fake()->create('carta.exe', 10), false, null, $this->payer)))->toBe(ErrorCode::PaymentLetterFileInvalid);
 
     expect($this->letters->close($prod, null, $plan, letterPdf(), false, null, $this->payer)->first()->status)->toBe(PaymentLetter::STATUS_RELEASED);
+});
+
+it('o período (mês ou de/até) filtra a lista e os cartões pela data de liberação', function () {
+    letterReport();
+    $prod = letterProduction();
+    $old  = $this->letters->close($prod, null, $this->letters->plan($prod, null), letterPdf(), false, null, $this->payer)->first();
+    $new  = PaymentLetter::create($old->only(['note_id', 'kind', 'status', 'production_id', 'attached_by', 'attached_at', 'path', 'disk', 'sha256', 'signature', 'signature_payload', 'company_id']) + ['released_at' => '2026-12-10 10:00:00']);
+    PaymentLetter::whereKey($old->id)->update(['released_at' => '2026-11-05 10:00:00']);
+
+    $c = Livewire::actingAs(letterPartner())->test(PaymentLetters::class, ['kind' => PaymentLetter::KIND_FINAL]);
+
+    expect($c->viewData('lists')->pluck('id')->sort()->values()->all())->toBe([$old->id, $new->id]);
+
+    $c->set('month', '2026-12');
+    expect($c->viewData('lists')->pluck('id')->all())->toBe([$new->id])
+        ->and($c->viewData('counts')['total'])->toBe(1)
+        ->and($c->get('date_in'))->toBe('2026-12-01');
+
+    $c->set('date_in', '2026-11-01')->set('date_out', '2026-11-30');
+    expect($c->get('month'))->toBe('')
+        ->and($c->viewData('lists')->pluck('id')->all())->toBe([$old->id]);
+
+    $c->call('clearAllCriteria');
+    expect($c->viewData('lists'))->toHaveCount(2);
 });

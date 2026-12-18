@@ -50,9 +50,11 @@ Uma tela só (`Partner\PaymentLetters`), aberta pelas abas:
 - Só aparecem cartas **liberadas, com arquivo, da empresa do usuário** (matriz vê as unidades). Retidas e "sem carta" não aparecem.
 - **Aviso no menu:** o item Carta de pagamento de cada aba mostra em vermelho quantas cartas liberadas a empresa ainda não baixou
   (`Partner\Count\PaymentLettersCount`); com o grupo fechado, o cabeçalho ganha o ponto vermelho.
-- "Baixar carta" abre a **declaração de recebimento**. O usuário escreve o **nome completo** (nome e sobrenome) e marca o aceite.
-- Cada download grava um `payment_letter_receipts`: declaração (texto e versão), nome digitado, **usuário logado**, empresa, IP,
-  navegador, SHA-256 do arquivo, momento e assinatura (SHA-256 do conjunto). O primeiro marca `payment_letters.first_received_at`.
+- No **primeiro** download, "Baixar carta" abre a **declaração de recebimento**. O usuário escreve o **nome completo** (nome e sobrenome) e marca o aceite.
+- O aceite grava um `payment_letter_receipts`: declaração (texto e versão), nome digitado, **usuário logado**, empresa, IP,
+  navegador, SHA-256 do arquivo, momento e assinatura (SHA-256 do conjunto), e marca `payment_letters.first_received_at`.
+- **Assina-se uma vez por carta:** depois do recebimento (por qualquer usuário da empresa), "Baixar carta" entrega o arquivo direto
+  (`PaymentLetterService::downloadReceived`), conferindo a visibilidade e o SHA-256, sem pedir a declaração de novo.
 
 ## Engenharia
 

@@ -22,6 +22,16 @@
     <section class="ops-toolbar" aria-label="Filtros das cartas">
         <div class="ops-toolbar-row">
             <x-ops.search wire:model.debounce.500ms="search" placeholder="Nota/OV…" label="Buscar carta" />
+
+            <span class="d-flex flex-wrap align-items-center gap-2" data-tour="carta.periodo">
+                <label class="ops-toolbar-label" for="letterMonth">Liberada em</label>
+                <input type="month" id="letterMonth" class="form-control form-control-sm w-auto" wire:model="month" max="{{ now()->format('Y-m') }}">
+                <label class="ops-toolbar-label" for="letterDateIn">De</label>
+                <input type="date" id="letterDateIn" class="form-control form-control-sm w-auto" wire:model.lazy="date_in">
+                <label class="ops-toolbar-label" for="letterDateOut">Até</label>
+                <input type="date" id="letterDateOut" class="form-control form-control-sm w-auto" wire:model.lazy="date_out" @if ($date_in) min="{{ $date_in }}" @endif>
+            </span>
+
             <span class="ops-toolbar-spacer"></span>
             @if ($hasCriteria)
                 <button type="button" class="ops-chips-clear" wire:click="clearAllCriteria"><i class="ri-filter-off-line" aria-hidden="true"></i> Limpar filtros</button>
@@ -99,7 +109,7 @@
                                         @if ($first)
                                             <span class="ops-sub d-block text-truncate">{{ $first->accepted_at->format('d/m/Y H:i') }} · {{ $first->signed_name }}</span>
                                             @if ($letter->Receipts->count() > 1)
-                                                <span class="ops-sub d-block">{{ $letter->Receipts->count() }} downloads registrados</span>
+                                                <span class="ops-sub d-block">{{ $letter->Receipts->count() }} recebimentos assinados</span>
                                             @endif
                                         @endif
                                     </td>
@@ -135,9 +145,18 @@
                 'lockedReason' => 'O download sai depois que você assinar o recebimento abaixo',
             ]]" />
 
-            <div class="ops-modal-box mb-3" data-tour="recebimento.declaracao">
-                <div class="fw-semibold mb-2">Declaração de recebimento</div>
-                <p class="mb-0">{{ $statement }}</p>
+            <div class="ops-modal-box ops-finish-form mb-3" data-tour="recebimento.declaracao">
+                <div class="ops-finish-facts-title">Declaração de recebimento</div>
+                <p class="mb-3">{{ \App\Services\Payment\Letters\PaymentLetterService::STATEMENT_INTRO }}</p>
+                <div class="ops-finish-facts mb-3">
+                    @foreach ($facts as $fact)
+                        <div class="ops-finish-fact @if ($loop->last) is-wide @endif">
+                            <div class="ops-finish-fact-label"><i class="{{ $fact['icon'] }}" aria-hidden="true"></i> {{ $fact['label'] }}</div>
+                            <div class="ops-finish-fact-value @if ($loop->last) is-code @endif">{{ $fact['value'] }}</div>
+                        </div>
+                    @endforeach
+                </div>
+                <p class="ops-sub mb-0">{{ \App\Services\Payment\Letters\PaymentLetterService::STATEMENT_CLOSING }}</p>
             </div>
 
             <div class="row g-3">

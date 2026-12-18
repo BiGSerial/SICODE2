@@ -1,5 +1,7 @@
 @php
     $situationFilter = $this->filterValues('situation');
+    $d5Filter        = $this->filterValues('d5');
+    $d5States        = \App\Services\WorkReports\PartnerD5Pending::STATES;
 @endphp
 
 {{-- OBRAS INFORMADAS (lista de controle da parceira). Padrão: docs/PADRAO_LISTAS_OPERACIONAIS.md §10. Escopo por empresa: AuthorizesPartnerAccess. --}}
@@ -21,6 +23,8 @@
             wire:click.prevent="quickSituation('rejected')" title="Filtrar informes devolvidos para correção" />
         <x-ops.stat tone="muted" label="Cancelados" :value="number_format($counts['canceled'], 0, ',', '.')" icon="ri-close-circle-line" :active="$situationFilter === ['canceled']"
             wire:click.prevent="quickSituation('canceled')" title="Filtrar informes cancelados" />
+        <x-ops.stat tone="amber" label="Pendências D5" :value="number_format($counts['d5_pending'], 0, ',', '.')" icon="ri-error-warning-line" :active="$d5Filter === \App\Services\WorkReports\PartnerD5Pending::PENDING"
+            wire:click.prevent="quickD5" title="Filtrar obras com D5 aberta ou liberada para conclusão" data-tour="obras.d5-cartao" />
     </section>
 
     <section class="ops-toolbar" aria-label="Filtros dos informes">
@@ -108,6 +112,7 @@
                             </tr>
                         </thead>
                         <tbody>
+                            @php $d5TourMarked = false; @endphp
                             @foreach ($lists as $list)
                                 @php
                                     $adsAt = $list->Adsform
@@ -130,6 +135,13 @@
                                             <x-ops.badge :tone="$this->classTone($list->current_status_class)" :label="$list->current_status_label" hint="Onde o informe está agora no fluxo" />
                                         @else
                                             <span class="ops-sub">Atualizando</span>
+                                        @endif
+                                        @if ($d5State = \App\Services\WorkReports\PartnerD5Pending::state(\App\Services\WorkReports\PartnerD5Pending::for($list)))
+                                            <div class="mt-1" @if (!$d5TourMarked) data-tour="obras.d5-selo" @endif>
+                                                <x-ops.badge sm class="ops-clickable" :tone="$d5States[$d5State]['tone']" :label="$d5States[$d5State]['label']" :hint="$d5States[$d5State]['hint'] . ' Clique para ver a linha do tempo do fiscal.'"
+                                                    wire:click="$emitTo('partner.show.d5-timeline', 'openD5Timeline', {{ $list->id }})" />
+                                            </div>
+                                            @php $d5TourMarked = true; @endphp
                                         @endif
                                     </td>
                                     <td><x-ops.note :note="$list->Note->note" :sub="$list->Note->rubrica ?: null" /></td>
@@ -172,6 +184,7 @@
     </section>
 
     @livewire('partner.show.show-work-form', key('FormModdalShow'))
+    @livewire('partner.show.d5-timeline', key('workedlist-d5-timeline'))
 
     <div class="modal fade ops-modal" id="workedListMultiSearch" tabindex="-1" aria-labelledby="workedListMultiSearchTitle" aria-hidden="true" wire:ignore.self>
         <div class="modal-dialog modal-dialog-centered">

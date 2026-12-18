@@ -3,6 +3,7 @@
 namespace App\Exports\Partner;
 
 use App\Services\Reports\PostWorkProcessReportService;
+use App\Services\WorkReports\PartnerD5Pending;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\Auth;
@@ -41,6 +42,8 @@ class WorkInformsExport implements FromQuery, WithMapping, WithHeadings, WithPro
             'Returnwork',
             'Adsform',
             'Company',
+            'FiveNote',
+            'Note.FiveNote',
         ]);
     }
 
@@ -61,6 +64,9 @@ class WorkInformsExport implements FromQuery, WithMapping, WithHeadings, WithPro
     public function map($row): array
     {
         $milestone = $this->milestones[$row->id] ?? ['fiscal_dispatch_at' => null, 'fiscal_done_at' => null, 'payment_done_at' => null];
+        // D5 do informe (ou a legada da nota): mesma regra do selo e do filtro da tela (`PartnerD5Pending`).
+        $five    = PartnerD5Pending::for($row);
+        $d5State = PartnerD5Pending::state($five);
 
         return [
             $row->Note->note,
@@ -98,6 +104,10 @@ class WorkInformsExport implements FromQuery, WithMapping, WithHeadings, WithPro
             $milestone['fiscal_done_at']?->format('H:i'),
             $milestone['payment_done_at']?->format('d/m/Y'),
             $milestone['payment_done_at']?->format('H:i'),
+            $five?->note_d5,
+            $d5State ? mb_strtoupper(str_replace('D5 · ', '', PartnerD5Pending::STATES[$d5State]['label'])) : '',
+            $five?->dispatch_at?->format('d/m/Y'),
+            $five?->completed_at?->format('d/m/Y'),
         ];
     }
 
@@ -140,6 +150,10 @@ class WorkInformsExport implements FromQuery, WithMapping, WithHeadings, WithPro
             'Conclusão Fiscalização (Hora)',
             'Conclusão Pagamento (Data)',
             'Conclusão Pagamento (Hora)',
+            'D5 nº',
+            'Situação D5',
+            'D5 despachada (Data)',
+            'D5 concluída (Data)',
         ];
     }
 
