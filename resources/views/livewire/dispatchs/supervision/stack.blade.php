@@ -223,7 +223,7 @@
                                                     @endif
                                                 @endif
                                                 @if ($row['ri'])
-                                                    <li><a class="dropdown-item" href="#" wire:click.prevent="$dispatchTo('dispatchs.common.reclaim-info', 'getInfoByProduction', [{{ $row['id'] }}])"><i class="ri-loop-left-line text-primary align-middle"></i> Ver Retorno Interno</a></li>
+                                                    <li><a class="dropdown-item" href="#" wire:click.prevent="$dispatchTo('dispatchs.common.reclaim-info', 'getInfoByProduction', [{{ $row['id'] }}])"><i class="ri-refresh-line text-primary align-middle"></i> Ver Retorno Interno</a></li>
                                                 @endif
                                                 <li>
                                                     @if (!$row['completed'] && $row['hasUser'])

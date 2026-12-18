@@ -58,7 +58,7 @@
                     :title="$noteMiss ? 'Nota não encontrada' : 'Nenhum registro de auditoria'"
                     :text="$noteMiss ? 'Confira o número da nota ou da OV digitado.' : ($hasCriteria ? 'Ajuste ou limpe os filtros, ou amplie o período.' : 'Nada foi alterado no período. Escolha 30 dias ou Tudo para ver mais.')" />
             @else
-                <div class="table-responsive">
+                <div class="ops-table-wrap">
                     <table class="table mp-table align-middle mb-0">
                         <colgroup>
                             <col style="width: 130px">

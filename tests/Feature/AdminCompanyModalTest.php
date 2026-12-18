@@ -16,6 +16,7 @@ it('renders the company modal in tabs and manages centers/deposits with a real d
         ->assertSee('Engelmig Cachoeiro')
         ->assertSee('Dados e identidade')
         ->assertSee('Centros e depósitos')
+        ->call('goTo', 'depositos')
         ->assertSee('Nenhum centro ou depósito vinculado a esta empresa.')
         ->call('addCenterjob')
         ->set('centerjob.centerjob', 'engelcac')

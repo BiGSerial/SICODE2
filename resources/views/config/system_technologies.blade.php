@@ -137,7 +137,7 @@
                 <div class="col-12 col-xl-4">
                     <section class="mp-panel h-100" aria-label="Extensões do PHP">
                         <div class="mp-panel-head">
-                            <h2 class="mp-panel-title"><i class="ri-puzzle-line" aria-hidden="true"></i> Extensões do PHP <span class="mp-pill">{{ count($report['extensions']) }}</span></h2>
+                            <h2 class="mp-panel-title"><i class="ri-plug-line" aria-hidden="true"></i> Extensões do PHP <span class="mp-pill">{{ count($report['extensions']) }}</span></h2>
                         </div>
                         <div class="ops-table-wrap tech-scroll">
                             <table class="table mp-table align-middle mb-0">
@@ -156,7 +156,7 @@
                     <section class="mp-panel h-100" aria-label="Pacotes PHP instalados">
                         <div class="mp-panel-head">
                             <div>
-                                <h2 class="mp-panel-title"><i class="ri-archive-stack-line" aria-hidden="true"></i> Pacotes PHP instalados (Composer) <span class="mp-pill">{{ count($report['packages']) }}</span></h2>
+                                <h2 class="mp-panel-title"><i class="ri-archive-line" aria-hidden="true"></i> Pacotes PHP instalados (Composer) <span class="mp-pill">{{ count($report['packages']) }}</span></h2>
                                 <div class="mp-panel-sub">Em produção (composer install --no-dev) não aparecem os pacotes de desenvolvimento.</div>
                             </div>
                         </div>

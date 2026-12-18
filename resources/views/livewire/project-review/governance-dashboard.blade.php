@@ -125,7 +125,7 @@
                     :note="$int($s['first_pass_approved']) . ' de ' . $int($s['first_pass_decided']) . ' decididas na 1ª rodada'" />
             </div>
             <div class="col-12 col-md-6 col-xl-3">
-                <x-home.hero-card class="h-100" tone="amber" icon="ri-hourglass-line" label="Aguardando análise" :value="$int($s['waiting'])"
+                <x-home.hero-card class="h-100" tone="amber" icon="ri-timer-line" label="Aguardando análise" :value="$int($s['waiting'])"
                     :note="$int($s['submitted']) . ' rodadas enviadas no período'" />
             </div>
             <div class="col-12 col-md-6 col-xl-3">
@@ -231,7 +231,7 @@
                     <div class="mp-panel-body d-flex flex-wrap gap-2">
                         <x-ops.badge tone="red" icon="ri-arrow-up-line" hint="Soma dos aumentos de valor entre a 1ª e a última rodada">Acréscimos <x-ops.money :value="$c['increase']" /></x-ops.badge>
                         <x-ops.badge tone="green" icon="ri-arrow-down-line" hint="Soma das reduções de valor entre a 1ª e a última rodada">Reduções <x-ops.money :value="$c['economy']" /></x-ops.badge>
-                        <x-ops.badge tone="muted" icon="ri-equal-line" :label="$int($c['maintained']) . ' ordens sem alteração'" hint="Ordens reenviadas sem mudança de valor" />
+                        <x-ops.badge tone="muted" icon="ri-subtract-line" :label="$int($c['maintained']) . ' ordens sem alteração'" hint="Ordens reenviadas sem mudança de valor" />
                     </div>
                 </section>
             </div>

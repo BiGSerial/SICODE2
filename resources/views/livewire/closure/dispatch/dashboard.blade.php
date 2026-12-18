@@ -107,7 +107,7 @@
                     :values="$cmp['series']['issues_opened']" :labels="array_column($cmp['months'], 'label')" />
             </div>
             <div class="col-12 col-md-6 col-xl-3">
-                <x-home.hero-card tone="blue" icon="ri-chat-warning-line" label="Pendências em aberto" :value="$n($sum['open_issues'])"
+                <x-home.hero-card tone="blue" icon="ri-feedback-line" label="Pendências em aberto" :value="$n($sum['open_issues'])"
                     :note="$n($sum['awaiting']) . ' aguardando resposta · ' . $n($sum['ri_open']) . ' RI em aberto'"
                     :values="$cmp['series']['issues_opened']" :labels="array_column($cmp['months'], 'label')" />
             </div>

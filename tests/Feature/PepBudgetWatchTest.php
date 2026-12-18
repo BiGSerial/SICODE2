@@ -776,7 +776,8 @@ it('a Administração agrupa as telas por processo e o topo é gerado da mesma d
     expect($where['module'])->toBe($module)->and($where['item'])->toBe($item);
 })->with([
     'usuários'        => ['admin.user.list', 'cadastros', 'usuarios'],
-    'contratos'       => ['admin.company.contracts_list', 'cadastros', 'contratos'],
+    'empresas'        => ['admin.company.list', 'cadastros', 'empresas'],
+    'contratos'       => ['admin.company.contracts_list', 'cadastros', 'empresas'],
     'controle de D5'  => ['admin.control.d5', 'dados', 'd5'],
     'auditoria'       => ['admin.audits.notes', 'dados', 'auditoria-notas'],
     'wall (prefixo)'  => ['config.wall.settings', 'configuracoes', 'wall'],

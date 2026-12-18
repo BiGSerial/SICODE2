@@ -359,7 +359,7 @@
 
                                 <section class="reclaim-info-modal__panel">
                                     <h2 class="reclaim-info-modal__panel-title">
-                                        <i class="ri-loop-left-line"></i>
+                                        <i class="ri-refresh-line"></i>
                                         Retorno Interno
                                     </h2>
                                     <div class="table-responsive">

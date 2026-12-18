@@ -18,6 +18,10 @@ class Bulk extends Component
 {
     use WithFileUploads;
 
+    protected $listeners = ['openBulk'];
+
+    public bool $open = false;
+
     public $upload;
 
     public ?string $storedPath = null;
@@ -100,7 +104,7 @@ class Bulk extends Component
         $this->reset(['upload', 'rows']);
         $this->summary = $summary;
         $this->applied = true;
-        $this->emit('refresh_table_company');
+        $this->emitUp('refresh_table_company');
         $this->dispatchBrowserEvent('swal', [
             'position' => 'center',
             'icon'     => 'success',
@@ -110,10 +114,16 @@ class Bulk extends Component
         ]);
     }
 
+    public function openBulk(): void
+    {
+        $this->open = true;
+    }
+
     public function cancel(): void
     {
         $this->discard();
-        $this->reset(['upload', 'summary', 'rows', 'fatal', 'applied']);
+        $this->reset();
+        $this->resetValidation();
     }
 
     public function downloadIssues()

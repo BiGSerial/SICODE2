@@ -71,9 +71,68 @@
 
     .form-control { border-color: var(--ops-line); border-radius: 8px; }
 
+    .form-select { border-color: var(--ops-line); border-radius: 8px; }
+
+    // Seções de um modal grande (<x-ops.modal-tabs>).
+    .ops-modal-tabs {
+        border-bottom: 1px solid var(--ops-line);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-bottom: 16px;
+        padding-bottom: 10px;
+    }
+
+    .ops-modal-tab {
+        align-items: center;
+        background: none;
+        border: 1px solid transparent;
+        border-radius: 999px;
+        color: var(--ops-muted);
+        display: inline-flex;
+        font-size: .82rem;
+        font-weight: 600;
+        gap: 6px;
+        padding: 5px 12px;
+
+        &:hover { background: var(--ops-hover); }
+        &.is-current { background: var(--ops-accent-soft); border-color: var(--ops-accent-border); color: var(--ops-accent-ink); }
+    }
+
+    .ops-modal-tab-count {
+        background: var(--ops-surface-soft);
+        border-radius: 999px;
+        color: var(--ops-ink);
+        font-size: .7rem;
+        font-weight: 800;
+        padding: 0 7px;
+    }
+
+    // Bloco com respiro para formulário ou conteúdo solto dentro do modal, e o título com a ação ao lado.
+    .ops-modal-box {
+        background: var(--ops-surface);
+        border: 1px solid var(--ops-line);
+        border-radius: 12px;
+        margin-bottom: 14px;
+        padding: 14px var(--ops-edge);
+    }
+
+    .ops-modal-section {
+        align-items: flex-start;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        justify-content: space-between;
+        margin-bottom: 12px;
+
+        h6 { color: var(--ops-ink); font-size: .95rem; font-weight: 800; margin: 0; }
+        p { color: var(--ops-muted); font-size: .82rem; margin: 2px 0 0; }
+    }
+
     // Tabela dentro do modal: o cabeçalho não gruda na barra do topo da página (a regra de cabeçalho fixo da lista vale para a
     // página inteira e o modal mora dentro dela).
-    .ops-table thead th { position: static; top: auto; }
+    .ops-table thead th,
+    .ops-table-wrap > .mp-table > thead > tr > th { position: static; top: auto; }
 
     // Lista longa dentro do modal (ex.: atribuição em massa): rola dentro do cartão, com o cabeçalho fixo nela, e os campos e a
     // ação continuam à vista.

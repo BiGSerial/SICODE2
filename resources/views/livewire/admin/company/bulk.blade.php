@@ -1,149 +1,98 @@
-@php
-    $actionLabels = ['create' => ['Criar', 'success'], 'update' => ['Atualizar', 'primary'], 'remove' => ['Remover', 'danger'], 'noop' => ['Sem alteração', 'secondary']];
-@endphp
-<div class="d-inline-flex gap-2 flex-wrap">
-    <button type="button" class="btn btn-outline-success" wire:click.prevent="exportAll" wire:loading.attr="disabled" wire:target="exportAll">
-        <i class="ri-file-excel-2-line" wire:loading.remove wire:target="exportAll"></i>
-        <span class="spinner-border spinner-border-sm" wire:loading wire:target="exportAll"></span>
-        Exportar todas
-    </button>
-    <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#company_bulk_modal">
-        <i class="ri-file-upload-line"></i> Planilha em massa
-    </button>
-
-    <div wire:ignore.self class="modal fade" id="company_bulk_modal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
-        <div class="modal-dialog modal-xl modal-dialog-scrollable text-start">
-            <div class="modal-content border-0 shadow">
-                <div class="modal-header text-white" style="background: linear-gradient(130deg, #0f172a 0%, #0f766e 80%);">
-                    <h1 class="modal-title fs-5"><i class="ri-file-excel-2-line fs-4 align-middle"></i> Cadastro em massa por planilha</h1>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar" wire:click="cancel"></button>
-                </div>
-                <div class="modal-body bg-light">
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-6">
-                            <div class="card border-0 shadow-sm h-100">
-                                <div class="card-body">
-                                    <div class="fw-bold mb-1"><span class="badge text-bg-success me-1">1</span> Baixe a planilha</div>
-                                    <p class="small text-muted mb-3">Empresas, centros e depósitos, contratos e atividades em abas. Listas suspensas, campos protegidos e validação de entrada: não há como digitar um valor inválido.</p>
-                                    <div class="d-flex gap-2 flex-wrap">
-                                        <button type="button" class="btn btn-sm btn-success" wire:click.prevent="exportAll" wire:loading.attr="disabled" wire:target="exportAll">
-                                            <i class="ri-download-2-line"></i> Cadastro atual (editar)
-                                        </button>
-                                        <button type="button" class="btn btn-sm btn-outline-secondary" wire:click.prevent="downloadTemplate" wire:loading.attr="disabled" wire:target="downloadTemplate">
-                                            <i class="ri-file-line"></i> Modelo em branco
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="card border-0 shadow-sm h-100">
-                                <div class="card-body">
-                                    <div class="fw-bold mb-1"><span class="badge text-bg-success me-1">2</span> Envie para conferência</div>
-                                    <p class="small text-muted mb-3">Nada é gravado agora. O sistema confere tudo e mostra o que será criado, atualizado ou removido.</p>
-                                    <input type="file" class="form-control" wire:model.live="upload" accept=".xlsx" wire:loading.attr="disabled" wire:target="upload">
-                                    <div class="small text-muted mt-2" wire:loading wire:target="upload"><span class="spinner-border spinner-border-sm"></span> Conferindo a planilha...</div>
-                                    @error('upload')
-                                        <div class="text-danger small mt-2">{{ $message }}</div>
-                                    @enderror
-                                </div>
-                            </div>
+{{-- Cadastro em massa por planilha (empresas, centros, contratos e atividades): baixa, envia, confere e grava tudo ou nada. --}}
+<div>
+    @if ($open)
+        @php
+            $actions = ['create' => ['Criar', 'green'], 'update' => ['Atualizar', 'blue'], 'remove' => ['Remover', 'red'], 'noop' => ['Sem alteração', 'muted']];
+        @endphp
+        <x-ops.modal title="Planilha em massa" eyebrow="Empresas" close="cancel" size="modal-xl modal-dialog-scrollable">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="ops-modal-box h-100 mb-0">
+                        <div class="ops-modal-section"><div><h6>1. Baixe a planilha</h6><p>Empresas, centros e depósitos, contratos e atividades, cada um em uma aba.</p></div></div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-primary btn-sm btn-dash" wire:click="exportAll" wire:loading.attr="disabled" wire:target="exportAll"><i class="ri-download-2-line" aria-hidden="true"></i> Cadastro atual, para editar</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm btn-dash" wire:click="downloadTemplate" wire:loading.attr="disabled" wire:target="downloadTemplate"><i class="ri-file-line" aria-hidden="true"></i> Modelo em branco</button>
                         </div>
                     </div>
-
-                    @if ($fatal)
-                        <div class="alert alert-danger"><i class="ri-error-warning-line"></i> {{ $fatal }}</div>
-                    @endif
-
-                    @if ($applied)
-                        <div class="alert alert-success mb-0"><i class="ri-checkbox-circle-line"></i> Importação concluída: {{ $summary['changes'] ?? 0 }} alteração(ões) gravada(s). A lista foi atualizada.</div>
-                    @elseif ($summary)
-                        <div class="row g-2 mb-3">
-                            @foreach ($summary['kinds'] as $kind)
-                                <div class="col-6 col-lg-3">
-                                    <div class="card border-0 shadow-sm h-100">
-                                        <div class="card-body py-2">
-                                            <div class="small text-muted">{{ $kind['label'] }}</div>
-                                            <div class="small">
-                                                <span class="text-success fw-semibold">{{ $kind['create'] }} novos</span> ·
-                                                <span class="text-primary fw-semibold">{{ $kind['update'] }} atualizados</span> ·
-                                                <span class="text-danger fw-semibold">{{ $kind['remove'] }} remoções</span>
-                                            </div>
-                                            <div class="small text-muted">{{ $kind['noop'] }} sem alteração @if ($kind['error']) · <span class="text-danger fw-semibold">{{ $kind['error'] }} com erro</span> @endif</div>
-                                        </div>
-                                    </div>
-                                </div>
-                            @endforeach
-                        </div>
-
-                        @if ($summary['errors'] > 0)
-                            <div class="alert alert-danger"><i class="ri-error-warning-line"></i> <strong>{{ $summary['errors'] }} erro(s)</strong> encontrado(s). Nada foi gravado. Corrija a planilha e envie novamente.</div>
-                        @elseif ($summary['changes'] === 0)
-                            <div class="alert alert-secondary"><i class="ri-information-line"></i> A planilha está de acordo com o cadastro atual: nenhuma alteração a gravar.</div>
-                        @else
-                            <div class="alert alert-success"><i class="ri-checkbox-circle-line"></i> Planilha válida: <strong>{{ $summary['changes'] }} alteração(ões)</strong> serão gravadas de uma só vez{{ $summary['warnings'] ? ", com {$summary['warnings']} aviso(s)" : '' }}.</div>
-                        @endif
-
-                        @if ($rows)
-                            <div class="btn-group btn-group-sm mb-2" role="group">
-                                @foreach (['errors' => 'Erros', 'warn' => 'Avisos', 'changes' => 'Alterações', 'all' => 'Tudo'] as $key => $label)
-                                    <button type="button" class="btn btn-outline-secondary {{ $filter === $key ? 'active' : '' }}" wire:click="$set('filter', '{{ $key }}')">{{ $label }}</button>
-                                @endforeach
-                            </div>
-                            <div class="card border-0 shadow-sm">
-                                <div class="table-responsive" style="max-height: 340px;">
-                                    <table class="table table-sm align-middle mb-0">
-                                        <thead class="table-light sticky-top">
-                                            <tr><th style="width:150px">Aba / linha</th><th>Item</th><th style="width:130px">Resultado</th><th>Detalhe</th></tr>
-                                        </thead>
-                                        <tbody>
-                                            @forelse ($this->visibleRows as $row)
-                                                @php [$label, $color] = $actionLabels[$row['action']] ?? ['—', 'secondary']; @endphp
-                                                <tr>
-                                                    <td class="small text-muted">{{ $row['sheet'] }} · linha {{ $row['line'] }}</td>
-                                                    <td class="small fw-semibold">{{ $row['label'] }}</td>
-                                                    <td>
-                                                        @if ($row['errors'])
-                                                            <span class="badge text-bg-danger">Erro</span>
-                                                        @else
-                                                            <span class="badge text-bg-{{ $color }}">{{ $label }}</span>
-                                                        @endif
-                                                    </td>
-                                                    <td class="small">
-                                                        @foreach ($row['errors'] as $message)
-                                                            <div class="text-danger">{{ $message }}</div>
-                                                        @endforeach
-                                                        @foreach ($row['warnings'] as $message)
-                                                            <div class="text-warning-emphasis">⚠ {{ $message }}</div>
-                                                        @endforeach
-                                                        @if (!$row['errors'])
-                                                            <div class="text-muted">{{ $row['detail'] }}</div>
-                                                        @endif
-                                                    </td>
-                                                </tr>
-                                            @empty
-                                                <tr><td colspan="4" class="text-center text-muted py-4">Nada nesta categoria.</td></tr>
-                                            @endforelse
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        @endif
-                    @endif
                 </div>
-                <div class="modal-footer">
-                    @if ($summary && !$applied && ($summary['errors'] > 0 || $summary['warnings'] > 0))
-                        <button type="button" class="btn btn-outline-secondary me-auto" wire:click.prevent="downloadIssues"><i class="ri-download-2-line"></i> Baixar inconsistências</button>
-                    @endif
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" wire:click="cancel">{{ $applied ? 'Fechar' : 'Cancelar' }}</button>
-                    @if ($summary && !$applied)
-                        <button type="button" class="btn btn-primary" wire:click.prevent="confirm" wire:loading.attr="disabled" wire:target="confirm" @disabled(($summary['errors'] ?? 1) > 0 || ($summary['changes'] ?? 0) === 0)>
-                            <span class="spinner-border spinner-border-sm" wire:loading wire:target="confirm"></span>
-                            Confirmar e gravar
-                        </button>
-                    @endif
+                <div class="col-md-6">
+                    <div class="ops-modal-box h-100 mb-0">
+                        <div class="ops-modal-section"><div><h6>2. Envie para conferir</h6><p>Nada é gravado agora: você vê antes o que vai mudar.</p></div></div>
+                        <label class="visually-hidden" for="companyBulkFile">Planilha preenchida</label>
+                        <input type="file" id="companyBulkFile" @class(['form-control', 'is-invalid' => $errors->has('upload')]) wire:model.live="upload" accept=".xlsx" wire:loading.attr="disabled" wire:target="upload">
+                        @error('upload')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        <div class="ops-person-sub mt-2" wire:loading wire:target="upload">Conferindo a planilha…</div>
+                    </div>
                 </div>
             </div>
-        </div>
-    </div>
+
+            @if ($fatal)
+                <p class="ops-warning mt-3 mb-0"><i class="ri-error-warning-line" aria-hidden="true"></i> {{ $fatal }}</p>
+            @endif
+
+            @if ($applied)
+                <p class="ops-modal-note mt-3 mb-0"><i class="ri-checkbox-circle-line" aria-hidden="true"></i> Importação concluída: {{ $summary['changes'] ?? 0 }} {{ ($summary['changes'] ?? 0) === 1 ? 'alteração gravada' : 'alterações gravadas' }}. A lista já está atualizada.</p>
+            @elseif ($summary)
+                <div class="ops-company-grid mt-3">
+                    @foreach ($summary['kinds'] as $kind)
+                        <div class="ops-modal-box mb-0">
+                            <div class="ops-person-name mb-1">{{ $kind['label'] }}</div>
+                            <div class="d-flex flex-wrap gap-1">
+                                <x-ops.badge sm tone="green" :label="'Criar ' . $kind['create']" />
+                                <x-ops.badge sm tone="blue" :label="'Atualizar ' . $kind['update']" />
+                                <x-ops.badge sm tone="red" :label="'Remover ' . $kind['remove']" />
+                                <x-ops.badge sm tone="muted" :label="'Iguais ' . $kind['noop']" />
+                                @if ($kind['error'])<x-ops.badge sm tone="amber" :label="'Com erro ' . $kind['error']" />@endif
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+
+                <p class="{{ $summary['errors'] > 0 ? 'ops-warning' : 'ops-modal-note' }} mt-3">
+                    @if ($summary['errors'] > 0)
+                        <strong>{{ $summary['errors'] }} {{ $summary['errors'] === 1 ? 'erro' : 'erros' }}.</strong> Nada foi gravado. Corrija a planilha e envie de novo.
+                    @elseif ($summary['changes'] === 0)
+                        A planilha está igual ao cadastro: não há o que gravar.
+                    @else
+                        Planilha válida: <strong>{{ $summary['changes'] }} {{ $summary['changes'] === 1 ? 'alteração' : 'alterações' }}</strong> para gravar de uma vez{{ $summary['warnings'] ? ", com {$summary['warnings']} " . ($summary['warnings'] === 1 ? 'aviso' : 'avisos') : '' }}.
+                    @endif
+                </p>
+
+                @if ($rows)
+                    <div class="mb-2"><x-ops.segmented name="companyBulkFilter" label="O que mostrar" wire:model.live="filter" :options="['errors' => 'Erros', 'warn' => 'Avisos', 'changes' => 'Alterações', 'all' => 'Tudo']" /></div>
+                    <div class="ops-modal-card ops-modal-scroll"><table class="ops-table">
+                        <colgroup><col style="width: 200px"><col style="width: 30%"><col style="width: 130px"><col></colgroup>
+                        <thead><tr><th class="is-left">Aba e linha</th><th class="is-left">Item</th><th>Resultado</th><th class="is-left">Detalhe</th></tr></thead>
+                        <tbody>
+                            @forelse ($this->visibleRows as $row)
+                                @php [$label, $tone] = $actions[$row['action']] ?? ['—', 'muted']; @endphp
+                                <tr>
+                                    <td class="is-left">{{ $row['sheet'] }} · linha {{ $row['line'] }}</td>
+                                    <td class="is-left fw-semibold">{{ $row['label'] }}</td>
+                                    <td><x-ops.badge sm :tone="$row['errors'] ? 'red' : $tone" :label="$row['errors'] ? 'Erro' : $label" /></td>
+                                    <td class="is-left small">
+                                        @foreach ($row['errors'] as $message)<div class="text-danger">{{ $message }}</div>@endforeach
+                                        @foreach ($row['warnings'] as $message)<div><i class="ri-error-warning-line" aria-hidden="true"></i> {{ $message }}</div>@endforeach
+                                        @if (!$row['errors']){{ $row['detail'] }}@endif
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="4">Nada nesta categoria.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table></div>
+                @endif
+            @endif
+
+            <x-slot name="footer">
+                @if ($summary && !$applied && ($summary['errors'] > 0 || $summary['warnings'] > 0))
+                    <button type="button" class="btn btn-outline-secondary btn-dash me-auto" wire:click="downloadIssues"><i class="ri-download-2-line" aria-hidden="true"></i> Baixar inconsistências</button>
+                @endif
+                <button type="button" class="btn btn-outline-secondary btn-dash" wire:click="cancel">{{ $applied ? 'Fechar' : 'Cancelar' }}</button>
+                @if ($summary && !$applied)
+                    <button type="button" class="btn btn-primary btn-dash" wire:click="confirm" wire:loading.attr="disabled" wire:target="confirm" @disabled(($summary['errors'] ?? 1) > 0 || ($summary['changes'] ?? 0) === 0)><i class="ri-save-line" aria-hidden="true"></i> Gravar alterações</button>
+                @endif
+            </x-slot>
+        </x-ops.modal>
+    @endif
 </div>

@@ -123,6 +123,12 @@ Toda operação física de storage (gravação, leitura, download/stream, delete
 - Antes de criar um novo fluxo de upload (avatar, logo, planilha temporária, etc.), avalie se o arquivo deve virar um registro `File`/`EvidenceFile`/`LegalDemandFile` ou se é um caso à parte (ex.: coluna string simples tipo `users.avatar`/`companies.logo`) — nesse caso, ainda assim delegue a operação física ao `FileStorageService` (via model transitório) em vez de chamar `Storage::` direto no componente.
 - Ao adicionar/mexer em fluxo de arquivo, rode busca por `Storage::`, `storeAs(`, `storage_path(` no arquivo tocado antes de considerar terminado.
 
+### Qualquer tela: comece por `docs/PADRAO_TELAS.md`
+Guia único e **obrigatório** antes de criar ou mudar tela, botão, ícone, cor, filtro, lista, modal, aviso ou tutorial. Em resumo:
+- **Um assunto, uma tela.** Procure antes (Ctrl+K, `docs/BUSCA_LEVANTAMENTO.md`). Dado que pertence a um cadastro é seção dele (contrato fica na empresa); outra visão do mesmo dado é filtro ou cartão. Ao juntar telas, apague a antiga e deixe a rota redirecionando.
+- Lista em `ops-table-wrap` + `colgroup` em px (em `table-responsive` o cabeçalho não fixa); modal só `<x-ops.modal>`, com `<x-ops.modal-tabs>` quando há vários assuntos; selo só `<x-ops.badge tone>`; ícone só `ri-*` que exista na versão instalada; cor só em token; confirmação por `data-confirm` ou modal.
+- `tests/Unit/Screens/ScreenPatternGuardTest.php` barra desvio novo. `legacy_baseline.php` (telas antigas) só pode diminuir: mexeu na tela, migre o que tocou e rode `UPDATE_SCREEN_BASELINE=1 ./vendor/bin/pest tests/Unit/Screens`.
+
 ### Telas analíticas (dashboards e relatórios gerenciais)
 **A Home ("Meu painel") é a referência**, junto com a versão da gerência (Serviços → Relatórios → Painel da equipe) e o Dashboard de atividade (`docs/dashboards/DASHBOARD_ATIVIDADE.md`, Despacho → Dashboard). Antes de criar ou mexer em qualquer tela analítica, leia `docs/PADRAO_DASHBOARDS.md` (camadas, anatomia da tela, gráficos, desempenho, Excel e checklist de PR). Em resumo, é obrigatório:
 - Camadas separadas: componente Livewire só com filtros; dados em `*Analytics` (tela e Excel leem o mesmo); configuração de gráficos em `*Charts`; JS e SCSS compartilhados (`.closure-dash`, `my-panel.js`). Sem CSS/JS inline e sem CSS próprio por tela.

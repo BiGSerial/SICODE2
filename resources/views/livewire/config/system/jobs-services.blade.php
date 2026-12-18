@@ -67,7 +67,7 @@
                     :note="$t['long'] ? $t['long'] . ' há mais de ' . Monitor::human($retryAfter) : 'Todos dentro do prazo'" />
             </div>
             <div class="col-12 col-md-6 col-xl-3">
-                <x-home.hero-card tone="amber" icon="ri-calendar-schedule-line" label="Agendados" :value="$t['delayed']"
+                <x-home.hero-card tone="amber" icon="ri-calendar-todo-line" label="Agendados" :value="$t['delayed']"
                     note="Disponíveis em data futura" />
             </div>
             <div class="col-12 col-md-6 col-xl-3">

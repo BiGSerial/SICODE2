@@ -77,7 +77,7 @@
                     @include('quality._obra', ['process' => $process, 'showCompany' => $multiCompany, 'ageLabel' => 'nesta etapa', 'action' => 'Abrir'])
                 @empty
                     <tr><td colspan="{{ $multiCompany ? 7 : 6 }}">
-                        <x-closure.empty-state icon="ri-inbox-2-line" title="Nenhuma obra encontrada" :text="$hasCriteria ? 'Nenhuma obra com esses filtros. Limpe os filtros para ver todas.' : 'Quando houver obras nesta lista, elas aparecem aqui.'" />
+                        <x-closure.empty-state icon="ri-inbox-line" title="Nenhuma obra encontrada" :text="$hasCriteria ? 'Nenhuma obra com esses filtros. Limpe os filtros para ver todas.' : 'Quando houver obras nesta lista, elas aparecem aqui.'" />
                         @if ($hasCriteria)
                             <div class="text-center mb-3"><button type="button" class="btn btn-sm btn-outline-secondary" wire:click="clearAllCriteria">Limpar filtros</button></div>
                         @endif

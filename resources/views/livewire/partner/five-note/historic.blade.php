@@ -69,7 +69,7 @@
                     :title="$hasCriteria ? 'Nenhuma D5 com esses filtros' : 'Sem registros no período'"
                     :text="$hasCriteria ? 'Ajuste ou limpe os filtros para ver mais D5.' : 'As D5 concluídas pela sua empresa aparecem aqui.'" />
             @else
-                <div class="table-responsive">
+                <div class="ops-table-wrap">
                     <table class="table mp-table align-middle mb-0">
                         <colgroup>
                             <col style="width: 150px">

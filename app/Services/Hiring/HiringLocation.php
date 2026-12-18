@@ -99,7 +99,7 @@ class HiringLocation
                 'Construção',
                 'Disponível para a programação',
                 'teal',
-                'ri-calendar-schedule-line',
+                'ri-calendar-todo-line',
                 trim('Contratada' . ($hired->company?->name ? ' com ' . $hired->company->name : '') . ($hired->hired_at ? ' em ' . $hired->hired_at->format('d/m/Y') : '') . ': disponível para a programação da Construção'),
             );
         }

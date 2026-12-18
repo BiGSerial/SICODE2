@@ -80,7 +80,7 @@
                     :title="$hasCriteria ? 'Nenhuma viabilidade com esses filtros' : 'Nenhuma atividade encontrada'"
                     :text="$hasCriteria ? 'Ajuste ou limpe os filtros para ver mais viabilidades.' : 'As viabilidades da sua empresa aparecem aqui conforme forem recebidas.'" />
             @else
-                <div class="table-responsive">
+                <div class="ops-table-wrap">
                     <table class="table mp-table align-middle mb-0">
                         <colgroup>
                             <col style="width: 110px">

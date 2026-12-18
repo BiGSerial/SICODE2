@@ -47,8 +47,8 @@
         <x-ops.stat tone="green" icon="ri-send-plane-line" label="Entregues" :value="$s['delivered']" />
         <x-ops.stat tone="green" icon="ri-checkbox-circle-line" label="Encerrados" :value="$s['closed']" />
         <x-ops.stat tone="red" icon="ri-timer-flash-line" label="Estouros de prazo" :value="$s['breaches']" />
-        <x-ops.stat tone="amber" icon="ri-loop-left-line" label="Retrabalho" :value="$s['rework_rate'] === null ? '—' : number_format($s['rework_rate'], 1, ',', '.') . '%'" />
-        <x-ops.stat tone="muted" icon="ri-hourglass-line" label="Tempo médio até a entrega" :value="$h($s['avg_hours'])" />
+        <x-ops.stat tone="amber" icon="ri-refresh-line" label="Retrabalho" :value="$s['rework_rate'] === null ? '—' : number_format($s['rework_rate'], 1, ',', '.') . '%'" />
+        <x-ops.stat tone="muted" icon="ri-timer-line" label="Tempo médio até a entrega" :value="$h($s['avg_hours'])" />
         <x-ops.stat tone="muted" icon="ri-time-line" label="Aceites tácitos" :value="$s['tacit']" />
         <x-ops.stat tone="amber" icon="ri-pause-circle-line" label="Origem parada esperando RI" :value="$h($s['origin_wait_hours'])" title="Tempo em que a atividade da origem ficou pausada pelo RI (ex.: Medição)" />
     </section>

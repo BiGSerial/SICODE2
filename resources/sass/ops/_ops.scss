@@ -413,9 +413,14 @@
 
         .ops-table thead th { top: var(--ops-sticky-top); }
 
+        // Lista que ainda usa a tabela dos painéis (`.mp-table`) dentro do `.ops-table-wrap`: mesmo cabeçalho fixo.
+        .ops-table-wrap > .mp-table { border-collapse: separate; border-spacing: 0; }
+        .ops-table-wrap > .mp-table > thead > tr > th { position: sticky; top: var(--ops-sticky-top); z-index: 2; }
+
         // Com rolagem lateral o wrapper vira o contêiner de rolagem e o sticky não gruda mais na página: o cabeçalho fica no topo da
         // tabela e é deslocado por resources/js/ops/sticky-head.js (`--ops-head-shift`) para ficar sob a barra do topo durante a rolagem.
-        .ops-table-wrap.is-scrolling .ops-table thead th {
+        .ops-table-wrap.is-scrolling .ops-table thead th,
+        .ops-table-wrap.is-scrolling > .mp-table > thead > tr > th {
             top: 0;
             transform: translateY(var(--ops-head-shift, 0));
         }

@@ -39,7 +39,7 @@
             wire:click.prevent="setStatus('REQUESTED')" title="Pendências que dependem de você" />
         <x-ops.stat tone="red" label="Devolvidas p/ correção" :value="number_format($returnedCount, 0, ',', '.')" icon="ri-arrow-go-back-line" :active="$status === 'RETURNED'"
             wire:click.prevent="setStatus('RETURNED')" title="Revisar e reenviar" />
-        <x-ops.stat tone="blue" label="Respondidas / em validação" :value="number_format($inReview, 0, ',', '.')" icon="ri-hourglass-line" :active="$status === 'RESPONDED'"
+        <x-ops.stat tone="blue" label="Respondidas / em validação" :value="number_format($inReview, 0, ',', '.')" icon="ri-timer-line" :active="$status === 'RESPONDED'"
             wire:click.prevent="setStatus('RESPONDED')" title="Com a equipe de Encerramento" />
         <x-ops.stat tone="teal" label="Depósitos bloqueados" :value="number_format($signals->count(), 0, ',', '.')" icon="ri-lock-line"
             title="{{ $signals->count() ? $signals->sum('affected_count') . ' Ordem(ns) afetadas' : 'Nenhum depósito bloqueado' }}" />
@@ -53,7 +53,7 @@
                     <div class="mp-panel-sub">{{ $signals->count() }} {{ $signals->count() === 1 ? 'depósito' : 'depósitos' }} com Ordens bloqueadas.</div>
                 </div>
             </div>
-            <div class="table-responsive">
+            <div class="ops-table-wrap">
                 <table class="table mp-table align-middle mb-0">
                     <colgroup>
                         <col style="width: 20%">
@@ -149,7 +149,7 @@
                     :title="$hasCriteria ? 'Nenhuma pendência com esses filtros' : 'Nenhuma pendência encontrada'"
                     :text="$hasCriteria ? 'Ajuste ou limpe os filtros para ver mais pendências.' : 'Quando o Encerramento pedir algo à sua empresa, a pendência aparece aqui.'" />
             @else
-                <div class="table-responsive">
+                <div class="ops-table-wrap">
                     <table class="table mp-table align-middle mb-0">
                         <colgroup>
                             <col style="width: 16%">

@@ -1,3 +1,9 @@
+## Telas (obrigatório)
+
+Antes de criar ou mudar qualquer tela, botão, ícone, cor, filtro, lista, modal ou tutorial, leia `docs/PADRAO_TELAS.md`
+(guia único, com os documentos de cada assunto) e as regras do `CLAUDE.md`. Um assunto tem uma tela só. O teste
+`tests/Unit/Screens` barra o que sair do padrão.
+
 <!-- ai-memory:start -->
 ## Long-term memory (ai-memory)
 

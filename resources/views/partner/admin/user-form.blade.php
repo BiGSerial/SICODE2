@@ -180,7 +180,7 @@
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-outline-danger">
-                                <i class="ri-user-forbid-line"></i> Desativar usuário
+                                <i class="ri-forbid-line"></i> Desativar usuário
                             </button>
                         </form>
                     @endif

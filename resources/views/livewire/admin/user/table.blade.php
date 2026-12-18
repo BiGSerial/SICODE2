@@ -29,7 +29,7 @@
             wire:click.prevent="quickPresence('online')" title="Filtrar quem está conectado" />
         <x-ops.stat tone="amber" label="Nunca acessaram" :value="number_format($counts['never'], 0, ',', '.')" icon="ri-user-unfollow-line" :active="$tab === 'active' && $presFilter === ['never']"
             wire:click.prevent="quickPresence('never')" title="Filtrar quem ainda não entrou no sistema" />
-        <x-ops.stat tone="red" label="Removidos" :value="number_format($counts['deleted'], 0, ',', '.')" icon="ri-user-forbid-line" :active="$tab === 'deleted'"
+        <x-ops.stat tone="red" label="Removidos" :value="number_format($counts['deleted'], 0, ',', '.')" icon="ri-forbid-line" :active="$tab === 'deleted'"
             wire:click.prevent="setTab('deleted')" title="Ver quem saiu: dá para reativar o cadastro antigo" />
     </section>
 
@@ -94,25 +94,25 @@
                     </div>
                 @endif
             @else
-                <div class="table-responsive">
-                    <table class="table mp-table align-middle mb-0">
+                <div class="ops-table-wrap">
+                    <table class="ops-table">
                         <colgroup>
                             <col style="width: 44px">
-                            <col>
-                            <col style="width: 19%">
-                            <col style="width: 17%">
-                            <col style="width: 15%">
-                            <col style="width: 120px">
+                            <col style="width: 300px">
+                            <col style="width: 200px">
+                            <col style="width: 200px">
+                            <col style="width: 180px">
                             <col style="width: 130px">
-                            <col style="width: 140px">
+                            <col style="width: 130px">
+                            <col style="width: 150px">
                         </colgroup>
                         <thead>
                             <tr>
                                 <th><span class="visually-hidden">Selecionar</span></th>
-                                <th>Usuário</th>
-                                <th>Empresa / contrato</th>
-                                <th>Perfis</th>
-                                <th>Atividades</th>
+                                <th class="is-left">Usuário</th>
+                                <th class="is-left">Empresa / contrato</th>
+                                <th class="is-left">Perfis</th>
+                                <th class="is-left">Atividades</th>
                                 <th>Conexão</th>
                                 <th>Último acesso</th>
                                 <th><span class="visually-hidden">Ações</span></th>
@@ -132,7 +132,7 @@
                                 @endphp
                                 <tr wire:key="user-{{ $user->id }}" @class(['ops-users-removed' => $removed])>
                                     <td><input class="form-check-input" type="checkbox" data-ops-row value="{{ $user->id }}" wire:model="selected" aria-label="Selecionar {{ $user->name }}" @change="recount()"></td>
-                                    <td>
+                                    <td class="is-left">
                                         <div class="ops-person">
                                             <span class="ops-avatar" aria-hidden="true">{{ mb_strtoupper($initials) }}</span>
                                             <div class="min-w-0">
@@ -151,11 +151,11 @@
                                             </div>
                                         </div>
                                     </td>
-                                    <td>
+                                    <td class="is-left">
                                         <div>{{ $user->Company?->name ?? '—' }}</div>
                                         <div class="ops-person-sub">{{ $user->Employee?->Contract?->number ? 'Contrato ' . $user->Employee->Contract->number : 'Sem contrato' }}</div>
                                     </td>
-                                    <td>
+                                    <td class="is-left">
                                         <div class="ops-users-tags">
                                             @forelse ($userRoles->take(3) as $roleLabel)
                                                 <x-ops.badge sm tone="muted" :label="$roleLabel" />
@@ -167,7 +167,7 @@
                                             @endif
                                         </div>
                                     </td>
-                                    <td>
+                                    <td class="is-left">
                                         @if ($services->isEmpty())
                                             <span class="ops-person-sub">Nenhuma</span>
                                         @else
@@ -179,7 +179,7 @@
                                     </td>
                                     <td>
                                         @if ($removed)
-                                            <x-ops.badge tone="red" icon="ri-user-forbid-line" label="Removido" :hint="'Removido em ' . optional($user->deleted_at)->format('d/m/Y H:i')" />
+                                            <x-ops.badge tone="red" icon="ri-forbid-line" label="Removido" :hint="'Removido em ' . optional($user->deleted_at)->format('d/m/Y H:i')" />
                                         @elseif ($online)
                                             <x-ops.badge tone="green" icon="ri-wifi-line" label="Online" />
                                         @elseif (!$user->Watchdog)
@@ -191,7 +191,7 @@
                                         @endif
                                     </td>
                                     <td><x-ops.date :date="$user->Watchdog?->updated_at" :time="true" /></td>
-                                    <td class="text-end">
+                                    <td class="is-right">
                                         <div class="d-inline-flex align-items-center gap-1" data-tour="usu.acoes">
                                             @if ($removed)
                                                 <button type="button" class="btn btn-outline-success btn-sm ops-action" wire:click="ask('restore', '{{ $user->id }}')"><i class="ri-user-follow-line" aria-hidden="true"></i> Reativar</button>
@@ -214,7 +214,7 @@
                                                         @endif
                                                         @if (!$isMe && !$isMaster)
                                                             <li><hr class="dropdown-divider"></li>
-                                                            <li><button type="button" class="dropdown-item text-danger" wire:click="ask('remove', '{{ $user->id }}')"><i class="ri-user-forbid-line align-middle"></i> Remover acesso</button></li>
+                                                            <li><button type="button" class="dropdown-item text-danger" wire:click="ask('remove', '{{ $user->id }}')"><i class="ri-forbid-line align-middle"></i> Remover acesso</button></li>
                                                         @endif
                                                     </ul>
                                                 </div>
@@ -236,7 +236,7 @@
                 <button type="button" class="btn btn-light btn-sm" wire:click="editSelected"><i class="ri-user-settings-line" aria-hidden="true"></i> Alterar em massa</button>
                 <button type="button" class="btn btn-light btn-sm" wire:click="askSelected('reset_password')"><i class="ri-key-2-line" aria-hidden="true"></i> Redefinir senhas</button>
                 <button type="button" class="btn btn-light btn-sm" wire:click="askSelected('restore')"><i class="ri-user-follow-line" aria-hidden="true"></i> Reativar</button>
-                <button type="button" class="btn btn-danger btn-sm" wire:click="askSelected('remove')"><i class="ri-user-forbid-line" aria-hidden="true"></i> Remover</button>
+                <button type="button" class="btn btn-danger btn-sm" wire:click="askSelected('remove')"><i class="ri-forbid-line" aria-hidden="true"></i> Remover</button>
             </x-ops.selection-bar>
         </div>
     </section>

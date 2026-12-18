@@ -212,7 +212,7 @@
     <div wire:ignore>
         <x-ops.selection-bar>
             <button type="button" class="btn btn-light btn-sm btn-dash" data-bs-toggle="modal" data-bs-target="#ads_abono">
-                <i class="ri-calendar-close-line" aria-hidden="true"></i> Abonar dia não útil
+                <i class="ri-calendar-event-line" aria-hidden="true"></i> Abonar dia não útil
             </button>
         </x-ops.selection-bar>
     </div>
@@ -243,7 +243,7 @@
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary btn-dash" data-bs-dismiss="modal">Fechar</button>
                     <button type="button" class="btn btn-primary btn-dash" wire:click="addNonWorkingDayAdjustment" wire:loading.attr="disabled" wire:target="addNonWorkingDayAdjustment">
-                        <i class="ri-calendar-close-line" aria-hidden="true"></i> Abonar selecionados
+                        <i class="ri-calendar-event-line" aria-hidden="true"></i> Abonar selecionados
                     </button>
                 </div>
             </div>

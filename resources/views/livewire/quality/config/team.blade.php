@@ -18,7 +18,7 @@
             wire:click="$set('view', 'empresas')" title="Ver a cobertura por empresa" />
         <x-ops.stat :tone="$stats['noN1'] ? 'amber' : 'muted'" icon="ri-user-unfollow-line" label="Empresas sem N1" :value="$fmt($stats['noN1'])" :active="$gap === 'n1'"
             wire:click="showGap('n1')" title="Empresas sem ninguém para despachar as obras" />
-        <x-ops.stat :tone="$stats['noN2'] ? 'red' : 'muted'" icon="ri-user-forbid-line" label="Empresas sem N2" :value="$fmt($stats['noN2'])" :active="$gap === 'n2'"
+        <x-ops.stat :tone="$stats['noN2'] ? 'red' : 'muted'" icon="ri-forbid-line" label="Empresas sem N2" :value="$fmt($stats['noN2'])" :active="$gap === 'n2'"
             wire:click="showGap('n2')" title="Empresas sem ninguém para aprovar e encerrar" />
     </section>
 

@@ -7,7 +7,7 @@ Implementa o [padrão obrigatório de menu lateral](../PADRAO_MENU_LATERAL.md) p
 | Módulo | Grupo | Itens | Permissão |
 |---|---|---|---|
 | **Cadastros** (pessoas e empresas) | Usuários | Usuários · Hierarquia de usuários | admin |
-| | Empresas | Empresas · Contratos | superadm |
+| | Empresas | Empresas e contratos | superadm |
 | | Catálogos | Categorias | superadm |
 | **Dados** (controle e auditoria) | Controle de dados | Notas D5 · Viabilidade · Notas · Informe de obra · Informe parcial | superadm |
 | | Auditoria | Auditoria de notas | admin |

@@ -143,7 +143,7 @@
             <div class="user-activity-table-header bg-danger d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
                 <div>
                     <h5 class="user-activity-table-title">
-                        <i class="ri-receipt-line me-2"></i>Aguardando taxa
+                        <i class="ri-bill-line me-2"></i>Aguardando taxa
                     </h5>
                     <div class="user-activity-table-subtitle">
                         Entidades com tratativas abertas que dependem do pagamento ou retorno de uma taxa.
@@ -164,7 +164,7 @@
 
             @if ($lists->isEmpty())
                 <div class="tax-empty-state">
-                    <i class="ri-receipt-line"></i>
+                    <i class="ri-bill-line"></i>
                     <h5>Nenhuma taxa pendente</h5>
                     <p>Revise os filtros ou aguarde novas solicitações nesta etapa.</p>
                 </div>

@@ -170,7 +170,7 @@
                     if ($dtConclusaoDesej && $dtConclusao->startOfDay()->gt($dtConclusaoDesej->startOfDay())) {
                         $status = ['color' => 'danger', 'text' => 'Vencida', 'icon' => 'ri-close-circle-line'];
                     } elseif ($dtConclusaoDesej && $dtConclusao->startOfDay()->lte($dtConclusaoDesej->startOfDay())) {
-                        $status = ['color' => 'success', 'text' => 'No Prazo', 'icon' => 'ri-check-circle-line'];
+                        $status = ['color' => 'success', 'text' => 'No Prazo', 'icon' => 'ri-checkbox-circle-line'];
                     } else {
                         $status = ['color' => 'warning', 'text' => 'Vencendo', 'icon' => 'ri-time-line'];
                     }
@@ -222,7 +222,7 @@
                     if ($dtConclusaoDesej && $dtConclusao->startOfDay()->gt($dtConclusaoDesej->startOfDay())) {
                         $status = ['color' => 'danger', 'text' => 'Vencida', 'icon' => 'ri-close-circle-line'];
                     } elseif ($dtConclusaoDesej && $dtConclusao->startOfDay()->lte($dtConclusaoDesej->startOfDay())) {
-                        $status = ['color' => 'success', 'text' => 'No Prazo', 'icon' => 'ri-check-circle-line'];
+                        $status = ['color' => 'success', 'text' => 'No Prazo', 'icon' => 'ri-checkbox-circle-line'];
                     } else {
                         $status = ['color' => 'warning', 'text' => 'Vencendo', 'icon' => 'ri-time-line'];
                     }
@@ -272,7 +272,7 @@
                     if ($dtFimMedidaDesej && $dtFimMedida->startOfDay()->gt($dtFimMedidaDesej->startOfDay())) {
                         $statusMed = ['color' => 'danger', 'text' => 'Vencida', 'icon' => 'ri-close-circle-line'];
                     } elseif ($dtFimMedidaDesej && $dtFimMedida->startOfDay()->lte($dtFimMedidaDesej->startOfDay())) {
-                        $statusMed = ['color' => 'success', 'text' => 'No Prazo', 'icon' => 'ri-check-circle-line'];
+                        $statusMed = ['color' => 'success', 'text' => 'No Prazo', 'icon' => 'ri-checkbox-circle-line'];
                     } else {
                         $statusMed = ['color' => 'warning', 'text' => 'Vencendo', 'icon' => 'ri-time-line'];
                     }

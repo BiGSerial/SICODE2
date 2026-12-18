@@ -181,7 +181,7 @@
 
         @if (!$allowed)
             <section class="mp-panel mb-3">
-                <x-closure.empty-state icon="ri-calendar-schedule-line" :title="'Indicadores e gráficos para períodos de até ' . $maxDays . ' dias'" text="Escolha um período mais curto (por exemplo, Mês atual ou um mês específico) para ver o painel. A lista abaixo e o Excel cobrem qualquer período." />
+                <x-closure.empty-state icon="ri-calendar-todo-line" :title="'Indicadores e gráficos para períodos de até ' . $maxDays . ' dias'" text="Escolha um período mais curto (por exemplo, Mês atual ou um mês específico) para ver o painel. A lista abaixo e o Excel cobrem qualquer período." />
             </section>
         @else
         <h2 class="mp-section-title">Painel executivo</h2>

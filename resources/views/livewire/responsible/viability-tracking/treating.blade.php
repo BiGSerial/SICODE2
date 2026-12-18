@@ -21,7 +21,7 @@
     </x-ops.hero>
 
     <section class="ops-stats" aria-label="Resumo das viabilidades em tratativa">
-        <x-ops.stat tone="red" label="Aguardando resposta" :value="$fmt($counts['awaiting'])" icon="ri-chat-reply-line" :active="$awaiting"
+        <x-ops.stat tone="red" label="Aguardando resposta" :value="$fmt($counts['awaiting'])" icon="ri-reply-line" :active="$awaiting"
             wire:click.prevent="setTab('awaiting')" title="Ver as que aguardam a resposta da EDP" />
         <x-ops.stat tone="blue" label="Em tratativa" :value="$fmt($counts['treating'])" icon="ri-time-line" :active="!$awaiting"
             wire:click.prevent="setTab('treating')" title="Ver as que estão com a parceira ou em resolução" />

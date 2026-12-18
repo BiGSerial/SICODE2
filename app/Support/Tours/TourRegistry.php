@@ -26,6 +26,8 @@ class TourRegistry
 
     public const TOPIC_USERS = 'Usuários';
 
+    public const TOPIC_COMPANIES = 'Empresas e contratos';
+
     public const TOPIC_HELP = 'Em todas as telas';
 
     /** Tutorial do próprio "?": em todas as telas, abre em seguida ao primeiro tutorial da pessoa (resources/js/tours). */
@@ -141,6 +143,14 @@ class TourRegistry
                 ['anchor' => 'usu.acoes', 'title' => 'Mude um acesso', 'text' => 'Edite, redefina a senha ou remova. Quem foi removido pode ser reativado depois.', 'side' => 'left', 'rule' => 'Ninguém remove o próprio acesso nem o do administrador principal.'],
             ], version: 2),
 
+            new Tour('empresas-cadastro', self::TOPIC_COMPANIES, 'Empresas e contratos em uma tela só', 'Ache, confira a validade e edite tudo no mesmo lugar.', ['admin.company.list'], '2027-03-31', [
+                ['anchor' => 'nav.empresas', 'title' => 'Contratos agora ficam aqui', 'text' => 'A tela de Contratos saiu do menu. Empresa, unidade e contrato se cadastram nesta.', 'side' => 'right'],
+                ['anchor' => 'emp.cartoes', 'title' => 'Veja o que está vencendo', 'text' => 'Cada cartão mostra quantas empresas estão naquela situação. Clique para filtrar e clique de novo para voltar.', 'side' => 'bottom', 'rule' => 'Vencendo = até 60 dias do fim. Conta o contrato que termina por último.'],
+                ['anchor' => 'emp.busca', 'title' => 'Ache pelo que você tem', 'text' => 'Serve o nome da empresa, o número do contrato, o município, o e-mail ou a atividade.', 'side' => 'bottom'],
+                ['anchor' => 'emp.acoes', 'title' => 'Abra o cadastro', 'text' => 'Editar abre tudo da empresa. Os três pontos levam direto aos contratos, às unidades ou às permissões.', 'side' => 'left', 'rule' => 'Só dá para desativar a empresa sem usuário com acesso e sem unidade ativa.'],
+                ['anchor' => 'demo.emp-contrato', 'title' => 'Cadastre o contrato', 'text' => 'Informe o número, a validade e as atividades que a empresa pode fazer.', 'side' => 'top', 'rule' => 'Número, validade, tipo e ao menos uma atividade são obrigatórios. O número não se repete na mesma empresa.'],
+            ]),
+
             // Modais: abrem quando o modal abre. O do RI é global, por isso vale em todas as telas.
             new Tour('modal-ri-detalhe', self::TOPIC_RI, 'O detalhe do RI', 'Situação, pedido, conversa e ações em uma janela só.', ['*'], '2027-02-28', [
                 ['anchor' => 'rid.resumo', 'title' => 'A situação do RI', 'text' => 'Em que etapa está, com quem e até quando.', 'side' => 'bottom', 'rule' => 'Se o prazo de validação vencer, o RI é aceito sozinho.'],
@@ -154,6 +164,13 @@ class TourRegistry
                 ['anchor' => 'pedir.categoria', 'title' => 'Classifique o pedido', 'text' => 'As categorias mudam conforme a atividade escolhida.', 'side' => 'bottom', 'rule' => 'É obrigatória. Algumas subcategorias exigem anexo.'],
                 ['anchor' => 'pedir.texto', 'title' => 'Descreva o problema', 'text' => 'Diga o que está errado ou faltando. Se ajudar, envie anexos logo abaixo.', 'side' => 'top', 'rule' => 'É obrigatório. Cada anexo pode ter até 30 MB. Depois de enviar, a sua atividade fica pausada.'],
             ], modal: 'ri-pedir', intro: ['title' => 'Pedido de RI', 'text' => 'Esta é a janela do pedido. Nela você diz para quem vai o RI e o que precisa ser corrigido.']),
+
+            new Tour('modal-empresa', self::TOPIC_COMPANIES, 'O cadastro da empresa', 'Dados, contratos, unidades e permissões em seções.', ['admin.company.list'], '2027-03-31', [
+                ['anchor' => 'empresa.secoes', 'title' => 'Escolha o assunto', 'text' => 'Cada seção cuida de uma parte do cadastro. O número ao lado diz quantos itens existem.', 'side' => 'bottom'],
+                ['anchor' => 'empresa.dados', 'title' => 'Dados da empresa', 'text' => 'Nome, contato e em quantos dias sem login o usuário da parceira é desativado.', 'side' => 'bottom', 'rule' => 'Nome e e-mail são obrigatórios. Deixe os dias vazios para não desativar ninguém.'],
+                ['anchor' => 'empresa.contratos', 'title' => 'Contratos e atividades', 'text' => 'Crie, renove ou remova contratos e marque quais atividades podem despachar.', 'side' => 'top', 'rule' => 'Contrato ligado a usuários não pode ser removido.'],
+                ['anchor' => 'empresa.salvar', 'title' => 'Salve o que mudou', 'text' => 'Vale para Dados e Permissões. Endereços, centros, contratos e unidades já são gravados um a um.', 'side' => 'top'],
+            ], modal: 'empresa-cadastro', intro: ['title' => 'Cadastro da empresa', 'text' => 'Esta janela reúne tudo da empresa: dados, endereços, centros, contratos, unidades e permissões.']),
 
             new Tour('modal-enc-antecipar', self::TOPIC_CLOSURE, 'Como preencher o despacho', 'Quem resolve e o que precisa ser feito.', ['dispatch.closure_inbox'], '2027-02-28', [
                 ['anchor' => 'antecipar.quem', 'title' => 'Escolha quem resolve', 'text' => 'Primeiro a empresa, depois a pessoa.', 'side' => 'bottom', 'rule' => 'Só aparecem pessoas que atendem a sua atividade.'],

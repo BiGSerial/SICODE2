@@ -57,7 +57,7 @@
                     :title="$hasCriteria ? 'Nenhum informe rejeitado com esses filtros' : 'Nenhum informe rejeitado por aqui'"
                     :text="$hasCriteria ? 'Ajuste ou limpe os filtros para ver mais informes.' : 'Quando um informe for devolvido para correção, ele aparece aqui.'" />
             @else
-                <div class="table-responsive">
+                <div class="ops-table-wrap">
                     <table class="table mp-table align-middle mb-0">
                         <colgroup>
                             <col style="width: 110px">

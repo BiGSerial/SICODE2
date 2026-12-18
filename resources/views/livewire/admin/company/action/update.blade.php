@@ -1,558 +1,392 @@
+{{-- Cadastro completo da empresa, em seções. Padrão de modal: docs/PADRAO_LISTAS_OPERACIONAIS.md §11; regras: docs/admin/EMPRESAS.md. --}}
 <div>
-    <x-show-loading />
-    <style>
-        #companyModal [x-cloak] { display: none !important; }
-        #companyModal .co-modal { background: #f4f7f9; border: 0; border-radius: 16px; overflow: hidden; }
-        #companyModal .co-head { align-items: center; background: linear-gradient(135deg, #0d3b3f, #155f67 60%, #0f8a77); color: #fff; display: flex; gap: 16px; padding: 18px 24px; }
-        #companyModal .co-logo { align-items: center; background: #0f172a; border-radius: 12px; display: inline-flex; flex: none; height: 52px; justify-content: center; padding: 6px; width: 52px; }
-        #companyModal .co-logo img { max-height: 100%; max-width: 100%; object-fit: contain; }
-        #companyModal .co-title { font-size: 1.25rem; font-weight: 800; line-height: 1.2; margin: 0; }
-        #companyModal .co-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-        #companyModal .co-pill { background: rgba(255, 255, 255, .16); border-radius: 99px; font-size: .72rem; font-weight: 700; padding: 3px 10px; }
-        #companyModal .co-layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); min-height: 0; }
-        #companyModal .co-nav { background: #fff; border-right: 1px solid #e3eaef; display: flex; flex-direction: column; gap: 4px; padding: 14px 10px; }
-        #companyModal .co-tab { align-items: center; background: none; border: 0; border-radius: 10px; color: #475569; display: flex; font-size: .88rem; font-weight: 600; gap: 10px; padding: 10px 12px; text-align: left; width: 100%; }
-        #companyModal .co-tab i { color: #94a3b8; font-size: 1.1rem; }
-        #companyModal .co-tab:hover { background: #f1f6f8; }
-        #companyModal .co-tab.is-active { background: #e4f1f3; color: #0d3b3f; font-weight: 800; }
-        #companyModal .co-tab.is-active i { color: #155f67; }
-        #companyModal .co-count { background: #e8edf1; border-radius: 99px; color: #475569; font-size: .68rem; font-weight: 800; margin-left: auto; padding: 1px 8px; }
-        #companyModal .co-tab.is-active .co-count { background: #155f67; color: #fff; }
-        #companyModal .co-body { max-height: calc(100vh - 290px); min-height: 420px; overflow-y: auto; padding: 22px 26px; }
-        #companyModal .co-panel-title { font-size: 1.05rem; font-weight: 800; margin: 0; }
-        #companyModal .co-panel-sub { color: #64748b; font-size: .84rem; margin-top: 2px; }
-        #companyModal .co-card { background: #fff; border: 1px solid #e3eaef; border-radius: 12px; padding: 16px 18px; }
-        #companyModal .co-label { color: #475569; display: block; font-size: .72rem; font-weight: 800; letter-spacing: .04em; margin-bottom: 5px; text-transform: uppercase; }
-        #companyModal .co-item { align-items: center; background: #fff; border: 1px solid #e3eaef; border-radius: 10px; display: flex; gap: 12px; justify-content: space-between; padding: 11px 14px; }
-        #companyModal .co-code { background: #e4f1f3; border-radius: 6px; color: #0d3b3f; font-weight: 800; font-size: .82rem; padding: 2px 9px; }
-        #companyModal .co-empty { background: #fff; border: 1px dashed #cbd5e1; border-radius: 12px; color: #64748b; padding: 28px 16px; text-align: center; }
-        #companyModal .co-empty i { display: block; font-size: 1.8rem; opacity: .5; }
-        #companyModal .co-hint { background: #eef5f6; border-left: 3px solid #155f67; border-radius: 6px; color: #334155; font-size: .84rem; padding: 10px 12px; }
-        #companyModal .co-foot { background: #fff; border-top: 1px solid #e3eaef; display: flex; gap: 10px; justify-content: flex-end; padding: 14px 24px; }
-        #companyModal .perm-card { background: #fff; border: 1px solid #e3eaef; border-radius: 12px; padding: 14px 16px; }
-        #companyModal .perm-card-head { align-items: center; border-bottom: 1px solid #eef2f6; display: flex; gap: 10px; margin-bottom: 8px; padding-bottom: 10px; padding-left: 2.5em; }
-        #companyModal .perm-card-head .form-check-label { font-weight: 800; }
-        #companyModal .perm-link { background: none; border: 0; color: #155f67; font-size: .7rem; font-weight: 700; padding: 0 3px; text-decoration: underline; }
-        #companyModal .co-logos .co-logo-slot { background: #fff; border: 1px solid #e3eaef; border-radius: 12px; display: flex; gap: 14px; padding: 12px; }
-        .slide-down-animation { animation: companySlideDown .35s ease-out; }
-        @keyframes companySlideDown { from { transform: translateY(-12px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-        @media (max-width: 991.98px) { #companyModal .co-layout { grid-template-columns: 1fr; } #companyModal .co-nav { border-bottom: 1px solid #e3eaef; border-right: 0; flex-direction: row; overflow-x: auto; } #companyModal .co-tab { white-space: nowrap; width: auto; } #companyModal .co-body { max-height: none; } }
-    </style>
+    @if ($open && $company)
+        @php
+            $eyebrow = $company->parent ? 'Unidade de ' . $company->parent->name : ($company->branches->isNotEmpty() ? 'Matriz' : 'Empresa');
+            $counts  = [
+                'enderecos' => $company->Address->count(),
+                'depositos' => $company->Centerjobs->count(),
+                'contratos' => $company->contracts->count(),
+                'unidades'  => $company->branches->count(),
+            ];
+        @endphp
 
-    <div wire:ignore.self class="modal fade" id="companyModal" tabindex="-1" aria-labelledby="companyModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-xl modal-dialog-centered">
-            <div class="modal-content co-modal shadow" x-data="{ tab: 'dados' }">
-                <div class="co-head">
-                    <span class="co-logo"><img src="{{ $company?->logo_url }}" alt="Logo"></span>
-                    <div class="flex-grow-1" style="min-width:0;">
-                        <h5 class="co-title text-truncate" id="companyModalLabel">{{ $company?->name ?: 'Atualizar dados da empresa' }}</h5>
-                        <div class="co-meta">
-                            @if ($company?->parent)
-                                <span class="co-pill"><i class="ri-git-branch-line"></i> Unidade de {{ $company->parent->name }}</span>
-                            @elseif ($company?->branches?->count())
-                                <span class="co-pill"><i class="ri-building-2-line"></i> Concentradora · {{ $company->branches->count() }} unidade(s)</span>
-                            @endif
-                            <span class="co-pill"><i class="ri-file-text-line"></i> {{ $company?->contracts?->count() ?? 0 }} contrato(s)</span>
-                            <span class="co-pill"><i class="ri-map-pin-line"></i> {{ count($addresses ?? []) }} endereço(s)</span>
+        <x-ops.modal tour="empresa-cadastro" :title="$company->getOriginal('name')" :eyebrow="$eyebrow" close="closeEditor" size="modal-xl modal-dialog-scrollable">
+            <x-ops.modal-tabs :tabs="\App\Http\Livewire\Admin\Company\Action\Update::SECTIONS" :current="$section" :counts="$counts" label="Seções do cadastro" data-tour="empresa.secoes" />
+
+            @if ($section === 'dados')
+                <div class="ops-modal-box" data-tour="empresa.dados">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="companyName">Nome</label>
+                            <input wire:model="company.name" type="text" @class(['form-control', 'is-invalid' => $errors->has('company.name')]) id="companyName" maxlength="255">
+                            @error('company.name')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="companyEmail">E-mail</label>
+                            <input wire:model="company.email" type="email" @class(['form-control', 'is-invalid' => $errors->has('company.email')]) id="companyEmail" maxlength="255">
+                            @error('company.email')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="companyPhone">Telefone</label>
+                            <input wire:model="company.telephone" type="text" @class(['form-control', 'is-invalid' => $errors->has('company.telephone')]) id="companyPhone" maxlength="30">
+                            @error('company.telephone')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="companyInactivity">Desativar usuário parado há (dias sem login)</label>
+                            <input wire:model="company.partner_user_inactivity_days" type="number" min="1" max="3650" @class(['form-control', 'is-invalid' => $errors->has('company.partner_user_inactivity_days')]) id="companyInactivity">
+                            @error('company.partner_user_inactivity_days')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            <div class="form-text">Vazio = ninguém é desativado por inatividade.</div>
                         </div>
                     </div>
-                    <button type="button" class="btn btn-sm btn-light fw-semibold" wire:click.prevent="downloadUserRegistrationWorkbook" wire:loading.attr="disabled" wire:target="downloadUserRegistrationWorkbook">
-                        <i class="ri-file-excel-2-line" wire:loading.remove wire:target="downloadUserRegistrationWorkbook"></i>
-                        <span class="spinner-border spinner-border-sm" wire:loading wire:target="downloadUserRegistrationWorkbook"></span>
-                        Ficha de usuários
-                    </button>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
                 </div>
 
-                <div class="co-layout">
-                    <nav class="co-nav" aria-label="Seções da empresa">
-                        @foreach ([
-                            ['dados', 'ri-building-line', 'Dados e identidade', null],
-                            ['enderecos', 'ri-map-pin-line', 'Endereços', count($addresses ?? [])],
-                            ['depositos', 'ri-store-2-line', 'Centros e depósitos', $company?->Centerjobs?->count() ?? 0],
-                            ['contratos', 'ri-file-text-line', 'Contratos e atividades', $company?->contracts?->count() ?? 0],
-                            ['unidades', 'ri-git-branch-line', 'Unidades', $company?->branches?->count() ?? 0],
-                            ['permissoes', 'ri-shield-keyhole-line', 'Permissões', null],
-                            ['massa', 'ri-team-line', 'Cadastro em massa', null],
-                        ] as [$key, $icon, $label, $count])
-                            <button type="button" class="co-tab" :class="{ 'is-active': tab === '{{ $key }}' }" @click="tab = '{{ $key }}'">
-                                <i class="{{ $icon }}"></i><span>{{ $label }}</span>
-                                @if ($count !== null)<span class="co-count">{{ $count }}</span>@endif
-                            </button>
-                        @endforeach
-                    </nav>
-
-                    <div class="co-body">
-                        {{-- DADOS E IDENTIDADE --}}
-                        <section x-show="tab === 'dados'">
-                            <h3 class="co-panel-title">Dados e identidade</h3>
-                            <div class="co-panel-sub mb-3">Contato da empresa, regra de inatividade e logos usadas nos portais.</div>
-                            <div class="co-card mb-3">
-                                <div class="row g-3">
-                                    <div class="col-md-6">
-                                        <label class="co-label" for="name">Nome</label>
-                                        <input wire:model="company.name" type="text" class="form-control" id="name">
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="co-label" for="email">E-mail</label>
-                                        <input wire:model="company.email" type="email" class="form-control" id="email">
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="co-label" for="telephone">Telefone</label>
-                                        <input wire:model="company.telephone" type="text" class="form-control" id="telephone">
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="co-label" for="partner_user_inactivity_days">Auto desativar usuários parceiros após</label>
-                                        <div class="input-group">
-                                            <input wire:model="company.partner_user_inactivity_days" type="number" min="1" max="3650" class="form-control" id="partner_user_inactivity_days">
-                                            <span class="input-group-text">dias sem login</span>
-                                        </div>
-                                        <div class="form-text">Deixe vazio para não aplicar auto desativação.</div>
-                                        @error('company.partner_user_inactivity_days')
-                                            <div class="text-danger small mt-1">{{ $message }}</div>
-                                        @enderror
-                                    </div>
+                <div class="row g-3">
+                    @foreach (\App\Http\Livewire\Admin\Company\Action\Update::LOGOS as $i => [$column, $label])
+                        <div class="col-md-6" wire:key="logo-{{ $i }}">
+                            <div class="ops-modal-box ops-company-logo mb-0">
+                                <span @class(['ops-logo is-large', 'is-light' => $i % 2 === 0])><img src="{{ $this->logoPreviewUrl($i) }}" alt="{{ $label }}"></span>
+                                <div class="flex-grow-1 min-w-0">
+                                    <label for="photo{{ $i }}" class="form-label">{{ $label }}</label>
+                                    <input type="file" id="photo{{ $i }}" @class(['form-control form-control-sm', 'is-invalid' => $errors->has('photo' . $i)]) wire:model.live="photo{{ $i }}" accept="image/*">
+                                    @error('photo' . $i)<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
                             </div>
-                            <div class="co-logos">
-                                <div class="co-label">Logos</div>
-                                <div class="row g-3">
-                                    @for ($i = 0; $i < 4; $i++)
-                                        <div class="col-md-6">
-                                            <div class="co-logo-slot">
-                                                <img src="{{ $this->logoPreviewUrl($i) }}" alt="{{ $this->title_img($i)->title }}" class="img-thumbnail bg-white" style="width: 84px; height: 84px; object-fit: contain;">
-                                                <div class="flex-grow-1" style="min-width:0;">
-                                                    <label for="photo{{ $i }}" class="form-label small fw-semibold mb-1">{{ $this->title_img($i)->title }}</label>
-                                                    <input type="file" id="photo{{ $i }}" class="form-control form-control-sm" wire:model.live="photo{{ $i }}" accept="image/*">
-                                                    @error('photo' . $i)
-                                                        <div class="text-danger small mt-1">{{ $message }}</div>
-                                                    @enderror
-                                                </div>
-                                            </div>
-                                        </div>
-                                    @endfor
-                                </div>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+
+            @if ($section === 'enderecos')
+                <div class="ops-modal-section">
+                    <div><h6>Endereços</h6><p>Locais de atuação da empresa. O primeiro aparece na lista.</p></div>
+                    <button type="button" class="btn btn-primary btn-sm btn-dash" wire:click="addAddress"><i class="ri-add-line" aria-hidden="true"></i> Novo endereço</button>
+                </div>
+                @if ($newAddress !== null)
+                    <div class="ops-modal-box">
+                        <div class="row g-3">
+                            <div class="col-md-5"><label class="form-label" for="addrStreet">Endereço</label><input type="text" class="form-control" id="addrStreet" wire:model="newAddress.street"></div>
+                            <div class="col-md-2"><label class="form-label" for="addrComplement">Complemento</label><input type="text" class="form-control" id="addrComplement" wire:model="newAddress.complement"></div>
+                            <div class="col-md-3">
+                                <label class="form-label" for="addrCity">Município</label>
+                                <input type="text" @class(['form-control', 'is-invalid' => $errors->has('newAddress.city')]) id="addrCity" wire:model="newAddress.city">
+                                @error('newAddress.city')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             </div>
-                        </section>
-
-                        {{-- ENDEREÇOS --}}
-                        <section x-show="tab === 'enderecos'" x-cloak>
-                            <div class="d-flex align-items-start justify-content-between gap-3 mb-3">
-                                <div><h3 class="co-panel-title">Endereços</h3><div class="co-panel-sub">Locais de atuação da empresa.</div></div>
-                                <button type="button" class="btn btn-sm btn-primary" wire:click="addAddress"><i class="ri-add-line"></i> Adicionar endereço</button>
+                            <div class="col-md-2">
+                                <label class="form-label" for="addrUf">UF</label>
+                                <select @class(['form-select', 'is-invalid' => $errors->has('newAddress.uf')]) id="addrUf" wire:model="newAddress.uf">
+                                    <option value="">Escolha</option>
+                                    @foreach ($ufs as $uf)<option value="{{ $uf }}">{{ $uf }}</option>@endforeach
+                                </select>
+                                @error('newAddress.uf')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             </div>
-                            @if ($newAddress)
-                                <div class="co-card mb-3 slide-down-animation">
-                                    <div class="row g-3">
-                                        <div class="col-md-5"><label class="co-label" for="addr-street">Rua</label><input type="text" class="form-control form-control-sm" id="addr-street" wire:model="newAddress.street"></div>
-                                        <div class="col-md-3"><label class="co-label" for="addr-complement">Complemento</label><input type="text" class="form-control form-control-sm" id="addr-complement" wire:model="newAddress.complement"></div>
-                                        <div class="col-md-3"><label class="co-label" for="addr-city">Cidade</label><input type="text" class="form-control form-control-sm" id="addr-city" wire:model="newAddress.city"></div>
-                                        <div class="col-md-1"><label class="co-label" for="addr-uf">UF</label><input type="text" class="form-control form-control-sm" id="addr-uf" wire:model="newAddress.uf"></div>
-                                    </div>
-                                    <div class="d-flex justify-content-end gap-2 mt-3">
-                                        <button type="button" class="btn btn-sm btn-outline-secondary" wire:click.prevent="cancelAddress">Cancelar</button>
-                                        <button type="button" class="btn btn-sm btn-primary" wire:click.prevent="saveAddress">Salvar endereço</button>
-                                    </div>
-                                </div>
-                            @endif
-                            <div class="d-flex flex-column gap-2">
-                                @forelse ($addresses as $address)
-                                    <div class="co-item" wire:key="company_address_{{ $address->id }}">
-                                        <span><i class="ri-map-pin-2-line text-muted me-2"></i><strong>{{ $address->street }}</strong>{{ $address->complement ? ', ' . $address->complement : '' }}, {{ $address->city }} - {{ $address->uf }}</span>
-                                        <button type="button" class="btn btn-sm btn-outline-danger" wire:click="removeAddress({{ $address->id }})" aria-label="Remover endereço"><i class="ri-delete-bin-line"></i></button>
-                                    </div>
-                                @empty
-                                    <div class="co-empty"><i class="ri-map-pin-line"></i>Nenhum endereço cadastrado.</div>
-                                @endforelse
+                        </div>
+                        <div class="d-flex justify-content-end gap-2 mt-3">
+                            <button type="button" class="btn btn-outline-secondary btn-sm btn-dash" wire:click="cancelAddress">Cancelar</button>
+                            <button type="button" class="btn btn-primary btn-sm btn-dash" wire:click="saveAddress"><i class="ri-save-line" aria-hidden="true"></i> Salvar endereço</button>
+                        </div>
+                    </div>
+                @endif
+                @if ($company->Address->isEmpty())
+                    <x-closure.empty-state icon="ri-map-pin-line" title="Nenhum endereço cadastrado" />
+                @else
+                    <div class="ops-modal-card"><div class="ops-table-wrap"><table class="ops-table">
+                        <colgroup><col><col style="width: 30%"><col style="width: 80px"><col style="width: 130px"></colgroup>
+                        <thead><tr><th class="is-left">Endereço</th><th class="is-left">Município</th><th>UF</th><th><span class="visually-hidden">Ações</span></th></tr></thead>
+                        <tbody>
+                            @foreach ($company->Address as $address)
+                                <tr wire:key="address-{{ $address->id }}">
+                                    <td class="is-left">{{ implode(', ', array_filter([$address->street, $address->complement])) ?: '—' }}</td>
+                                    <td class="is-left">{{ $address->city ?: '—' }}</td>
+                                    <td>{{ $address->uf ?: '—' }}</td>
+                                    <td class="is-right"><button type="button" class="btn btn-outline-danger btn-sm ops-action" wire:click="removeAddress({{ $address->id }})" data-confirm="Remover este endereço?" data-confirm-title="Remover endereço" data-confirm-ok="Remover" data-confirm-danger><i class="ri-delete-bin-line" aria-hidden="true"></i> Remover</button></td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table></div></div>
+                @endif
+            @endif
+
+            @if ($section === 'depositos')
+                <div class="ops-modal-section">
+                    <div><h6>Centros e depósitos</h6><p>Vínculo da empresa com os centros de trabalho e depósitos do SAP.</p></div>
+                    <button type="button" class="btn btn-primary btn-sm btn-dash" wire:click="addCenterjob"><i class="ri-add-line" aria-hidden="true"></i> Novo vínculo</button>
+                </div>
+                <p class="ops-modal-note">O centro de trabalho é o código da operação 0010 das Ordens. É por ele que o sistema sabe de que empresa é um depósito, por exemplo no bloqueio de depósito do Encerramento.</p>
+                @if ($centerjob !== null)
+                    <div class="ops-modal-box">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label" for="cjCenterjob">Centro de trabalho</label>
+                                <input type="text" @class(['form-control', 'is-invalid' => $errors->has('centerjob.centerjob')]) id="cjCenterjob" wire:model="centerjob.centerjob" placeholder="Ex.: ENGELCAC">
+                                @error('centerjob.centerjob')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             </div>
-                        </section>
+                            <div class="col-md-3"><label class="form-label" for="cjCenter">Centro</label><input type="text" class="form-control" id="cjCenter" wire:model="centerjob.center" placeholder="Ex.: 5503"></div>
+                            <div class="col-md-3"><label class="form-label" for="cjDeposit">Depósito</label><input type="text" class="form-control" id="cjDeposit" wire:model="centerjob.deposit" placeholder="Ex.: 5011"></div>
+                        </div>
+                        <div class="d-flex justify-content-end gap-2 mt-3">
+                            <button type="button" class="btn btn-outline-secondary btn-sm btn-dash" wire:click="cancelCenterjob">Cancelar</button>
+                            <button type="button" class="btn btn-primary btn-sm btn-dash" wire:click="saveCenterjob"><i class="ri-save-line" aria-hidden="true"></i> Salvar vínculo</button>
+                        </div>
+                    </div>
+                @endif
+                @if ($company->Centerjobs->isEmpty())
+                    <x-closure.empty-state icon="ri-store-2-line" title="Nenhum centro ou depósito vinculado a esta empresa." />
+                @else
+                    <div class="ops-modal-card"><div class="ops-table-wrap"><table class="ops-table">
+                        <colgroup><col><col style="width: 22%"><col style="width: 22%"><col style="width: 130px"></colgroup>
+                        <thead><tr><th class="is-left">Centro de trabalho</th><th>Centro</th><th>Depósito</th><th><span class="visually-hidden">Ações</span></th></tr></thead>
+                        <tbody>
+                            @foreach ($company->Centerjobs as $cj)
+                                <tr wire:key="centerjob-{{ $cj->id }}">
+                                    <td class="is-left fw-bold">{{ $cj->centerjob ?: '—' }}</td>
+                                    <td>{{ $cj->center ?: '—' }}</td>
+                                    <td>{{ $cj->deposit ?: '—' }}</td>
+                                    <td class="is-right"><button type="button" class="btn btn-outline-danger btn-sm ops-action" wire:click="removeCenterjob({{ $cj->id }})" data-confirm="Remover o vínculo com {{ $cj->centerjob }}?" data-confirm-title="Remover vínculo" data-confirm-ok="Remover" data-confirm-danger><i class="ri-delete-bin-line" aria-hidden="true"></i> Remover</button></td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table></div></div>
+                @endif
+            @endif
 
-                        {{-- CENTROS E DEPÓSITOS --}}
-                        <section x-show="tab === 'depositos'" x-cloak>
-                            <div class="d-flex align-items-start justify-content-between gap-3 mb-3">
-                                <div><h3 class="co-panel-title">Centros e depósitos</h3><div class="co-panel-sub">Vínculo da empresa com os centros de trabalho e depósitos do SAP.</div></div>
-                                <button type="button" class="btn btn-sm btn-primary" wire:click.prevent="addCenterjob"><i class="ri-add-line"></i> Adicionar vínculo</button>
-                            </div>
-                            <div class="co-hint mb-3">O <strong>Centro de trabalho</strong> é o código do SAP (ex.: <code>ENGELCAC</code>), o mesmo que aparece na operação 0010 das Ordens. É por ele que o sistema sabe a que empresa pertence um depósito, por exemplo para o bloqueio de depósito do Encerramento.</div>
-                            @if ($centerjob)
-                                <div class="co-card mb-3 slide-down-animation">
-                                    <div class="row g-3">
-                                        <div class="col-md-6"><label class="co-label" for="cj-centerjob">Centro de trabalho</label><input type="text" class="form-control form-control-sm" id="cj-centerjob" wire:model="centerjob.centerjob" placeholder="Ex.: ENGELCAC"></div>
-                                        <div class="col-md-3"><label class="co-label" for="cj-center">Centro</label><input type="text" class="form-control form-control-sm" id="cj-center" wire:model="centerjob.center" placeholder="Ex.: 5503"></div>
-                                        <div class="col-md-3"><label class="co-label" for="cj-deposit">Depósito</label><input type="text" class="form-control form-control-sm" id="cj-deposit" wire:model="centerjob.deposit" placeholder="Ex.: 5011"></div>
-                                    </div>
-                                    <div class="d-flex justify-content-end gap-2 mt-3">
-                                        <button type="button" class="btn btn-sm btn-outline-secondary" wire:click.prevent="cancelCenterjob">Cancelar</button>
-                                        <button type="button" class="btn btn-sm btn-primary" wire:click.prevent="saveCenterjob">Salvar vínculo</button>
-                                    </div>
-                                </div>
-                            @endif
-                            <div class="d-flex flex-column gap-2">
-                                @forelse ($company?->Centerjobs ?? [] as $cj)
-                                    <div class="co-item" wire:key="company_centerjob_{{ $cj->id }}">
-                                        <span class="d-flex flex-wrap align-items-center gap-2">
-                                            <span class="co-code">{{ $cj->centerjob ?: '—' }}</span>
-                                            <span class="small text-muted">Centro <strong class="text-dark">{{ $cj->center ?: '—' }}</strong></span>
-                                            <span class="small text-muted">Depósito <strong class="text-dark">{{ $cj->deposit ?: '—' }}</strong></span>
-                                        </span>
-                                        <button type="button" class="btn btn-sm btn-outline-danger" wire:click="removeCenterjob({{ $cj->id }})" aria-label="Remover vínculo"><i class="ri-delete-bin-line"></i></button>
-                                    </div>
-                                @empty
-                                    <div class="co-empty"><i class="ri-store-2-line"></i>Nenhum centro ou depósito vinculado a esta empresa.</div>
-                                @endforelse
-                            </div>
-                        </section>
+            @if ($section === 'contratos')
+                <div data-tour="empresa.contratos">
+                    <div class="ops-modal-section">
+                        <div><h6>Contratos e atividades</h6><p>As atividades liberadas aqui são as que podem ser dadas aos usuários da empresa.</p></div>
+                        @unless ($showContractForm)
+                            <button type="button" class="btn btn-primary btn-sm btn-dash" wire:click="newContract"><i class="ri-add-line" aria-hidden="true"></i> Novo contrato</button>
+                        @endunless
+                    </div>
 
-                        {{-- CONTRATOS --}}
-                        <section x-show="tab === 'contratos'" x-cloak>
-                            <div class="d-flex align-items-start justify-content-between gap-3 mb-3">
-                                <div><h3 class="co-panel-title">Contratos e atividades</h3><div class="co-panel-sub">Base usada no cadastro dos usuários.</div></div>
-                                <button type="button" class="btn btn-sm btn-primary" wire:click.prevent="newContract"><i class="ri-add-line"></i> Novo contrato</button>
-                            </div>
-                            @if ($showContractForm)
-                                        <div class="border rounded-2 p-3 mb-3 bg-white">
-                                            <div class="row g-3">
-                                                <div class="col-md-5">
-                                                    <label class="form-label">Numero do contrato</label>
-                                                    <input type="text" class="form-control" wire:model="contractNumber">
-                                                </div>
-                                                <div class="col-md-3">
-                                                    <label class="form-label">Validade</label>
-                                                    <input type="date" class="form-control" wire:model="contractDateEnd">
-                                                </div>
-                                                <div class="col-md-4">
-                                                    <label class="form-label d-block">Tipo</label>
-                                                    <div class="d-flex gap-3">
-                                                        <div class="form-check form-switch">
-                                                            <input class="form-check-input" type="checkbox" id="companyContractService" wire:model.live="contractService">
-                                                            <label class="form-check-label" for="companyContractService">Serviços</label>
-                                                        </div>
-                                                        <div class="form-check form-switch">
-                                                            <input class="form-check-input" type="checkbox" id="companyContractConstruction" wire:model.live="contractConstruction">
-                                                            <label class="form-check-label" for="companyContractConstruction">Construção</label>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div class="col-12">
-                                                    <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-2">
-                                                        <strong>Atividades liberadas</strong>
-                                                        <input type="search" class="form-control form-control-sm" style="max-width: 260px;" placeholder="Buscar atividade" wire:model.live.debounce.300ms="contractActivitySearch">
-                                                    </div>
-                                                    <div class="row g-2" style="max-height: 320px; overflow:auto;">
-                                                        @forelse ($services_l as $activity)
-                                                            <div class="col-md-6 col-xl-4" wire:key="company_contract_activity_{{ $activity->id }}">
-                                                                <div class="border rounded-2 p-3 h-100">
-                                                                    <div class="d-flex align-items-start gap-2">
-                                                                        <input class="form-check-input mt-1" type="checkbox" value="{{ $activity->id }}" wire:model.live="contractSelectedServices" id="company_activity_{{ $activity->id }}">
-                                                                        <div class="flex-grow-1">
-                                                                            <label class="fw-bold mb-1" for="company_activity_{{ $activity->id }}">{{ $activity->service }}</label>
-                                                                            <div class="d-flex flex-wrap gap-1">
-                                                                                @if ($activity->project)
-                                                                                    <span class="badge text-bg-primary">Projeto</span>
-                                                                                @endif
-                                                                                @if ($activity->construction)
-                                                                                    <span class="badge text-bg-secondary">Construcao</span>
-                                                                                @endif
-                                                                            </div>
-                                                                        </div>
-                                                                    </div>
-                                                                    <div class="form-check form-switch mt-3">
-                                                                        <input class="form-check-input" type="checkbox" wire:model="contractServiceDispatch.{{ $activity->id }}" id="company_dispatch_{{ $activity->id }}" @disabled(!in_array((string) $activity->id, $contractSelectedServices, true) && !in_array($activity->id, $contractSelectedServices, true))>
-                                                                        <label class="form-check-label" for="company_dispatch_{{ $activity->id }}">Permitir despacho</label>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        @empty
-                                                            <div class="col-12 text-center text-muted py-3">Nenhuma atividade encontrada.</div>
-                                                        @endforelse
-                                                    </div>
-                                                </div>
-                                                <div class="col-12 d-flex justify-content-end gap-2">
-                                                    <button type="button" class="btn btn-outline-secondary" wire:click.prevent="cancelContract">Cancelar</button>
-                                                    <button type="button" class="btn btn-primary" wire:click.prevent="saveContract">
-                                                        <i class="ri-save-line"></i> Salvar contrato
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    @endif
-
-                                    <div class="table-responsive">
-                                        <table class="table table-sm align-middle mb-0">
-                                            <thead>
-                                                <tr>
-                                                    <th>Contrato</th>
-                                                    <th>Validade</th>
-                                                    <th>Tipo</th>
-                                                    <th>Atividades</th>
-                                                    <th class="text-end"></th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                @forelse ($company?->contracts ?? [] as $contract)
-                                                    <tr wire:key="company_contract_row_{{ $contract->id }}">
-                                                        <td class="fw-bold">{{ $contract->number }}</td>
-                                                        <td>{{ $contract->date_end ? date('d/m/Y', strtotime($contract->date_end)) : '-' }}</td>
-                                                        <td>
-                                                            @if ($contract->service)
-                                                                <span class="badge text-bg-primary">Serviços</span>
-                                                            @endif
-                                                            @if ($contract->construction)
-                                                                <span class="badge text-bg-secondary">Construção</span>
-                                                            @endif
-                                                        </td>
-                                                        <td>
-                                                            <div class="d-flex flex-wrap gap-1">
-                                                                @forelse ($contract->services->take(4) as $service)
-                                                                    <span class="badge text-bg-light border">
-                                                                        {{ $service->service }}
-                                                                        @if ($service->pivot->dispatch)
-                                                                            <span class="text-danger">/ despacho</span>
-                                                                        @endif
-                                                                    </span>
-                                                                @empty
-                                                                    <span class="text-muted small">Sem atividades</span>
-                                                                @endforelse
-                                                                @if ($contract->services->count() > 4)
-                                                                    <span class="badge text-bg-secondary">+{{ $contract->services->count() - 4 }}</span>
-                                                                @endif
-                                                            </div>
-                                                        </td>
-                                                        <td class="text-end">
-                                                            <button type="button" class="btn btn-sm btn-primary" wire:click.prevent="editContract({{ $contract->id }})">
-                                                                <i class="ri-pencil-line"></i>
-                                                            </button>
-                                                            <button type="button" class="btn btn-sm btn-danger" wire:click.prevent="confirmRemoveContract({{ $contract->id }})">
-                                                                <i class="ri-delete-bin-line"></i>
-                                                            </button>
-                                                        </td>
-                                                    </tr>
-                                                @empty
-                                                    <tr>
-                                                        <td colspan="5" class="text-center text-muted py-3">Nenhum contrato cadastrado.</td>
-                                                    </tr>
-                                                @endforelse
-                                            </tbody>
-                                        </table>
-                                    </div>
-
-                        </section>
-
-                        {{-- UNIDADES --}}
-                        <section x-show="tab === 'unidades'" x-cloak>
-                            <div class="d-flex align-items-start justify-content-between gap-3 mb-3">
-                                <div>
-                                    <h3 class="co-panel-title">Unidades</h3>
-                                    <div class="co-panel-sub">
-                                        @if ($company?->parent)
-                                            Esta empresa é unidade de {{ $company->parent->name }}.
-                                        @else
-                                            Agrupe filiais sem duplicar a empresa principal.
-                                        @endif
-                                    </div>
-                                </div>
-                                <button type="button" class="btn btn-sm btn-primary" wire:click.prevent="newBranch"><i class="ri-add-line"></i> Nova unidade</button>
-                            </div>
-                            @if ($showBranchForm)
-                                        <div class="border rounded-2 p-3 mb-3 bg-white">
-                                            <div class="row g-3 align-items-end">
-                                                <div class="col-md-4">
-                                                    <label class="form-label">Nome da unidade</label>
-                                                    <input type="text" class="form-control" wire:model="branchName" placeholder="Linhares, São Mateus...">
-                                                </div>
-                                                <div class="col-md-4">
-                                                    <label class="form-label">Email</label>
-                                                    <input type="email" class="form-control" wire:model="branchEmail">
-                                                </div>
-                                                <div class="col-md-2">
-                                                    <label class="form-label">Telefone</label>
-                                                    <input type="text" class="form-control" wire:model="branchTelephone">
-                                                </div>
-                                                <div class="col-md-2 d-flex gap-2">
-                                                    <button type="button" class="btn btn-outline-secondary" wire:click.prevent="cancelBranch">Cancelar</button>
-                                                    <button type="button" class="btn btn-primary" wire:click.prevent="saveBranch">Salvar</button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    @endif
-
-                                    <div class="border rounded-2 p-3 mb-3 bg-white">
-                                        <div class="d-flex align-items-center justify-content-between mb-3">
-                                            <div>
-                                                <strong>Concentradora atual</strong>
-                                                <div class="text-muted small">{{ $company?->parent?->name ?: $company?->name }}</div>
-                                            </div>
-                                            <span class="badge text-bg-light border">A empresa aberta não aparece na lista de associação</span>
-                                        </div>
-                                        <div class="row g-2 align-items-end">
-                                            <div class="col-md-4">
-                                                <label class="form-label">Buscar outra empresa existente</label>
-                                                <input type="search" class="form-control" wire:model.live.debounce.300ms="branchSearch" placeholder="Ex.: Satel São Paulo">
-                                            </div>
-                                            <div class="col-md-6">
-                                                <label class="form-label">Associar como unidade</label>
-                                                <select class="form-select" wire:model.live="branchAttachId">
-                                                    <option value="">Selecione uma empresa existente</option>
-                                                    @foreach ($branchCandidates as $candidate)
-                                                        <option value="{{ $candidate->id }}">{{ $candidate->name }} · {{ $candidate->email }}</option>
-                                                    @endforeach
-                                                </select>
-                                                @if ($branchSearch && !$branchCandidates->count())
-                                                    <div class="text-muted small mt-1">Nenhuma empresa livre encontrada com esse termo.</div>
-                                                @endif
-                                            </div>
-                                            <div class="col-md-2 d-grid">
-                                                <button type="button" class="btn btn-outline-primary" wire:click.prevent="attachExistingBranch" @disabled(!$branchAttachId)>
-                                                    <i class="ri-links-line"></i> Associar
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    @if ($company?->branches?->count())
-                                        <div class="row g-2">
-                                            @foreach ($company->branches as $branch)
-                                                <div class="col-md-6 col-xl-4" wire:key="branch_{{ $branch->id }}">
-                                                    <div class="border rounded-2 p-3 h-100 bg-white">
-                                                        <div class="d-flex align-items-center gap-2">
-                                                            <img src="{{ $branch->logo_url }}" alt="Logo da unidade" style="width: 38px; height: 38px; object-fit: contain; border-radius: 8px; background:#0f172a; padding:4px;">
-                                                            <div>
-                                                                <div class="fw-bold">{{ $branch->name }}</div>
-                                                                <div class="text-muted small">{{ $branch->Address->first()?->city ?: $branch->email }}</div>
-                                                            </div>
-                                                        </div>
-                                                        <div class="d-flex gap-2 mt-3 small text-muted">
-                                                            <span>{{ $branch->contracts->count() }} contratos</span>
-                                                            <span>{{ $branch->contracts->flatMap(fn ($contract) => $contract->services)->unique('id')->count() }} atividades</span>
-                                                        </div>
-                                                        <div class="mt-3 text-end">
-                                                            <button type="button" class="btn btn-sm btn-outline-secondary" wire:click.prevent="detachBranch('{{ $branch->id }}')">
-                                                                <i class="ri-link-unlink"></i> Desassociar
-                                                            </button>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            @endforeach
-                                        </div>
-                                    @else
-                                        <div class="text-muted small">Nenhuma unidade cadastrada.</div>
-                                    @endif
-
-                        </section>
-
-                        {{-- PERMISSÕES --}}
-                        <section x-show="tab === 'permissoes'" x-cloak>
-                            <div class="d-flex align-items-start justify-content-between gap-3 mb-3">
-                                <div>
-                                    <h3 class="co-panel-title">Permissões liberadas pelo contratante</h3>
-                                    <div class="co-panel-sub">Configuração da matriz/concentradora usada como teto para os admins da empresa.</div>
-                                </div>
-                                @if (!$partnerGrantConfigured)
-                                    <span class="badge text-bg-info">Acesso legado completo</span>
-                                @endif
-                            </div>
+                    @if ($showContractForm)
+                        <div class="ops-modal-box">
                             <div class="row g-3">
-                                        @foreach ($partnerPermissionCatalog as $groupKey => $group)
-                                            <div class="col-md-6 col-xl-4" wire:key="contractor_permission_group_{{ $groupKey }}">
-                                                <div class="perm-card h-100">
-                                                    <div class="perm-card-head form-check form-switch mb-0">
-                                                        <input class="form-check-input perm-group" type="checkbox"
-                                                            id="contractor_permission_{{ $groupKey }}"
-                                                            wire:model="partnerGrantPermissions.{{ $this->permissionInputKey($groupKey) }}">
-                                                        <label class="form-check-label fw-bold" for="contractor_permission_{{ $groupKey }}">
-                                                            {{ $group['label'] }}
-                                                        </label>
-                                                        <span class="perm-bulk ms-auto" x-data>
-                                                            <button type="button" class="perm-link" @click="$el.closest('.perm-card').querySelectorAll('.perm-items input[type=checkbox]').forEach(c => { if (!c.checked) { c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); } })">todos</button>
-                                                            <button type="button" class="perm-link" @click="$el.closest('.perm-card').querySelectorAll('.perm-items input[type=checkbox]').forEach(c => { if (c.checked) { c.checked = false; c.dispatchEvent(new Event('change', { bubbles: true })); } })">nenhum</button>
-                                                        </span>
-                                                    </div>
-
-                                                    <div class="perm-items row g-1">
-                                                        @foreach ($group['items'] as $permissionKey => $label)
-                                                            <div class="col-12" wire:key="contractor_permission_item_{{ $permissionKey }}">
-                                                                <div class="form-check">
-                                                                    <input class="form-check-input" type="checkbox"
-                                                                        id="contractor_permission_{{ str_replace('.', '_', $permissionKey) }}"
-                                                                        wire:model="partnerGrantPermissions.{{ $this->permissionInputKey($permissionKey) }}">
-                                                                    <label class="form-check-label small" for="contractor_permission_{{ str_replace('.', '_', $permissionKey) }}">
-                                                                        {{ $label }}
-                                                                    </label>
-                                                                </div>
-                                                            </div>
-                                                        @endforeach
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        @endforeach
+                                <div class="col-md-5">
+                                    <label class="form-label" for="contractNumber">Número do contrato</label>
+                                    <input type="text" @class(['form-control', 'is-invalid' => $errors->has('contractNumber')]) id="contractNumber" wire:model="contractNumber" maxlength="255">
+                                    @error('contractNumber')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label" for="contractDateEnd">Validade</label>
+                                    <input type="date" @class(['form-control', 'is-invalid' => $errors->has('contractDateEnd')]) id="contractDateEnd" wire:model="contractDateEnd">
+                                    @error('contractDateEnd')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                </div>
+                                <div class="col-md-4">
+                                    <span class="form-label d-block">Tipo</span>
+                                    <div class="d-flex gap-3">
+                                        <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="contractService" wire:model.live="contractService"><label class="form-check-label" for="contractService">Serviços</label></div>
+                                        <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="contractConstruction" wire:model.live="contractConstruction"><label class="form-check-label" for="contractConstruction">Construção</label></div>
                                     </div>
-
-                        </section>
-
-                        {{-- CADASTRO EM MASSA --}}
-                        <section x-show="tab === 'massa'" x-cloak>
-                            <div class="d-flex align-items-start justify-content-between gap-3 mb-3">
-                                <div><h3 class="co-panel-title">Cadastro em massa</h3><div class="co-panel-sub">Baixe a ficha, preencha os usuários e processe a validação antes de gravar.</div></div>
-                                <button type="button" class="btn btn-sm btn-outline-success" wire:click.prevent="downloadUserRegistrationWorkbook" wire:loading.attr="disabled" wire:target="downloadUserRegistrationWorkbook">
-                                    <i class="ri-file-excel-2-line" wire:loading.remove wire:target="downloadUserRegistrationWorkbook"></i>
-                                    <span class="spinner-border spinner-border-sm" wire:loading wire:target="downloadUserRegistrationWorkbook"></span>
-                                    Baixar ficha
-                                </button>
+                                    @error('contractService')<div class="text-danger small">{{ $message }}</div>@enderror
+                                </div>
                             </div>
-                            <div class="co-card">
-                                <div class="row g-3 align-items-end">
-                                        <div class="col-lg-5">
-                                            <label class="form-label">Ficha preenchida</label>
-                                            <input type="file" class="form-control" wire:model.live="registrationWorkbook" accept=".xlsx,.xls">
-                                            @error('registrationWorkbook')
-                                                <div class="text-danger small mt-1">{{ $message }}</div>
-                                            @enderror
+
+                            <div class="ops-modal-section mt-3">
+                                <div>
+                                    <h6>Atividades liberadas <x-ops.badge sm tone="teal" :label="count($contractSelectedServices) . ' ' . (count($contractSelectedServices) === 1 ? 'marcada' : 'marcadas')" /></h6>
+                                    @error('contractSelectedServices')<p class="text-danger">{{ $message }}</p>@enderror
+                                </div>
+                                <x-ops.search wire:model.live.debounce.500ms="contractActivitySearch" placeholder="Buscar atividade" label="Buscar atividade" />
+                            </div>
+                            <div class="ops-company-grid">
+                                @forelse ($activities as $activity)
+                                    @php $on = in_array((string) $activity->id, array_map('strval', $contractSelectedServices), true); @endphp
+                                    <div @class(['ops-company-activity', 'is-on' => $on]) wire:key="activity-{{ $activity->id }}">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" value="{{ $activity->id }}" wire:model.live="contractSelectedServices" id="activity{{ $activity->id }}">
+                                            <label class="form-check-label fw-semibold" for="activity{{ $activity->id }}">{{ $activity->service }}</label>
                                         </div>
-                                        <div class="col-lg-3 d-grid">
-                                            <button type="button" class="btn btn-primary" wire:click.prevent="processUserRegistrationWorkbook" wire:loading.attr="disabled" wire:target="processUserRegistrationWorkbook,registrationWorkbook">
-                                                <span class="spinner-border spinner-border-sm" wire:loading wire:target="processUserRegistrationWorkbook,registrationWorkbook"></span>
-                                                <i class="ri-shield-check-line" wire:loading.remove wire:target="processUserRegistrationWorkbook,registrationWorkbook"></i>
-                                                Processar ficha
-                                            </button>
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" wire:model="contractServiceDispatch.{{ $activity->id }}" id="dispatch{{ $activity->id }}" @disabled(!$on)>
+                                            <label class="form-check-label small" for="dispatch{{ $activity->id }}">Permitir despacho</label>
                                         </div>
-                                        @if ($registrationValidation)
-                                            @php($summary = $registrationValidation['summary'] ?? [])
-                                            <div class="col-lg-4">
-                                                <div class="d-flex flex-wrap gap-2">
-                                                    <span class="badge text-bg-success">Usuários válidos: {{ $summary['users_valid'] ?? 0 }}</span>
-                                                    <span class="badge text-bg-danger">Usuários erro: {{ $summary['users_invalid'] ?? 0 }}</span>
-                                                    <span class="badge text-bg-success">Filiais válidas: {{ $summary['units_valid'] ?? 0 }}</span>
-                                                    <span class="badge text-bg-danger">Filiais erro: {{ $summary['units_invalid'] ?? 0 }}</span>
-                                                </div>
-                                            </div>
-                                            <div class="col-12 d-flex flex-wrap gap-2">
-                                                <button type="button" class="btn btn-outline-danger" wire:click.prevent="exportUserRegistrationErrors" @disabled(!($summary['users_invalid'] ?? 0) && !($summary['units_invalid'] ?? 0))>
-                                                    <i class="ri-file-warning-line"></i> Exportar inconsistências
-                                                </button>
-                                                <button type="button" class="btn btn-success" wire:click.prevent="confirmUserRegistrationWorkbook" @disabled(!($summary['users_valid'] ?? 0) && !($summary['units_valid'] ?? 0))>
-                                                    <i class="ri-check-line"></i> Confirmar válidos
-                                                </button>
-                                            </div>
-                                        @endif
-                                        @if ($issued)
-                                            {{-- Criados pela planilha: mande a cada pessoa o próprio acesso. --}}
-                                            <div class="col-12">
-                                                <p class="ops-modal-note mb-2"><strong>{{ count($issued) }} usuário(s) criado(s)</strong>, cada um com uma senha temporária própria, trocada no primeiro acesso. Depois, o acesso continua no menu “⋮” de cada um em Usuários.</p>
-                                                <x-users.issued-list :issued="$issued" copy-all />
-                                            </div>
-                                        @endif
                                     </div>
-
+                                @empty
+                                    <span class="ops-person-sub">Nenhuma atividade encontrada.</span>
+                                @endforelse
                             </div>
-                        </section>
+                            <div class="d-flex justify-content-end gap-2 mt-3">
+                                <button type="button" class="btn btn-outline-secondary btn-sm btn-dash" wire:click="cancelContract">Cancelar</button>
+                                <button type="button" class="btn btn-primary btn-sm btn-dash" wire:click="saveContract" wire:loading.attr="disabled" wire:target="saveContract"><i class="ri-save-line" aria-hidden="true"></i> Salvar contrato</button>
+                            </div>
+                        </div>
+                    @endif
+
+                    @if ($company->contracts->isEmpty())
+                        <x-closure.empty-state icon="ri-file-text-line" title="Nenhum contrato cadastrado" text="Sem contrato, a empresa não tem atividade para liberar aos usuários." />
+                    @else
+                        <div class="ops-modal-card"><div class="ops-table-wrap"><table class="ops-table">
+                            <colgroup><col style="width: 20%"><col style="width: 130px"><col style="width: 150px"><col><col style="width: 210px"></colgroup>
+                            <thead><tr><th class="is-left">Contrato</th><th>Validade</th><th>Tipo</th><th class="is-left">Atividades</th><th><span class="visually-hidden">Ações</span></th></tr></thead>
+                            <tbody>
+                                @foreach ($company->contracts->sortByDesc(fn ($c) => $c->date_end ?? '9999-12-31') as $contract)
+                                    @php $names = $contract->services->map(fn ($s) => $s->service . ($s->pivot->dispatch ? ' (despacha)' : '')); @endphp
+                                    <tr wire:key="contract-{{ $contract->id }}">
+                                        <td class="is-left fw-bold">{{ $contract->number }}</td>
+                                        <td><x-ops.date :date="$contract->date_end" due :tone="\App\Support\Ops\ContractTerm::tone($contract->date_end)" /></td>
+                                        <td>{{ implode(' e ', array_filter([$contract->service ? 'Serviços' : null, $contract->construction ? 'Construção' : null])) ?: '—' }}</td>
+                                        <td class="is-left"><span class="small" title="{{ $names->implode(', ') }}">{{ $names->take(4)->implode(', ') ?: '—' }}@if ($names->count() > 4) e mais {{ $names->count() - 4 }}@endif</span></td>
+                                        <td class="is-right">
+                                            <div class="d-inline-flex gap-1">
+                                                <button type="button" class="btn btn-outline-primary btn-sm ops-action" wire:click="editContract({{ $contract->id }})"><i class="ri-edit-2-line" aria-hidden="true"></i> Editar</button>
+                                                <button type="button" class="btn btn-outline-danger btn-sm ops-action" wire:click="removeContract({{ $contract->id }})" data-confirm="O contrato {{ $contract->number }} sai do cadastro e não dá para desfazer." data-confirm-title="Remover contrato" data-confirm-ok="Remover" data-confirm-danger><i class="ri-delete-bin-line" aria-hidden="true"></i> Remover</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table></div></div>
+                    @endif
+                </div>
+            @endif
+
+            @if ($section === 'unidades')
+                <div class="ops-modal-section">
+                    <div><h6>Unidades</h6><p>{{ $company->parent ? 'Esta empresa é unidade de ' . $company->parent->name . '. A unidade nova entra na mesma matriz.' : 'Filiais e regionais da empresa, cada uma com o próprio contrato.' }}</p></div>
+                    <button type="button" class="btn btn-primary btn-sm btn-dash" wire:click="newBranch"><i class="ri-add-line" aria-hidden="true"></i> Nova unidade</button>
+                </div>
+                @if ($showBranchForm)
+                    <div class="ops-modal-box">
+                        <div class="row g-3">
+                            <div class="col-md-5">
+                                <label class="form-label" for="branchName">Nome da unidade</label>
+                                <input type="text" @class(['form-control', 'is-invalid' => $errors->has('branchName')]) id="branchName" wire:model="branchName">
+                                @error('branchName')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" for="branchEmail">E-mail</label>
+                                <input type="email" @class(['form-control', 'is-invalid' => $errors->has('branchEmail')]) id="branchEmail" wire:model="branchEmail">
+                                @error('branchEmail')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-md-3"><label class="form-label" for="branchTelephone">Telefone</label><input type="text" class="form-control" id="branchTelephone" wire:model="branchTelephone"></div>
+                        </div>
+                        <div class="d-flex justify-content-end gap-2 mt-3">
+                            <button type="button" class="btn btn-outline-secondary btn-sm btn-dash" wire:click="cancelBranch">Cancelar</button>
+                            <button type="button" class="btn btn-primary btn-sm btn-dash" wire:click="saveBranch"><i class="ri-save-line" aria-hidden="true"></i> Salvar unidade</button>
+                        </div>
+                    </div>
+                @endif
+                <div class="ops-modal-box">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-4"><label class="form-label" for="branchSearch">Empresa já cadastrada</label><input type="search" class="form-control" id="branchSearch" wire:model.live.debounce.500ms="branchSearch" placeholder="Nome ou e-mail"></div>
+                        <div class="col-md-5">
+                            <label class="form-label" for="branchAttach">Associar como unidade</label>
+                            <select class="form-select" id="branchAttach" wire:model.live="branchAttachId">
+                                <option value="">{{ $branchCandidates->isEmpty() ? 'Nenhuma empresa livre' : 'Escolha a empresa' }}</option>
+                                @foreach ($branchCandidates as $candidate)
+                                    <option value="{{ $candidate->id }}">{{ $candidate->name }} · {{ $candidate->email }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-3 d-grid"><button type="button" class="btn btn-outline-primary btn-dash" wire:click="attachExistingBranch" @disabled(!$branchAttachId)><i class="ri-links-line" aria-hidden="true"></i> Associar</button></div>
                     </div>
                 </div>
+                @if ($company->branches->isEmpty())
+                    <x-closure.empty-state icon="ri-git-branch-line" title="Nenhuma unidade cadastrada" />
+                @else
+                    <div class="ops-modal-card"><div class="ops-table-wrap"><table class="ops-table">
+                        <colgroup><col><col style="width: 24%"><col style="width: 110px"><col style="width: 110px"><col style="width: 240px"></colgroup>
+                        <thead><tr><th class="is-left">Unidade</th><th class="is-left">Município</th><th>Contratos</th><th>Atividades</th><th><span class="visually-hidden">Ações</span></th></tr></thead>
+                        <tbody>
+                            @foreach ($company->branches as $branch)
+                                <tr wire:key="branch-{{ $branch->id }}">
+                                    <td class="is-left"><div class="ops-person"><span class="ops-logo"><img src="{{ $branch->logo_url }}" alt=""></span><span class="ops-person-name">{{ $branch->name }} @if ($branch->trashed())<x-ops.badge sm tone="red" label="Inativa" />@endif</span></div></td>
+                                    <td class="is-left">{{ $branch->Address->first()?->city ?: '—' }}</td>
+                                    <td>{{ $branch->contracts->count() }}</td>
+                                    <td>{{ $branch->contracts->flatMap->services->unique('id')->count() }}</td>
+                                    <td class="is-right">
+                                        <div class="d-inline-flex gap-1">
+                                            @unless ($branch->trashed())
+                                                <button type="button" class="btn btn-outline-primary btn-sm ops-action" wire:click="openModal('{{ $branch->id }}')"><i class="ri-edit-2-line" aria-hidden="true"></i> Editar</button>
+                                            @endunless
+                                            <button type="button" class="btn btn-outline-secondary btn-sm ops-action" wire:click="detachBranch('{{ $branch->id }}')" data-confirm="{{ $branch->name }} deixa de ser unidade e vira uma empresa separada." data-confirm-title="Desassociar unidade" data-confirm-ok="Desassociar"><i class="ri-link-unlink" aria-hidden="true"></i> Desassociar</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table></div></div>
+                @endif
+            @endif
 
-                <div class="co-foot">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Fechar</button>
-                    <button type="button" class="btn btn-primary" wire:click.prevent="save"><i class="ri-save-line"></i> Salvar alterações</button>
+            @if ($section === 'permissoes')
+                <div class="ops-modal-section">
+                    <div><h6>O que a parceira pode usar</h6><p>É o teto para os administradores da empresa{{ $company->parent ? ' e vale para ' . $company->parent->name . ' e todas as unidades' : '' }}.</p></div>
+                    @unless ($partnerGrantConfigured)
+                        <x-ops.badge tone="amber" label="Tudo liberado" hint="Nenhuma restrição gravada até agora. Ao mudar algo aqui e salvar, passa a valer o que estiver marcado." />
+                    @endunless
                 </div>
-            </div>
-        </div>
-    </div>
+                <div class="ops-company-grid">
+                    @foreach ($partnerPermissionCatalog as $groupKey => $group)
+                        <div class="ops-modal-box mb-0" wire:key="permission-{{ $groupKey }}">
+                            <div class="ops-company-perm-head">
+                                <div class="form-check form-switch mb-0">
+                                    <input class="form-check-input" type="checkbox" id="perm_{{ $groupKey }}" wire:model="partnerGrantPermissions.{{ $this->permissionInputKey($groupKey) }}">
+                                    <label class="form-check-label fw-bold" for="perm_{{ $groupKey }}">{{ $group['label'] }}</label>
+                                </div>
+                                <button type="button" class="ops-company-link" wire:click="setGroupPermissions('{{ $groupKey }}', true)">Marcar todas</button>
+                                <button type="button" class="ops-company-link" wire:click="setGroupPermissions('{{ $groupKey }}', false)">Desmarcar todas</button>
+                            </div>
+                            @foreach ($group['items'] as $permissionKey => $label)
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="perm_{{ $this->permissionInputKey($permissionKey) }}" wire:model="partnerGrantPermissions.{{ $this->permissionInputKey($permissionKey) }}">
+                                    <label class="form-check-label small" for="perm_{{ $this->permissionInputKey($permissionKey) }}">{{ $label }}</label>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+
+            @if ($section === 'massa')
+                @php $summary = $registrationValidation['summary'] ?? []; @endphp
+                <div class="ops-modal-section">
+                    <div><h6>Cadastrar usuários por ficha</h6><p>Baixe a ficha, preencha e envie. O sistema confere tudo antes de gravar.</p></div>
+                    <button type="button" class="btn btn-outline-primary btn-sm btn-dash" wire:click="downloadUserRegistrationWorkbook" wire:loading.attr="disabled" wire:target="downloadUserRegistrationWorkbook"><i class="ri-file-excel-2-line" aria-hidden="true"></i> Baixar ficha</button>
+                </div>
+                <div class="ops-modal-box">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-8">
+                            <label class="form-label" for="registrationWorkbook">Ficha preenchida</label>
+                            <input type="file" @class(['form-control', 'is-invalid' => $errors->has('registrationWorkbook')]) id="registrationWorkbook" wire:model.live="registrationWorkbook" accept=".xlsx,.xls">
+                            @error('registrationWorkbook')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
+                        <div class="col-md-4 d-grid"><button type="button" class="btn btn-primary btn-dash" wire:click="processUserRegistrationWorkbook" wire:loading.attr="disabled" wire:target="processUserRegistrationWorkbook,registrationWorkbook"><i class="ri-shield-check-line" aria-hidden="true"></i> Conferir ficha</button></div>
+                    </div>
+                </div>
+                @if ($registrationValidation)
+                    <div class="ops-modal-box">
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            <x-ops.badge tone="green" :label="'Usuários válidos: ' . ($summary['users_valid'] ?? 0)" />
+                            <x-ops.badge tone="red" :label="'Usuários com erro: ' . ($summary['users_invalid'] ?? 0)" />
+                            <x-ops.badge tone="green" :label="'Filiais válidas: ' . ($summary['units_valid'] ?? 0)" />
+                            <x-ops.badge tone="red" :label="'Filiais com erro: ' . ($summary['units_invalid'] ?? 0)" />
+                        </div>
+                        <div class="d-flex flex-wrap justify-content-end gap-2">
+                            <button type="button" class="btn btn-outline-secondary btn-sm btn-dash" wire:click="exportUserRegistrationErrors" @disabled(!($summary['users_invalid'] ?? 0) && !($summary['units_invalid'] ?? 0))><i class="ri-file-warning-line" aria-hidden="true"></i> Baixar inconsistências</button>
+                            <button type="button" class="btn btn-primary btn-sm btn-dash" wire:click="confirmUserRegistrationWorkbook" @disabled(!($summary['users_valid'] ?? 0) && !($summary['units_valid'] ?? 0))><i class="ri-check-line" aria-hidden="true"></i> Gravar os válidos</button>
+                        </div>
+                    </div>
+                @endif
+                @if ($issued)
+                    {{-- Criados pela ficha: mande a cada pessoa o próprio acesso. --}}
+                    <div class="ops-modal-box">
+                        <p class="ops-modal-note mb-2"><strong>{{ count($issued) }} usuário(s) criado(s)</strong>, cada um com uma senha temporária própria, trocada no primeiro acesso. Depois, o acesso continua no menu “⋮” de cada um em Usuários.</p>
+                        <x-users.issued-list :issued="$issued" copy-all />
+                    </div>
+                @endif
+            @endif
+
+            <x-slot name="footer">
+                @if ($unsaved && !in_array($section, ['dados', 'permissoes'], true))
+                    <span class="ops-person-sub me-auto"><i class="ri-error-warning-line" aria-hidden="true"></i> Há alterações em Dados ou Permissões ainda não salvas.</span>
+                @endif
+                <button type="button" class="btn btn-outline-secondary btn-dash" wire:click="closeEditor">Fechar</button>
+                @if ($unsaved || in_array($section, ['dados', 'permissoes'], true))
+                    <button type="button" class="btn btn-primary btn-dash" wire:click="save" wire:loading.attr="disabled" wire:target="save,photo0,photo1,photo2,photo3" data-tour="empresa.salvar"><i class="ri-save-line" aria-hidden="true"></i> Salvar alterações</button>
+                @endif
+            </x-slot>
+        </x-ops.modal>
+    @endif
 </div>

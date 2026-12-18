@@ -289,7 +289,7 @@
         <div class="col-12">
             <div class="chart-card">
                 <div class="chart-card-header">
-                    <h5 class="chart-card-title"><i class="ri-hourglass-2-line me-2"></i>Backlog por Faixa de Dias
+                    <h5 class="chart-card-title"><i class="ri-timer-line me-2"></i>Backlog por Faixa de Dias
                     </h5>
                 </div>
                 <div class="p-3" wire:ignore>

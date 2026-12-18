@@ -11,7 +11,7 @@
         subtitle="Acompanhe as viabilidades que a Engenharia rejeitou: responda as que aguardam a sua parceira e veja as que já estão em tratativa." />
 
     <section class="ops-stats" aria-label="Resumo das viabilidades rejeitadas">
-        <x-ops.stat tone="red" label="Aguardando resposta" :value="number_format($counts['awaiting'], 0, ',', '.')" icon="ri-chat-reply-line" :active="$awaiting"
+        <x-ops.stat tone="red" label="Aguardando resposta" :value="number_format($counts['awaiting'], 0, ',', '.')" icon="ri-reply-line" :active="$awaiting"
             wire:click.prevent="$set('tab', 'awaiting')" title="Ver as que aguardam a resposta da parceira" />
         <x-ops.stat tone="blue" label="Em tratativa" :value="number_format($counts['treating'], 0, ',', '.')" icon="ri-time-line" :active="!$awaiting"
             wire:click.prevent="$set('tab', 'treating')" title="Ver as que já estão sendo tratadas pela Engenharia" />
@@ -39,7 +39,7 @@
                     :title="$hasCriteria ? 'Nenhuma viabilidade com esses filtros' : ($awaiting ? 'Nada aguardando a sua resposta' : 'Nenhuma viabilidade em tratativa')"
                     :text="$hasCriteria ? 'Ajuste ou limpe os filtros para ver mais viabilidades.' : ($awaiting ? 'Quando a Engenharia rejeitar uma viabilidade, ela aparece aqui para você responder.' : 'As viabilidades que já foram respondidas e estão com a Engenharia aparecem aqui.')" />
             @else
-                <div class="table-responsive">
+                <div class="ops-table-wrap">
                     <table class="table mp-table align-middle mb-0">
                         <colgroup>
                             <col style="width: 110px">

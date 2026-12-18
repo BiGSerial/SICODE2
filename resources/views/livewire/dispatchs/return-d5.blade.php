@@ -133,7 +133,7 @@
                                             <x-ops.badge sm tone="red" icon="ri-fire-line" label="Expressa" :hint="'Nota expressa: prazo de execução de ' . $row['expressDays'] . ' dias'" />
                                         @endif
                                         @if ($row['cycle'] > 1)
-                                            <x-ops.badge sm tone="amber" icon="ri-loop-left-line" :label="$row['cycle'] . 'º ciclo'" hint="A origem devolveu para correção" />
+                                            <x-ops.badge sm tone="amber" icon="ri-refresh-line" :label="$row['cycle'] . 'º ciclo'" hint="A origem devolveu para correção" />
                                         @endif
                                         @if ($row['conflictWith'])
                                             <x-ops.badge sm tone="red" icon="ri-git-merge-line" :label="'Conflito com RI #' . $row['conflictWith']" hint="Outro RI ativo da mesma Nota nesta atividade: defina o destino ou cancele um dos pedidos" />

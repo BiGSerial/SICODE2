@@ -14,9 +14,10 @@ class AdminController extends Controller
         return view('admin.Company.list');
     }
 
+    /** Endereço antigo da tela de Contratos: eles agora ficam em Empresas (docs/admin/EMPRESAS.md). */
     public function company_contracts_list()
     {
-        return view('admin.Company.contract_list');
+        return to_route('admin.company.list');
     }
 
     public function category_main()
