@@ -148,7 +148,7 @@
         </div>
     </div>
 
-    <div wire:ignore.self class="modal fade ops-modal" id="analise_form" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="accFormLabel" aria-hidden="true">
+    <div wire:ignore.self class="modal fade ops-modal" id="analise_form" data-tour-modal="publicacao-encerrar" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="accFormLabel" aria-hidden="true">
         <div class="modal-dialog modal-fullscreen modal-dialog-scrollable">
             <div class="modal-content h-100">
                 <div class="modal-header">

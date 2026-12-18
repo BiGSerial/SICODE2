@@ -79,12 +79,8 @@ class HistoryIndex extends Component
         $this->authorize('viewQueue', CancellationRequest::class);
 
         $this->noteDetail = CancellationRequest::query()
-            ->with(['Note', 'Orders', 'EvidenceFiles'])
+            ->with(['Note', 'Orders', 'EvidenceFiles.user'])
             ->findOrFail($requestId);
-
-        $this->dispatchBrowserEvent('showModal', [
-            'id' => 'modal_note_detail',
-        ]);
     }
 
     public function closeNoteDetail(): void

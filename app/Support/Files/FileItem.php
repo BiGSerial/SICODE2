@@ -47,7 +47,14 @@ final class FileItem
         public readonly bool $locked = false,
         public readonly ?string $lockedReason = null,
         public readonly int|string|null $id = null,
+        public readonly ?string $tag = null,
     ) {
+    }
+
+    /** Cópia com alguns campos trocados (ex.: `meta` com a data, `tag` "ADS TÁCITA", `locked`). */
+    public function with(mixed ...$changes): self
+    {
+        return new self(...array_merge(get_object_vars($this), $changes));
     }
 
     /** Aceita File, EvidenceFile, upload temporário do Livewire, FileItem ou array com as mesmas chaves do construtor. */

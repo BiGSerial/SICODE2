@@ -75,7 +75,7 @@
 
 
 
-            <div class="card">
+            <div class="card" data-tour="analisesincencerrar.resultado">
                 <h4 class="card-header">RESULTADO DESENHO</h4>
                 <div class="card-body">
 
@@ -192,7 +192,10 @@
             </div>
 
 
-            <div class="d-flex justify-content-end">
+            <x-ops.finish-steps :steps="$this->finishSteps" />
+
+            <div class="d-flex justify-content-end align-items-center gap-2">
+                <x-ops.finish-pending :steps="$this->finishSteps" />
                 <button class="btn btn-primary me-2" wire:click.prevent="save_info">SALVAR</button>
                 <button class="btn btn-warning me-2" wire:click.prevent="to_pause">PAUSAR</button>
                 <button class="btn btn-success me-2"

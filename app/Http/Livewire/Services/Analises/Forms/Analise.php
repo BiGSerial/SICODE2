@@ -3,9 +3,11 @@
 namespace App\Http\Livewire\Services\Analises\Forms;
 
 use App\Custom\GeradorCartas;
+use App\Http\Livewire\Concerns\HasFinishSteps;
 use App\Models\{Analise as ModelsAnalise, Note, Notetimeline, Production};
 use App\Models\City;
 use App\Support\Errors\{ErrorCode, UnexpectedError};
+use App\Support\Finish\FinishStep;
 use App\Support\SicodeRules;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -13,6 +15,8 @@ use Livewire\Component;
 
 class Analise extends Component
 {
+    use HasFinishSteps;
+
     public $view_form = false; // Ou o valor inicial que desejar
 
     public $ninst;
@@ -296,6 +300,32 @@ class Analise extends Component
             'cancel_msg'    => 'Ação Cancelada.',
 
         ]);
+    }
+
+    /** Ordem da tela (docs/PADRAO_TELAS.md §9.1): MMGD fica acima da conclusão. */
+    protected function finishScreenOrder(): array
+    {
+        return ['mmgd', 'conclusao', 'conclusao_valida'];
+    }
+
+    /** Passo a passo "Para encerrar" (docs/PADRAO_TELAS.md §9.1): as mesmas exigências do to_finish, na mesma ordem. */
+    protected function finishSteps(): array
+    {
+        if (!$this->production) {
+            return [];
+        }
+
+        $steps   = [];
+        $steps[] = FinishStep::check('conclusao', 'Definir a conclusão', (bool) $this->conclusion, $this->conclusion ? 'Conclusão: ' . $this->conclusion . '.' : 'Campo "Conclusão", em Parâmetros de Encerramento.');
+
+        if ($this->conclusion) {
+            $steps[] = FinishStep::check('conclusao_valida', 'Usar uma conclusão liberada', SicodeRules::isValidAnalysisConclusion($this->conclusion), 'A conclusão precisa estar liberada para esta configuração do SICODE.');
+        }
+
+        $steps[] = FinishStep::check('mmgd', 'Informar se tem MMGD', (bool) $this->mmgd, 'Campo "MMGD?", em Parâmetros de Encerramento.');
+        $steps[] = FinishStep::final('Clicar em "Encerrar" e confirmar no aviso', $this->production->d5 ? 'Ao confirmar, o RI é entregue e quem pediu é avisado para validar.' : 'Ao confirmar, a atividade é encerrada.');
+
+        return $steps;
     }
 
     public function goFinish()

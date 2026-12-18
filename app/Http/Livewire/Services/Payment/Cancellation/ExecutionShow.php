@@ -9,8 +9,8 @@ use App\Services\Files\EvidenceFileService;
 use App\Services\Payment\CancellationRequestService;
 use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
-use Illuminate\Support\Facades\Auth;
-use Livewire\{Component, WithFileUploads};
+use Illuminate\Support\Facades\{Auth, Validator};
+use Livewire\{Component, TemporaryUploadedFile, WithFileUploads};
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -48,8 +48,6 @@ class ExecutionShow extends Component
 
     public $files = [];
 
-    public array $tempFiles = [];
-
     public array $config = [
         'disk'         => 'public',
         'base_path'    => 'evidences/CANCELLATION_EXECUTION',
@@ -74,7 +72,7 @@ class ExecutionShow extends Component
             'Note',
             'Orders',
             'Category',
-            'EvidenceFiles',
+            'EvidenceFiles.user',
             'Events.Actor',
             'Comments.User',
             'Requester',
@@ -139,31 +137,33 @@ class ExecutionShow extends Component
         $this->showEngineerActionForm = false;
     }
 
+    /**
+     * Evidências novas pelo <x-ops.dropzone> (docs/PADRAO_TELAS.md §9): cada arquivo sobe sozinho e entra em `files`;
+     * o que não passa no tipo/tamanho sai da lista com o aviso embaixo da área. Remover antes de salvar é o removeUpload do Livewire.
+     */
     public function updatedFiles(): void
     {
-        $maxKb = $this->config['max_size_mb'] * 1024;
-        $mimes = implode(',', $this->config['allowed_exts']);
-        $this->validate([
-            'files.*' => "nullable|file|mimes:{$mimes}|max:{$maxKb}",
-        ]);
+        $maxKb   = $this->config['max_size_mb'] * 1024;
+        $mimes   = implode(',', $this->config['allowed_exts']);
+        $refused = [];
 
-        foreach ($this->files as $file) {
-            $this->tempFiles[] = [
-                'original_name' => $file->getClientOriginalName(),
-                'extension'     => strtolower($file->getClientOriginalExtension()),
-                'size'          => $file->getSize(),
-                'file'          => $file,
-            ];
-        }
+        $this->resetErrorBag('files');
+        $this->files = array_values(array_filter((array) $this->files, function ($file) use ($maxKb, $mimes, &$refused) {
+            if (!$file instanceof TemporaryUploadedFile) {
+                return false;
+            }
 
-        $this->files = [];
-    }
+            if (Validator::make(['file' => $file], ['file' => "file|mimes:{$mimes}|max:{$maxKb}"])->fails()) {
+                $refused[] = $file->getClientOriginalName();
 
-    public function removeTempFile(int $index): void
-    {
-        if (isset($this->tempFiles[$index])) {
-            unset($this->tempFiles[$index]);
-            $this->tempFiles = array_values($this->tempFiles);
+                return false;
+            }
+
+            return true;
+        }));
+
+        if ($refused) {
+            $this->addError('files', 'Arquivo não aceito (tipo ou tamanho acima de ' . $this->config['max_size_mb'] . ' MB): ' . implode(', ', $refused) . '.');
         }
     }
 
@@ -201,8 +201,8 @@ class ExecutionShow extends Component
                 $service->addComment($this->cancellationRequest, Auth::user(), $this->comment);
             }
 
-            if (!empty($this->tempFiles)) {
-                $attachments = array_map(fn ($item) => $item['file'], $this->tempFiles);
+            if (!empty($this->files)) {
+                $attachments = array_values((array) $this->files);
                 $service->addEvidenceFiles($this->cancellationRequest, Auth::user(), $attachments, 'EXECUCAO_PAGAMENTO');
             }
 
@@ -217,7 +217,6 @@ class ExecutionShow extends Component
             $this->dispatchBrowserEvent('swal', ['icon' => 'success', 'title' => 'Solicitação atualizada.']);
             $this->comment          = '';
             $this->action           = 'DONE';
-            $this->tempFiles        = [];
             $this->files            = [];
             $this->showDecisionForm = false;
             $this->loadRequest();

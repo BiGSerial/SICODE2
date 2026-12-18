@@ -29,14 +29,8 @@ class Fileedit extends Component
     {
         $this->file       = $file;
         $this->noteNumber = $this->file?->Note?->note ?? '';
+        $this->newFile    = null;
         $this->resetErrorBag();
-
-        if ($this->file) {
-
-            $this->dispatchBrowserEvent('showModal', [
-                'id' => 'modal_edit_file',
-            ]);
-        }
     }
 
     public function deleteFile(File $file = null)
@@ -177,9 +171,8 @@ class Fileedit extends Component
     public function closeAll()
     {
         $this->emitUp('update_list');
-        $this->dispatchBrowserEvent('hideModal');
         $this->file       = null;
-        $this->newFile    = '';
+        $this->newFile    = null;
         $this->noteNumber = '';
         $this->resetErrorBag();
     }

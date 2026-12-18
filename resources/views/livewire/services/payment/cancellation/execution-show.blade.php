@@ -110,37 +110,6 @@
                 background: #f8fafc;
             }
 
-            .evidence-grid {
-                display: grid;
-                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-                gap: 12px;
-            }
-
-            .evidence-card {
-                border: 1px solid var(--oe-border);
-                border-radius: 0.75rem;
-                background: #fff;
-                padding: 0.6rem;
-                text-align: center;
-            }
-
-            .evidence-thumb {
-                width: 100%;
-                height: 120px;
-                object-fit: cover;
-                border-radius: 0.6rem;
-                border: 1px solid #e2e8f0;
-                background: #f8fafc;
-                cursor: pointer;
-            }
-
-            .evidence-name {
-                display: block;
-                max-width: 100%;
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
-            }
 
             .phase-timeline {
                 border-left: 3px solid #cbd5e1;
@@ -180,7 +149,6 @@
         </style>
 
         @php
-            $imageExts = ['jpg','jpeg','png','gif','bmp','svg','tiff','webp'];
             $requestStatusValue = $cancellationRequest->status?->value ?? $cancellationRequest->status;
             $isClosedRequest = in_array($requestStatusValue, ['DONE', 'REJECTED', 'ABORTED'], true);
             $canManageApproval = in_array($requestStatusValue, ['ASSIGNED', 'PAUSED'], true);
@@ -294,15 +262,10 @@
                 ],
             ];
 
-            $imageFiles = $cancellationRequest->EvidenceFiles->filter(function ($file) use ($imageExts) {
-                $ext = strtolower((string) $file->extension);
-                return in_array($ext, $imageExts, true) || str_starts_with((string) $file->mime, 'image/');
-            });
-
-            $otherFiles = $cancellationRequest->EvidenceFiles->filter(function ($file) use ($imageExts) {
-                $ext = strtolower((string) $file->extension);
-                return !in_array($ext, $imageExts, true) && !str_starts_with((string) $file->mime, 'image/');
-            });
+            // Evidências no padrão de arquivos (<x-ops.files>, docs/PADRAO_TELAS.md §9); o selo diz de onde veio o arquivo.
+            $evidenceOrigins = ['CANCELLATION_CONTROL' => 'Controle', 'EXECUCAO_PAGAMENTO' => 'Execução', 'ENGINEER_APPROVAL' => 'Engenharia'];
+            $evidenceItems   = $cancellationRequest->EvidenceFiles->map(fn ($file) => \App\Support\Files\FileItem::fromEvidence($file)->with(tag: $evidenceOrigins[$file->origin] ?? 'Solicitação'));
+            $evidenceAccept  = collect($config['allowed_exts'])->map(fn ($ext) => '.' . $ext)->implode(',');
 
             $timeline = collect([
                 ['label' => 'Solicitação criada', 'time' => $cancellationRequest->submitted_at, 'user' => $cancellationRequest->Requester?->name],
@@ -391,90 +354,20 @@
 
                     <div class="oexterno-subcard mb-3">
                         <div class="section-title">Evidências do chamado</div>
-                        @if($imageFiles->count())
-                            <div class="evidence-grid mb-3">
-                                @foreach($imageFiles as $file)
-                                    @php($fileUrl = \Illuminate\Support\Facades\Storage::disk($file->disk)->url($file->path))
-                                    <div class="evidence-card">
-                                        <img src="{{ $fileUrl }}" class="evidence-thumb" alt="{{ $file->original_name }}"
-                                             data-evidence-src="{{ $fileUrl }}" data-evidence-name="{{ $file->original_name }}"
-                                             data-bs-toggle="modal" data-bs-target="#evidenceModal">
-                                        <div class="small text-muted evidence-name mt-2" title="{{ $file->original_name }}">{{ $file->original_name }}</div>
-                                        <div class="small text-muted">{{ strtoupper($file->extension ?? '-') }} | {{ $file->origin }}</div>
-                                        <button class="btn btn-sm btn-outline-primary mt-2" wire:click="downloadEvidence({{ $file->id }})">Baixar</button>
-                                    </div>
-                                @endforeach
-                            </div>
-                        @endif
-
-                        @if($otherFiles->count())
-                            <ul class="list-group">
-                                @foreach($otherFiles as $file)
-                                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                                        <div>
-                                            <div class="evidence-name" title="{{ $file->original_name }}">{{ $file->original_name }}</div>
-                                            <small class="text-muted">{{ strtoupper($file->extension ?? '-') }} | {{ $file->origin }}</small>
-                                        </div>
-                                        <button class="btn btn-sm btn-outline-primary" wire:click="downloadEvidence({{ $file->id }})">Baixar</button>
-                                    </li>
-                                @endforeach
-                            </ul>
-                        @endif
-
-                        @if($imageFiles->isEmpty() && $otherFiles->isEmpty())
-                            <div class="text-muted">Nenhum anexo neste chamado.</div>
-                        @endif
+                        <x-ops.files :files="$evidenceItems" download-action="downloadEvidence" empty="Nenhum anexo neste chamado." />
                     </div>
 
                     @if($approvalCards->isNotEmpty())
                         <div class="oexterno-subcard mb-3">
                             <div class="section-title">Aprovação do Engenheiro</div>
-                            @if($approvalCards->count() > 1)
-                                <div id="engineerApprovalCarousel" class="carousel slide" data-bs-ride="false">
-                                    <div class="carousel-inner">
-                                        @foreach($approvalCards as $index => $card)
-                                            <div class="carousel-item @if($index === 0) active @endif">
-                                                <div class="row g-3">
-                                                    <div class="col-md-4">
-                                                        <div class="ticket-item h-100">
-                                                            <div class="ticket-label">Engenheiro avaliador</div>
-                                                            <div class="ticket-value">{{ $card['engineer'] }}</div>
-                                                            <div class="small text-muted mt-2">Encaminhado por {{ $card['request_by'] }} em {{ optional($card['request_at'])->format('d/m/Y H:i') ?? '-' }}</div>
-                                                        </div>
-                                                    </div>
-                                                    <div class="col-md-4">
-                                                        <div class="ticket-label mb-1">Texto do executante ao engenheiro</div>
-                                                        <div class="text-block">{{ $card['request_reason'] }}</div>
-                                                    </div>
-                                                    <div class="col-md-4">
-                                                        <div class="d-flex justify-content-between align-items-center mb-1">
-                                                            <div class="ticket-label mb-0">Resposta do engenheiro</div>
-                                                            <span class="badge {{ $card['decision_badge'] }}">{{ $card['decision'] }}</span>
-                                                        </div>
-                                                        <div class="text-block">{{ $card['decision_reason'] }}</div>
-                                                        <div class="small text-muted mt-1">{{ optional($card['decision_at'])->format('d/m/Y H:i') ?? '-' }}</div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        @endforeach
-                                    </div>
-                                    <button class="carousel-control-prev" type="button" data-bs-target="#engineerApprovalCarousel" data-bs-slide="prev">
-                                        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-                                        <span class="visually-hidden">Anterior</span>
-                                    </button>
-                                    <button class="carousel-control-next" type="button" data-bs-target="#engineerApprovalCarousel" data-bs-slide="next">
-                                        <span class="carousel-control-next-icon" aria-hidden="true"></span>
-                                        <span class="visually-hidden">Próximo</span>
-                                    </button>
-                                </div>
-                            @else
-                                @php($card = $approvalCards->first())
-                                <div class="row g-3">
+                            {{-- Uma aprovação embaixo da outra (antes era carrossel do Bootstrap, fora do padrão de telas). --}}
+                            @foreach($approvalCards as $card)
+                                <div @class(['row g-3', 'border-top pt-3 mt-1' => !$loop->first])>
                                     <div class="col-md-4"><div class="ticket-item h-100"><div class="ticket-label">Engenheiro avaliador</div><div class="ticket-value">{{ $card['engineer'] }}</div><div class="small text-muted mt-2">Encaminhado por {{ $card['request_by'] }} em {{ optional($card['request_at'])->format('d/m/Y H:i') ?? '-' }}</div></div></div>
                                     <div class="col-md-4"><div class="ticket-label mb-1">Texto do executante ao engenheiro</div><div class="text-block">{{ $card['request_reason'] }}</div></div>
                                     <div class="col-md-4"><div class="d-flex justify-content-between align-items-center mb-1"><div class="ticket-label mb-0">Resposta do engenheiro</div><span class="badge {{ $card['decision_badge'] }}">{{ $card['decision'] }}</span></div><div class="text-block">{{ $card['decision_reason'] }}</div><div class="small text-muted mt-1">{{ optional($card['decision_at'])->format('d/m/Y H:i') ?? '-' }}</div></div>
                                 </div>
-                            @endif
+                            @endforeach
                         </div>
                     @endif
 
@@ -507,12 +400,7 @@
                                 </div>
                                 <div class="col-12">
                                     <label class="form-label">Upload de evidências da decisão</label>
-                                    <input type="file" class="form-control" multiple wire:model="files" />
-                                    <ul class="list-group mt-2">
-                                        @foreach($tempFiles as $index => $file)
-                                            <li class="list-group-item d-flex justify-content-between align-items-center"><span class="evidence-name">{{ $file['original_name'] }}</span><button class="btn btn-sm btn-outline-danger" wire:click="removeTempFile({{ $index }})">Remover</button></li>
-                                        @endforeach
-                                    </ul>
+                                    <x-ops.dropzone model="files" :files="$files" multiple :accept="$evidenceAccept" :hint="'Até ' . $config['max_size_mb'] . ' MB por arquivo'" />
                                 </div>
                                 <div class="col-12"><button class="btn btn-success w-100" wire:click="runAction">Executar decisão</button></div>
                             </div>
@@ -604,34 +492,4 @@
             </div>
         </div>
     </div>
-
-    <div class="modal fade" id="evidenceModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="evidenceModalTitle">Evidência</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
-                </div>
-                <div class="modal-body text-center">
-                    <img id="evidenceModalImage" src="" class="img-fluid rounded" alt="Evidência">
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
-                </div>
-            </div>
-        </div>
-    </div>
 </div>
-
-<script>
-    document.addEventListener('DOMContentLoaded', () => {
-        const modalImg = document.getElementById('evidenceModalImage');
-        const modalTitle = document.getElementById('evidenceModalTitle');
-        document.querySelectorAll('[data-evidence-src]').forEach((img) => {
-            img.addEventListener('click', () => {
-                modalImg.src = img.dataset.evidenceSrc;
-                modalTitle.textContent = img.dataset.evidenceName || 'Evidência';
-            });
-        });
-    });
-</script>

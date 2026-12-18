@@ -338,33 +338,6 @@
             color: #64748b;
             margin-top: .15rem;
         }
-        .legal-evidence-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-            gap: 12px;
-        }
-        .legal-evidence-card {
-            border: 1px solid #e2e8f0;
-            border-radius: .75rem;
-            background: #fff;
-            padding: .6rem;
-            text-align: center;
-        }
-        .legal-evidence-thumb {
-            width: 100%;
-            height: 130px;
-            object-fit: cover;
-            border-radius: .55rem;
-            border: 1px solid #e2e8f0;
-            background: #f8fafc;
-            cursor: pointer;
-        }
-        .legal-evidence-name {
-            display: block;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
         .controller-highlight {
             background: linear-gradient(90deg, #eff6ff, #f8fbff);
             border: 1px solid #dbeafe;
@@ -402,50 +375,6 @@
             background: #1e3a8a;
             color: #fff;
             border-color: #1e3a8a;
-        }
-        .shared-doc-tag {
-            display: inline-flex;
-            align-items: center;
-            gap: 3px;
-            border-radius: 999px;
-            padding: 2px 7px;
-            font-size: 10px;
-            font-weight: 800;
-            background: #e0f2fe;
-            color: #075985;
-            border: 1px solid #bae6fd;
-        }
-        .shared-doc-tag.shared {
-            background: #dcfce7;
-            color: #166534;
-            border-color: #bbf7d0;
-        }
-        .shared-doc-list-item {
-            border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            background: #fff;
-            padding: 9px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            margin-bottom: 7px;
-        }
-        .shared-doc-icon {
-            width: 34px;
-            height: 34px;
-            border-radius: 9px;
-            background: #f1f5f9;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-        }
-        .upload-zone {
-            border: 2px dashed #93c5fd;
-            background: linear-gradient(180deg, #f8fbff 0%, #eef6ff 100%);
-            border-radius: 12px;
-            padding: 12px;
         }
         .upload-zone-head {
             display: flex;
@@ -489,24 +418,6 @@
             box-shadow: 0 3px 10px rgba(15, 23, 42, .05);
         }
         .queue-name-input { font-weight: 600; }
-        .queue-remove-btn {
-            min-width: 38px;
-            height: 34px;
-            padding: 0;
-        }
-        .queue-meta {
-            font-size: 11px;
-            color: #64748b;
-            margin-top: 6px;
-        }
-        .queue-empty {
-            border: 1px dashed #cbd5e1;
-            background: #fff;
-            border-radius: 10px;
-            padding: 12px;
-            font-size: 12px;
-            color: #64748b;
-        }
         .files-block {
             border: 1px solid #e2e8f0;
             border-radius: 10px;
@@ -959,62 +870,35 @@
                                 ? 'O controlador exige ao menos um arquivo de evidência antes do envio da resposta.'
                                 : 'Você pode anexar arquivos de suporte à sua resposta.' }}
                         </p>
-                        {{-- Upload zone inline --}}
-                        <div class="upload-zone">
-                            <div class="upload-zone-head">
-                                <div class="small fw-semibold text-muted">Selecione, revise nomes e salve em lote</div>
-                                <div class="upload-kpis">
-                                    <span class="upload-chip">{{ $queuedCount }} na fila</span>
-                                    <span class="upload-chip">Compartilhado</span>
-                                </div>
+                        {{-- Envio no padrão: <x-ops.dropzone> (arrastar, barra, remover antes de salvar) + nome de cada arquivo --}}
+                        <div class="upload-zone-head">
+                            <div class="small fw-semibold text-muted">Selecione, revise nomes e salve em lote</div>
+                            <div class="upload-kpis">
+                                <span class="upload-chip">{{ $queuedCount }} na fila</span>
+                                <span class="upload-chip">Compartilhado</span>
                             </div>
-                            <input type="file" class="form-control form-control-sm" wire:model="uploadFiles" multiple>
-                            <div class="upload-actions">
-                                <select class="form-select form-select-sm" wire:model="fileVisibility" disabled>
-                                    <option value="shared">Compartilhado</option>
-                                </select>
-                                <button class="btn btn-sm btn-primary px-3" wire:click="saveFilesToTask" wire:loading.attr="disabled" wire:target="uploadFiles,saveFilesToTask">
-                                    <i class="bi bi-cloud-upload me-1"></i>Salvar arquivos
-                                </button>
-                            </div>
-                            <div class="small text-muted mt-2">PDF, JPG, PNG, DOCX, XLSX — máx. 10MB por arquivo.</div>
                         </div>
-
+                        <x-ops.dropzone model="uploadFiles" :files="$uploadFiles" multiple accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx"
+                            hint="PDF, JPG, PNG, DOCX, XLSX — máx. 10 MB por arquivo." />
                         @if(!empty($uploadFiles))
-                            <div class="mt-3">
-                                <div class="small fw-semibold text-muted mb-2">Lista de envio (editar nome/remover antes de salvar)</div>
-                                <div class="queue-list">
-                                    @foreach($uploadFiles as $i => $file)
-                                        @php
-                                            $qName = $uploadNames[$i] ?? $file->getClientOriginalName();
-                                            $qExt = strtolower(pathinfo((string) $qName, PATHINFO_EXTENSION));
-                                            $qSize = method_exists($file, 'getSize') ? (int) $file->getSize() : 0;
-                                            $queueIcon = match($qExt) {
-                                                'pdf' => 'bi-filetype-pdf text-danger',
-                                                'jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp' => 'bi-file-image text-info',
-                                                'xls', 'xlsx', 'csv' => 'bi-file-earmark-spreadsheet text-success',
-                                                'doc', 'docx', 'odt' => 'bi-file-earmark-word text-primary',
-                                                'zip', 'rar', '7z' => 'bi-file-earmark-zip text-warning',
-                                                default => 'bi-file-earmark text-secondary',
-                                            };
-                                        @endphp
-                                        <div class="queue-item">
-                                            <div class="d-flex align-items-center gap-2">
-                                                <i class="bi {{ $queueIcon }}"></i>
-                                                <input type="text"
-                                                       class="form-control form-control-sm queue-name-input"
-                                                       wire:model.defer="uploadNames.{{ $i }}"
-                                                       placeholder="Nome do arquivo">
-                                                <button type="button" class="btn btn-sm btn-outline-danger queue-remove-btn" wire:click="removeUploadFile({{ $i }})" title="Remover da fila">
-                                                    <i class="bi bi-x-lg"></i>
-                                                </button>
-                                            </div>
-                                            <div class="queue-meta">{{ strtoupper($qExt ?: '-') }} · {{ number_format($qSize / 1024, 1, ',', '.') }} KB</div>
-                                        </div>
-                                    @endforeach
-                                </div>
+                            <div class="small fw-semibold text-muted mt-2 mb-2">Nome de cada arquivo ao salvar</div>
+                            <div class="queue-list">
+                                @foreach($uploadFiles as $i => $file)
+                                    <div class="queue-item" wire:key="legal-queue-{{ $file->getFilename() }}">
+                                        <input type="text" class="form-control form-control-sm queue-name-input" wire:model.defer="uploadNames.{{ $i }}"
+                                            placeholder="{{ $file->getClientOriginalName() }}" aria-label="Nome de {{ $file->getClientOriginalName() }}">
+                                    </div>
+                                @endforeach
                             </div>
                         @endif
+                        <div class="upload-actions">
+                            <select class="form-select form-select-sm" wire:model="fileVisibility" disabled>
+                                <option value="shared">Compartilhado</option>
+                            </select>
+                            <button class="btn btn-sm btn-primary px-3" wire:click="saveFilesToTask" wire:loading.attr="disabled" wire:target="uploadFiles,saveFilesToTask">
+                                <i class="bi bi-cloud-upload me-1"></i>Salvar arquivos
+                            </button>
+                        </div>
                     </div>
                 @else
                     <div class="evidence-ok-block">
@@ -1026,16 +910,59 @@
                             <p class="mb-3 small mt-2" style="color:#92400e;">
                                 Você tem arquivos na fila. Clique em <strong>Salvar arquivos</strong> para persistir antes de enviar a resposta.
                             </p>
-                            {{-- Upload zone for queue management --}}
-                            <div class="upload-zone mt-2">
+                            {{-- Envio no padrão: <x-ops.dropzone> (arrastar, barra, remover antes de salvar) + nome de cada arquivo --}}
+                            <div class="upload-zone-head">
+                                <div class="small fw-semibold text-muted">Selecione, revise nomes e salve em lote</div>
+                                <div class="upload-kpis">
+                                    <span class="upload-chip">{{ $queuedCount }} na fila</span>
+                                    <span class="upload-chip">Compartilhado</span>
+                                </div>
+                            </div>
+                            <x-ops.dropzone model="uploadFiles" :files="$uploadFiles" multiple accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx"
+                                hint="PDF, JPG, PNG, DOCX, XLSX — máx. 10 MB por arquivo." />
+                            @if(!empty($uploadFiles))
+                                <div class="small fw-semibold text-muted mt-2 mb-2">Nome de cada arquivo ao salvar</div>
+                                <div class="queue-list">
+                                    @foreach($uploadFiles as $i => $file)
+                                        <div class="queue-item" wire:key="legal-queue-{{ $file->getFilename() }}">
+                                            <input type="text" class="form-control form-control-sm queue-name-input" wire:model.defer="uploadNames.{{ $i }}"
+                                                placeholder="{{ $file->getClientOriginalName() }}" aria-label="Nome de {{ $file->getClientOriginalName() }}">
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
+                            <div class="upload-actions">
+                                <select class="form-select form-select-sm" wire:model="fileVisibility" disabled>
+                                    <option value="shared">Compartilhado</option>
+                                </select>
+                                <button class="btn btn-sm btn-primary px-3" wire:click="saveFilesToTask" wire:loading.attr="disabled" wire:target="uploadFiles,saveFilesToTask">
+                                    <i class="bi bi-cloud-upload me-1"></i>Salvar arquivos
+                                </button>
+                            </div>
+                        @else
+                            {{-- Files already saved — offer adding more --}}
+                            <div class="mt-2">
+                                {{-- Envio no padrão: <x-ops.dropzone> (arrastar, barra, remover antes de salvar) + nome de cada arquivo --}}
                                 <div class="upload-zone-head">
-                                    <div class="small fw-semibold text-muted">Selecione, revise nomes e salve em lote</div>
+                                    <div class="small fw-semibold text-muted">Adicionar mais evidências</div>
                                     <div class="upload-kpis">
                                         <span class="upload-chip">{{ $queuedCount }} na fila</span>
                                         <span class="upload-chip">Compartilhado</span>
                                     </div>
                                 </div>
-                                <input type="file" class="form-control form-control-sm" wire:model="uploadFiles" multiple>
+                                <x-ops.dropzone model="uploadFiles" :files="$uploadFiles" multiple accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx"
+                                    hint="PDF, JPG, PNG, DOCX, XLSX — máx. 10 MB por arquivo." />
+                                @if(!empty($uploadFiles))
+                                    <div class="small fw-semibold text-muted mt-2 mb-2">Nome de cada arquivo ao salvar</div>
+                                    <div class="queue-list">
+                                        @foreach($uploadFiles as $i => $file)
+                                            <div class="queue-item" wire:key="legal-queue-{{ $file->getFilename() }}">
+                                                <input type="text" class="form-control form-control-sm queue-name-input" wire:model.defer="uploadNames.{{ $i }}"
+                                                    placeholder="{{ $file->getClientOriginalName() }}" aria-label="Nome de {{ $file->getClientOriginalName() }}">
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                @endif
                                 <div class="upload-actions">
                                     <select class="form-select form-select-sm" wire:model="fileVisibility" disabled>
                                         <option value="shared">Compartilhado</option>
@@ -1044,97 +971,6 @@
                                         <i class="bi bi-cloud-upload me-1"></i>Salvar arquivos
                                     </button>
                                 </div>
-                                <div class="small text-muted mt-2">PDF, JPG, PNG, DOCX, XLSX — máx. 10MB por arquivo.</div>
-                            </div>
-                            <div class="mt-3">
-                                <div class="small fw-semibold text-muted mb-2">Lista de envio (editar nome/remover antes de salvar)</div>
-                                <div class="queue-list">
-                                    @foreach($uploadFiles as $i => $file)
-                                        @php
-                                            $qName = $uploadNames[$i] ?? $file->getClientOriginalName();
-                                            $qExt = strtolower(pathinfo((string) $qName, PATHINFO_EXTENSION));
-                                            $qSize = method_exists($file, 'getSize') ? (int) $file->getSize() : 0;
-                                            $queueIcon = match($qExt) {
-                                                'pdf' => 'bi-filetype-pdf text-danger',
-                                                'jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp' => 'bi-file-image text-info',
-                                                'xls', 'xlsx', 'csv' => 'bi-file-earmark-spreadsheet text-success',
-                                                'doc', 'docx', 'odt' => 'bi-file-earmark-word text-primary',
-                                                'zip', 'rar', '7z' => 'bi-file-earmark-zip text-warning',
-                                                default => 'bi-file-earmark text-secondary',
-                                            };
-                                        @endphp
-                                        <div class="queue-item">
-                                            <div class="d-flex align-items-center gap-2">
-                                                <i class="bi {{ $queueIcon }}"></i>
-                                                <input type="text"
-                                                       class="form-control form-control-sm queue-name-input"
-                                                       wire:model.defer="uploadNames.{{ $i }}"
-                                                       placeholder="Nome do arquivo">
-                                                <button type="button" class="btn btn-sm btn-outline-danger queue-remove-btn" wire:click="removeUploadFile({{ $i }})" title="Remover da fila">
-                                                    <i class="bi bi-x-lg"></i>
-                                                </button>
-                                            </div>
-                                            <div class="queue-meta">{{ strtoupper($qExt ?: '-') }} · {{ number_format($qSize / 1024, 1, ',', '.') }} KB</div>
-                                        </div>
-                                    @endforeach
-                                </div>
-                            </div>
-                        @else
-                            {{-- Files already saved — offer adding more --}}
-                            <div class="mt-2">
-                                <div class="upload-zone">
-                                    <div class="upload-zone-head">
-                                        <div class="small fw-semibold text-muted">Adicionar mais evidências</div>
-                                        <div class="upload-kpis">
-                                            <span class="upload-chip">{{ $queuedCount }} na fila</span>
-                                        </div>
-                                    </div>
-                                    <input type="file" class="form-control form-control-sm" wire:model="uploadFiles" multiple>
-                                    <div class="upload-actions">
-                                        <select class="form-select form-select-sm" wire:model="fileVisibility" disabled>
-                                            <option value="shared">Compartilhado</option>
-                                        </select>
-                                        <button class="btn btn-sm btn-primary px-3" wire:click="saveFilesToTask" wire:loading.attr="disabled" wire:target="uploadFiles,saveFilesToTask">
-                                            <i class="bi bi-cloud-upload me-1"></i>Salvar arquivos
-                                        </button>
-                                    </div>
-                                    <div class="small text-muted mt-2">PDF, JPG, PNG, DOCX, XLSX — máx. 10MB por arquivo.</div>
-                                </div>
-                                @if(!empty($uploadFiles))
-                                    <div class="mt-3">
-                                        <div class="small fw-semibold text-muted mb-2">Lista de envio (editar nome/remover antes de salvar)</div>
-                                        <div class="queue-list">
-                                            @foreach($uploadFiles as $i => $file)
-                                                @php
-                                                    $qName = $uploadNames[$i] ?? $file->getClientOriginalName();
-                                                    $qExt = strtolower(pathinfo((string) $qName, PATHINFO_EXTENSION));
-                                                    $qSize = method_exists($file, 'getSize') ? (int) $file->getSize() : 0;
-                                                    $queueIcon = match($qExt) {
-                                                        'pdf' => 'bi-filetype-pdf text-danger',
-                                                        'jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp' => 'bi-file-image text-info',
-                                                        'xls', 'xlsx', 'csv' => 'bi-file-earmark-spreadsheet text-success',
-                                                        'doc', 'docx', 'odt' => 'bi-file-earmark-word text-primary',
-                                                        'zip', 'rar', '7z' => 'bi-file-earmark-zip text-warning',
-                                                        default => 'bi-file-earmark text-secondary',
-                                                    };
-                                                @endphp
-                                                <div class="queue-item">
-                                                    <div class="d-flex align-items-center gap-2">
-                                                        <i class="bi {{ $queueIcon }}"></i>
-                                                        <input type="text"
-                                                               class="form-control form-control-sm queue-name-input"
-                                                               wire:model.defer="uploadNames.{{ $i }}"
-                                                               placeholder="Nome do arquivo">
-                                                        <button type="button" class="btn btn-sm btn-outline-danger queue-remove-btn" wire:click="removeUploadFile({{ $i }})" title="Remover da fila">
-                                                            <i class="bi bi-x-lg"></i>
-                                                        </button>
-                                                    </div>
-                                                    <div class="queue-meta">{{ strtoupper($qExt ?: '-') }} · {{ number_format($qSize / 1024, 1, ',', '.') }} KB</div>
-                                                </div>
-                                            @endforeach
-                                        </div>
-                                    </div>
-                                @endif
                             </div>
                         @endif
                     </div>
@@ -1342,83 +1178,38 @@
                                     @endif
                                 </div>
 
+                                @php
+                                    // Documentos no padrão (<x-ops.files>): URL pela rota do arquivo jurídico, que confere o acesso.
+                                    $sharedItem = function ($file) {
+                                        $url = $file->storageUrl();
+                                        if (!$url) {
+                                            return null;
+                                        }
+                                        $name = (string) $file->downloadName();
+                                        $ext  = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+                                        $type = $file->legalDemand?->source_type instanceof \BackedEnum ? $file->legalDemand->source_type->value : (string) ($file->legalDemand?->source_type ?? '');
+
+                                        return \App\Support\Files\FileItem::of([
+                                            'key'      => 'legal-' . $file->id,
+                                            'name'     => $name,
+                                            'ext'      => $ext,
+                                            'size'     => $file->size,
+                                            'meta'     => match ($type) { 'injunction' => 'Liminar', 'sentence' => 'Sentença', 'subsidy' => 'Subsídio', default => 'Demanda' },
+                                            'preview'  => $url,
+                                            'thumb'    => in_array($ext, \App\Support\Files\FileItem::IMAGES, true) || str_starts_with(strtolower((string) $file->mime_type), 'image/') ? $url : null,
+                                            'download' => $file->storageUrl(true),
+                                            'id'       => $file->id,
+                                        ]);
+                                    };
+                                @endphp
                                 @if($sharedImages->isNotEmpty())
                                     <div x-show="docFilter === 'all' || docFilter === 'images'">
-                                        <div class="small fw-semibold text-muted mb-2">Galeria de imagens</div>
-                                        <div class="legal-evidence-grid mb-3">
-                                        @foreach($sharedImages as $index => $file)
-                                            @php
-                                                $filePath = $file->path ?? $file->file_path ?? null;
-                                                $fileUrl = $file->storageUrl();
-                                                $fileDownloadUrl = $file->storageUrl(true);
-                                                $fileDemandType = $file->legalDemand?->source_type instanceof \BackedEnum ? $file->legalDemand->source_type->value : (string) ($file->legalDemand?->source_type ?? '');
-                                                $fileDemandLabel = match($fileDemandType) { 'injunction' => 'Liminar', 'sentence' => 'Sentença', 'subsidy' => 'Subsídio', default => 'Demanda' };
-                                            @endphp
-                                            @if($fileUrl)
-                                                <div class="legal-evidence-card">
-                                                    <img src="{{ $fileUrl }}"
-                                                         class="legal-evidence-thumb"
-                                                         alt="{{ $file->original_name ?? basename($filePath) }}"
-                                                         data-bs-toggle="modal"
-                                                         data-bs-target="#legalSharedFilesModal"
-                                                         data-carousel-slide="{{ $index }}">
-                                                    <div class="small text-muted legal-evidence-name mt-2"
-                                                         title="{{ $file->original_name ?? basename($filePath) }}">
-                                                        {{ $file->original_name ?? basename($filePath) }}
-                                                    </div>
-                                                    <div class="d-flex flex-wrap gap-1 justify-content-center mt-1">
-                                                        <span class="shared-doc-tag">{{ $fileDemandLabel }}</span>
-                                                        <span class="shared-doc-tag shared">Compartilhado</span>
-                                                    </div>
-                                                    <a href="{{ $fileDownloadUrl ?? $fileUrl }}" target="_blank" class="btn btn-sm btn-outline-primary mt-2">
-                                                        <i class="bi bi-download me-1"></i>Baixar
-                                                    </a>
-                                                </div>
-                                            @endif
-                                        @endforeach
-                                        </div>
+                                        <x-ops.files :files="$sharedImages->map($sharedItem)->filter()->values()" gallery="legal-shared-files" class="mb-3" />
                                     </div>
                                 @endif
-
                                 @if($sharedOthers->isNotEmpty())
                                     <div x-show="docFilter === 'all' || docFilter === 'files'">
-                                    <div class="small fw-semibold text-muted mb-2">Lista de arquivos</div>
-                                        @foreach($sharedOthers as $file)
-                                            @php
-                                                $filePath = $file->path ?? $file->file_path ?? null;
-                                                $fileUrl = $file->storageUrl();
-                                                $fileDownloadUrl = $file->storageUrl(true);
-                                                $name = $file->original_name ?? ($filePath ? basename($filePath) : 'Arquivo');
-                                                $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
-                                                $fileDemandType = $file->legalDemand?->source_type instanceof \BackedEnum ? $file->legalDemand->source_type->value : (string) ($file->legalDemand?->source_type ?? '');
-                                                $fileDemandLabel = match($fileDemandType) { 'injunction' => 'Liminar', 'sentence' => 'Sentença', 'subsidy' => 'Subsídio', default => 'Demanda' };
-                                                $fileIcon = match($ext) {
-                                                    'pdf' => 'bi-filetype-pdf text-danger',
-                                                    'jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp' => 'bi-file-image text-info',
-                                                    'xls', 'xlsx', 'csv' => 'bi-file-earmark-spreadsheet text-success',
-                                                    'doc', 'docx', 'odt' => 'bi-file-earmark-word text-primary',
-                                                    'zip', 'rar', '7z' => 'bi-file-earmark-zip text-warning',
-                                                    default => 'bi-file-earmark text-secondary',
-                                                };
-                                            @endphp
-                                            @if($fileUrl)
-                                                <div class="shared-doc-list-item">
-                                                    <div class="d-flex align-items-center gap-2">
-                                                        <span class="shared-doc-icon"><i class="bi {{ $fileIcon }}"></i></span>
-                                                        <div>
-                                                            <div class="legal-evidence-name small" title="{{ $name }}" style="max-width:140px;">{{ $name }}</div>
-                                                            <div class="d-flex flex-wrap gap-1 mt-1">
-                                                                <span class="shared-doc-tag">{{ $fileDemandLabel }}</span>
-                                                                <span class="shared-doc-tag shared">{{ strtoupper($ext ?: 'ARQ') }}</span>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                    <a href="{{ $fileDownloadUrl ?? $fileUrl }}" target="_blank" class="btn btn-sm btn-outline-primary">
-                                                        <i class="bi bi-download"></i>
-                                                    </a>
-                                                </div>
-                                            @endif
-                                        @endforeach
+                                        <x-ops.files :files="$sharedOthers->map($sharedItem)->filter()->values()" gallery="legal-shared-files" />
                                     </div>
                                 @endif
                             @endif
@@ -1596,57 +1387,6 @@
 
         </div>{{-- end row --}}
 
-        @if($sharedImages->isNotEmpty())
-            <div class="modal fade" id="legalSharedFilesModal" tabindex="-1" aria-hidden="true" wire:ignore.self>
-                <div class="modal-dialog modal-xl modal-dialog-centered">
-                    <div class="modal-content">
-                        <div class="modal-header">
-                            <h5 class="modal-title">Visualização de Imagens</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                        </div>
-                        <div class="modal-body">
-                            <div id="legalSharedFilesCarousel" class="carousel slide" data-bs-ride="false">
-                                <div class="carousel-inner">
-                                    @foreach($sharedImages as $index => $file)
-                                        @php
-                                            $filePath = $file->path ?? $file->file_path ?? null;
-                                            $fileUrl = $file->storageUrl();
-                                            $fileDownloadUrl = $file->storageUrl(true);
-                                        @endphp
-                                        @if($fileUrl)
-                                            <div class="carousel-item @if($index === 0) active @endif">
-                                                <div class="text-center">
-                                                    <img src="{{ $fileUrl }}" class="img-fluid rounded border"
-                                                         alt="{{ $file->original_name ?? basename($filePath) }}"
-                                                         style="max-height:70vh; object-fit:contain;">
-                                                </div>
-                                                <div class="d-flex justify-content-between align-items-center mt-3">
-                                                    <div class="small text-muted">{{ $file->original_name ?? basename($filePath) }}</div>
-                                                    <a href="{{ $fileDownloadUrl ?? $fileUrl }}" target="_blank" class="btn btn-sm btn-primary">
-                                                        <i class="bi bi-download me-1"></i>Baixar
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        @endif
-                                    @endforeach
-                                </div>
-                                @if($sharedImages->count() > 1)
-                                    <button class="carousel-control-prev" type="button" data-bs-target="#legalSharedFilesCarousel" data-bs-slide="prev">
-                                        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-                                        <span class="visually-hidden">Anterior</span>
-                                    </button>
-                                    <button class="carousel-control-next" type="button" data-bs-target="#legalSharedFilesCarousel" data-bs-slide="next">
-                                        <span class="carousel-control-next-icon" aria-hidden="true"></span>
-                                        <span class="visually-hidden">Próximo</span>
-                                    </button>
-                                @endif
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        @endif
-
         <x-show-loading />
         <script>
             function scrollLegalChatsToBottom() {
@@ -1661,18 +1401,6 @@
                 if (window.Livewire) {
                     Livewire.hook('message.processed', scrollLegalChatsToBottom);
                 }
-            });
-
-            document.addEventListener('click', function (event) {
-                const trigger = event.target.closest('[data-carousel-slide]');
-                if (!trigger) return;
-
-                const index = parseInt(trigger.getAttribute('data-carousel-slide') || '0', 10);
-                const carouselEl = document.querySelector('#legalSharedFilesCarousel');
-                if (!carouselEl || typeof bootstrap === 'undefined') return;
-
-                const carousel = bootstrap.Carousel.getOrCreateInstance(carouselEl, { interval: false });
-                carousel.to(index);
             });
         </script>
     </div>

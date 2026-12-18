@@ -65,3 +65,35 @@ it('o dropzone tem área de arrastar, barra de envio e lista o que subiu com Rem
         ->toContain('Arraste o arquivo aqui')->toContain('PDF até 20 MB')->not->toContain('ops-files')
         ->and($full)->toContain('Trocar o arquivo')->toContain('ops-files')->toContain('removeUpload(&#039;carta&#039;, &#039;' . $upload->getFilename() . '&#039;)');
 });
+
+it('marca arquivos (select), ações extras com {id} e selo do arquivo; bloqueado fica sem caixa e sem download', function () {
+    $html = Blade::render('<x-ops.files :files="$files" select="escolhidos" :actions="$actions" />', [
+        'files' => [
+            new FileItem(key: 'a', name: 'Foto.jpg', ext: 'jpg', preview: '/v/1', thumb: '/t/1', download: '/d/1', id: 11, tag: 'ADS TÁCITA'),
+            new FileItem(key: 'b', name: 'Planilha.xlsx', ext: 'xlsx', download: '/d/2', locked: true, lockedReason: 'Bloqueado', id: 12),
+        ],
+        'actions' => [['icon' => 'ri-pencil-line', 'label' => 'Editar arquivo', 'call' => "editar({id})"]],
+    ]);
+
+    expect($html)
+        ->toContain('value="11" wire:model="escolhidos"')->not->toContain('value="12" wire:model="escolhidos"')
+        ->toContain('wire:click.prevent="editar(11)"')->toContain('wire:click.prevent="editar(12)"')
+        ->toContain('ops-file-tag">ADS TÁCITA')
+        ->not->toContain('href="/d/2"');
+});
+
+it('os anexos (<x-files.attachments>) usam o padrão: miniatura, carrossel e excluir/baixar pelo id', function () {
+    $file = (new App\Models\File())->forceFill(['id' => 31, 'file_name' => 'FOTO_OBRA', 'ext' => 'jpg']);
+    $html = Blade::render('<x-files.attachments :files="$files" downloadAction="baixar" deleteAction="excluir" :card="false" />', ['files' => collect([$file])]);
+
+    expect($html)
+        ->toContain('data-ops-gallery=')->toContain('files/31')
+        ->toContain('wire:click="baixar(31)"')->toContain('wire:click.prevent="excluir(31)"')
+        ->not->toContain('carousel')->not->toContain('<style');
+});
+
+it('o resto do sistema troca imagem que não carrega pela marca de imagem indisponível (sem onerror por tela)', function () {
+    expect(file_get_contents(resource_path('js/ops/index.js')))->toContain("import './img-fallback'")
+        ->and(file_get_contents(resource_path('js/ops/img-fallback.js')))->toContain('ops-img-missing')
+        ->and(file_get_contents(resource_path('sass/ops/_files.scss')))->toContain('img.ops-img-missing');
+});

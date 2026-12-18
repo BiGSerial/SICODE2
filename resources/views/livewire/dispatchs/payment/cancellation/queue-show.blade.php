@@ -49,35 +49,6 @@
                 text-transform: uppercase;
             }
 
-            .evidence-grid {
-                display: grid;
-                grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-                gap: 12px;
-            }
-
-            .evidence-card {
-                border: 1px solid var(--oe-border);
-                border-radius: 0.75rem;
-                background: #fff;
-                padding: 0.6rem;
-                text-align: center;
-                box-shadow: 0 8px 18px rgba(15, 23, 42, 0.06);
-            }
-
-            .evidence-thumb {
-                width: 100%;
-                height: 110px;
-                object-fit: cover;
-                border-radius: 0.6rem;
-            }
-
-            .evidence-name {
-                display: block;
-                max-width: 100%;
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
-            }
 
             .timeline-meta {
                 display: -webkit-box;
@@ -108,15 +79,10 @@
         </style>
 
         @php
-            $imageExts = ['jpg','jpeg','png','gif','bmp','svg','tiff','webp'];
-            $imageFiles = $cancellationRequest->EvidenceFiles->filter(function ($file) use ($imageExts) {
-                $ext = strtolower((string) $file->extension);
-                return in_array($ext, $imageExts, true) || str_starts_with((string) $file->mime, 'image/');
-            });
-            $otherFiles = $cancellationRequest->EvidenceFiles->filter(function ($file) use ($imageExts) {
-                $ext = strtolower((string) $file->extension);
-                return !in_array($ext, $imageExts, true) && !str_starts_with((string) $file->mime, 'image/');
-            });
+            // Evidências no padrão de arquivos (<x-ops.files>, docs/PADRAO_TELAS.md §9); o selo diz de onde veio o arquivo.
+            $evidenceOrigins = ['CANCELLATION_CONTROL' => 'Controle', 'EXECUCAO_PAGAMENTO' => 'Execução', 'ENGINEER_APPROVAL' => 'Engenharia'];
+            $evidenceItems   = $cancellationRequest->EvidenceFiles->map(fn ($file) => \App\Support\Files\FileItem::fromEvidence($file)->with(tag: $evidenceOrigins[$file->origin] ?? 'Solicitação'));
+            $evidenceAccept  = collect($config['allowed_exts'])->map(fn ($ext) => '.' . $ext)->implode(',');
         @endphp
 
         <div class="oexterno-header d-flex align-items-center">
@@ -278,79 +244,7 @@
                 <div class="col-md-6">
                     <div class="oexterno-subcard">
                         <div class="section-title">Anexos</div>
-                    @if($imageFiles->isNotEmpty())
-                        <div class="evidence-grid mb-3">
-                            @foreach($imageFiles as $file)
-                                <div class="evidence-card">
-                                    <img
-                                        src="{{ Storage::disk($file->disk)->url($file->path) }}"
-                                        class="evidence-thumb mb-2"
-                                        alt="{{ $file->original_name }}"
-                                        data-evidence-src="{{ Storage::disk($file->disk)->url($file->path) }}"
-                                        data-evidence-name="{{ $file->original_name }}"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#evidenceModal"
-                                    />
-                                    <div class="small text-muted evidence-name" title="{{ $file->original_name }}">
-                                        {{ $file->original_name }}
-                                    </div>
-                                    <div class="small text-muted">
-                                        Origem:
-                                        @if($file->origin === 'CANCELLATION_CONTROL')
-                                            Controle
-                                        @elseif($file->origin === 'EXECUCAO_PAGAMENTO')
-                                            Execução
-                                        @else
-                                            Solicitação
-                                        @endif
-                                    </div>
-                                    <button class="btn btn-sm btn-outline-primary mt-2" wire:click="downloadEvidence({{ $file->id }})">Baixar</button>
-                                    <button class="btn btn-link btn-sm p-0 mt-1"
-                                        data-bs-toggle="collapse"
-                                        data-bs-target="#evidence-name-{{ $file->id }}">
-                                        Ver nome
-                                    </button>
-                                    <div class="collapse mt-1" id="evidence-name-{{ $file->id }}">
-                                        <div class="small text-muted">{{ $file->original_name }}</div>
-                                    </div>
-                                </div>
-                            @endforeach
-                        </div>
-                    @endif
-
-                    @if($otherFiles->isNotEmpty())
-                        <ul class="list-group">
-                            @foreach($otherFiles as $file)
-                                <li class="list-group-item d-flex justify-content-between align-items-center">
-                                    <div class="d-flex flex-column flex-grow-1 me-2">
-                                        <span class="evidence-name" title="{{ $file->original_name }}">{{ $file->original_name }}</span>
-                                        <small class="text-muted">Tipo: {{ strtoupper($file->extension ?? '-') }} | Origem:
-                                            @if($file->origin === 'CANCELLATION_CONTROL')
-                                                Controle
-                                            @elseif($file->origin === 'EXECUCAO_PAGAMENTO')
-                                                Execução
-                                            @else
-                                                Solicitação
-                                            @endif
-                                        </small>
-                                        <button class="btn btn-link btn-sm p-0"
-                                            data-bs-toggle="collapse"
-                                            data-bs-target="#evidence-full-{{ $file->id }}">
-                                            Ver nome
-                                        </button>
-                                        <div class="collapse" id="evidence-full-{{ $file->id }}">
-                                            <div class="small text-muted">{{ $file->original_name }}</div>
-                                        </div>
-                                    </div>
-                                    <button class="btn btn-sm btn-outline-primary" wire:click="downloadEvidence({{ $file->id }})">Baixar</button>
-                                </li>
-                            @endforeach
-                        </ul>
-                    @endif
-
-                    @if($imageFiles->isEmpty() && $otherFiles->isEmpty())
-                        <div class="text-muted">Nenhum anexo.</div>
-                    @endif
+                        <x-ops.files :files="$evidenceItems" download-action="downloadEvidence" empty="Nenhum anexo." />
                     </div>
                 </div>
                 @can('admin')
@@ -523,43 +417,12 @@
                 <div class="row g-3 mt-2">
                     <div class="col-md-6">
                         <h6>Remover evidências</h6>
-                        <ul class="list-group">
-                            @forelse($cancellationRequest->EvidenceFiles as $file)
-                                <li class="list-group-item d-flex justify-content-between align-items-center">
-                                    <div>
-                                        <div>{{ $file->original_name }}</div>
-                                        <small class="text-muted">
-                                            Origem:
-                                            @if($file->origin === 'CANCELLATION_CONTROL')
-                                                Controle
-                                            @elseif($file->origin === 'EXECUCAO_PAGAMENTO')
-                                                Execução
-                                            @else
-                                                Solicitação
-                                            @endif
-                                        </small>
-                                    </div>
-                                    <button class="btn btn-sm {{ in_array($file->id, $removeEvidenceIds, true) ? 'btn-danger' : 'btn-outline-secondary' }}"
-                                        wire:click="toggleRemoveEvidence({{ $file->id }})">
-                                        {{ in_array($file->id, $removeEvidenceIds, true) ? 'Remover' : 'Marcar' }}
-                                    </button>
-                                </li>
-                            @empty
-                                <li class="list-group-item">Nenhum anexo.</li>
-                            @endforelse
-                        </ul>
+                        <p class="text-muted small mb-2">Marque as evidências que saem da solicitação ao salvar.</p>
+                        <x-ops.files :files="$evidenceItems->map(fn ($item) => $item->with(key: 'edit-' . $item->key))" select="removeEvidenceIds" download-action="downloadEvidence" empty="Nenhum anexo." />
                     </div>
                     <div class="col-md-6">
                         <h6>Adicionar evidências</h6>
-                        <input type="file" class="form-control mb-2" wire:model="files" multiple />
-                        <ul class="list-group">
-                            @foreach($tempFiles as $index => $file)
-                                <li class="list-group-item d-flex justify-content-between align-items-center">
-                                    <span>{{ $file['original_name'] }}</span>
-                                    <button class="btn btn-sm btn-outline-danger" wire:click="removeTempFile({{ $index }})">Remover</button>
-                                </li>
-                            @endforeach
-                        </ul>
+                        <x-ops.dropzone model="files" :files="$files" multiple :accept="$evidenceAccept" :hint="'Até ' . $config['max_size_mb'] . ' MB por arquivo'" />
                     </div>
                 </div>
 
@@ -572,33 +435,3 @@
         @endif
     </div>
 </div>
-
-<div class="modal fade" id="evidenceModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="evidenceModalTitle">Evidência</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
-            </div>
-            <div class="modal-body text-center">
-                <img id="evidenceModalImage" src="" class="img-fluid rounded" alt="Evidência">
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<script>
-    document.addEventListener('DOMContentLoaded', () => {
-        const modalImg = document.getElementById('evidenceModalImage');
-        const modalTitle = document.getElementById('evidenceModalTitle');
-        document.querySelectorAll('[data-evidence-src]').forEach((img) => {
-            img.addEventListener('click', () => {
-                modalImg.src = img.dataset.evidenceSrc;
-                modalTitle.textContent = img.dataset.evidenceName || 'Evidência';
-            });
-        });
-    });
-</script>

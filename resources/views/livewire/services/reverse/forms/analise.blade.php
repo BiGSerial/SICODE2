@@ -2,41 +2,15 @@
     use App\Helpers\SelectOptions;
 @endphp
 
-@push('css')
-    <style>
-        .loading-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background-color: rgba(0, 0, 0, 0.2);
-            /* opcional: fundo escurecido */
-            z-index: 9999;
-            /* para garantir que o overlay esteja na frente de tudo */
-        }
-
-        .loading-message {
-            background-color: white;
-            padding: 20px;
-            border-radius: 5px;
-            text-align: center;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-        }
-    </style>
-@endpush
-
 <div>
     {{-- Carrega o Loading da página --}}
     <x-show-loading />
 
     @if ($view_form)
+        <div class="ops-finish-form">
         <div class="container">
             {{-- ======= Card: Informações da Nota ======= --}}
-            <div class="card mb-4">
+            <div class="card note-summary-card">
                 <h4 class="card-header">Informações da Nota</h4>
                 <div class="card-body">
                     <div class="row">
@@ -180,7 +154,7 @@
             </div> --}}
 
             {{-- ======= Card: Resultado Análise ======= --}}
-            <div class="card mb-4">
+            <div class="card" data-tour="reversaoencerrar.resultado">
                 <h4 class="card-header">Resultado da Análise</h4>
                 <div class="card-body">
                     <div class="row g-3">
@@ -281,14 +255,12 @@
 
                         {{-- MMGD --}}
                         <div class="col-12 col-sm-6 col-md-4 col-lg-3">
-                            <div class="form-floating">
-                                <select class="form-select" id="mmgd" wire:model.defer="mmgd">
-                                    <option value="" selected>Selecione</option>
-                                    <option value="SIM">SIM</option>
-                                    <option value="NAO">NÃO</option>
-                                </select>
-                                <label for="mmgd">MMGD?</label>
-                            </div>
+                            <label for="mmgd" class="form-label">MMGD?</label>
+                            <select class="form-select" id="mmgd" wire:model="mmgd">
+                                <option value="" selected>Selecione</option>
+                                <option value="SIM">SIM</option>
+                                <option value="NAO">NÃO</option>
+                            </select>
                         </div>
 
                         {{-- Art.90 --}}
@@ -369,37 +341,30 @@
 
                         {{-- Conclusão --}}
                         <div class="col-12 col-sm-6 col-md-4 col-lg-3">
-                            <div class="form-floating">
-                                <select class="form-select" id="preResult" wire:model="preResult">
-                                    <option value="0" selected>Selecione</option>
-                                    @foreach (SelectOptions::getReverseFluxConclusion() as $option)
-                                        <option value="{{ $option->value }}">{{ $option->reason }}</option>
-                                    @endforeach
-                                </select>
-                                <label for="preresult">Tipo de Estudo</label>
-                            </div>
+                            <label for="preResult" class="form-label">Tipo de Estudo</label>
+                            <select class="form-select" id="preResult" wire:model="preResult">
+                                <option value="0" selected>Selecione</option>
+                                @foreach (SelectOptions::getReverseFluxConclusion() as $option)
+                                    <option value="{{ $option->value }}">{{ $option->reason }}</option>
+                                @endforeach
+                            </select>
                         </div>
 
                         <div class="col-12 col-sm-6 col-md-4 col-lg-3">
-                            <div class="form-floating">
-                                <select class="form-select" id="conclusion" wire:model.defer="conclusion"
-                                    @disabled(!$preResult || $preResult === '0')>
-                                    <option value="0" selected>Selecione</option>
-                                    @foreach (SelectOptions::getReverseFluxEnd($preResult) as $option)
-                                        <option value="{{ $option->value }}">{{ $option->reason }}</option>
-                                    @endforeach
-                                </select>
-                                <label for="conclusion">Conclusão</label>
-                            </div>
+                            <label for="conclusion" class="form-label">Conclusão</label>
+                            <select class="form-select" id="conclusion" wire:model="conclusion"
+                                @disabled(!$preResult || $preResult === '0')>
+                                <option value="0" selected>Selecione</option>
+                                @foreach (SelectOptions::getReverseFluxEnd($preResult) as $option)
+                                    <option value="{{ $option->value }}">{{ $option->reason }}</option>
+                                @endforeach
+                            </select>
                         </div>
 
                         {{-- Informações --}}
                         <div class="col-12">
-                            <div class="form-floating position-relative">
-                                <textarea class="form-control" placeholder="Informações" id="info" style="height: 150px" wire:model.defer="info"></textarea>
-                                <label for="info">Informações</label>
-
-                            </div>
+                            <label for="info" class="form-label">Informações</label>
+                            <textarea class="form-control" id="info" rows="6" wire:model.defer="info"></textarea>
                         </div>
 
                         {{-- Carta --}}
@@ -417,15 +382,21 @@
                 </div>
             </div>
 
-            {{-- ======= Botões de Ação ======= --}}
-            <div class="d-flex justify-content-end gap-2 mb-4">
-                <button class="btn btn-primary" wire:click.prevent="save_info">SALVAR</button>
-                <button class="btn btn-warning" wire:click.prevent="to_pause">PAUSAR</button>
-                <button class="btn btn-success" wire:click.prevent="to_finish({{ $analise->production_id }})">
-                    ENCERRAR
+            <x-ops.finish-steps :steps="$this->finishSteps" />
+
+            <x-ops.finish-bar :steps="$this->finishSteps">
+                <button class="btn btn-primary" wire:click.prevent="save_info">
+                    <i class="ri-save-3-line"></i> SALVAR
                 </button>
-            </div>
+                <button class="btn btn-warning" wire:click.prevent="to_pause">
+                    <i class="ri-pause-circle-line"></i> PAUSAR
+                </button>
+                <button class="btn btn-success" wire:click.prevent="to_finish({{ $analise->production_id }})">
+                    <i class="ri-check-double-line"></i> ENCERRAR
+                </button>
+            </x-ops.finish-bar>
         </div> {{-- fim container --}}
+        </div>
     @else
         <div class="loading-overlay">
             <div class="loading-message">

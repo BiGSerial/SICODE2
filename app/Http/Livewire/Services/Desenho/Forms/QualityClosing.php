@@ -4,9 +4,12 @@ namespace App\Http\Livewire\Services\Desenho\Forms;
 
 use App\Enum\{QualityEventType, QualityProcessState, QualityStageKind, QualityStageType};
 use App\Helpers\SelectOptions;
+use App\Http\Livewire\Concerns\HasFinishSteps;
 use App\Http\Livewire\Quality\Concerns\AnswersQualityIssues;
 use App\Models\{File, QualityProcess, QualityStage};
 use App\Services\Quality\{BudgetOrderRules, QualityActivities, QualityChecklistService, QualityWorkflowException, QualityWorkflowService, SurveyInformRules};
+use App\Services\Survey\{NotExecutedException, NotExecutedRules};
+use App\Support\Finish\FinishStep;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 
@@ -18,6 +21,7 @@ use Livewire\Component;
 class QualityClosing extends Component
 {
     use AnswersQualityIssues;
+    use HasFinishSteps;
 
     public bool $viewForm = false;
 
@@ -169,7 +173,7 @@ class QualityClosing extends Component
         $this->resetErrorBag();
 
         if ($checklists->entriesForDesigner($process)->where('status', 'ISSUE')->isNotEmpty()) {
-            $this->addError('workflow', 'Responda e marque como respondidos todos os apontamentos do checklist antes de enviar.');
+            $this->blockSubmit('Responda e marque como respondidos todos os apontamentos do checklist antes de enviar.');
 
             return;
         }
@@ -185,7 +189,7 @@ class QualityClosing extends Component
                 $this->orders = $budget->validate($this->orders, $process->Note?->note);
             }
         } catch (QualityWorkflowException $e) {
-            $this->addError('workflow', $e->userMessage());
+            $this->blockSubmit($e->userMessage());
 
             return;
         }
@@ -232,6 +236,81 @@ class QualityClosing extends Component
             'html'     => 'A rodada foi registrada e encaminhada ao N1 para análise.',
             'timer'    => 2800,
         ]);
+    }
+
+    /** Erro que impede o envio: no topo do formulário e em aviso (o botão fica no fim; sem aviso, parecia não fazer nada). */
+    private function blockSubmit(string $message): void
+    {
+        $this->addError('workflow', $message);
+        $this->dispatchBrowserEvent('swal', [
+            'position' => 'center',
+            'icon'     => 'warning',
+            'title'    => 'Falta preencher',
+            'html'     => e($message),
+        ]);
+    }
+
+    /** Ordem da tela (docs/PADRAO_TELAS.md §9.1): checklist (coluna da esquerda); informe (postes, órgão, vegetação, conclusão, NE, cadastro) ou ordens. */
+    protected function finishScreenOrder(): array
+    {
+        return ['checklist', 'postes', 'doe', 'ma', 'conclusao', 'ne', 'cadastro', 'ordens'];
+    }
+
+    /**
+     * "Para encerrar" (docs/PADRAO_TELAS.md §9.1): as mesmas condições, na mesma ordem, que o submit() confere
+     * (checklist respondido; informe do Levantamento pelo SurveyInformRules ou ordens pelo BudgetOrderRules).
+     *
+     * @return array<int, FinishStep|null>
+     */
+    protected function finishSteps(): array
+    {
+        $process = $this->viewForm && !$this->detailsOnly ? $this->process() : null;
+
+        if (!$process) {
+            return [];
+        }
+
+        $entries = app(QualityChecklistService::class)->entriesForDesigner($process);
+        $open    = $entries->where('status', 'ISSUE')->count();
+        $steps   = [
+            $entries->isNotEmpty()
+                ? FinishStep::check('checklist', 'Responder os apontamentos do checklist', $open === 0, $open ? "Falta(m) {$open}: responda e marque como respondido, no quadro Checklist." : 'Quadro Checklist.')
+                : null,
+        ];
+
+        if ($process->phase === QualityStageType::BUDGET) {
+            $error = null;
+
+            try {
+                app(BudgetOrderRules::class)->validate($this->orders, $process->Note?->note);
+            } catch (QualityWorkflowException $e) {
+                $error = $e->getMessage(); // sem o id do erro: o passo é recalculado a cada tela e não deve gravar referência no log
+            }
+
+            $steps[] = FinishStep::check('ordens', 'Informar as ordens do orçamento', $error === null, $error ?? 'Quadro Ordens do orçamento.');
+        } else {
+            $conclusions = collect(SelectOptions::getSurveyConclusions())->pluck('value')->all();
+            $neError     = null;
+
+            try {
+                app(NotExecutedRules::class)->validate($this->surveyPayload());
+            } catch (NotExecutedException $e) {
+                $neError = $e->getMessage();
+            }
+
+            $steps[] = FinishStep::check('postes', 'Informar a quantidade de postes', is_numeric($this->postes) && (int) $this->postes >= 0 && (int) $this->postes <= 500, 'De 0 a 500, no Informe de encerramento.');
+            $steps[] = FinishStep::check('doe', 'Dizer se depende de órgão externo', in_array($this->doe, collect(SelectOptions::getSurveyDoe())->pluck('value')->all(), true), 'Informe de encerramento.');
+            $steps[] = FinishStep::check('ma', 'Dizer se há interferência em vegetação', in_array($this->ma, collect(SelectOptions::getSurveyYesNo())->pluck('value')->all(), true), 'Informe de encerramento.');
+            $steps[] = FinishStep::check('conclusao', 'Escolher a conclusão', in_array($this->conclusion, $conclusions, true), 'Informe de encerramento.');
+            $steps[] = FinishStep::check('ne', $this->ne === 'SIM' ? 'Completar o Não executado (motivo, causa e informações)' : 'Dizer se foi Não executado (NE)', $neError === null, $neError ?? 'Informe de encerramento.');
+            $steps[] = $this->cadastro
+                ? FinishStep::check('cadastro', 'Informar os postes do cadastro', is_numeric($this->postesC) && (int) $this->postesC >= 0 && (int) $this->postesC <= 500, 'De 0 a 500, ao lado de "Cadastro".')
+                : null;
+        }
+
+        $steps[] = FinishStep::final('Clicar em "Enviar ao N1"', 'Os arquivos marcados vão com a rodada e o N1 recebe para análise.');
+
+        return $steps;
     }
 
     public function updatedNe(): void

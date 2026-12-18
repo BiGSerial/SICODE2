@@ -83,7 +83,7 @@ D{UF}-590 a 599 (`docs/ERROS.md`).
 
 ## Tutoriais
 
-`carta-pagamento` (lista da parceira, com simulação), `modal-carta-recebimento`, `modal-medicao-carta`, `engenharia-cartas` (com
+`carta-pagamento` (lista da parceira, com simulação), `modal-carta-recebimento`, `modal-medicao-encerrar` (antigo `modal-medicao-carta`), `engenharia-cartas` (com
 simulação) e `modal-carta-termo` (`docs/TOURS.md`).
 
 ## Pendente

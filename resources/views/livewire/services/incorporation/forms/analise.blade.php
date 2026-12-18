@@ -4,8 +4,9 @@
     <x-show-loading />
 
     @if ($view_form)
+        <div class="ops-finish-form">
         <div class="container">
-            <div class="card">
+            <div class="card note-summary-card">
                 <h4 class="card-header">Informações da Nota</h4>
                 <div class="card-body">
                     <div class="row">
@@ -44,7 +45,7 @@
 
 
 
-            <div class="card">
+            <div class="card" data-tour="incorporacaoencerrar.resultado">
                 <h4 class="card-header">RESULTADO DESENHO</h4>
                 <div class="card-body">
 
@@ -98,7 +99,7 @@
                         <div class="mb-3 col-2">
                             <label for="inputPassword" class="col-sm-12 col-form-label">Postes:</label>
                             <input type="number" min="0" max="300"
-                                class="form-control border border-secondary" wire:model.defer="postes"
+                                class="form-control border border-secondary" wire:model.lazy="postes"
                                 @disabled(
                                     ($preresult !== 'NORMAL' && $preresult !== 'REVALIDACAO') ||
                                         $this->conclusion === 'ARQUIVADO' ||
@@ -150,8 +151,7 @@
                             <label for="inputPassword" class="col-sm-12 col-form-label">Informações: <span
                                     class="fw-bold"><i class="ri-file-copy-line copyButton" data-id="infoTextArea2"
                                         style="cursor: pointer;"></i></span></label>
-                            <textarea id="infoTextArea2" class="form-control border border-secondary" rows="8" wire:model.defer="info"
-                                style="text-align: left;"></textarea>
+                            <textarea id="infoTextArea2" class="form-control border border-secondary" rows="8" wire:model.defer="info"></textarea>
                         </div>
 
 
@@ -161,13 +161,22 @@
             </div>
 
 
-            <div class="d-flex justify-content-end">
-                <button class="btn btn-primary me-2" wire:click.prevent="save_info">SALVAR</button>
-                <button class="btn btn-warning me-2" wire:click.prevent="to_pause">PAUSAR</button>
-                <button class="btn btn-success me-2"
-                    wire:click.prevent="to_finish({{ $analise->production_id }})">ENCERRAR</button>
+            <x-ops.finish-steps :steps="$this->finishSteps" />
 
-            </div>
+            <x-ops.finish-bar :steps="$this->finishSteps">
+                <button class="btn btn-primary" wire:click.prevent="save_info">
+                    <i class="ri-save-3-line"></i> SALVAR
+                </button>
+                <button class="btn btn-warning" wire:click.prevent="to_pause">
+                    <i class="ri-pause-circle-line"></i> PAUSAR
+                </button>
+                <button class="btn btn-success"
+                    wire:click.prevent="to_finish({{ $analise->production_id }})">
+                    <i class="ri-check-double-line"></i> ENCERRAR
+                </button>
+            </x-ops.finish-bar>
+        </div>
+        </div>
         @else
             <div class="loading-overlay">
                 <div class="loading-message">

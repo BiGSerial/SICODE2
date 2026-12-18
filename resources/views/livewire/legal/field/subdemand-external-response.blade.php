@@ -53,23 +53,13 @@
         .conversation-bubble.theirs { align-self: flex-start; background: #f0fdf4; border-color: #bbf7d0; border-left: 3px solid #10b981; text-align: left; }
         .conversation-meta { font-size: 10px; color: #64748b; margin-top: 3px; display: flex; gap: 8px; flex-wrap: wrap; }
         .conversation-bubble.mine .conversation-meta { justify-content: flex-end; }
-        .upload-zone { border: 2px dashed #93c5fd; background: linear-gradient(180deg, #f8fbff 0%, #eef6ff 100%); border-radius: 12px; padding: 12px; }
         .upload-zone-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
         .upload-chip { font-size: 11px; font-weight: 700; color: #1e3a8a; background: #dbeafe; border: 1px solid #93c5fd; border-radius: 999px; padding: 3px 9px; }
         .queue-list { display: grid; gap: 8px; }
         .queue-item { border: 1px solid #e2e8f0; border-left: 4px solid #3b82f6; border-radius: 10px; background: #fff; padding: 10px; box-shadow: 0 3px 10px rgba(15, 23, 42, .05); }
-        .queue-meta { font-size: 11px; color: #64748b; margin-top: 6px; }
-        .legal-evidence-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-        .legal-evidence-card { border: 1px solid #e2e8f0; border-radius: .75rem; background: #fff; padding: .55rem; text-align: center; }
-        .legal-evidence-thumb { width: 100%; height: 120px; object-fit: cover; border-radius: .55rem; border: 1px solid #e2e8f0; background: #f8fafc; cursor: pointer; }
-        .legal-evidence-name { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .shared-doc-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
         .shared-doc-filter { border: 1px solid #cbd5e1; background: #fff; color: #334155; border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 700; }
         .shared-doc-filter.active { background: #1e3a8a; color: #fff; border-color: #1e3a8a; }
-        .shared-doc-tag { display: inline-flex; align-items: center; gap: 3px; border-radius: 999px; padding: 2px 7px; font-size: 10px; font-weight: 800; background: #e0f2fe; color: #075985; border: 1px solid #bae6fd; }
-        .shared-doc-tag.shared { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
-        .shared-doc-list-item { border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; padding: 9px; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
-        .shared-doc-icon { width: 34px; height: 34px; border-radius: 9px; background: #f1f5f9; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
         @media (max-width: 992px) { .proc-grid-3, .proc-grid-compact { grid-template-columns: 1fr; } .right-panel { position: static; } }
     </style>
 
@@ -238,58 +228,38 @@
                                 @endif
                             </div>
 
+                            @php
+                                // Documentos no padrão (<x-ops.files>): URL assinada do arquivo jurídico (o model resolve).
+                                $sharedItem = function ($file) use ($sourceTypeValue) {
+                                    $url = $file->storageUrl();
+                                    if (!$url) {
+                                        return null;
+                                    }
+                                    $name = (string) $file->downloadName();
+                                    $ext  = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+                                    $type = $file->legalDemand?->source_type instanceof \BackedEnum ? $file->legalDemand->source_type->value : (string) ($file->legalDemand?->source_type ?? $sourceTypeValue);
+
+                                    return \App\Support\Files\FileItem::of([
+                                        'key'      => 'legal-' . $file->id,
+                                        'name'     => $name,
+                                        'ext'      => $ext,
+                                        'size'     => $file->size,
+                                        'meta'     => match ($type) { 'injunction' => 'Liminar', 'sentence' => 'Sentença', 'subsidy' => 'Subsídio', default => 'Demanda' },
+                                        'preview'  => $url,
+                                        'thumb'    => in_array($ext, \App\Support\Files\FileItem::IMAGES, true) || str_starts_with(strtolower((string) $file->mime_type), 'image/') ? $url : null,
+                                        'download' => $file->storageUrl(true),
+                                        'id'       => $file->id,
+                                    ]);
+                                };
+                            @endphp
                             @if($sharedImages->isNotEmpty())
                                 <div x-show="docFilter === 'all' || docFilter === 'images'">
-                                    <div class="small fw-semibold text-muted mb-2">Galeria de imagens</div>
-                                    <div class="legal-evidence-grid mb-3">
-                                        @foreach($sharedImages as $index => $fileItem)
-                                            @php
-                                                $filePath = $fileItem->path ?? $fileItem->file_path ?? null;
-                                                $fileUrl = $fileItem->storageUrl();
-                                                $fileDownloadUrl = $fileItem->storageUrl(true);
-                                                $fileType = $fileItem->legalDemand?->source_type instanceof \BackedEnum ? $fileItem->legalDemand->source_type->value : (string) ($fileItem->legalDemand?->source_type ?? $sourceTypeValue);
-                                                $fileTypeLabel = match($fileType) { 'injunction' => 'Liminar', 'sentence' => 'Sentença', 'subsidy' => 'Subsídio', default => 'Demanda' };
-                                            @endphp
-                                            @if($fileUrl)
-                                                <div class="legal-evidence-card">
-                                                    <img src="{{ $fileUrl }}" class="legal-evidence-thumb" alt="{{ $fileItem->original_name ?? basename($filePath) }}" data-bs-toggle="modal" data-bs-target="#legalExternalSharedFilesModal" data-carousel-slide="{{ $index }}">
-                                                    <div class="small text-muted legal-evidence-name mt-2" title="{{ $fileItem->original_name ?? basename($filePath) }}">{{ $fileItem->original_name ?? basename($filePath) }}</div>
-                                                    <div class="d-flex flex-wrap gap-1 justify-content-center mt-1"><span class="shared-doc-tag">{{ $fileTypeLabel }}</span><span class="shared-doc-tag shared">Compartilhado</span></div>
-                                                    <a href="{{ $fileDownloadUrl ?? $fileUrl }}" target="_blank" class="btn btn-sm btn-outline-primary mt-2"><i class="bi bi-download me-1"></i>Baixar</a>
-                                                </div>
-                                            @endif
-                                        @endforeach
-                                    </div>
+                                    <x-ops.files :files="$sharedImages->map($sharedItem)->filter()->values()" gallery="legal-external-shared-files" class="mb-3" />
                                 </div>
                             @endif
-
                             @if($sharedOthers->isNotEmpty())
                                 <div x-show="docFilter === 'all' || docFilter === 'files'">
-                                    <div class="small fw-semibold text-muted mb-2">Lista de arquivos</div>
-                                    @foreach($sharedOthers as $fileItem)
-                                        @php
-                                            $filePath = $fileItem->path ?? $fileItem->file_path ?? null;
-                                            $fileUrl = $fileItem->storageUrl();
-                                            $fileDownloadUrl = $fileItem->storageUrl(true);
-                                            $name = $fileItem->original_name ?? ($filePath ? basename($filePath) : 'Arquivo');
-                                            $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
-                                            $fileType = $fileItem->legalDemand?->source_type instanceof \BackedEnum ? $fileItem->legalDemand->source_type->value : (string) ($fileItem->legalDemand?->source_type ?? $sourceTypeValue);
-                                            $fileTypeLabel = match($fileType) { 'injunction' => 'Liminar', 'sentence' => 'Sentença', 'subsidy' => 'Subsídio', default => 'Demanda' };
-                                            $fileIcon = match($ext) { 'pdf' => 'bi-filetype-pdf text-danger', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp' => 'bi-file-image text-info', 'xls', 'xlsx', 'csv' => 'bi-file-earmark-spreadsheet text-success', 'doc', 'docx', 'odt' => 'bi-file-earmark-word text-primary', 'zip', 'rar', '7z' => 'bi-file-earmark-zip text-warning', default => 'bi-file-earmark text-secondary' };
-                                        @endphp
-                                        @if($fileUrl)
-                                            <div class="shared-doc-list-item">
-                                                <div class="d-flex align-items-center gap-2">
-                                                    <span class="shared-doc-icon"><i class="bi {{ $fileIcon }}"></i></span>
-                                                    <div>
-                                                        <div class="legal-evidence-name small" title="{{ $name }}">{{ $name }}</div>
-                                                        <div class="d-flex flex-wrap gap-1 mt-1"><span class="shared-doc-tag">{{ $fileTypeLabel }}</span><span class="shared-doc-tag shared">{{ strtoupper($ext ?: 'ARQ') }}</span></div>
-                                                    </div>
-                                                </div>
-                                                <a href="{{ $fileDownloadUrl ?? $fileUrl }}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-download"></i></a>
-                                            </div>
-                                        @endif
-                                    @endforeach
+                                    <x-ops.files :files="$sharedOthers->map($sharedItem)->filter()->values()" gallery="legal-external-shared-files" />
                                 </div>
                             @endif
                         @endif
@@ -327,17 +297,18 @@
                                 <textarea class="form-control form-control-sm" rows="5" wire:model="comment" placeholder="Descreva o retorno da subdemanda..."></textarea>
                                 @error('comment') <div class="small text-danger mt-1">{{ $message }}</div> @enderror
                             </div>
-                            <div class="mb-2 upload-zone">
+                            {{-- Envio no padrão: <x-ops.dropzone> (arrastar, barra, remover antes de enviar) + nome de cada arquivo --}}
+                            <div class="mb-2">
                                 <div class="upload-zone-head"><div class="small fw-semibold text-muted">Selecione, revise nomes e envie</div><span class="upload-chip">{{ $queuedCount }} na fila</span></div>
-                                <input type="file" class="form-control form-control-sm" wire:model="uploadFiles" multiple>
-                                @error('uploadFiles.*') <div class="small text-danger mt-1">{{ $message }}</div> @enderror
+                                <x-ops.dropzone model="uploadFiles" :files="$uploadFiles" multiple accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx"
+                                    hint="PDF, JPG, PNG, DOCX, XLSX — máx. 10 MB por arquivo." />
                                 @if(!empty($uploadFiles))
-                                    <div class="queue-list mt-2">
+                                    <div class="small fw-semibold text-muted mt-2 mb-2">Nome de cada arquivo ao enviar</div>
+                                    <div class="queue-list">
                                         @foreach($uploadFiles as $i => $file)
-                                            @php $qName = (string) ($uploadNames[$i] ?? $file->getClientOriginalName()); $qExt = strtolower(pathinfo($qName, PATHINFO_EXTENSION)); $qSize = (int) ($file->getSize() ?? 0); @endphp
-                                            <div class="queue-item">
-                                                <div class="d-flex align-items-center gap-2"><i class="bi bi-paperclip"></i><input type="text" class="form-control form-control-sm" wire:model.defer="uploadNames.{{ $i }}" placeholder="Nome do arquivo"><button type="button" class="btn btn-sm btn-outline-danger" wire:click="removeUploadFile({{ $i }})" title="Remover da fila"><i class="bi bi-x-lg"></i></button></div>
-                                                <div class="queue-meta">{{ strtoupper($qExt ?: '-') }} · {{ number_format($qSize / 1024, 1, ',', '.') }} KB</div>
+                                            <div class="queue-item" wire:key="legal-queue-{{ $file->getFilename() }}">
+                                                <input type="text" class="form-control form-control-sm" wire:model.defer="uploadNames.{{ $i }}"
+                                                    placeholder="{{ $file->getClientOriginalName() }}" aria-label="Nome de {{ $file->getClientOriginalName() }}">
                                             </div>
                                         @endforeach
                                     </div>
@@ -350,16 +321,6 @@
             </div>
         </div>
 
-        @if($sharedImages->isNotEmpty())
-            <div class="modal fade" id="legalExternalSharedFilesModal" tabindex="-1" aria-hidden="true" wire:ignore.self>
-                <div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title">Visualização de Imagens</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div><div class="modal-body"><div id="legalExternalSharedFilesCarousel" class="carousel slide" data-bs-ride="false"><div class="carousel-inner">
-                    @foreach($sharedImages as $index => $fileItem)
-                        @php $filePath = $fileItem->path ?? $fileItem->file_path ?? null; $fileUrl = $fileItem->storageUrl(); $fileDownloadUrl = $fileItem->storageUrl(true); @endphp
-                        @if($fileUrl)<div class="carousel-item @if($index === 0) active @endif"><div class="text-center"><img src="{{ $fileUrl }}" class="img-fluid rounded border" alt="{{ $fileItem->original_name ?? basename($filePath) }}" style="max-height:70vh;object-fit:contain"></div><div class="d-flex justify-content-between align-items-center mt-2"><div class="small text-muted">{{ $fileItem->original_name ?? basename($filePath) }}</div><a href="{{ $fileDownloadUrl ?? $fileUrl }}" target="_blank" class="btn btn-sm btn-primary"><i class="bi bi-download me-1"></i>Baixar</a></div></div>@endif
-                    @endforeach
-                </div>@if($sharedImages->count() > 1)<button class="carousel-control-prev" type="button" data-bs-target="#legalExternalSharedFilesCarousel" data-bs-slide="prev"><span class="carousel-control-prev-icon"></span></button><button class="carousel-control-next" type="button" data-bs-target="#legalExternalSharedFilesCarousel" data-bs-slide="next"><span class="carousel-control-next-icon"></span></button>@endif</div></div></div></div>
-            </div>
-        @endif
     </div>
 </div>
 

@@ -2,12 +2,16 @@
 
 namespace App\Http\Livewire\Services\Incorporation\Forms;
 
+use App\Http\Livewire\Concerns\HasFinishSteps;
 use App\Models\{Analise as ModelsAnalise, Note, Notetimeline, Production};
+use App\Support\Finish\FinishStep;
 use Carbon\Carbon;
 use Livewire\Component;
 
 class Analise extends Component
 {
+    use HasFinishSteps;
+
     public $view_form = false; // Ou o valor inicial que desejar
 
     public $ninst;
@@ -378,6 +382,26 @@ class Analise extends Component
             'cancel_msg'    => 'Ação Cancelada.',
 
         ]);
+    }
+
+    /** Ordem da tela (docs/PADRAO_TELAS.md §9.1): postes e, abaixo, a conclusão. */
+    protected function finishScreenOrder(): array
+    {
+        return ['postes', 'conclusao'];
+    }
+
+    /** Passo a passo "Para encerrar" (docs/PADRAO_TELAS.md §9.1): as mesmas exigências do to_finish, na mesma ordem. */
+    protected function finishSteps(): array
+    {
+        if (!$this->production) {
+            return [];
+        }
+
+        return [
+            FinishStep::check('postes', 'Informar a quantidade de postes', !($this->postes == ''), 'Campo "Postes", em Resultado Desenho.'),
+            FinishStep::check('conclusao', 'Definir a conclusão', (bool) $this->conclusion, $this->conclusion ? 'Conclusão: ' . $this->conclusion . '.' : 'Campo "Conclusão", em Resultado Desenho.'),
+            FinishStep::final('Clicar em "Encerrar" e confirmar no aviso', $this->production->d5 ? 'Ao confirmar, o RI é entregue e quem pediu é avisado para validar.' : 'Ao confirmar, a atividade é encerrada.'),
+        ];
     }
 
     public function goFinish()

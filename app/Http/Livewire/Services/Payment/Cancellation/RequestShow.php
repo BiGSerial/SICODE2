@@ -31,7 +31,7 @@ class RequestShow extends Component
             'Note',
             'Orders',
             'Category',
-            'EvidenceFiles',
+            'EvidenceFiles.user',
             'Events.Actor',
             'Assignee',
             'Requester',

@@ -136,12 +136,23 @@ Vale para modal **e** página. Um jeito só de mostrar e de enviar arquivo, para
   Bootstrap nem de abrir a imagem num lugar qualquer da tela.
 - Ações por ícone com `title`: Ver (imagem), Abrir (PDF, nova aba), Baixar e Remover. Download que confere acesso no
   componente: `download-action="metodo"` (recebe o id). Sem acesso: `locked` mostra o cadeado com o motivo.
+- Marcar arquivos (ex.: "Baixar selecionados"): `select="propriedade"` (array de ids no Livewire); arquivo bloqueado não tem caixa.
+- Ações extras por arquivo (editar, excluir…): `:actions="[['icon' => 'ri-pencil-line', 'label' => 'Editar', 'call' => "\$emitTo('x', 'editFile', {id})"]]"` Ação que apaga leva `'danger' => true, 'confirm' => 'Remover {name}?'` (confirmação SweetAlert2 antes de chamar).
+  (`'danger' => true` pinta de vermelho). Selo por arquivo: `FileItem->with(tag: 'ADS TÁCITA')`; data/autor na linha de baixo: `->with(meta: …)`.
+- Arquivos agrupados (por serviço, por etapa): um `<x-ops.files>` por grupo com o mesmo `gallery`, para o carrossel passar por todas as
+  imagens (exemplo: `<x-files.note-attachments>`, painel de arquivos da Consulta de nota).
+- **Imagem que não existe mais nunca aparece quebrada**: no `<x-ops.files>` fica o ícone do tipo; em qualquer outra `<img>` do sistema,
+  `resources/js/ops/img-fallback.js` troca pela marca "imagem indisponível" (`.ops-img-missing`). Não escreva `onerror` por tela.
 
 **Enviar: `<x-ops.dropzone model="anexo" :files="$anexo" accept=".pdf,.jpg" hint="PDF ou JPG até 20 MB" />`**
 (`resources/views/components/ops/dropzone.blade.php`, `resources/js/ops/dropzone.js`)
-- Arrastar e soltar ou clicar; teclado (Enter/Espaço) também abre. Área destacada ao arrastar por cima.
-- **Carregamento sempre visível**: barra animada com o nome do arquivo e a porcentagem; vários arquivos sobem um por vez
-  ("2 de 5").
+- Área compacta em tom verde-petróleo (`--ops-drop-*`): selo do estado à esquerda, texto, botão "Escolher" à direita.
+- Arrastar e soltar, colar (Ctrl+V com o mouse sobre a área, inclusive print) ou clicar; teclado (Enter/Espaço) também abre.
+  Arquivo arrastado em qualquer ponto da janela acende as áreas da tela; em cima da área, "Solte para enviar".
+- **Carregamento sempre visível**: anel de progresso no selo e barra com o nome do arquivo e a porcentagem; vários arquivos
+  sobem um por vez ("2 de 5"); ao terminar, "N arquivos enviados" por alguns segundos.
+- Bloqueada (`:disabled`): cadeado e o motivo em `disabled-text` (ex.: "Escolha o tipo de envio para liberar."), sem aviso solto
+  fora da área.
 - **Remover antes de salvar**: o que subiu aparece logo abaixo (com miniatura, quando é imagem) e sai com o botão Remover
   (`removeUpload` do Livewire, que apaga o temporário).
 - Vários arquivos: `multiple` e a propriedade iniciada com `[]` (o Livewire acrescenta cada um). Um arquivo: soltar outro troca.
@@ -149,8 +160,33 @@ Vale para modal **e** página. Um jeito só de mostrar e de enviar arquivo, para
   (`updatedAnexo()` + `@error`, que o componente já mostra).
 - Exemplo: carta de pagamento no encerramento da Medição (`Services\Payment\Forms\Jobform`).
 
-Estilo em `resources/sass/ops/_files.scss`, cor só por token (`--ops-file-*`, `--ops-gallery-*` em `_tokens.scss`).
+Estilo em `resources/sass/ops/_files.scss`, cor só por token (`--ops-file-*`, `--ops-drop-*`, `--ops-gallery-*` em `_tokens.scss`).
 O teste barra em view nova `type="file"` solto, arrastar e soltar próprio e carrossel do Bootstrap.
+
+## 9.1 Encerramento: passo a passo
+
+Todo formulário que encerra uma atividade (inclusive quando ela resolve um RI) mostra **o que falta para encerrar**, para o
+botão nunca parecer que "não faz nada":
+
+- O componente Livewire usa o trait `HasFinishSteps` e implementa `finishSteps()`: lista de `App\Support\Finish\FinishStep`
+  com **as mesmas condições** do método que encerra (que continua barrando, com o aviso dele), **na ordem da tela** (de cima
+  para baixo: `finishScreenOrder()` lista as chaves na ordem em que os campos aparecem), terminando em
+  `FinishStep::final('Clicar em "Encerrar" e confirmar no aviso', …)`. `check` = exigência (verde/amarela), `blocked` = espera
+  que a pessoa não resolve no formulário (ex.: retorno do analista). Mudou a regra do botão? Mude o passo na mesma entrega.
+- View no **padrão da Pré-análise** (referência: `services/analises_pre/forms/analise.blade.php`): conteúdo em
+  `<div class="ops-finish-form"><div class="container">`, resumo da nota em `.card.note-summary-card`, cada bloco em `.card`
+  com `.card-header`; `<x-ops.finish-steps :steps="$this->finishSteps" />` no fim e o rodapé fixo
+  `<x-ops.finish-bar :steps="$this->finishSteps">…botões…</x-ops.finish-bar>` (próximo passo à esquerda, "Faltam N passos" e os
+  botões à direita; substitui os quadros "Próximo passo" antigos). Estilo só em `resources/sass/ops/_finish-form.scss`
+  (tokens `--ops-finish-form-*`); nada de `<style>` no formulário.
+- Modal hospedeiro igual ao da lista de acompanhamento: `modal fade ops-modal`, `modal-fullscreen modal-dialog-scrollable`,
+  cabeçalho com `modal-eyebrow` + título.
+- Modal com `data-tour-modal="<chave>-encerrar"` (ou `tour` no `<x-ops.modal>`) e tutorial `TourRegistry::finishTour(...)`;
+  o pedido do RI, quando aparece, leva `data-tour="encerrar.pedido"`.
+- A confirmação do servidor (`dispatchBrowserEvent('alertar', …)`) tem ouvinte global (`resources/js/ops/alertar.js`): não cole
+  ouvinte de `alertar` em view nova.
+- Teste: um passo pendente barra o encerramento e, sem pendência, o botão pede a confirmação. A lista dos formulários fica em
+  `App\Support\Finish\FinishForms` e o guarda em `tests/Unit/Screens/FinishStepsPatternTest.php`.
 
 ## 10. Confirmação, aviso e erro
 
@@ -173,6 +209,7 @@ borda do card (`mp-panel-body`, `mp-table`, `ops-table`).
 - [ ] Prazo novo entra no aviso diário (`docs/AVISO_DE_PENDENCIAS.md`) e respeita a região (`docs/REGRAS_POR_REGIAO_SP_ES.md`).
 - [ ] Testes da regra e do acesso; `./vendor/bin/pint --dirty`; `npm run build`.
 - [ ] Arquivo na tela: `<x-ops.files>` para mostrar, `<x-ops.dropzone>` para enviar (§9).
+- [ ] Formulário de encerramento: passo a passo "Para encerrar" (§9.1).
 - [ ] Conferência no navegador: rolar a lista (cabeçalho fixo), abrir cada modal, tela larga e estreita.
 
 ## 13. O que o teste barra

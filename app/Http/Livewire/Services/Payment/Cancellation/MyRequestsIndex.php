@@ -86,13 +86,9 @@ class MyRequestsIndex extends Component
         $this->authorize('create', CancellationRequest::class);
 
         $this->noteDetail = CancellationRequest::query()
-            ->with(['Note', 'Orders', 'EvidenceFiles'])
+            ->with(['Note', 'Orders', 'EvidenceFiles.user'])
             ->where('requested_by', Auth::id())
             ->findOrFail($requestId);
-
-        $this->dispatchBrowserEvent('showModal', [
-            'id' => 'modal_note_detail',
-        ]);
     }
 
     public function closeNoteDetail(): void

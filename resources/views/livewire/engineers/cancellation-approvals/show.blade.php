@@ -121,37 +121,6 @@
                 margin-top: .55rem;
             }
 
-            .evidence-grid {
-                display: grid;
-                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-                gap: 12px;
-            }
-
-            .evidence-card {
-                border: 1px solid var(--oe-border);
-                border-radius: 0.75rem;
-                background: #fff;
-                padding: 0.6rem;
-                text-align: center;
-            }
-
-            .evidence-thumb {
-                width: 100%;
-                height: 120px;
-                object-fit: cover;
-                border-radius: 0.6rem;
-                border: 1px solid #e2e8f0;
-                background: #f8fafc;
-                cursor: pointer;
-            }
-
-            .evidence-name {
-                display: block;
-                max-width: 100%;
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
-            }
 
             .phase-timeline {
                 border-left: 3px solid #cbd5e1;
@@ -191,7 +160,6 @@
         </style>
 
         @php
-            $imageExts = ['jpg','jpeg','png','gif','bmp','svg','tiff','webp'];
             $isPending = $cancellationRequest->engineer_approval_status === \App\Enum\CancellationEngineerApprovalStatus::PENDING;
 
             $requestedTarget = match ($cancellationRequest->scope?->value ?? $cancellationRequest->scope) {
@@ -299,15 +267,10 @@
                 }
             }
 
-            $imageFiles = $cancellationRequest->EvidenceFiles->filter(function ($file) use ($imageExts) {
-                $ext = strtolower((string) $file->extension);
-                return in_array($ext, $imageExts, true) || str_starts_with((string) $file->mime, 'image/');
-            });
-
-            $otherFiles = $cancellationRequest->EvidenceFiles->filter(function ($file) use ($imageExts) {
-                $ext = strtolower((string) $file->extension);
-                return !in_array($ext, $imageExts, true) && !str_starts_with((string) $file->mime, 'image/');
-            });
+            // Evidências no padrão de arquivos (<x-ops.files>, docs/PADRAO_TELAS.md §9); o selo diz de onde veio o arquivo.
+            $evidenceOrigins = ['CANCELLATION_CONTROL' => 'Controle', 'EXECUCAO_PAGAMENTO' => 'Execução', 'ENGINEER_APPROVAL' => 'Engenharia'];
+            $evidenceItems   = $cancellationRequest->EvidenceFiles->map(fn ($file) => \App\Support\Files\FileItem::fromEvidence($file)->with(tag: $evidenceOrigins[$file->origin] ?? 'Solicitação'));
+            $evidenceAccept  = collect($config['allowed_exts'])->map(fn ($ext) => '.' . $ext)->implode(',');
         @endphp
 
         <div class="oexterno-header d-flex align-items-center">
@@ -364,36 +327,7 @@
 
                     <div class="oexterno-subcard mb-3">
                         <div class="section-title">Evidências do chamado</div>
-                        @if($imageFiles->count())
-                            <div class="evidence-grid mb-3">
-                                @foreach($imageFiles as $file)
-                                    @php($fileUrl = \Illuminate\Support\Facades\Storage::disk($file->disk)->url($file->path))
-                                    <div class="evidence-card">
-                                        <img src="{{ $fileUrl }}" class="evidence-thumb" alt="{{ $file->original_name }}"
-                                             data-evidence-src="{{ $fileUrl }}" data-evidence-name="{{ $file->original_name }}"
-                                             data-bs-toggle="modal" data-bs-target="#evidenceModal">
-                                        <div class="small text-muted evidence-name mt-2" title="{{ $file->original_name }}">{{ $file->original_name }}</div>
-                                        <div class="small text-muted">{{ strtoupper($file->extension ?? '-') }} | {{ $file->origin }}</div>
-                                        <button class="btn btn-sm btn-outline-primary mt-2" wire:click="downloadEvidence({{ $file->id }})">Baixar</button>
-                                    </div>
-                                @endforeach
-                            </div>
-                        @endif
-
-                        @if($otherFiles->count())
-                            <ul class="list-group">
-                                @foreach($otherFiles as $file)
-                                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                                        <div><div class="evidence-name" title="{{ $file->original_name }}">{{ $file->original_name }}</div><small class="text-muted">{{ strtoupper($file->extension ?? '-') }} | {{ $file->origin }}</small></div>
-                                        <button class="btn btn-sm btn-outline-primary" wire:click="downloadEvidence({{ $file->id }})">Baixar</button>
-                                    </li>
-                                @endforeach
-                            </ul>
-                        @endif
-
-                        @if($imageFiles->isEmpty() && $otherFiles->isEmpty())
-                            <div class="text-muted">Sem anexos nesta solicitação.</div>
-                        @endif
+                        <x-ops.files :files="$evidenceItems" download-action="downloadEvidence" empty="Sem anexos nesta solicitação." />
                     </div>
 
                     @if($approvalCards->isNotEmpty())
@@ -431,12 +365,7 @@
                                 </div>
                                 <div class="col-12">
                                     <label class="form-label">Upload de evidências da decisão</label>
-                                    <input type="file" class="form-control" multiple wire:model="files">
-                                    <ul class="list-group mt-2">
-                                        @foreach($tempFiles as $index => $file)
-                                            <li class="list-group-item d-flex justify-content-between align-items-center"><span>{{ $file['original_name'] }}</span><button class="btn btn-sm btn-outline-danger" wire:click="removeTempFile({{ $index }})">Remover</button></li>
-                                        @endforeach
-                                    </ul>
+                                    <x-ops.dropzone model="files" :files="$files" multiple :accept="$evidenceAccept" :hint="'Até ' . $config['max_size_mb'] . ' MB por arquivo'" />
                                 </div>
                                 <div class="col-12"><button class="btn btn-success w-100" wire:click="decide">Salvar decisão</button></div>
                             </div>
@@ -473,34 +402,4 @@
             </div>
         </div>
     </div>
-
-    <div class="modal fade" id="evidenceModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="evidenceModalTitle">Evidência</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
-                </div>
-                <div class="modal-body text-center">
-                    <img id="evidenceModalImage" src="" class="img-fluid rounded" alt="Evidência">
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
-                </div>
-            </div>
-        </div>
-    </div>
 </div>
-
-<script>
-    document.addEventListener('DOMContentLoaded', () => {
-        const modalImg = document.getElementById('evidenceModalImage');
-        const modalTitle = document.getElementById('evidenceModalTitle');
-        document.querySelectorAll('[data-evidence-src]').forEach((img) => {
-            img.addEventListener('click', () => {
-                modalImg.src = img.dataset.evidenceSrc;
-                modalTitle.textContent = img.dataset.evidenceName || 'Evidência';
-            });
-        });
-    });
-</script>

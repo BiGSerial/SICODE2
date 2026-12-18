@@ -61,13 +61,9 @@ class ExecutionHistory extends Component
     {
         $visibleCloserIds = $this->visibleCloserIds();
         $this->noteDetail = CancellationRequest::query()
-            ->with(['Note', 'Orders', 'EvidenceFiles'])
+            ->with(['Note', 'Orders', 'EvidenceFiles.user'])
             ->when($visibleCloserIds !== null, fn ($q) => $q->whereIn('closed_by', $visibleCloserIds))
             ->findOrFail($requestId);
-
-        $this->dispatchBrowserEvent('showModal', [
-            'id' => 'modal_note_detail',
-        ]);
     }
 
     public function closeNoteDetail(): void

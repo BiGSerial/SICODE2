@@ -17,7 +17,9 @@ use Throwable;
 
 class DemandDetail extends Component
 {
-    use WithFileUploads;
+    use WithFileUploads {
+        removeUpload as protected livewireRemoveUpload;
+    }
 
     public string $uuid;
 
@@ -973,6 +975,23 @@ class DemandDetail extends Component
         unset($this->uploadFiles[$index], $this->uploadNames[$index]);
         $this->uploadFiles = array_values($this->uploadFiles);
         $this->uploadNames = array_values($this->uploadNames);
+    }
+
+    /** Remover do <x-ops.dropzone>: na fila de envio, tira também o nome editado do mesmo arquivo. */
+    public function removeUpload($name, $tmpFilename)
+    {
+        if ($name !== 'uploadFiles' || !is_array($this->uploadFiles)) {
+            return $this->livewireRemoveUpload($name, $tmpFilename);
+        }
+
+        foreach ($this->uploadFiles as $index => $file) {
+            if ($file instanceof \Livewire\TemporaryUploadedFile && $file->getFilename() === $tmpFilename) {
+                $file->delete();
+                $this->removeQueuedFile($index);
+
+                return;
+            }
+        }
     }
 
     public function saveQueuedFiles(): void

@@ -240,14 +240,11 @@
     @endif
 
     {{-- MODAIS --}}
-    <div wire:ignore.self class="modal fade ops-modal" id="quality_closing_form" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="qualityClosingLabel" aria-hidden="true">
+    <div wire:ignore.self class="modal fade ops-modal" id="quality_closing_form" data-tour-modal="qualidade-encerrar" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="qualityClosingLabel" aria-hidden="true">
         <div class="modal-dialog modal-fullscreen modal-dialog-scrollable">
             <div class="modal-content h-100">
                 <div class="modal-header">
-                    <div>
-                        <span class="modal-eyebrow">Qualidade</span>
-                        <h5 class="modal-title" id="qualityClosingLabel">Atividade de qualidade</h5>
-                    </div>
+                    <h5 class="modal-title" id="qualityClosingLabel"><span class="modal-eyebrow">Qualidade</span>ATIVIDADE DE QUALIDADE</h5>
                     <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="modal" aria-label="Fechar"></button>
                 </div>
                 <div class="modal-body">
@@ -275,15 +272,12 @@
         </div>
     </div>
 
-    <div wire:ignore.self class="modal fade ops-modal" id="analise_form" data-bs-backdrop="static" data-bs-keyboard="false"
+    <div wire:ignore.self class="modal fade ops-modal" id="analise_form" data-tour-modal="desenho-encerrar" data-bs-backdrop="static" data-bs-keyboard="false"
         tabindex="-1" aria-labelledby="analiseFormLabel" aria-hidden="true">
         <div class="modal-dialog modal-fullscreen modal-dialog-scrollable">
             <div class="modal-content h-100">
                 <div class="modal-header">
-                    <div>
-                        <span class="modal-eyebrow">Encerramento</span>
-                        <h5 class="modal-title" id="analiseFormLabel">{{ mb_strtoupper($service->service) }}</h5>
-                    </div>
+                    <h5 class="modal-title" id="analiseFormLabel"><span class="modal-eyebrow">Encerramento</span>{{ mb_strtoupper($service->service) }}</h5>
                 </div>
                 <div class="modal-body">
                     @livewire('services.desenho.forms.analise', ['modalContext' => 'finish'], key('desenho-form-finish'))

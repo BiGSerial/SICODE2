@@ -2,12 +2,16 @@
 
 namespace App\Http\Livewire\Services\Comission\Forms;
 
+use App\Http\Livewire\Concerns\HasFinishSteps;
 use App\Models\{Analise as ModelsAnalise, Note, Notetimeline, Production};
+use App\Support\Finish\FinishStep;
 use Carbon\Carbon;
 use Livewire\Component;
 
 class Analise extends Component
 {
+    use HasFinishSteps;
+
     public $view_form = false; // Ou o valor inicial que desejar
 
     public $ninst;
@@ -362,6 +366,31 @@ class Analise extends Component
 
             ]);
         }
+    }
+
+    /** Ordem da tela (docs/PADRAO_TELAS.md §9.1): conclusão. */
+    protected function finishScreenOrder(): array
+    {
+        return ['conclusao'];
+    }
+
+    /** "Para encerrar" (docs/PADRAO_TELAS.md §9.1): as mesmas condições do to_finish, na mesma ordem. */
+    protected function finishSteps(): array
+    {
+        if (!$this->production) {
+            return [];
+        }
+
+        $semPostes = !trim((string) $this->postes);
+
+        return [
+            FinishStep::check('conclusao', 'Definir a conclusão', (bool) $this->conclusion, $this->conclusion ? 'Conclusão: ' . $this->conclusion . '.' : 'Campo "Conclusão", em Resultado Levantamento.'),
+            FinishStep::final(
+                'Clicar em "Encerrar" e confirmar no aviso',
+                ($semPostes ? 'Sem a quantidade de postes, o aviso pede confirmação de que nenhum poste foi envolvido. ' : '')
+                    . ($this->production->d5 ? 'Ao confirmar, o RI é entregue e quem pediu é avisado para validar.' : 'Ao confirmar, a atividade é encerrada.'),
+            ),
+        ];
     }
 
     public function goFinish()

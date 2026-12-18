@@ -120,6 +120,10 @@ class CreateAdsFiles extends Component
         }
 
         $this->checkFilesExists();
+
+        // O envio em <x-ops.dropzone> sobe um arquivo por vez e o Livewire acrescenta ao array: o que já foi para a fila
+        // sai daqui, senão a próxima triagem o recusaria como repetido e apagaria o temporário que está na fila.
+        $this->files = [];
     }
 
     public function checkFilesExists()

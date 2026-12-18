@@ -2,12 +2,16 @@
 
 namespace App\Http\Livewire\Services\Oexterno\Forms;
 
+use App\Http\Livewire\Concerns\HasFinishSteps;
 use App\Models\{Analise as ModelsAnalise, Note, Notetimeline, Production};
+use App\Support\Finish\FinishStep;
 use Carbon\Carbon;
 use Livewire\Component;
 
 class Analise extends Component
 {
+    use HasFinishSteps;
+
     public $view_form = false; // Ou o valor inicial que desejar
 
     public $ninst;
@@ -122,11 +126,11 @@ class Analise extends Component
                 $user = Auth()->User()->name;
 
                 Notetimeline::Create([
-                    'note_id'      => $this->note->id,
-                    'service_id'   => $this->production->service_id,
-                    'user_id'      => Auth()->User()->id,
-                    'info'         => "Usuário {$user} iniciou a Nota/OV.",
-                    'status'       => 3,
+                    'note_id'       => $this->note->id,
+                    'service_id'    => $this->production->service_id,
+                    'user_id'       => Auth()->User()->id,
+                    'info'          => "Usuário {$user} iniciou a Nota/OV.",
+                    'status'        => 3,
                     'production_id' => $this->production->id,
                 ]);
             }
@@ -232,6 +236,19 @@ class Analise extends Component
         ]);
     }
 
+    /** "Para encerrar" (docs/PADRAO_TELAS.md §9.1): as mesmas condições do to_finish, na mesma ordem. */
+    protected function finishSteps(): array
+    {
+        if (!$this->production) {
+            return [];
+        }
+
+        return [
+            FinishStep::check('conclusao', 'Definir a conclusão', (bool) $this->conclusion, $this->conclusion ? 'Conclusão: ' . $this->conclusion . '.' : 'Campo "Conclusão", em Resultado Analise.'),
+            FinishStep::final('Clicar em "Encerrar" e confirmar no aviso', 'Ao confirmar, a atividade é encerrada.'),
+        ];
+    }
+
     public function goFinish()
     {
         // $mmgd = false;
@@ -257,11 +274,11 @@ class Analise extends Component
             // Note::find($this->note->id)->update(['mmgd' => $mmgd]);
 
             Notetimeline::Create([
-                'note_id'      => $this->note->id,
-                'service_id'   => $this->production->service_id,
-                'user_id'      => Auth()->User()->id,
-                'info'         => "Usuário {$user} encerrou a Nota/OV.",
-                'status'       => 5,
+                'note_id'       => $this->note->id,
+                'service_id'    => $this->production->service_id,
+                'user_id'       => Auth()->User()->id,
+                'info'          => "Usuário {$user} encerrou a Nota/OV.",
+                'status'        => 5,
                 'production_id' => $this->production->id,
             ]);
 

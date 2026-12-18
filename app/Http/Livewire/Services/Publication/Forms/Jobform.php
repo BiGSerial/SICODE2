@@ -2,14 +2,18 @@
 
 namespace App\Http\Livewire\Services\Publication\Forms;
 
+use App\Http\Livewire\Concerns\HasFinishSteps;
 use App\Models\{Analise, Notetimeline, Production};
 use App\Support\Errors\{ErrorCode, UnexpectedError};
+use App\Support\Finish\FinishStep;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
 class Jobform extends Component
 {
+    use HasFinishSteps;
+
     public ?Production $production = null;
 
     public ?Analise $analise = null;
@@ -116,7 +120,8 @@ class Jobform extends Component
         $this->emitUp('refresh_list');
     }
 
-    public function saveForm($end = false)
+    /** Salva a análise; com `$end`, valida antes e devolve false (com o aviso) se faltar algo — quem encerra para aí. */
+    public function saveForm($end = false): bool
     {
 
         try {
@@ -130,25 +135,46 @@ class Jobform extends Component
                 'status'   => 'success',
                 'menssage' => 'SALVO COM SUCESSO',
             ]);
+
+            return true;
         } catch (\Illuminate\Validation\ValidationException $e) {
-            $errors = $e->validator->errors()->all();
-            $html   = '<ul>';
+            $this->warnValidation($e);
 
-            foreach ($errors as $error) {
-                $html .= '<li>' . $error . '</li>';
-            }
-
-            $html .= '</ul>';
-
-            $this->dispatchBrowserEvent('swal', [
-                'position' => 'center',
-                'icon'     => 'warning',
-                'title'    => 'Erros de Validação',
-                'html'     => '<div class="card"><div class="card-body text-start">' . $html . '</div></div>',
-            ]);
-
-            return;
+            return false;
         }
+    }
+
+    /** Confere os campos obrigatórios antes de pedir a confirmação (o passo a passo mostra os mesmos). */
+    private function validatesForFinish(): bool
+    {
+        try {
+            $this->validate();
+
+            return true;
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $this->setErrorBag($e->validator->errors());
+            $this->warnValidation($e);
+
+            return false;
+        }
+    }
+
+    private function warnValidation(\Illuminate\Validation\ValidationException $e): void
+    {
+        $html = '<ul>';
+
+        foreach ($e->validator->errors()->all() as $error) {
+            $html .= '<li>' . e($error) . '</li>';
+        }
+
+        $html .= '</ul>';
+
+        $this->dispatchBrowserEvent('swal', [
+            'position' => 'center',
+            'icon'     => 'warning',
+            'title'    => 'Erros de Validação',
+            'html'     => '<div class="card"><div class="card-body text-start">' . $html . '</div></div>',
+        ]);
     }
 
     public function waitingForm()
@@ -170,6 +196,9 @@ class Jobform extends Component
 
     public function to_finish()
     {
+        if (!$this->validatesForFinish()) {
+            return;
+        }
 
         if (!$this->analise->postes) {
             $alert = "
@@ -205,8 +234,49 @@ class Jobform extends Component
         ]);
     }
 
+    /** Ordem da tela (docs/PADRAO_TELAS.md §9.1): espera do informe no topo; Qtd Ativos e Resultado. */
+    protected function finishScreenOrder(): array
+    {
+        return ['informe', 'ativos', 'resultado'];
+    }
+
+    /**
+     * "Para encerrar" (docs/PADRAO_TELAS.md §9.1). O botão só existe com informe de obra (Encerrar → to_finish) ou com
+     * formulário de ramal (Encerrar → to_Publish, publicação parcial); a confirmação grava pelo save()/savePublish(),
+     * que valida `$rules` (Qtd Ativos e Resultado) antes de encerrar.
+     */
+    protected function finishSteps(): array
+    {
+        if (!$this->production) {
+            return [];
+        }
+
+        $note = $this->production->Note;
+
+        if (!$note?->WorkForm && !$note?->RamalForm) {
+            return [
+                FinishStep::blocked('informe', 'Aguardar o informe de obra da parceira', 'Sem informe de obra nem formulário de ramal, o botão "Encerrar" não aparece. Use "Esperar" ou "Pausar".'),
+            ];
+        }
+
+        $postes     = data_get($this->analise, 'postes');
+        $conclusion = data_get($this->analise, 'conclusion');
+
+        return [
+            FinishStep::check('ativos', 'Informar a quantidade de ativos', !is_null($postes) && trim((string) $postes) !== '' && is_numeric($postes), 'Campo "Qtd Ativos", em Resolução (só números; 0 é aceito, com aviso).'),
+            FinishStep::check('resultado', 'Definir o resultado', !is_null($conclusion) && trim((string) $conclusion) !== '', 'Campo "Resultado", em Resolução.'),
+            $note->WorkForm
+                ? FinishStep::final('Clicar em "Encerrar" e confirmar no aviso', 'Ao confirmar, a publicação é encerrada.')
+                : FinishStep::final('Clicar em "Encerrar" e confirmar a publicação parcial', 'Sem informe de obra: a obra fica publicada parcialmente, aguardando a conclusão da parceira.'),
+        ];
+    }
+
     public function to_Publish()
     {
+        if (!$this->validatesForFinish()) {
+            return;
+        }
+
         $this->dispatchBrowserEvent('alertar', [
             'title' => 'ENCERRAMENTO PARCIAL DE SERVIÇO',
             'msg'   => "Você está prestes encerrar parcialmente <strong>{$this->production->Note->note}</strong>.
@@ -235,7 +305,9 @@ class Jobform extends Component
 
     public function save()
     {
-        $this->saveForm(true);
+        if (!$this->saveForm(true)) {
+            return;
+        }
 
         DB::beginTransaction();
 
@@ -290,7 +362,9 @@ class Jobform extends Component
 
     public function savePublish()
     {
-        $this->saveForm(true);
+        if (!$this->saveForm(true)) {
+            return;
+        }
 
         DB::beginTransaction();
 

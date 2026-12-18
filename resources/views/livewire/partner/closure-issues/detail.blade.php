@@ -189,29 +189,14 @@
                             <textarea id="message" class="form-control" rows="{{ $requirements === [] ? 5 : 3 }}" maxlength="5000" wire:model.lazy="message" placeholder="Escreva o seu retorno…"></textarea>
                         </x-closure.form-field>
 
-                        <div class="file-drop" x-data="{ up: false, pct: 0, over: false }" :class="{ 'is-over': over }"
-                             x-on:dragover.prevent="over = true" x-on:dragleave.prevent="over = false"
-                             x-on:drop.prevent="over = false; if ($event.dataTransfer.files.length) { $refs.files.files = $event.dataTransfer.files; $refs.files.dispatchEvent(new Event('change', { bubbles: true })); }"
-                             x-on:livewire-upload-start="up = true; pct = 0" x-on:livewire-upload-progress="pct = $event.detail.progress" x-on:livewire-upload-finish="up = false" x-on:livewire-upload-error="up = false">
-                            <label for="attachments" class="fw-bold small mb-1 d-block"><i class="ri-attachment-2"></i> Evidências (fotos, PDF, planilhas…) <span class="text-muted fw-normal">· arraste os arquivos para cá ou escolha</span></label>
-                            <input id="attachments" x-ref="files" type="file" class="form-control form-control-sm" multiple wire:model="attachments">
-                            <div class="small text-muted mt-1">Até 10 MB por arquivo · PDF, imagens, Excel, Word, CSV, TXT ou ZIP. Os arquivos só são gravados quando você enviar o retorno.</div>
-                            <div x-show="up" x-cloak class="mt-2" role="status" aria-live="polite">
-                                <div class="d-flex justify-content-between small text-primary"><span><i class="ri-loader-4-line ri-spin"></i> Carregando arquivo(s)… não feche a página</span><strong x-text="pct + '%'"></strong></div>
-                                <div class="progress" style="height: 6px;"><div class="progress-bar" :style="'width:' + pct + '%'"></div></div>
-                            </div>
-                            @foreach ($errors->get('attachments.*') as $messages)
-                                @foreach ($messages as $message)<div class="text-danger small mt-1" role="alert"><i class="ri-error-warning-line"></i> {{ $message }}</div>@endforeach
-                            @endforeach
+                        {{-- Evidências: <x-ops.dropzone> (arrastar e soltar, barra de carregamento, remover antes de enviar; docs/PADRAO_TELAS.md §9). --}}
+                        <div>
+                            <div class="fw-bold small mb-1"><i class="ri-attachment-2"></i> Evidências (fotos, PDF, planilhas…)</div>
+                            <x-ops.dropzone model="attachments" :files="$attachments" multiple :disabled="$locked"
+                                accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.xlsx,.xls,.csv,.doc,.docx,.txt,.zip"
+                                hint="Até 10 MB por arquivo · PDF, imagens, Excel, Word, CSV, TXT ou ZIP. Os arquivos só são gravados quando você enviar o retorno." />
                             @if (!empty($attachments))
                                 <div class="small fw-bold mt-2 text-success"><i class="ri-checkbox-circle-line"></i> {{ count($attachments) }} arquivo(s) pronto(s) para enviar</div>
-                                <div class="d-flex flex-wrap gap-2 mt-1">
-                                    @foreach ($attachments as $index => $file)
-                                        <span class="file-chip" wire:key="att-{{ $index }}"><i class="ri-file-line"></i><span>{{ $file->getClientOriginalName() }}</span><small class="text-muted">{{ number_format($file->getSize() / 1048576, 1, ',', '.') }} MB</small>
-                                            <button type="button" class="btn-close" aria-label="Remover {{ $file->getClientOriginalName() }}" wire:click="removeAttachment({{ $index }})"></button>
-                                        </span>
-                                    @endforeach
-                                </div>
                             @endif
                         </div>
                         </fieldset>
@@ -248,11 +233,7 @@
                     @endif
                     @if ($replyFiles->isNotEmpty())
                         <div class="ctl-label mt-3">Evidências deste retorno ({{ $replyFiles->count() }})</div>
-                        <div class="d-flex flex-wrap gap-2">
-                            @foreach ($replyFiles as $replyFile)
-                                <a target="_blank" rel="noopener" class="file-chip" href="{{ route('files.evidence.preview', ['file' => $replyFile->id]) }}"><i class="ri-file-line"></i><span>{{ $replyFile->original_name }}</span><small class="text-muted">{{ number_format(($replyFile->size ?? 0) / 1048576, 1, ',', '.') }} MB</small></a>
-                            @endforeach
-                        </div>
+                        <x-ops.files :files="$replyFiles" gallery="closure-issue-reply" />
                     @endif
                 @else
                     <x-closure.empty-state icon="ri-time-line" title="{{ $observing ? 'Visão somente leitura' : 'Ainda sem retorno' }}" text="{{ $observing ? 'A parceira responde por aqui; você acompanha o que ela enviar.' : 'Quando houver um retorno enviado, ele aparece aqui.' }}" />
@@ -268,14 +249,11 @@
 
             <div class="table-card p-3">
                 <h3 class="chart-title mb-3"><i class="ri-attachment-2 text-muted"></i> Arquivos <span class="od-count">{{ $files->count() }}</span></h3>
-                @forelse ($files as $item)
-                    <div class="d-flex justify-content-between align-items-center gap-2 py-1 border-bottom" wire:key="file-{{ $item['file']->id }}">
-                        <a target="_blank" rel="noopener" href="{{ route('files.evidence.preview', ['file' => $item['file']->id]) }}" class="file-chip"><i class="ri-file-line"></i><span>{{ $item['file']->original_name }}</span></a>
-                        <span class="small text-muted text-nowrap">{{ $item['by'] }} · {{ $item['at']?->format('d/m/Y') }}</span>
-                    </div>
-                @empty
+                @if ($files->isNotEmpty())
+                    <x-ops.files gallery="closure-issue-files" :files="$files->map(fn ($item) => \App\Support\Files\FileItem::fromEvidence($item['file'])->with(meta: collect([$item['by'], $item['at']?->format('d/m/Y')])->filter()->implode(' · ') ?: null))" />
+                @else
                     <x-closure.empty-state icon="ri-folder-open-line" title="Nenhum arquivo" text="As evidências enviadas aparecem aqui." />
-                @endforelse
+                @endif
             </div>
         </div>
     </div>

@@ -81,12 +81,13 @@ it('shows the bar in the survey closing form and blocks Encerrar until the requi
 
     \Livewire\Livewire::test(\App\Http\Livewire\Services\Levantamento\Forms\Analise::class)
         ->emit('open_analise_lev', ['productionId' => $prod->id, 'noteId' => $note->id])
+        // Rodapé fixo do encerramento (<x-ops.finish-bar>): próximo passo pendente e quantos faltam.
         ->assertSee('Próximo passo')
-        ->assertSee('Informe a quantidade de postes.')
+        ->assertSee('Informar a quantidade de postes')
         ->assertSet('doe', 'NAO')
         ->assertSeeHtml('disabled')
         ->set('postes', '2')->set('ma', 'NAO')->set('conclusion', 'EM CONTATO COM CLIENTE')->set('ne', 'NAO')
-        ->assertSee('Encerramento liberado.');
+        ->assertSee('Tudo pronto para encerrar');
 });
 
 it('keeps the closing sequence: postes, DOE, vegetation, conclusion, NE, reason, cause, info, close', function () {

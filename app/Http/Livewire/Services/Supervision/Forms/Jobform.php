@@ -2,17 +2,21 @@
 
 namespace App\Http\Livewire\Services\Supervision\Forms;
 
+use App\Http\Livewire\Concerns\HasFinishSteps;
 use App\Models\{Analise, D5Return, EvidenceFile, File, FiveNote, Notetimeline, Production, WorkReport};
 use App\Services\D5\{D5WorkflowService, ProductionFiveNoteResolver};
 use App\Services\Files\{EvidenceFileService, FileStorageService};
 use App\Services\WorkReports\WorkReportScopedProductionSplitter;
 use App\Support\Errors\{ErrorCode, UnexpectedError};
+use App\Support\Finish\FinishStep;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
 class Jobform extends Component
 {
+    use HasFinishSteps;
+
     public ?Production $production = null;
 
     public ?Analise $analise = null;
@@ -204,6 +208,112 @@ class Jobform extends Component
         }
 
         return $this->markCurrentCloseStep($steps);
+    }
+
+    /** Ordem da tela (docs/PADRAO_TELAS.md §9.1): pergunta e dados da D5 no topo; Parâmetros (postes, conclusão, fotos); Observações; Escopo a encerrar. */
+    protected function finishScreenOrder(): array
+    {
+        return ['d5', 'd5dados', 'postes', 'conclusao', 'fotos', 'observacao', 'escopo'];
+    }
+
+    /**
+     * "Para encerrar" (docs/PADRAO_TELAS.md §9.1): as mesmas exigências do to_finish (escopo → fotos → pergunta da D5 →
+     * observação do retorno de D5 → regra da conclusão → dados da D5 → conclusão → conclusão da parcial) e do save
+     * (validate() do saveForm(true): postes), na mesma ordem. Só lê o estado já carregado.
+     */
+    protected function finishSteps(): array
+    {
+        if (!$this->production || !$this->analise) {
+            return [];
+        }
+
+        $isPartial  = (bool) $this->production->partial;
+        $isD5       = $this->isD5Production();
+        $d5         = (string) $this->d5;
+        $conclusion = $this->analise->conclusion;
+        $steps      = [];
+
+        if ($this->hasMultipleCloseFinalScopes()) {
+            $steps[] = FinishStep::check('escopo', 'Escolher o escopo a encerrar', !empty($this->selectedCloseFinalScopes()), 'Em "Escopo a encerrar", acima do passo a passo.');
+        }
+
+        $steps[] = FinishStep::check('fotos', 'Dizer se a fiscalização foi por fotos da parceira', in_array((string) $this->supervisionByPartnerPhotos, ['0', '1'], true), 'Campo "Fiscalização por fotos da parceira?", nos Parâmetros de Encerramento.');
+
+        // Parcial e retorno de D5 não perguntam; o RI já abre respondido ("sem D5").
+        if (!$isPartial && !$isD5) {
+            $answered = in_array($d5, ['0', '1'], true) && $this->closeStage !== 'question';
+
+            if (!$this->isRi || !$answered) {
+                $steps[] = FinishStep::check('d5', 'Responder se o informe precisa de D5', $answered, $answered
+                    ? ($d5 === '1' ? 'Resposta: SIM, precisa de D5.' : 'Resposta: NÃO, sem D5.')
+                    : 'Botões "SIM, precisa de D5" / "NÃO, sem D5", no topo do formulário.');
+            }
+
+            if ($answered && $d5 === '1' && !$this->isRi) {
+                $missing = $this->missingD5Fields();
+
+                $steps[] = FinishStep::check('d5dados', 'Preencher os dados da D5', !$missing && $this->closeStage === 'close', $missing
+                    ? 'Falta: ' . mb_strtolower(implode(', ', $missing)) . '. Depois clique em "Próximo".'
+                    : ($this->closeStage === 'close' ? 'Motivo, código, local de instalação e observação.' : 'Clique em "Próximo" nos dados da D5.'));
+            }
+        }
+
+        if ($isD5) {
+            $info = (string) ($this->analise->info ?? '');
+
+            $steps[] = FinishStep::check('observacao', 'Descrever o retorno da D5 nas Observações', trim($info) !== '' && mb_strlen($info) >= 10, 'Campo "Observações", com pelo menos 10 caracteres.');
+        }
+
+        [$conclusionOk, $conclusionHint] = $this->finishConclusionRule($conclusion, $isPartial, $isD5, $d5);
+        $steps[]                         = FinishStep::check('conclusao', 'Definir a conclusão', $conclusionOk, $conclusionHint);
+
+        $postes  = $this->analise->postes;
+        $steps[] = FinishStep::check('postes', 'Informar a quantidade de postes', $this->filledValue($postes) && is_numeric($postes) && (float) $postes >= 0, 'Campo "Postes", nos Parâmetros de Encerramento (0 é aceito).');
+
+        $steps[] = FinishStep::final('Clicar em "ENCERRAR" e confirmar no aviso', match (true) {
+            $isPartial && $conclusion === 'reject'   => 'Ao confirmar, o informe parcial é rejeitado e volta para a parceira.',
+            $isPartial                               => 'Ao confirmar, a parcial segue para a Medição.',
+            $conclusion === 'OBRA NAO EXECUTADA'     => 'Ao confirmar, o informe da parceira é rejeitado. Anexe as evidências antes.',
+            $isD5 && $conclusion === 'NAO RESOLVIDO' => 'Ao confirmar, a D5 volta para a empreiteira.',
+            $isD5                                    => 'Ao confirmar, a D5 é dada como fiscalizada e segue para a Medição.',
+            $this->isRi                              => 'Ao confirmar, o RI é entregue e quem pediu é avisado para validar.',
+            $d5 === '1'                              => 'Ao confirmar, a D5 é criada para a empreiteira.',
+            default                                  => 'Ao confirmar, a atividade é encerrada.',
+        } . ($this->filledValue($postes) && is_numeric($postes) && (float) $postes === 0.0 ? ' Postes está zerado: o aviso vai lembrar.' : ''));
+
+        return $steps;
+    }
+
+    /**
+     * Conclusão: obrigatória (to_finish e saveForm) e compatível com o caso (validateD5ConclusionRule e a regra da parcial).
+     *
+     * @return array{0: bool, 1: string}
+     */
+    private function finishConclusionRule(?string $conclusion, bool $isPartial, bool $isD5, string $d5): array
+    {
+        if (!$this->filledValue($conclusion)) {
+            return [false, 'Campo "Conclusão", nos Parâmetros de Encerramento.'];
+        }
+
+        if ($isPartial) {
+            return in_array($conclusion, ['FISCALIZADO SEM PENDENCIAS', 'reject'], true)
+                ? [true, 'Conclusão escolhida.']
+                : [false, 'No informe parcial: Fiscalizado de Acordo ou Rejeitar Informe.'];
+        }
+
+        if ($isD5) {
+            return in_array($conclusion, ['RESOLVIDO', 'NAO RESOLVIDO'], true)
+                ? [true, 'Conclusão escolhida.']
+                : [false, 'No retorno de D5: Resolvido ou Não Resolvido.'];
+        }
+
+        $withPending = $conclusion === 'FISCALIZADO COM PENDENCIAS';
+
+        if ($d5 === '1') {
+            return $withPending ? [true, 'Conclusão escolhida.'] : [false, 'Com D5, a conclusão é Fiscalizado Com Pendências.'];
+        }
+
+        return $withPending ? [false, 'Fiscalizado Com Pendências exige D5 = SIM. Sem D5, escolha outra conclusão.'] : [true, 'Conclusão escolhida.'];
     }
 
     private function closeStep(string $label, bool $done, string $message, string $icon): array
@@ -714,6 +824,32 @@ class Jobform extends Component
         $this->emitUp('refresh_list');
     }
 
+    /** Valida (regras do formulário ou as dadas) e, se faltar algo, marca os campos e mostra o aviso com a lista. */
+    private function validatesForFinish(?array $rules = null, array $messages = []): bool
+    {
+        try {
+            $rules === null ? $this->validate() : $this->validate($rules, $messages);
+
+            return true;
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $this->setErrorBag($e->validator->errors());
+            $html = '<ul>';
+
+            foreach ($e->validator->errors()->all() as $error) {
+                $html .= '<li>' . e($error) . '</li>';
+            }
+
+            $this->dispatchBrowserEvent('swal', [
+                'position' => 'center',
+                'icon'     => 'warning',
+                'title'    => 'Falta preencher',
+                'html'     => '<div class="card"><div class="card-body text-start">' . $html . '</ul></div></div>',
+            ]);
+
+            return false;
+        }
+    }
+
     public function saveForm($end = false): bool
     {
 
@@ -812,12 +948,15 @@ class Jobform extends Component
         }
 
         if ($this->isD5Production()) {
-            $this->validate([
+            // Antes só marcava o campo, sem aviso: o ENCERRAR parecia não fazer nada.
+            if (!$this->validatesForFinish([
                 'analise.info' => 'required|min:10|string',
-
             ], [
                 'analise.info.required' => 'O campo Observações é obrigatório quando a D5 já está em retorno. Detalhe o motivo do retorno.',
-            ]);
+                'analise.info.min'      => 'Detalhe o motivo do retorno da D5 nas Observações (pelo menos 10 caracteres).',
+            ])) {
+                return;
+            }
         }
 
         if (!$this->production->partial && !$this->isD5Production() && !in_array((string) $this->d5, ['0', '1'], true)) {
@@ -867,6 +1006,11 @@ class Jobform extends Component
                 'html'     => '<div class="card"><div class="card-body text-start">No informe parcial a conclusão deve ser <strong>Fiscalizado de Acordo</strong> ou <strong>Rejeitar Informe</strong>.</div></div>',
             ]);
 
+            return;
+        }
+
+        // Campos obrigatórios do encerramento (Qtd de Ativos, Resultado) antes da confirmação, não só no save depois dela.
+        if (!$this->validatesForFinish()) {
             return;
         }
 

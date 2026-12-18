@@ -203,17 +203,85 @@ class TourRegistry
                 ['anchor' => 'termo.aceites', 'title' => 'Os aceites', 'text' => 'Cada download da parceira tem o nome assinado, o usuário logado, o dia, a hora e o texto aceito.', 'side' => 'top', 'rule' => 'O primeiro é o recebimento; os seguintes são novos downloads.'],
             ], modal: 'carta-termo', intro: ['title' => 'Termo de recebimento', 'text' => 'Esta janela mostra o recebimento assinado pela parceira, para auditoria.']),
 
-            new Tour('modal-medicao-carta', self::TOPIC_PAYMENT, 'A carta de pagamento no encerramento', 'Anexar a carta, ou dizer por que não há, para encerrar a medição.', ['services.accompany'], '2027-06-30', [
+            // Encerramento da Medição: o passo a passo e a carta de pagamento (o antigo 'modal-medicao-carta' entrou aqui).
+            self::finishTour('medicao', 'Medição', ['services.accompany'], [
+                ['anchor' => 'medicaoencerrar.resultado', 'title' => 'Resultado', 'text' => 'Escolha o resultado da medição (e o escopo, se houver mais de um).', 'side' => 'bottom', 'rule' => 'Resultado é obrigatório.'],
                 ['anchor' => 'medicao.carta', 'title' => 'Carta de pagamento', 'text' => 'O selo diz o que acontece com a carta: liberada ao encerrar, retida pela D5 ou liberada agora (D5 encerrada).', 'side' => 'top', 'rule' => 'Sem a carta ou o motivo, ENCERRAR fica bloqueado.'],
                 ['anchor' => 'medicao.carta-arquivo', 'title' => 'Anexe a carta', 'text' => 'Arraste o arquivo para a área ou clique nela. A barra mostra o envio, e a carta aparece abaixo para remover se precisar. Ao encerrar, ela é assinada (SHA-256).', 'side' => 'top', 'rule' => 'PDF, JPG ou PNG, até 20 MB. Com D5 a carta fica oculta para a parceira até a Medição encerrar a D5.'],
                 ['anchor' => 'medicao.carta-sem', 'title' => 'Não há carta?', 'text' => 'Marque e explique o motivo. Ele fica no histórico da nota para auditoria.', 'side' => 'top', 'rule' => 'O motivo é obrigatório, com pelo menos 20 caracteres.'],
-            ], version: 2, modal: 'medicao-encerrar', intro: ['title' => 'Encerramento da medição', 'text' => 'Nesta janela você encerra a medição. Agora ela também pede a carta de pagamento.']),
+            ]),
+            self::finishTour('fiscalizacao', 'Fiscalização', ['services.main', 'services.internal_returns'], [
+                ['anchor' => 'fiscalizacaoencerrar.d5', 'title' => 'Precisa de D5?', 'text' => 'Responda primeiro; com SIM, preencha os dados da D5 e clique em "Próximo".', 'side' => 'bottom', 'rule' => 'Obrigatório fora da parcial e do retorno de D5.'],
+                ['anchor' => 'fiscalizacaoencerrar.conclusao', 'title' => 'Conclusão', 'text' => 'Com D5: Fiscalizado Com Pendências. Retorno de D5: Resolvido ou Não Resolvido. Parcial: de Acordo ou Rejeitar.', 'side' => 'bottom', 'rule' => 'Conclusão, fotos da parceira e postes são obrigatórios.'],
+            ]),
+            self::finishTour('comissionamento', 'Comissionamento', ['services.main', 'services.internal_returns'], [
+                ['anchor' => 'comissionamentoencerrar.conclusao', 'title' => 'Conclusão', 'text' => 'Escolha a conclusão do comissionamento.', 'side' => 'bottom', 'rule' => 'Conclusão é obrigatória. Postes em branco não barra, mas o aviso pede confirmação.'],
+            ]),
+            self::finishTour('levantamento', 'Levantamento', ['services.main', 'services.internal_returns'], [
+                ['anchor' => 'levantamentoencerrar.postes', 'title' => 'Postes', 'text' => 'Informe quantos postes foram levantados.', 'side' => 'bottom', 'rule' => 'Obrigatório (0 é aceito).'],
+                ['anchor' => 'levantamentoencerrar.conclusao', 'title' => 'Conclusão e NE', 'text' => 'Escolha a conclusão e diga se foi Não executado.', 'side' => 'bottom', 'rule' => 'Órgão externo, vegetação, conclusão e NE são obrigatórios; NE = SIM exige motivo, causa (se houver) e informações.'],
+            ]),
+            self::finishTour('publicacao_job', 'Publicação', ['services.main', 'services.accompany'], [
+                ['anchor' => 'publicacao_jobencerrar.ativos', 'title' => 'Qtd Ativos', 'text' => 'Informe a quantidade de ativos publicados.', 'side' => 'bottom', 'rule' => 'Obrigatório, só números.'],
+                ['anchor' => 'publicacao_jobencerrar.resultado', 'title' => 'Resultado', 'text' => 'Escolha o resultado da publicação.', 'side' => 'bottom', 'rule' => 'Obrigatório. Sem informe de obra (nem ramal), o botão Encerrar não aparece.'],
+            ]),
+            self::finishTour('ri', 'Retorno interno', ['services.internal_returns'], [
+                ['anchor' => 'riencerrar.conclusao', 'title' => 'Conclusão', 'text' => 'Escolha a conclusão do RI.', 'side' => 'bottom', 'rule' => 'Obrigatória, da lista de conclusões de RI.'],
+                ['anchor' => 'riencerrar.info', 'title' => 'O que foi feito', 'text' => 'Descreva a correção para quem pediu.', 'side' => 'top', 'rule' => 'Obrigatório, de 3 a 5.000 caracteres.'],
+            ]),
+            self::finishTour('analises', 'Análises', ['services.accompany', 'services.internal_returns'], [
+                ['anchor' => 'analisesencerrar.parametros', 'title' => 'Parâmetros de encerramento', 'text' => 'Escolha a conclusão e informe se a nota tem MMGD.', 'side' => 'top', 'rule' => 'Conclusão (liberada para a região) e MMGD são obrigatórios.'],
+            ]),
+            self::finishTour('analises_pre', 'Pré-análise', ['services.accompany', 'services.internal_returns'], [
+                ['anchor' => 'analises_preencerrar.tipo', 'title' => 'Tipo de serviço', 'text' => 'Escolha o tipo de serviço para abrir os parâmetros de encerramento.', 'side' => 'bottom'],
+                ['anchor' => 'analises_preencerrar.parametros', 'title' => 'Conclusão', 'text' => 'Escolha a conclusão da pré-análise.', 'side' => 'top', 'rule' => 'Conclusão obrigatória e liberada para a região.'],
+            ]),
+            self::finishTour('cadastro', 'Cadastro', ['services.accompany', 'services.internal_returns'], [
+                ['anchor' => 'cadastroencerrar.resultado', 'title' => 'Resultado', 'text' => 'Escolha a conclusão e escreva as informações.', 'side' => 'top', 'rule' => 'Conclusão obrigatória; informações com ao menos 5 caracteres; endereço novo com rua, bairro, município e código.'],
+            ]),
+            self::finishTour('incorporacao', 'Incorporação', ['services.accompany', 'services.internal_returns'], [
+                ['anchor' => 'incorporacaoencerrar.resultado', 'title' => 'Resultado', 'text' => 'Informe a finalidade, os postes e a conclusão.', 'side' => 'top', 'rule' => 'Quantidade de postes e conclusão são obrigatórias.'],
+            ]),
+            // Qualidade: a rodada que o usuário devolve ao N1 (Services\Desenho\Forms\QualityClosing), no Levantamento (informe) ou no Desenho (ordens).
+            self::finishTour('qualidade', 'Qualidade', ['services.main'], [
+                ['anchor' => 'qualidadeencerrar.informe', 'title' => 'Informe de encerramento', 'text' => 'No 1º ciclo, preencha o informe do Levantamento: postes, órgão externo, vegetação, conclusão e NE.', 'side' => 'bottom', 'optional' => true, 'rule' => 'Postes de 0 a 500; NE = SIM exige motivo, causa (se houver) e informações.'],
+                ['anchor' => 'qualidadeencerrar.ordens', 'title' => 'Ordens do orçamento', 'text' => 'No 2º ciclo, informe as ordens com os custos de empresa e cliente.', 'side' => 'bottom', 'optional' => true, 'rule' => 'Ordem com 12 dígitos e prefixo 170, 180, 190, 193, 150 ou 200, sem repetir.'],
+                ['anchor' => 'qualidadeencerrar.arquivos', 'title' => 'Arquivos da rodada', 'text' => 'Anexe e marque os arquivos que vão com esta rodada para o N1.', 'side' => 'top'],
+            ]),
+            self::finishTour('reversao', 'Fluxo reverso', ['services.accompany', 'services.internal_returns'], [
+                ['anchor' => 'reversaoencerrar.resultado', 'title' => 'Resultado da análise', 'text' => 'Escolha o tipo de estudo, a conclusão dele e informe o MMGD.', 'side' => 'top', 'rule' => 'Tipo de estudo, conclusão do mesmo tipo e MMGD são obrigatórios.'],
+            ]),
 
             new Tour('modal-pep-tratado', self::TOPIC_ENGINEERING, 'Marcar informe como tratado', 'Tirar da fila um informe sem saldo no PEP, com registro.', ['engineers.pep_alerts'], '2027-03-31', [
                 ['anchor' => 'peptratado.informe', 'title' => 'Confira o informe', 'text' => 'Motivo, empresa, escopo, valor e há quanto tempo está na fila.', 'side' => 'bottom'],
                 ['anchor' => 'peptratado.obs', 'title' => 'Diga o que foi feito', 'text' => 'A observação aparece no Histórico, junto com o seu nome e a data.', 'side' => 'top', 'rule' => 'Opcional, até 1.000 caracteres.'],
                 ['anchor' => 'peptratado.confirmar', 'title' => 'Marque como tratado', 'text' => 'O informe sai dos Pendentes e vai para o Histórico.', 'side' => 'top', 'rule' => 'Se o saldo passar a cobrir, o informe sai sozinho 48 h depois, sem precisar marcar.'],
             ], modal: 'pep-tratado', intro: ['title' => 'Informe tratado', 'text' => 'Nesta janela você registra que o saldo do informe foi tratado.']),
+
+            new Tour('modal-arquivo-editar', self::TOPIC_HELP, 'Editar um arquivo', 'Corrigir nome, nota, serviço ou trocar o arquivo.', ['reports.search'], '2027-06-30', [
+                ['anchor' => 'arquivoeditar.atual', 'title' => 'Confira o arquivo', 'text' => 'O arquivo atual, com miniatura. Imagem abre no carrossel; fechar o carrossel não fecha esta janela.', 'side' => 'bottom'],
+                ['anchor' => 'arquivoeditar.dados', 'title' => 'Corrija os dados', 'text' => 'Nome, nota e serviço do arquivo.', 'side' => 'right', 'rule' => 'Nome obrigatório (até 255). A nota precisa existir.'],
+                ['anchor' => 'arquivoeditar.trocar', 'title' => 'Troque o arquivo', 'text' => 'Arraste o novo arquivo ou clique. A barra mostra o envio e dá para remover antes de salvar.', 'side' => 'left', 'rule' => 'Opcional. Até 20 MB; o novo fica no mesmo lugar e com o mesmo nome.'],
+                ['anchor' => 'arquivoeditar.salvar', 'title' => 'Salve', 'text' => 'As mudanças valem na hora para quem consulta a nota.', 'side' => 'top', 'rule' => 'Só o superadm edita arquivos.'],
+            ], modal: 'arquivo-editar', intro: ['title' => 'Editar arquivo', 'text' => 'Nesta janela você corrige os dados de um arquivo da nota ou troca o arquivo.']),
+
+            new Tour('modal-arquivo-revisar', self::TOPIC_HELP, 'Revisar arquivos da produção', 'Enviar arquivo novo, nova revisão ou folhas a mais.', ['services.historic', 'construction.historic'], '2027-06-30', [
+                ['anchor' => 'arquivorevisar.modo', 'title' => 'O que vai acontecer', 'text' => 'O selo aceso mostra o caminho: sem arquivo marcado, envia arquivo novo por tipo; com arquivo marcado, atualiza a revisão ou adiciona folhas.', 'side' => 'bottom'],
+                ['anchor' => 'arquivorevisar.arquivos', 'title' => 'Marque o arquivo', 'text' => 'Use o ícone de marcar no arquivo que vai ser revisado (ele ganha o selo SELECIONADO). A lupa abre a imagem no carrossel; o Esc fecha só o carrossel.', 'side' => 'bottom', 'rule' => 'Só aparecem os arquivos deste serviço na nota.'],
+                ['anchor' => 'arquivorevisar.enviar', 'title' => 'Envie', 'text' => 'Confira o nome da nova versão na confirmação antes de enviar.', 'side' => 'top', 'rule' => 'Arraste os arquivos no campo de envio (até 40 MB cada). Sem arquivo marcado, escolha o tipo primeiro.'],
+            ], modal: 'arquivo-revisar', intro: ['title' => 'Revisão de arquivos', 'text' => 'Nesta janela você envia a nova revisão de um arquivo da produção ou arquivos novos.']),
+
+            new Tour('modal-arquivo-enviar', self::TOPIC_HELP, 'Enviar arquivos para a nota', 'Escolher tipo e serviço e soltar os arquivos.', ['reports.search'], '2027-06-30', [
+                ['anchor' => 'arquivoenviar.tipo', 'title' => 'Tipo e serviço', 'text' => 'O tipo entra no nome do arquivo (ex.: ASBUILT_…_Rev0) e o serviço separa os arquivos na consulta.', 'side' => 'bottom', 'rule' => 'O tipo é obrigatório antes de enviar.'],
+                ['anchor' => 'arquivoenviar.arquivos', 'title' => 'Solte os arquivos', 'text' => 'Arraste vários de uma vez ou clique. Cada um sobe com a barra de progresso.', 'side' => 'top', 'rule' => 'Só os tipos e tamanhos da regra acima; arquivo suspeito é barrado.'],
+                ['anchor' => 'arquivoenviar.fila', 'title' => 'Confira a fila', 'text' => 'Tudo que vai ser gravado, com tipo e serviço. Remova o que entrou errado.', 'side' => 'top'],
+                ['anchor' => 'arquivoenviar.salvar', 'title' => 'Grave', 'text' => 'Os arquivos entram na nota com o nome padrão e a revisão seguinte.', 'side' => 'top'],
+            ], modal: 'arquivo-enviar', intro: ['title' => 'Enviar arquivos', 'text' => 'Nesta janela você envia arquivos para a nota, de uma vez.']),
+
+            self::finishTour('desenho', 'Desenho', ['services.main', 'services.internal_returns'], [
+                ['anchor' => 'desenhoencerrar.resultado', 'title' => 'Resultado e conclusão', 'text' => 'Defina o pré-resultado e a conclusão. Em RI, a conclusão já vem do motivo pedido; troque só se fez outra coisa.', 'side' => 'bottom', 'rule' => 'Conclusão é obrigatória.'],
+                ['anchor' => 'desenhoencerrar.arquivos', 'title' => 'Arquivos e órgão externo', 'text' => 'Escolha o tipo de envio para liberar o envio do arquivo. Responda se o projeto depende de órgão externo e, se sim, quais.', 'side' => 'top', 'rule' => 'Órgão externo é obrigatório. PDF do projeto: quando a conclusão do RI pede arquivo ou quando vai para Análise de Projeto.'],
+            ]),
 
             new Tour('modal-viab-prazo', self::TOPIC_ENGINEERING, 'Adicionar prazo à viabilidade', 'Dar mais dias para a parceira responder, com motivo.', ['responsible.viab_list', 'engineers.viab_list'], '2027-03-31', [
                 ['anchor' => 'viabprazo.resumo', 'title' => 'Veja o prazo', 'text' => 'Prazo original, prazo atual, dias já somados e quanto ainda dá para somar.', 'side' => 'bottom'],
@@ -251,6 +319,24 @@ class TourRegistry
                 ['anchor' => 'demo.tutoriais-lista', 'title' => 'Escolha na lista', 'text' => 'Ela vem separada por tema. O selo "Novo" marca o que você ainda não viu.'],
             ]),
         ];
+    }
+
+    /**
+     * Tutorial-padrão de um modal de encerramento (docs/PADRAO_TELAS.md §9.1): o modal tem `data-tour-modal="<chave>-encerrar"`
+     * (ou `tour` no <x-ops.modal>), o passo a passo é <x-ops.finish-steps> e o rodapé fixo <x-ops.finish-bar> (com o <x-ops.finish-pending>). `$middle` = passos
+     * próprios da atividade (campos que costumam faltar), entre o pedido do RI e o passo a passo.
+     *
+     * @param list<string> $routes
+     * @param list<array{anchor: string, title: string, text: string, rule?: string, side?: string}> $middle
+     */
+    public static function finishTour(string $key, string $activity, array $routes, array $middle = [], int $version = 2): Tour
+    {
+        return new Tour("modal-{$key}-encerrar", self::TOPIC_CLOSURE, "Como encerrar: {$activity}", 'O passo a passo do que precisa estar pronto para encerrar (e entregar o RI).', $routes, '2027-06-30', [
+            ['anchor' => 'encerrar.pedido', 'title' => 'O que foi pedido', 'text' => 'Num RI, comece pelo pedido: motivo e a descrição de quem pediu.', 'side' => 'bottom', 'optional' => true],
+            ...$middle,
+            ['anchor' => 'encerrar.passos', 'title' => 'Para encerrar', 'text' => 'O passo a passo mostra o que já está pronto (verde) e o que falta (amarelo), na ordem em que os campos aparecem na tela.', 'side' => 'top'],
+            ['anchor' => 'encerrar.botoes', 'title' => 'Encerre', 'text' => 'O rodapé fica sempre à vista: mostra o próximo passo e quantos faltam. Ao encerrar, confirme no aviso; se faltar algo, ele diz o quê.', 'side' => 'top', 'rule' => 'Em RI, ao encerrar o RI é entregue e quem pediu valida.'],
+        ], $version, "{$key}-encerrar", ['title' => "Encerrar: {$activity}", 'text' => 'Este tutorial mostra o passo a passo para encerrar a atividade.']);
     }
 
     public function find(string $key): ?Tour

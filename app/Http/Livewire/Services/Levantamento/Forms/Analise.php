@@ -2,14 +2,35 @@
 
 namespace App\Http\Livewire\Services\Levantamento\Forms;
 
+use App\Http\Livewire\Concerns\HasFinishSteps;
 use App\Models\{Analise as ModelsAnalise, Note, Notetimeline, Production};
 use App\Services\Closure\CloseSteps;
 use App\Services\Survey\{NotExecutedException, NotExecutedRules, SurveyCloseSteps};
+use App\Support\Finish\FinishStep;
 use Carbon\Carbon;
 use Livewire\Component;
 
 class Analise extends Component
 {
+    use HasFinishSteps;
+
+    /**
+     * Etapas obrigatórias do SurveyCloseSteps (rótulo de lá => chave, texto e onde fica o campo no passo a passo).
+     *
+     * @var array<string, array{0: string, 1: string, 2: string}>
+     */
+    private const FINISH_STEP_TEXT = [
+        'Postes'                     => ['postes', 'Informar a quantidade de postes', 'Campo "Postes", em Resultado do Levantamento (0 é aceito).'],
+        'Depende de órgão externo'   => ['orgao', 'Dizer se depende de órgão externo', 'Campo "Depende Órgão Externo", em Resultado do Levantamento.'],
+        'Interferência em vegetação' => ['vegetacao', 'Dizer se há interferência em vegetação', 'Campo "Haverá Interferência em Vegetação", em Resultado do Levantamento.'],
+        'Conclusão'                  => ['conclusao', 'Definir a conclusão', 'Campo "Conclusão", em Resultado do Levantamento.'],
+        'Não executado (NE)'         => ['ne', 'Dizer se foi Não executado (NE)', 'Campo "Não Executado (NE)?", em Resultado do Levantamento.'],
+        'Motivo do NE'               => ['ne_motivo', 'Escolher o motivo do NE', 'Campo "Motivo", ao lado do NE.'],
+        'Causa do NE'                => ['ne_causa', 'Escolher a causa do motivo', 'Campo "Causa", ao lado do motivo.'],
+        'Informações adicionais'     => ['info', 'Descrever o motivo do NE', 'Campo "Informações Adicionais", em Arquivos & Informações.'],
+        'Postes do cadastro'         => ['postes_cadastro', 'Informar os postes do cadastro', 'Campo "Postes Cadastro", ao marcar "Cadastro".'],
+    ];
+
     public $view_form = false; // Ou o valor inicial que desejar
 
     public $ninst;
@@ -134,6 +155,47 @@ class Analise extends Component
     public function getCanCloseFinishProperty(): bool
     {
         return CloseSteps::canFinish($this->closeSteps);
+    }
+
+    /** Ordem da tela (docs/PADRAO_TELAS.md §9.1): Resultado do Levantamento (postes, órgão, vegetação, conclusão, NE, motivo, causa, cadastro); informações abaixo dos arquivos. */
+    protected function finishScreenOrder(): array
+    {
+        return ['postes', 'orgao', 'vegetacao', 'conclusao', 'ne', 'ne_motivo', 'ne_causa', 'postes_cadastro', 'info'];
+    }
+
+    /**
+     * "Para encerrar" (docs/PADRAO_TELAS.md §9.1): o to_finish barra primeiro pelas etapas obrigatórias do SurveyCloseSteps
+     * (mesma fonte do "Próximo passo"), depois pela conclusão e pelo NE (NotExecutedRules), que as mesmas etapas já cobrem.
+     */
+    protected function finishSteps(): array
+    {
+        if (!$this->production) {
+            return [];
+        }
+
+        $steps = [];
+
+        foreach ($this->closeSteps as $step) {
+            if (!($step['required'] ?? false) || $step['label'] === 'Encerrar') {
+                continue;
+            }
+
+            [$key, $label, $hint] = self::FINISH_STEP_TEXT[$step['label']] ?? [str($step['label'])->slug('_')->value(), $step['label'], $step['message']];
+            $ok                   = $step['state'] === 'done';
+
+            if ($key === 'conclusao') {
+                $ok = $ok && (bool) $this->conclusion; // o to_finish também recusa a conclusão "0"
+            }
+
+            $steps[] = FinishStep::check($key, $label, $ok, $hint);
+        }
+
+        $steps[] = FinishStep::final(
+            'Clicar em "Encerrar" e confirmar no aviso',
+            $this->production->d5 ? 'Ao confirmar, o RI é entregue e quem pediu é avisado para validar.' : 'Ao confirmar, a atividade é encerrada.',
+        );
+
+        return $steps;
     }
 
     public function updatedNe($value)

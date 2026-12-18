@@ -444,6 +444,39 @@ class QualityScreensFeatureTest extends TestCase
         }
     }
 
+    /**
+     * O <x-ops.dropzone> manda um arquivo por vez e o Livewire acrescenta cada um em `files`. Cada envio tem que entrar uma vez só na fila
+     * (`tempFiles`): sem limpar `files` depois de enfileirar, o segundo envio repetiria (ou recusaria como "já na fila") o primeiro.
+     */
+    public function test_files_sent_one_by_one_by_the_dropzone_enter_the_queue_once_each(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        app(QualityWorkflowService::class)->assignDesigner($this->process, $this->n1, $this->designer->id);
+        $production = \App\Models\Production::findOrFail($this->process->fresh()->production_id);
+        $service    = Service::query()->first();
+        $type       = \App\Helpers\SelectOptions::getProductionFilesType()[0]->value;
+
+        $components = [
+            \App\Http\Livewire\Files\Manager\CreateServFiles::class        => ['note' => $this->note, 'service' => $service],
+            \App\Http\Livewire\Files\Manager\CreateAdsFiles::class         => ['note' => $this->note, 'service' => $service->uuid],
+            \App\Http\Livewire\Files\Manager\CreateGenFiles::class         => ['note' => $this->note, 'service' => $service->uuid],
+            \App\Http\Livewire\Files\Manager\CreatePublicationFiles::class => ['production' => $production],
+            \App\Http\Livewire\Files\Manager\Createfiles::class            => [],
+        ];
+
+        foreach ($components as $class => $params) {
+            $component = Livewire::actingAs($this->designer)->test($class, $params)->set('uploadType', $type);
+
+            foreach (['um.pdf', 'dois.pdf', 'tres.pdf'] as $name) {
+                // Como o $wire.upload: o novo arquivo chega somado ao que já está em `files`.
+                $component->set('files', array_merge((array) $component->get('files'), [\Illuminate\Http\UploadedFile::fake()->create($name, 20, 'application/pdf')]));
+            }
+
+            $queued = collect($component->get('tempFiles'))->map(fn ($temp) => $temp['original_name'] ?? null)->all();
+            $this->assertSame(['um.pdf', 'dois.pdf', 'tres.pdf'], array_values($queued), class_basename($class) . ': cada envio entra uma vez na fila');
+        }
+    }
+
     /** PDF de verdade com o tamanho informado (o `fake()->create()` só declara o tamanho; o arquivo gravado é vazio). */
     private function realPdf(string $name, int $megabytes): \Illuminate\Http\UploadedFile
     {
@@ -529,6 +562,37 @@ class QualityScreensFeatureTest extends TestCase
             ->assertSet('viewForm', false);
 
         $this->assertSame(QualityProcessState::AWAITING_N1_REVIEW, $this->process->fresh()->state);
+    }
+
+    public function test_quality_form_shows_the_finish_steps_mirroring_the_submit_and_warns_instead_of_failing_silently(): void
+    {
+        app(QualityWorkflowService::class)->assignDesigner($this->process, $this->n1, $this->designer->id);
+        $pending = fn ($c) => collect($c->instance()->finishSteps)->filter(fn ($step) => $step->pending())->pluck('key')->values()->all();
+
+        $form = Livewire::actingAs($this->designer)->test(QualityClosing::class)
+            ->call('openQualityClosing', $this->process->fresh()->production_id)
+            ->assertSee('Para encerrar')->assertSee('Falta');
+
+        // 1º ciclo (informe do Levantamento): os mesmos campos que o SurveyInformRules exige, na mesma ordem.
+        $this->assertSame(['postes', 'doe', 'ma', 'conclusao', 'ne'], $pending($form));
+
+        // Enviar com pendência avisa (antes o erro ficava só no topo do formulário, longe do botão).
+        $form->call('submit')->assertHasErrors('workflow')->assertDispatchedBrowserEvent('swal', fn ($event, $data) => $data['title'] === 'Falta preencher');
+
+        $form->set('conclusion', 'EM CONTATO COM CLIENTE')->set('postes', '4')->set('doe', 'NAO')->set('ma', 'NAO')->set('ne', 'SIM');
+        $this->assertSame(['ne'], $pending($form), 'NE = SIM exige motivo e informações');
+
+        $form->set('ne', 'NAO')->set('cadastro', true);
+        $this->assertSame(['cadastro'], $pending($form));
+
+        $form->set('postesC', '2');
+        $this->assertSame([], $pending($form));
+        $form->assertSee('Tudo pronto para encerrar');
+
+        // Só leitura não mostra o passo a passo.
+        Livewire::actingAs($this->designer)->test(QualityClosing::class)
+            ->call('openQualityDetails', $this->process->fresh()->production_id)
+            ->assertDontSee('Para encerrar');
     }
 
     public function test_levantamento_list_shows_quality_activity_and_hides_transfer_and_opens_dedicated_form(): void

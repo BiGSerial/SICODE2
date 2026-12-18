@@ -6,7 +6,8 @@
         @php $isBudget = $process->phase === \App\Enum\QualityStageType::BUDGET; @endphp
         @php $lastRejection = $rejections->first(); @endphp
         @php $lastForward = $forwards->last(); @endphp
-        <div class="container-fluid py-2">
+        <div class="ops-finish-form quality-closing-form">
+        <div class="container">
             <div class="alert alert-primary d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <div>
                     <strong><i class="ri-shield-check-line"></i> Atividade da Qualidade</strong>
@@ -158,7 +159,7 @@
                                         'Grupo 1' => $note?->group1, 'Grupo 2' => $note?->group2, 'Cliente' => $note?->client, 'Pedido' => $note?->numPedido,
                                         'Data do status' => $note?->dt_status ? \Illuminate\Support\Carbon::parse($note->dt_status)->format('d/m/Y') : null, 'Dias restantes' => $note?->days_left,
                                     ] as $label => $value)
-                                        <div class="col-6 col-md-4"><div class="text-muted text-uppercase" style="font-size: .68rem; letter-spacing: .05em;">{{ $label }}</div><div class="fw-semibold">{{ filled($value) ? $value : '—' }}</div></div>
+                                        <div class="col-6 col-md-4"><div class="quality-closing-field-label">{{ $label }}</div><div class="fw-semibold">{{ filled($value) ? $value : '—' }}</div></div>
                                     @endforeach
                                 </div>
                             </div>
@@ -206,16 +207,16 @@
                         </div>
                     @else
                     @if (!$isBudget)
-                        <div class="card shadow-sm mb-3">
+                        <div class="card shadow-sm mb-3" data-tour="qualidadeencerrar.informe">
                             <div class="card-header fw-bold">Informe de encerramento{{ $serviceName ? ' · ' . $serviceName : '' }} <small class="fw-normal text-muted ms-2"><span class="text-danger">*</span> obrigatório</small></div>
                             <div class="card-body row g-3">
                                 <div class="col-md-3">
                                     <label class="form-label fw-semibold" for="survey-input-postes">Postes <span class="text-danger">*</span></label>
-                                    <input id="survey-input-postes" type="number" min="0" max="500" class="form-control border border-1" wire:model.defer="postes">
+                                    <input id="survey-input-postes" type="number" min="0" max="500" class="form-control border border-1" wire:model.lazy="postes">
                                 </div>
-                                <div class="col-md-3"><x-survey.select label="Depende de órgão externo" wire:model.defer="doe" :options="SelectOptions::getSurveyDoe()" /></div>
-                                <div class="col-md-3"><x-survey.select label="Interferência em vegetação" wire:model.defer="ma" :options="SelectOptions::getSurveyYesNo()" /></div>
-                                <div class="col-md-3"><x-survey.select label="Conclusão" wire:model.defer="conclusion" :options="$conclusions" /></div>
+                                <div class="col-md-3"><x-survey.select label="Depende de órgão externo" wire:model="doe" :options="SelectOptions::getSurveyDoe()" /></div>
+                                <div class="col-md-3"><x-survey.select label="Interferência em vegetação" wire:model="ma" :options="SelectOptions::getSurveyYesNo()" /></div>
+                                <div class="col-md-3"><x-survey.select label="Conclusão" wire:model="conclusion" :options="$conclusions" /></div>
                                 <div class="col-md-3"><x-survey.select label="Não executado (NE)?" wire:model="ne" :options="SelectOptions::getSurveyYesNo()" /></div>
                                 @if ($ne === 'SIM')
                                     @php
@@ -229,19 +230,19 @@
                                 <div class="col-12 d-flex align-items-center gap-3 flex-wrap">
                                     <div class="form-check mb-0"><input class="form-check-input" type="checkbox" wire:model="cadastro" id="qCadastro"><label class="form-check-label" for="qCadastro">Cadastro</label></div>
                                     @if ($cadastro)
-                                        <div style="max-width: 220px;"><label class="form-label mb-1 fw-semibold">Postes do cadastro <span class="text-danger">*</span></label><input type="number" min="0" max="500" class="form-control" wire:model.defer="postesC"></div>
+                                        <div class="quality-closing-postes-c"><label class="form-label mb-1 fw-semibold">Postes do cadastro <span class="text-danger">*</span></label><input type="number" min="0" max="500" class="form-control" wire:model.lazy="postesC"></div>
                                     @endif
                                 </div>
                                 <div class="col-12">
                                     <label class="form-label fw-semibold">Informações adicionais @if ($ne === 'SIM') <span class="text-danger">*</span>@endif</label>
-                                    <textarea class="form-control" rows="4" wire:model.defer="info"></textarea>
+                                    <textarea class="form-control" rows="4" wire:model.lazy="info"></textarea>
                                 </div>
                             </div>
                         </div>
                     @endif
 
                     @if ($isBudget)
-                        <div class="card shadow-sm mb-3">
+                        <div class="card shadow-sm mb-3" data-tour="qualidadeencerrar.ordens">
                             <div class="card-header d-flex justify-content-between align-items-center">
                                 <span class="fw-bold">Ordens do orçamento</span>
                                 <button type="button" class="btn btn-sm btn-outline-primary" wire:click="addOrder"><i class="ri-add-line"></i> Adicionar ordem</button>
@@ -252,19 +253,19 @@
                                     <div class="row g-2 align-items-end mb-2" wire:key="quality-order-{{ $index }}" data-quality-order-calc>
                                         <div class="col-md-4">
                                             <label class="form-label small mb-0">Número da ordem</label>
-                                            <input class="form-control form-control-sm" wire:model.defer="orders.{{ $index }}.order_number" maxlength="12">
+                                            <input class="form-control form-control-sm" wire:model.lazy="orders.{{ $index }}.order_number" maxlength="12">
                                         </div>
                                         <div class="col-md-2">
                                             <label class="form-label small mb-0">Total</label>
-                                            <input class="form-control form-control-sm" wire:model.defer="orders.{{ $index }}.total_cost" placeholder="0,00" inputmode="decimal" data-quality-order-field="total">
+                                            <input class="form-control form-control-sm" wire:model.lazy="orders.{{ $index }}.total_cost" placeholder="0,00" inputmode="decimal" data-quality-order-field="total">
                                         </div>
                                         <div class="col-md-2">
                                             <label class="form-label small mb-0">Empresa</label>
-                                            <input class="form-control form-control-sm" wire:model.defer="orders.{{ $index }}.company_cost" placeholder="0,00" inputmode="decimal" data-quality-order-field="company">
+                                            <input class="form-control form-control-sm" wire:model.lazy="orders.{{ $index }}.company_cost" placeholder="0,00" inputmode="decimal" data-quality-order-field="company">
                                         </div>
                                         <div class="col-md-2">
                                             <label class="form-label small mb-0">Cliente</label>
-                                            <input class="form-control form-control-sm" wire:model.defer="orders.{{ $index }}.client_cost" placeholder="0,00" inputmode="decimal" data-quality-order-field="client">
+                                            <input class="form-control form-control-sm" wire:model.lazy="orders.{{ $index }}.client_cost" placeholder="0,00" inputmode="decimal" data-quality-order-field="client">
                                         </div>
                                         <div class="col-md-2 text-end">
                                             @if (count($orders) > 1)
@@ -278,7 +279,7 @@
                         </div>
                     @endif
 
-                    <div class="card shadow-sm mb-3">
+                    <div class="card shadow-sm mb-3" data-tour="qualidadeencerrar.arquivos">
                         <div class="card-header fw-bold">Arquivos da atividade</div>
                         <div class="card-body">
                             <p class="small text-muted">Os arquivos anexados aqui são associados à atividade, como no encerramento normal. Marque os que compõem esta rodada; os enviados agora já vêm marcados.</p>
@@ -303,15 +304,18 @@
                     <label class="form-label fw-bold">Observações para o N1</label>
                     <textarea class="form-control mb-3" rows="4" wire:model.defer="observation" placeholder="Descreva o que foi feito ou corrigido nesta rodada."></textarea>
 
-                    <div class="d-flex justify-content-end gap-2">
+                    <x-ops.finish-steps :steps="$this->finishSteps" />
+
+                    <x-ops.finish-bar :steps="$this->finishSteps" ready="Tudo pronto: confira e clique em Enviar ao N1.">
                         <button type="button" class="btn btn-outline-secondary" wire:click="close">Cancelar</button>
                         <button type="button" class="btn btn-success" wire:click="submit" wire:loading.attr="disabled" wire:target="submit,afterFilesSaved">
                             <i class="ri-send-plane-line"></i> Enviar ao N1
                         </button>
-                    </div>
+                    </x-ops.finish-bar>
                     @endif
                 </div>
             </div>
+        </div>
         </div>
     @endif
 </div>

@@ -108,10 +108,10 @@
                                         $this->conclusion === 'ARQUIVADO' ||
                                         $this->conclusion === 'RETORNADO LEVANTAMENTO')>
                         </div>
-                        <div class="mb-3 col-2">
+                        <div class="mb-3 col-2" data-tour="publicacaoencerrar.postes">
                             <label for="inputPassword" class="col-sm-12 col-form-label">Postes:</label>
                             <input type="number" min="0" max="300"
-                                class="form-control border border-secondary" wire:model.defer="postes"
+                                class="form-control border border-secondary" wire:model.lazy="postes"
                                 @disabled(
                                     ($preresult !== 'NORMAL' && $preresult !== 'REVALIDACAO') ||
                                         $this->conclusion === 'ARQUIVADO' ||
@@ -148,7 +148,7 @@
                         @endif
 
 
-                        <div class="mb-3 col-4">
+                        <div class="mb-3 col-4" data-tour="publicacaoencerrar.conclusao">
                             <label for="inputPassword" class="col-sm-12 col-form-label">Conclusão:</label>
                             <select class="form-select border border-secondary" aria-label="Default select example"
                                 wire:model="conclusion">
@@ -195,8 +195,11 @@
                 </div>
             </div>
 
-            <div class="d-flex justify-content-end">
+            <x-ops.finish-steps :steps="$this->finishSteps" />
+
+            <div class="d-flex justify-content-end align-items-center gap-2">
                 {{ $needFiles ? '.' : '' }}
+                <x-ops.finish-pending :steps="$this->finishSteps" />
                 <button class="btn btn-primary ms-2 me-2" wire:click.prevent="save_info">SALVAR</button>
                 <button class="btn btn-warning me-2" wire:click.prevent="to_pause">PAUSAR</button>
                 <button class="btn btn-success me-2"

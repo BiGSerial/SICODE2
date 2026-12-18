@@ -54,6 +54,8 @@ class Createfiles extends Component
             }
         }
 
+        // O arquivo já está na fila (`tempFiles`): o próximo envio do <x-ops.dropzone> chega sozinho em `files`, sem repetir este.
+        $this->files = [];
     }
 
     public function removeFile($index)
@@ -82,19 +84,12 @@ class Createfiles extends Component
         $this->files      = [];
         $this->resetErrorBag();
         $this->emitUp('update_list');
-        $this->dispatchBrowserEvent('hideModal');
     }
 
     public function createFile(Note $note)
     {
         $this->note = $note;
-
-        if ($this->note) {
-
-            $this->dispatchBrowserEvent('showModal', [
-                'id' => 'modal_mass_upload',
-            ]);
-        }
+        $this->resetErrorBag();
     }
 
     private function rename(array &$temps, string $type)

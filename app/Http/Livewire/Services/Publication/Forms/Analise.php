@@ -3,8 +3,10 @@
 namespace App\Http\Livewire\Services\Publication\Forms;
 
 use App\Helpers\SelectOptions;
+use App\Http\Livewire\Concerns\HasFinishSteps;
 use App\Models\{Analise as ModelsAnalise, Note, Notetimeline, Production};
 use App\Support\Errors\{ErrorCode, UnexpectedError};
+use App\Support\Finish\FinishStep;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -12,6 +14,7 @@ use Livewire\{Component, WithFileUploads};
 
 class Analise extends Component
 {
+    use HasFinishSteps;
     use WithFileUploads;
 
     public $view_form = false; // Ou o valor inicial que desejar
@@ -507,6 +510,31 @@ class Analise extends Component
             'cancel_msg'    => 'Ação Cancelada.',
 
         ]);
+    }
+
+    /** "Para encerrar" (docs/PADRAO_TELAS.md §9.1): as mesmas condições do to_finish, na mesma ordem. */
+    protected function finishSteps(): array
+    {
+        if (!$this->production) {
+            return [];
+        }
+
+        $steps = [
+            FinishStep::check('postes', 'Informar a quantidade de postes', !($this->postes == ''), 'Campo "Postes", em Resultado Desenho.'),
+            FinishStep::check('conclusao', 'Definir a conclusão', (bool) $this->conclusion, $this->conclusion ? 'Conclusão: ' . $this->conclusion . '.' : 'Campo "Conclusão", em Resultado Desenho.'),
+        ];
+
+        // `needFiles` = ainda falta o arquivo (o upload avisa por `hasFile`); só vale em RI (d5).
+        if ($this->production->d5 && SelectOptions::verifyNeedFilesReclaims($this->conclusion)) {
+            $steps[] = FinishStep::check('arquivo', 'Anexar o PDF do projeto', !$this->needFiles, 'Esta conclusão de RI exige o PDF mais recente (e todas as folhas, se houver), no mesmo envio.');
+        }
+
+        $steps[] = FinishStep::final(
+            'Clicar em "Encerrar" e confirmar no aviso',
+            $this->production->d5 ? 'Ao confirmar, o RI é entregue e quem pediu é avisado para validar.' : 'Ao confirmar, a atividade é encerrada.',
+        );
+
+        return $steps;
     }
 
     public function goFinish()

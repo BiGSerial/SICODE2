@@ -2,12 +2,16 @@
 
 namespace App\Http\Livewire\Services\Cadastro\Forms;
 
+use App\Http\Livewire\Concerns\HasFinishSteps;
 use App\Models\{AddressCad, Analise as ModelsAnalise, Note, Notetimeline, Production};
+use App\Support\Finish\FinishStep;
 use Carbon\Carbon;
 use Livewire\Component;
 
 class Analise extends Component
 {
+    use HasFinishSteps;
+
     public $search;
 
     public $conclusion;
@@ -367,6 +371,38 @@ Att,
             'cancel_msg'    => 'Ação Cancelada.',
 
         ]);
+    }
+
+    /** Ordem da tela (docs/PADRAO_TELAS.md §9.1): horário, endereço, conclusão e, abaixo, as informações. */
+    protected function finishScreenOrder(): array
+    {
+        return ['horario', 'endereco', 'conclusao', 'info'];
+    }
+
+    /** Passo a passo "Para encerrar" (docs/PADRAO_TELAS.md §9.1): as mesmas exigências do to_finish, na mesma ordem. */
+    protected function finishSteps(): array
+    {
+        if (!$this->production) {
+            return [];
+        }
+
+        $steps = [];
+
+        // O botão "Encerrar" só aparece fora do bloqueio de horário (hoje desligado) ou com a OV arquivada.
+        if ($this->block_time && $this->conclusion !== 'OV ARQUIVADA') {
+            $steps[] = FinishStep::blocked('horario', 'Aguardar a liberação do horário', 'Fora do horário, só a conclusão "OV ARQUIVADA" encerra.');
+        }
+
+        if ($this->cadastrar) {
+            $complete = trim((string) $this->address) && trim((string) $this->district) && trim((string) $this->city) && trim((string) $this->cod);
+            $steps[]  = FinishStep::check('endereco', 'Completar o endereço do cadastro', (bool) $complete, 'Endereço, bairro, município e código, em Cadastrar Novo Endereço.');
+        }
+
+        $steps[] = FinishStep::check('info', 'Escrever as informações', strlen(trim((string) $this->info)) >= 5, 'Campo "Informações", em Resultado Análise (ao menos 5 caracteres).');
+        $steps[] = FinishStep::check('conclusao', 'Definir a conclusão', (bool) $this->conclusion, $this->conclusion ? 'Conclusão: ' . $this->conclusion . '.' : 'Campo "Conclusão", em Resultado Análise.');
+        $steps[] = FinishStep::final('Clicar em "Encerrar" e confirmar no aviso', $this->production->d5 ? 'Ao confirmar, o RI é entregue e quem pediu é avisado para validar.' : 'Ao confirmar, a atividade é encerrada.');
+
+        return $steps;
     }
 
     public function goFinish()

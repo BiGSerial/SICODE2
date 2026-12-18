@@ -117,6 +117,9 @@
     transition: background .15s ease, border-color .15s ease;
 
     &:hover { background: var(--ops-file-hover); border-color: var(--ops-file-accent-glow); }
+
+    // Com caixa de seleção (`select`): uma coluna a mais na frente.
+    &:has(> .ops-file-pick) { grid-template-columns: 18px auto minmax(0, 1fr) auto; }
 }
 
 .ops-file-icon {
@@ -175,6 +178,9 @@
 }
 
 // ---------- Arrastar e soltar ----------
+// Área em tom verde-petróleo da página (--ops-drop-*): selo de estado à esquerda, texto no meio, "Escolher" à direita.
+// Estados pelo Alpine (resources/js/ops/dropzone.js): is-over (arquivo em cima), is-busy (anel + barra), is-done (enviado),
+// html.ops-dragging-files (arquivo arrastado em qualquer ponto da janela acende as áreas), is-disabled (cadeado + motivo).
 .ops-dropzone-wrap {
     display: grid;
     gap: .6rem;
@@ -183,93 +189,214 @@
 
 .ops-dropzone {
     align-items: center;
-    background: var(--ops-file-surface);
-    border: 2px dashed var(--ops-file-line);
-    border-radius: var(--ops-file-radius);
-    color: var(--ops-file-muted);
+    background: var(--ops-drop-bg);
+    border: 1.5px dashed var(--ops-drop-line);
+    border-radius: 12px;
+    color: var(--ops-drop-muted);
     cursor: pointer;
-    display: grid;
-    gap: .2rem;
-    justify-items: center;
-    padding: 1.1rem 1rem;
+    display: flex;
+    gap: .9rem;
+    min-height: 76px;
+    padding: .8rem 1rem;
     position: relative;
-    text-align: center;
-    transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
+    text-align: left;
+    transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease, transform .18s ease;
 
-    &:hover,
-    &:focus-visible { border-color: var(--ops-file-accent); outline: none; }
-    &:focus-visible { box-shadow: 0 0 0 .2rem var(--ops-file-accent-glow); }
+    &:hover {
+        background: var(--ops-drop-bg-hover);
+        border-color: var(--ops-drop-accent);
+
+        .ops-dropzone-badge { transform: translateY(-1px); }
+        .ops-dropzone-cta { background: var(--ops-drop-accent); color: var(--ops-drop-accent-ink); }
+    }
+
+    &:focus-visible {
+        border-color: var(--ops-drop-accent);
+        box-shadow: 0 0 0 .2rem var(--ops-drop-glow);
+        outline: none;
+    }
 
     &.is-over {
-        background: var(--ops-file-accent-soft);
-        border-color: var(--ops-file-accent);
+        background: var(--ops-drop-bg-over);
+        border-color: var(--ops-drop-accent);
         border-style: solid;
+        box-shadow: 0 0 0 .25rem var(--ops-drop-accent-soft), 0 10px 24px var(--ops-drop-accent-soft);
+        transform: scale(1.01);
 
-        .ops-dropzone-icon { transform: translateY(-3px) scale(1.08); }
+        .ops-dropzone-badge { transform: translateY(-3px) scale(1.08); }
+        .ops-dropzone-text,
+        .ops-dropzone-hint { display: none; }
+        .ops-dropzone-drop-label { display: block; }
     }
 
     &.is-busy { cursor: progress; }
-    &.is-disabled { cursor: not-allowed; opacity: .6; }
 
-    // Já tem arquivo: a área encolhe para "adicionar mais" / "trocar".
+    &.is-done {
+        background: var(--ops-drop-done-soft);
+        border-color: var(--ops-drop-done);
+        border-style: solid;
+    }
+
+    &.is-disabled {
+        background: var(--ops-drop-disabled-bg);
+        border-color: var(--ops-drop-disabled-line);
+        cursor: not-allowed;
+
+        .ops-dropzone-badge { background: var(--ops-drop-disabled-line); color: var(--ops-drop-muted); }
+    }
+
+    // Já tem arquivo: a área fica numa linha só ("adicionar mais" / "trocar").
     &.is-compact {
-        grid-auto-flow: column;
-        justify-content: center;
-        padding: .6rem 1rem;
+        min-height: 0;
+        padding: .5rem .75rem;
 
-        .ops-dropzone-icon { font-size: 1.3rem; }
+        .ops-dropzone-badge { height: 34px; width: 34px; font-size: 1.05rem; }
         .ops-dropzone-hint { display: none; }
     }
 }
 
-.ops-dropzone-idle { display: contents; }
+// Ícones do cabeçalho do envio (create-prod-files) no tom da área.
+.ops-drop-head-icon { color: var(--ops-drop-accent); }
 
-.ops-dropzone-icon {
-    color: var(--ops-file-accent);
-    font-size: 2rem;
-    line-height: 1;
-    transition: transform .15s ease;
+// Arquivo arrastado em qualquer ponto da janela: as áreas da tela acendem, chamando para onde soltar.
+.ops-dragging-files .ops-dropzone:not(.is-disabled):not(.is-over) {
+    animation: ops-dropzone-call 1.2s ease-in-out infinite;
+    border-color: var(--ops-drop-accent);
 }
+
+.ops-dropzone-badge {
+    align-items: center;
+    background: var(--ops-drop-accent);
+    border-radius: 50%;
+    color: var(--ops-drop-accent-ink);
+    display: inline-flex;
+    flex: none;
+    font-size: 1.3rem;
+    height: 44px;
+    justify-content: center;
+    position: relative;
+    transition: transform .18s ease, background-color .18s ease;
+    width: 44px;
+
+    .ops-dropzone-icon { line-height: 1; }
+    .ops-dropzone-icon.is-busy,
+    .ops-dropzone-icon.is-done { display: none; }
+}
+
+// Enviando: anel de progresso em volta do selo.
+.ops-dropzone.is-busy .ops-dropzone-badge {
+    background: conic-gradient(var(--ops-drop-accent) calc(var(--ops-drop-progress, 0) * 1%), var(--ops-drop-accent-soft) 0);
+    color: var(--ops-drop-accent);
+
+    &::after {
+        background: var(--ops-drop-bg);
+        border-radius: 50%;
+        content: "";
+        inset: 4px;
+        position: absolute;
+    }
+
+    .ops-dropzone-icon { position: relative; z-index: 1; }
+    .ops-dropzone-icon.is-idle { display: none; }
+    .ops-dropzone-icon.is-busy { animation: ops-dropzone-spin 1s linear infinite; display: inline-block; }
+}
+
+.ops-dropzone.is-done:not(.is-busy) .ops-dropzone-badge {
+    animation: ops-dropzone-pop .35s ease-out;
+    background: var(--ops-drop-done);
+
+    .ops-dropzone-icon.is-idle { display: none; }
+    .ops-dropzone-icon.is-done { display: inline-block; }
+}
+
+.ops-dropzone-body {
+    display: grid;
+    flex: 1;
+    gap: .15rem;
+    min-width: 0;
+}
+
+.ops-dropzone-idle { display: grid; gap: .15rem; }
 
 .ops-dropzone-text {
-    color: var(--ops-file-ink);
-    font-size: .86rem;
+    color: var(--ops-drop-ink);
+    font-size: .88rem;
 
-    u { color: var(--ops-file-accent); }
+    strong { font-weight: 700; }
 }
 
-.ops-dropzone-hint { font-size: .74rem; }
+.ops-dropzone-drop-label {
+    color: var(--ops-drop-accent);
+    display: none;
+    font-size: .95rem;
+    font-weight: 800;
+}
 
-// Carregamento: barra com listras em movimento + nome do arquivo e porcentagem.
-// Barra de envio e erro do navegador: aparecem pela classe `is-active` (Alpine), escondendo o texto da área.
-.ops-dropzone-busy { display: none; }
-.ops-dropzone-busy.is-active { display: grid; }
-.ops-dropzone:has(.ops-dropzone-busy.is-active) .ops-dropzone-idle { display: none; }
+.ops-dropzone-hint {
+    color: var(--ops-drop-muted);
+    font-size: .74rem;
+    overflow-wrap: anywhere;
+}
+
+.ops-dropzone-cta {
+    align-items: center;
+    background: var(--ops-drop-accent-soft);
+    border-radius: 999px;
+    color: var(--ops-drop-accent);
+    display: inline-flex;
+    flex: none;
+    font-size: .8rem;
+    font-weight: 700;
+    gap: .3rem;
+    padding: .4rem .85rem;
+    transition: background-color .18s ease, color .18s ease;
+}
+
+.ops-dropzone.is-busy .ops-dropzone-cta { visibility: hidden; }
+
+// Envio e "enviado": aparecem pela classe `is-active` (Alpine), escondendo o texto do servidor.
+.ops-dropzone-busy,
+.ops-dropzone-done { display: none; }
+.ops-dropzone-busy.is-active,
+.ops-dropzone-done.is-active { display: grid; gap: .3rem; }
+.ops-dropzone-body:has(.is-active) .ops-dropzone-idle { display: none; }
 .ops-dropzone-error.is-client:not(.is-active) { display: none; }
 
-.ops-dropzone-busy.is-active {
-    gap: .3rem;
-    width: min(100%, 420px);
+.ops-dropzone-status {
+    color: var(--ops-drop-ink);
+    display: flex;
+    font-size: .8rem;
+    gap: .5rem;
+    justify-content: space-between;
 
-    small { color: var(--ops-file-muted); font-size: .74rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    strong { color: var(--ops-drop-accent); font-variant-numeric: tabular-nums; }
+}
+
+.ops-dropzone-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.ops-dropzone-done {
+    color: var(--ops-drop-done);
+
+    strong { font-size: .9rem; }
+    small { color: var(--ops-drop-muted); font-size: .76rem; }
 }
 
 .ops-dropzone-bar {
-    background: var(--ops-file-line-soft);
+    background: var(--ops-drop-accent-soft);
     border-radius: 999px;
-    height: 8px;
+    height: 6px;
     overflow: hidden;
 
     span {
         animation: ops-dropzone-stripes 1s linear infinite;
-        background-color: var(--ops-file-accent);
+        background-color: var(--ops-drop-accent);
         background-image: linear-gradient(45deg, var(--ops-file-stripe) 25%, transparent 25%, transparent 50%, var(--ops-file-stripe) 50%, var(--ops-file-stripe) 75%, transparent 75%);
         background-size: 16px 16px;
         border-radius: inherit;
         display: block;
         height: 100%;
-        min-width: 6%;
-        transition: width .2s ease;
+        min-width: 4%;
+        transition: width .25s ease;
     }
 }
 
@@ -280,8 +407,22 @@
     font-size: .78rem;
 }
 
+@media (max-width: 575.98px) {
+    .ops-dropzone { flex-wrap: wrap; }
+    .ops-dropzone-cta { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ops-dropzone,
+    .ops-dropzone-badge,
+    .ops-dropzone-bar span,
+    .ops-dragging-files .ops-dropzone { animation: none !important; transition: none !important; }
+}
+
 @keyframes ops-dropzone-stripes { from { background-position: 0 0; } to { background-position: 16px 0; } }
 @keyframes ops-dropzone-spin { to { transform: rotate(360deg); } }
+@keyframes ops-dropzone-pop { 0% { transform: scale(.7); } 70% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes ops-dropzone-call { 50% { box-shadow: 0 0 0 .3rem var(--ops-drop-accent-soft); } }
 
 // ---------- Carrossel (abre por cima de tudo; Esc e o X fecham só ele) ----------
 body.ops-gallery-lock { overflow: hidden; }
@@ -412,4 +553,81 @@ body.ops-gallery-lock { overflow: hidden; }
         .ops-gallery-stage { padding: 0 .5rem; }
         .ops-gallery-nav { font-size: 1.5rem; height: 40px; width: 40px; }
     }
+}
+
+// Caixa de seleção do arquivo (<x-ops.files select>): na frente da linha; no cartão, a primeira das ações.
+.ops-file-pick {
+    align-items: center;
+    display: inline-flex;
+    margin: 0;
+
+    .form-check-input { cursor: pointer; margin: 0; }
+}
+
+.ops-file-card .ops-file-actions > .ops-file-pick { flex: 0 0 34px; justify-content: center; }
+
+// Selo do arquivo (FileItem `tag`, ex.: "ADS TÁCITA").
+.ops-file-tag {
+    align-self: flex-start;
+    justify-self: start;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    width: max-content;
+    background: var(--ops-file-tag-bg);
+    border-radius: 999px;
+    color: var(--ops-file-tag-ink);
+    display: inline-block;
+    font-size: .62rem;
+    font-weight: 800;
+    letter-spacing: .03em;
+    line-height: 1;
+    padding: 3px 7px;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+// Imagem que não carregou (resources/js/ops/img-fallback.js), em qualquer tela: fundo neutro com a marca de imagem indisponível,
+// do tamanho que a tela já reservava (com um mínimo para não sumir).
+img.ops-img-missing {
+    background: var(--ops-img-missing-bg) var(--ops-img-missing-icon) center / 28px no-repeat;
+    border: 1px dashed var(--ops-img-missing-line);
+    min-height: 48px;
+    min-width: 48px;
+}
+
+// Painel de arquivos agrupados (ex.: arquivos da nota por serviço, <x-files.note-attachments>): título, ferramentas e grupos.
+.ops-files-panel {
+    display: grid;
+    gap: .75rem;
+    padding: .85rem var(--ops-edge, 18px);
+}
+
+.ops-files-panel-head { align-items: baseline; display: flex; flex-wrap: wrap; gap: .5rem; justify-content: space-between; }
+.ops-files-panel-title { color: var(--ops-file-accent); font-size: .78rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.ops-files-panel-count { color: var(--ops-file-muted); font-size: .76rem; font-weight: 600; }
+
+.ops-files-panel-tools {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+
+    .form-select { max-width: 320px; min-width: 180px; width: auto; }
+}
+
+.ops-files-panel-label { color: var(--ops-file-muted); font-size: .76rem; font-weight: 700; margin: 0; }
+.ops-files-panel-spacer { flex: 1 1 auto; }
+
+.ops-files-panel-group { display: grid; gap: .5rem; }
+
+.ops-files-panel-group-title {
+    border-bottom: 1px solid var(--ops-file-line-soft);
+    color: var(--ops-file-ink);
+    font-size: .8rem;
+    font-weight: 800;
+    margin: .25rem 0 0;
+    padding-bottom: .35rem;
+
+    span { color: var(--ops-file-muted); font-weight: 600; margin-left: .25rem; }
 }

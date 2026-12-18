@@ -7,8 +7,8 @@ use App\Models\{CancellationRequest, EvidenceFile};
 use App\Services\Files\EvidenceFileService;
 use App\Services\Payment\CancellationRequestService;
 use App\Support\Errors\{ErrorCode, UnexpectedError};
-use Illuminate\Support\Facades\Auth;
-use Livewire\{Component, WithFileUploads};
+use Illuminate\Support\Facades\{Auth, Validator};
+use Livewire\{Component, TemporaryUploadedFile, WithFileUploads};
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -29,8 +29,6 @@ class Show extends Component
     public string $reason = '';
 
     public $files = [];
-
-    public array $tempFiles = [];
 
     public array $config = [
         'max_size_mb'  => 10,
@@ -53,7 +51,7 @@ class Show extends Component
             'Note.City',
             'Orders',
             'Category',
-            'EvidenceFiles',
+            'EvidenceFiles.user',
             'Events.Actor',
             'Comments.User',
             'Requester',
@@ -80,29 +78,33 @@ class Show extends Component
         }
     }
 
+    /**
+     * Evidências novas pelo <x-ops.dropzone> (docs/PADRAO_TELAS.md §9): cada arquivo sobe sozinho e entra em `files`;
+     * o que não passa no tipo/tamanho sai da lista com o aviso embaixo da área. Remover antes de salvar é o removeUpload do Livewire.
+     */
     public function updatedFiles(): void
     {
-        $maxKb = $this->config['max_size_mb'] * 1024;
-        $mimes = implode(',', $this->config['allowed_exts']);
-        $this->validate([
-            'files.*' => "nullable|file|mimes:{$mimes}|max:{$maxKb}",
-        ]);
+        $maxKb   = $this->config['max_size_mb'] * 1024;
+        $mimes   = implode(',', $this->config['allowed_exts']);
+        $refused = [];
 
-        foreach ($this->files as $file) {
-            $this->tempFiles[] = [
-                'original_name' => $file->getClientOriginalName(),
-                'file'          => $file,
-            ];
-        }
+        $this->resetErrorBag('files');
+        $this->files = array_values(array_filter((array) $this->files, function ($file) use ($maxKb, $mimes, &$refused) {
+            if (!$file instanceof TemporaryUploadedFile) {
+                return false;
+            }
 
-        $this->files = [];
-    }
+            if (Validator::make(['file' => $file], ['file' => "file|mimes:{$mimes}|max:{$maxKb}"])->fails()) {
+                $refused[] = $file->getClientOriginalName();
 
-    public function removeTempFile(int $index): void
-    {
-        if (isset($this->tempFiles[$index])) {
-            unset($this->tempFiles[$index]);
-            $this->tempFiles = array_values($this->tempFiles);
+                return false;
+            }
+
+            return true;
+        }));
+
+        if ($refused) {
+            $this->addError('files', 'Arquivo não aceito (tipo ou tamanho acima de ' . $this->config['max_size_mb'] . ' MB): ' . implode(', ', $refused) . '.');
         }
     }
 
@@ -129,8 +131,8 @@ class Show extends Component
         }
 
         try {
-            if (!empty($this->tempFiles)) {
-                $attachments = array_map(fn ($item) => $item['file'], $this->tempFiles);
+            if (!empty($this->files)) {
+                $attachments = array_values((array) $this->files);
                 $service->addEvidenceFiles($this->cancellationRequest, Auth::user(), $attachments, 'ENGINEER_APPROVAL');
             }
 
@@ -138,9 +140,8 @@ class Show extends Component
 
             $this->dispatchBrowserEvent('swal', ['icon' => 'success', 'title' => 'Decisão registrada com sucesso.']);
 
-            $this->tempFiles = [];
-            $this->files     = [];
-            $this->reason    = '';
+            $this->files  = [];
+            $this->reason = '';
             $this->loadRequest();
         } catch (RuntimeException $e) {
             $this->dispatchBrowserEvent('swal', ['icon' => 'error', 'title' => UnexpectedError::message($e, ErrorCode::PaymentUnexpected, ['component' => static::class])]);

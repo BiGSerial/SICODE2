@@ -151,36 +151,6 @@
                 box-shadow: 0 0 0 2px #0f766e22;
             }
 
-            .evidence-grid {
-                display: grid;
-                grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-                gap: 12px;
-            }
-
-            .evidence-card {
-                border: 1px solid var(--oe-border);
-                border-radius: 0.75rem;
-                background: #fff;
-                padding: 0.6rem;
-                text-align: center;
-                box-shadow: 0 8px 18px rgba(15, 23, 42, 0.06);
-            }
-
-            .evidence-thumb {
-                width: 100%;
-                height: 110px;
-                object-fit: cover;
-                border-radius: 0.6rem;
-                cursor: pointer;
-            }
-
-            .evidence-name {
-                display: block;
-                max-width: 100%;
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
-            }
 
             @media (max-width: 1200px) {
                 .info-kv-row {
@@ -190,17 +160,9 @@
         </style>
 
         @php
-            $imageExts = ['jpg','jpeg','png','gif','bmp','svg','tiff','webp'];
-
-            $imageFiles = $cancellationRequest->EvidenceFiles->filter(function ($file) use ($imageExts) {
-                $ext = strtolower((string) $file->extension);
-                return in_array($ext, $imageExts, true) || str_starts_with((string) $file->mime, 'image/');
-            });
-
-            $otherFiles = $cancellationRequest->EvidenceFiles->filter(function ($file) use ($imageExts) {
-                $ext = strtolower((string) $file->extension);
-                return !in_array($ext, $imageExts, true) && !str_starts_with((string) $file->mime, 'image/');
-            });
+            // Anexos no padrão de arquivos (<x-ops.files>, docs/PADRAO_TELAS.md §9): imagem abre no carrossel do sistema.
+            $evidenceOrigins = ['CANCELLATION_CONTROL' => 'Controle', 'EXECUCAO_PAGAMENTO' => 'Execução', 'ENGINEER_APPROVAL' => 'Engenharia'];
+            $evidenceItems   = $cancellationRequest->EvidenceFiles->map(fn ($file) => \App\Support\Files\FileItem::fromEvidence($file)->with(tag: $evidenceOrigins[$file->origin] ?? 'Solicitação'));
 
             $requestStatusValue = $cancellationRequest->status?->value ?? $cancellationRequest->status;
             $isClosedRequest = in_array($requestStatusValue, ['DONE', 'REJECTED', 'ABORTED'], true);
@@ -461,78 +423,10 @@
                     <div class="oexterno-subcard">
                         <div class="section-title">Anexos</div>
 
-                        @if($imageFiles->isNotEmpty())
-                            <div class="evidence-grid mb-3">
-                                @foreach($imageFiles as $file)
-                                    <div class="evidence-card">
-                                        <img
-                                            src="{{ route("files.evidence.preview", ["file" => $file->id, "v" => optional($file->updated_at)->timestamp]) }}"
-                                            class="evidence-thumb mb-2"
-                                            alt="{{ $file->original_name }}"
-                                            data-evidence-src="{{ route("files.evidence.preview", ["file" => $file->id, "v" => optional($file->updated_at)->timestamp]) }}"
-                                            data-evidence-name="{{ $file->original_name }}"
-                                            data-bs-toggle="modal"
-                                            data-bs-target="#evidenceModal"
-                                        />
-                                        <div class="small text-muted evidence-name" title="{{ $file->original_name }}">
-                                            {{ $file->original_name }}
-                                        </div>
-                                        <button class="btn btn-sm btn-outline-primary mt-2" wire:click="downloadEvidence({{ $file->id }})">Baixar</button>
-                                    </div>
-                                @endforeach
-                            </div>
-                        @endif
-
-                        @if($otherFiles->isNotEmpty())
-                            <ul class="list-group list-group-flush">
-                                @foreach($otherFiles as $file)
-                                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
-                                        <div class="me-2">
-                                            <div class="fw-semibold">{{ $file->original_name }}</div>
-                                            <small class="text-muted">{{ strtoupper($file->extension ?? '-') }}</small>
-                                        </div>
-                                        <button class="btn btn-sm btn-outline-primary" wire:click="downloadEvidence({{ $file->id }})">Baixar</button>
-                                    </li>
-                                @endforeach
-                            </ul>
-                        @endif
-
-                        @if($imageFiles->isEmpty() && $otherFiles->isEmpty())
-                            <div class="text-muted">Nenhum anexo.</div>
-                        @endif
+                        <x-ops.files :files="$evidenceItems" download-action="downloadEvidence" empty="Nenhum anexo." />
                     </div>
                 </div>
             </div>
         </div>
     </div>
 </div>
-
-<div class="modal fade" id="evidenceModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="evidenceModalTitle">Evidencia</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
-            </div>
-            <div class="modal-body text-center">
-                <img id="evidenceModalImage" src="" class="img-fluid rounded" alt="Evidencia">
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<script>
-    document.addEventListener('DOMContentLoaded', () => {
-        const modalImg = document.getElementById('evidenceModalImage');
-        const modalTitle = document.getElementById('evidenceModalTitle');
-        document.querySelectorAll('[data-evidence-src]').forEach((img) => {
-            img.addEventListener('click', () => {
-                modalImg.src = img.dataset.evidenceSrc;
-                modalTitle.textContent = img.dataset.evidenceName || 'Evidencia';
-            });
-        });
-    });
-</script>

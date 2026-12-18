@@ -2,18 +2,21 @@
 
 namespace App\Http\Livewire\Services\Payment\Forms;
 
+use App\Http\Livewire\Concerns\HasFinishSteps;
 use App\Models\{Analise, Company, FiveNote, Notetimeline, Production};
 use App\Services\D5\D5WorkflowService;
 use App\Services\Payment\Letters\{PaymentLetterException, PaymentLetterService};
 use App\Services\Payment\{MeasurementProductionContextService, PaymentD5CreationService};
 use App\Services\WorkReports\WorkReportScopedProductionSplitter;
 use App\Support\Errors\{ErrorCode, UnexpectedError};
+use App\Support\Finish\FinishStep;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Livewire\{Component, WithFileUploads};
 
 class Jobform extends Component
 {
+    use HasFinishSteps;
     use WithFileUploads;
 
     public ?Production $production = null;
@@ -59,8 +62,9 @@ class Jobform extends Component
         'evidenceSaveFailed',
     ];
 
+    // A Medição não tem "Qtd de Ativos" na tela: o campo não é exigido (postes_u grava 0 quando vazio).
     protected $rules = [
-        'analise.postes'        => 'required|numeric',
+        'analise.postes'        => 'nullable',
         'analise.info'          => 'nullable|string',
         'analise.conclusion'    => 'required|min:1',
         'five.note_d5'          => 'required|numeric',
@@ -81,8 +85,6 @@ class Jobform extends Component
     public function messages()
     {
         return [
-            'analise.postes.required'     => 'O campo [Qtd de Ativos] é obrigatório.',
-            'analise.postes.numeric'      => 'O campo [Qtd de Ativos] só aceita números.',
             'analise.conclusion.required' => 'O campo [Resultado] é Obrigatório.',
             'five.note_d5.required'       => 'O campo [Número da D5] é obrigatório.',
             'five.note_d5.numeric'        => 'O campo [Número da D5] dev ser apenas números.',
@@ -271,6 +273,77 @@ class Jobform extends Component
         }
 
         return $this->markCurrentCloseStep($steps);
+    }
+
+    /** Ordem da tela (docs/PADRAO_TELAS.md §9.1): quadro da D5 (existente ou criar), Parâmetros de Encerramento (resultado e, abaixo, escopo), carta de pagamento. */
+    protected function finishScreenOrder(): array
+    {
+        return ['d5numero', 'd5empresa', 'd5fiscal', 'd5dados', 'resultado', 'escopo', 'carta'];
+    }
+
+    /**
+     * "Para encerrar" (docs/PADRAO_TELAS.md §9.1): as mesmas exigências do to_finish (closeSteps → escopo → resultado →
+     * dados da D5 → carta) e do save (validate() do saveForm(true)), na mesma ordem. Só lê o estado já carregado.
+     */
+    protected function finishSteps(): array
+    {
+        if (!$this->production) {
+            return [];
+        }
+
+        $steps = [];
+
+        if ($this->creatingD5) {
+            $steps[] = FinishStep::check('d5fiscal', 'Escolher o fiscal da D5', $this->d5Fiscal !== '' && $this->d5Stage === 'form', 'Em "Criar D5": quem encerrou a atividade anterior (ou "Nenhum") e clique em "Próximo".');
+
+            $missing = collect(['note_d5' => 'número', 'company_id' => 'empresa', 'reason' => 'motivo', 'codify' => 'código', 'loc_install' => 'local de instalação'])
+                ->reject(fn (string $label, string $field) => $this->filledValue($this->newD5[$field] ?? null));
+            $numeric = is_numeric($this->newD5['note_d5'] ?? null);
+
+            $steps[] = FinishStep::check('d5dados', 'Preencher os dados da D5', $this->newD5Complete() && $numeric, $missing->isNotEmpty()
+                ? 'Falta: ' . $missing->join(', ') . '.'
+                : ($numeric ? 'Número, empresa, motivo, código e local de instalação, em "Criar D5".' : 'O número da D5 só aceita números.'));
+        }
+
+        if ($this->five && (!$this->five->is_supervisioned || !is_numeric($this->five->note_d5) || !$this->filledValue($this->five->company_id))) {
+            $steps[] = FinishStep::check('d5numero', 'Informar o número da D5', is_numeric($this->five->note_d5), 'Campo "Número da D5" (só números), no quadro da D5.');
+            $steps[] = FinishStep::check('d5empresa', 'Escolher a empresa da D5', $this->filledValue($this->five->company_id), 'Campo "Empresa", no quadro da D5.');
+        }
+
+        if ($this->hasMultipleCloseFinalScopes()) {
+            $steps[] = FinishStep::check('escopo', 'Escolher o escopo a encerrar', !empty($this->selectedCloseFinalScopes()), 'Em "Escopo a encerrar", nos Parâmetros de Encerramento.');
+        }
+
+        $conclusion = $this->analise?->conclusion;
+        $steps[]    = FinishStep::check('resultado', 'Definir o resultado da medição', $this->filledValue($conclusion), $this->filledValue($conclusion) ? 'Resultado: ' . $conclusion . '.' : 'Campo "Resultado", nos Parâmetros de Encerramento.');
+
+        $plan = $this->paymentLetterPlan;
+
+        if ($plan && $plan['mode'] !== 'release_retained') {
+            $steps[] = FinishStep::check('carta', 'Anexar a carta de pagamento (ou dizer por que não há)', $this->paymentLetterReady() && $this->paymentLetterFileValid(), $this->noPaymentLetter
+                ? 'Motivo com pelo menos ' . PaymentLetterService::MIN_REASON . ' caracteres, em Carta de pagamento.'
+                : 'PDF, JPG ou PNG até 20 MB, em Carta de pagamento; ou marque "Não há carta" e explique.');
+        }
+
+        $steps[] = FinishStep::final('Clicar em "ENCERRAR" e confirmar no aviso', match (true) {
+            (bool) $this->production->partial              => 'Ao confirmar, a medição parcial é encerrada (não dá para desfazer).',
+            ($plan['mode'] ?? null) === 'attach_retain'    => 'Ao confirmar, a D5 é despachada para a empreiteira e a carta fica retida até a Medição encerrar a D5.',
+            ($plan['mode'] ?? null) === 'release_retained' => 'Ao confirmar, a D5 é arquivada e a carta retida no 1º ciclo é liberada para a parceira.',
+            default                                        => 'Ao confirmar, a medição é encerrada (não dá para desfazer).',
+        });
+
+        return $steps;
+    }
+
+    /** Formato e tamanho da carta, como no PaymentLetterService::validateInput (sem arquivo ou com "não há carta", nada a conferir). */
+    private function paymentLetterFileValid(): bool
+    {
+        if ($this->noPaymentLetter || !$this->paymentLetterFile || !method_exists($this->paymentLetterFile, 'getClientOriginalExtension')) {
+            return true;
+        }
+
+        return in_array(strtolower((string) $this->paymentLetterFile->getClientOriginalExtension()), PaymentLetterService::MIMES, true)
+            && ($this->paymentLetterFile->getSize() ?: 0) <= PaymentLetterService::MAX_KB * 1024;
     }
 
     /** O que o encerramento faz com a carta: liberar na hora, reter pela D5 ou liberar a retida (PaymentLetterService::plan). */
@@ -563,6 +636,32 @@ class Jobform extends Component
         $this->emitUp('refresh_list');
     }
 
+    /** Valida as regras dadas; se faltar algo, marca os campos e mostra o aviso com a lista. */
+    private function validatesForFinish(array $rules): bool
+    {
+        try {
+            $this->validate($rules);
+
+            return true;
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $this->setErrorBag($e->validator->errors());
+            $html = '<ul>';
+
+            foreach ($e->validator->errors()->all() as $error) {
+                $html .= '<li>' . e($error) . '</li>';
+            }
+
+            $this->dispatchBrowserEvent('swal', [
+                'position' => 'center',
+                'icon'     => 'warning',
+                'title'    => 'Falta preencher',
+                'html'     => '<div class="card"><div class="card-body text-start">' . $html . '</ul></div></div>',
+            ]);
+
+            return false;
+        }
+    }
+
     public function saveForm($end = false): bool
     {
 
@@ -576,7 +675,6 @@ class Jobform extends Component
                     $this->validate();
                 } else {
                     $this->validate([
-                        'analise.postes'     => 'required|numeric',
                         'analise.info'       => 'nullable|string',
                         'analise.conclusion' => 'required|min:1',
                     ]);
@@ -657,7 +755,14 @@ class Jobform extends Component
             return;
         }
 
-        $this->validate(['analise.conclusion' => 'required|min:1']);
+        // Resultado e, com D5, número e empresa: conferidos antes da confirmação, com aviso (não só depois, no save).
+        if (!$this->validatesForFinish(['analise.conclusion' => 'required|min:1'])) {
+            return;
+        }
+
+        if ($this->five && !$this->validatesForFinish(['five.note_d5' => 'required|numeric', 'five.company_id' => 'required|exists:companies,id'])) {
+            return;
+        }
 
         if ($this->creatingD5 && !$this->five) {
             try {

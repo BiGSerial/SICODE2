@@ -1,0 +1,75 @@
+// Passo a passo do encerramento (docs/PADRAO_TELAS.md §9.1): <x-ops.finish-steps> no fim do formulário e <x-ops.finish-pending>
+// no rodapé. Cor só por var(--ops-finish-*) (resources/sass/ops/_tokens.scss).
+
+.ops-finish-steps {
+    margin: 0 0 1.5rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--ops-finish-line);
+    border-radius: .75rem;
+    background: var(--ops-finish-bg);
+    color: var(--ops-finish-ink);
+}
+
+.ops-finish-steps-title {
+    margin: 0 0 .75rem;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.ops-finish-steps-list {
+    display: grid;
+    gap: .6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ops-finish-step {
+    display: flex;
+    align-items: flex-start;
+    gap: .6rem;
+}
+
+.ops-finish-step-icon {
+    flex: none;
+    font-size: 1.25rem;
+    line-height: 1.2;
+}
+
+.ops-finish-step-label {
+    font-weight: 600;
+}
+
+.ops-finish-step-hint {
+    font-size: .85rem;
+    color: var(--ops-finish-muted);
+}
+
+.ops-finish-step.is-ok {
+    .ops-finish-step-icon { color: var(--ops-finish-ok); }
+    .ops-finish-step-label { color: var(--ops-finish-muted); text-decoration: line-through; }
+}
+
+.ops-finish-step.is-pending .ops-finish-step-icon { color: var(--ops-finish-pending); }
+.ops-finish-step.is-final .ops-finish-step-icon { color: var(--ops-finish-final); }
+
+.ops-finish-pending {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    margin-right: auto;
+    padding: .3rem .65rem;
+    border-radius: 999px;
+    font-size: .85rem;
+    font-weight: 600;
+    color: var(--ops-finish-pending);
+    background: var(--ops-finish-pending-soft);
+    text-decoration: none;
+
+    &:hover { text-decoration: underline; }
+
+    &.is-ready {
+        color: var(--ops-finish-ok);
+        background: transparent;
+    }
+}
