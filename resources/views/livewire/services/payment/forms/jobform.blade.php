@@ -148,7 +148,7 @@
                                                 <label class="form-label">Número da D5 <span
                                                         class="text-danger">*</span></label>
                                                 <input type="text" class="form-control border border-secondary"
-                                                    wire:model.debounce.500ms="five.note_d5" placeholder="Insira o numero da D5"
+                                                    wire:model.live.debounce.500ms="five.note_d5" placeholder="Insira o numero da D5"
                                                     @disabled($five->is_supervisioned)>
                                                 @error('five.note_d5')
                                                     <small class="text-danger">{{ $message }}</small>
@@ -159,7 +159,7 @@
                                                 <label class="form-label">Empresa <span
                                                         class="text-danger">*</span></label>
                                                 <select class="form-select border border-secondary"
-                                                    wire:model="five.company_id" @disabled($five->is_supervisioned)>
+                                                    wire:model.live="five.company_id" @disabled($five->is_supervisioned)>
                                                     <option value="">Selecione...</option>
                                                     @foreach ($companies as $company)
                                                         <option value="{{ $company->id }}">{{ $company->name }}
@@ -175,7 +175,7 @@
                                                 <label class="form-label">Motivo D5 <span
                                                         class="text-danger">*</span></label>
                                                 <select class="form-select border border-secondary"
-                                                    wire:model.defer="five.reason" @disabled(true)>
+                                                    wire:model="five.reason" @disabled(true)>
                                                     <option value="">Selecione...</option>
                                                     @foreach (SelectOptions::getD5Reasons() as $reasonD5)
                                                         <option value="{{ $reasonD5->value }}">{{ $reasonD5->reason }}
@@ -191,7 +191,7 @@
                                                 <label class="form-label">Codificação <span
                                                         class="text-danger">*</span></label>
                                                 <select class="form-select border border-secondary"
-                                                    wire:model.defer="five.codify" @disabled(true)>
+                                                    wire:model="five.codify" @disabled(true)>
                                                     <option value="">Selecione...</option>
                                                     @foreach (SelectOptions::getD5codify() as $codifyD5)
                                                         <option value="{{ $codifyD5->value }}">{{ $codifyD5->reason }}
@@ -207,7 +207,7 @@
                                                 <label class="form-label">Local de Instalação <span
                                                         class="text-danger">*</span></label>
                                                 <input type="text" class="form-control border border-secondary"
-                                                    wire:model.defer="five.loc_install" placeholder=""
+                                                    wire:model="five.loc_install" placeholder=""
                                                     @disabled(true)>
                                                 @error('five.loc_install')
                                                     <small class="text-danger">{{ $message }}</small>
@@ -217,7 +217,7 @@
                                             <div class="col-md-2">
                                                 <label class="form-label">Conjunto</label>
                                                 <input type="text" class="form-control border border-secondary"
-                                                    wire:model.defer="five.conjunto" placeholder="Ex.: 12"
+                                                    wire:model="five.conjunto" placeholder="Ex.: 12"
                                                     @disabled($five->is_supervisioned)>
                                                 @error('five.conjunto')
                                                     <small class="text-danger">{{ $message }}</small>
@@ -227,7 +227,7 @@
                                             <div class="col-md-3">
                                                 <label class="form-label">Elemento PEP</label>
                                                 <input type="text" class="form-control border border-secondary"
-                                                    wire:model.defer="five.pep" placeholder="Ex.: PEP-123"
+                                                    wire:model="five.pep" placeholder="Ex.: PEP-123"
                                                     @disabled($five->is_supervisioned)>
                                                 @error('five.pep')
                                                     <small class="text-danger">{{ $message }}</small>
@@ -236,7 +236,7 @@
 
                                             <div class="col-md-6">
                                                 <label class="form-label">Descrição</label>
-                                                <textarea rows="3" class="form-control border border-secondary" wire:model.defer="five.description"
+                                                <textarea rows="3" class="form-control border border-secondary" wire:model="five.description"
                                                     placeholder="Detalhe o apontamento e a correção esperada" @disabled(true)></textarea>
                                                 @error('five.description')
                                                     <small class="text-danger">{{ $message }}</small>
@@ -248,7 +248,7 @@
                                                     <label class="form-label">Despachado em</label>
                                                     <input type="datetime-local"
                                                         class="form-control border border-secondary"
-                                                        wire:model="five.dispatch_at" disabled>
+                                                        wire:model.live="five.dispatch_at" disabled>
                                                     @error('five.dispatch_at')
                                                         <small class="text-danger">{{ $message }}</small>
                                                     @enderror
@@ -260,7 +260,7 @@
                                                     <label class="form-label">Supervisionado em</label>
                                                     <input type="datetime-local"
                                                         class="form-control border border-secondary"
-                                                        wire:model="five.supervisioned_at" disabled>
+                                                        wire:model.live="five.supervisioned_at" disabled>
                                                     @error('five.supervisioned_at')
                                                         <small class="text-danger">{{ $message }}</small>
                                                     @enderror
@@ -270,7 +270,7 @@
                                                     <label class="form-label">Pago em</label>
                                                     <input type="datetime-local"
                                                         class="form-control border border-secondary"
-                                                        wire:model="five.payed_at" disabled>
+                                                        wire:model.live="five.payed_at" disabled>
                                                     @error('five.payed_at')
                                                         <small class="text-danger">{{ $message }}</small>
                                                     @enderror
@@ -533,7 +533,7 @@
                                                     <div class="col-md-6">
                                                         <label class="form-label">Fiscal que encerrou a atividade <span class="close-required">*</span></label>
                                                         <select class="form-select border border-secondary @error('d5Fiscal') is-invalid @enderror"
-                                                            wire:model="d5Fiscal">
+                                                            wire:model.live="d5Fiscal">
                                                             <option value="">Selecione...</option>
                                                             <option value="{{ \App\Services\Payment\PaymentD5CreationService::NO_FISCAL }}">Nenhum (não houve fiscal na atividade anterior)</option>
                                                             @foreach ($this->d5FiscalOptions as $fiscalOption)
@@ -568,12 +568,12 @@
                                                     <div class="col-md-3">
                                                         <label class="form-label">Número da D5 <span class="close-required">*</span></label>
                                                         <input type="text" class="form-control border border-secondary"
-                                                            wire:model.debounce.500ms="newD5.note_d5" placeholder="Insira o número da D5">
+                                                            wire:model.live.debounce.500ms="newD5.note_d5" placeholder="Insira o número da D5">
                                                         @error('newD5.note_d5') <small class="text-danger">{{ $message }}</small> @enderror
                                                     </div>
                                                     <div class="col-md-3">
                                                         <label class="form-label">Empresa <span class="close-required">*</span></label>
-                                                        <select class="form-select border border-secondary" wire:model="newD5.company_id">
+                                                        <select class="form-select border border-secondary" wire:model.live="newD5.company_id">
                                                             <option value="">Selecione...</option>
                                                             @foreach ($companies as $company)
                                                                 <option value="{{ $company->id }}">{{ $company->name }}</option>
@@ -583,7 +583,7 @@
                                                     </div>
                                                     <div class="col-md-3">
                                                         <label class="form-label">Motivo <span class="close-required">*</span></label>
-                                                        <select class="form-select border border-secondary" wire:model="newD5.reason">
+                                                        <select class="form-select border border-secondary" wire:model.live="newD5.reason">
                                                             <option value="">Selecione...</option>
                                                             @foreach (SelectOptions::getD5Reasons() as $reasonD5)
                                                                 <option value="{{ $reasonD5->value }}">{{ $reasonD5->reason }}</option>
@@ -593,7 +593,7 @@
                                                     </div>
                                                     <div class="col-md-3">
                                                         <label class="form-label">Código <span class="close-required">*</span></label>
-                                                        <select class="form-select border border-secondary" wire:model="newD5.codify">
+                                                        <select class="form-select border border-secondary" wire:model.live="newD5.codify">
                                                             <option value="">Selecione...</option>
                                                             @foreach (SelectOptions::getD5codify() as $codifyD5)
                                                                 <option value="{{ $codifyD5->value }}">{{ $codifyD5->reason }}</option>
@@ -604,22 +604,22 @@
                                                     <div class="col-md-4">
                                                         <label class="form-label">Local de Instalação <span class="close-required">*</span></label>
                                                         <input type="text" class="form-control border border-secondary"
-                                                            wire:model.debounce.500ms="newD5.loc_install" placeholder="Ex.: 708-EP-00459941">
+                                                            wire:model.live.debounce.500ms="newD5.loc_install" placeholder="Ex.: 708-EP-00459941">
                                                         @error('newD5.loc_install') <small class="text-danger">{{ $message }}</small> @enderror
                                                     </div>
                                                     <div class="col-md-4">
                                                         <label class="form-label">Conjunto</label>
                                                         <input type="text" class="form-control border border-secondary"
-                                                            wire:model.defer="newD5.conjunto" placeholder="Ex.: 12">
+                                                            wire:model="newD5.conjunto" placeholder="Ex.: 12">
                                                     </div>
                                                     <div class="col-md-4">
                                                         <label class="form-label">PEP</label>
                                                         <input type="text" class="form-control border border-secondary"
-                                                            wire:model.defer="newD5.pep" placeholder="Ex.: PEP-123">
+                                                            wire:model="newD5.pep" placeholder="Ex.: PEP-123">
                                                     </div>
                                                     <div class="col-md-12">
                                                         <label class="form-label">Observações da D5</label>
-                                                        <textarea class="form-control border border-secondary" rows="4" wire:model.defer="newD5.description"
+                                                        <textarea class="form-control border border-secondary" rows="4" wire:model="newD5.description"
                                                             placeholder="Descreva os apontamentos da D5"></textarea>
                                                     </div>
                                                     <div class="col-md-6">
@@ -671,7 +671,7 @@
                                                     class="close-required">*</span></label>
                                             <select id="resultado"
                                                 class="form-select border border-secondary @error('analise.conclusion') is-invalid @enderror"
-                                                wire:model="analise.conclusion">
+                                                wire:model.live="analise.conclusion">
                                                 <option value="">Selecione...</option>
                                                 <x-conclusion-options list="pagamento" :current="data_get($analise, 'conclusion')" />
                                             </select>
@@ -690,7 +690,7 @@
                                                     @foreach ($this->closeFinalScopeOptions() as $scopeOption)
                                                         <label class="form-check d-flex align-items-center gap-2 m-0">
                                                             <input class="form-check-input" type="checkbox"
-                                                                wire:model="closeFinalScopeSelections.{{ $scopeOption['scope'] }}">
+                                                                wire:model.live="closeFinalScopeSelections.{{ $scopeOption['scope'] }}">
                                                             <span class="badge {{ $scopeOption['class'] }}">{{ $scopeOption['label'] }}</span>
                                                         </label>
                                                     @endforeach
@@ -776,13 +776,13 @@
                                                 </div>
                                                 <div class="col-md-6" data-tour="medicao.carta-sem">
                                                     <div class="form-check mb-2">
-                                                        <input class="form-check-input" type="checkbox" id="noPaymentLetter" wire:model="noPaymentLetter">
+                                                        <input class="form-check-input" type="checkbox" id="noPaymentLetter" wire:model.live="noPaymentLetter">
                                                         <label class="form-check-label" for="noPaymentLetter">Não há carta de pagamento</label>
                                                     </div>
                                                     @if ($noPaymentLetter)
                                                         <label class="form-label" for="noPaymentLetterReason">Motivo <span class="close-required">*</span></label>
                                                         <textarea id="noPaymentLetterReason" rows="3" class="form-control border border-secondary" maxlength="2000"
-                                                            wire:model.debounce.500ms="noPaymentLetterReason" placeholder="Explique por que esta medição não tem carta (fica registrado para auditoria)."></textarea>
+                                                            wire:model.live.debounce.500ms="noPaymentLetterReason" placeholder="Explique por que esta medição não tem carta (fica registrado para auditoria)."></textarea>
                                                         <div class="close-help">Mínimo de {{ \App\Services\Payment\Letters\PaymentLetterService::MIN_REASON }} caracteres ({{ mb_strlen(trim($noPaymentLetterReason)) }} até agora).</div>
                                                     @endif
                                                 </div>
@@ -810,7 +810,7 @@
                                                 </span>
                                             </label>
                                             <textarea id="infoTextArea2" rows="5" class="form-control border border-secondary"
-                                                wire:model.defer="analise.info" placeholder="{{ $production?->partial ? 'Contextualize a medição da parcial ou demais observações.' : 'Contextualize a medição, liberação de D5 ou demais observações.' }}"></textarea>
+                                                wire:model="analise.info" placeholder="{{ $production?->partial ? 'Contextualize a medição da parcial ou demais observações.' : 'Contextualize a medição, liberação de D5 ou demais observações.' }}"></textarea>
                                         </div>
                                     </div>
                                 </div>
@@ -829,7 +829,7 @@
                                 </button>
 
                                 <button type="button" class="btn btn-warning"
-                                    wire:click="$emitTo('components.pausenote.pausenote2', 'stop_note', {{ $production }})">
+                                    wire:click="$dispatchTo('components.pausenote.pausenote2', 'stop_note', [{{ $production }}])">
                                     <i class="ri-pause-line me-1"></i> PAUSAR
                                 </button>
 

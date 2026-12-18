@@ -347,23 +347,23 @@
                     @if ($modal === 'reschedule')
                         <div class="col-md-4">
                             <label class="form-label" for="ws-new-date">Nova data</label>
-                            <input id="ws-new-date" type="date" class="form-control" wire:model.defer="form.planned_date">
+                            <input id="ws-new-date" type="date" class="form-control" wire:model="form.planned_date">
                             @error($field('planned_date')) <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                         </div>
                         <div class="col-md-4">
                             <label class="form-label" for="ws-new-start">Início</label>
-                            <input id="ws-new-start" type="time" class="form-control" wire:model.defer="form.start_time">
+                            <input id="ws-new-start" type="time" class="form-control" wire:model="form.start_time">
                             @error($field('start_time')) <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                         </div>
                         <div class="col-md-4">
                             <label class="form-label" for="ws-new-end">Término</label>
-                            <input id="ws-new-end" type="time" class="form-control" wire:model.defer="form.end_time">
+                            <input id="ws-new-end" type="time" class="form-control" wire:model="form.end_time">
                             @error($field('end_time')) <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                         </div>
                     @else
                         <div class="col-md-4">
                             <label class="form-label" for="ws-executed">% executado</label>
-                            <input id="ws-executed" type="number" min="0" max="100" class="form-control" wire:model.defer="form.executed_percent">
+                            <input id="ws-executed" type="number" min="0" max="100" class="form-control" wire:model="form.executed_percent">
                             @error($field('executed_percent')) <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                         </div>
                     @endif
@@ -375,7 +375,7 @@
                 <p class="ops-modal-note">Corrija o que a parceira propôs e aprove: a programação vira oficial com os seus dados. A proposta original fica no histórico ("Aprovou com ajuste") e a parceira vê a data aprovada no portal.</p>
                 @include('livewire.work-schedules.partials.grid-fields', ['withDate' => true, 'internal' => true])
                 <label class="form-label mt-3" for="ws-adjust-reason">Por que ajustou (opcional, fica no histórico)</label>
-                <textarea id="ws-adjust-reason" rows="2" class="form-control" maxlength="2000" wire:model.defer="form.adjust_reason" placeholder="Ex.: data depois do vencimento; equipe de LV só disponível na terça"></textarea>
+                <textarea id="ws-adjust-reason" rows="2" class="form-control" maxlength="2000" wire:model="form.adjust_reason" placeholder="Ex.: data depois do vencimento; equipe de LV só disponível na terça"></textarea>
                 @error($field('adjust_reason')) <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                 @error($field('return_reason')) <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
             @endif
@@ -383,35 +383,35 @@
             @if ($modal === 'cancel')
                 <p class="ops-modal-note">A programação não é apagada: fica no histórico como cancelada e deixa de contar. Se nenhuma outra cobrir a ordem, a obra volta para "Sem programação".</p>
                 <label class="form-label" for="ws-cancel">Motivo do cancelamento</label>
-                <textarea id="ws-cancel" rows="3" class="form-control" maxlength="2000" wire:model.defer="form.cancel_reason"></textarea>
+                <textarea id="ws-cancel" rows="3" class="form-control" maxlength="2000" wire:model="form.cancel_reason"></textarea>
                 @error($field('cancel_reason')) <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
             @endif
 
             @if ($modal === 'send')
                 <p class="ops-modal-note">A obra vai para {{ $b['company'] ?? 'a parceira da contratação' }}, que passa a vê-la no portal e propõe a data. A proposta aparece aqui para você aprovar ou devolver.</p>
                 <label class="form-label" for="ws-send-message">Orientação para a parceira (opcional)</label>
-                <textarea id="ws-send-message" rows="3" class="form-control" maxlength="2000" wire:model.defer="form.message"></textarea>
+                <textarea id="ws-send-message" rows="3" class="form-control" maxlength="2000" wire:model="form.message"></textarea>
                 @error($field('note')) <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
             @endif
 
             @if ($modal === 'withdraw')
                 <p class="ops-modal-note">A parceira deixa de ver a obra. Datas que ela propôs e você ainda não aprovou são canceladas; tudo fica no histórico.</p>
                 <label class="form-label" for="ws-withdraw">Motivo</label>
-                <textarea id="ws-withdraw" rows="3" class="form-control" maxlength="2000" wire:model.defer="form.close_reason"></textarea>
+                <textarea id="ws-withdraw" rows="3" class="form-control" maxlength="2000" wire:model="form.close_reason"></textarea>
                 @error($field('close_reason')) <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
             @endif
 
             @if ($modal === 'return')
                 <p class="ops-modal-note">A data volta para a parceira com o motivo, e ela propõe outra. A proposta devolvida fica no histórico.</p>
                 <label class="form-label" for="ws-return">Por que a data não serve</label>
-                <textarea id="ws-return" rows="3" class="form-control" maxlength="2000" wire:model.defer="form.return_reason" placeholder="Ex.: depois do vencimento da nota; material ainda não liberado"></textarea>
+                <textarea id="ws-return" rows="3" class="form-control" maxlength="2000" wire:model="form.return_reason" placeholder="Ex.: depois do vencimento da nota; material ainda não liberado"></textarea>
                 @error($field('return_reason')) <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
             @endif
 
             @if ($modal === 'report_return')
                 <p class="ops-modal-note">A parceira informou {{ $current?->reported_percent }}%{{ $current?->report_note ? ' (' . $current->report_note . ')' : '' }}. A execução volta para ela com o motivo e ela digita de novo na grade dela. Fica no histórico.</p>
                 <label class="form-label" for="ws-report-return">O que está errado</label>
-                <textarea id="ws-report-return" rows="3" class="form-control" maxlength="2000" wire:model.defer="form.report_return_reason" placeholder="Ex.: a fiscalização viu só metade do trecho executado"></textarea>
+                <textarea id="ws-report-return" rows="3" class="form-control" maxlength="2000" wire:model="form.report_return_reason" placeholder="Ex.: a fiscalização viu só metade do trecho executado"></textarea>
                 @error($field('report_return_reason')) <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
             @endif
 

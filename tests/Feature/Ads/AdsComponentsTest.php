@@ -174,12 +174,12 @@ it('entrega do fiscal pela tela: recusa ADS de outra ordem sem guardar o arquivo
         ->set('file', $upload([['2000', 'X', 10057221, 'TRAFO', 'PEÇ', 1, 1, 10, '200000009999']]))
         ->call('deliver');
 
-    expect(collect($c->payload['effects']['dispatches'] ?? [])->pluck('event')->all())->toBe(['ops-error'])
-        ->and($c->payload['effects']['dispatches'][0]['data']['message'])->toContain(ErrorCode::AdsOrderMismatch->code())
+    expect(collect($c->browserEvents())->pluck('event')->all())->toBe(['ops-error'])
+        ->and($c->browserEvents()[0]['data']['message'])->toContain(ErrorCode::AdsOrderMismatch->code())
         ->and(AdsExtraction::count())->toBe(0)
         ->and(File::count())->toBe(0);
 
-    $c->set('file', $upload(adsRows()))->call('deliver')->assertEmitted('adsDeliveryChanged')->assertSee('Entregue');
+    $c->set('file', $upload(adsRows()))->call('deliver')->assertDispatched('adsDeliveryChanged')->assertSee('Entregue');
 
     $ex = AdsExtraction::firstOrFail();
     expect($ex->source)->toBe('fiscal')
@@ -268,7 +268,7 @@ it('Comparar ADS na lista da Medição: modal com as versões atuais, "Conferido
         ->assertSee('Comparar ADS · Nota/OV 4001000001')->assertSee('Conferir diferenças')->assertSee('Só na parceira');
 
     $c->call('requestCorrection');
-    expect(collect($c->payload['effects']['dispatches'] ?? [])->pluck('event')->all())->toBe(['ops-error'])
+    expect(collect($c->browserEvents())->pluck('event')->all())->toBe(['ops-error'])
         ->and(AdsComparison::count())->toBe(0);
 
     $c->call('checked')->assertSee('Última decisão: Conferido');

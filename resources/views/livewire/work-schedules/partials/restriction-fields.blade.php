@@ -5,7 +5,7 @@
 @endphp
                     <div class="col-md-4">
                         <label class="form-label" for="ws-resp">Responsabilidade{{ !empty($partialHint) ? ' (se parcial)' : '' }}</label>
-                        <select id="ws-resp" class="form-select" wire:model.defer="form.restriction_responsibility">
+                        <select id="ws-resp" class="form-select" wire:model="form.restriction_responsibility">
                             <option value="">Escolha…</option>
                             @foreach ($options['responsibilities'] as $value => $label)
                                 <option value="{{ $value }}">{{ $label }}</option>
@@ -15,7 +15,7 @@
                     </div>
                     <div class="col-md-8">
                         <label class="form-label" for="ws-reason">Motivo da restrição</label>
-                        <select id="ws-reason" class="form-select" wire:model.defer="form.restriction_reason_id">
+                        <select id="ws-reason" class="form-select" wire:model="form.restriction_reason_id">
                             <option value="">{{ $options['reasons']->isEmpty() ? 'Nenhum motivo cadastrado: descreva abaixo' : 'Escolha…' }}</option>
                             @foreach ($options['reasons'] as $id => $name)
                                 <option value="{{ $id }}">{{ $name }}</option>
@@ -25,6 +25,6 @@
                     </div>
                     <div class="col-12">
                         <label class="form-label" for="ws-rnote">Observação da restrição</label>
-                        <textarea id="ws-rnote" rows="2" class="form-control" maxlength="2000" wire:model.defer="form.restriction_note"></textarea>
+                        <textarea id="ws-rnote" rows="2" class="form-control" maxlength="2000" wire:model="form.restriction_note"></textarea>
                         @error($field('restriction_note')) <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                     </div>

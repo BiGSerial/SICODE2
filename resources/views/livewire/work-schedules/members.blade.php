@@ -38,7 +38,7 @@
 
     <section class="ops-toolbar" aria-label="Busca das regionais">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar regional, região ou pessoa" label="Buscar regional, região ou pessoa" />
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar regional, região ou pessoa" label="Buscar regional, região ou pessoa" />
 
             <span class="ops-toolbar-spacer"></span>
 

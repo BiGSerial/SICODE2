@@ -39,8 +39,8 @@
 
     <section class="ops-toolbar" aria-label="Busca e prazo">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota ou OV" label="Buscar nota ou OV" />
-            <x-ops.segmented name="workScheduleSentDeadline" label="Prazo contra o vencimento da nota" wire:model="prazo"
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota ou OV" label="Buscar nota ou OV" />
+            <x-ops.segmented name="workScheduleSentDeadline" label="Prazo contra o vencimento da nota" wire:model.live="prazo"
                 :options="['' => 'Todas', \App\Services\WorkSchedules\WorkScheduleDeadline::LATE => ($tab === 'aguardando' ? 'Vencimento já passou' : 'Após o vencimento') . ' (' . $fmt($late) . ')']" />
             <span class="ops-toolbar-spacer"></span>
             <a class="ops-chips-clear" href="{{ route('work_schedule.pending') }}"><i class="ri-briefcase-4-line" aria-hidden="true"></i> Ir para a carteira</a>
@@ -292,7 +292,7 @@
                     <thead>
                         <tr>
                             @if ($canProgram)
-                                <th><input class="form-check-input" type="checkbox" wire:model="selectAll" wire:click="setSelectAll" @checked($selectAll) aria-label="Marcar todas as propostas da página"></th>
+                                <th><input class="form-check-input" type="checkbox" wire:model.live="selectAll" wire:click="setSelectAll" @checked($selectAll) aria-label="Marcar todas as propostas da página"></th>
                             @endif
                             <th>Nota/OV</th>
                             <th class="is-left">Município</th>
@@ -309,7 +309,7 @@
                         @foreach ($rows as $row)
                             <tr wire:key="sent-proposal-{{ $row['id'] }}">
                                 @if ($canProgram)
-                                    <td><input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model.defer="selected" @change="recount()" aria-label="Marcar a proposta da obra {{ $row['note'] }}"></td>
+                                    <td><input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model="selected" @change="recount()" aria-label="Marcar a proposta da obra {{ $row['note'] }}"></td>
                                 @endif
                                 <td><x-ops.note :note="$row['note']" :sub="$row['type']" /></td>
                                 <td class="is-left">
@@ -376,7 +376,7 @@
         <x-ops.modal title="Devolver à parceira" :eyebrow="((int) $returning->Note->type_note === 2 ? 'OV ' : 'Nota ') . $returning->Note->note . ' · ' . $returning->planned_date->format('d/m/Y')" close="closeReturn">
             <p class="ops-modal-note">A data volta para a parceira com o motivo, e ela propõe outra. A proposta devolvida fica no histórico da obra.</p>
             <label class="form-label" for="ws-return-reason">Por que a data não serve</label>
-            <textarea id="ws-return-reason" rows="3" class="form-control" maxlength="2000" wire:model.defer="returnReason" placeholder="Ex.: depois do vencimento da nota; material ainda não liberado"></textarea>
+            <textarea id="ws-return-reason" rows="3" class="form-control" maxlength="2000" wire:model="returnReason" placeholder="Ex.: depois do vencimento da nota; material ainda não liberado"></textarea>
             @error('returnReason') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
             <x-slot name="footer">
                 <button type="button" class="btn btn-outline-secondary" wire:click="closeReturn">Fechar</button>
@@ -390,7 +390,7 @@
             <p class="ops-modal-note">Corrija o que a parceira propôs e aprove: a programação vira oficial com os seus dados. A proposta original fica no histórico da obra ("Aprovou com ajuste") e a parceira vê a data aprovada no portal.</p>
             @include('livewire.work-schedules.partials.grid-fields', ['withDate' => true, 'internal' => true])
             <label class="form-label mt-3" for="ws-adjust-reason">Por que ajustou (opcional, fica no histórico)</label>
-            <textarea id="ws-adjust-reason" rows="2" class="form-control" maxlength="2000" wire:model.defer="form.adjust_reason" placeholder="Ex.: data depois do vencimento; equipe de LV só disponível na terça"></textarea>
+            <textarea id="ws-adjust-reason" rows="2" class="form-control" maxlength="2000" wire:model="form.adjust_reason" placeholder="Ex.: data depois do vencimento; equipe de LV só disponível na terça"></textarea>
             @error('form.return_reason') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
             <x-slot name="footer">
                 <button type="button" class="btn btn-outline-secondary" wire:click="closeAdjust">Fechar</button>
@@ -406,7 +406,7 @@
             <div class="row g-3">
                 <div class="col-md-4">
                     <label class="form-label" for="ws-executed">% executado</label>
-                    <input id="ws-executed" type="number" min="0" max="100" class="form-control" wire:model.defer="form.executed_percent">
+                    <input id="ws-executed" type="number" min="0" max="100" class="form-control" wire:model="form.executed_percent">
                     @error('form.executed_percent') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                 </div>
                 @include('livewire.work-schedules.partials.restriction-fields', ['partialHint' => true])
@@ -422,7 +422,7 @@
         <x-ops.modal title="Devolver o informe" :eyebrow="((int) $returningReport->Note->type_note === 2 ? 'OV ' : 'Nota ') . $returningReport->Note->note . ' · ' . $returningReport->planned_date->format('d/m/Y')" close="closeConfirm">
             <p class="ops-modal-note">A parceira informou {{ $returningReport->reported_percent }}%. O informe volta para ela com o motivo e ela informa de novo. Fica no histórico da obra.</p>
             <label class="form-label" for="ws-report-return">O que está errado no informe</label>
-            <textarea id="ws-report-return" rows="3" class="form-control" maxlength="2000" wire:model.defer="returnReason" placeholder="Ex.: a fiscalização viu só metade do trecho executado"></textarea>
+            <textarea id="ws-report-return" rows="3" class="form-control" maxlength="2000" wire:model="returnReason" placeholder="Ex.: a fiscalização viu só metade do trecho executado"></textarea>
             @error('returnReason') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
             <x-slot name="footer">
                 <button type="button" class="btn btn-outline-secondary" wire:click="closeConfirm">Fechar</button>

@@ -9,9 +9,9 @@
                         <p>Só entra a medição do mesmo tipo que está na sua pilha.</p>
                     </div>
                     <div class="ops-segmented" role="radiogroup" aria-label="Tipo do lote">
-                        <input type="radio" class="btn-check" id="lote-final" value="final" wire:model="kind">
+                        <input type="radio" class="btn-check" id="lote-final" value="final" wire:model.live="kind">
                         <label class="ops-segmented-item" for="lote-final">Informes finais</label>
-                        <input type="radio" class="btn-check" id="lote-parcial" value="partial" wire:model="kind">
+                        <input type="radio" class="btn-check" id="lote-parcial" value="partial" wire:model.live="kind">
                         <label class="ops-segmented-item" for="lote-parcial">Informes parciais</label>
                     </div>
                 </div>

@@ -38,7 +38,7 @@
                                 value="{{ ($delivered->File ? $delivered->File->file_name . '.' . strtolower($delivered->File->ext) : 'Entrega da ADS') . ' · v' . $delivered->version . ' · ' . $delivered->created_at->format('d/m/Y') }}">
                         @else
                             <label class="form-label" for="ads-fiscal-file">ADS do fiscal <span class="text-muted fw-normal">· planilhas da Fiscalização</span></label>
-                            <select id="ads-fiscal-file" class="form-select" wire:model="fiscalFileId">
+                            <select id="ads-fiscal-file" class="form-select" wire:model.live="fiscalFileId">
                                 <option value="">{{ $fiscalFiles->isEmpty() ? 'Nenhuma planilha da Fiscalização nesta Nota' : 'Escolha a planilha' }}</option>
                                 @foreach ($fiscalFiles as $f)
                                     <option value="{{ $f->id }}">{{ $f->file_name }}.{{ strtolower($f->ext) }} · {{ $f->created_at?->format('d/m/Y') }}</option>
@@ -166,7 +166,7 @@
                     <div class="d-flex justify-content-between align-items-center mt-3 mb-2">
                         <span><span class="fw-semibold">{{ $showEqual ? 'Todas as linhas' : 'Linhas com diferença' }}</span> <span class="ads-compare__help text-muted">· ordem da Ordem/Diagrama do Check-list</span></span>
                         <label class="form-check form-switch m-0">
-                            <input class="form-check-input" type="checkbox" wire:model="showEqual">
+                            <input class="form-check-input" type="checkbox" wire:model.live="showEqual">
                             <span class="form-check-label">Mostrar iguais</span>
                         </label>
                     </div>

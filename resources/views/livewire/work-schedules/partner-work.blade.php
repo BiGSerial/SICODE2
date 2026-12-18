@@ -102,7 +102,7 @@
                                 <td>
                                     @if ($row['canReport'])
                                         <label class="visually-hidden" for="exec-{{ $row['id'] }}">% executado em {{ $row['date']->format('d/m/Y') }}</label>
-                                        <input id="exec-{{ $row['id'] }}" type="number" min="0" max="100" class="form-control form-control-sm" wire:model.defer="exec.{{ $row['id'] }}">
+                                        <input id="exec-{{ $row['id'] }}" type="number" min="0" max="100" class="form-control form-control-sm" wire:model="exec.{{ $row['id'] }}">
                                         @error('exec.' . $row['id']) <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                                     @elseif ($row['executed'] !== null)
                                         <strong>{{ $row['executed'] }}%</strong>
@@ -115,7 +115,7 @@
                                 <td class="is-left">
                                     @if ($row['canReport'])
                                         <label class="visually-hidden" for="exec-note-{{ $row['id'] }}">O que aconteceu em {{ $row['date']->format('d/m/Y') }}</label>
-                                        <input id="exec-note-{{ $row['id'] }}" type="text" maxlength="2000" class="form-control form-control-sm" wire:model.defer="execNote.{{ $row['id'] }}" placeholder="Obrigatório se executou menos">
+                                        <input id="exec-note-{{ $row['id'] }}" type="text" maxlength="2000" class="form-control form-control-sm" wire:model="execNote.{{ $row['id'] }}" placeholder="Obrigatório se executou menos">
                                         @error('execNote.' . $row['id']) <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                                         @if ($row['reportBack'])
                                             <span class="ops-sub text-truncate" title="O programador devolveu: {{ $row['reportBack'] }}"><i class="ri-arrow-go-back-line" aria-hidden="true"></i> Devolvido: {{ $row['reportBack'] }}</span>

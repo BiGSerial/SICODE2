@@ -96,7 +96,7 @@ class PendingWorkRowPresenter
                 : ['key' => 'nao_enviada', 'label' => 'Não enviada', 'tone' => 'muted', 'hint' => 'Você ainda não enviou a obra a ' . $company . '. Marque a linha e use "Enviar à parceira".', 'sub' => null, 'date' => null, 'deadline' => null];
         }
 
-        $days    = (int) $request->sent_at?->copy()->startOfDay()->diffInDays(now()->startOfDay());
+        $days    = (int) $request->sent_at?->copy()->startOfDay()->diffInDays(now()->startOfDay(), true);
         $partner = $request->Company?->name ?? 'parceira';
         $age     = $days === 0 ? 'enviada hoje' : 'há ' . $days . ($days === 1 ? ' dia' : ' dias');
 

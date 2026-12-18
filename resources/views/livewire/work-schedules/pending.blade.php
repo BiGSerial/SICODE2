@@ -31,11 +31,11 @@
 
     <section class="ops-toolbar" aria-label="Filtros da lista">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Buscar nota, ordem ou PEP" label="Buscar nota, ordem ou PEP" />
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Buscar nota, ordem ou PEP" label="Buscar nota, ordem ou PEP" />
 
-            <x-ops.segmented name="workSchedulePendingType" label="Tipo de obra" wire:model="type" :options="\App\Services\WorkSchedules\PendingWorksQuery::TYPES" />
+            <x-ops.segmented name="workSchedulePendingType" label="Tipo de obra" wire:model.live="type" :options="\App\Services\WorkSchedules\PendingWorksQuery::TYPES" />
 
-            <x-ops.segmented name="workSchedulePendingDeadline" label="Fim planejado da operação 20" wire:model="prazo" :options="\App\Services\WorkSchedules\PendingWorksQuery::DEADLINES" />
+            <x-ops.segmented name="workSchedulePendingDeadline" label="Fim planejado da operação 20" wire:model.live="prazo" :options="\App\Services\WorkSchedules\PendingWorksQuery::DEADLINES" />
 
             <span class="ops-toolbar-spacer"></span>
 
@@ -100,7 +100,7 @@
                     <thead>
                         <tr>
                             @if ($canProgram)
-                                <th><input class="form-check-input" type="checkbox" wire:model="selectAll" wire:click="setSelectAll" @checked($selectAll) aria-label="Marcar as obras da página que ainda não foram enviadas"></th>
+                                <th><input class="form-check-input" type="checkbox" wire:model.live="selectAll" wire:click="setSelectAll" @checked($selectAll) aria-label="Marcar as obras da página que ainda não foram enviadas"></th>
                             @endif
                             <th>Nota/OV</th>
                             <th>Ordem e PEP</th>
@@ -118,7 +118,7 @@
                             <tr wire:key="work-{{ $row['id'] }}">
                                 @if ($canProgram)
                                     <td>
-                                        <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model.defer="selected" @disabled(!$row['canSend']) @change="recount()"
+                                        <input class="form-check-input" type="checkbox" data-ops-row value="{{ $row['id'] }}" wire:model="selected" @disabled(!$row['canSend']) @change="recount()"
                                             aria-label="Marcar a obra {{ $row['note'] }}" title="{{ $row['canSend'] ? 'Marcar para enviar à parceira' : ($row['sending']['key'] === 'sem_parceira' ? 'Obra sem parceira contratada' : 'Já está com a parceira') }}">
                                     </td>
                                 @endif
@@ -179,7 +179,7 @@
         <x-ops.modal title="Enviar à parceira" :eyebrow="count($selected) === 1 ? '1 obra marcada' : count($selected) . ' obras marcadas'" close="closeSend">
             <p class="ops-modal-note">Cada obra vai para a parceira da contratação dela, que passa a vê-la no portal e propõe as datas. As propostas aparecem em "Enviadas à parceira", aba Para aprovar. Obra que já está com a parceira não é enviada de novo.</p>
             <label class="form-label" for="ws-send-message">Orientação para a parceira (opcional)</label>
-            <textarea id="ws-send-message" rows="3" class="form-control" maxlength="2000" wire:model.defer="message" placeholder="Ex.: priorizar antes do vencimento; equipe de linha viva disponível só às terças"></textarea>
+            <textarea id="ws-send-message" rows="3" class="form-control" maxlength="2000" wire:model="message" placeholder="Ex.: priorizar antes do vencimento; equipe de linha viva disponível só às terças"></textarea>
             <x-slot name="footer">
                 <button type="button" class="btn btn-outline-secondary" wire:click="closeSend">Fechar</button>
                 <button type="button" class="btn btn-primary" wire:click="send" wire:loading.attr="disabled" wire:target="send"><i class="ri-send-plane-line" aria-hidden="true"></i> Enviar</button>

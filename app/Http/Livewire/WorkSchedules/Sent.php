@@ -455,7 +455,7 @@ class Sent extends Component
 
     private static function ago(?Carbon $at, string $verb): string
     {
-        $days = (int) $at?->copy()->startOfDay()->diffInDays(now()->startOfDay());
+        $days = (int) $at?->copy()->startOfDay()->diffInDays(now()->startOfDay(), true);
 
         return $days === 0 ? $verb . ' hoje' : $verb . ' há ' . $days . ($days === 1 ? ' dia' : ' dias');
     }
@@ -530,7 +530,7 @@ class Sent extends Component
     private function executionRow(WorkSchedule $s): array
     {
         $work = $this->work($s->Note, $s->Company?->name);
-        $days = (int) $s->planned_date->copy()->startOfDay()->diffInDays(now()->startOfDay());
+        $days = (int) $s->planned_date->copy()->startOfDay()->diffInDays(now()->startOfDay(), true);
 
         return $work + [
             'id'         => $s->id,
