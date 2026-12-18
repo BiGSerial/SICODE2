@@ -29,10 +29,18 @@ function linkActivity(User $user, string $name, string $folder): void
     ServiceUser::create(['user_id' => $user->id, 'service_id' => $service->uuid, 'service' => true, 'dispatch' => false]);
 }
 
-// ---------- Desligado por padrão ----------
+// ---------- Ligado no ES, desligado no SP ----------
 
-it('nasce desligada: ninguém vê nada, nem o superadm', function () {
+it('vem ligada no ES e desligada no SP pelo config', function () {
     config(['sicode.ruleset' => 'es']);
+    expect(SicodeRules::workScheduleEnabled())->toBeTrue();
+
+    config(['sicode.ruleset' => 'sp']);
+    expect(SicodeRules::workScheduleEnabled())->toBeFalse();
+});
+
+it('desligada: ninguém vê nada, nem o superadm', function () {
+    Fixtures::enable(false);
 
     $users = [
         Fixtures::user(['superadm' => true, 'admin' => true, 'management' => true, 'engineer' => true]),

@@ -42,12 +42,12 @@ Isto substitui a importação da planilha (RF08): a proposta (RF09) nasce na tel
 
 ## 2. Ligar e desligar
 
-O módulo **nasce desligado** (regra `work_schedule.enabled`, `SicodeRules::workScheduleEnabled()`). Desligado, os dois gates negam a todos, inclusive ao superadm: o menu some e as rotas respondem 403, até para quem estava com a tela aberta.
+O módulo é controlado pela regra `work_schedule.enabled` (`SicodeRules::workScheduleEnabled()`). Em `config/sicode.php` ele vem **ligado no ES** e **desligado no SP** (sem a chave = desligado). Desligado, os dois gates negam a todos, inclusive ao superadm: o menu some e as rotas respondem 403, até para quem estava com a tela aberta.
 
-Liga-se por região em `system_settings` (vale na hora, sem deploy) ou em `config/sicode.php`:
+`system_settings` tem a palavra final e vale na hora, sem deploy. Para desligar no ES (ou ligar no SP):
 
 ```bash
-php artisan tinker --execute="App\Models\SystemSetting::setValue('sicode.rules.es.work_schedule.enabled', 'true');"
+php artisan tinker --execute="App\Models\SystemSetting::setValue('sicode.rules.es.work_schedule.enabled', 'false');"
 ```
 
 Rode a migration **antes** de ligar (as tabelas são novas). Depois do deploy, rode `php artisan queue:restart`: os workers precisam conhecer os gates e o Job novos.

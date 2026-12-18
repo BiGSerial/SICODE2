@@ -51,8 +51,8 @@ return [
     // obrigatório). 'team' é texto (não Sim/Não): quando false, some e fica nulo.
     // work_report.dd_mode: required (default) | optional | hidden.
     //
-    // work_schedule.enabled: módulo Programação (docs/programacao/README.md). Padrão false = menu, telas e permissões
-    // dele não existem; a região liga aqui ou em system_settings (sicode.rules.{ruleset}.work_schedule.enabled = true).
+    // work_schedule.enabled: módulo Programação (docs/programacao/README.md). Sem a chave = false: menu, telas e permissões
+    // dele não existem. Ligado no ES abaixo; SP desligado. system_settings (sicode.rules.{ruleset}.work_schedule.enabled) tem a palavra final.
     'rules' => [
         'es' => [
             'ads' => [
@@ -133,6 +133,11 @@ return [
                     'ENVIADO PARA CONSTRUÇÃO'      => 'ENVIADO PARA CONSTRUÇÃO',
                     'ARQUIVADO'                    => 'ARQUIVADO',
                 ],
+            ],
+
+            // Programação de obras (docs/programacao/README.md): ligada no ES. SP segue desligado (sem a chave = false).
+            'work_schedule' => [
+                'enabled' => true,
             ],
         ],
 
