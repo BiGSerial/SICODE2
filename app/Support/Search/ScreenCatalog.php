@@ -220,6 +220,12 @@ final class ScreenCatalog
         'partner.admin.users'             => ['Usuários da sua empresa: criar, editar e redefinir senha.', 'criar usuario, senha, acesso'],
         'partner.admin.audit'             => ['O que foi alterado nos usuários da sua empresa.', 'log da parceira'],
 
+        // ---------- Programação de obras (docs/programacao/README.md)
+        'work_schedule.pending'       => ['Obras contratadas e liberadas que ainda não têm data: enviar à parceira ou programar.', 'programacao, programar obra, carteira, sem programacao, sem data, agendar obra, enviar a parceira'],
+        'work_schedule.sent'          => ['Obras enviadas à parceira: aprovar datas, confirmar a execução e cobrar retorno.', 'aprovar data, proposta da parceira, execucao informada, sem retorno, aguardando informe, programadas'],
+        'work_schedule.members'       => ['Quem programa e quem acompanha cada regional.', 'programadores, responsaveis da programacao, cobertura das regionais'],
+        'partner.work_schedule.index' => ['Obras que o programador enviou à sua empresa: propor datas e informar a execução.', 'programacao, propor data, informar execucao, obras para programar'],
+
         // ---------- Administração
         'admin.user.list'                      => ['Criar, editar e bloquear usuários, e redefinir senha.', 'criar usuario, novo usuario, permissao, acesso, senha, bloquear usuario'],
         'admin.user.hierarchy'                 => ['Quem responde a quem.', 'organograma, gestor, equipe'],
@@ -307,6 +313,7 @@ final class ScreenCatalog
         'ads-comparar'          => ['Comparar a ADS da parceira com a do fiscal', 'Na lista da Medição, use Comparar ADS na linha do informe final.', 'comparar ads, diferenca da ads, conferir ads, materiais da ads, excel da ads, processar ads', ['services.accompany'], ['pagamento']],
         'ads-entregar'          => ['Entregar a planilha da ADS ao encerrar', 'No informe final aceito, suba a planilha. Parceira reenviou: envie outra ou Vale a mesma.', 'subir ads, entregar ads, vale a mesma, corrigir ads, ads corrigida, planilha do fiscal', ['services.main'], ['fiscalizacao']],
         'obras-d5'              => ['Ver as pendências D5 das obras informadas', 'Cartão Pendências D5 filtra as obras; o selo abre a linha do tempo do fiscal.', 'pendencia d5, d5 aberta, d5 liberada, d5 realizada, conclusao do fiscal, historico do fiscal, pendencias da obra', ['partner.report.workedlist'], null],
+        'cartas-lote'           => ['Associar cartas de pagamento em lote', 'Em Cartas em lote, suba ORDEM - CENTRO - NOTA/OV; o resumo mostra as que falharam.', 'cartas em lote, varias cartas, subir cartas, associar cartas, carta em massa, lote de cartas', ['services.accompany'], ['pagamento']],
         'carta-pagamento'       => ['Anexar a carta de pagamento', 'Ao encerrar a medição, anexe a carta ou diga por que não há. Com D5, ela fica retida.', 'carta de pagamento, anexar carta, sem carta, reter carta, liberar carta', ['services.accompany'], ['pagamento']],
         'pausar-lista'          => ['Pausar ou encerrar uma obra', 'Abra a obra que está com você: as duas ações ficam no formulário dela.', 'pausar, encerrar obra, finalizar obra, concluir obra, fechar obra', ['services.main'], ['desenho', 'levantamento', 'comissionamento', 'fiscalizacao', 'oexterno']],
         'associar-dd'           => ['Associar DD às notas', 'Relacione o número do DD às notas na lista do despacho.', 'numero de dd, dd, vincular dd', ['dispatch.main'], ['fiscalizacao', 'levantamento']],
@@ -333,6 +340,7 @@ final class ScreenCatalog
     /** Rotas fora da busca. Chave = nome ou prefixo terminado em "*". */
     public const OUT = [
         'admin.company.contracts_list'      => 'Endereço antigo: leva a Empresas e contratos',
+        'work_schedule.index'               => 'Endereço do topo: leva a Sem programação', 'work_schedule.find' => 'Busca da obra dentro da Programação', 'work_schedule.work' => 'Detalhe de um registro', 'partner.work_schedule.work' => 'Detalhe de um registro',
         'login*'                            => 'Acesso ao sistema', 'register' => 'Acesso ao sistema', 'password.*' => 'Acesso ao sistema', 'csrf_token' => 'Técnica', 'pending_alert.*' => 'Aviso que abre sozinho', 'impersonate' => 'Ação da lista de usuários', 'stopImpersonating' => 'Ação do topo',
         'pdf.*'                             => 'Documento de uma obra', 'protests.print' => 'Documento de uma reclamação', 'exports.download' => 'Baixar arquivo', 'files.*' => 'Baixar ou ver um arquivo', 'engineers.payment_letters.preview' => 'Ver um arquivo (carta assinada)',
         '*.show'                            => 'Detalhe de um registro', '*.detail' => 'Detalhe de um registro', '*.view' => 'Detalhe de um registro', '*.view_only' => 'Detalhe de um registro', '*.view_controller' => 'Detalhe de um registro',

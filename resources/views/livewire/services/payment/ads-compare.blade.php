@@ -156,6 +156,13 @@
                         </div>
                     </div>
 
+                    @if (($diff['totals']['missing_value'] ?? 0) > 0)
+                        <div class="ads-compare__alert mt-3">
+                            <i class="ri-error-warning-line fs-5"></i>
+                            <div>{{ $diff['totals']['missing_value'] }} {{ $diff['totals']['missing_value'] === 1 ? 'linha está' : 'linhas estão' }} sem valor: a coluna "Valor" veio com erro na planilha e não há preço unitário para calcular. Ficam fora dos totais e comparam só a quantidade aplicada.</div>
+                        </div>
+                    @endif
+
                     <div class="d-flex justify-content-between align-items-center mt-3 mb-2">
                         <span><span class="fw-semibold">{{ $showEqual ? 'Todas as linhas' : 'Linhas com diferença' }}</span> <span class="ads-compare__help text-muted">· ordem da Ordem/Diagrama do Check-list</span></span>
                         <label class="form-check form-switch m-0">
@@ -214,6 +221,9 @@
                                                 @case('only_fiscal') <x-ops.badge tone="blue" label="Só no fiscal" sm /> @break
                                                 @default <x-ops.badge tone="green" label="Igual" sm />
                                             @endswitch
+                                            @if ($r['missing_value'] ?? false)
+                                                <x-ops.badge tone="muted" icon="ri-error-warning-line" label="Sem valor" sm class="mt-1" hint="A coluna Valor veio com erro na planilha e não há preço unitário para calcular." />
+                                            @endif
                                         </td>
                                     </tr>
                                 @empty

@@ -2,7 +2,7 @@
 
 > Gerado por `php artisan screens:inventory`. Não edite à mão: mude o menu (`*Nav`) ou `App\Support\Search\ScreenCatalog` e rode de novo.
 
-**215** telas · **27** funcionalidades · **21** tutoriais de tela
+**216** telas · **28** funcionalidades · **23** tutoriais de tela
 
 ## Administração
 
@@ -191,6 +191,7 @@
 | Aguardando resolução | Notas D5 · Portal da parceira | Notas D5 para a sua empresa resolver. |
 | Notas rejeitadas | Notas D5 · Portal da parceira | Notas D5 recusadas, para corrigir. |
 | Meu histórico | Notas D5 · Portal da parceira | Notas D5 que a sua empresa já resolveu. |
+| Obras para programar | Programação · Portal da parceira | Obras que o programador enviou à sua empresa: propor datas e informar a execução. |
 | Pendências | Portal da parceira | Pendências do Encerramento para a sua empresa. |
 | Meu histórico | Portal da parceira | Pendências do Encerramento já resolvidas. |
 | Usuários | Administração · Portal da parceira | Usuários da sua empresa: criar, editar e redefinir senha. |
@@ -315,6 +316,7 @@
 |---|---|---|
 | Anexar a carta de pagamento | Acompanhamento · Pagamento · Serviço | carta de pagamento, anexar carta, sem carta, reter carta, liberar carta |
 | Associar DD às notas | Lista para Fiscalização · Fiscalização · Despacho; Lista para Levantamento · Levantamento · Despacho | numero de dd, dd, vincular dd |
+| Associar cartas de pagamento em lote | Acompanhamento · Pagamento · Serviço | cartas em lote, varias cartas, subir cartas, associar cartas, carta em massa, lote de cartas |
 | Assumir uma obra | Lista de Análise · Análise · Serviço; Lista de Analise (inc) · Analise (inc) · Serviço; Lista de Cadastro · Cadastro · Serviço; Lista de Fluxo Reverso · Fluxo Reverso · Serviço; Lista de Pagamento · Pagamento · Serviço; Lista de Pré-análise · Pré-análise · Serviço | assumir obra, pegar obra, auto atribuir, autoatribuicao |
 | Atualizar o pedido de um RI | Aguardando retorno interno · Contratação · Serviço; RIs solicitados · Retorno interno · Contratação · Serviço; RIs solicitados · Retorno interno · Encerramento · Serviço; RIs solicitados · Retorno interno · Entidade Externa · Serviço; RIs solicitados · Retorno interno · Pagamento · Serviço | complementar ri, mudar pedido do ri, corrigir pedido de ri |
 | Buscar várias notas de uma vez | Lista para Análise · Análise · Despacho; Controle de Análise · Análise · Despacho; Lista para Desenho · Desenho · Despacho; Controle de Desenho · Desenho · Despacho; Lista para Fiscalização · Fiscalização · Despacho; Controle de Fiscalização · Fiscalização · Despacho; Lista para Levantamento · Levantamento · Despacho; Controle de Levantamento · Levantamento · Despacho; Lista para Pagamento · Pagamento · Despacho; Controle de Pagamento · Pagamento · Despacho; Lista para Pré-análise · Pré-análise · Despacho; Controle de Pré-análise · Pré-análise · Despacho | colar notas, busca em massa, lista de notas, busca multipla |
@@ -358,9 +360,11 @@
 | Como contratar obras | Contratação | Filtre as aptas e contrate várias de uma vez. |
 | Como conferir o que foi contratado | Contratação | Veja para quem foi e o que ainda espera o SAP. |
 | Como achar onde a obra está | Contratação | Situação, localização e a história da obra. |
+| Como propor as datas | Programação de obras | As obras que o programador enviou à sua empresa. |
 | Como cadastrar sem duplicar | Usuários | Confira se a pessoa já existe, reative e mande o acesso. |
 | Empresas e contratos em uma tela só | Empresas e contratos | Ache, confira a validade e edite tudo no mesmo lugar. |
 | Comparar a ADS da parceira com a do fiscal | Medição e pagamento | Onde fica e para que serve. |
+| Cartas de pagamento em lote | Medição e pagamento | Associe várias cartas às medições da sua pilha de uma vez. |
 | Como baixar a carta de pagamento | Medição e pagamento | Onde ficam as cartas liberadas e como confirmar o recebimento. |
 | Como acompanhar as cartas de pagamento | Medição e pagamento | Situação de cada carta, o termo assinado e o download em massa. |
 | Pendências D5 nas obras informadas | Encerramento | Onde ver se a obra tem D5 e o que o fiscal concluiu. |
@@ -384,6 +388,9 @@
 | `quality.n2:encerrar` | Obras decididas que falta encerrar. |
 | `quality.n2:com-n1` | Obras que você devolveu ao N1. |
 | `quality.n2:empresas` | A situação das obras por empresa. |
+| `work_schedule.pending` | Obras contratadas e liberadas que ainda não têm data: enviar à parceira ou programar. |
+| `work_schedule.sent` | Obras enviadas à parceira: aprovar datas, confirmar a execução e cobrar retorno. |
+| `work_schedule.members` | Quem programa e quem acompanha cada regional. |
 
 ## Fora da busca
 
@@ -445,6 +452,7 @@
 | `partner.closure.work.show` | Detalhe de um registro |
 | `partner.report.reinformWorkreport` | Formulário de um informe |
 | `partner.search.notes.legacy` | Endereço antigo |
+| `partner.work_schedule.work` | Detalhe de um registro |
 | `password.confirm` | Acesso ao sistema |
 | `password.request` | Acesso ao sistema |
 | `password.reset` | Acesso ao sistema |
@@ -503,3 +511,6 @@
 | `tests.productions` | Teste |
 | `wall.v1.screen` | Wall antigo |
 | `wall.v1.show` | Detalhe de um registro |
+| `work_schedule.find` | Busca da obra dentro da Programação |
+| `work_schedule.index` | Endereço do topo: leva a Sem programação |
+| `work_schedule.work` | Detalhe de um registro |

@@ -368,6 +368,11 @@ class Jobform extends Component
             return true;
         }
 
+        // Carta já associada em lote (pela pilha): vale como a anexada aqui.
+        if (!$this->noPaymentLetter && $this->paymentLetterFile === null && ($plan['staged'] ?? null)) {
+            return true;
+        }
+
         return $this->noPaymentLetter
             ? mb_strlen(trim($this->noPaymentLetterReason)) >= PaymentLetterService::MIN_REASON
             : $this->paymentLetterFile !== null;

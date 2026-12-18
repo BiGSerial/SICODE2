@@ -3,6 +3,7 @@
 namespace App\Support\Menu;
 
 use App\Models\User;
+use App\Services\WorkSchedules\WorkScheduleActivity;
 
 /**
  * Definição ÚNICA do menu superior (docs/MenuSuperior.md): a ordem segue o fluxo de trabalho e cada assunto mora em um só lugar.
@@ -17,7 +18,7 @@ final class TopbarNav
     /** Ordem das atividades dentro de cada fase (pasta da atividade). Atividade nova entra no fim até ser posicionada aqui. */
     public const FLOW_ORDER = [
         'cadastro', 'pre_analise', 'analises_pre', 'analises', 'analises_inc', 'desenho', 'oexterno', 'fluxo_reverso',
-        'contratacao', 'levantamento', 'comissionamento', 'fiscalizacao', 'publicacao', 'pagamento',
+        'contratacao', 'programacao', 'levantamento', 'comissionamento', 'fiscalizacao', 'publicacao', 'pagamento',
         'encerramento',
     ];
 
@@ -47,7 +48,9 @@ final class TopbarNav
     /** @return array<string, mixed> */
     private static function activities(User $user): array
     {
-        $links = $user->ToServices()->with('Service')->get()->filter(fn ($link) => $link->Service);
+        // A atividade Programação não tem fila nem despacho genéricos: entra pela linha própria do módulo, logo abaixo.
+        $links = $user->ToServices()->with('Service')->get()
+            ->filter(fn ($link) => $link->Service && $link->Service->folder !== WorkScheduleActivity::FOLDER);
 
         $canDispatch = $user->can('operator');
         $canWork     = $user->can('user');
@@ -83,7 +86,12 @@ final class TopbarNav
             ];
         };
 
-        $rows = $links->map($row)->filter()->sortBy(function ($r) {
+        // A Programação (docs/programacao/README.md) tem telas próprias; a atividade no cadastro só diz quem programa (WorkScheduleRoles).
+        $schedule = $user->can('work_schedule.view')
+            ? [['label' => 'PROGRAMAÇÃO', 'route' => 'work_schedule.index', 'icon' => 'ri-calendar-event-line', 'can' => 'work_schedule.view', 'folder' => 'programacao', 'phase' => 'construction']]
+            : [];
+
+        $rows = $links->toBase()->map($row)->filter()->concat($schedule)->sortBy(function ($r) {
             $pos = array_search($r['folder'], self::FLOW_ORDER, true);
 
             return sprintf('%03d-%s', $pos === false ? 999 : $pos, $r['label']);

@@ -4,6 +4,7 @@ namespace App\Support\Menu;
 
 use App\Services\PartnerAccess\PartnerAccessGate;
 use App\Support\Menu\Concerns\NavBuilders;
+use App\Support\SicodeRules;
 
 /**
  * Menu lateral do PORTAL DA PARCEIRA, no padrão de docs/PADRAO_MENU_LATERAL.md, com tema próprio (`snav--partner`: claro e sóbrio, nas cores
@@ -70,6 +71,11 @@ final class PartnerNav extends SidebarNav
                 self::item('d5-rejeitadas', 'Notas rejeitadas', 'partner.note_d5.returned', 'ri-error-warning-line', [], [['partner.count.d5-open-count', ['returned' => true]]], [], ['can' => 'd5_notes.returned']),
                 self::item('d5-hist', 'Meu histórico', 'partner.note_d5.historic', 'ri-history-line', [], [], [], ['can' => 'd5_notes.history']),
             ], ['can' => 'd5_notes']),
+
+            // Programação de obras: só com o módulo ligado (regra work_schedule.enabled); a permissão do portal vem no `can`.
+            ...(SicodeRules::workScheduleEnabled() ? [self::group('programacao', 'Programação', 'ri-calendar-event-line', [
+                self::item('prog-obras', 'Obras para programar', 'partner.work_schedule.index', 'ri-calendar-todo-line', ['partner.work_schedule.work'], [], [], ['can' => 'work_schedule.list']),
+            ], ['can' => 'work_schedule'])] : []),
 
             self::group('encerramento', 'Encerramento', 'ri-checkbox-circle-line', [
                 self::item('enc-pendencias', 'Pendências', 'partner.closure.issues', 'ri-error-warning-line', ['partner.closure.issue.show', 'partner.closure.work.show'], [['partner.count.closure-issues-count', ['mode' => 'badge']]], [], ['can' => 'closure.issues.list']),

@@ -26,6 +26,25 @@ O que acontece com a carta depende da medição (`PaymentLetterService::plan`):
 
 A data que a parceira vê é sempre a **liberação** (`released_at`), nunca a do anexo (`attached_at`). As duas ficam gravadas.
 
+## Cartas em lote (pela pilha da Medição)
+
+Botão **Cartas em lote** no Acompanhamento da Medição (`Services\Payment\Letters\Batch`, regra em `PaymentLetterBatch`). O usuário
+escolhe se o lote é de **informes finais** ou **parciais**, sobe os arquivos (PDF, JPG ou PNG, até 20 MB cada, até 200 por lote) e associa.
+
+- **Nome do arquivo:** `ORDEM - CENTRO DE TRABALHO - NOTA/OV` (ex.: `200000098587 - ENGELGUA - 4900402693.pdf`; aceita `_` no lugar
+  de ` - ` e ignora o que vier depois da Nota/OV, como ` (1)`).
+- **Casamento:** a ordem acha, na **pilha do usuário** (medições em aberto com ele nesta atividade, sem RI e sem as finalizadas), a obra
+  cujo informe tem a ordem (final: informes do escopo da medição, senão o informe da nota; parcial: a parcial do vínculo). Depois a
+  Nota/OV do nome tem de ser a da obra. O centro de trabalho só aparece no resultado.
+- **Resultado por arquivo** (resumo ao fim, as que não entraram primeiro): Associada · Associada (substituiu a anterior) · Nome fora
+  do padrão · Arquivo não aceito · Lote errado (a medição é do outro tipo) · Ordem fora da sua pilha · Nota/OV não confere ·
+  Repetida no lote (dois arquivos para a mesma obra; vale o primeiro).
+- **Guardada até o encerramento:** a carta é gravada e assinada (`payment_letters.status = staged`, evento `stage`), mas não aparece para
+  a parceira nem para a Engenharia. Carta nova para a mesma medição substitui a anterior (`discarded`).
+- **No encerramento** o bloco da carta avisa "Carta associada em lote" (arquivo, quando e quem). Sem outro arquivo e sem "Não há carta",
+  é ela que vale: o `plan()` decide como sempre (libera, ou retém pela D5) e a carta ganha o vínculo (informe, D5, empresa) e a
+  assinatura do anexo (`from = staged`). Anexar outra ou marcar "Não há carta" descarta a do lote. Tudo vai ao histórico da nota.
+
 ## Assinatura e integridade
 
 - Ao anexar, o sistema grava o **SHA-256 do arquivo** (`payment_letters.sha256`) e a **assinatura do registro**
@@ -89,7 +108,7 @@ D{UF}-590 a 599 (`docs/ERROS.md`).
 
 ## Tutoriais
 
-`carta-pagamento` (lista da parceira, com simulação), `modal-carta-recebimento`, `modal-medicao-encerrar` (antigo `modal-medicao-carta`), `engenharia-cartas` (com
+`carta-pagamento` (lista da parceira, com simulação), `modal-carta-recebimento`, `modal-medicao-encerrar` (antigo `modal-medicao-carta`), `cartas-lote` e `modal-cartas-lote` (envio em lote), `engenharia-cartas` (com
 simulação) e `modal-carta-termo` (`docs/TOURS.md`).
 
 ## Pendente

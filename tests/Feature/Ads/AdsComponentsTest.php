@@ -438,3 +438,129 @@ it('leitura tolerante: colunas em outra ordem, nomes diferentes, cabeçalho abai
     $missing = AdsWorkbookFactory::custom(['A' => 'Oper.', 'B' => 'Código', 'C' => 'Planejado', 'D' => 'Aplicado'], [['A' => 2000, 'B' => 1, 'C' => 1, 'D' => 1]], '200000000001');
     expect(fn () => (new AdsWorkbookReader())->read($missing))->toThrow(AdsComponentsException::class, 'falta: Valor');
 });
+
+it('modelo de SP: "Valor" oculta é lida quando não há "Valor" visível; Ordem e OrdemOper. ocultas continuam de fora', function () {
+    // Como em ADS_IFINAL_17527370 (SP): L "Valor" oculta, P "Ordem" visível; a visível sempre ganha da oculta de mesmo nome.
+    $path = AdsWorkbookFactory::custom(
+        ['A' => 'ID', 'B' => 'Item', 'C' => 'Oper.', 'E' => 'Código', 'G' => 'Unid.', 'H' => 'Planejado', 'I' => 'Aplicado', 'J' => 'Adicional', 'K' => 'Devolvido ', 'L' => 'Valor', 'M' => 'Valor Serviço', 'N' => 'OrdemOper.', 'O' => 'Planejado', 'P' => 'Ordem', 'Q' => 'Valor Material'],
+        [
+            ['A' => 21, 'B' => '0180', 'C' => 2000, 'E' => 10051781, 'G' => 'PEÇ', 'H' => 3, 'I' => 3, 'J' => 0, 'K' => 0, 'L' => 5554.26, 'M' => 0, 'N' => '1800000049352000', 'O' => 99, 'P' => 180000004935, 'Q' => 1851.42],
+            ['A' => 9, 'B' => '0040', 'C' => 2000, 'E' => 30053141, 'G' => 'PEÇ', 'H' => 12, 'I' => 0, 'J' => -12, 'K' => 12, 'L' => 0, 'M' => 0, 'N' => '1800000049352000', 'O' => 99, 'P' => 180000004935, 'Q' => 31.76],
+        ],
+        '0',
+        hidden: ['L', 'M', 'N', 'O', 'Q'],
+    );
+
+    $rows = collect((new AdsWorkbookReader())->read($path)['rows'])->keyBy('material');
+
+    expect($rows)->toHaveCount(2)
+        ->and($rows['10051781']['total_material'])->toBe(5554.26)
+        ->and($rows['10051781']['unit_cost'])->toBe(1851.42)
+        ->and($rows['10051781']['planned'])->toBe(3.0)       // Planejado visível (H), não a oculta (O = 99)
+        ->and($rows['30053141']['removed'])->toBe(12.0)
+        ->and($rows['10051781']['order'])->toBeNull();       // ordem não é lida da aba ADS
+
+    // "Valor" visível e outra "Valor" oculta: vale a visível.
+    $both = AdsWorkbookFactory::custom(
+        ['A' => 'Oper.', 'B' => 'Código', 'C' => 'Planejado', 'D' => 'Aplicado', 'E' => 'Valor', 'F' => 'Valor'],
+        [['A' => 2000, 'B' => 1, 'C' => 1, 'D' => 1, 'E' => 10, 'F' => 777]],
+        '200000000001',
+        hidden: ['E'],
+    );
+
+    expect((new AdsWorkbookReader())->read($both)['rows'][0]['total_material'])->toBe(777.0);
+});
+
+it('operação composta vira o código de 4 dígitos: 180-2000, 190-2000, 2000-180, 2000-0180, OP 2000', function () {
+    $headers = ['A' => 'Oper.', 'B' => 'Código', 'C' => 'Planejado', 'D' => 'Aplicado', 'E' => 'Valor'];
+    $line    = fn (string|int $op, int $mat) => ['A' => $op, 'B' => $mat, 'C' => 1, 'D' => 1, 'E' => 10];
+
+    $path = AdsWorkbookFactory::custom($headers, [
+        $line(2000, 1), $line(2010, 2),
+        $line('180-2000', 3), $line('190-2000', 4), $line('2000-180', 5), $line('2000-0180', 6), $line('0180-2010', 7), $line('OP 2000', 8), $line('180', 9),
+    ], '200000000001');
+
+    $ops = collect((new AdsWorkbookReader())->read($path)['rows'])->pluck('operation', 'material')->all();
+
+    expect($ops)->toBe(['1' => '2000', '2' => '2010', '3' => '2000', '4' => '2000', '5' => '2000', '6' => '2000', '7' => '2010', '8' => '2000', '9' => '180']);
+
+    // Sem operação limpa na aba: vale o grupo de 4 dígitos que não começa com 0 (o Item é "0180").
+    $alone = AdsWorkbookFactory::custom($headers, [$line('0180-2020', 1)], '200000000001');
+    expect((new AdsWorkbookReader())->read($alone)['rows'][0]['operation'])->toBe('2020');
+});
+
+it('"Valor" com erro: calcula por Aplicado × preço unitário (material ou serviço); sem preço fica sem valor, fora dos totais', function () {
+    $path = AdsWorkbookFactory::custom(
+        ['A' => 'Oper.', 'B' => 'Código', 'C' => 'Planejado', 'D' => 'Aplicado', 'E' => 'Valor', 'F' => 'Valor Serviço', 'G' => 'Valor Material'],
+        [
+            ['A' => 2000, 'B' => 1, 'C' => 2, 'D' => 2, 'E' => 20, 'F' => 0, 'G' => 10],               // normal
+            ['A' => '180-2000', 'B' => 2, 'C' => 0, 'D' => 3, 'E' => '#VALUE!', 'F' => 0, 'G' => 4.5],  // erro, material com preço
+            ['A' => '180-2000', 'B' => 3, 'C' => 0, 'D' => 2, 'E' => '#VALUE!', 'F' => 117.33],         // erro, serviço com preço
+            ['A' => '180-2000', 'B' => 4, 'C' => 0, 'D' => 48, 'E' => '#VALUE!'],                       // erro, sem preço
+            ['A' => 2000, 'B' => 5, 'C' => 1, 'D' => 0, 'E' => 0],                                      // nada aplicado: zero, não nulo
+        ],
+        '200000000001',
+        hidden: ['F', 'G'],
+    );
+
+    $rows = collect((new AdsWorkbookReader())->read($path)['rows'])->keyBy('material');
+
+    expect($rows['1']['total_material'])->toBe(20.0)
+        ->and($rows['2']['total_material'])->toBe(13.5)
+        ->and($rows['3']['total_material'])->toBe(234.66)
+        ->and($rows['4']['total_material'])->toBeNull()
+        ->and($rows['4']['unit_cost'])->toBeNull()
+        ->and($rows['5']['total_material'])->toBe(0.0);
+});
+
+it('linha sem valor na comparação: compara só a quantidade, fica fora dos totais e é contada no aviso', function () {
+    $wr      = adsInforme('4001000077');
+    $headers = ['A' => 'Oper.', 'B' => 'Código', 'C' => 'Planejado', 'D' => 'Aplicado', 'E' => 'Valor'];
+    $service = app(AdsExtractionService::class);
+
+    $partner = $service->extractFromPath($wr, AdsWorkbookFactory::custom($headers, [
+        ['A' => 2000, 'B' => 1, 'C' => 2, 'D' => 2, 'E' => 20],
+        ['A' => '180-2000', 'B' => 2, 'C' => 0, 'D' => 48, 'E' => '#VALUE!'],
+    ], '200000000001'), AdsExtraction::SOURCE_PARTNER);
+
+    $fiscal = $service->extractFromPath($wr, AdsWorkbookFactory::custom($headers, [
+        ['A' => 2000, 'B' => 1, 'C' => 2, 'D' => 2, 'E' => 20],
+        ['A' => 2000, 'B' => 2, 'C' => 0, 'D' => 48, 'E' => 96],
+    ], '200000000001'), AdsExtraction::SOURCE_FISCAL);
+
+    $diff = app(AdsComparisonService::class)->diff($partner, $fiscal);
+    $row  = collect($diff['rows'])->firstWhere('material', '2');
+
+    expect($row['status'])->toBe('equal')            // mesma quantidade e a operação "180-2000" casou com 2000
+        ->and($row['partner_total'])->toBeNull()
+        ->and($row['total_diff'])->toBeNull()
+        ->and($row['missing_value'])->toBeTrue()
+        ->and($diff['totals']['missing_value'])->toBe(1)
+        ->and($diff['totals']['partner_total'])->toBe(20.0)
+        ->and($partner->total_material)->toBe(20.0);
+});
+
+it('log SQL das ADS: linha leva informe, origem pelo arquivo, canal só onde processou, e "sem valor" quando a Valor veio com erro', function () {
+    $wr      = adsInforme('4001000088');
+    $service = app(AdsExtractionService::class);
+    $headers = ['A' => 'Oper.', 'B' => 'Código', 'C' => 'Planejado', 'D' => 'Aplicado', 'E' => 'Valor'];
+
+    // ADS da parceira processada à mão na Medição continua sendo origem Parceira.
+    $service->extractFromPath($wr, AdsWorkbookFactory::custom($headers, [
+        ['A' => 2000, 'B' => 1, 'C' => 2, 'D' => 2, 'E' => 20],
+        ['A' => '180-2000', 'B' => 2, 'C' => 0, 'D' => 48, 'E' => '#VALUE!'],
+    ], '200000000001'), AdsExtraction::SOURCE_PARTNER, channel: AdsExtraction::CHANNEL_MANUAL);
+
+    $command = app(\App\Console\Commands\SqlLog\SyncAdsItensToSqlServer::class);
+    $query   = (new ReflectionMethod($command, 'query'))->invoke($command);
+    $map     = new ReflectionMethod($command, 'mapRow');
+    $rows    = $query->orderBy('ai.row_number')->get()->map(fn ($r) => $map->invoke($command, $r));
+
+    expect($rows)->toHaveCount(2)
+        ->and($rows[0])->toMatchArray(['inform_id' => $wr->id, 'note_number' => '4001000088', 'origem' => 'Parceira', 'canal' => 'Medição', 'operacao' => '2000', 'sem_valor' => false, 'is_current' => true, 'ordens_checklist' => '200000000001'])
+        ->and($rows[1]['sem_valor'])->toBeTrue()
+        ->and($rows[1]['total_material'])->toBeNull()
+        ->and($rows[1]['operacao'])->toBe('2000');
+
+    $this->artisan('sicode:sync-log-ads-itens --dry-run')->assertSuccessful(); // fora de produção sem --force: não grava
+});

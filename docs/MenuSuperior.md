@@ -8,7 +8,7 @@ Como o menu superior funciona e como mexer nele. O lateral tem o seu padrão em 
 
 | Menu | O que tem | Regra de organização |
 |---|---|---|
-| ATIVIDADES | Fases PROJETO · CONSTRUÇÃO · PÓS-OBRA; Qualidade e Análise de projeto no topo de Projeto | **Uma linha por atividade**, com o contador da fila e as ações rápidas (Despacho, Controle, Dashboard). Ordem do fluxo em `TopbarNav::FLOW_ORDER` |
+| ATIVIDADES | Fases PROJETO · CONSTRUÇÃO · PÓS-OBRA; Qualidade e Análise de projeto no topo de Projeto; Programação depois da Contratação (só com o módulo ligado) | **Uma linha por atividade**, com o contador da fila e as ações rápidas (Despacho, Controle, Dashboard). Ordem do fluxo em `TopbarNav::FLOW_ORDER` |
 | OCORRÊNCIAS | Reclamações (Despacho / Minha fila), Ocorrências, Cancelamento de notas | O que foge do fluxo normal |
 | ENGENHARIA / RESPONSÁVEL | Viabilidade, Validação de projetos, Informes (+ Cancelamentos na Engenharia, Informe SMC para superadm) | Filas de aprovação por papel; mesma estrutura nos dois |
 | JURÍDICO | Controlador · Executante · Gestão | `LegalNav` |

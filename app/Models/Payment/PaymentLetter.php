@@ -12,6 +12,8 @@ use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany};
  * - `retained`: anexada no 1º ciclo de uma D5, invisível para a parceira até a Medição encerrar a D5.
  * - `released`: disponível para a parceira dona do informe (ou da parcial) desde `released_at`.
  * - `missing`: a medição foi encerrada sem carta; o motivo fica em `missing_reason`.
+ * - `staged`: associada em lote pela Medição, antes do encerramento; o encerramento a usa (libera ou retém, como a anexada ali).
+ * - `discarded`: associada em lote e substituída (outro lote, outra carta no encerramento ou "Não há carta").
  */
 class PaymentLetter extends Model
 {
@@ -21,6 +23,15 @@ class PaymentLetter extends Model
     public const STATUS_RETAINED = 'retained';
     public const STATUS_RELEASED = 'released';
     public const STATUS_MISSING  = 'missing';
+
+    /** Associada em lote pela Medição (pela pilha): guardada, invisível para a parceira e a Engenharia até o encerramento. */
+    public const STATUS_STAGED = 'staged';
+
+    /** Associada em lote e deixada de lado (outra carta no lugar, ou "Não há carta" no encerramento). */
+    public const STATUS_DISCARDED = 'discarded';
+
+    /** Situações que existem para fora da Medição (Engenharia e parceira). */
+    public const PUBLISHED_STATUSES = [self::STATUS_RETAINED, self::STATUS_RELEASED, self::STATUS_MISSING];
 
     protected $fillable = [
         'kind',

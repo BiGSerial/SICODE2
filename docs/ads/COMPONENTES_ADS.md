@@ -18,7 +18,9 @@ comparar o que a parceira informou com o que o fiscal devolveu. Só **informe fi
 
 - Abre o .xlsx como zip e lê só o XML das abas "ADS" e "Check-list" (fotos e demais abas não são descompactadas): ~0,1 s e 7 MB numa ADS real de 5,7 MB.
 - Usa o valor que o Excel salvou calculado (não recalcula fórmula).
-- **Só as colunas visíveis da aba ADS, de "Oper." a "Valor"**, achadas pelo cabeçalho da linha 1: Oper., Descrição da Operação, Código, Descrição, Unid., Planejado, Aplicado, Adicional, Devolvido, Valor. Colunas ocultas no arquivo (`<col hidden>`: Item, Valor Serviço, OrdemOper., o segundo Planejado, Ordem, Valor Material) e as anteriores a Oper. (ID) não são lidas: no modelo da EDP elas vêm copiadas de outra obra. Obrigatórias: Oper., Código, Planejado, Aplicado, Valor. A planilha do fiscal pode ter colunas a mais.
+- **Só as colunas visíveis da aba ADS, de "Oper." a "Valor"**, achadas pelo cabeçalho da linha 1: Oper., Descrição da Operação, Código, Descrição, Unid., Planejado, Aplicado, Adicional, Devolvido, Valor. Colunas ocultas no arquivo (`<col hidden>`: Item, Valor Serviço, OrdemOper., o segundo Planejado, Ordem, Valor Material) e as anteriores a Oper. (ID) não são lidas: no modelo da EDP elas vêm copiadas de outra obra. **Exceção:** campo que não existe em nenhuma coluna visível é lido da coluna oculta de mesmo nome (no modelo de SP, ex. ADS_IFINAL_17527370, a "Valor" vem oculta); a visível sempre ganha, e Ordem/OrdemOper. nunca são lidas. Obrigatórias: Oper., Código, Planejado, Aplicado, Valor. A planilha do fiscal pode ter colunas a mais.
+- **Operação composta:** a parceira às vezes junta item ou ordem ao código ("180-2000", "190-2000", "2000-180", "2000-0180", "OP 2000"). Vale o grupo de 4 dígitos: o já escrito limpo em outra linha da aba; sem ele, o que não começa com 0 ("0180" é o Item). 3 dígitos nunca é operação; sem grupo de 4 dígitos fica o que veio (`AdsWorkbookReader::operation`).
+- **"Valor" com erro na planilha** (`#VALUE!`, `#N/A`): o total é calculado por Aplicado × preço unitário da própria planilha ("Valor Material" ou, nos serviços, "Valor Serviço"); sem preço, a linha fica **sem valor** (`ads_items.total_material` NULL, nunca zero). Na comparação ela compara só a quantidade, fica fora dos totais e o modal avisa quantas são. Célula vazia continua zero.
 - **Leitura tolerante:** as colunas são achadas pelo nome, em qualquer ordem; o cabeçalho é procurado nas 15 primeiras linhas (a que reconhece mais colunas); nomes comparados sem acento, pontuação ou maiúscula e com sinônimos (ex.: Operação/Op → Oper.; Cód. Material/Material → Código; Qtd Planejada/Previsto → Planejado; Qtd Aplicada/Executado → Aplicado; Valor Total/Total → Valor; lista em `AdsWorkbookReader::HEADERS`). Aba aceita como "ADS", "ads", "ADS (2)"; Check-list como "Check-list"/"Checklist". Nome repetido em duas colunas visíveis: vale a primeira. Falta de obrigatória: a recusa diz qual (DES-600).
 - Linha válida = código de material preenchido; vazio e `#N/A` ficam de fora (a aba tem ~1.000 linhas de fórmula).
 - **Adicional/Devolvido** vêm com sinal (`J = I − H`, `K = H − I`): a parte positiva de cada um é a quantidade adicionada/removida.
@@ -69,3 +71,10 @@ em recusa de regra, avisa quem enviou por `SystemNotification` com o código.
 
 - Fiscal (`AdsExtractionService::fiscalStatus`): `missing` · `correction` (correção pedida e ainda sem resposta) · `outdated` (parceira reenviou depois da entrega) · `ok`.
 - Comparação (`AdsComparisonService::paymentStatus`): `none` (sem ADS do fiscal) · `tacit` (sem ADS da parceira; vale a do fiscal) · `partner_missing` · `fiscal_pending` · `pending` (há diferença sem "Conferido") · `ok`.
+
+## Log no SQL Server (`dbo.log_ads_itens`)
+
+Uma linha por linha lida da ADS, de todas as versões, criada por `docs/sql/log_ads_itens.sql` e publicada por `sicode:sync-log-ads-itens` (`App\Console\Commands\SqlLog\SyncAdsItensToSqlServer`): de hora em hora (:22) as leituras alteradas nas últimas 2 h, e completo às 01:22 (que também remove do log o que saiu da origem).
+
+- `origem` (Parceira | Fiscal) é de quem é o arquivo, onde quer que tenha sido processado; `canal` é só onde foi processado (Fila, Entrega do fiscal, Medição).
+- `is_current = 1` é a leitura vigente de cada origem; `sem_valor = 1` com `total_material` nulo é a linha cuja "Valor" veio com erro na planilha.

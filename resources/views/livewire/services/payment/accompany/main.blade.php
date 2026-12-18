@@ -12,6 +12,9 @@
         :title="'Acompanhamento de ' . mb_strtolower($activity)"
         subtitle="As Notas e OVs que estão com você. Inicie, transfira ou devolva cada uma; o prazo de medição conta em dias, da aprovação do engenheiro (Parcial) ou da entrega da ADS (Final); a regra vem da região.">
         <div class="d-flex flex-wrap gap-2 justify-content-end">
+            <button type="button" class="btn btn-light btn-sm btn-dash" wire:click="$dispatchTo('services.payment.letters.batch', 'openLetterBatch')" data-tour="medicao.cartas-lote">
+                <i class="ri-mail-add-line" aria-hidden="true"></i> Cartas em lote
+            </button>
             <button type="button" class="btn btn-light btn-sm btn-dash" wire:click.prevent="export_d5tolist" wire:loading.attr="disabled" wire:target="export_d5tolist">
                 <i class="ri-file-text-line" aria-hidden="true"></i> Exportar D5
             </button>
@@ -317,6 +320,7 @@
     @livewire('components.transprod.transprod', key('Transfer_production'))
     @livewire('partner.show.show-work-form', key('WorkFormCompany'))
     @livewire('services.payment.forms.jobform', key('payment-form'))
+    @livewire('services.payment.letters.batch', ['serviceUuid' => $service->uuid], key('payment-letters-batch'))
     @livewire('components.status.show-status', key('show_status_note'))
     @livewire('partner.show.show-partial-info', key('show_partial_info'))
     @livewire('production.return.reject-inform-partial', key('reject_inform_partial'))

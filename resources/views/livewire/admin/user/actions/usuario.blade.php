@@ -258,16 +258,17 @@
                                 @if ($user->exists && $user->ToServices->count())
                                     @foreach ($user->ToServices as $toService)
                                         <tr wire:key="service_single_{{ $toService->id }}">
-                                            <td>{{ $toService->Service?->service ?? '—' }}</td>
+                                            <td>{{ $toService->Service?->service ?? '—' }}@if ($toService->Service?->folder === \App\Services\WorkSchedules\WorkScheduleActivity::FOLDER)<div class="ops-person-sub">Executar ou Despachar: programa as obras das bases de construção associadas</div>@endif</td>
                                             <td><label class="form-check mb-0"><input class="form-check-input" type="checkbox" wire:click.prevent="ServiceOption({{ $toService->id }}, 'service')" @checked($toService->service)> Executar</label></td>
                                             <td><label class="form-check mb-0"><input class="form-check-input" type="checkbox" wire:click.prevent="ServiceOption({{ $toService->id }}, 'dispatch')" @checked($toService->dispatch)> Despachar</label></td>
                                             <td class="text-end"><button type="button" class="btn btn-outline-danger btn-sm" wire:click="removeService({{ $toService->id }})"><i class="ri-delete-bin-line" aria-hidden="true"></i> Tirar</button></td>
                                         </tr>
                                     @endforeach
                                 @elseif (count($temporaryServices))
+                                    @php $scheduleActivity = \App\Services\WorkSchedules\WorkScheduleActivity::service()?->uuid; @endphp
                                     @foreach ($temporaryServices as $index => $tempService)
                                         <tr wire:key="service_tmp_{{ $index }}">
-                                            <td>{{ $serviceNames[$tempService['service_id']] ?? '—' }}</td>
+                                            <td>{{ $serviceNames[$tempService['service_id']] ?? '—' }}@if ($scheduleActivity && $tempService['service_id'] === $scheduleActivity)<div class="ops-person-sub">Executar ou Despachar: programa as obras das bases de construção associadas</div>@endif</td>
                                             <td><label class="form-check mb-0"><input class="form-check-input" type="checkbox" wire:model="temporaryServices.{{ $index }}.service"> Executar</label></td>
                                             <td><label class="form-check mb-0"><input class="form-check-input" type="checkbox" wire:model="temporaryServices.{{ $index }}.dispatch"> Despachar</label></td>
                                             <td class="text-end"><button type="button" class="btn btn-outline-danger btn-sm" wire:click="removeService({{ $index }})"><i class="ri-delete-bin-line" aria-hidden="true"></i> Tirar</button></td>

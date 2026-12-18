@@ -5,6 +5,7 @@ namespace App\Support\Search;
 use App\Models\{Service, User};
 use App\Services\PartnerAccess\PartnerAccessGate;
 use App\Services\Quality\QualityRoles;
+use App\Services\WorkSchedules\WorkScheduleActivity;
 use App\Support\Menu\{AdminNav, BtzeroNav, CancellationNav, DispatchNav, EngineerNav, HiringNav, LegalNav, PartnerNav, ProjectReviewNav, ProtestNav, QualityNav, ReportsNav, ResponsibleNav, ServiceNav, TopbarNav};
 use App\Support\Tours\TourRegistry;
 use Illuminate\Support\Collection;
@@ -78,7 +79,8 @@ final class ScreenIndex
         $canDispatch = $user->can('operator');
         $canWork     = $user->can('user');
 
-        return Service::query()->orderBy('service')->get()->map(function (Service $service) use ($user, $links, $canDispatch, $canWork) {
+        // A atividade Programação só dá acesso ao módulo (WorkScheduleActivity): não tem fila nem despacho; as telas dela vêm do catálogo.
+        return Service::query()->where(fn ($q) => $q->where('folder', '!=', WorkScheduleActivity::FOLDER)->orWhereNull('folder'))->orderBy('service')->get()->map(function (Service $service) use ($user, $links, $canDispatch, $canWork) {
             $link    = $links->get($service->uuid);
             $closure = $service->folder === 'encerramento';
 

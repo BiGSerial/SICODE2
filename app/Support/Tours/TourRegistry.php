@@ -34,6 +34,8 @@ class TourRegistry
 
     public const TOPIC_HELP = 'Em todas as telas';
 
+    public const TOPIC_SCHEDULE = 'Programação de obras';
+
     /** Tutorial do próprio "?": em todas as telas, abre em seguida ao primeiro tutorial da pessoa (resources/js/tours). */
     public const HELP = 'tutoriais';
 
@@ -137,6 +139,39 @@ class TourRegistry
                 ['anchor' => 'cons.historico', 'title' => 'Veja a história inteira', 'text' => 'Abre a linha do tempo da obra, da validação do projeto até a contratação.', 'side' => 'left'],
             ]),
 
+            new Tour('programacao-carteira', self::TOPIC_SCHEDULE, 'Como tirar obras da carteira', 'Envie à parceira para ela propor a data, ou programe direto.', ['work_schedule.pending'], '2027-03-31', [
+                ['anchor' => 'prog.cartoes', 'title' => 'Onde cada obra está', 'text' => 'Clique em um cartão para ver só as obras não enviadas, as que esperam a parceira ou as que têm data para aprovar.', 'side' => 'bottom'],
+                ['anchor' => 'prog.filtros', 'title' => 'Recorte a lista', 'text' => 'Filtre por empreiteira, regional, município, programador ou responsável.', 'side' => 'bottom', 'rule' => 'A lista já vem só com as obras das suas bases e das empresas sob a sua responsabilidade.'],
+                ['anchor' => 'prog.lista', 'title' => 'Marque as obras', 'text' => 'As que vencem antes vêm primeiro. Marque as que você quer mandar para a parceira.', 'side' => 'top'],
+                ['anchor' => 'prog.enviar', 'title' => 'Envie à parceira', 'text' => 'Ela passa a ver a obra no portal e propõe a data. A proposta volta para você aprovar.', 'side' => 'top', 'rule' => 'Só vai a obra que tem empreiteira contratada e nenhum pedido aberto.'],
+                ['anchor' => 'prog.abrir', 'title' => 'Abra a obra', 'text' => 'Na tela da obra você programa direto, sem passar pela parceira, e vê o histórico.', 'side' => 'left'],
+            ]),
+
+            new Tour('programacao-enviadas', self::TOPIC_SCHEDULE, 'Como acompanhar o que a parceira fez', 'Aprove as datas e confirme a execução.', ['work_schedule.sent'], '2027-03-31', [
+                ['anchor' => 'env.abas', 'title' => 'Uma aba para cada etapa', 'text' => 'Aguardando a parceira, Para aprovar, Programadas, Execução para confirmar, Sem retorno e Aguardando informe.', 'side' => 'bottom'],
+                ['anchor' => 'env.lista', 'title' => 'Aprove ou devolva', 'text' => 'Na aba Para aprovar, aprove em lote, ajuste e aprove, ou devolva com o motivo para ela propor outra data.', 'side' => 'top', 'rule' => 'A data só vira programação oficial depois que você aprova.'],
+                ['anchor' => 'env.confirmar', 'title' => 'Confirme a execução', 'text' => 'O que a parceira informou só conta depois da sua confirmação. Se estiver errado, devolva o informe.', 'side' => 'left', 'rule' => 'Abaixo do programado, a restrição é obrigatória.'],
+            ]),
+
+            new Tour('programacao-obra', self::TOPIC_SCHEDULE, 'Como programar a obra', 'Datas, execução e histórico em uma tela só.', ['work_schedule.work'], '2027-03-31', [
+                ['anchor' => 'obra.acoes', 'title' => 'Envie ou programe direto', 'text' => 'Enviar à parceira pede a data a ela. Programar direto registra a data já oficial.', 'side' => 'bottom', 'rule' => 'Só a Gestão e o programador da base ou da empresa da obra alteram; o responsável só acompanha.'],
+                ['anchor' => 'obra.resumo', 'title' => 'Quanto falta', 'text' => 'Executado, programado a executar, reprogramações, fim da operação 20 e vencimento da nota.', 'side' => 'bottom'],
+                ['anchor' => 'obra.grade', 'title' => 'Cada data da obra', 'text' => 'Pelo menu da linha você altera, reprograma, confirma a execução ou cancela.', 'side' => 'top', 'rule' => 'Reprogramar pede a restrição. A confirmação só vale a partir do dia programado.'],
+                ['anchor' => 'obra.historico', 'title' => 'Tudo fica registrado', 'text' => 'Cada programação, reprogramação e execução, com quem fez, quando e o motivo.', 'side' => 'top'],
+            ]),
+
+            new Tour('programacao-parceira', self::TOPIC_SCHEDULE, 'Como propor as datas', 'As obras que o programador enviou à sua empresa.', ['partner.work_schedule.index'], '2027-03-31', [
+                ['anchor' => 'parc.abas', 'title' => 'Onde está cada obra', 'text' => 'Esperando a sua data, Em aprovação, Programadas e Informe de obra.', 'side' => 'bottom'],
+                ['anchor' => 'parc.lista', 'title' => 'Suas obras', 'text' => 'Só aparecem as obras que o programador enviou para a sua empresa.', 'side' => 'top'],
+                ['anchor' => 'parc.propor', 'title' => 'Proponha a data', 'text' => 'A data vai para o programador aprovar. Obra de vários dias leva uma data para cada parte.', 'side' => 'left', 'rule' => 'A data só vale depois que o programador aprova.'],
+            ]),
+
+            new Tour('programacao-parceira-obra', self::TOPIC_SCHEDULE, 'Como informar a execução', 'Digite quanto foi feito na linha da data.', ['partner.work_schedule.work'], '2027-03-31', [
+                ['anchor' => 'parcobra.propor', 'title' => 'Proponha outra data', 'text' => 'Use quando falta programar uma parte da obra.', 'side' => 'bottom'],
+                ['anchor' => 'parcobra.grade', 'title' => 'Informe na linha', 'text' => 'A partir do dia programado, digite o % executado e, se ficou abaixo, o que aconteceu.', 'side' => 'top', 'rule' => 'Abaixo do programado, a explicação é obrigatória.'],
+                ['anchor' => 'parcobra.enviar', 'title' => 'Envie', 'text' => 'O programador confirma ou devolve. Com 100% confirmado, a obra vai para o Informe de obra.', 'side' => 'left'],
+            ]),
+
             new Tour('usuarios-gestao', self::TOPIC_USERS, 'Como cadastrar sem duplicar', 'Confira se a pessoa já existe, reative e mande o acesso.', ['admin.user.list'], '2027-03-31', [
                 ['anchor' => 'usu.busca', 'title' => 'Procure do seu jeito', 'text' => 'Aceita nome incompleto, com erro de digitação, e-mail ou nome antigo. Os mais parecidos vêm primeiro.', 'side' => 'bottom', 'rule' => 'A lista abre só com quem tem acesso. Para achar quem saiu, escolha "Todos".'],
                 ['anchor' => 'usu.novo', 'title' => 'Novo usuário', 'text' => 'O cadastro é um passo a passo que confere se a pessoa já existe.', 'side' => 'bottom'],
@@ -165,6 +200,17 @@ class TourRegistry
                 ['anchor' => 'adscomparar.decisao', 'title' => 'Conferido ou correção', 'text' => '"Conferido" fica no histórico. "Pedir correção ao fiscal" fecha a janela e abre o RI já preenchido com as diferenças.', 'side' => 'top', 'optional' => true, 'rule' => 'A correção só é registrada quando o RI é aberto. O fiscal responde com ADS nova ou "Vale a mesma".'],
                 ['anchor' => 'adscomparar.excel', 'title' => 'Excel', 'text' => 'Gera o Excel da comparação na fila; o link chega nas notificações.', 'side' => 'top', 'optional' => true],
             ], modal: 'ads-comparar', intro: ['title' => 'Comparar ADS', 'text' => 'Esta janela compara a ADS da parceira com a que o fiscal devolveu, no informe final.']),
+
+            // Cartas de pagamento em lote (docs/pagamento/CARTA_DE_PAGAMENTO.md): o botão da pilha e o modal.
+            new Tour('cartas-lote', self::TOPIC_PAYMENT, 'Cartas de pagamento em lote', 'Associe várias cartas às medições da sua pilha de uma vez.', ['services.accompany'], '2027-06-30', [
+                ['anchor' => 'medicao.cartas-lote', 'title' => 'Cartas em lote', 'text' => 'Abre o envio de várias cartas de uma vez. Cada uma vai para a medição certa da sua pilha pelo nome do arquivo.', 'side' => 'bottom', 'rule' => 'Só associa às medições em aberto com você. A parceira só vê a carta quando a medição for encerrada.'],
+            ]),
+            new Tour('modal-cartas-lote', self::TOPIC_PAYMENT, 'O envio das cartas em lote', 'Tipo do lote, nome dos arquivos e o resumo.', ['services.accompany'], '2027-06-30', [
+                ['anchor' => 'cartaslote.tipo', 'title' => 'Final ou parcial', 'text' => 'Diga se o lote é de informes finais ou parciais. Só entram as medições desse tipo.', 'side' => 'bottom', 'rule' => 'Carta de medição do outro tipo volta no resumo como "Lote errado".'],
+                ['anchor' => 'cartaslote.nome', 'title' => 'O nome acha a obra', 'text' => 'O nome é ORDEM - CENTRO DE TRABALHO - NOTA/OV. A ordem acha a obra na sua pilha e a Nota/OV confere.', 'side' => 'bottom', 'rule' => 'Nome fora do padrão, ordem fora da pilha ou Nota/OV diferente não associam.'],
+                ['anchor' => 'cartaslote.arquivos', 'title' => 'Os arquivos', 'text' => 'Arraste os arquivos para a área ou clique nela. A barra mostra o envio de cada um.', 'side' => 'top', 'rule' => 'PDF, JPG ou PNG, até 20 MB cada, até 200 por lote.'],
+                ['anchor' => 'cartaslote.associar', 'title' => 'Associe e veja o resumo', 'text' => 'Ao associar, o resumo mostra quantas entraram e, primeiro, as que não entraram, com o motivo.', 'side' => 'top', 'rule' => 'Carta nova para a mesma medição substitui a anterior. No encerramento dá para trocar ou dispensar.'],
+            ], modal: 'cartas-lote', intro: ['title' => 'Cartas em lote', 'text' => 'Esta janela associa várias cartas de pagamento às medições da sua pilha.']),
 
             new Tour('carta-pagamento', self::TOPIC_PAYMENT, 'Como baixar a carta de pagamento', 'Onde ficam as cartas liberadas e como confirmar o recebimento.', ['partner.payment_letters.final', 'partner.payment_letters.partial'], '2027-06-30', [
                 ['anchor' => 'nav.conc-carta', 'title' => 'Carta nova avisa no menu', 'text' => 'O número vermelho ao lado de Carta de pagamento conta as cartas liberadas que a sua empresa ainda não baixou.', 'side' => 'right', 'rule' => 'O número some quando todas forem baixadas. As cartas das parciais avisam no item de Informes parciais.'],
@@ -229,10 +275,10 @@ class TourRegistry
             // Encerramento da Medição: o passo a passo e a carta de pagamento (o antigo 'modal-medicao-carta' entrou aqui).
             self::finishTour('medicao', 'Medição', ['services.accompany'], [
                 ['anchor' => 'medicaoencerrar.resultado', 'title' => 'Resultado', 'text' => 'Escolha o resultado da medição (e o escopo, se houver mais de um).', 'side' => 'bottom', 'rule' => 'Resultado é obrigatório.'],
-                ['anchor' => 'medicao.carta', 'title' => 'Carta de pagamento', 'text' => 'O selo diz o que acontece com a carta: liberada ao encerrar, retida pela D5 ou liberada agora (D5 encerrada).', 'side' => 'top', 'rule' => 'Por ora é opcional: dá para encerrar sem a carta. Anexada, a parceira recebe; sem anexo, nada é registrado.'],
+                ['anchor' => 'medicao.carta', 'title' => 'Carta de pagamento', 'text' => 'O selo diz o que acontece com a carta: liberada ao encerrar, retida pela D5 ou liberada agora. "Associada em lote" avisa que a carta já veio pela pilha.', 'side' => 'top', 'rule' => 'Por ora é opcional. A carta do lote é usada se você não anexar outra nem marcar "Não há carta".'],
                 ['anchor' => 'medicao.carta-arquivo', 'title' => 'Anexe a carta', 'text' => 'Arraste o arquivo para a área ou clique nela. A barra mostra o envio, e a carta aparece abaixo para remover se precisar. Ao encerrar, ela é assinada (SHA-256).', 'side' => 'top', 'rule' => 'PDF, JPG ou PNG, até 20 MB. Com D5 a carta fica oculta para a parceira até a Medição encerrar a D5.'],
                 ['anchor' => 'medicao.carta-sem', 'title' => 'Não há carta?', 'text' => 'Marque e explique o motivo. Ele fica no histórico da nota para auditoria.', 'side' => 'top', 'rule' => 'O motivo é obrigatório, com pelo menos 20 caracteres.'],
-            ], 2),
+            ], 3),
             self::finishTour('fiscalizacao', 'Fiscalização', ['services.main', 'services.internal_returns'], [
                 ['anchor' => 'fiscalizacaoencerrar.d5', 'title' => 'Precisa de D5?', 'text' => 'Responda primeiro; com SIM, preencha os dados da D5 e clique em "Próximo".', 'side' => 'bottom', 'rule' => 'Obrigatório fora da parcial e do retorno de D5.'],
                 ['anchor' => 'fiscalizacaoencerrar.conclusao', 'title' => 'Conclusão', 'text' => 'Com D5: Fiscalizado Com Pendências. Retorno de D5: Resolvido ou Não Resolvido. Parcial: de Acordo ou Rejeitar.', 'side' => 'bottom', 'rule' => 'Conclusão, fotos da parceira e postes são obrigatórios.'],

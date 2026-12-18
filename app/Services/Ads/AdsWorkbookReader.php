@@ -22,8 +22,9 @@ class AdsWorkbookReader
     public const CHECKLIST = 'Check-list';
 
     /**
-     * Só as colunas visíveis da aba ADS, de "Oper." a "Valor". Colunas ocultas no arquivo (Item, Valor Serviço, OrdemOper.,
-     * Ordem, Valor Material…) e as anteriores a "Oper." (ID) não são lidas.
+     * Valem as colunas visíveis da aba ADS, de "Oper." a "Valor". Coluna oculta só entra quando o campo não existe em nenhuma
+     * visível (no modelo de SP a "Valor" vem oculta): o nome tem de bater com o campo, e a visível sempre ganha. Ordem e
+     * OrdemOper. não são campos e nunca são lidas (a ordem vem do Check-list).
      *
      * Nomes aceitos por campo, já normalizados (sem acento, pontuação nem maiúscula; ver normalize()): a coluna pode estar em
      * qualquer posição e com qualquer um desses nomes. Nome igual em duas colunas visíveis: vale a primeira.
@@ -39,6 +40,9 @@ class AdsWorkbookReader
         'added'                 => ['adicional', 'adicionado', 'acrescimo', 'acrescido', 'qtd adicional'],
         'removed'               => ['devolvido', 'devolucao', 'retirado', 'removido', 'qtd devolvida'],
         'total_material'        => ['valor', 'valor total', 'total', 'vlr total', 'vlr', 'valor r'],
+        // Preço unitário (no modelo da EDP, ocultas): só para calcular o total quando a "Valor" vem com erro.
+        'unit_price_material' => ['valor material', 'valor unitario', 'vlr unitario', 'preco unitario', 'valor unit material'],
+        'unit_price_service'  => ['valor servico', 'valor unit servico', 'preco servico'],
     ];
 
     /** Nome do campo na mensagem de erro (cabeçalho do modelo da EDP). */
@@ -77,7 +81,8 @@ class AdsWorkbookReader
                 throw AdsComponentsException::of(ErrorCode::AdsNotAdsWorkbook, 'A planilha não tem a aba "ADS".');
             }
 
-            $rows = $this->rows($zip, $adsSheet, $strings, null, true);
+            $hidden = [];
+            $rows   = $this->rows($zip, $adsSheet, $strings, null, $hidden);
 
             $checklist = [];
 
@@ -96,17 +101,23 @@ class AdsWorkbookReader
             $zip->close();
         }
 
-        return ['rows' => $this->items($rows), 'checklist' => $checklist];
+        return ['rows' => $this->items($rows, $hidden), 'checklist' => $checklist];
     }
 
-    /** @param list<array<string, mixed>> $rows */
-    private function items(array $rows): array
+    /**
+     * @param list<array<string, mixed>> $rows
+     * @param array<string, true>        $hidden colunas ocultas da aba (letra => true)
+     */
+    private function items(array $rows, array $hidden = []): array
     {
         // Linha do cabeçalho: entre as primeiras, a que reconhece mais colunas (tem de ter as obrigatórias).
         $best = ['index' => null, 'map' => []];
 
         foreach (array_slice($rows, 0, self::HEADER_SCAN_ROWS, true) as $index => $cells) {
-            $map = $this->headerMap($cells);
+            $visible = array_diff_key($cells, $hidden);
+            $map     = $this->headerMap($visible);
+            // Campo que nenhuma coluna visível trouxe: aceita a oculta de mesmo nome (visível sempre ganha).
+            $map += array_filter($this->headerMap(array_intersect_key($cells, $hidden) + ['#' => $cells['#']]), fn ($key) => !in_array($key, $map, true));
 
             if (count($map) > count($best['map'])) {
                 $best = ['index' => $index, 'map' => $map];
@@ -125,6 +136,18 @@ class AdsWorkbookReader
 
         $rows = array_slice($rows, $best['index'] + 1);
 
+        // Operações escritas limpas (4 dígitos) nesta aba: resolvem as compostas ("180-2000", "2000-0180").
+        $operationCol = array_search('operation', $map, true);
+        $known        = [];
+
+        foreach ($rows as $cells) {
+            $raw = $this->code($cells[$operationCol] ?? null);
+
+            if ($raw !== null && preg_match('/^\d{4}$/', $raw)) {
+                $known[$raw] = true;
+            }
+        }
+
         $items = [];
 
         foreach ($rows as $cells) {
@@ -133,6 +156,9 @@ class AdsWorkbookReader
             foreach ($map as $col => $key) {
                 $row[$key] = $cells[$col] ?? null;
             }
+
+            $totalCol   = array_search('total_material', $map, true);
+            $totalError = $totalCol !== false && isset($cells['!'][$totalCol]);
 
             $material = $this->code($row['material']);
 
@@ -150,12 +176,13 @@ class AdsWorkbookReader
                 $removed = max(0.0, $planned - $applied);
             }
 
-            $total   = round($this->number($row['total_material']), 2);
+            // "Valor" com erro na planilha: calcula por Aplicado × preço unitário (material ou serviço), se houver; senão fica sem valor.
+            $total   = $totalError ? $this->totalFromUnitPrice($row, $applied) : round($this->number($row['total_material']), 2);
             $divisor = round($planned + $added - $removed, 6);
 
             $items[] = [
                 'row_number'            => $row['row_number'],
-                'operation'             => $this->code($row['operation']) ?? '—',
+                'operation'             => $this->operation($row['operation'], $known),
                 'operation_description' => $this->text($row['operation_description'] ?? null, 255),
                 'material'              => $material,
                 'material_description'  => $this->text($row['material_description'] ?? null, 255),
@@ -166,7 +193,7 @@ class AdsWorkbookReader
                 'added'                 => $added,
                 'removed'               => $removed,
                 'total_material'        => $total,
-                'unit_cost'             => abs($divisor) > 0.0000001 ? round($total / $divisor, 6) : null,
+                'unit_cost'             => $total !== null && abs($divisor) > 0.0000001 ? round($total / $divisor, 6) : null,
             ];
         }
 
@@ -247,8 +274,8 @@ class AdsWorkbookReader
      * @param  list<string>  $strings
      * @return list<array<string, mixed>> uma entrada por linha: coluna => valor, mais '#' => número da linha
      */
-    /** @param bool $visibleOnly ignora as colunas marcadas como ocultas (<col hidden="1">) */
-    private function rows(ZipArchive $zip, string $sheetPath, array $strings, ?int $maxRow = null, bool $visibleOnly = false): array
+    /** @param array<string, true>|null $hidden recebe as colunas ocultas da aba (<col hidden="1">), letra => true */
+    private function rows(ZipArchive $zip, string $sheetPath, array $strings, ?int $maxRow = null, ?array &$hidden = null): array
     {
         $xml = $zip->getFromName($sheetPath);
 
@@ -269,7 +296,7 @@ class AdsWorkbookReader
             if ($reader->nodeType === XMLReader::ELEMENT) {
                 switch ($reader->localName) {
                     case 'col':
-                        if ($visibleOnly && in_array($reader->getAttribute('hidden'), ['1', 'true'], true)) {
+                        if (in_array($reader->getAttribute('hidden'), ['1', 'true'], true)) {
                             foreach (range((int) $reader->getAttribute('min'), (int) $reader->getAttribute('max')) as $index) {
                                 $hidden[$this->columnLetters($index)] = true;
                             }
@@ -291,7 +318,6 @@ class AdsWorkbookReader
                         break;
                     case 'c':
                         $col  = preg_replace('/\d+/', '', (string) $reader->getAttribute('r'));
-                        $col  = isset($hidden[$col]) ? null : $col;
                         $type = $reader->getAttribute('t');
 
                         break;
@@ -300,9 +326,13 @@ class AdsWorkbookReader
                             $value     = $reader->readString();
                             $row[$col] = match ($type) {
                                 's'     => $strings[(int) $value] ?? null,
-                                'e'     => null, // #N/A, #REF!…
+                                'e'     => null, // #N/A, #VALUE!… (marcada em '!' para distinguir de célula vazia)
                                 default => $value,
                             };
+
+                            if ($type === 'e') {
+                                $row['!'][$col] = true;
+                            }
                         }
 
                         break;
@@ -341,7 +371,7 @@ class AdsWorkbookReader
         $map = [];
 
         foreach ($cells as $col => $label) {
-            if ($col === '#' || $label === null || is_numeric($label)) {
+            if ($col === '#' || $col === '!' || !is_scalar($label) || is_numeric($label)) {
                 continue;
             }
             $name = $this->normalize((string) $label);
@@ -384,6 +414,62 @@ class AdsWorkbookReader
         }
 
         return null;
+    }
+
+    /** Total pelo preço unitário da planilha (material ou serviço, o que tiver valor); sem preço: null (valor desconhecido). */
+    private function totalFromUnitPrice(array $row, float $applied): ?float
+    {
+        foreach (['unit_price_material', 'unit_price_service'] as $key) {
+            $price = $this->number($row[$key] ?? null);
+
+            if ($price > 0) {
+                return round($applied * $price, 2);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Operação: o código de 4 dígitos do SAP (2000, 2010…). A parceira às vezes junta o item ou a ordem ("180-2000", "190-2000",
+     * "2000-180", "2000-0180", "OP 2000"): o resto é descartado. Entre os grupos de 4 dígitos vence o já conhecido na própria
+     * planilha (operação escrita limpa em outra linha); sem conhecido, o que não começa com 0 ("0180" é o Item). 3 dígitos nunca
+     * é operação. Sem grupo de 4 dígitos, fica o que veio.
+     *
+     * @param array<string, true> $known operações limpas (só 4 dígitos) da mesma aba
+     */
+    private function operation(mixed $value, array $known = []): string
+    {
+        $code = $this->code($value);
+
+        if ($code === null) {
+            return '—';
+        }
+
+        if (preg_match('/^\d{4}$/', $code)) {
+            return $code;
+        }
+
+        preg_match_all('/\d+/', $code, $m);
+        $candidates = array_values(array_filter($m[0], fn ($g) => strlen($g) === 4));
+
+        if ($candidates === []) {
+            return $code;
+        }
+
+        foreach ($candidates as $candidate) {
+            if (isset($known[$candidate])) {
+                return $candidate;
+            }
+        }
+
+        foreach ($candidates as $candidate) {
+            if ($candidate[0] !== '0') {
+                return $candidate;
+            }
+        }
+
+        return end($candidates);
     }
 
     private function code(mixed $value): ?string

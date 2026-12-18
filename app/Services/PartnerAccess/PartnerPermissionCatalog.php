@@ -13,6 +13,7 @@ class PartnerPermissionCatalog
     public const GROUP_COMPLAINTS         = 'complaints';
     public const GROUP_D5_NOTES           = 'd5_notes';
     public const GROUP_CLOSURE            = 'closure';
+    public const GROUP_WORK_SCHEDULE      = 'work_schedule';
     public const GROUP_ADMIN              = 'admin';
 
     public static function groups(): array
@@ -93,6 +94,15 @@ class PartnerPermissionCatalog
                     'closure.signals.manage'    => 'Liberar depósito bloqueado',
                 ],
             ],
+            // Programação de obras (docs/programacao/README.md): a parceira vê só as obras que o programador enviou e propõe as datas.
+            self::GROUP_WORK_SCHEDULE => [
+                'label' => 'Programação',
+                'items' => [
+                    'work_schedule.list'    => 'Obras para programar',
+                    'work_schedule.propose' => 'Propor datas',
+                    'work_schedule.report'  => 'Informar a execução',
+                ],
+            ],
             self::GROUP_ADMIN => [
                 'label' => 'Administração',
                 'items' => [
@@ -138,11 +148,19 @@ class PartnerPermissionCatalog
             ->values();
     }
 
+    /**
+     * Ligadas mesmo na empresa que já tem permissões gravadas. A Programação nasce ligada: o interruptor dela é a regra
+     * `work_schedule.enabled`, e sem a permissão a parceira não veria as obras que o programador enviou.
+     */
     public static function defaultsToEnabled(string $permissionKey): bool
     {
         return in_array($permissionKey, [
             self::GROUP_PORTAL,
             'portal.search_notes',
+            self::GROUP_WORK_SCHEDULE,
+            'work_schedule.list',
+            'work_schedule.propose',
+            'work_schedule.report',
         ], true);
     }
 
@@ -192,6 +210,8 @@ class PartnerPermissionCatalog
             'partner.note_d5.list'              => 'd5_notes.list',
             'partner.note_d5.returned'          => 'd5_notes.returned',
             'partner.note_d5.historic'          => 'd5_notes.history',
+            'partner.work_schedule.index'       => 'work_schedule.list',
+            'partner.work_schedule.work'        => 'work_schedule.list',
             'protests.partner.main'             => 'complaints.index',
             'protests.partner.view'             => 'complaints.show',
             'protests.partner.view_only'        => 'complaints.show',

@@ -197,7 +197,7 @@ it('o menu da parceira usa as permissões da parceira e mostra tudo ao superadm'
 
     $groups = array_column(PartnerNav::resolve()['portal']['groups'], 'key');
 
-    expect($groups)->toBe(['inicio', 'viabilidade', 'conclusao', 'parcial', 'reclamacoes', 'd5', 'encerramento', 'administracao'])
+    expect($groups)->toBe(['inicio', 'viabilidade', 'conclusao', 'parcial', 'reclamacoes', 'd5', 'programacao', 'encerramento', 'administracao'])
         ->and(PartnerNav::THEME)->toBe('partner')
         ->and(AdsNav::THEME)->toBeNull();
 });

@@ -467,6 +467,24 @@ Route::prefix('/quality')->controller(\App\Http\Controllers\QualityController::c
     Route::get('/team', 'team')->middleware('can:quality.manage')->name('team');
 });
 
+// Programação de obras (docs/programacao/README.md)
+Route::prefix('/programacao')->controller(\App\Http\Controllers\WorkScheduleController::class)->middleware(['auth', 'can:work_schedule.view'])->name('work_schedule.')->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::get('/sem-programacao', 'pending')->name('pending');
+    Route::get('/enviadas', 'sent')->name('sent');
+    Route::get('/obra', 'find')->name('find');
+    Route::get('/obra/{note}', 'work')->whereNumber('note')->name('work');
+    Route::get('/responsaveis', 'members')->middleware('can:work_schedule.manage')->name('members');
+});
+
+// Programação no portal da parceira: só as obras enviadas a ela (o nome `partner.*` libera a rota para o usuário só parceira)
+Route::get('/partner/programacao', [\App\Http\Controllers\WorkScheduleController::class, 'partner'])
+    ->middleware(['auth', 'partner.permission:work_schedule.list'])
+    ->name('partner.work_schedule.index');
+Route::get('/partner/programacao/obra/{note}', [\App\Http\Controllers\WorkScheduleController::class, 'partnerWork'])
+    ->middleware(['auth', 'partner.permission:work_schedule.list'])
+    ->name('partner.work_schedule.work');
+
 // Partners Route's
 Route::prefix('/partner/admin')
     ->controller(\App\Http\Controllers\PartnerAdminController::class)

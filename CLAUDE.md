@@ -90,6 +90,13 @@ Toda chamada `diffIn*()` em `app/` e nas views tem o 2º argumento explícito e 
 ### Controle de acesso
 RBAC baseado em hierarquia. Permissões verificadas via `can:gate_name` (middleware) ou `auth()->user()->can('gate_name')` (Blade/código). A tabela `user_closure` define a árvore organizacional usada pelo `HierarchyService`.
 
+#### Área ou atividade nova: acesso só pelo perfil (obrigatório)
+Antes de criar ou migrar área, módulo ou atividade, leia `docs/PADRAO_ACESSO.md`. Em resumo:
+- **Só entra quem tem a autorização no perfil de acesso**: a atividade em "Atividades liberadas" (`service_users`, Executar ou Despachar), a permissão do portal (`PartnerPermissionCatalog`) ou uma chave própria da área. Sem ela: 403 e a área **não aparece** no topo, no menu lateral, na busca nem nos tutoriais.
+- Superadm entra sem o vínculo (regra do `CheckServiceOrDispatchPermission`). `admin`, `management`, `responsible` e `engineer` **não dão entrada**: só refinam o que se faz dentro. Parceira nunca entra em área interna.
+- Regra num lugar só (`<Area>Roles`) e gates `<area>.view`/`<area>.manage` no `AuthServiceProvider`; o mesmo gate na rota, no `mount` e em cada ação do Livewire, no `can` do `TopbarNav`/`<Area>Nav`, no `handle()` de Jobs e no recorte de dados. Flag do módulo (`SicodeRules`) fica dentro do gate.
+- Teste `*AccessTest` com: sem autorização nega (rota, componente, menus); com autorização libera; superadm entra; admin/gestão/responsável/engenheiro sem autorização negados; parceira negada; flag desligada nega a todos.
+
 ### Sistema de notificações
 Sempre usar `UserNotificationData` em código novo (ver `docs/Notificacoes.md`):
 ```php
