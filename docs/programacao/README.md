@@ -78,22 +78,24 @@ A data de referência é o **fim planejado da operação 20** (o último, quando
 
 Fonte única: `App\Services\WorkSchedules\WorkScheduleRoles`. Gates: `work_schedule.view` e `work_schedule.manage`.
 
-Tudo vem do **cadastro do usuário** (Administração → Usuários), sem tabela própria (decidido em 18/12/2026):
+Tudo vem do **cadastro do usuário** (Administração → Usuários), sem tabela própria (decidido em 18/12/2026).
+
+**Entrada (regra padrão, `docs/PADRAO_ACESSO.md`):** só entra quem tem a atividade **Programação** em "Atividades liberadas" com Executar **ou** Despachar marcado. O superadm entra sem ela. As chaves Gestão, Admin, Responsável e Engenheiro **não dão entrada** sozinhas; sem a atividade, a tela responde 403 e a Programação não aparece no menu nem na busca.
 
 | Papel | De onde vem | Vê | Faz |
 |---|---|---|---|
-| Gestão | chave `management`, `admin` ou `superadm` | todas as regionais | o que o programador faz, em qualquer regional; abre "Responsáveis por regional" |
-| Programador | atividade **Programação** em "Atividades liberadas", com Executar **ou** Despachar marcado (`service_users`), mais o recorte: "Bases de construção associadas" (`user_regions`) e "Empresas sob responsabilidade" (`company_user`) | as obras das bases associadas e as contratadas pelas empresas dele, em qualquer regional | envia à parceira, aprova, ajusta, devolve, programa direto e exporta |
-| Responsável | chave **Responsável** (`users.responsible`), as "Bases de construção associadas" e as "Empresas sob responsabilidade" (`company_user`) | as obras das bases associadas e as contratadas pelas empresas dele (qualquer contratação ativa), em qualquer regional | acompanha e exporta; não altera |
+| Gestão | a atividade **mais** a chave `management` ou `admin` (o `superadm` dispensa a atividade) | todas as regionais | o que o programador faz, em qualquer regional; abre "Responsáveis por regional" |
+| Programador | atividade **Programação** em "Atividades liberadas" com **Executar** marcado (`service_users`), mais o recorte: "Bases de construção associadas" (`user_regions`) e "Empresas sob responsabilidade" (`company_user`) | as obras das bases associadas e as contratadas pelas empresas dele, em qualquer regional | envia à parceira, aprova, ajusta, devolve, programa direto e exporta |
+| Responsável | atividade **Programação** só com **Despachar** marcado, mais as "Bases de construção associadas" e as "Empresas sob responsabilidade" (`company_user`). A chave `users.responsible` não conta aqui | as obras das bases associadas e as contratadas pelas empresas dele (qualquer contratação ativa), em qualquer regional | acompanha e exporta; não altera |
 | Parceira (`onlyparner`) e contratado (`usesContractDispatch()`) | cadastro do usuário e permissões do portal (`work_schedule.list`, `work_schedule.propose`, `work_schedule.report`) | só as obras que o programador enviou à empresa dela (e às filiais), no portal; nunca a carteira | propõe as datas e informa a execução (o programador confirma) |
 
-- **Engenheiro:** a chave Engenheiro sozinha não dá acesso. O engenheiro que acompanha recebe a chave Responsável.
-- **Como liberar o programador:** a atividade nasce pela migration `2026_12_18_100000_provision_work_schedule_service.php`. No cadastro do usuário ela aparece em "Atividades liberadas" para qualquer empresa (EDP, empresa de apoio), mesmo fora das atividades do contrato; só o usuário da parceira não a vê. Adicione a atividade, marque Executar ou Despachar e associe as bases, as empresas ou as duas coisas. Para programar só as obras de uma empreiteira, associe só a empresa, sem base.
+- **Engenheiro:** a chave Engenheiro sozinha não dá acesso. O engenheiro que acompanha recebe a atividade só com Despachar.
+- **Como liberar o programador:** a atividade nasce pela migration `2026_12_18_100000_provision_work_schedule_service.php`. No cadastro do usuário ela aparece em "Atividades liberadas" para qualquer empresa (EDP, empresa de apoio), mesmo fora das atividades do contrato; só o usuário da parceira não a vê. Adicione a atividade, marque Executar (programa) ou só Despachar (acompanha) e associe as bases, as empresas ou as duas coisas. Para programar só as obras de uma empreiteira, associe só a empresa, sem base.
 - **Contratado** (despacho por contrato, como o pessoal da empresa de apoio): entra só como programador, com a atividade e as bases. Não vira Gestão nem responsável aqui.
 - "Aplicar atividades do contrato" nunca dá a Programação: ela entra uma a uma, com a dica na linha.
 - A atividade não abre fila nem despacho: no topo, a linha PROGRAMAÇÃO é a do módulo.
 - O recorte é o mesmo para programador e responsável (bases e empresas, somadas); a diferença é só a ação. Programador sem base nem empresa entra, vê o aviso "Nenhuma base de construção vinculada a você" e não programa. Quem programa e também é responsável soma as duas listas.
-- A atividade não vale para a parceira; a chave Responsável não vale para parceira nem contratado.
+- A atividade não vale para a parceira.
 
 Regional = `cities.baseConstrucao` (o mesmo filtro "Regional" das outras listas). A obra chega nela por `notes.nexp` → `cities.rdMunicipio`. Obra de município sem regional só aparece para a Gestão e para o responsável da empresa que a contratou; a tela de responsáveis avisa quantas são.
 
@@ -161,7 +163,7 @@ Tipos de serviço e motivos de restrição são catálogos em Administração �
 | `work_schedule_requests` | Pedido à parceira: a obra, a empresa, a orientação do programador e a situação (Aguardando a parceira, Proposta para aprovar, Programada, Concluída, Retirada). Fica aberto até 100% executado; uma obra tem no máximo um pedido aberto |
 | `work_schedule_events` | Histórico: cada programação, alteração, reprogramação, execução, cancelamento, envio, proposta, aprovação (com ou sem ajuste), devolução, retirada, informe de execução da parceira e devolução do informe, com usuário, data e o antes e depois |
 
-Quem programa e quem acompanha não tem tabela própria: vem de `service_users` (atividade Programação), `user_regions` (bases), `users.responsible` e `company_user` (empresas).
+Quem programa e quem acompanha não tem tabela própria: vem de `service_users` (atividade Programação: Executar programa, só Despachar acompanha), `user_regions` (bases) e `company_user` (empresas).
 
 ```bash
 ./vendor/bin/pest tests/Feature/WorkSchedules
@@ -178,7 +180,7 @@ Quem programa e quem acompanha não tem tabela própria: vem de `service_users` 
 | "Sem retorno" × "volta para sem programação" (RN10 e RN11) | Sem retorno = data passou sem informe da parceira; a obra continua coberta (não volta para a carteira). Execução parcial confirmada devolve a obra à parceira para propor o restante. Validar com a operação |
 | Trava do informe (final, parcial ou os dois) | Não existe nesta fatia |
 | Programador que também é Gestão | Vê todas as regionais (a Gestão prevalece) |
-| Acesso | Decidido em 18/12/2026: programador = atividade Programação (Executar ou Despachar) + bases e empresas sob responsabilidade, de qualquer empresa (EDP e empresa de apoio, inclusive contratado), nunca a parceira; o recorte é o mesmo do responsável; responsável = chave Responsável + bases + empresas sob responsabilidade; o engenheiro só entra com a chave Responsável; a tela de responsáveis é só leitura |
+| Acesso | Revisto em 18/12/2026 (falha de segurança: Gestão, Admin e Responsável entravam sem a atividade): só entra quem tem a atividade no perfil, regra padrão de `docs/PADRAO_ACESSO.md`; Executar programa, só Despachar acompanha. Decisão anterior: programador = atividade Programação (Executar ou Despachar) + bases e empresas sob responsabilidade, de qualquer empresa (EDP e empresa de apoio, inclusive contratado), nunca a parceira; o recorte é o mesmo do responsável; responsável = chave Responsável + bases + empresas sob responsabilidade; o engenheiro só entra com a chave Responsável; a tela de responsáveis é só leitura |
 | Obra executada em parte sem nova data | Fica como "Falta programar" na tela da obra e volta para a parceira ("Esperando a sua data", com o % que falta), mas não volta para a caixa "Sem programação" (a ordem continua coberta) |
 | Quem informa a execução | Decidido em 16/12/2026: a parceira digita o % executado na mesma grade das programações (tela da obra no portal), sem tela à parte, e o programador confirma na tela da obra dele; só o valor confirmado conta |
 | Fim da Programação | Decidido em 16/12/2026: com 100% executado, a obra aguarda o Informe de obra que já existe e sai quando ele é enviado |

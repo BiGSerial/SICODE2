@@ -7,8 +7,8 @@ use Illuminate\Database\Eloquent\{Builder, Collection};
 
 /**
  * Quem programa e quem acompanha as obras, lido do cadastro do usuário (docs/programacao/README.md, "Papéis"): programador = atividade
- * Programação; responsável = chave Responsável. Os dois valem nas bases de construção associadas (`user_regions`); o responsável também
- * acompanha as obras das empresas sob a responsabilidade dele (`company_user`). Cada lista é lida uma vez por instância.
+ * Programação com Executar; responsável = a atividade só com Despachar. Os dois valem nas bases de construção associadas (`user_regions`)
+ * e nas obras das empresas sob a responsabilidade deles (`company_user`). Cada lista é lida uma vez por instância.
  */
 class WorkResponsibles
 {
@@ -44,7 +44,7 @@ class WorkResponsibles
     {
         return $this->programmersByCompanyMemo ??= $this->peopleBy(
             $this->nonPartnerUsers()
-                ->whereIn('users.id', WorkScheduleActivity::links()->select('user_id'))
+                ->whereIn('users.id', WorkScheduleActivity::programmerLinks()->select('user_id'))
                 ->join('company_user as link', 'link.user_id', '=', 'users.id'),
             'link.company_id'
         );
@@ -70,7 +70,7 @@ class WorkResponsibles
     {
         return $this->programmersMemo ??= $this->peopleBy(
             $this->nonPartnerUsers()
-                ->whereIn('users.id', WorkScheduleActivity::links()->select('user_id'))
+                ->whereIn('users.id', WorkScheduleActivity::programmerLinks()->select('user_id'))
                 ->join('user_regions as link', 'link.user_id', '=', 'users.id'),
             'link.region'
         );
@@ -81,7 +81,7 @@ class WorkResponsibles
     {
         return $this->responsiblesMemo ??= $this->peopleBy(
             $this->internalUsers()
-                ->where('users.responsible', true)
+                ->whereIn('users.id', WorkScheduleActivity::followerLinks()->select('user_id'))
                 ->join('user_regions as link', 'link.user_id', '=', 'users.id'),
             'link.region'
         );
@@ -92,7 +92,7 @@ class WorkResponsibles
     {
         return $this->responsiblesByCompanyMemo ??= $this->peopleBy(
             $this->internalUsers()
-                ->where('users.responsible', true)
+                ->whereIn('users.id', WorkScheduleActivity::followerLinks()->select('user_id'))
                 ->join('company_user as link', 'link.user_id', '=', 'users.id'),
             'link.company_id'
         );

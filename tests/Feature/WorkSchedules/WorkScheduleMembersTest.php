@@ -50,7 +50,7 @@ it('mostra a cobertura de cada regional a partir do cadastro: obras, programador
         ->assertViewHas('rows', fn ($rows) => $rows->count() === 2);
 });
 
-it('lê o cadastro na hora: Despachar também faz programador; sem a base, a pessoa sai da regional', function () {
+it('lê o cadastro na hora: só Despachar faz responsável, não programador; sem a base, a pessoa sai da regional', function () {
     Fixtures::city('VITORIA');
     $programmer = Fixtures::programmer('VITORIA');
     $person     = ['id' => (string) $programmer->id, 'name' => $programmer->name];
@@ -58,7 +58,10 @@ it('lê o cadastro na hora: Despachar também faz programador; sem a base, a pes
     expect((new WorkResponsibles())->programmers('VITORIA'))->toBe([$person]);
 
     ServiceUser::query()->where('user_id', $programmer->id)->update(['service' => false, 'dispatch' => true]);
-    expect((new WorkResponsibles())->programmers('VITORIA'))->toBe([$person]);
+    expect((new WorkResponsibles())->programmers('VITORIA'))->toBe([])
+        ->and((new WorkResponsibles())->responsibles('VITORIA'))->toBe([$person]);
+
+    ServiceUser::query()->where('user_id', $programmer->id)->update(['service' => true, 'dispatch' => false]);
 
     UserRegion::query()->where('user_id', $programmer->id)->delete();
     expect((new WorkResponsibles())->programmers('VITORIA'))->toBe([]);

@@ -24,9 +24,10 @@ final class WorkScheduleFixtures
         return User::factory()->create($attributes + array_fill_keys(self::FLAGS, false));
     }
 
+    /** Gestão: chave Gestão e a atividade Programação (sem a atividade, a chave não dá entrada). */
     public static function manager(): User
     {
-        return self::user(['management' => true]);
+        return tap(self::user(['management' => true]), fn (User $user) => self::grant($user));
     }
 
     /** A atividade Programação (a migration de provisionamento cria; recria se um teste apagou). */
@@ -61,10 +62,11 @@ final class WorkScheduleFixtures
         }
     }
 
-    /** Responsável: chave Responsável, as bases associadas e, se pedidas, as empresas sob responsabilidade. */
+    /** Responsável: atividade Programação só com Despachar (acompanha), as bases associadas e, se pedidas, as empresas sob responsabilidade. */
     public static function responsible(array $bases = [], array $companies = []): User
     {
         $user = self::user(['responsible' => true]);
+        self::grant($user, false, true);
         self::bases($user, ...$bases);
         $user->Companies()->sync(array_map(fn (Company $company) => $company->id, $companies));
 

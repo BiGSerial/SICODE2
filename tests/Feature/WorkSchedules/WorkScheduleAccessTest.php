@@ -99,22 +99,37 @@ it('ligada, cada perfil vê o que lhe cabe', function (Closure $make, bool $view
     expect($user->can('work_schedule.view'))->toBe($view)
         ->and($user->can('work_schedule.manage'))->toBe($manage);
 })->with([
-    'superadm'                                 => [fn () => Fixtures::user(['superadm' => true]), true, true],
-    'administrador'                            => [fn () => Fixtures::user(['admin' => true]), true, true],
-    'gestão'                                   => [fn () => Fixtures::manager(), true, true],
+    'superadm sem a atividade'                 => [fn () => Fixtures::user(['superadm' => true]), true, true],
+    'administrador com a atividade'            => [fn () => tap(Fixtures::user(['admin' => true]), fn (User $user) => Fixtures::grant($user)), true, true],
+    'gestão com a atividade'                   => [fn () => Fixtures::manager(), true, true],
     'programador (atividade com Executar)'     => [fn () => Fixtures::programmer('VITORIA'), true, false],
-    'programador só com Despachar'             => [fn () => tap(Fixtures::user(), fn (User $user) => Fixtures::grant($user, false, true)), true, false],
-    'atividade sem Executar nem Despachar'     => [fn () => tap(Fixtures::user(), fn (User $user) => Fixtures::grant($user, false, false)), false, false],
-    'responsável'                              => [fn () => Fixtures::responsible(['VITORIA']), true, false],
+    'responsável (atividade só com Despachar)' => [fn () => Fixtures::responsible(['VITORIA']), true, false],
     'responsável só por empresa'               => [fn () => Fixtures::responsible([], [Fixtures::company('Empreiteira Alfa')]), true, false],
-    'engenheiro sem a chave Responsável'       => [fn () => Fixtures::engineer('VITORIA'), false, false],
-    'usuário comum'                            => [fn () => Fixtures::user(['user' => true, 'operator' => true]), false, false],
-    'parceira com papel de gestão'             => [fn () => Fixtures::user(['onlyparner' => true, 'management' => true]), false, false],
-    'parceira com a atividade Programação'     => [fn () => tap(Fixtures::user(['onlyparner' => true]), fn (User $user) => Fixtures::link($user, 'VITORIA')), false, false],
-    'contratado com a chave Responsável'       => [fn () => Fixtures::user(['contract' => true, 'responsible' => true]), false, false],
-    'contratado com a atividade Programação'   => [fn () => tap(Fixtures::user(['contract' => true, 'management' => true]), fn (User $user) => Fixtures::link($user, 'VITORIA')), true, false],
-    'contratado liberado do despacho contrato' => [fn () => Fixtures::user(['contract' => true, 'bypassprod' => true, 'responsible' => true]), true, false],
+    'atividade sem Executar nem Despachar'     => [fn () => tap(Fixtures::user(), fn (User $user) => Fixtures::grant($user, false, false)), false, false],
+    // Regra padrão (docs/PADRAO_ACESSO.md): sem a atividade no perfil, nenhuma chave dá entrada.
+    'administrador sem a atividade'                    => [fn () => Fixtures::user(['admin' => true]), false, false],
+    'gestão sem a atividade'                           => [fn () => Fixtures::user(['management' => true]), false, false],
+    'chave Responsável sem a atividade'                => [fn () => Fixtures::user(['responsible' => true]), false, false],
+    'engenheiro sem a atividade'                       => [fn () => Fixtures::engineer('VITORIA'), false, false],
+    'usuário comum'                                    => [fn () => Fixtures::user(['user' => true, 'operator' => true]), false, false],
+    'parceira com papel de gestão'                     => [fn () => Fixtures::user(['onlyparner' => true, 'management' => true]), false, false],
+    'parceira com a atividade Programação'             => [fn () => tap(Fixtures::user(['onlyparner' => true]), fn (User $user) => Fixtures::link($user, 'VITORIA')), false, false],
+    'contratado com a chave Responsável'               => [fn () => Fixtures::user(['contract' => true, 'responsible' => true]), false, false],
+    'contratado com a atividade Programação'           => [fn () => tap(Fixtures::user(['contract' => true, 'management' => true]), fn (User $user) => Fixtures::link($user, 'VITORIA')), true, false],
+    'contratado liberado do despacho, sem a atividade' => [fn () => Fixtures::user(['contract' => true, 'bypassprod' => true, 'responsible' => true]), false, false],
 ]);
+
+it('sem a atividade no perfil: rota 403, tela 403 e nada no topo, mesmo com Gestão, Admin ou Responsável', function () {
+    Fixtures::enable();
+
+    foreach ([Fixtures::user(['admin' => true, 'management' => true, 'responsible' => true, 'engineer' => true]), Fixtures::user(['user' => true])] as $user) {
+        linkActivity($user, 'Levantamento', 'levantamento');
+
+        expect(topbarActivities($user)['CONSTRUÇÃO'] ?? [])->not->toContain('PROGRAMAÇÃO');
+        $this->actingAs($user)->get(route('work_schedule.pending'))->assertForbidden();
+        Livewire::actingAs($user)->test(Pending::class)->assertForbidden();
+    }
+});
 
 it('tudo vem do cadastro: sem base o programador entra mas não programa; sem a atividade, sai', function () {
     Fixtures::enable();

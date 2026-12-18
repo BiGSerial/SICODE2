@@ -12,14 +12,16 @@ use Illuminate\Database\Eloquent\Builder;
  * Único ponto que define os papéis da Programação (docs/programacao/README.md, "Papéis"). Tudo vem do cadastro do usuário
  * (Administração → Usuários):
  *
+ * - Acesso: regra padrão das atividades (CheckServiceOrDispatchPermission). Só entra quem tem a atividade Programação em "Atividades
+ *   liberadas" (Executar ou Despachar); o superadm entra sem ela. Sem a atividade, nenhum papel abaixo vale.
  * - Gestão (`management`, `admin`, `superadm`): vê e programa todas as regionais.
  * - Recorte (o mesmo para programador e responsável): as bases de construção associadas (`user_regions`) e as obras contratadas pelas
  *   "Empresas sob responsabilidade" (`company_user`), somadas.
- * - Programador: atividade Programação em "Atividades liberadas" (WorkScheduleActivity). Programa as obras do recorte.
- * - Responsável (`users.responsible`): acompanha, sem alterar, as obras das bases associadas e as contratadas pelas empresas sob a
- *   responsabilidade dele (`company_user`).
- * - Ser engenheiro não basta: sem a atividade ou a chave Responsável, não entra.
- * - Contratado (despacho por contrato, ex.: empresa de apoio) entra só como programador, com a atividade e as bases.
+ * - Programador: atividade Programação com Executar marcado (WorkScheduleActivity). Programa as obras do recorte.
+ * - Responsável: atividade Programação só com Despachar. Acompanha, sem alterar, as obras do recorte. A chave `users.responsible` não
+ *   dá entrada nem papel aqui.
+ * - Ser engenheiro, Gestão ou Responsável não basta: sem a atividade, não entra.
+ * - Contratado (despacho por contrato, ex.: empresa de apoio) entra só como programador, com a atividade (Executar) e as bases.
  * - Parceira não vê a carteira, nem com a atividade. No portal da parceira, veem só as obras que o programador enviou à empresa deles
  *   (`work_schedule_requests`), propõem as datas e informam a execução (permissões `work_schedule.list`, `work_schedule.propose` e
  *   `work_schedule.report` do portal).
@@ -89,21 +91,12 @@ class WorkScheduleRoles
 
     public function canView(User $user): bool
     {
-        if (!SicodeRules::workScheduleEnabled() || $this->isPartner($user)) {
-            return false;
-        }
-
-        // O contratado (ex.: empresa de apoio) entra só como programador, pela atividade dada no cadastro.
-        if ($this->isExternal($user)) {
-            return $this->isProgrammer($user);
-        }
-
-        return $this->isManager($user) || $this->isProgrammer($user) || $this->isResponsible($user);
+        return SicodeRules::workScheduleEnabled() && !$this->isPartner($user) && $this->hasActivity($user);
     }
 
     public function canManage(User $user): bool
     {
-        return SicodeRules::workScheduleEnabled() && !$this->isExternal($user) && $this->isManager($user);
+        return $this->canView($user) && !$this->isExternal($user) && $this->isManager($user);
     }
 
     /**
@@ -113,7 +106,7 @@ class WorkScheduleRoles
      */
     public function visibleBases(User $user): ?array
     {
-        if ($this->isPartner($user)) {
+        if ($this->isPartner($user) || !$this->hasActivity($user)) {
             return [];
         }
 
@@ -136,7 +129,7 @@ class WorkScheduleRoles
      */
     public function visibleCompanies(User $user): array
     {
-        if ($this->isPartner($user)) {
+        if ($this->isPartner($user) || !$this->hasActivity($user)) {
             return [];
         }
 
@@ -232,6 +225,12 @@ class WorkScheduleRoles
         });
     }
 
+    /** Regra padrão das atividades: o vínculo com a atividade no cadastro (Executar ou Despachar); o superadm entra sem ele. */
+    private function hasActivity(User $user): bool
+    {
+        return (bool) $user->superadm || WorkScheduleActivity::hasAccess($user);
+    }
+
     private function isManager(User $user): bool
     {
         return (bool) ($user->superadm || $user->admin || $user->management);
@@ -254,9 +253,10 @@ class WorkScheduleRoles
         return WorkScheduleActivity::isProgrammer($user);
     }
 
+    /** Acompanha sem alterar: a atividade só com Despachar. */
     private function isResponsible(User $user): bool
     {
-        return (bool) $user->responsible;
+        return WorkScheduleActivity::isFollower($user);
     }
 
     /** @return array<int, string> */
