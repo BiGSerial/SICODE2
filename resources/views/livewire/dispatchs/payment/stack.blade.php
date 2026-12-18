@@ -215,7 +215,7 @@
                                 <td>
                                     @if ($cycleTwo && $deadline['d5CompletedAt'])
                                         {{-- 2º ciclo: a base da medição é a conclusão da D5 pela parceira, não a ADS. --}}
-                                        <x-ops.date :date="$deadline['d5CompletedAt']" tone="secondary" sub="conclusão D5" hint="D5 de 2º ciclo (retorno): o prazo da medição conta da conclusão da D5 pela parceira; a ADS não conta" />
+                                        <x-ops.date :date="$deadline['d5CompletedAt']" tone="secondary" sub="conclusão D5" hint="D5 de 2º ciclo (retorno): sem prazo de medição; a data de referência conta da conclusão da D5 pela parceira e a ADS não conta" />
                                     @else
                                         <x-ops.date :date="$adsDate" tone="muted" :since="$adsDays" :business="$business" :hint="($partial ? 'Data da ADS da parcial' : 'Entrega da ADS do informe') . ' · ' . ($business ? 'dias úteis' : 'dias corridos') . ' desde então'" />
                                     @endif

@@ -5,6 +5,7 @@ namespace App\Services\Payment;
 use App\Helpers\DaysLeft;
 use App\Models\Note;
 use App\Support\Ops\{Deadline, RowState};
+use App\Support\SicodeRules;
 use Carbon\Carbon;
 
 /**
@@ -87,9 +88,9 @@ class PaymentListRowPresenter
             $adsText   = \App\Support\Ops\DateLabel::since($adsAge, $business);
         }
 
-        // D5 de 2º ciclo (retorno para liberar a carta): a ADS não é cobrada (cinza, "D5"); o vencimento da medição é o mesmo ciclo
-        // parametrizado do Final, contado da conclusão da D5 pela parceira (`PaymentAccompanyRowPresenter::d5Deadline`, a mesma base
-        // do SQL dos atalhos em `MeasurementDueWindow`). Só o 2º ciclo usa essa base.
+        // D5 de 2º ciclo (retorno para liberar a carta): a ADS não é cobrada (cinza, "D5") e a medição NÃO tem prazo. A data mostrada é só
+        // referência (conclusão da D5 pela parceira + ciclo do Final, `PaymentAccompanyRowPresenter::d5Deadline`), em cinza; não conta como
+        // vencida nem vencendo (`MeasurementDueWindow` deixa a linha em "sem prazo"), como no Controle da Fiscalização.
         $cycleTwo = $profile !== 'partner' && !$partial && $list->FiveNote?->isEligibleForPaymentReturn();
         $adsTone  = $adsAt || $partial ? Deadline::age($adsAge) : 'muted';
         $adsHint  = 'Entrega da ADS · ' . Deadline::ageText($adsAge, $business) . ' (' . $clock->unit() . '; verde até 14, âmbar até 20, vermelho acima)';
@@ -103,9 +104,12 @@ class PaymentListRowPresenter
             $adsHint   = 'D5 de 2º ciclo (retorno): a ADS não conta; o prazo da medição conta da conclusão da D5 pela parceira';
             $dueDate   = $deadline['dueAt'];
             $dueRemain = $deadline['days'];
-            $dueTone   = $deadline['tone'];
-            $dueHint   = $deadline['hint'];
-            $dueText   = $dueDate ? $this->accompany->dueLabel($dueRemain, $deadline['unit']) : null;
+            $dueTone   = 'muted';
+            $config    = SicodeRules::paymentAccompanyDeadline('final');
+            $dueHint   = 'D5 de 2º ciclo: sem prazo de medição. Data só de referência ('
+                . ($list->FiveNote?->completed_at ? 'conclusão da D5 em ' . $list->FiveNote->completed_at->format('d/m/Y') . ' + ' : '')
+                . $config['days'] . ' dias ' . ($config['business_days'] ? 'úteis' : 'corridos') . '); não conta como vencida nem vencendo.';
+            $dueText = $dueDate ? 'sem prazo · D5' : null;
         }
 
         $informedAt = $wf

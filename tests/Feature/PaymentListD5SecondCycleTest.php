@@ -40,8 +40,8 @@ function listRowFor(?FiveNote $five, string $profile): array
     return app(PaymentListRowPresenter::class)->present($note, ['eval' => ['block' => 0, 'reason' => null, 'command' => false], 'stack' => null, 'canDispatch' => true], $profile);
 }
 
-it('na D5 de 2º ciclo a medição vence a partir da conclusão da D5 pela parceira (mesmo ciclo do Final), nas listas de Despacho e Serviços', function (string $profile) {
-    // Conclusão da D5 em 29/10, depois da ADS (20/10): o vencimento (8 dias úteis) passa a contar da conclusão.
+it('na D5 de 2º ciclo a medição não tem prazo: a data é só referência (conclusão da D5 + ciclo do Final), em cinza, nas listas de Despacho e Serviços', function (string $profile) {
+    // Conclusão da D5 em 29/10, depois da ADS (20/10): a data de referência conta da conclusão, mas não vence.
     $five = new FiveNote(['is_completed' => true, 'is_supervisioned' => true, 'is_archived' => false, 'returned' => false, 'completed_at' => '2026-10-29 16:00:00']);
     $row  = listRowFor($five, $profile);
     $ads  = listRowFor(null, $profile);
@@ -49,9 +49,9 @@ it('na D5 de 2º ciclo a medição vence a partir da conclusão da D5 pela parce
     expect($row['cycleTwo'])->toBeTrue()
         ->and($row['adsTone'])->toBe('secondary')->and($row['adsLabel'])->toBe('conclusão D5')
         ->and($row['adsAt']->toDateString())->toBe('2026-10-29')
-        ->and($row['dueTone'])->not->toBe('secondary')
-        ->and($row['dueLabel'])->not->toBe('D5')
-        ->and($row['dueHint'])->toContain('conclusão da D5 pela parceira')
+        ->and($row['dueTone'])->toBe('muted')
+        ->and($row['dueLabel'])->toBe('sem prazo · D5')
+        ->and($row['dueHint'])->toContain('sem prazo de medição')->toContain('conclusão da D5 em 29/10/2026')->toContain('não conta como vencida')
         // A base mudou: o vencimento não é o da ADS (20/10).
         ->and($row['dueAt']->toDateString())->not->toBe($ads['dueAt']->toDateString())
         ->and($row['dueAt']->greaterThan($ads['dueAt']))->toBeTrue();
