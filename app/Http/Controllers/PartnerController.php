@@ -119,6 +119,16 @@ class PartnerController extends Controller
         return view('partner.partial_list');
     }
 
+    public function paymentLettersFinal(): View
+    {
+        return view('partner.payment-letters', ['kind' => \App\Models\Payment\PaymentLetter::KIND_FINAL]);
+    }
+
+    public function paymentLettersPartial(): View
+    {
+        return view('partner.payment-letters', ['kind' => \App\Models\Payment\PaymentLetter::KIND_PARTIAL]);
+    }
+
     public function sendAdsForm()
     {
         return view('partner.adsform');

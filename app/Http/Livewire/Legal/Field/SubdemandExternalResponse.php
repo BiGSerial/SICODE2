@@ -9,7 +9,9 @@ use Livewire\{Component, WithFileUploads};
 
 class SubdemandExternalResponse extends Component
 {
-    use WithFileUploads;
+    use WithFileUploads {
+        _removeUpload as protected livewireRemoveUpload;
+    }
 
     public string $token;
 
@@ -59,6 +61,23 @@ class SubdemandExternalResponse extends Component
         foreach ($this->uploadFiles as $index => $file) {
             if (!isset($this->uploadNames[$index]) || trim((string) $this->uploadNames[$index]) === '') {
                 $this->uploadNames[$index] = (string) $file->getClientOriginalName();
+            }
+        }
+    }
+
+    /** Remover do <x-ops.dropzone> (no Livewire 3/4 o $wire.removeUpload do JS chama _removeUpload): na lista de envio, tira também o nome editado do mesmo arquivo. */
+    public function _removeUpload($name, $tmpFilename)
+    {
+        if ($name !== 'uploadFiles' || !is_array($this->uploadFiles)) {
+            return $this->livewireRemoveUpload($name, $tmpFilename);
+        }
+
+        foreach ($this->uploadFiles as $index => $file) {
+            if ($file instanceof \Livewire\Features\SupportFileUploads\TemporaryUploadedFile && $file->getFilename() === $tmpFilename) {
+                $file->delete();
+                $this->removeUploadFile($index);
+
+                return;
             }
         }
     }

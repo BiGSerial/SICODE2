@@ -397,6 +397,8 @@ Route::prefix('/engineers')->controller(EngineerController::class)->middleware([
     Route::get('/waiting_inform_parc', 'waiting_parc')->name('info.parcial');
     Route::get('/hist_inform_parc', 'hist_parc')->name('hist.parcial');
     Route::get('/informes_sem_saldo_pep', 'pep_alerts')->name('pep_alerts');
+    Route::get('/cartas-de-pagamento', 'paymentLetters')->name('payment_letters');
+    Route::get('/cartas-de-pagamento/{letter}/visualizar', 'paymentLetterPreview')->whereNumber('letter')->name('payment_letters.preview');
     Route::get('/waitingDfive', 'waiting_dfive')->name('dfive.waiting');
     Route::get('/ads_requests', 'adsRequests')->name('ads.requests');
     Route::get('/ads_situation', 'adsSituation')->name('ads.situation');
@@ -501,6 +503,9 @@ Route::prefix('/partner')->controller(PartnerController::class)->name('partner.'
     Route::get('/declared_eqipment', 'declaredEquipment')->middleware('partner.permission:conclusion_reports.equipment')->name('declared.equipment');
     Route::get('/partialreport', 'partialreport')->middleware('partner.permission:partial_reports.create')->name('report.partial');
     Route::get('/partialreportlist', 'partialreportlist')->middleware('partner.permission:partial_reports.list')->name('report.partiallist');
+    // Carta de pagamento: a mesma tela, filtrada pelo tipo de informe da aba (docs/pagamento/CARTA_DE_PAGAMENTO.md).
+    Route::get('/cartas-de-pagamento/finais', 'paymentLettersFinal')->middleware('partner.permission:conclusion_reports.payment_letters')->name('payment_letters.final');
+    Route::get('/cartas-de-pagamento/parciais', 'paymentLettersPartial')->middleware('partner.permission:partial_reports.payment_letters')->name('payment_letters.partial');
     Route::get('/send_ads_form', 'sendAdsForm')->middleware('partner.permission:conclusion_reports.ads_delivery')->name('report.sendAdsForm');
     Route::get('/ads_requests', 'adsRequests')->middleware('partner.permission:conclusion_reports.ads_requests')->name('ads.requests');
     Route::get('/encerramento/pendencias', 'closureIssues')->middleware('partner.permission:closure.issues.list')->name('closure.issues');

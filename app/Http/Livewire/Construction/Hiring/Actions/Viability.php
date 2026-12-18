@@ -174,7 +174,7 @@ class Viability extends Component
         }
     }
 
-    public function removeUpload($noteId, $index): void
+    public function removeNoteUpload($noteId, $index): void
     {
         if (isset($this->uploads[$noteId][$index])) {
             unset($this->uploads[$noteId][$index]);

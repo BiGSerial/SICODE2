@@ -3,10 +3,12 @@
 namespace App\Http\Livewire\Services\Desenho\Forms;
 
 use App\Helpers\SelectOptions;
+use App\Http\Livewire\Concerns\HasFinishSteps;
 use App\Models\{Entity, EntityType, External, ExternalOrganRelease, File, Note, Notetimeline, Production, ProjectReviewCycle, ProjectReviewMessage, Reclaim, User};
 use App\Notifications\SystemNotification;
 use App\Services\Files\FileStorageService;
 use App\Support\Errors\{ErrorCode, UnexpectedError};
+use App\Support\Finish\FinishStep;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +17,8 @@ use Livewire\{Component, WithFileUploads};
 
 class Analise extends Component
 {
+    use HasFinishSteps;
+
     use WithFileUploads;
 
     public $view_form = false; // Ou o valor inicial que desejar
@@ -453,6 +457,58 @@ class Analise extends Component
         $conclusion = mb_strtoupper(trim((string) $this->conclusion));
 
         return $conclusion !== 'LIBERACAO AUTOCAD ORGAO EXTERNO';
+    }
+
+    /** Ordem da tela (docs/PADRAO_TELAS.md §9.1): RI e espera no topo; Resultado do Desenho; Dados para Análise de Projeto; Arquivos & Informações (envio e, abaixo, órgão externo). */
+    protected function finishScreenOrder(): array
+    {
+        return ['analise', 'conclusao', 'ordens', 'arquivo', 'orgao', 'orgaos'];
+    }
+
+    /** "Para encerrar" (HasFinishSteps): mesmas condições e ordem do to_finish, que continua sendo quem barra. */
+    protected function finishSteps(): array
+    {
+        if (!$this->production) {
+            return [];
+        }
+
+        if ($this->isSapReleaseFinalizeFlow) {
+            return [FinishStep::final('Clicar em "Finalizar no SAP" e confirmar no aviso', 'Este fluxo não altera as datas da produção.')];
+        }
+
+        $steps = [];
+
+        if ((int) $this->production->status === Production::STATUS_IN_PROJECT_REVIEW && $this->isProjectReviewTracked()) {
+            $steps[] = FinishStep::blocked('analise', 'Aguardar o retorno da Análise de Projeto', 'Enquanto o analista não devolve, a atividade não encerra.');
+        }
+
+        $steps[] = FinishStep::check('conclusao', 'Definir a conclusão', filled($this->conclusion), filled($this->conclusion) ? 'Conclusão: ' . $this->conclusion . '.' : 'Campo "Conclusão", em Resultado do Desenho.');
+
+        if ($this->shouldSendToProjectReview) {
+            $steps[] = FinishStep::check('ordens', 'Informar ao menos uma ordem para a análise', is_array($this->reviewOrders) && count($this->reviewOrders) > 0, 'Em Dados para Análise de Projeto, com os custos.');
+
+            if (!$this->isRejectedProjectReviewResubmission()) {
+                $steps[] = FinishStep::check('arquivo', 'Anexar o arquivo do projeto', (bool) $this->hasFile, 'Escolha o tipo de envio e solte o PDF em Arquivos & Informações.');
+            }
+        } elseif (SelectOptions::verifyNeedFilesReclaims($this->conclusion)) {
+            $steps[] = FinishStep::check('arquivo', 'Anexar o PDF do projeto', (bool) $this->hasFile, 'Esta conclusão de RI exige o PDF mais recente (e todas as folhas, se houver), no mesmo envio.');
+        }
+
+        // Ordem da tela (Resultado → Análise de Projeto → Arquivos & Informações, onde o órgão externo fica abaixo do envio).
+        if ($this->shouldAskExternalOrganDependency) {
+            $steps[] = FinishStep::check('orgao', 'Dizer se depende de órgão externo', in_array($this->externalOrganDependency, ['SIM', 'NAO'], true), 'Campo "Depende de Órgão Externo?", em Arquivos & Informações.');
+
+            if ($this->externalOrganDependency === 'SIM') {
+                $steps[] = FinishStep::check('orgaos', 'Escolher o(s) órgão(s) externo(s)', !empty($this->normalizedSelectedExternalEntityIds()), 'Ao menos um órgão na lista.');
+            }
+        }
+
+        $steps[] = FinishStep::final(
+            $this->shouldSendToProjectReview ? 'Clicar em "Enviar para análise" e confirmar no aviso' : 'Clicar em "Encerrar" e confirmar no aviso',
+            $this->production->d5 ? 'Ao confirmar, o RI é entregue e quem pediu é avisado para validar.' : 'Ao confirmar, a atividade é encerrada.',
+        );
+
+        return $steps;
     }
 
     public function getExternalEntityOptionsProperty(): Collection

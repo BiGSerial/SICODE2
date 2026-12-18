@@ -182,11 +182,14 @@
             data-bs-auto-close="outside" mantém o dropdown aberto ao clicar
             dentro dele — necessário para wire:click e downloads funcionarem
             sem serem interrompidos pelo fechamento automático do Bootstrap.
+            wire:ignore.self (no botão e no menu): o wire:poll.8s refaz o HTML e tiraria a classe `show`/`aria-expanded` que o
+            Bootstrap pôs, fechando o menu sozinho a cada atualização; o conteúdo de dentro continua atualizando.
         --}}
         <a class="nav-link nav-icon position-relative" href="#"
            data-bs-toggle="dropdown"
            data-bs-auto-close="outside"
-           id="notification-toggle">
+           id="notification-toggle"
+           wire:ignore.self>
             <i class="bi {{ $unreadCount ? 'bi-bell-fill' : 'bi-bell' }} notif-bell-icon"></i>
             @if ($unreadCount)
                 <span class="notif-bell-badge">{{ $unreadCount > 99 ? '99+' : $unreadCount }}</span>
@@ -195,6 +198,7 @@
 
         <div class="dropdown-menu dropdown-menu-end dropdown-menu-arrow notif-dropdown"
              id="notification-menu"
+             wire:ignore.self
              @click.stop>
 
             {{-- Cabeçalho --}}

@@ -1,29 +1,24 @@
 <div>
     @php
-        use App\Helpers\FileIcon;
-        use App\Helpers\SelectOptions;
+        use App\Services\Files\AttachmentPolicy;
+        use App\Support\Files\FileItem;
     @endphp
-    <div x-data="{ isUploading: false, progress: 0 }" x-on:livewire-upload-start="isUploading = true"
-        x-on:livewire-upload-finish="isUploading = false"
-        x-on:livewire-upload-error="isUploading = false; $dispatch('swal', { position: 'center', icon: 'error', title: 'Falha ao enviar o arquivo', html: 'O arquivo não pôde ser enviado. Verifique o tamanho e o tipo do arquivo e tente novamente.', confirmButtonText: 'Entendi' })"
-        x-on:livewire-upload-progress="progress = $event.detail.progress">
+    <div>
         <x-show-loading />
         @if ($production)
-            <div class="prod-files-wrap">
+            <div class="prod-files-wrap ops-files-panel">
                 <div class="card border-0 shadow-sm">
                     <div class="card-header bg-white border-0 py-3 d-flex align-items-center justify-content-between gap-2">
                         <div>
                             <h4 class="fs-6 fw-bold mb-1 d-flex align-items-center gap-2">
-                                <i class="ri-upload-cloud-2-line text-primary"></i>
+                                <i class="ri-upload-cloud-2-line ops-drop-head-icon" aria-hidden="true"></i>
                                 Enviar arquivos do encerramento
                             </h4>
                             <div class="small text-muted">
                                 {{ $production->Note->note }} · {{ $production->Service->service }}
                             </div>
                         </div>
-                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
-                            {{ count($tempFiles) }} na fila
-                        </span>
+                        <x-ops.badge tone="teal" sm>{{ count($tempFiles) }} na fila</x-ops.badge>
                     </div>
                     <div class="card-body">
                         <div class="row g-3 align-items-start">
@@ -60,70 +55,24 @@
                             </div>
                         </div>
 
-                        <div class="mt-3 p-3 rounded border border-2 border-primary border-opacity-25 bg-light">
-                            <label for="files_{{ $this->getId() }}" class="form-label fw-semibold mb-1 d-flex align-items-center gap-2">
-                                <i class="ri-add-circle-line text-primary"></i>
+                        {{-- Envio no padrão (docs/PADRAO_TELAS.md §9): arrastar e soltar, barra de carregamento e Remover. --}}
+                        <div class="mt-3">
+                            <span class="form-label fw-semibold mb-1 d-flex align-items-center gap-2">
+                                <i class="ri-add-circle-line ops-drop-head-icon" aria-hidden="true"></i>
                                 Selecionar arquivos
-                            </label>
-                            <x-files.upload-rules :zip="$this->attachmentAllowsZip()" class="mb-2" />
-                            <input type="file" class="form-control border-secondary @error('files') is-invalid @enderror"
-                                id="files_{{ $this->getId() }}" wire:model.live="files" multiple @disabled(!$uploadType)
-                                accept="{{ \App\Services\Files\AttachmentPolicy::accept($this->attachmentAllowsZip()) }}"
-                                placeholder="escolha primeiro o tipo de arquivo">
-                            @if (!$uploadType)
-                                <div class="small mt-2 text-danger">Selecione o tipo de envio para habilitar o upload.</div>
-                            @endif
-                            @error('files')
-                                @foreach ($errors->get('files.*') as $fileErrors)
-                                    @foreach ($fileErrors as $error)
-                                        <div class="invalid-feedback d-block">{{ $error }}</div>
-                                    @endforeach
-                                @endforeach
-                            @enderror
-                        </div>
-
-                        <div class="mt-3" x-show="isUploading">
-                            <div class="progress">
-                                <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar"
-                                    :style="`width: ${progress}%`" aria-valuenow="progress" aria-valuemin="0"
-                                    aria-valuemax="100">
-                                    <span x-text="progress + '%'"></span>
-                                </div>
-                            </div>
+                            </span>
+                            <x-ops.dropzone model="files" multiple :disabled="!$uploadType" disabled-text="Escolha o tipo de envio para liberar."
+                                :accept="AttachmentPolicy::accept($this->attachmentAllowsZip())"
+                                :hint="'Formatos aceitos: ' . AttachmentPolicy::describe($this->attachmentAllowsZip()) . '. Até ' . AttachmentPolicy::MAX_FILE_MB . ' MB por arquivo e ' . AttachmentPolicy::MAX_BATCH_MB . ' MB por envio.'" />
                         </div>
 
                         @if (count($tempFiles))
-                            <div class="table-responsive mt-3 dispatch-scroll-area">
-                                <table class="table table-sm table-hover align-middle mb-0">
-                                    <thead class="table-light">
-                                        <tr>
-                                            <th class="text-center" style="width: 60px;"></th>
-                                            <th>Nome Arquivo</th>
-                                            <th class="text-center" style="width: 180px;">Tipo</th>
-                                            <th class="text-center" style="width: 80px;">Ação</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach ($tempFiles as $index => $tempFile)
-                                            <tr wire:key='{{ $tempFile['file']->getClientOriginalName() }}'>
-                                                <td class="text-center">
-                                                    <i class="{{ FileIcon::getIcon($tempFile['ext'])->icon }} fs-4"></i>
-                                                </td>
-                                                <td>{{ $tempFile['file']->getClientOriginalName() }}</td>
-                                                <td class="text-center">
-                                                    <span class="badge bg-light text-dark border">{{ $tempFile['uploadType'] }}</span>
-                                                </td>
-                                                <td class="text-center">
-                                                    <button type="button" class="btn btn-sm btn-outline-danger"
-                                                        wire:click.prevent="removeFile({{ $index }})" title="Remover">
-                                                        <i class="ri-delete-bin-2-line"></i>
-                                                    </button>
-                                                </td>
-                                            </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
+                            {{-- Fila do envio: o tipo escolhido vira selo; Remover tira da fila antes de salvar. --}}
+                            @php
+                                $queue = collect($tempFiles)->map(fn ($tempFile, $index) => FileItem::fromUpload($tempFile['file'])
+                                    ->with(key: (string) $index, tag: $tempFile['uploadType'] ?: null));
+                            @endphp
+                            <x-ops.files class="mt-3" :files="$queue" remove="removeFile({key})" />
 
                             @if ($alertFile)
                                 <div class="alert alert-danger mt-3 mb-0 text-center">

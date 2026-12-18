@@ -227,8 +227,9 @@ foreach (files(['resources/js'], '.js') as $file) {
     }
 }
 
-// --- PHP: namespace do TemporaryUploadedFile, $this->id ----------------------------------------------------
-foreach (files(['app'], '.php') as $file) {
+// --- PHP: namespace do TemporaryUploadedFile, $this->id, removeUpload ------------------------------------
+// Views e testes também: o <x-ops.dropzone> testa instanceof na view, e os testes criam o arquivo temporário.
+foreach (files(['app', 'resources/views', 'tests'], '.php') as $file) {
     $src = $orig = file_get_contents($file);
     $src = preg_replace('/Livewire\\\\TemporaryUploadedFile/', 'Livewire\\Features\\SupportFileUploads\\TemporaryUploadedFile', $src, -1, $c1);
     // use Livewire\{Component, TemporaryUploadedFile, ...} (import agrupado)
@@ -246,9 +247,17 @@ foreach (files(['app'], '.php') as $file) {
     $stats['TemporaryUploadedFile (namespace v3)'] = ($stats['TemporaryUploadedFile (namespace v3)'] ?? 0) + $c1;
 
     // $this->id do componente Livewire vira getId(); fora de app/Http/Livewire (models, services) é o id do registro.
-    if (str_starts_with($file, 'app/Http/Livewire')) {
+    // Na view de componente (resources/views/livewire), $this também é o componente.
+    if (str_starts_with($file, 'app/Http/Livewire') || str_starts_with($file, 'resources/views/livewire')) {
         $src = preg_replace('/\$this->id\b(?!\s*\()/', '$this->getId()', $src, -1, $c2);
         $stats['$this->id -> $this->getId()'] = ($stats['$this->id -> $this->getId()'] ?? 0) + $c2;
+    }
+
+    // v2: removeUpload era método público do WithFileUploads; no v3/v4 o trait tem _removeUpload (o $wire.removeUpload do
+    // JS chama ele). Sobrescrita e alias do trait passam para _removeUpload.
+    if (str_starts_with($file, 'app/Http/Livewire')) {
+        $src = preg_replace(['/(?<![\w_])removeUpload(\s+as\s)/', '/function\s+removeUpload\s*\(\s*\$name\s*,\s*\$tmpFilename/'], ['_removeUpload$1', 'function _removeUpload($name, $tmpFilename'], $src, -1, $c3);
+        $stats['removeUpload -> _removeUpload'] = ($stats['removeUpload -> _removeUpload'] ?? 0) + $c3;
     }
 
     if ($src !== $orig) {
@@ -267,6 +276,9 @@ foreach (files(['tests'], '.php') as $file) {
     $stats['testes assertEmitted* -> assertDispatched*'] = ($stats['testes assertEmitted* -> assertDispatched*'] ?? 0) + $c;
     $src = preg_replace('/->emit\(/', '->dispatch(', $src, -1, $c);
     $stats['testes ->emit( -> ->dispatch('] = ($stats['testes ->emit( -> ->dispatch('] ?? 0) + $c;
+    // v2: $c->payload['effects']['dispatches'] = eventos de navegador; no v3/v4 o macro browserEvents() (tests/Support/LivewireV2Testing.php).
+    $src = preg_replace('/(\$\w+)->payload\[\'effects\'\]\[\'dispatches\'\](\s*\?\?\s*\[\])?/', '$1->browserEvents()', $src, -1, $c);
+    $stats['testes payload[effects][dispatches] -> browserEvents()'] = ($stats['testes payload[effects][dispatches] -> browserEvents()'] ?? 0) + $c;
 
     if ($src !== $orig) {
         $rules[$file] = true;

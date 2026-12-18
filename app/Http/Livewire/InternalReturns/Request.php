@@ -4,6 +4,7 @@ namespace App\Http\Livewire\InternalReturns;
 
 use App\Http\Livewire\Concerns\{PicksInternalReturnCategory, ShowsErrorAlert};
 use App\Models\Production;
+use App\Services\Ads\AdsComparisonService;
 use App\Services\InternalReturn\Contracts\InternalReturns;
 use App\Services\InternalReturn\Data\RequestData;
 use App\Services\Production\ActivityInternalReturns;
@@ -35,9 +36,16 @@ class Request extends Component
     /** @var array<int, \Livewire\Features\SupportFileUploads\TemporaryUploadedFile> */
     public $attachments = [];
 
-    public function open(int $productionId): void
+    /** Correção da ADS pedida pela Medição: [partner, fiscal] (ids das leituras). Gravada só quando o RI é aberto. */
+    public array $adsCorrection = [];
+
+    /**
+     * `$message`/`$folder`: texto e destino já sugeridos (ex.: "Pedir correção ao fiscal" da comparação da ADS na Medição, com as
+     * linhas divergentes). Quem pede ainda revisa e confirma; destino fora dos ligados no configurador é ignorado.
+     */
+    public function open(int $productionId, ?string $message = null, ?string $folder = null, array $adsCorrection = []): void
     {
-        $this->reset(['message', 'attachments', 'service_s']);
+        $this->reset(['message', 'attachments', 'service_s', 'adsCorrection']);
         $this->resetRiCategory();
         $this->resetErrorBag();
 
@@ -50,11 +58,19 @@ class Request extends Component
         $this->productionId = $productionId;
         $targets            = $this->activity()->targets($production->Service?->folder);
         $this->service_s    = $targets->count() === 1 ? (string) $targets->first()->uuid : '';
+
+        if ($folder && ($suggested = $targets->firstWhere('folder', $folder))) {
+            $this->service_s = (string) $suggested->uuid;
+        }
+
+        $this->message       = mb_substr((string) $message, 0, 5000);
+        $this->adsCorrection = array_map('intval', array_intersect_key($adsCorrection, array_flip(['partner', 'fiscal'])));
     }
 
     public function close(): void
     {
-        $this->productionId = null;
+        $this->productionId  = null;
+        $this->adsCorrection = [];
     }
 
     public function submit(): void
@@ -100,6 +116,11 @@ class Request extends Component
                 ));
 
                 $origin->pause($production, $ref, $this->message, auth()->user());
+
+                // Correção da ADS (docs/ads/COMPONENTES_ADS.md): a decisão da Medição nasce com o RI, nunca sem ele.
+                if (count($this->adsCorrection) === 2) {
+                    app(AdsComparisonService::class)->requestCorrection($this->adsCorrection['partner'], $this->adsCorrection['fiscal'], auth()->user(), $production->id, $ref->id);
+                }
             });
         } catch (Throwable $e) {
             $this->errorAlert($e, 'Não foi possível abrir o RI', ErrorCode::InternalReturnUnexpected, ['production_id' => $production->id]);

@@ -8,7 +8,7 @@ use App\Http\Livewire\Partner\Concerns\{AuthorizesPartnerAccess, PartnerListTool
 use App\Models\{File, WorkReport};
 use App\Services\Files\FileStorageService;
 use App\Services\Reports\PostWorkProcessReportService;
-use App\Services\WorkReports\WorkReportStatusResolver;
+use App\Services\WorkReports\{PartnerD5Pending, WorkReportStatusResolver};
 use App\Support\Ops\Tone;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -73,6 +73,7 @@ class Workedlist extends Component
             'company'   => ['label' => 'Empreiteira'],
             'situation' => ['label' => 'Situação'],
             'status'    => ['label' => 'Status atual'],
+            'd5'        => ['label' => 'D5'],
             'rubrica'   => ['label' => 'Rubrica'],
             'region'    => ['label' => 'Região'],
             'city'      => ['label' => 'Município', 'depends' => ['region']],
@@ -85,6 +86,7 @@ class Workedlist extends Component
             'company'   => $this->companyFilterOptions(),
             'situation' => collect(self::SITUATIONS)->map(fn ($label, $key) => ['v' => $key, 'l' => $label])->values()->all(),
             'status'    => collect($this->currentStatusOptions())->map(fn ($label, $key) => ['v' => $key, 'l' => $label])->values()->all(),
+            'd5'        => collect(PartnerD5Pending::STATES)->map(fn ($meta, $key) => ['v' => $key, 'l' => $meta['label']])->values()->all(),
         ] + $this->reportLocationFilterOptions();
     }
 
@@ -157,6 +159,14 @@ class Workedlist extends Component
         $current = $this->filterValues('situation');
 
         $this->applyListFilters(array_merge($this->filters, ['situation' => $current === [$situation] ? [] : [$situation]]));
+    }
+
+    /** Cartão "Pendências D5": informes com D5 aberta ou liberada (clicar de novo desmarca). */
+    public function quickD5(): void
+    {
+        $current = $this->filterValues('d5');
+
+        $this->applyListFilters(array_merge($this->filters, ['d5' => $current === PartnerD5Pending::PENDING ? [] : PartnerD5Pending::PENDING]));
     }
 
     public function applyMultiSearch(): void
@@ -239,6 +249,10 @@ class Workedlist extends Component
             $query->whereIn('current_status_key', $status);
         }
 
+        if ($d5 = $this->filterValues('d5')) {
+            PartnerD5Pending::whereState($query, $d5);
+        }
+
         if ($situation = $this->filterValues('situation')) {
             $query->where(function ($q) use ($situation) {
                 foreach ($situation as $key) {
@@ -259,6 +273,8 @@ class Workedlist extends Component
                 'Orders',
                 'Company:id,name',
                 'Adsform',
+                'FiveNote',
+                'Note.FiveNote',
             ])
             ->orderByRaw('COALESCE(informed_at, created_at) DESC')
             ->orderByDesc('id');
@@ -267,7 +283,7 @@ class Workedlist extends Component
     /** Contagens do cabeçalho em uma só consulta agrupada (retrato do escopo da parceira; ignoram busca e filtros). Cache de 60 s. */
     private function counts(): array
     {
-        $key = 'partner-worked-counts:' . auth()->id() . ':' . md5(json_encode($this->filterValues('company')));
+        $key = 'partner-worked-counts:v2:' . auth()->id() . ':' . md5(json_encode($this->filterValues('company')));
 
         return Cache::remember($key, 60, function () {
             $row = $this->applyCompanyFilter($this->scopedQuery())
@@ -277,9 +293,10 @@ class Workedlist extends Component
                 ->first();
 
             return [
-                'informed' => (int) $row->informed,
-                'rejected' => (int) $row->rejected,
-                'canceled' => (int) $row->canceled,
+                'informed'   => (int) $row->informed,
+                'rejected'   => (int) $row->rejected,
+                'canceled'   => (int) $row->canceled,
+                'd5_pending' => PartnerD5Pending::whereState($this->applyCompanyFilter($this->scopedQuery()), PartnerD5Pending::PENDING)->count(),
             ];
         });
     }

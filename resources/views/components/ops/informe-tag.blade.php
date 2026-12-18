@@ -5,9 +5,10 @@
     'canceled' => false,
     'codes'   => null,
     'compact' => false,
+    'inline'  => false,
 ])
 
-{{-- `codes` (opcional) troca o topo por siglas da atividade: [['label' => 'D5', 'key' => 'network|connection|final|partial|general|ri|d5', 'hint' => ...]]; sem `id`, a linha de baixo fica em branco. --}}
+{{-- `inline`: siglas e número na mesma linha (célula de lista, gramática da linha). `codes` (opcional) troca o topo por siglas da atividade: [['label' => 'D5', 'key' => 'network|connection|final|partial|general|ri|d5', 'hint' => ...]]; sem `id`, a linha de baixo fica em branco. --}}
 {{-- Etiqueta do informe (tipo + escopo + número) em duas linhas: FINAL (verde) ou PARCIAL (amarelo) e, ao lado, o escopo (do final ou da parcial)
      (Rede azul, Ligação amarelo, Geral azul claro); embaixo, em branco, o número do informe. `scopes` = [['label' => , 'tone' => blue|amber|muted]]. --}}
 @php
@@ -23,7 +24,7 @@
     };
 @endphp
 
-<span {{ $attributes->class(['ops-informe-tag', 'is-compact' => $compact]) }} @if (! $codes) title="{{ $partial ? 'Informe parcial' : 'Informe final' }}{{ collect($scopes)->pluck('label')->map(fn ($l) => ' · ' . $l)->implode('') }}{{ $id ? ' nº ' . $id : '' }}" @endif>
+<span {{ $attributes->class(['ops-informe-tag', 'is-compact' => $compact, 'is-inline' => $inline]) }} @if (! $codes) title="{{ $partial ? 'Informe parcial' : 'Informe final' }}{{ collect($scopes)->pluck('label')->map(fn ($l) => ' · ' . $l)->implode('') }}{{ $id ? ' nº ' . $id : '' }}" @endif>
     <span class="ops-informe-tag-head">
         @if ($codes)
             @foreach ($codes as $code)

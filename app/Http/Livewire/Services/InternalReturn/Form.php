@@ -2,12 +2,13 @@
 
 namespace App\Http\Livewire\Services\InternalReturn;
 
-use App\Http\Livewire\Concerns\ShowsErrorAlert;
+use App\Http\Livewire\Concerns\{HasFinishSteps, ShowsErrorAlert};
 use App\Models\{Notetimeline, Production};
 use App\Services\InternalReturn\Contracts\{InternalReturnQuery, InternalReturns};
 use App\Services\InternalReturn\Data\DeliveryData;
 use App\Support\Conclusions\Conclusions;
 use App\Support\Errors\ErrorCode;
+use App\Support\Finish\FinishStep;
 use Illuminate\Support\Facades\DB;
 use Livewire\{Component, WithFileUploads};
 use Throwable;
@@ -15,6 +16,7 @@ use Throwable;
 /** Resolve um RI (ver Services\InternalReturn\Main): conclusão, o que foi feito e anexos; encerrar conclui a produção e entrega o RI. */
 class Form extends Component
 {
+    use HasFinishSteps;
     use ShowsErrorAlert;
     use WithFileUploads;
 
@@ -109,6 +111,31 @@ class Form extends Component
 
         $this->finishModal();
         $this->dispatchBrowserEvent('swal', ['position' => 'center', 'icon' => 'success', 'title' => 'RI entregue', 'html' => 'Quem pediu foi avisado para validar.', 'timer' => 3000]);
+    }
+
+    /** Ordem da tela (docs/PADRAO_TELAS.md §9.1): conclusão e, abaixo dos anexos, o que foi feito. */
+    protected function finishScreenOrder(): array
+    {
+        return ['conclusao', 'info'];
+    }
+
+    /**
+     * "Para encerrar" (docs/PADRAO_TELAS.md §9.1): as regras do finish(), na mesma ordem, sem validar (nada de erro na tela).
+     * Conclusão obrigatória e da lista `retorno_interno`; "o que foi feito" com 3 a 5.000 caracteres.
+     */
+    protected function finishSteps(): array
+    {
+        if (!$this->productionId) {
+            return [];
+        }
+
+        $info = trim($this->info);
+
+        return [
+            FinishStep::check('conclusao', 'Escolher a conclusão', trim($this->conclusion) !== '' && Conclusions::isValid(self::CONCLUSIONS, $this->conclusion), 'Campo "Conclusão", em Resolução.'),
+            FinishStep::check('info', 'Dizer o que foi feito', $info !== '' && mb_strlen($this->info) >= 3 && mb_strlen($this->info) <= 5000, 'Campo "O que foi feito", em Resolução (de 3 a 5.000 caracteres).'),
+            FinishStep::final('Clicar em "Encerrar e entregar" e confirmar no aviso', 'Ao confirmar, o RI é entregue e quem pediu é avisado para validar.'),
+        ];
     }
 
     private function finishModal(): void

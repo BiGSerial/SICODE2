@@ -69,6 +69,23 @@ class LivewireV2Testing
             return $this;
         });
 
+        // v2: getDispatchQueue() no componente instanciado à mão (new Analise(), sem Livewire::test): eventos de navegador
+        // disparados até ali, [['event' => nome, 'data' => ...], ...]. No v3/v4 a macro dispatchBrowserEvent guarda um js().
+        \Livewire\Component::macro('getDispatchQueue', function (): array {
+            /** @var \Livewire\Component $this */
+            $events = [];
+
+            foreach (\Livewire\store($this)->get('js', []) as $js) {
+                $expr = is_array($js) ? ($js['expression'] ?? '') : (string) $js;
+
+                if (preg_match('/new CustomEvent\((".*?"), \{ bubbles: true, detail: (.*) \}\)\)$/s', $expr, $m)) {
+                    $events[] = ['event' => json_decode($m[1], true), 'data' => json_decode($m[2], true)];
+                }
+            }
+
+            return $events;
+        });
+
         // v2: $component->payload['effects'] (html só quando re-renderizou; dispatches = eventos de navegador; returns).
         // No v3 a resposta inicial é HTML (o html vai junto); numa chamada seguinte, 'html' só vem se renderizou de novo.
         Testable::macro('v2Effects', function (): array {

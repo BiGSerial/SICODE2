@@ -28,6 +28,10 @@ class TourRegistry
 
     public const TOPIC_COMPANIES = 'Empresas e contratos';
 
+    public const TOPIC_PAYMENT = 'Medição e pagamento';
+
+    public const TOPIC_ENGINEERING = 'Engenharia e viabilidade';
+
     public const TOPIC_HELP = 'Em todas as telas';
 
     /** Tutorial do próprio "?": em todas as telas, abre em seguida ao primeiro tutorial da pessoa (resources/js/tours). */
@@ -151,6 +155,34 @@ class TourRegistry
                 ['anchor' => 'demo.emp-contrato', 'title' => 'Cadastre o contrato', 'text' => 'Informe o número, a validade e as atividades que a empresa pode fazer.', 'side' => 'top', 'rule' => 'Número, validade, tipo e ao menos uma atividade são obrigatórios. O número não se repete na mesma empresa.'],
             ]),
 
+            // "Comparar ADS" da lista da Medição (docs/ads/COMPONENTES_ADS.md): o botão na linha e o modal.
+            new Tour('ads-comparar-linha', self::TOPIC_PAYMENT, 'Comparar a ADS da parceira com a do fiscal', 'Onde fica e para que serve.', ['services.accompany'], '2027-06-30', [
+                ['anchor' => 'medicao.comparar-ads', 'title' => 'Comparar ADS', 'text' => 'Na linha do informe final, o botão abre a comparação da ADS da parceira com a do fiscal, ou permite carregá-la.', 'side' => 'left', 'optional' => true, 'rule' => 'Em toda linha de informe final; a parcial não tem. Sem comparação, processe as planilhas. Não trava a Medição.'],
+            ]),
+            new Tour('modal-ads-comparar', self::TOPIC_PAYMENT, 'A comparação da ADS', 'Parceira × fiscal, linha a linha.', ['services.accompany'], '2027-06-30', [
+                ['anchor' => 'adscomparar.arquivos', 'title' => 'As duas ADS', 'text' => 'Parceira: a ADS anexada ao informe. Fiscal: a entregue na Fiscalização; sem entrega, escolha uma planilha que a Fiscalização enviou.', 'side' => 'bottom', 'rule' => 'Na tácita não há ADS da parceira: aparece só a do fiscal, sem comparação. Processar lê o que falta.'],
+                ['anchor' => 'adscomparar.situacao', 'title' => 'Veja as diferenças', 'text' => 'Totais e linhas com diferença por ordem, operação e material: alterada, só na parceira ou só no fiscal.', 'side' => 'top'],
+                ['anchor' => 'adscomparar.decisao', 'title' => 'Conferido ou correção', 'text' => '"Conferido" fica no histórico. "Pedir correção ao fiscal" fecha a janela e abre o RI já preenchido com as diferenças.', 'side' => 'top', 'optional' => true, 'rule' => 'A correção só é registrada quando o RI é aberto. O fiscal responde com ADS nova ou "Vale a mesma".'],
+                ['anchor' => 'adscomparar.excel', 'title' => 'Excel', 'text' => 'Gera o Excel da comparação na fila; o link chega nas notificações.', 'side' => 'top', 'optional' => true],
+            ], modal: 'ads-comparar', intro: ['title' => 'Comparar ADS', 'text' => 'Esta janela compara a ADS da parceira com a que o fiscal devolveu, no informe final.']),
+
+            new Tour('carta-pagamento', self::TOPIC_PAYMENT, 'Como baixar a carta de pagamento', 'Onde ficam as cartas liberadas e como confirmar o recebimento.', ['partner.payment_letters.final', 'partner.payment_letters.partial'], '2027-06-30', [
+                ['anchor' => 'nav.conc-carta', 'title' => 'Carta nova avisa no menu', 'text' => 'O número vermelho ao lado de Carta de pagamento conta as cartas liberadas que a sua empresa ainda não baixou.', 'side' => 'right', 'rule' => 'O número some quando todas forem baixadas. As cartas das parciais avisam no item de Informes parciais.'],
+                ['anchor' => 'carta.cartoes', 'title' => 'O que falta baixar', 'text' => 'Os cartões contam as cartas liberadas, as que a sua empresa ainda não baixou e as já recebidas. Clique para filtrar.', 'side' => 'bottom', 'rule' => 'Final e parcial ficam em abas diferentes: Informes de conclusão e Informes parciais.'],
+                ['anchor' => 'carta.periodo', 'title' => 'Filtre pelo período', 'text' => 'Escolha o mês ou o intervalo De/Até da liberação da carta. Os cartões e a lista passam a contar só esse período.', 'side' => 'bottom', 'rule' => 'O período vale pela data em que a EDP liberou a carta.'],
+                ['anchor' => 'carta.linha', 'title' => 'Uma carta por medição', 'text' => 'A data é a da liberação pela EDP. Em Recebimento aparece quem assinou e quando.', 'side' => 'bottom', 'rule' => 'Com D5, a carta só aparece depois que a D5 for resolvida e a Medição encerrar a D5.'],
+                ['anchor' => 'carta.baixar', 'title' => 'Baixe a carta', 'text' => 'Na primeira vez abre a declaração de recebimento e o arquivo só baixa depois do aceite. Depois de recebida, baixa direto.', 'side' => 'left', 'rule' => 'A assinatura é uma vez por carta, por qualquer usuário da empresa.'],
+                ['anchor' => 'demo.carta-aceite', 'title' => 'Assine o recebimento', 'text' => 'Escreva o seu nome completo e marque a declaração. Pode preencher à vontade: é só um exemplo.', 'side' => 'top', 'rule' => 'Nome e sobrenome são obrigatórios. Cada download fica registrado com o seu usuário, a data, a hora e o endereço de acesso.'],
+                ['anchor' => 'demo.carta-fim', 'title' => 'Pronto', 'text' => 'A carta baixa e a linha passa para Recebida.', 'rule' => 'Se o arquivo não conferir com a assinatura gravada no anexo, o download é bloqueado.'],
+            ], 2),
+
+            new Tour('engenharia-cartas', self::TOPIC_PAYMENT, 'Como acompanhar as cartas de pagamento', 'Situação de cada carta, o termo assinado e o download em massa.', ['engineers.payment_letters'], '2027-06-30', [
+                ['anchor' => 'engcarta.cartoes', 'title' => 'Em que pé está cada carta', 'text' => 'Retida (a D5 ainda não foi encerrada), aguardando o aceite da parceira, assinada ou sem carta. Clique para filtrar.', 'side' => 'bottom'],
+                ['anchor' => 'engcarta.linha', 'title' => 'Uma carta por medição', 'text' => 'Mostra quando foi anexada e por quem, quando foi liberada e quem assinou o recebimento.', 'side' => 'bottom', 'rule' => 'Carta sem carta mostra o motivo que a Medição registrou.'],
+                ['anchor' => 'engcarta.acoes', 'title' => 'Baixe e confira o termo', 'text' => 'Depois do aceite, baixe quantas vezes quiser. "Ver termo" mostra a declaração assinada, por quem, o dia e a hora.', 'side' => 'left', 'rule' => 'Só aparece depois que a parceira assina o recebimento. Retida e aguardando aceite não baixam.'],
+                ['anchor' => 'engcarta.marcar', 'title' => 'Baixe várias de uma vez', 'text' => 'Marque as cartas e use "Baixar selecionadas", ou baixe todas as assinadas do filtro pelo botão do topo.', 'side' => 'bottom', 'rule' => 'Só cartas assinadas. Até 1.000 por ZIP; o link chega na Central de Notificações e expira em 24 horas.'],
+            ]),
+
             // Modais: abrem quando o modal abre. O do RI é global, por isso vale em todas as telas.
             new Tour('modal-ri-detalhe', self::TOPIC_RI, 'O detalhe do RI', 'Situação, pedido, conversa e ações em uma janela só.', ['*'], '2027-02-28', [
                 ['anchor' => 'rid.resumo', 'title' => 'A situação do RI', 'text' => 'Em que etapa está, com quem e até quando.', 'side' => 'bottom', 'rule' => 'Se o prazo de validação vencer, o RI é aceito sozinho.'],
@@ -171,6 +203,116 @@ class TourRegistry
                 ['anchor' => 'empresa.contratos', 'title' => 'Contratos e atividades', 'text' => 'Crie, renove ou remova contratos e marque quais atividades podem despachar.', 'side' => 'top', 'rule' => 'Contrato ligado a usuários não pode ser removido.'],
                 ['anchor' => 'empresa.salvar', 'title' => 'Salve o que mudou', 'text' => 'Vale para Dados e Permissões. Endereços, centros, contratos e unidades já são gravados um a um.', 'side' => 'top'],
             ], modal: 'empresa-cadastro', intro: ['title' => 'Cadastro da empresa', 'text' => 'Esta janela reúne tudo da empresa: dados, endereços, centros, contratos, unidades e permissões.']),
+
+            new Tour('modal-carta-recebimento', self::TOPIC_PAYMENT, 'O recebimento da carta', 'A declaração, o nome completo e o aceite.', ['partner.payment_letters.final', 'partner.payment_letters.partial'], '2027-06-30', [
+                ['anchor' => 'recebimento.declaracao', 'title' => 'Leia a declaração', 'text' => 'Ela diz qual carta você está recebendo e o código de integridade do arquivo.', 'side' => 'bottom'],
+                ['anchor' => 'recebimento.nome', 'title' => 'Seu nome completo', 'text' => 'O nome assina o recebimento junto com o usuário logado.', 'side' => 'bottom', 'rule' => 'Nome e sobrenome são obrigatórios.'],
+                ['anchor' => 'recebimento.aceite', 'title' => 'Aceite a declaração', 'text' => 'Sem o aceite o arquivo não baixa.', 'side' => 'bottom', 'rule' => 'É obrigatório.'],
+                ['anchor' => 'recebimento.assinar', 'title' => 'Assine e baixe', 'text' => 'O sistema grava o aceite assinado e entrega o arquivo.', 'side' => 'top', 'rule' => 'Assina-se uma vez por carta; o aceite marca a data de recebimento e os próximos downloads não pedem assinatura.'],
+            ], modal: 'carta-recebimento', intro: ['title' => 'Recebimento da carta', 'text' => 'Esta janela registra que a sua empresa recebeu a carta de pagamento, antes do download.']),
+
+            new Tour('obras-d5', self::TOPIC_CLOSURE, 'Pendências D5 nas obras informadas', 'Onde ver se a obra tem D5 e o que o fiscal concluiu.', ['partner.report.workedlist'], '2027-06-30', [
+                ['anchor' => 'obras.d5-cartao', 'title' => 'Quantas obras têm pendência', 'text' => 'O cartão conta as obras com D5 aberta ou liberada para conclusão. Clique para ver só elas; clique de novo para tirar o filtro.', 'side' => 'bottom', 'rule' => 'D5 realizada não entra no cartão; use o filtro D5 para ver as realizadas.'],
+                ['anchor' => 'obras.d5-selo', 'title' => 'O selo da D5', 'text' => 'Amarelo: pendência aberta (D5 ainda não despachada). Verde: liberada para a sua empresa concluir. Cinza: realizada. Clique para ver a linha do tempo do fiscal.', 'side' => 'right', 'rule' => 'Só aparece quando o informe tem D5.'],
+            ]),
+
+            new Tour('modal-d5-linha-do-tempo', self::TOPIC_CLOSURE, 'A linha do tempo da D5', 'As fiscalizações da D5 e o que o fiscal concluiu.', ['partner.report.workedlist'], '2027-06-30', [
+                ['anchor' => 'd5linha.situacao', 'title' => 'Situação da D5', 'text' => 'O selo diz se a pendência está aberta, liberada para a sua empresa ou realizada.', 'side' => 'bottom'],
+                ['anchor' => 'd5linha.eventos', 'title' => 'O que o fiscal concluiu', 'text' => 'Cada fiscalização mostra a data, o fiscal, a conclusão e as observações. Também aparecem a abertura, o despacho e a conclusão da D5.', 'side' => 'top', 'rule' => 'Só entram as fiscalizações associadas a esta D5.'],
+            ], modal: 'd5-linha-do-tempo', intro: ['title' => 'Linha do tempo da D5', 'text' => 'Esta janela mostra o histórico da pendência (D5) do informe, com as conclusões do fiscal.']),
+
+            new Tour('modal-carta-termo', self::TOPIC_PAYMENT, 'O termo de recebimento', 'Quem assinou, quando e o arquivo entregue.', ['engineers.payment_letters'], '2027-06-30', [
+                ['anchor' => 'termo.carta', 'title' => 'A carta', 'text' => 'A miniatura mostra a 1ª página e abre a carta; ao lado, quem anexou e liberou e o código de integridade (SHA-256).', 'side' => 'bottom'],
+                ['anchor' => 'termo.aceites', 'title' => 'Os aceites', 'text' => 'Cada download da parceira tem o nome assinado, o usuário logado, o dia, a hora e o texto aceito.', 'side' => 'top', 'rule' => 'O primeiro é o recebimento; os seguintes são novos downloads.'],
+            ], modal: 'carta-termo', intro: ['title' => 'Termo de recebimento', 'text' => 'Esta janela mostra o recebimento assinado pela parceira, para auditoria.']),
+
+            // Encerramento da Medição: o passo a passo e a carta de pagamento (o antigo 'modal-medicao-carta' entrou aqui).
+            self::finishTour('medicao', 'Medição', ['services.accompany'], [
+                ['anchor' => 'medicaoencerrar.resultado', 'title' => 'Resultado', 'text' => 'Escolha o resultado da medição (e o escopo, se houver mais de um).', 'side' => 'bottom', 'rule' => 'Resultado é obrigatório.'],
+                ['anchor' => 'medicao.carta', 'title' => 'Carta de pagamento', 'text' => 'O selo diz o que acontece com a carta: liberada ao encerrar, retida pela D5 ou liberada agora (D5 encerrada).', 'side' => 'top', 'rule' => 'Por ora é opcional: dá para encerrar sem a carta. Anexada, a parceira recebe; sem anexo, nada é registrado.'],
+                ['anchor' => 'medicao.carta-arquivo', 'title' => 'Anexe a carta', 'text' => 'Arraste o arquivo para a área ou clique nela. A barra mostra o envio, e a carta aparece abaixo para remover se precisar. Ao encerrar, ela é assinada (SHA-256).', 'side' => 'top', 'rule' => 'PDF, JPG ou PNG, até 20 MB. Com D5 a carta fica oculta para a parceira até a Medição encerrar a D5.'],
+                ['anchor' => 'medicao.carta-sem', 'title' => 'Não há carta?', 'text' => 'Marque e explique o motivo. Ele fica no histórico da nota para auditoria.', 'side' => 'top', 'rule' => 'O motivo é obrigatório, com pelo menos 20 caracteres.'],
+            ], 2),
+            self::finishTour('fiscalizacao', 'Fiscalização', ['services.main', 'services.internal_returns'], [
+                ['anchor' => 'fiscalizacaoencerrar.d5', 'title' => 'Precisa de D5?', 'text' => 'Responda primeiro; com SIM, preencha os dados da D5 e clique em "Próximo".', 'side' => 'bottom', 'rule' => 'Obrigatório fora da parcial e do retorno de D5.'],
+                ['anchor' => 'fiscalizacaoencerrar.conclusao', 'title' => 'Conclusão', 'text' => 'Com D5: Fiscalizado Com Pendências. Retorno de D5: Resolvido ou Não Resolvido. Parcial: de Acordo ou Rejeitar.', 'side' => 'bottom', 'rule' => 'Conclusão, fotos da parceira e postes são obrigatórios.'],
+                ['anchor' => 'fiscalizacaoencerrar.ads', 'title' => 'Entrega da ADS', 'text' => 'Arraste a planilha da ADS da fiscalização e clique em "Entregar ADS". Ela é lida na hora e conferida com o informe; a Medição compara com a da parceira.', 'side' => 'top', 'optional' => true, 'rule' => 'Obrigatória com Fiscalizado Sem ou Com Pendências. Parceira reenviou? Envie de novo ou "Vale a mesma" (justificativa de 20+ caracteres).'],
+            ], 3),
+            self::finishTour('comissionamento', 'Comissionamento', ['services.main', 'services.internal_returns'], [
+                ['anchor' => 'comissionamentoencerrar.conclusao', 'title' => 'Conclusão', 'text' => 'Escolha a conclusão do comissionamento.', 'side' => 'bottom', 'rule' => 'Conclusão é obrigatória. Postes em branco não barra, mas o aviso pede confirmação.'],
+            ]),
+            self::finishTour('levantamento', 'Levantamento', ['services.main', 'services.internal_returns'], [
+                ['anchor' => 'levantamentoencerrar.postes', 'title' => 'Postes', 'text' => 'Informe quantos postes foram levantados.', 'side' => 'bottom', 'rule' => 'Obrigatório (0 é aceito).'],
+                ['anchor' => 'levantamentoencerrar.conclusao', 'title' => 'Conclusão e NE', 'text' => 'Escolha a conclusão e diga se foi Não executado.', 'side' => 'bottom', 'rule' => 'Órgão externo, vegetação, conclusão e NE são obrigatórios; NE = SIM exige motivo, causa (se houver) e informações.'],
+            ]),
+            self::finishTour('publicacao_job', 'Publicação', ['services.main', 'services.accompany'], [
+                ['anchor' => 'publicacao_jobencerrar.ativos', 'title' => 'Qtd Ativos', 'text' => 'Informe a quantidade de ativos publicados.', 'side' => 'bottom', 'rule' => 'Obrigatório, só números.'],
+                ['anchor' => 'publicacao_jobencerrar.resultado', 'title' => 'Resultado', 'text' => 'Escolha o resultado da publicação.', 'side' => 'bottom', 'rule' => 'Obrigatório. Sem informe de obra (nem ramal), o botão Encerrar não aparece.'],
+            ]),
+            self::finishTour('ri', 'Retorno interno', ['services.internal_returns'], [
+                ['anchor' => 'riencerrar.conclusao', 'title' => 'Conclusão', 'text' => 'Escolha a conclusão do RI.', 'side' => 'bottom', 'rule' => 'Obrigatória, da lista de conclusões de RI.'],
+                ['anchor' => 'riencerrar.info', 'title' => 'O que foi feito', 'text' => 'Descreva a correção para quem pediu.', 'side' => 'top', 'rule' => 'Obrigatório, de 3 a 5.000 caracteres.'],
+            ]),
+            self::finishTour('analises', 'Análises', ['services.accompany', 'services.internal_returns'], [
+                ['anchor' => 'analisesencerrar.parametros', 'title' => 'Parâmetros de encerramento', 'text' => 'Escolha a conclusão e informe se a nota tem MMGD.', 'side' => 'top', 'rule' => 'Conclusão (liberada para a região) e MMGD são obrigatórios.'],
+            ]),
+            self::finishTour('analises_pre', 'Pré-análise', ['services.accompany', 'services.internal_returns'], [
+                ['anchor' => 'analises_preencerrar.tipo', 'title' => 'Tipo de serviço', 'text' => 'Escolha o tipo de serviço para abrir os parâmetros de encerramento.', 'side' => 'bottom'],
+                ['anchor' => 'analises_preencerrar.parametros', 'title' => 'Conclusão', 'text' => 'Escolha a conclusão da pré-análise.', 'side' => 'top', 'rule' => 'Conclusão obrigatória e liberada para a região.'],
+            ]),
+            self::finishTour('cadastro', 'Cadastro', ['services.accompany', 'services.internal_returns'], [
+                ['anchor' => 'cadastroencerrar.resultado', 'title' => 'Resultado', 'text' => 'Escolha a conclusão e escreva as informações.', 'side' => 'top', 'rule' => 'Conclusão obrigatória; informações com ao menos 5 caracteres; endereço novo com rua, bairro, município e código.'],
+            ]),
+            self::finishTour('incorporacao', 'Incorporação', ['services.accompany', 'services.internal_returns'], [
+                ['anchor' => 'incorporacaoencerrar.resultado', 'title' => 'Resultado', 'text' => 'Informe a finalidade, os postes e a conclusão.', 'side' => 'top', 'rule' => 'Quantidade de postes e conclusão são obrigatórias.'],
+            ]),
+            // Qualidade: a rodada que o usuário devolve ao N1 (Services\Desenho\Forms\QualityClosing), no Levantamento (informe) ou no Desenho (ordens).
+            self::finishTour('qualidade', 'Qualidade', ['services.main'], [
+                ['anchor' => 'qualidadeencerrar.informe', 'title' => 'Informe de encerramento', 'text' => 'No 1º ciclo, preencha o informe do Levantamento: postes, órgão externo, vegetação, conclusão e NE.', 'side' => 'bottom', 'optional' => true, 'rule' => 'Postes de 0 a 500; NE = SIM exige motivo, causa (se houver) e informações.'],
+                ['anchor' => 'qualidadeencerrar.ordens', 'title' => 'Ordens do orçamento', 'text' => 'No 2º ciclo, informe as ordens com os custos de empresa e cliente.', 'side' => 'bottom', 'optional' => true, 'rule' => 'Ordem com 12 dígitos e prefixo 170, 180, 190, 193, 150 ou 200, sem repetir.'],
+                ['anchor' => 'qualidadeencerrar.arquivos', 'title' => 'Arquivos da rodada', 'text' => 'Anexe e marque os arquivos que vão com esta rodada para o N1.', 'side' => 'top'],
+            ]),
+            self::finishTour('reversao', 'Fluxo reverso', ['services.accompany', 'services.internal_returns'], [
+                ['anchor' => 'reversaoencerrar.resultado', 'title' => 'Resultado da análise', 'text' => 'Escolha o tipo de estudo, a conclusão dele e informe o MMGD.', 'side' => 'top', 'rule' => 'Tipo de estudo, conclusão do mesmo tipo e MMGD são obrigatórios.'],
+            ]),
+
+            new Tour('modal-pep-tratado', self::TOPIC_ENGINEERING, 'Marcar informe como tratado', 'Tirar da fila um informe sem saldo no PEP, com registro.', ['engineers.pep_alerts'], '2027-03-31', [
+                ['anchor' => 'peptratado.informe', 'title' => 'Confira o informe', 'text' => 'Motivo, empresa, escopo, valor e há quanto tempo está na fila.', 'side' => 'bottom'],
+                ['anchor' => 'peptratado.obs', 'title' => 'Diga o que foi feito', 'text' => 'A observação aparece no Histórico, junto com o seu nome e a data.', 'side' => 'top', 'rule' => 'Opcional, até 1.000 caracteres.'],
+                ['anchor' => 'peptratado.confirmar', 'title' => 'Marque como tratado', 'text' => 'O informe sai dos Pendentes e vai para o Histórico.', 'side' => 'top', 'rule' => 'Se o saldo passar a cobrir, o informe sai sozinho 48 h depois, sem precisar marcar.'],
+            ], modal: 'pep-tratado', intro: ['title' => 'Informe tratado', 'text' => 'Nesta janela você registra que o saldo do informe foi tratado.']),
+
+            new Tour('modal-arquivo-editar', self::TOPIC_HELP, 'Editar um arquivo', 'Corrigir nome, nota, serviço ou trocar o arquivo.', ['reports.search'], '2027-06-30', [
+                ['anchor' => 'arquivoeditar.atual', 'title' => 'Confira o arquivo', 'text' => 'O arquivo atual, com miniatura. Imagem abre no carrossel; fechar o carrossel não fecha esta janela.', 'side' => 'bottom'],
+                ['anchor' => 'arquivoeditar.dados', 'title' => 'Corrija os dados', 'text' => 'Nome, nota e serviço do arquivo.', 'side' => 'right', 'rule' => 'Nome obrigatório (até 255). A nota precisa existir.'],
+                ['anchor' => 'arquivoeditar.trocar', 'title' => 'Troque o arquivo', 'text' => 'Arraste o novo arquivo ou clique. A barra mostra o envio e dá para remover antes de salvar.', 'side' => 'left', 'rule' => 'Opcional. Até 20 MB; o novo fica no mesmo lugar e com o mesmo nome.'],
+                ['anchor' => 'arquivoeditar.salvar', 'title' => 'Salve', 'text' => 'As mudanças valem na hora para quem consulta a nota.', 'side' => 'top', 'rule' => 'Só o superadm edita arquivos.'],
+            ], modal: 'arquivo-editar', intro: ['title' => 'Editar arquivo', 'text' => 'Nesta janela você corrige os dados de um arquivo da nota ou troca o arquivo.']),
+
+            new Tour('modal-arquivo-revisar', self::TOPIC_HELP, 'Revisar arquivos da produção', 'Enviar arquivo novo, nova revisão ou folhas a mais.', ['services.historic', 'construction.historic'], '2027-06-30', [
+                ['anchor' => 'arquivorevisar.modo', 'title' => 'O que vai acontecer', 'text' => 'O selo aceso mostra o caminho: sem arquivo marcado, envia arquivo novo por tipo; com arquivo marcado, atualiza a revisão ou adiciona folhas.', 'side' => 'bottom'],
+                ['anchor' => 'arquivorevisar.arquivos', 'title' => 'Marque o arquivo', 'text' => 'Use o ícone de marcar no arquivo que vai ser revisado (ele ganha o selo SELECIONADO). A lupa abre a imagem no carrossel; o Esc fecha só o carrossel.', 'side' => 'bottom', 'rule' => 'Só aparecem os arquivos deste serviço na nota.'],
+                ['anchor' => 'arquivorevisar.enviar', 'title' => 'Envie', 'text' => 'Confira o nome da nova versão na confirmação antes de enviar.', 'side' => 'top', 'rule' => 'Arraste os arquivos no campo de envio (até 40 MB cada). Sem arquivo marcado, escolha o tipo primeiro.'],
+            ], modal: 'arquivo-revisar', intro: ['title' => 'Revisão de arquivos', 'text' => 'Nesta janela você envia a nova revisão de um arquivo da produção ou arquivos novos.']),
+
+            new Tour('modal-arquivo-enviar', self::TOPIC_HELP, 'Enviar arquivos para a nota', 'Escolher tipo e serviço e soltar os arquivos.', ['reports.search'], '2027-06-30', [
+                ['anchor' => 'arquivoenviar.tipo', 'title' => 'Tipo e serviço', 'text' => 'O tipo entra no nome do arquivo (ex.: ASBUILT_…_Rev0) e o serviço separa os arquivos na consulta.', 'side' => 'bottom', 'rule' => 'O tipo é obrigatório antes de enviar.'],
+                ['anchor' => 'arquivoenviar.arquivos', 'title' => 'Solte os arquivos', 'text' => 'Arraste vários de uma vez ou clique. Cada um sobe com a barra de progresso.', 'side' => 'top', 'rule' => 'Só os tipos e tamanhos da regra acima; arquivo suspeito é barrado.'],
+                ['anchor' => 'arquivoenviar.fila', 'title' => 'Confira a fila', 'text' => 'Tudo que vai ser gravado, com tipo e serviço. Remova o que entrou errado.', 'side' => 'top'],
+                ['anchor' => 'arquivoenviar.salvar', 'title' => 'Grave', 'text' => 'Os arquivos entram na nota com o nome padrão e a revisão seguinte.', 'side' => 'top'],
+            ], modal: 'arquivo-enviar', intro: ['title' => 'Enviar arquivos', 'text' => 'Nesta janela você envia arquivos para a nota, de uma vez.']),
+
+            self::finishTour('desenho', 'Desenho', ['services.main', 'services.internal_returns'], [
+                ['anchor' => 'desenhoencerrar.resultado', 'title' => 'Resultado e conclusão', 'text' => 'Defina o pré-resultado e a conclusão. Em RI, a conclusão já vem do motivo pedido; troque só se fez outra coisa.', 'side' => 'bottom', 'rule' => 'Conclusão é obrigatória.'],
+                ['anchor' => 'desenhoencerrar.arquivos', 'title' => 'Arquivos e órgão externo', 'text' => 'Escolha o tipo de envio para liberar o envio do arquivo. Responda se o projeto depende de órgão externo e, se sim, quais.', 'side' => 'top', 'rule' => 'Órgão externo é obrigatório. PDF do projeto: quando a conclusão do RI pede arquivo ou quando vai para Análise de Projeto.'],
+            ]),
+
+            new Tour('modal-viab-prazo', self::TOPIC_ENGINEERING, 'Adicionar prazo à viabilidade', 'Dar mais dias para a parceira responder, com motivo.', ['responsible.viab_list', 'engineers.viab_list'], '2027-03-31', [
+                ['anchor' => 'viabprazo.resumo', 'title' => 'Veja o prazo', 'text' => 'Prazo original, prazo atual, dias já somados e quanto ainda dá para somar.', 'side' => 'bottom'],
+                ['anchor' => 'viabprazo.dias', 'title' => 'Quantos dias', 'text' => 'Número positivo soma dias; negativo devolve dias já somados.', 'side' => 'top', 'rule' => 'No máximo 15 dias somados no total; nunca abaixo de zero.'],
+                ['anchor' => 'viabprazo.motivo', 'title' => 'Explique o motivo', 'text' => 'O motivo fica gravado com o seu usuário.', 'side' => 'top', 'rule' => 'Obrigatório, de 10 a 255 caracteres.'],
+                ['anchor' => 'viabprazo.salvar', 'title' => 'Ajuste o prazo', 'text' => 'O novo prazo vale na hora para a parceira.', 'side' => 'top'],
+            ], modal: 'viab-prazo', intro: ['title' => 'Prazo da viabilidade', 'text' => 'Nesta janela você dá mais prazo para a parceira responder a viabilidade.']),
 
             new Tour('modal-enc-antecipar', self::TOPIC_CLOSURE, 'Como preencher o despacho', 'Quem resolve e o que precisa ser feito.', ['dispatch.closure_inbox'], '2027-02-28', [
                 ['anchor' => 'antecipar.quem', 'title' => 'Escolha quem resolve', 'text' => 'Primeiro a empresa, depois a pessoa.', 'side' => 'bottom', 'rule' => 'Só aparecem pessoas que atendem a sua atividade.'],
@@ -201,6 +343,24 @@ class TourRegistry
                 ['anchor' => 'demo.tutoriais-lista', 'title' => 'Escolha na lista', 'text' => 'Ela vem separada por tema. O selo "Novo" marca o que você ainda não viu.'],
             ]),
         ];
+    }
+
+    /**
+     * Tutorial-padrão de um modal de encerramento (docs/PADRAO_TELAS.md §9.1): o modal tem `data-tour-modal="<chave>-encerrar"`
+     * (ou `tour` no <x-ops.modal>), o passo a passo é <x-ops.finish-steps> e o rodapé fixo <x-ops.finish-bar> (com o <x-ops.finish-pending>). `$middle` = passos
+     * próprios da atividade (campos que costumam faltar), entre o pedido do RI e o passo a passo.
+     *
+     * @param list<string> $routes
+     * @param list<array{anchor: string, title: string, text: string, rule?: string, side?: string}> $middle
+     */
+    public static function finishTour(string $key, string $activity, array $routes, array $middle = [], int $version = 2): Tour
+    {
+        return new Tour("modal-{$key}-encerrar", self::TOPIC_CLOSURE, "Como encerrar: {$activity}", 'O passo a passo do que precisa estar pronto para encerrar (e entregar o RI).', $routes, '2027-06-30', [
+            ['anchor' => 'encerrar.pedido', 'title' => 'O que foi pedido', 'text' => 'Num RI, comece pelo pedido: motivo e a descrição de quem pediu.', 'side' => 'bottom', 'optional' => true],
+            ...$middle,
+            ['anchor' => 'encerrar.passos', 'title' => 'Para encerrar', 'text' => 'O passo a passo mostra o que já está pronto (verde) e o que falta (amarelo), na ordem em que os campos aparecem na tela.', 'side' => 'top'],
+            ['anchor' => 'encerrar.botoes', 'title' => 'Encerre', 'text' => 'O rodapé fica sempre à vista: mostra o próximo passo e quantos faltam. Ao encerrar, confirme no aviso; se faltar algo, ele diz o quê.', 'side' => 'top', 'rule' => 'Em RI, ao encerrar o RI é entregue e quem pediu valida.'],
+        ], $version, "{$key}-encerrar", ['title' => "Encerrar: {$activity}", 'text' => 'Este tutorial mostra o passo a passo para encerrar a atividade.']);
     }
 
     public function find(string $key): ?Tour

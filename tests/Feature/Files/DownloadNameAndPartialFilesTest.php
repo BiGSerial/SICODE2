@@ -84,7 +84,7 @@ it('a tela do parcial separa os arquivos da empresa e os da fiscalização (incl
         ->assertDontSee('FOTO_ANTIGA_Rev0.jpg')
         ->call('setTab', 'fiscal')
         ->assertSee('FOTO_ANTIGA_Rev0.jpg')
-        ->assertSee('data-inform-gallery=', false);
+        ->assertSee('data-ops-gallery=', false);
 
     $groups = $test->instance()->fileGroups();
 

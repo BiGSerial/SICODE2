@@ -1,16 +1,3 @@
-@php
-    use App\Helpers\FileIcon;
-
-    $imageExtensions = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'tif', 'tiff'];
-    $canPreviewImage = function ($file) use ($imageExtensions) {
-        if (!in_array(mb_strtolower($file->ext), $imageExtensions, true)) {
-            return false;
-        }
-
-        return app(\App\Services\Files\FileStorageService::class)->available($file) === true;
-    };
-@endphp
-
 <div>
     <x-show-loading />
 
@@ -54,7 +41,6 @@
                             $groupedFiles = $files
                                 ->groupBy(fn($file) => mb_strtoupper($file->service->service ?? 'OUTROS'))
                                 ->sortKeys();
-                            $previewFiles = $files->sortBy('file_name')->values();
                             $modalScope = 'viab-' . $viability->id;
 
                             if ($viability->approved) {
@@ -266,110 +252,29 @@
                                     </div>
                                     <div class="card-body">
                                         @if ($files->isNotEmpty())
-                                            <div class="work-files" data-work-files="{{ $modalScope }}"
-                                                wire:ignore.self>
-                                                <ul class="nav nav-pills work-file-tabs" id="{{ $modalScope }}-tabs"
-                                                    role="tablist">
+                                            {{-- Arquivos no padrão (<x-ops.files>, docs/PADRAO_TELAS.md §9): um bloco por serviço, todos no mesmo
+                                                 carrossel; a imagem abre por cima do modal e fechar o carrossel não fecha o modal. --}}
+                                            <div class="work-files" x-data="{ service: 0 }">
+                                                <ul class="nav nav-pills work-file-tabs" role="tablist">
                                                     @foreach ($groupedFiles as $serviceName => $group)
-                                                        @php
-                                                            $tabId = $modalScope . '-tab-' . $loop->index;
-                                                            $paneId = $modalScope . '-pane-' . $loop->index;
-                                                        @endphp
                                                         <li class="nav-item" role="presentation">
-                                                            <button class="nav-link {{ $loop->first ? 'active' : '' }}"
-                                                                id="{{ $tabId }}" data-bs-toggle="pill"
-                                                                data-bs-target="#{{ $paneId }}" type="button"
-                                                                role="tab" aria-controls="{{ $paneId }}"
-                                                                aria-selected="{{ $loop->first ? 'true' : 'false' }}">
+                                                            <button class="nav-link" type="button" role="tab"
+                                                                :class="{ active: service === {{ $loop->index }} }"
+                                                                :aria-selected="service === {{ $loop->index }}"
+                                                                x-on:click="service = {{ $loop->index }}">
                                                                 {{ $serviceName }}
-                                                                <span class="badge rounded-pill text-bg-light ms-1">
-                                                                    {{ $group->count() }}
-                                                                </span>
+                                                                <span class="badge rounded-pill text-bg-light ms-1">{{ $group->count() }}</span>
                                                             </button>
                                                         </li>
                                                     @endforeach
                                                 </ul>
 
-                                                <div class="tab-content mt-3" id="{{ $modalScope }}-tab-content">
-                                                    @foreach ($groupedFiles as $serviceName => $group)
-                                                        @php
-                                                            $paneId = $modalScope . '-pane-' . $loop->index;
-                                                            $serviceFiles = $group->sortBy('file_name')->values();
-                                                            $imageFiles = $serviceFiles
-                                                                ->filter(fn($file) => in_array(mb_strtolower($file->ext), $imageExtensions, true))
-                                                                ->values();
-                                                            $documentFiles = $serviceFiles
-                                                                ->reject(fn($file) => in_array(mb_strtolower($file->ext), $imageExtensions, true))
-                                                                ->values();
-                                                        @endphp
-                                                        <div class="tab-pane fade {{ $loop->first ? 'show active' : '' }}"
-                                                            id="{{ $paneId }}" role="tabpanel" tabindex="0">
-                                                            @if ($imageFiles->isNotEmpty())
-                                                                <div class="work-thumb-grid mb-3">
-                                                                    @foreach ($imageFiles as $file)
-                                                                    @php
-                                                                        $hasPreviewImage = $canPreviewImage($file);
-                                                                        $previewIndex = $previewFiles->search(fn($previewFile) => $previewFile->id === $file->id);
-                                                                    @endphp
-                                                                    <div class="work-thumb work-thumb-image"
-                                                                        title="Visualizar {{ $file->file_name }}">
-                                                                        <button type="button"
-                                                                            class="work-thumb-preview"
-                                                                            data-work-preview-open
-                                                                            data-preview-modal="#{{ $modalScope }}-preview-modal"
-                                                                            data-preview-carousel="#{{ $modalScope }}-preview-carousel"
-                                                                            data-preview-index="{{ $previewIndex }}">
-                                                                            @if ($hasPreviewImage)
-                                                                            <img src="{{ route('files.preview', ['file' => $file->id, 'thumbnail' => 1]) }}"
-                                                                                    alt="{{ $file->file_name }}"
-                                                                                    loading="lazy"
-                                                                                    onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');">
-                                                                                <span
-                                                                                    class="work-thumb-placeholder d-none">SEM
-                                                                                    IMAGEM</span>
-                                                                            @else
-                                                                                <span class="work-thumb-placeholder">SEM
-                                                                                    IMAGEM</span>
-                                                                            @endif
-                                                                            <span
-                                                                                class="work-thumb-name">{{ $file->file_name }}</span>
-                                                                        </button>
-                                                                        <a class="work-thumb-download"
-                                                                            href="{{ route('files.download', ['file' => $file->id]) }}"
-                                                                            title="Baixar arquivo">
-                                                                            <i class="ri-download-2-line"></i>
-                                                                        </a>
-                                                                    </div>
-                                                                    @endforeach
-                                                                </div>
-                                                            @endif
-
-                                                            @if ($documentFiles->isNotEmpty())
-                                                                <div class="work-file-list">
-                                                                    @foreach ($documentFiles as $file)
-                                                                        <div class="work-file-row">
-                                                                            <div class="work-file-main">
-                                                                                <i
-                                                                                    class="{{ FileIcon::getIcon($file->ext)->icon }} work-file-icon"></i>
-                                                                                <div>
-                                                                                    <strong>{{ $file->file_name }}</strong>
-                                                                                    <small>{{ mb_strtoupper($file->ext) }}</small>
-                                                                                </div>
-                                                                            </div>
-                                                                            <div class="work-file-actions">
-                                                                                <a class="btn btn-sm btn-outline-primary"
-                                                                                    href="{{ route('files.download', ['file' => $file->id]) }}"
-                                                                                    title="Baixar arquivo">
-                                                                                    <i class="ri-download-2-line"></i>
-                                                                                </a>
-                                                                            </div>
-                                                                        </div>
-                                                                    @endforeach
-                                                                </div>
-                                                            @endif
-                                                        </div>
-                                                    @endforeach
-                                                </div>
+                                                @foreach ($groupedFiles as $serviceName => $group)
+                                                    <div class="mt-3" role="tabpanel" x-show="service === {{ $loop->index }}"
+                                                        wire:key="{{ $modalScope }}-files-{{ $loop->index }}">
+                                                        <x-ops.files :files="$group->sortBy('file_name')->values()" :gallery="$modalScope . '-files'" />
+                                                    </div>
+                                                @endforeach
                                             </div>
                                         @else
                                             <div class="work-empty-state">
@@ -421,70 +326,6 @@
                             @endif
 
                         </div> {{-- /row --}}
-
-                        @if ($previewFiles->isNotEmpty())
-                            <div class="modal fade work-preview-modal" id="{{ $modalScope }}-preview-modal"
-                                tabindex="-1" aria-hidden="true" wire:ignore.self>
-                                <div class="modal-dialog modal-xl modal-dialog-centered">
-                                    <div class="modal-content">
-                                        <div class="modal-header">
-                                            <h5 class="modal-title">VISUALIZAÇÃO RÁPIDA</h5>
-                                            <button type="button" class="btn-close" data-bs-dismiss="modal"
-                                                aria-label="Fechar"></button>
-                                        </div>
-                                        <div class="modal-body p-0">
-                                            <div id="{{ $modalScope }}-preview-carousel" class="carousel slide"
-                                                data-bs-interval="false">
-                                                <div class="carousel-inner">
-                                                    @foreach ($previewFiles as $file)
-                                                        @php
-                                                            $isPreviewImage = in_array(mb_strtolower($file->ext), $imageExtensions, true);
-                                                            $hasPreviewImage = $canPreviewImage($file);
-                                                        @endphp
-                                                        <div class="carousel-item {{ $loop->first ? 'active' : '' }}">
-                                                            <div class="work-preview-stage">
-                                                                @if ($isPreviewImage && $hasPreviewImage)
-                                                                    <img src="{{ route('files.preview', ['file' => $file->id]) }}"
-                                                                        alt="{{ $file->file_name }}"
-                                                                        onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');">
-                                                                    <div class="work-preview-placeholder d-none">SEM IMAGEM
-                                                                    </div>
-                                                                @else
-                                                                    <div class="work-preview-placeholder">SEM IMAGEM</div>
-                                                                @endif
-                                                            </div>
-                                                            <div class="work-preview-caption">
-                                                                <strong>{{ $file->file_name }}</strong>
-                                                                <a class="btn btn-sm btn-outline-primary"
-                                                                    href="{{ route('files.download', ['file' => $file->id]) }}">
-                                                                    <i class="ri-download-2-line me-1"></i>Baixar
-                                                                </a>
-                                                            </div>
-                                                        </div>
-                                                    @endforeach
-                                                </div>
-                                                @if ($previewFiles->count() > 1)
-                                                    <button class="carousel-control-prev" type="button"
-                                                        data-bs-target="#{{ $modalScope }}-preview-carousel"
-                                                        data-bs-slide="prev">
-                                                        <span class="carousel-control-prev-icon"
-                                                            aria-hidden="true"></span>
-                                                        <span class="visually-hidden">Anterior</span>
-                                                    </button>
-                                                    <button class="carousel-control-next" type="button"
-                                                        data-bs-target="#{{ $modalScope }}-preview-carousel"
-                                                        data-bs-slide="next">
-                                                        <span class="carousel-control-next-icon"
-                                                            aria-hidden="true"></span>
-                                                        <span class="visually-hidden">Próxima</span>
-                                                    </button>
-                                                @endif
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        @endif
                     @endif
                 </div>
 
@@ -498,9 +339,10 @@
             </div>
         </div>
     </div>
+</div>
 
-{{-- Livewire 3: um elemento raiz por componente; o que estava fora da raiz veio para dentro dela. --}}
-<style>
+@pushOnce('css')
+    <style>
         .work-card {
             border: 1px solid rgba(0, 0, 0, .08);
             border-radius: 8px;
@@ -529,8 +371,7 @@
             padding: .65rem .75rem;
         }
 
-        .work-info-row span,
-        .work-file-row small {
+        .work-info-row span {
             display: block;
             color: #6c757d;
             font-size: .72rem;
@@ -568,148 +409,6 @@
             color: #fff;
         }
 
-        .work-thumb-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
-            gap: .75rem;
-        }
-
-        .work-thumb {
-            border: 1px solid #e1e5ea;
-            border-radius: 8px;
-            background: #fff;
-            padding: .45rem;
-            position: relative;
-            text-align: left;
-            transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
-        }
-
-        .work-thumb-preview {
-            display: block;
-            width: 100%;
-            border: 0;
-            background: transparent;
-            padding: 0;
-            text-align: left;
-        }
-
-        .work-thumb:hover {
-            border-color: #1f6f54;
-            box-shadow: 0 8px 20px rgba(15, 23, 42, .12);
-            transform: translateY(-1px);
-        }
-
-        .work-thumb img {
-            display: block;
-            width: 100%;
-            aspect-ratio: 4 / 3;
-            object-fit: cover;
-            border-radius: 6px;
-            background: #f1f3f5;
-        }
-
-        .work-thumb-placeholder {
-            display: grid;
-            place-items: center;
-            width: 100%;
-            aspect-ratio: 4 / 3;
-            border-radius: 6px;
-            background: #e9ecef;
-            color: #6c757d;
-            font-size: .78rem;
-            font-weight: 800;
-            text-align: center;
-        }
-
-        .work-thumb-name {
-            display: -webkit-box;
-            -webkit-box-orient: vertical;
-            -webkit-line-clamp: 2;
-            min-height: 2.5em;
-            margin-top: .45rem;
-            overflow: hidden;
-            color: #343a40;
-            font-size: .78rem;
-            font-weight: 700;
-            line-height: 1.25;
-            overflow-wrap: anywhere;
-        }
-
-        .work-thumb-download {
-            display: grid;
-            place-items: center;
-            position: absolute;
-            top: .65rem;
-            right: .65rem;
-            width: 32px;
-            height: 32px;
-            border: 1px solid rgba(255, 255, 255, .7);
-            border-radius: 8px;
-            background: rgba(33, 37, 41, .78);
-            color: #fff;
-            font-size: 1rem;
-            text-decoration: none;
-            transition: background .15s ease, transform .15s ease;
-        }
-
-        .work-thumb-download:hover {
-            background: #1f6f54;
-            color: #fff;
-            transform: translateY(-1px);
-        }
-
-        .work-file-list {
-            display: grid;
-            gap: .5rem;
-        }
-
-        .work-file-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: .75rem;
-            min-height: 58px;
-            border: 1px solid #e9ecef;
-            border-radius: 8px;
-            background: #fff;
-            padding: .55rem .65rem;
-        }
-
-        .work-file-row small {
-            display: block;
-            color: #6c757d;
-            font-size: .72rem;
-            font-weight: 700;
-            letter-spacing: 0;
-            text-transform: uppercase;
-        }
-
-        .work-file-main {
-            display: flex;
-            align-items: center;
-            gap: .65rem;
-            min-width: 0;
-        }
-
-        .work-file-main strong {
-            display: block;
-            color: #212529;
-            line-height: 1.25;
-            overflow-wrap: anywhere;
-        }
-
-        .work-file-icon {
-            color: #1f6f54;
-            flex: 0 0 auto;
-            font-size: 1.75rem;
-        }
-
-        .work-file-actions {
-            display: flex;
-            gap: .35rem;
-            flex: 0 0 auto;
-        }
-
         .work-empty-state {
             display: grid;
             place-items: center;
@@ -726,55 +425,6 @@
             font-size: 2rem;
         }
 
-        .work-preview-modal {
-            z-index: 1065;
-        }
-
-        .modal-backdrop.show:nth-of-type(2) {
-            z-index: 1060;
-        }
-
-        .work-preview-stage {
-            display: grid;
-            place-items: center;
-            min-height: 70vh;
-            background: #111827;
-        }
-
-        .work-preview-stage img {
-            display: block;
-            max-width: 100%;
-            max-height: 70vh;
-            object-fit: contain;
-        }
-
-        .work-preview-placeholder {
-            display: grid;
-            place-items: center;
-            width: min(620px, 90%);
-            min-height: 360px;
-            border: 1px dashed #6b7280;
-            border-radius: 8px;
-            background: #374151;
-            color: #f8f9fa;
-            font-size: 1.25rem;
-            font-weight: 800;
-            text-align: center;
-        }
-
-        .work-preview-caption {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 1rem;
-            padding: .85rem 1rem;
-            background: #fff;
-        }
-
-        .work-preview-caption strong {
-            overflow-wrap: anywhere;
-        }
-
         @media (max-width: 576px) {
             .work-info-grid {
                 grid-template-columns: 1fr;
@@ -784,94 +434,12 @@
                 grid-template-columns: 1fr;
             }
 
-            .work-file-row,
-            .work-preview-caption {
-                align-items: stretch;
-                flex-direction: column;
-            }
-
-            .work-file-actions {
-                justify-content: flex-end;
-            }
         }
     </style>
-</div>
-
-@pushOnce('css')
-    @endpushOnce
+@endpushOnce
 
 @pushOnce('script')
     <script>
-        function restoreWorkFileTabs(root) {
-            if (typeof bootstrap === 'undefined') {
-                return;
-            }
-
-            (root || document).querySelectorAll('[data-work-files]').forEach(function(manager) {
-                const scope = manager.getAttribute('data-work-files');
-                const storedTab = sessionStorage.getItem('work-files-active-tab:' + scope);
-                const button = storedTab ? document.getElementById(storedTab) : null;
-
-                if (button && manager.contains(button)) {
-                    bootstrap.Tab.getOrCreateInstance(button).show();
-                    return;
-                }
-
-                const firstButton = manager.querySelector('[data-bs-toggle="pill"]');
-                if (firstButton) {
-                    bootstrap.Tab.getOrCreateInstance(firstButton).show();
-                }
-            });
-        }
-
-        document.addEventListener('shown.bs.tab', function(event) {
-            const manager = event.target.closest('[data-work-files]');
-            if (!manager || !event.target.id) {
-                return;
-            }
-
-            sessionStorage.setItem('work-files-active-tab:' + manager.getAttribute('data-work-files'), event.target.id);
-        });
-
-        document.addEventListener('click', function(event) {
-            const trigger = event.target.closest('[data-work-preview-open]');
-            if (!trigger || typeof bootstrap === 'undefined') {
-                return;
-            }
-
-            const modalSelector = trigger.getAttribute('data-preview-modal');
-            const carouselSelector = trigger.getAttribute('data-preview-carousel');
-            const index = parseInt(trigger.getAttribute('data-preview-index') || '0', 10);
-            const modal = document.querySelector(modalSelector);
-            const carousel = document.querySelector(carouselSelector);
-
-            if (!modal || !carousel) {
-                return;
-            }
-
-            bootstrap.Carousel.getOrCreateInstance(carousel, {
-                interval: false,
-                ride: false,
-                touch: true
-            }).to(index);
-
-            bootstrap.Modal.getOrCreateInstance(modal, {
-                backdrop: true,
-                keyboard: true,
-                focus: true
-            }).show();
-        });
-
-        document.addEventListener('livewire:initialized', function() {
-            restoreWorkFileTabs(document);
-
-            if (window.Livewire && Livewire.hook) {
-                Livewire.hook('message.processed', function() {
-                    restoreWorkFileTabs(document);
-                });
-            }
-        });
-
         document.addEventListener('hidden.bs.modal', function() {
             if (document.querySelector('.modal.show')) {
                 document.body.classList.add('modal-open');

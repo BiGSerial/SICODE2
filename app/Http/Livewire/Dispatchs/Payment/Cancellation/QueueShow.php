@@ -9,8 +9,9 @@ use App\Services\Files\EvidenceFileService;
 use App\Services\Payment\CancellationRequestService;
 use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\{Auth, Validator};
 use Livewire\{Component, WithFileUploads};
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -60,8 +61,6 @@ class QueueShow extends Component
 
     public $files = [];
 
-    public array $tempFiles = [];
-
     public ?int $transferUserId = null;
 
     public array $config = [
@@ -89,7 +88,7 @@ class QueueShow extends Component
             'Orders',
             'WorkReports',
             'Category',
-            'EvidenceFiles',
+            'EvidenceFiles.user',
             'Events.Actor',
             'Assignee',
             'Requester',
@@ -99,43 +98,34 @@ class QueueShow extends Component
         $this->authorize('viewQueue', CancellationRequest::class);
     }
 
+    /**
+     * Evidências novas pelo <x-ops.dropzone> (docs/PADRAO_TELAS.md §9): cada arquivo sobe sozinho e entra em `files`;
+     * o que não passa no tipo/tamanho sai da lista com o aviso embaixo da área. Remover antes de salvar é o removeUpload do Livewire.
+     */
     public function updatedFiles(): void
     {
-        $maxKb = $this->config['max_size_mb'] * 1024;
-        $mimes = implode(',', $this->config['allowed_exts']);
-        $this->validate([
-            'files.*' => "nullable|file|mimes:{$mimes}|max:{$maxKb}",
-        ]);
+        $maxKb   = $this->config['max_size_mb'] * 1024;
+        $mimes   = implode(',', $this->config['allowed_exts']);
+        $refused = [];
 
-        foreach ($this->files as $file) {
-            $this->tempFiles[] = [
-                'original_name' => $file->getClientOriginalName(),
-                'extension'     => strtolower($file->getClientOriginalExtension()),
-                'size'          => $file->getSize(),
-                'file'          => $file,
-            ];
+        $this->resetErrorBag('files');
+        $this->files = array_values(array_filter((array) $this->files, function ($file) use ($maxKb, $mimes, &$refused) {
+            if (!$file instanceof TemporaryUploadedFile) {
+                return false;
+            }
+
+            if (Validator::make(['file' => $file], ['file' => "file|mimes:{$mimes}|max:{$maxKb}"])->fails()) {
+                $refused[] = $file->getClientOriginalName();
+
+                return false;
+            }
+
+            return true;
+        }));
+
+        if ($refused) {
+            $this->addError('files', 'Arquivo não aceito (tipo ou tamanho acima de ' . $this->config['max_size_mb'] . ' MB): ' . implode(', ', $refused) . '.');
         }
-
-        $this->files = [];
-    }
-
-    public function removeTempFile(int $index): void
-    {
-        if (isset($this->tempFiles[$index])) {
-            unset($this->tempFiles[$index]);
-            $this->tempFiles = array_values($this->tempFiles);
-        }
-    }
-
-    public function toggleRemoveEvidence(int $fileId): void
-    {
-        if (in_array($fileId, $this->removeEvidenceIds, true)) {
-            $this->removeEvidenceIds = array_values(array_diff($this->removeEvidenceIds, [$fileId]));
-
-            return;
-        }
-
-        $this->removeEvidenceIds[] = $fileId;
     }
 
     public function startEdit(): void
@@ -175,7 +165,6 @@ class QueueShow extends Component
         $this->editSelectedWorkReports = [];
         $this->editWorkReports         = [];
         $this->removeEvidenceIds       = [];
-        $this->tempFiles               = [];
         $this->files                   = [];
     }
 
@@ -222,7 +211,7 @@ class QueueShow extends Component
         }
 
         try {
-            $attachments = array_map(fn ($item) => $item['file'], $this->tempFiles);
+            $attachments = array_values((array) $this->files);
             $service->updateRequest(
                 $this->cancellationRequest,
                 Auth::user(),
@@ -230,7 +219,7 @@ class QueueShow extends Component
                 $category,
                 $this->editSelectedOrders,
                 $attachments,
-                $this->removeEvidenceIds,
+                array_map('intval', $this->removeEvidenceIds),
                 $this->editDescription,
                 array_map('intval', $this->editSelectedWorkReports)
             );

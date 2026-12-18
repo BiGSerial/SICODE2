@@ -51,11 +51,13 @@ final class PartnerNav extends SidebarNav
                 self::item('conc-solicitacoes', 'Solicitações de ADS', 'partner.ads.requests', 'ri-file-add-line', [], [], [], ['can' => 'conclusion_reports.ads_requests']),
                 self::item('conc-lista', 'Obras concluídas informadas', 'partner.report.workedlist', 'ri-checkbox-circle-line', [], [], [], ['can' => 'conclusion_reports.list']),
                 self::item('conc-equipamentos', 'Equipamentos declarados', 'partner.declared.equipment', 'ri-device-line', [], [], [], ['can' => 'conclusion_reports.equipment']),
+                self::item('conc-carta', 'Carta de pagamento', 'partner.payment_letters.final', 'ri-mail-check-line', [], [['partner.count.payment-letters-count', ['kind' => 'final']]], [], ['can' => 'conclusion_reports.payment_letters']),
             ])), ['can' => 'conclusion_reports']),
 
             self::group('parcial', 'Informes parciais', 'ri-file-list-2-line', array_values(array_filter([
                 $operatesAsPartner ? self::item('parc-informar', 'Informar parcialmente', 'partner.report.partial', 'ri-edit-box-line', [], [], [], ['can' => 'partial_reports.create']) : null,
                 self::item('parc-lista', 'Obras parciais informadas', 'partner.report.partiallist', 'ri-list-check-2', [], [], [], ['can' => 'partial_reports.list']),
+                self::item('parc-carta', 'Carta de pagamento', 'partner.payment_letters.partial', 'ri-mail-check-line', [], [['partner.count.payment-letters-count', ['kind' => 'partial']]], [], ['can' => 'partial_reports.payment_letters']),
             ])), ['can' => 'partial_reports']),
 
             self::group('reclamacoes', 'Reclamações', 'ri-alarm-warning-line', [

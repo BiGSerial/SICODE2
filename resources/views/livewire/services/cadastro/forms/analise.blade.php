@@ -1,34 +1,3 @@
-{{-- @push('css')
-    <style>
-        .loading-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background-color: rgba(0, 0, 0, 0.2);
-            /* opcional: fundo escurecido */
-            z-index: 9999;
-            /* para garantir que o overlay esteja na frente de tudo */
-        }
-
-        .loading-message {
-            background-color: white;
-            padding: 20px;
-            border-radius: 5px;
-            text-align: center;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-        }
-    </style>
-@endpush --}}
-
-
-
-
-
 <div>
 
     {{-- Carrega o Loading da página --}}
@@ -36,8 +5,9 @@
 
     @if ($view_form)
 
+        <div class="ops-finish-form">
         <div class="container">
-            <div class="card">
+            <div class="card note-summary-card">
                 <h4 class="card-header">Informações da Nota</h4>
                 <div class="card-body">
                     <div class="row">
@@ -131,28 +101,28 @@
                                 <label for="inputPassword" class="col-sm-12 col-form-label">Endereço:</label>
                                 <div class="col-sm-12">
                                     <input type="text" class="form-control border border-secondary"
-                                        wire:model="address">
+                                        wire:model.lazy="address">
                                 </div>
                             </div>
                             <div class="mb-3 col-3">
                                 <label for="inputPassword" class="col-sm-12 col-form-label">Bairro:</label>
                                 <div class="col-sm-12">
                                     <input type="text" class="form-control border border-secondary"
-                                        wire:model="district">
+                                        wire:model.lazy="district">
                                 </div>
                             </div>
                             <div class="mb-3 col-3">
                                 <label for="inputPassword" class="col-sm-12 col-form-label">Município:</label>
                                 <div class="col-sm-12">
                                     <input type="text" class="form-control border border-secondary"
-                                        wire:model="city">
+                                        wire:model.lazy="city">
                                 </div>
                             </div>
                             <div class="mb-3 col-3">
                                 <label for="inputPassword" class="col-sm-12 col-form-label">Código:</label>
                                 <div class="col-sm-12">
                                     <input type="text" class="form-control border border-secondary"
-                                        wire:model="cod">
+                                        wire:model.lazy="cod">
                                 </div>
                             </div>
 
@@ -163,8 +133,8 @@
 
 
 
-            <div class="card">
-                <h4 class="card-header">Resultado Analise</h4>
+            <div class="card" data-tour="cadastroencerrar.resultado">
+                <h4 class="card-header">Resultado Análise</h4>
                 <div class="card-body">
 
                     <div class="row">
@@ -187,7 +157,7 @@
                                     class="text-danger fw-bold">*</span><span class="fw-bold"><i
                                         class="ri-file-copy-line copyButton" data-id="infoTextArea2"
                                         style="cursor: pointer;"></i></span></label>
-                            <textarea id="infoTextArea2" class="form-control border border-secondary" rows="8" wire:model="info"></textarea>
+                            <textarea id="infoTextArea2" class="form-control border border-secondary" rows="8" wire:model.lazy="info"></textarea>
                         </div>
 
                         {{-- @if ($card)
@@ -203,16 +173,25 @@
                 </div>
             </div>
 
-            <div class="row g-3 justify-content-end">
-                <button class="btn btn-primary col-1 me-2" wire:click.prevent="save_info">SALVAR</button>
-                <button class="btn btn-warning col-1 me-2" wire:click.prevent="to_pause">PAUSAR</button>
+            <x-ops.finish-steps :steps="$this->finishSteps" />
+
+            <x-ops.finish-bar :steps="$this->finishSteps">
+                <button class="btn btn-primary" wire:click.prevent="save_info">
+                    <i class="ri-save-3-line"></i> SALVAR
+                </button>
+                <button class="btn btn-warning" wire:click.prevent="to_pause">
+                    <i class="ri-pause-circle-line"></i> PAUSAR
+                </button>
 
                 @if (!$block_time || $conclusion === 'OV ARQUIVADA')
-                    <button class="btn btn-success col-1 me-2"
-                        wire:click.prevent="to_finish({{ $analise->production_id }})">ENCERRAR</button>
+                    <button class="btn btn-success"
+                        wire:click.prevent="to_finish({{ $analise->production_id }})">
+                        <i class="ri-check-double-line"></i> ENCERRAR
+                    </button>
                 @endif
-
-            </div>
+            </x-ops.finish-bar>
+        </div>
+        </div>
         @else
             <div class="loading-overlay">
                 <div class="loading-message">

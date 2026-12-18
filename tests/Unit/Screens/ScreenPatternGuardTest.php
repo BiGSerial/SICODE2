@@ -14,6 +14,17 @@ const SCREEN_RULES = [
     'selo-bootstrap' => ['/\btext-bg-[a-z]+/', 'selo do Bootstrap: use <x-ops.badge tone="…">'],
     'icone-de-fora'  => ['/class="(?:[^"]*\s)?(?:bi bi-|fa[srb]? fa-)/', 'ícone de outra biblioteca: use Remix Icon (ri-*)'],
     'aba-bootstrap'  => ['/data-bs-toggle="(?:tab|pill)"/', 'aba do Bootstrap: use estado do servidor (mp-presets ou <x-ops.modal-tabs>)'],
+    // Modais e arquivos (docs/PADRAO_TELAS.md §8 e §9).
+    'modal-bootstrap'     => ['/data-bs-toggle="modal"/', 'modal aberto pelo Bootstrap: use <x-ops.modal> aberto por estado do Livewire'],
+    'carrossel-bootstrap' => ['/class="(?:[^"]*\s)?carousel(?:\s[^"]*)?"/', 'carrossel do Bootstrap: use <x-ops.files> (o carrossel do sistema fecha só ele, nunca o modal)'],
+    'arquivo-solto'       => ['/type="file"/', 'campo de arquivo solto: use <x-ops.dropzone> (arrastar e soltar, progresso e remover antes de salvar)'],
+    'arrastar-solto'      => ['/(?:x-on:|@)(?:drop|dragover)\b|\bondrop=|\bondragover=/', 'arrastar e soltar próprio: use <x-ops.dropzone>'],
+];
+
+/** Views donas de uma regra (o próprio componente padrão): a regra não vale para elas. */
+const SCREEN_RULE_OWNERS = [
+    'arquivo-solto'  => ['components/ops/dropzone.blade.php'],
+    'arrastar-solto' => ['components/ops/dropzone.blade.php'],
 ];
 
 /** Views que não são tela do sistema (documento, e-mail, planilha, pacote). */
@@ -53,6 +64,10 @@ it('nenhuma view ganha desvio do padrão de telas (a lista de exceções só dim
 
     foreach (screenViews() as $view => $content) {
         foreach (SCREEN_RULES as $rule => [$regex, $hint]) {
+            if (in_array($view, SCREEN_RULE_OWNERS[$rule] ?? [], true)) {
+                continue;
+            }
+
             $count   = preg_match_all($regex, $content);
             $allowed = $baseline[$view][$rule] ?? 0;
 
@@ -112,4 +127,39 @@ it('lista paginada no padrão usa ops-table-wrap: dentro de table-responsive o c
         && preg_match('/table-responsive[^>]*>\s*<table[^>]*\b(?:mp-table|ops-table)\b/', $c)));
 
     expect($offenders)->toBe([]);
+});
+
+it('componente Livewire novo não abre nem fecha modal por evento do navegador (showModal/hideModal): use <x-ops.modal> por estado', function () {
+    // docs/PADRAO_TELAS.md §8. `legacy_modal_events.php` guarda quantos eventos cada componente antigo tinha: só pode diminuir.
+    $file     = __DIR__ . '/legacy_modal_events.php';
+    $baseline = is_file($file) ? require $file : [];
+    $base     = screenRoot('app/Http/Livewire/');
+    $found    = [];
+    $problems = [];
+
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($base, FilesystemIterator::SKIP_DOTS)) as $php) {
+        if ($php->getExtension() !== 'php') {
+            continue;
+        }
+
+        $name    = substr($php->getPathname(), strlen($base));
+        $count   = preg_match_all("/dispatchBrowserEvent\\(\\s*['\"](?:showModal|hideModal)['\"]/", file_get_contents($php->getPathname()));
+        $allowed = $baseline[$name] ?? 0;
+
+        if ($count > $allowed) {
+            $problems[] = "{$name}: {$count} evento(s) showModal/hideModal, permitido {$allowed}";
+        }
+
+        if ($count && $allowed) {
+            $found[$name] = min($count, $allowed);
+        }
+    }
+
+    if (getenv('UPDATE_SCREEN_BASELINE')) {
+        ksort($found);
+        $lines = array_map(fn ($name, $n) => "    '{$name}' => {$n},", array_keys($found), $found);
+        file_put_contents($file, "<?php\n\n// Componentes antigos que abrem/fecham modal por evento do navegador (docs/PADRAO_TELAS.md §8). Só pode diminuir.\nreturn [\n" . implode("\n", $lines) . "\n];\n");
+    }
+
+    expect($problems)->toBe([], "Veja docs/PADRAO_TELAS.md §8:\n" . implode("\n", $problems));
 });

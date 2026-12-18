@@ -217,12 +217,6 @@
         .comment-meta { font-size: 10px; color: var(--text-3); margin-top: 3px; display: flex; gap: 8px; flex-wrap: wrap; }
         .comment-bubble.mine .comment-meta { justify-content: flex-end; }
         .comment-author { font-weight: 600; color: var(--text-2); }
-        .sub-file-chip {
-            display: inline-flex; align-items: center; gap: 5px;
-            background: #f1f5f9; border: 1px solid var(--border); border-radius: 6px;
-            padding: 4px 8px; font-size: 11px; color: var(--text-2); text-decoration: none;
-        }
-        .sub-file-chip:hover { background: #e2e8f0; color: var(--text); }
         .ext-link-box { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 8px; padding: 10px 12px; font-size: 12px; }
         .ext-link-box .label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #92400e; margin-bottom: 4px; }
 
@@ -273,26 +267,6 @@
         }
         .files-filter-btn.active { background: #1e3a8a; color: #fff; border-color: #1e3a8a; }
 
-        .file-list-item {
-            display: flex; align-items: center; gap: 10px; padding: 9px 12px;
-            border: 1px solid var(--border); border-radius: 8px; background: #fff;
-            margin-bottom: 7px;
-        }
-        .file-icon { font-size: 20px; flex-shrink: 0; }
-        .file-info { flex: 1; min-width: 0; }
-        .file-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .file-meta { font-size: 11px; color: var(--text-3); }
-        .vis-badge {
-            font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
-            border: 1px solid transparent; white-space: nowrap; flex-shrink: 0;
-        }
-        .vis-internal { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
-        .vis-shared   { background: #dcfce7; color: #15803d; border-color: #86efac; }
-
-        .upload-zone {
-            border: 2px dashed #93c5fd; background: linear-gradient(180deg,#f8fbff,#eef6ff);
-            border-radius: 12px; padding: 16px; margin-top: 16px;
-        }
         .upload-zone-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
         .upload-kpis { display: flex; gap: 6px; flex-wrap: wrap; }
         .upload-chip {
@@ -305,8 +279,6 @@
             border-left: 4px solid #3b82f6; background: #fff; border-radius: 9px; padding: 8px 10px;
             box-shadow: 0 1px 4px rgba(15,23,42,.04);
         }
-        .queue-meta { font-size: 11px; color: var(--text-3); margin-top: 3px; }
-        .queue-empty { border: 1px dashed var(--border-2); background: #fff; border-radius: 9px; padding: 10px; font-size: 12px; color: var(--text-3); }
 
         /* ── Communication tab (chat) ── */
         .chat-compose { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
@@ -516,7 +488,65 @@
             $mime = strtolower((string) ($file->mime_type ?? ''));
             return in_array($ext, $imageExts, true) || str_starts_with($mime, 'image/');
         })->values();
-        $otherFiles  = $activeFiles->reject(fn ($f) => $imageFiles->contains('id', $f->id))->values();
+
+        // Arquivos no padrão do sistema (<x-ops.files>, docs/PADRAO_TELAS.md §9): URLs pela rota legal.file.show (o model resolve).
+        $legalFileItem = function ($file, ?string $meta = null): ?\App\Support\Files\FileItem {
+            $url = $file->storageUrl();
+
+            if (!$url) {
+                return null;
+            }
+
+            $name  = (string) $file->downloadName();
+            $ext   = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+            $image = in_array($ext, \App\Support\Files\FileItem::IMAGES, true) || str_starts_with(strtolower((string) $file->mime_type), 'image/');
+
+            return \App\Support\Files\FileItem::of([
+                'key'      => 'legal-' . $file->id,
+                'name'     => $name,
+                'ext'      => $ext,
+                'size'     => $file->size,
+                'meta'     => $meta,
+                'preview'  => $url,
+                'thumb'    => $image ? $url : null,
+                'download' => $file->storageUrl(true),
+                'id'       => $file->id,
+            ]);
+        };
+
+        // Aba Arquivos: um bloco por combinação (imagem?, tipo, visibilidade, meu?) para o filtro do Alpine esconder blocos inteiros
+        // e a ação Remover aparecer só nos arquivos que a pessoa enviou. Todos no mesmo carrossel.
+        $fileTypeOf = fn ($file) => $file->legalDemand?->source_type instanceof \BackedEnum ? $file->legalDemand->source_type->value : (string) ($file->legalDemand?->source_type ?? '');
+        $fileTypeLabelOf = fn (string $type) => match ($type) { 'injunction' => 'Liminar', 'sentence' => 'Sentença', 'subsidy' => 'Subsídio', default => 'Demanda' };
+        $caseFileGroups = $activeFiles
+            ->map(function ($file) use ($imageFiles, $fileTypeOf, $fileTypeLabelOf, $legalFileItem) {
+                $type = $fileTypeOf($file);
+                $vis  = ($file->visibility ?? 'controller') === 'controller' ? 'controller' : 'shared';
+                $item = $legalFileItem($file, collect([
+                    $fileTypeLabelOf($type),
+                    $file->uploadedBy?->name ?? 'Desconhecido',
+                    $file->created_at?->format('d/m/Y H:i'),
+                ])->filter()->implode(' · '));
+
+                return $item ? [
+                    'image' => $imageFiles->contains('id', $file->id),
+                    'type'  => $type,
+                    'vis'   => $vis,
+                    'mine'  => (string) ($file->uploaded_by ?? '') === (string) auth()->id(),
+                    'item'  => $item->with(tag: $vis === 'controller' ? 'Interno' : 'Compartilhado'),
+                ] : null;
+            })
+            ->filter()
+            ->groupBy(fn ($row) => implode('|', [$row['image'] ? 0 : 1, $row['type'], $row['vis'], $row['mine'] ? 1 : 0]))
+            ->sortKeys()
+            ->map(fn ($rows) => [
+                'image' => $rows->first()['image'],
+                'type'  => $rows->first()['type'],
+                'vis'   => $rows->first()['vis'],
+                'mine'  => $rows->first()['mine'],
+                'items' => $rows->pluck('item')->values(),
+            ])
+            ->values();
 
         $visibleSubdemands = $demand->subdemands->reject(fn ($s) => (bool) data_get($s->metadata ?? [], 'removed_by_controller', false));
         $overdueCount  = $visibleSubdemands->filter(fn ($s) => !in_array(
@@ -1708,26 +1738,8 @@
                                         <div style="font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#475569;margin-bottom:8px;display:flex;align-items:center;gap:6px">
                                             <i class="bi bi-paperclip"></i> Arquivos ({{ $subFiles->count() }})
                                         </div>
-                                        @if($subFiles->isNotEmpty())
-                                            <div style="display:flex;flex-direction:column;gap:5px">
-                                                @foreach($subFiles as $f)
-                                                    @php
-                                                        $fp = $f->path ?? $f->file_path ?? null;
-                                                        $fu = $f->storageUrl();
-                                                        $fn = $f->original_name ?? ($fp ? basename($fp) : 'Arquivo');
-                                                    @endphp
-                                                    @if($fu)
-                                                        <a href="{{ $fu }}" target="_blank" class="sub-file-chip" title="{{ $fn }}" style="width:100%">
-                                                            <i class="bi {{ $fileIcon($fn) }}"></i>
-                                                            <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px">{{ $fn }}</span>
-                                                            <span style="font-size:10px;color:#94a3b8;flex-shrink:0">{{ strtoupper(pathinfo($fn, PATHINFO_EXTENSION)) }}</span>
-                                                        </a>
-                                                    @endif
-                                                @endforeach
-                                            </div>
-                                        @else
-                                            <p class="text-muted small mb-0">Sem arquivos nesta subdemanda.</p>
-                                        @endif
+                                        <x-ops.files :files="$subFiles->map(fn ($f) => $legalFileItem($f, $f->created_at?->format('d/m/Y H:i')))->filter()->values()"
+                                            :gallery="'legal-sub-' . $sub->id" empty="Sem arquivos nesta subdemanda." />
                                     </div>
 
                                 </div>{{-- /grid comunicação+arquivos --}}
@@ -1782,79 +1794,21 @@
                     Exibindo anexos do caso legal completo. O tipo indica a demanda onde o arquivo foi anexado originalmente.
                 </div>
 
-                {{-- Galeria de imagens --}}
-                @if($imageFiles->isNotEmpty())
-                    <div x-show="filter === 'all' || filter === 'images' || filter === 'internal' || filter === 'shared'">
-                        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:16px">
-                            @foreach($imageFiles as $index => $file)
-                                @php
-                                    $fp  = $file->path ?? $file->file_path ?? null;
-                                    $fu  = $file->storageUrl();
-                                    $fd  = $file->storageUrl(true);
-                                    $fn  = $file->original_name ?? ($fp ? basename($fp) : 'Imagem');
-                                    $vis = $file->visibility ?? 'controller';
-                                    $fileType = $file->legalDemand?->source_type instanceof \BackedEnum ? $file->legalDemand->source_type->value : (string) ($file->legalDemand?->source_type ?? '');
-                                    $fileTypeLabel = match($fileType) { 'injunction' => 'Liminar', 'sentence' => 'Sentença', 'subsidy' => 'Subsídio', default => 'Demanda' };
-                                @endphp
-                                @if($fu)
-                                    <div
-                                        x-show="filter === 'all' || filter === 'images' || (filter === 'internal' && '{{ $vis }}' === 'controller') || (filter === 'shared' && '{{ $vis }}' === 'shared') || filter === 'type-{{ $fileType }}'"
-                                        style="border:1px solid #e2e8f0;border-radius:10px;background:#fff;padding:6px;text-align:center">
-                                        <img src="{{ $fu }}" style="width:100%;height:110px;object-fit:cover;border-radius:7px;cursor:pointer;border:1px solid #e2e8f0" alt="{{ $fn }}" data-bs-toggle="modal" data-bs-target="#filesModal" data-carousel-slide="{{ $index }}">
-                                        <div style="font-size:11px;color:#64748b;margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="{{ $fn }}">{{ $fn }}</div>
-                                        <div class="d-flex gap-1 justify-content-center mt-1">
-                                            <span class="vis-badge vis-shared">{{ $fileTypeLabel }}</span>
-                                            <span class="vis-badge {{ $vis === 'controller' ? 'vis-internal' : 'vis-shared' }}">
-                                                {{ $vis === 'controller' ? '🔒 Interno' : '👁 Compartilhado' }}
-                                            </span>
-                                        </div>
-                                        <a href="{{ $fd ?? $fu }}" target="_blank" class="btn btn-sm btn-outline-primary mt-1" style="font-size:11px;padding:2px 8px">
-                                            <i class="bi bi-download me-1"></i>Baixar
-                                        </a>
-                                    </div>
-                                @endif
-                            @endforeach
-                        </div>
+                {{-- Arquivos do caso: <x-ops.files> por grupo (mesmo carrossel), filtro do Alpine por grupo --}}
+                @foreach($caseFileGroups as $group)
+                    @php
+                        $groupShow = "filter === 'all'"
+                            . ($group['image'] ? " || filter === 'images'" : '')
+                            . " || filter === '" . ($group['vis'] === 'controller' ? 'internal' : 'shared') . "'"
+                            . " || filter === 'type-" . $group['type'] . "'";
+                        $groupActions = $group['mine']
+                            ? [['icon' => 'ri-delete-bin-line', 'label' => 'Remover arquivo', 'call' => 'removeFile({id})', 'danger' => true]]
+                            : [];
+                    @endphp
+                    <div class="mb-2" x-show="{{ $groupShow }}" wire:key="legal-case-files-{{ $loop->index }}-{{ $group['type'] }}-{{ $group['vis'] }}">
+                        <x-ops.files :files="$group['items']" gallery="legal-case-files" :actions="$groupActions" />
                     </div>
-                @endif
-
-                {{-- Lista de arquivos --}}
-                @if($otherFiles->isNotEmpty())
-                    <div x-show="filter !== 'images'">
-                        @foreach($otherFiles as $file)
-                            @php
-                                $fp  = $file->path ?? $file->file_path ?? null;
-                                $fu  = $file->storageUrl();
-                                $fd  = $file->storageUrl(true);
-                                $fn  = $file->original_name ?? ($fp ? basename($fp) : 'Arquivo');
-                                $ext = strtolower(pathinfo($fn, PATHINFO_EXTENSION));
-                                $vis = $file->visibility ?? 'controller';
-                                $fileType = $file->legalDemand?->source_type instanceof \BackedEnum ? $file->legalDemand->source_type->value : (string) ($file->legalDemand?->source_type ?? '');
-                                $fileTypeLabel = match($fileType) { 'injunction' => 'Liminar', 'sentence' => 'Sentença', 'subsidy' => 'Subsídio', default => 'Demanda' };
-                            @endphp
-                            @if($fu)
-                                <div class="file-list-item"
-                                     x-show="filter === 'all' || (filter === 'internal' && '{{ $vis }}' === 'controller') || (filter === 'shared' && '{{ $vis }}' === 'shared') || filter === 'type-{{ $fileType }}'">
-                                    <div class="file-icon"><i class="bi {{ $fileIcon($fn) }}"></i></div>
-                                    <div class="file-info">
-                                        <div class="file-name" title="{{ $fn }}">{{ $fn }}</div>
-                                        <div class="file-meta">{{ strtoupper($ext ?: '?') }} · {{ $fileTypeLabel }} · {{ $file->uploadedBy?->name ?? 'Desconhecido' }} · {{ $file->created_at?->format('d/m/Y H:i') }}</div>
-                                    </div>
-                                    <span class="vis-badge vis-shared">{{ $fileTypeLabel }}</span>
-                                    <span class="vis-badge {{ $vis === 'controller' ? 'vis-internal' : 'vis-shared' }}">
-                                        {{ $vis === 'controller' ? '🔒 Interno' : '👁 Compartilhado' }}
-                                    </span>
-                                    <div class="d-flex gap-2">
-                                        <a href="{{ $fd ?? $fu }}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-download me-1"></i>Baixar</a>
-                                        @if(($file->uploaded_by ?? null) === auth()->id())
-                                            <button class="btn btn-sm btn-outline-danger" wire:click="removeFile({{ $file->id }})"><i class="bi bi-trash"></i></button>
-                                        @endif
-                                    </div>
-                                </div>
-                            @endif
-                        @endforeach
-                    </div>
-                @endif
+                @endforeach
 
                 @if($activeFiles->isEmpty())
                     <div class="text-center py-4 text-muted">
@@ -1863,8 +1817,8 @@
                     </div>
                 @endif
 
-                {{-- Upload zone --}}
-                <div class="upload-zone">
+                {{-- Envio: <x-ops.dropzone> (arrastar, barra, remover antes de salvar); nome de cada arquivo editável antes de salvar --}}
+                <div class="mt-3">
                     <div class="upload-zone-head">
                         <div class="fw-semibold" style="font-size:13px">Enviar novos arquivos</div>
                         <div class="upload-kpis">
@@ -1872,11 +1826,24 @@
                             <span class="upload-chip">{{ $fileVisibility === 'controller' ? '🔒 Interno' : '👁 Compartilhado' }}</span>
                         </div>
                     </div>
-                    <div class="row g-2 align-items-end mb-2">
-                        <div class="col">
-                            <input type="file" class="form-control form-control-sm" wire:model.live="uploadFiles" multiple>
-                            <div class="small text-muted mt-1">PDF, JPG, PNG, DOCX, XLSX — máx. 10 MB por arquivo</div>
+                    <x-ops.dropzone model="uploadFiles" :files="$uploadFiles" multiple accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx"
+                        hint="PDF, JPG, PNG, DOCX, XLSX — máx. 10 MB por arquivo" />
+
+                    @if(!empty($uploadFiles))
+                        <div class="small fw-semibold text-muted mt-2 mb-2">Nome de cada arquivo ao salvar:</div>
+                        <div class="queue-list">
+                            @foreach($uploadFiles as $index => $qf)
+                                <div class="queue-item" wire:key="legal-queue-{{ $qf->getFilename() }}">
+                                    <i class="bi {{ $fileIcon($qf->getClientOriginalName()) }}"></i>
+                                    <div class="flex-grow-1">
+                                        <input type="text" class="form-control form-control-sm" wire:model="uploadNames.{{ $index }}" placeholder="{{ $qf->getClientOriginalName() }}" aria-label="Nome de {{ $qf->getClientOriginalName() }}">
+                                    </div>
+                                </div>
+                            @endforeach
                         </div>
+                    @endif
+
+                    <div class="row g-2 align-items-end mt-1">
                         <div class="col-auto">
                             <label class="form-label small fw-semibold mb-1">Visibilidade</label>
                             <select class="form-select form-select-sm" wire:model="fileVisibility">
@@ -1890,29 +1857,6 @@
                             </button>
                         </div>
                     </div>
-
-                    @if(!empty($uploadFiles))
-                        <div class="small fw-semibold text-muted mb-2">Fila de envio — edite os nomes antes de salvar:</div>
-                        <div class="queue-list">
-                            @foreach($uploadFiles as $index => $qf)
-                                @php
-                                    $qn  = $uploadNames[$index] ?? $qf->getClientOriginalName();
-                                    $qe  = strtolower(pathinfo((string)$qn, PATHINFO_EXTENSION));
-                                    $qsz = method_exists($qf, 'getSize') ? (int)$qf->getSize() : 0;
-                                @endphp
-                                <div class="queue-item">
-                                    <i class="bi {{ $fileIcon($qn) }}"></i>
-                                    <div class="flex-grow-1">
-                                        <input type="text" class="form-control form-control-sm" wire:model="uploadNames.{{ $index }}" placeholder="Nome do arquivo">
-                                        <div class="queue-meta">{{ strtoupper($qe ?: '-') }} · {{ number_format($qsz / 1024, 1, ',', '.') }} KB</div>
-                                    </div>
-                                    <button class="btn btn-sm btn-outline-danger" wire:click="removeQueuedFile({{ $index }})" title="Remover da fila"><i class="bi bi-x-lg"></i></button>
-                                </div>
-                            @endforeach
-                        </div>
-                    @else
-                        <div class="queue-empty">Nenhum arquivo na fila. Selecione arquivos acima para começar.</div>
-                    @endif
                 </div>
             </div>
 
@@ -2317,44 +2261,6 @@
         </div>{{-- /ld-tab-content --}}
     </div>{{-- /ld-wrap --}}
 
-    {{-- Modal de imagens --}}
-    @if($imageFiles->isNotEmpty())
-        <div class="modal fade" id="filesModal" tabindex="-1" aria-hidden="true" wire:ignore.self>
-            <div class="modal-dialog modal-xl modal-dialog-centered">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title">Visualização de Imagens</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body">
-                        <div id="filesCarousel" class="carousel slide" data-bs-ride="false">
-                            <div class="carousel-inner">
-                                @foreach($imageFiles as $index => $file)
-                                    @php $fp = $file->path ?? $file->file_path ?? null; $fu = $file->storageUrl(); $fd = $file->storageUrl(true); @endphp
-                                    @if($fu)
-                                        <div class="carousel-item @if($index === 0) active @endif">
-                                            <div class="text-center">
-                                                <img src="{{ $fu }}" class="img-fluid rounded border" alt="{{ $file->original_name ?? basename($fp) }}" style="max-height:70vh;object-fit:contain">
-                                            </div>
-                                            <div class="d-flex justify-content-between align-items-center mt-2">
-                                                <div class="small text-muted">{{ $file->original_name ?? basename($fp) }}</div>
-                                                <a href="{{ $fd ?? $fu }}" target="_blank" class="btn btn-sm btn-primary"><i class="bi bi-download me-1"></i>Baixar</a>
-                                            </div>
-                                        </div>
-                                    @endif
-                                @endforeach
-                            </div>
-                            @if($imageFiles->count() > 1)
-                                <button class="carousel-control-prev" type="button" data-bs-target="#filesCarousel" data-bs-slide="prev"><span class="carousel-control-prev-icon"></span></button>
-                                <button class="carousel-control-next" type="button" data-bs-target="#filesCarousel" data-bs-slide="next"><span class="carousel-control-next-icon"></span></button>
-                            @endif
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    @endif
-
     <script>
         function scrollLegalChatsToBottom() {
             document.querySelectorAll('.auto-scroll-chat').forEach((el) => {
@@ -2368,15 +2274,6 @@
             if (window.Livewire) {
                 Livewire.hook('message.processed', scrollLegalChatsToBottom);
             }
-        });
-
-        document.addEventListener('click', function (e) {
-            const trigger = e.target.closest('[data-carousel-slide]');
-            if (!trigger) return;
-            const index = parseInt(trigger.getAttribute('data-carousel-slide') || '0', 10);
-            const el = document.querySelector('#filesCarousel');
-            if (!el || typeof bootstrap === 'undefined') return;
-            bootstrap.Carousel.getOrCreateInstance(el, { interval: false }).to(index);
         });
     </script>
 </div>

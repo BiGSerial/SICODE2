@@ -38,12 +38,6 @@
                             $d5Status = \App\Services\D5\D5StatusPresenter::status($five);
                             $d5Solution = \App\Services\D5\D5StatusPresenter::solution($five);
                             $files = $five->EvidenceFiles ?? collect();
-                            $imageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'];
-                            $allImageFiles = $files->filter(function ($file) use ($imageExtensions) {
-                                $ext = strtolower(pathinfo($file->original_name ?: $file->path ?: '', PATHINFO_EXTENSION));
-                                return in_array($ext, $imageExtensions, true);
-                            })->values();
-                            $galleryIndexById = $allImageFiles->pluck('id')->flip();
                             $evidenceGroups = [
                                 [
                                     'key' => 'partner',
@@ -309,11 +303,6 @@
                                                 $lastPage = max(1, (int) ceil($groupFiles->count() / $evidencePerPage));
                                                 $currentPage = min($group['page'], $lastPage);
                                                 $pagedFiles = $groupFiles->forPage($currentPage, $evidencePerPage)->values();
-                                                $imageFiles = $pagedFiles->filter(function ($file) use ($imageExtensions) {
-                                                    $ext = strtolower(pathinfo($file->original_name ?: $file->path ?: '', PATHINFO_EXTENSION));
-                                                    return in_array($ext, $imageExtensions, true);
-                                                })->values();
-                                                $otherFiles = $pagedFiles->filter(fn ($file) => !$imageFiles->contains('id', $file->id));
                                             @endphp
 
                                             <section class="five-evidence-group">
@@ -325,40 +314,8 @@
                                                 @if ($groupFiles->isEmpty())
                                                     <div class="five-empty">{{ $group['empty'] }}</div>
                                                 @else
-                                                    @if ($imageFiles->isNotEmpty())
-                                                        <div class="five-gallery-grid">
-                                                            @foreach ($imageFiles as $index => $file)
-                                                                <div class="five-thumb-card">
-                                                                    <button type="button" class="five-thumb-trigger"
-                                                                        data-bs-toggle="modal" data-bs-target="#fiveGalleryModal"
-                                                                        data-index="{{ $galleryIndexById[$file->id] ?? $index }}">
-                                                                        <img src="{{ route('files.evidence.preview', ['file' => $file->id, 'thumbnail' => 1, 'v' => optional($file->updated_at)->timestamp]) }}"
-                                                                            alt="{{ $file->original_name ?: 'Evidencia' }}"
-                                                                            loading="lazy">
-                                                                    </button>
-                                                                    <a href="#" wire:click.prevent="downloadFile({{ $file->id }})"
-                                                                        class="five-thumb-download" title="Download pelo storage">
-                                                                        <i class="ri-download-2-line"></i>
-                                                                    </a>
-                                                                </div>
-                                                            @endforeach
-                                                        </div>
-                                                    @endif
-
-                                                    @if ($otherFiles->isNotEmpty())
-                                                        <div class="five-file-list mt-2">
-                                                            @foreach ($otherFiles as $file)
-                                                                <div class="five-file-item">
-                                                                    <i class="ri-attachment-2"></i>
-                                                                    <span>{{ $file->original_name ?: basename($file->path) }}</span>
-                                                                    <a href="#" wire:click.prevent="downloadFile({{ $file->id }})"
-                                                                        class="five-download-link" title="Download pelo storage">
-                                                                        <i class="ri-download-2-line"></i>
-                                                                    </a>
-                                                                </div>
-                                                            @endforeach
-                                                        </div>
-                                                    @endif
+                                                    {{-- Arquivos no padrão (<x-ops.files>): imagem abre no carrossel do sistema, por cima do modal, e fechar o carrossel não fecha o modal. --}}
+                                                    <x-ops.files :files="$pagedFiles" gallery="five-evidence" download-action="downloadFile" />
 
                                                     @if ($lastPage > 1)
                                                         <nav class="five-evidence-pagination mt-3" aria-label="Paginação de evidências">
@@ -388,54 +345,6 @@
 
                 <div class="modal-footer five-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Fechar</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div wire:ignore.self class="modal fade five-gallery-modal" id="fiveGalleryModal" tabindex="-1"
-        aria-labelledby="fiveGalleryModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-xl">
-            <div class="modal-content five-gallery-shell">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="fiveGalleryModalLabel">Galeria de evidencias</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
-                        aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    @if (!empty($allImageFiles) && $allImageFiles->isNotEmpty())
-                        <div id="fiveGalleryCarousel" class="carousel slide" data-bs-ride="false" data-bs-interval="false">
-                            <div class="carousel-inner">
-                                @foreach ($allImageFiles as $index => $file)
-                                    <div class="carousel-item @if ($index === 0) active @endif">
-                                        <div class="five-gallery-image-wrap">
-                                            <img src="{{ route('files.evidence.preview', ['file' => $file->id, 'v' => optional($file->updated_at)->timestamp]) }}" class="d-block w-100"
-                                                alt="{{ $file->original_name ?: 'Evidencia' }}">
-                                        </div>
-                                        <div class="five-gallery-caption">
-                                            <span>{{ $file->original_name ?: basename($file->path) }}</span>
-                                            <a href="#" wire:click.prevent="downloadFile({{ $file->id }})"
-                                                class="five-gallery-download" title="Download pelo storage">
-                                                <i class="ri-download-2-line"></i>
-                                            </a>
-                                        </div>
-                                    </div>
-                                @endforeach
-                            </div>
-                            <button class="carousel-control-prev" type="button" data-bs-target="#fiveGalleryCarousel"
-                                data-bs-slide="prev">
-                                <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-                                <span class="visually-hidden">Anterior</span>
-                            </button>
-                            <button class="carousel-control-next" type="button" data-bs-target="#fiveGalleryCarousel"
-                                data-bs-slide="next">
-                                <span class="carousel-control-next-icon" aria-hidden="true"></span>
-                                <span class="visually-hidden">Proximo</span>
-                            </button>
-                        </div>
-                    @else
-                        <div class="five-empty text-center">Sem imagens para exibir.</div>
-                    @endif
                 </div>
             </div>
         </div>
@@ -719,17 +628,6 @@
             font-size: 1.1rem;
         }
 
-        .five-modal .five-file-list {
-            display: grid;
-            gap: .45rem;
-        }
-
-        .five-modal .five-gallery-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-            gap: .5rem;
-        }
-
         .five-modal .five-evidence-group {
             border-top: 1px solid #e2e8f0;
             margin-top: .85rem;
@@ -809,85 +707,6 @@
             justify-content: space-between;
         }
 
-        .five-modal .five-thumb-card {
-            border: 1px solid #dbe3ef;
-            border-radius: 10px;
-            overflow: hidden;
-            background: #f8fafc;
-        }
-
-        .five-modal .five-thumb-trigger {
-            border: 0;
-            border-radius: 0;
-            background: transparent;
-            padding: 0;
-            overflow: hidden;
-            cursor: pointer;
-            aspect-ratio: 1 / 1;
-            width: 100%;
-            transition: transform .14s ease, box-shadow .14s ease, border-color .14s ease;
-        }
-
-        .five-modal .five-thumb-trigger:hover {
-            transform: translateY(-1px);
-            border-color: #94a3b8;
-            box-shadow: 0 10px 18px rgba(15, 23, 42, .14);
-        }
-
-        .five-modal .five-thumb-trigger img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
-        }
-
-        .five-modal .five-thumb-download {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            border-top: 1px solid #dbe3ef;
-            padding: .25rem 0;
-            color: #0f172a;
-            text-decoration: none;
-            background: #fff;
-        }
-
-        .five-modal .five-thumb-download:hover {
-            background: #eef2ff;
-            color: #1d4ed8;
-        }
-
-        .five-modal .five-file-item {
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-            padding: .45rem .55rem;
-            color: #334155;
-            background: #f8fafc;
-            display: flex;
-            align-items: center;
-            gap: .45rem;
-            min-width: 0;
-        }
-
-        .five-modal .five-file-item span {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-            flex: 1 1 auto;
-        }
-
-        .five-modal .five-download-link {
-            color: #0f172a;
-            text-decoration: none;
-            padding: .2rem;
-            border-radius: 6px;
-        }
-
-        .five-modal .five-download-link:hover {
-            background: #eef2ff;
-            color: #1d4ed8;
-        }
-
         .five-modal .five-empty {
             border: 1px dashed #cbd5e1;
             border-radius: 10px;
@@ -901,129 +720,10 @@
             background: #f8fafc;
         }
 
-        .five-gallery-modal .modal-dialog {
-            max-width: min(1200px, 95vw);
-        }
-
-        .five-gallery-modal .five-gallery-shell {
-            border: 0;
-            border-radius: 16px;
-            overflow: hidden;
-            background: #0f172a;
-            color: #e2e8f0;
-            box-shadow: 0 24px 55px rgba(15, 23, 42, .4);
-        }
-
-        .five-gallery-modal .modal-header {
-            border: 0;
-            background: #0b1220;
-        }
-
-        .five-gallery-modal .modal-body {
-            background: #020617;
-            padding: .75rem;
-        }
-
-        .five-gallery-modal .five-gallery-image-wrap {
-            width: 100%;
-            min-height: 55vh;
-            max-height: 72vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            background: #020617;
-        }
-
-        .five-gallery-modal .five-gallery-image-wrap img {
-            width: auto;
-            max-width: 100%;
-            max-height: 72vh;
-            object-fit: contain;
-        }
-
-        .five-gallery-modal .five-gallery-caption {
-            margin-top: .5rem;
-            font-size: .9rem;
-            color: #cbd5e1;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: .5rem;
-            min-width: 0;
-        }
-
-        .five-gallery-modal .five-gallery-caption span {
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .five-gallery-modal .five-gallery-download {
-            color: #e2e8f0;
-            text-decoration: none;
-            border: 1px solid #334155;
-            border-radius: 999px;
-            padding: .1rem .45rem;
-            flex: 0 0 auto;
-        }
-
-        .five-gallery-modal .five-gallery-download:hover {
-            color: #7dd3fc;
-            border-color: #7dd3fc;
-        }
-
-        .five-gallery-modal .carousel-control-prev,
-        .five-gallery-modal .carousel-control-next {
-            width: 10%;
-        }
-
         @media (max-width: 991px) {
             .five-modal .five-grid {
                 grid-template-columns: 1fr;
             }
         }
     </style>
-
-    <script>
-        (function() {
-            if (window.__fiveGalleryInit) {
-                return;
-            }
-            window.__fiveGalleryInit = true;
-
-            document.addEventListener('click', function(event) {
-                const trigger = event.target.closest('.five-thumb-trigger');
-                if (!trigger) {
-                    return;
-                }
-                const galleryEl = document.getElementById('fiveGalleryCarousel');
-                if (!galleryEl || !window.bootstrap) {
-                    return;
-                }
-                const index = Number(trigger.getAttribute('data-index') || 0);
-                const carousel = bootstrap.Carousel.getOrCreateInstance(galleryEl, {
-                    interval: false
-                });
-                carousel.to(index);
-            });
-
-            const parentModalEl = document.getElementById('fiveNoteModal');
-            const childModalEl = document.getElementById('fiveGalleryModal');
-            if (!parentModalEl || !childModalEl) {
-                return;
-            }
-
-            childModalEl.addEventListener('show.bs.modal', function() {
-                parentModalEl.classList.add('five-modal-stacked');
-            });
-
-            childModalEl.addEventListener('hidden.bs.modal', function() {
-                parentModalEl.classList.remove('five-modal-stacked');
-                if (window.bootstrap && !parentModalEl.classList.contains('show')) {
-                    const parentModal = bootstrap.Modal.getOrCreateInstance(parentModalEl);
-                    parentModal.show();
-                }
-            });
-        })();
-    </script>
 </div>

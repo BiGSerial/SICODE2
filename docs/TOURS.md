@@ -106,3 +106,15 @@ O passo entra sozinho na contagem. Há teste que cobra os dois.
 | `modal-obra-linha` | Modal da linha do tempo da obra |
 | `modal-pendencias` | Aviso diário de pendências, em qualquer tela |
 | `modal-enc-antecipar` | Modal "Despachar para antecipar" |
+| `carta-pagamento` | Parceira → Informes de conclusão / Informes parciais → Carta de pagamento |
+| `modal-carta-recebimento` | Modal do recebimento da carta (parceira) |
+| `engenharia-cartas` | Engenharia → Informes → Carta de pagamento |
+| `modal-carta-termo` | Modal do termo de recebimento (Engenharia) |
+| `modal-medicao-encerrar` | Modal de encerramento da Medição/Pagamento: passo a passo e carta de pagamento (substitui `modal-medicao-carta`) |
+| `modal-pep-tratado` | Modal "Marcar informe como tratado" (Engenharia → Informes sem saldo no PEP) |
+| `modal-arquivo-editar` | Modal "Editar arquivo" (Consulta de nota → Arquivos → lápis; superadm) |
+| `modal-arquivo-enviar` | Modal "Enviar arquivos" (Consulta de nota → Arquivos → + Novo; admin) |
+| `modal-arquivo-revisar` | Modal "Revisão de arquivos" (Meu histórico do serviço → Revisar) |
+| `modal-desenho-encerrar` | Modal de encerramento do Desenho (lista e "Meus RIs"): passo a passo "Para encerrar" |
+| `modal-<atividade>-encerrar` | Encerramento de Fiscalização, Análises, Pré-análise, Cadastro, Incorporação, Fluxo reverso, Comissionamento, Levantamento, Publicação, RI e da rodada da Qualidade (`modal-qualidade-encerrar`): `TourRegistry::finishTour`, versão 2 (rodapé fixo `<x-ops.finish-bar>`, PADRAO_TELAS §9.1) |
+| `modal-viab-prazo` | Modal "Adicionar prazo" da viabilidade (Em viabilidade, Engenharia e Responsável) |

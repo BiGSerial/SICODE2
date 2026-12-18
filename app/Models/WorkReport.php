@@ -138,6 +138,12 @@ class WorkReport extends Model
         return $this->hasMany(WorkReportFlowProduction::class);
     }
 
+    /** Leituras da aba "ADS" (parceira e fiscal), com histórico de versões (docs/ads/COMPONENTES_ADS.md). */
+    public function AdsExtractions()
+    {
+        return $this->hasMany(AdsExtraction::class);
+    }
+
     public function Files()
     {
         return $this->morphToMany(File::class, 'fileable')->withTimestamps();

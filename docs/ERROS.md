@@ -235,6 +235,39 @@ Administração → Cadastros → Empresas (`Admin\Company\Table`, editor `Admin
 | D{UF}-575 | Associar como unidade uma empresa que já é unidade de outra ou que tem unidades próprias. | Desassociar antes, ou escolher outra empresa. |
 | D{UF}-589 | Regra do cadastro de empresas sem código específico. | Ler a mensagem. |
 
+## Carta de pagamento (590–599)
+
+Encerramento da Medição/Pagamento (`Services\Payment\Forms\Jobform`) portal da parceira → Carta de pagamento (`Partner\PaymentLetters`) e Engenharia → Cartas de pagamento (`Engineers\PaymentLetters`). Exceção `App\Services\Payment\Letters\PaymentLetterException`; regras em `PaymentLetterService`. Ver `docs/pagamento/CARTA_DE_PAGAMENTO.md`.
+
+| Código | Causa | O que fazer |
+|---|---|---|
+| D{UF}-590 | Encerrar a medição sem anexar a carta e sem marcar "Não há carta" com o motivo. | Anexar a carta ou descrever por que ela não existe. |
+| D{UF}-591 | O motivo de não haver carta tem menos de 20 caracteres. | Descrever o motivo com mais detalhe (fica na auditoria). |
+| D{UF}-592 | A carta não é PDF, JPG ou PNG, ou passa de 20 MB. | Anexar o arquivo no formato e tamanho aceitos. |
+| D{UF}-593 | A parceira tentou baixar carta ainda retida (D5 aberta), sem arquivo ou de outra empresa. | Aguardar a Medição encerrar a D5; conferir a empresa do usuário. |
+| D{UF}-594 | Recebimento sem o nome completo (nome e sobrenome) de quem recebe. | Escrever o nome completo. |
+| D{UF}-595 | Recebimento sem marcar a declaração de recebimento. | Ler e marcar a declaração. |
+| D{UF}-596 | O arquivo guardado não confere com a assinatura (sha256) gravada no anexo: foi alterado depois. | Não baixar; avisar a Medição/TI com o id (o log registra a divergência). |
+| D{UF}-597 | Engenharia tentou baixar carta retida, sem arquivo ou que a parceira ainda não assinou. | Aguardar o aceite da parceira (a lista mostra a situação). |
+| D{UF}-599 | Regra da carta de pagamento sem código específico (ex.: mais de 1.000 cartas num ZIP). | Ler a mensagem. |
+
+## Componentes da ADS (600–619)
+
+Leitura da aba "ADS" do informe final (parceira no envio do informe, fiscal na aba "Entrega da ADS" da Fiscalização) e
+comparação na Medição/Pagamento. Exceção `App\Services\Ads\AdsComponentsException`; regras em `AdsExtractionService`.
+Ver `docs/ads/COMPONENTES_ADS.md`.
+
+| Código | Causa | O que fazer |
+|---|---|---|
+| D{UF}-600 | O arquivo não tem a aba "ADS" com o cabeçalho esperado (Oper., Código, Planejado, Aplicado…). | Enviar a planilha de ADS no modelo padrão. |
+| D{UF}-601 | A aba "ADS" não tem ordem e a Nota/OV do "Check-list" não é a do informe. | Conferir se é a ADS da obra certa. |
+| D{UF}-602 | A aba "ADS" tem ordem que não é do informe (nem da Nota, quando o informe não lista ordens). | Conferir as ordens da ADS com as do informe. |
+| D{UF}-603 | A aba "ADS" não tem nenhuma linha de material preenchida. | Conferir se a planilha foi salva com os materiais. |
+| D{UF}-604 | "Vale a mesma" sem justificativa com pelo menos 20 caracteres. | Descrever por que a ADS anterior continua valendo. |
+| D{UF}-605 | O informe está cancelado ou rejeitado, ou ainda não tem a ADS necessária (parceira ou fiscal). | Atualizar a tela; conferir o informe. |
+| D{UF}-606 | O arquivo da ADS não foi encontrado no armazenamento. | Reenviar o arquivo; avisar a TI com o id. |
+| D{UF}-619 | Regra dos componentes da ADS sem código específico. | Ler a mensagem. |
+
 ## Não previstos (900–999)
 
 | Código | Onde | O que fazer |

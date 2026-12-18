@@ -2,32 +2,7 @@
     use App\Helpers\SelectOptions;
 @endphp
 
-@push('css')
-    <style>
-        .loading-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background-color: rgba(0, 0, 0, 0.2);
-            /* opcional: fundo escurecido */
-            z-index: 9999;
-            /* para garantir que o overlay esteja na frente de tudo */
-        }
 
-        .loading-message {
-            background-color: white;
-            padding: 20px;
-            border-radius: 5px;
-            text-align: center;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-        }
-    </style>
-@endpush
 
 
 
@@ -39,8 +14,9 @@
     <x-show-loading />
 
     @if ($view_form)
+        <div class="ops-finish-form">
         <div class="container">
-            <div class="card">
+            <div class="card note-summary-card">
                 <h4 class="card-header">Informações da Nota</h4>
                 <div class="card-body">
                     <div class="row">
@@ -88,7 +64,7 @@
 
 
 
-                        <div class="mb-3 col-3">
+                        <div class="mb-3 col-3" data-tour="comissionamentoencerrar.conclusao">
                             <label for="inputPassword" class="col-sm-12 col-form-label">Conclusão:</label>
                             <select class="form-select border border-secondary" aria-label="Default select example"
                                 wire:model.live="conclusion">
@@ -102,8 +78,7 @@
 
                         <div class="mb-3">
                             <label for="inputPassword" class="col-sm-12 col-form-label">Informações: <span
-                                    class="fw-bold"><i class="ri-file-copy-line copyButton" data-id="infoTextArea2"
-                                        style="cursor: pointer;"></i></span></label>
+                                    class="fw-bold"><i class="ri-file-copy-line copyButton" data-id="infoTextArea2"></i></span></label>
                             <textarea id="infoTextArea2" class="form-control border border-secondary" rows="8" wire:model="info"></textarea>
                         </div>
 
@@ -114,13 +89,22 @@
             </div>
 
 
-            <div class="d-flex justify-content-end">
-                <button class="btn btn-primary me-2" wire:click.prevent="save_info">SALVAR</button>
-                <button class="btn btn-warning me-2" wire:click.prevent="to_pause">PAUSAR</button>
-                <button class="btn btn-success me-2"
-                    wire:click.prevent="to_finish({{ $analise->production_id }})">ENCERRAR</button>
+            <x-ops.finish-steps :steps="$this->finishSteps" />
 
-            </div>
+            <x-ops.finish-bar :steps="$this->finishSteps">
+                <button class="btn btn-primary" wire:click.prevent="save_info">
+                    <i class="ri-save-3-line"></i> SALVAR
+                </button>
+                <button class="btn btn-warning" wire:click.prevent="to_pause">
+                    <i class="ri-pause-circle-line"></i> PAUSAR
+                </button>
+                <button class="btn btn-success"
+                    wire:click.prevent="to_finish({{ $analise->production_id }})">
+                    <i class="ri-check-double-line"></i> ENCERRAR
+                </button>
+            </x-ops.finish-bar>
+        </div>
+        </div>
         @else
             <div class="loading-overlay">
                 <div class="loading-message">

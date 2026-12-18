@@ -113,6 +113,9 @@ class PaymentAccompanyRowPresenter
             'canAct'    => $canceled === null && !$list->block && !$blockedByWaiting && !$list->completed,
             'canReturn' => $canceled === null && !$list->completed && (bool) ($list->partial && !$workForm),
             'sap'       => ReportSapPending::badge($list, WorkReportFlowProduction::STAGE_PAYMENT),
+            // "Comparar ADS" (docs/ads/COMPONENTES_ADS.md): toda linha de informe final, em qualquer situação (D5, cancelado, legado:
+            // processa sob demanda). Parcial não tem. Não trava o encerramento.
+            'adsCompare' => !$partial && $workForm ? (int) $workForm->id : null,
         ];
     }
 

@@ -83,7 +83,7 @@
                                         @foreach ($uploads[$note->id] ?? [] as $index => $upload)
                                             <div class="d-flex align-items-center gap-1" wire:key="viab-up-{{ $note->id }}-{{ $index }}">
                                                 <span class="text-truncate" title="{{ $upload->getClientOriginalName() }}">{{ $upload->getClientOriginalName() }}</span>
-                                                <button type="button" class="btn btn-link btn-sm p-0" wire:click="removeUpload({{ $note->id }}, {{ $index }})" aria-label="Remover o arquivo">
+                                                <button type="button" class="btn btn-link btn-sm p-0" wire:click="removeNoteUpload({{ $note->id }}, {{ $index }})" aria-label="Remover o arquivo">
                                                     <i class="ri-close-line" aria-hidden="true"></i>
                                                 </button>
                                             </div>

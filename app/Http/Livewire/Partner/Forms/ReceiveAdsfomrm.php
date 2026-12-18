@@ -3,6 +3,8 @@
 namespace App\Http\Livewire\Partner\Forms;
 
 use App\Custom\Partial\{Ads};
+use App\Jobs\Ads\ExtractAdsComponentsJob;
+use App\Models\AdsExtraction;
 use App\Models\{File, Note, WorkReport};
 use App\Services\Files\FileUploadService;
 use App\Support\Errors\{ErrorCode, UnexpectedError};
@@ -508,6 +510,11 @@ class ReceiveAdsfomrm extends Component
             }
 
             DB::commit();
+
+            // Componentes da ADS (docs/ads/COMPONENTES_ADS.md): lidos na fila, sem atrasar o envio.
+            if (isset($file)) {
+                ExtractAdsComponentsJob::dispatch((int) $workReport->id, (int) $file->id, AdsExtraction::SOURCE_PARTNER, (string) Auth()->id());
+            }
 
             if (!$this->hasFile) {
                 $this->savedFiles();

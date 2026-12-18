@@ -293,3 +293,30 @@ it('não faz consulta por linha nas duas telas', function () {
     expect($count(EngineerViabList::class, $this->engineer))->toBeLessThanOrEqual($oneProgress + 1)
         ->and($count(EngineerViabWaiting::class, $this->engineer))->toBeLessThanOrEqual($oneWaiting + 1);
 });
+
+it('"Adicionar prazo" abre por estado no padrão, valida o limite e grava os dias com o motivo', function () {
+    $viab = rvViab($this->companyA, $this->engineer, rvNote('4000777001'));
+
+    Livewire::actingAs($this->responsible)->test(\App\Http\Livewire\Responsible\Actions\AddTimeToViab::class)
+        ->assertDontSeeHtml('data-tour-modal="viab-prazo"')
+        ->call('addTime', $viab->id)
+        ->assertSet('viabilityId', $viab->id)
+        ->assertSeeHtml('data-tour-modal="viab-prazo"')
+        ->assertSee('Nota/OV 4000777001')
+        ->set('days', 16)->set('reason', 'Chuva forte na região da obra')
+        ->call('addTimeToViab')
+        ->assertHasErrors(['days' => 'max'])
+        ->set('days', 0)
+        ->call('addTimeToViab')
+        ->assertHasErrors(['days' => 'not_in'])
+        ->set('days', 5)->set('reason', 'curto')
+        ->call('addTimeToViab')
+        ->assertHasErrors(['reason' => 'min'])
+        ->set('reason', 'Chuva forte na região da obra')
+        ->call('addTimeToViab')
+        ->assertHasNoErrors()
+        ->assertSet('viabilityId', null)
+        ->assertDispatched('refresh_list');
+
+    expect($viab->fresh()->getDays())->toBe(5);
+});

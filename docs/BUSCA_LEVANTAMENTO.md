@@ -2,7 +2,7 @@
 
 > Gerado por `php artisan screens:inventory`. Não edite à mão: mude o menu (`*Nav`) ou `App\Support\Search\ScreenCatalog` e rode de novo.
 
-**212** telas · **23** funcionalidades · **17** tutoriais de tela
+**215** telas · **27** funcionalidades · **21** tutoriais de tela
 
 ## Administração
 
@@ -143,6 +143,7 @@
 | Solicitações | ADS · Engenharia | ADS que a empreiteira pediu, para a Engenharia tratar. |
 | Situação | ADS · Engenharia | Em que pé está cada ADS. |
 | Aguardando resolução | Notas D5 · Engenharia | Notas D5 que esperam solução. |
+| Cartas das parceiras | Carta de pagamento · Engenharia | Cartas de pagamento das parceiras: situação, termo assinado e download. |
 | Informes sem saldo | Orçamento (PEP) · Engenharia | Informes parados porque o PEP não tem saldo. |
 | Aprovações | Cancelamentos · Engenharia | Aprovar ou recusar pedidos de cancelamento. |
 | Histórico de aprovações | Cancelamentos · Engenharia | Cancelamentos que a Engenharia já avaliou. |
@@ -181,8 +182,10 @@
 | Solicitações de ADS | Informes de conclusão · Portal da parceira | Pedir ADS e acompanhar os pedidos. |
 | Obras concluídas informadas | Informes de conclusão · Portal da parceira | Obras que a sua empresa já informou. |
 | Equipamentos declarados | Informes de conclusão · Portal da parceira | Equipamentos que a sua empresa declarou. |
+| Carta de pagamento | Informes de conclusão · Portal da parceira | Baixar a carta de pagamento das medições finais. |
 | Informar parcialmente | Informes parciais · Portal da parceira | Informar uma parte da obra já pronta. |
 | Obras parciais informadas | Informes parciais · Portal da parceira | Informes parciais que a sua empresa enviou. |
+| Carta de pagamento | Informes parciais · Portal da parceira | Baixar a carta de pagamento das parciais pagas. |
 | Aguardando resolução | Reclamações · Portal da parceira | Reclamações para a sua empresa responder. |
 | Meu histórico | Reclamações · Portal da parceira | Reclamações que a sua empresa já respondeu. |
 | Aguardando resolução | Notas D5 · Portal da parceira | Notas D5 para a sua empresa resolver. |
@@ -310,15 +313,18 @@
 
 | O que se faz | Onde | Como chamam |
 |---|---|---|
+| Anexar a carta de pagamento | Acompanhamento · Pagamento · Serviço | carta de pagamento, anexar carta, sem carta, reter carta, liberar carta |
 | Associar DD às notas | Lista para Fiscalização · Fiscalização · Despacho; Lista para Levantamento · Levantamento · Despacho | numero de dd, dd, vincular dd |
 | Assumir uma obra | Lista de Análise · Análise · Serviço; Lista de Analise (inc) · Analise (inc) · Serviço; Lista de Cadastro · Cadastro · Serviço; Lista de Fluxo Reverso · Fluxo Reverso · Serviço; Lista de Pagamento · Pagamento · Serviço; Lista de Pré-análise · Pré-análise · Serviço | assumir obra, pegar obra, auto atribuir, autoatribuicao |
 | Atualizar o pedido de um RI | Aguardando retorno interno · Contratação · Serviço; RIs solicitados · Retorno interno · Contratação · Serviço; RIs solicitados · Retorno interno · Encerramento · Serviço; RIs solicitados · Retorno interno · Entidade Externa · Serviço; RIs solicitados · Retorno interno · Pagamento · Serviço | complementar ri, mudar pedido do ri, corrigir pedido de ri |
 | Buscar várias notas de uma vez | Lista para Análise · Análise · Despacho; Controle de Análise · Análise · Despacho; Lista para Desenho · Desenho · Despacho; Controle de Desenho · Desenho · Despacho; Lista para Fiscalização · Fiscalização · Despacho; Controle de Fiscalização · Fiscalização · Despacho; Lista para Levantamento · Levantamento · Despacho; Controle de Levantamento · Levantamento · Despacho; Lista para Pagamento · Pagamento · Despacho; Controle de Pagamento · Pagamento · Despacho; Lista para Pré-análise · Pré-análise · Despacho; Controle de Pré-análise · Pré-análise · Despacho | colar notas, busca em massa, lista de notas, busca multipla |
 | Cadastrar ou renovar um contrato | Empresas e contratos · Empresas · Administração | novo contrato, renovar contrato, editar contrato, liberar atividade para empresa, validade do contrato |
+| Comparar a ADS da parceira com a do fiscal | Acompanhamento · Pagamento · Serviço | comparar ads, diferenca da ads, conferir ads, materiais da ads, excel da ads, processar ads |
 | Contratar obras | À contratar · Contratação · Serviço | contratar em lote, concluir contratacao, recontratar, trocar empreiteira |
 | Corrigir e reenviar um informe | Informes rejeitados · Informes de conclusão · Portal da parceira | reinformar obra, reenviar informe |
 | Criar um usuário | Usuários · Usuários · Administração; Usuários · Administração · Portal da parceira | cadastrar usuario, adicionar usuario, novo acesso, reativar usuario, usuario duplicado |
 | Despachar uma obra | Lista para Análise · Análise · Despacho; Lista para Analise (inc) · Analise (inc) · Despacho; Lista para Cadastro · Cadastro · Despacho; Lista para Comissionamento · Comissionamento · Despacho; Lista para Contratação · Contratação · Despacho; Lista para Desenho · Desenho · Despacho; Lista para Encerramento · Encerramento · Despacho; Lista para Entidade Externa · Entidade Externa · Despacho; Lista para Fiscalização · Fiscalização · Despacho; Lista para Fluxo Reverso · Fluxo Reverso · Despacho; Lista para Levantamento · Levantamento · Despacho; Lista para Pagamento · Pagamento · Despacho; Lista para Pré-análise · Pré-análise · Despacho; Lista para Publicação · Publicação · Despacho | atribuir obra, mandar obra para alguem, distribuir obra, despachar em lote, designar |
+| Entregar a planilha da ADS ao encerrar | Atividade Fiscalização · Fiscalização · Serviço | subir ads, entregar ads, vale a mesma, corrigir ads, ads corrigida, planilha do fiscal |
 | Enviar uma obra para a viabilidade | Lista de Contratação · Contratação · Serviço; Aguardando retorno interno · Contratação · Serviço | mandar para viabilidade, viabilizar obra |
 | Importar o calendário de depósitos | Calendário de depósitos · Gestão do ciclo · Encerramento · Despacho | planilha de deposito, subir calendario |
 | Mandar o acesso para um usuário | Usuários · Usuários · Administração | copiar acesso, enviar login, mandar senha, dados de acesso |
@@ -332,6 +338,7 @@
 | Trocar o responsável de uma obra | Controle de Análise · Análise · Despacho; Controle de Analise (inc) · Analise (inc) · Despacho; Controle de Cadastro · Cadastro · Despacho; Controle de Comissionamento · Comissionamento · Despacho; Controle de Contratação · Contratação · Despacho; Controle de Desenho · Desenho · Despacho; Controle de Encerramento · Encerramento · Despacho; Controle de Entidade Externa · Entidade Externa · Despacho; Controle de Fiscalização · Fiscalização · Despacho; Controle de Fluxo Reverso · Fluxo Reverso · Despacho; Controle de Levantamento · Levantamento · Despacho; Controle de Pagamento · Pagamento · Despacho; Controle de Pré-análise · Pré-análise · Despacho; Controle de Publicação · Publicação · Despacho | reatribuir, desatribuir, remover despacho, tirar obra do usuario, mudar responsavel |
 | Validar ou devolver um RI | RIs solicitados · Retorno interno · Contratação · Serviço; RIs solicitados · Retorno interno · Encerramento · Serviço; RIs solicitados · Retorno interno · Entidade Externa · Serviço; RIs solicitados · Retorno interno · Pagamento · Serviço | aceitar ri, aprovar ri, recusar ri |
 | Ver a linha do tempo de uma obra | Situação de contratação · Contratação · Consultas; Consulta de notas/OV · Consulta · Contratação · Serviço | historia da obra, historico da obra, o que aconteceu com a obra |
+| Ver as pendências D5 das obras informadas | Obras concluídas informadas · Informes de conclusão · Portal da parceira | pendencia d5, d5 aberta, d5 liberada, d5 realizada, conclusao do fiscal, historico do fiscal, pendencias da obra |
 | Ver o sistema como outro usuário | Usuários · Usuários · Administração | impersonar, entrar como, visao de outro usuario |
 
 ## Tutoriais
@@ -353,6 +360,10 @@
 | Como achar onde a obra está | Contratação | Situação, localização e a história da obra. |
 | Como cadastrar sem duplicar | Usuários | Confira se a pessoa já existe, reative e mande o acesso. |
 | Empresas e contratos em uma tela só | Empresas e contratos | Ache, confira a validade e edite tudo no mesmo lugar. |
+| Comparar a ADS da parceira com a do fiscal | Medição e pagamento | Onde fica e para que serve. |
+| Como baixar a carta de pagamento | Medição e pagamento | Onde ficam as cartas liberadas e como confirmar o recebimento. |
+| Como acompanhar as cartas de pagamento | Medição e pagamento | Situação de cada carta, o termo assinado e o download em massa. |
+| Pendências D5 nas obras informadas | Encerramento | Onde ver se a obra tem D5 e o que o fiscal concluiu. |
 | Como usar a busca de telas | Em todas as telas | Procure pelo nome ou pelo que você quer fazer. |
 | Onde ficam os tutoriais | Em todas as telas | Como rever um tutorial e saber o que há de novo. |
 
@@ -403,6 +414,7 @@
 | `engineers.d5` | Endereço antigo |
 | `engineers.informes` | Endereço antigo |
 | `engineers.parciais` | Endereço antigo |
+| `engineers.payment_letters.preview` | Ver um arquivo (carta assinada) |
 | `engineers.validation` | Endereço antigo |
 | `engineers.viability` | Endereço antigo |
 | `engineers.viability_waiting` | Endereço antigo |

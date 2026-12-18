@@ -96,6 +96,21 @@ class GenericFileUploader extends Component
         $this->files = [];
     }
 
+    /** Tira um arquivo da fila antes de salvar (botão Remover do <x-ops.files>). */
+    public function removeFile($index): void
+    {
+        if (!isset($this->tempFiles[$index])) {
+            return;
+        }
+
+        if ($this->tempFiles[$index]['file']->exists()) {
+            $this->tempFiles[$index]['file']->delete();
+        }
+
+        unset($this->tempFiles[$index]);
+        $this->tempFiles = array_values($this->tempFiles);
+    }
+
     private function makeFileName(array $temp, int $index): string
     {
         $typeSlug = Str::upper(Str::substr(Str::slug($temp['uploadType'], ''), 0, 10));

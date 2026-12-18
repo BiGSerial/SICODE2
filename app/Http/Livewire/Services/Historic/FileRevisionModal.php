@@ -15,6 +15,9 @@ class FileRevisionModal extends Component
 
     public bool $isSingleton = false;
 
+    /** Modal aberto (<x-ops.modal> por estado, docs/PADRAO_TELAS.md §8). */
+    public bool $open = false;
+
     public int $productionId = 0;
 
     public ?string $historicServiceId = null;
@@ -58,7 +61,25 @@ class FileRevisionModal extends Component
         $this->historicServiceId = $historicServiceId;
         $this->resetModalState();
         $this->production = $this->resolveProduction();
-        $this->dispatchBrowserEvent('show-file-revision-modal-singleton');
+        $this->open       = true;
+    }
+
+    /** Botão "Revisar" da instância própria (não singleton). */
+    public function openModal(): void
+    {
+        if (!$this->productionId) {
+            return;
+        }
+
+        $this->resetModalState();
+        $this->production = $this->resolveProduction();
+        $this->open       = true;
+    }
+
+    public function closeModal(): void
+    {
+        $this->resetModalState();
+        $this->open = false;
     }
 
     public function getFilesProperty()
@@ -582,12 +603,7 @@ class FileRevisionModal extends Component
         $this->emitUp('$refresh');
         $this->emitSelf('$refresh');
         $this->emitUp('refreshLists');
-        $modalId = $this->isSingleton
-            ? 'fileRevisionModalSingleton'
-            : 'fileRevisionModal-' . $this->productionId;
-        $this->dispatchBrowserEvent('close-file-revision-modal', [
-            'modalId' => $modalId,
-        ]);
+        $this->open = false;
     }
 
     private function resetModalState(): void

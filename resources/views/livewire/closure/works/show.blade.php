@@ -386,9 +386,9 @@
                                 <span class="text-muted">{{ $m->created_at?->format('d/m/Y H:i') }}</span>
                             </div>
                             <div style="white-space: pre-wrap;">{{ $m->body }}</div>
-                            @foreach ($m->EvidenceFiles as $file)
-                                <a class="small me-2" target="_blank" href="{{ route('files.evidence.preview', ['file' => $file->id]) }}"><i class="bi bi-paperclip"></i>{{ $file->original_name }}</a>
-                            @endforeach
+                            @if ($m->EvidenceFiles->isNotEmpty())
+                                <x-ops.files class="mt-2" :files="$m->EvidenceFiles" gallery="closure-work-chat" />
+                            @endif
                         </div>
                     @empty
                         <div class="text-center text-muted py-5 my-3 rounded" style="background:#f6fafb;"><i class="ri-chat-smile-3-line d-block" style="font-size:2rem;opacity:.5;"></i><div class="fw-semibold">Nenhuma mensagem ainda.</div><div class="small">Inicie uma conversa operacional abaixo para registrar tratativas.</div></div>
@@ -580,8 +580,8 @@
                     <textarea id="acting-message" class="form-control @error('actingMessage') is-invalid @enderror" rows="4" wire:model="actingMessage" maxlength="5000"></textarea>
                     @error('actingMessage') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     @if ($actingMode === 'respond')
-                        <input type="file" class="form-control form-control-sm mt-2" multiple wire:model.live="actingAttachments">
-                        @error('actingAttachments.*') <div class="text-danger small">{{ $message }}</div> @enderror
+                        <x-ops.dropzone class="mt-2" model="actingAttachments" :files="$actingAttachments" multiple
+                            accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.xlsx,.xls,.csv,.doc,.docx,.txt,.zip" hint="Anexos opcionais · até 10 MB cada" />
                     @endif
                 </div>
                 <div class="cpop-foot">

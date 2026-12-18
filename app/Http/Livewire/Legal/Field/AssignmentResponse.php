@@ -11,7 +11,9 @@ use Livewire\{Component, WithFileUploads};
 
 class AssignmentResponse extends Component
 {
-    use WithFileUploads;
+    use WithFileUploads {
+        _removeUpload as protected livewireRemoveUpload;
+    }
 
     public int                    $assignmentId;
 
@@ -162,6 +164,23 @@ class AssignmentResponse extends Component
         }
 
         $this->hasEvidence = !empty($this->uploadFiles);
+    }
+
+    /** Remover do <x-ops.dropzone> (no Livewire 3/4 o $wire.removeUpload do JS chama _removeUpload): na lista de envio, tira também o nome editado do mesmo arquivo. */
+    public function _removeUpload($name, $tmpFilename)
+    {
+        if ($name !== 'uploadFiles' || !is_array($this->uploadFiles)) {
+            return $this->livewireRemoveUpload($name, $tmpFilename);
+        }
+
+        foreach ($this->uploadFiles as $index => $file) {
+            if ($file instanceof \Livewire\Features\SupportFileUploads\TemporaryUploadedFile && $file->getFilename() === $tmpFilename) {
+                $file->delete();
+                $this->removeUploadFile($index);
+
+                return;
+            }
+        }
     }
 
     public function removeUploadFile(int $index): void

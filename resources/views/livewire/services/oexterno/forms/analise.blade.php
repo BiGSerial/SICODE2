@@ -166,11 +166,11 @@
                                 wire:model="protocol">
                         </div>
 
-                        <div class="mb-3 col-3">
+                        <div class="mb-3 col-3" data-tour="oexternoencerrar.conclusao">
                             <label for="inputPassword" class="col-sm-12 col-form-label">Conclusão: <span
                                     class="text-danger fw-bold">*</span></label>
                             <select class="form-select border border-secondary" aria-label="Default select example"
-                                wire:model="conclusion">
+                                wire:model.live="conclusion">
                                 <option value="0" selected>Selecione</option>
                                 <x-conclusion-options list="oexterno" :current="$conclusion" />
                             </select>
@@ -198,7 +198,10 @@
                 </div>
             </div>
 
-            <div class="d-flex justify-content-end">
+            <x-ops.finish-steps :steps="$this->finishSteps" />
+
+            <div class="d-flex justify-content-end align-items-center gap-2">
+                <x-ops.finish-pending :steps="$this->finishSteps" />
                 <button class="btn btn-primary me-2" wire:click.prevent="save_info">SALVAR</button>
                 <button class="btn btn-warning me-2" wire:click.prevent="to_pause">PAUSAR</button>
                 <button class="btn btn-success me-2"

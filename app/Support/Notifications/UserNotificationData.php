@@ -4,20 +4,30 @@ namespace App\Support\Notifications;
 
 use App\Contracts\Notifications\UserNotificationContract;
 
+use App\Support\Urls\PortableUrl;
+
 class UserNotificationData implements UserNotificationContract
 {
-    public const ACTION_NONE = 'none';
-    public const ACTION_LINK = 'link';
+    public const ACTION_NONE     = 'none';
+    public const ACTION_LINK     = 'link';
     public const ACTION_DOWNLOAD = 'download';
 
     private string $title = 'Notificação';
+
     private string $message = '';
+
     private ?string $link = null;
+
     private int $status = 3;
+
     private array $extras = [];
+
     private string $actionType = self::ACTION_NONE;
+
     private string $actionLabel = 'Marcar como lida';
+
     private string $actionIcon = 'bi bi-envelope-open';
+
     private ?string $actionUrl = null;
 
     public function __construct(
@@ -31,20 +41,20 @@ class UserNotificationData implements UserNotificationContract
         ?string $actionIcon = null,
         ?string $actionUrl = null
     ) {
-        $this->title = trim($title) !== '' ? trim($title) : 'Notificação';
+        $this->title   = trim($title) !== '' ? trim($title) : 'Notificação';
         $this->message = $message;
-        $this->link = $link;
-        $this->status = self::normalizeStatus($status);
-        $this->extras = $extras;
+        $this->link    = $link;
+        $this->status  = self::normalizeStatus($status);
+        $this->extras  = $extras;
 
         $resolvedActionType = $actionType ?: $this->resolveActionType();
-        $this->actionType = in_array($resolvedActionType, [self::ACTION_NONE, self::ACTION_LINK, self::ACTION_DOWNLOAD], true)
+        $this->actionType   = in_array($resolvedActionType, [self::ACTION_NONE, self::ACTION_LINK, self::ACTION_DOWNLOAD], true)
             ? $resolvedActionType
             : self::ACTION_NONE;
 
-        $this->actionUrl = $actionUrl ?: $this->link;
+        $this->actionUrl   = $actionUrl ?: $this->link;
         $this->actionLabel = $actionLabel ?: $this->defaultActionLabel();
-        $this->actionIcon = $actionIcon ?: $this->defaultActionIcon();
+        $this->actionIcon  = $actionIcon ?: $this->defaultActionIcon();
     }
 
     public static function fromLegacy(
@@ -59,7 +69,7 @@ class UserNotificationData implements UserNotificationContract
 
     public static function fromArray(array $data): self
     {
-        $extras = is_array($data['extras'] ?? null) ? $data['extras'] : [];
+        $extras     = is_array($data['extras'] ?? null) ? $data['extras'] : [];
         $actionData = is_array($data['action'] ?? null) ? $data['action'] : [];
 
         return new self(
@@ -83,6 +93,7 @@ class UserNotificationData implements UserNotificationContract
 
         if (is_string($status)) {
             $value = strtolower(trim($status));
+
             if (is_numeric($value)) {
                 return (int) $value;
             }
@@ -115,7 +126,7 @@ class UserNotificationData implements UserNotificationContract
 
     public function link(): ?string
     {
-        return $this->link;
+        return PortableUrl::here($this->link);
     }
 
     public function status(): int
@@ -143,9 +154,10 @@ class UserNotificationData implements UserNotificationContract
         return $this->actionIcon;
     }
 
+    /** Link com o endereço pelo qual o usuário está no sistema (o da fila é o `APP_URL`, que pode não resolver na rede dele). */
     public function actionUrl(): ?string
     {
-        return $this->actionUrl;
+        return PortableUrl::here($this->actionUrl);
     }
 
     public function isDownloadAction(): bool
@@ -156,11 +168,13 @@ class UserNotificationData implements UserNotificationContract
     public function downloadStoragePath(): ?string
     {
         $url = $this->actionUrl();
+
         if (!$url) {
             return null;
         }
 
         $path = (string) parse_url($url, PHP_URL_PATH);
+
         if ($path === '' || !str_contains($path, '/storage/')) {
             return null;
         }
@@ -171,20 +185,20 @@ class UserNotificationData implements UserNotificationContract
     public function toDatabase(): array
     {
         return [
-            'title' => $this->title(),
+            'title'   => $this->title(),
             'message' => $this->message(),
-            'link' => $this->link(),
-            'status' => $this->status(),
-            'extras' => $this->extras(),
-            'action' => [
-                'type' => $this->actionType(),
+            'link'    => $this->link(),
+            'status'  => $this->status(),
+            'extras'  => $this->extras(),
+            'action'  => [
+                'type'  => $this->actionType(),
                 'label' => $this->actionLabel(),
-                'icon' => $this->actionIcon(),
-                'url' => $this->actionUrl(),
+                'icon'  => $this->actionIcon(),
+                'url'   => $this->actionUrl(),
             ],
 
             // Compatibilidade retroativa de leitura
-            'titulo' => $this->title(),
+            'titulo'   => $this->title(),
             'mensagem' => $this->message(),
         ];
     }
@@ -210,8 +224,8 @@ class UserNotificationData implements UserNotificationContract
     {
         return match ($this->actionType) {
             self::ACTION_DOWNLOAD => 'Baixar',
-            self::ACTION_LINK => 'Abrir',
-            default => 'Marcar como lida',
+            self::ACTION_LINK     => 'Abrir',
+            default               => 'Marcar como lida',
         };
     }
 
@@ -219,8 +233,8 @@ class UserNotificationData implements UserNotificationContract
     {
         return match ($this->actionType) {
             self::ACTION_DOWNLOAD => 'ri-file-download-fill',
-            self::ACTION_LINK => 'bi bi-box-arrow-up-right',
-            default => 'bi bi-envelope-open',
+            self::ACTION_LINK     => 'bi bi-box-arrow-up-right',
+            default               => 'bi bi-envelope-open',
         };
     }
 }

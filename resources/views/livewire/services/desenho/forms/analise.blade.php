@@ -2,109 +2,12 @@
     use App\Helpers\SelectOptions;
 @endphp
 
-<div class="oexterno-page min-vh-100 d-flex flex-column">
+<div class="desenho-finish">
     <x-show-loading />
 
-    <style>
-        .oexterno-page {
-            --oe-bg: #f6f7fb;
-            --oe-surface: #ffffff;
-            --oe-ink: #1f2933;
-            --oe-muted: #6b7280;
-            --oe-border: #e5e7eb;
-            background: radial-gradient(circle at 10% 0%, #eef2ff, transparent 40%), radial-gradient(circle at 90% 10%, #ecfeff, transparent 35%), var(--oe-bg);
-        }
-
-        .form-header {
-            background: linear-gradient(120deg, #0f172a, #0f766e 70%);
-            color: #f8fafc;
-            border-radius: 1rem;
-            padding: 1.25rem 1.5rem;
-            margin-bottom: 1rem;
-        }
-
-        .card-soft {
-            background: var(--oe-surface);
-            border: 1px solid var(--oe-border);
-            border-radius: .85rem;
-            box-shadow: 0 12px 24px rgba(15, 23, 42, .06);
-        }
-
-        .card-soft .card-body {
-            padding: 1.25rem 1.25rem;
-        }
-
-        .card-soft .row.no-edge {
-            margin-left: 0;
-            margin-right: 0;
-        }
-
-        .back-to-top {
-            display: none !important;
-        }
-
-        .order-guide-card {
-            border: 1px solid #bfdbfe;
-            background: linear-gradient(135deg, #eff6ff, #f0fdfa);
-            border-radius: .85rem;
-            padding: .95rem 1rem;
-        }
-
-        .order-guide-card h6 {
-            color: #1e3a8a;
-            margin-bottom: .35rem;
-        }
-
-        .order-guide-card p {
-            margin-bottom: .4rem;
-            color: #1f2937;
-        }
-
-        .order-guide-card ul {
-            margin: 0;
-            padding-left: 1.15rem;
-        }
-
-        .order-guide-card li {
-            margin-bottom: .2rem;
-            color: #374151;
-        }
-
-        .chat-stream {
-            max-height: 240px;
-            overflow: auto;
-            border: 1px solid var(--oe-border);
-            border-radius: .75rem;
-            padding: .5rem;
-            background: #f8fafc;
-        }
-
-        .chat-bubble {
-            max-width: 90%;
-            border-radius: .75rem;
-            padding: .5rem .65rem;
-            border: 1px solid var(--oe-border);
-            background: #fff;
-        }
-
-        .chat-bubble.mine {
-            background: #ecfeff;
-            border-color: #99f6e4;
-        }
-    </style>
-
     @if ($view_form)
-        <main class="container-fluid px-3 px-lg-4 my-4 flex-grow-1">
-            <div class="form-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <div>
-                    <h4 class="mb-0">Finalização de Desenho</h4>
-                    <small class="opacity-75">Fluxo integrado de Análise de Projeto</small>
-                </div>
-                <div class="text-end">
-                    <div><strong>Nota/OV:</strong> {{ $note->note }}</div>
-                    <small>{{ $note->client }} - {{ $note->lexp }}</small>
-                </div>
-            </div>
+        <div class="ops-finish-form">
+        <div class="container">
 
             @if (
                 $viewOnlyProjectReview &&
@@ -117,9 +20,9 @@
             )
                 <div class="row g-3">
                     <div class="col-lg-5">
-                        <div class="card-soft mb-3">
+                        <div class="card note-summary-card">
+                            <h5 class="card-header">Informações da Nota</h5>
                             <div class="card-body small">
-                                <h6 class="mb-2">Informações da Nota</h6>
                                 <div><strong>Nota:</strong> {{ $note->note ?? '---' }}</div>
                                 <div><strong>Desenhista:</strong> {{ auth()->user()->name ?? '---' }}</div>
                                 <div><strong>Empresa:</strong> {{ $production->Company->name ?? '---' }}</div>
@@ -127,9 +30,9 @@
                             </div>
                         </div>
 
-                        <div class="card-soft mb-3">
+                        <div class="card">
+                            <h5 class="card-header">Ordens e Valores informados</h5>
                             <div class="card-body small">
-                                <h6 class="mb-2">Ordens e Valores informados</h6>
                                 <div class="table-responsive">
                                     <table class="table table-sm mb-0">
                                         <thead><tr><th>Ordem</th><th>Total</th><th>Empresa</th><th>Cliente</th></tr></thead>
@@ -150,9 +53,9 @@
                             </div>
                         </div>
 
-                        <div class="card-soft mb-3">
+                        <div class="card">
+                            <h5 class="card-header">Arquivos do Projeto</h5>
                             <div class="card-body small">
-                                <h6 class="mb-2">Arquivos do Projeto</h6>
                                 @php
                                     $noteFiles = ($production->Note->Files ?? collect())
                                         ->sortBy(fn($f) => [($f->service->service ?? 'OUTROS'), ($f->file_name ?? '')])
@@ -207,9 +110,9 @@
                             </div>
                         </div>
 
-                        <div class="card-soft">
+                        <div class="card">
+                            <h5 class="card-header">Chat de comentários com o analista</h5>
                             <div class="card-body">
-                                <h6 class="mb-2">Chat de comentários com o analista</h6>
                                 <div class="chat-stream mb-2">
                                     @forelse ($reviewMessages as $msg)
                                         @php
@@ -238,9 +141,9 @@
                     </div>
 
                     <div class="col-lg-7">
-                        <div class="card-soft h-100">
-                            <div class="card-body">
-                                <h6 class="mb-2 text-danger">Apontamentos pendentes da análise</h6>
+                        <div class="card h-100">
+                            <h5 class="card-header text-danger">Apontamentos pendentes da análise</h5>
+                            <div class="card-body ops-finish-tree">
                                 <small class="text-muted d-block mb-3">
                                     Exibição somente dos itens pendentes (sem conformidade), com observações do analista.
                                 </small>
@@ -353,50 +256,43 @@
                     </div>
                 </div>
             @else
-            <section class="mb-4">
-                <h2 class="h5 mb-3">1. Informações da Nota</h2>
-                <div class="row g-3 no-edge">
-                    <div class="col-md-6">
-                        <div class="card-soft h-100">
-                            <div class="card-body">
-                                <dl class="row mb-0">
-                                    <dt class="col-5">Nota/OV:</dt>
-                                    <dd class="col-7">{{ $note->note }}</dd>
-                                    <dt class="col-5">Cliente:</dt>
-                                    <dd class="col-7">{{ $note->client }}</dd>
-                                    <dt class="col-5">Município:</dt>
-                                    <dd class="col-7">{{ $note->lexp }}</dd>
-                                    <dt class="col-5 text-danger">MMGD:</dt>
-                                    <dd class="col-7 text-danger">{{ $note->mmgd ? 'SIM' : 'NÃO' }}</dd>
-                                </dl>
-                            </div>
+            <div class="card note-summary-card">
+                <h4 class="card-header">1. Informações da Nota</h4>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <dl class="row mb-0">
+                                <dt class="col-5">Nota/OV:</dt>
+                                <dd class="col-7">{{ $note->note }}</dd>
+                                <dt class="col-5">Cliente:</dt>
+                                <dd class="col-7">{{ $note->client }}</dd>
+                                <dt class="col-5">Município:</dt>
+                                <dd class="col-7">{{ $note->lexp }}</dd>
+                                <dt class="col-5 text-danger">MMGD:</dt>
+                                <dd class="col-7 text-danger">{{ $note->mmgd ? 'SIM' : 'NÃO' }}</dd>
+                            </dl>
                         </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="card-soft h-100">
-                            <div class="card-body">
-                                <dl class="row mb-0">
-                                    <dt class="col-5">Tipo:</dt>
-                                    <dd class="col-7">{{ $note->rubrica }}</dd>
-                                    <dt class="col-5">Data:</dt>
-                                    <dd class="col-7">{{ date('d/m/Y', strtotime($note->dt_status)) }}</dd>
-                                    <dt class="col-5">Pedido:</dt>
-                                    <dd class="col-7">{{ $note->numPedido }}</dd>
-                                    <dt class="col-5">Rede:</dt>
-                                    <dd class="col-7">{{ $note->group2 }}</dd>
-                                    <dt class="col-5">Custo:</dt>
-                                    <dd class="col-7">{{ $note->group5 }}</dd>
-                                </dl>
-                            </div>
+                        <div class="col-md-6">
+                            <dl class="row mb-0">
+                                <dt class="col-5">Tipo:</dt>
+                                <dd class="col-7">{{ $note->rubrica }}</dd>
+                                <dt class="col-5">Data:</dt>
+                                <dd class="col-7">{{ date('d/m/Y', strtotime($note->dt_status)) }}</dd>
+                                <dt class="col-5">Pedido:</dt>
+                                <dd class="col-7">{{ $note->numPedido }}</dd>
+                                <dt class="col-5">Rede:</dt>
+                                <dd class="col-7">{{ $note->group2 }}</dd>
+                                <dt class="col-5">Custo:</dt>
+                                <dd class="col-7">{{ $note->group5 }}</dd>
+                            </dl>
                         </div>
                     </div>
                 </div>
-            </section>
+            </div>
 
             @if ($production->d5 && $riRequest)
-                <section id="ri-request" class="mb-4">
-                    <h2 class="h5 mb-3">2. Solicitação Original da RI</h2>
-                    <div class="card-soft border-warning">
+                <div id="ri-request" class="card border-warning" data-tour="encerrar.pedido">
+                    <h4 class="card-header">2. Solicitação Original da RI</h4>
                         <div class="card-body">
                             <div class="row g-3">
                                 <div class="col-md-4">
@@ -421,20 +317,18 @@
                             @if (!empty($riRequest['message']))
                                 <hr>
                                 <div class="small text-muted mb-1">Descrição da solicitação</div>
-                                <div class="border rounded p-2 bg-light" style="white-space: pre-line;">{{ $riRequest['message'] }}</div>
+                                <div class="border rounded p-2 bg-light text-prewrap">{{ $riRequest['message'] }}</div>
                             @endif
                         </div>
-                    </div>
-                </section>
+                </div>
             @endif
 
             @if (!$this->isSapReleaseFinalizeFlow)
-            <section id="resultado-desenho" class="mb-4">
-                <h2 class="h5 mb-3">{{ $production->d5 ? '3' : '2' }}. Resultado do Desenho</h2>
-                <div class="card-soft">
+            <div id="resultado-desenho" class="card" data-tour="desenhoencerrar.resultado">
+                <h4 class="card-header">{{ $production->d5 ? '3' : '2' }}. Resultado do Desenho</h4>
                     <div class="card-body">
                         <form>
-                            <div class="row g-3 align-items-end no-edge">
+                            <div class="row g-3 align-items-end">
                                 <div class="col-lg-4">
                                     <label class="form-label fw-semibold">Finalidade</label>
                                     <select class="form-select @error('preresult') is-invalid @enderror" wire:model.live="preresult"
@@ -476,7 +370,7 @@
                                 </div>
                             </div>
 
-                            <div class="row g-3 mt-2 no-edge">
+                            <div class="row g-3 mt-2">
                                 @if (($preresult === 'NORMAL' || $preresult === 'REVALIDACAO') && !$production->d5)
                                     <div class="col-auto form-check ms-2">
                                         <input class="form-check-input @error('eo') is-invalid @enderror" type="checkbox" wire:model.live="eo" id="eoCheck">
@@ -508,12 +402,10 @@
                             </div>
                         </form>
                     </div>
-                </div>
-            </section>
+            </div>
             @else
-            <section id="sap-release-flow" class="mb-4">
-                <h2 class="h5 mb-3">2. Finalização no SAP</h2>
-                <div class="card-soft border-success">
+            <div id="sap-release-flow" class="card border-success">
+                <h4 class="card-header">2. Finalização no SAP</h4>
                     <div class="card-body">
                         <div class="alert alert-success mb-0">
                             <strong>Liberado para finalizar.</strong><br>
@@ -522,14 +414,12 @@
                             Se precisar, apenas anexe novo arquivo e registre informações adicionais antes de finalizar.
                         </div>
                     </div>
-                </div>
-            </section>
+            </div>
             @endif
 
             @if ($this->shouldSendToProjectReview)
-                <section id="project-review-data" class="mb-4">
-                    <h2 class="h5 mb-3">{{ $production->d5 ? '4' : '3' }}. Dados para Análise de Projeto</h2>
-                        <div class="card-soft">
+                <div id="project-review-data" class="card">
+                    <h4 class="card-header">{{ $production->d5 ? '4' : '3' }}. Dados para Análise de Projeto</h4>
                         <div class="card-body">
                             <h6 class="mb-3">Ordens e Valores</h6>
                             <div class="order-guide-card mb-3 small">
@@ -551,7 +441,7 @@
                                     Exemplo incorreto: <code>123456 789012</code>, <code>123456,789012</code>, <code>123456;789012</code>.
                                 </p>
                             </div>
-                            <div class="row g-2 mb-2 align-items-end no-edge" data-order-calc-scope="new">
+                            <div class="row g-2 mb-2 align-items-end" data-order-calc-scope="new">
                                 <div class="col-md-3">
                                     <label class="form-label">Número da ordem</label>
                                     <input type="text" class="form-control @error('order_input_number') is-invalid @enderror"
@@ -612,7 +502,7 @@
                                                 <td>
                                                     {{ $row['order_number'] ?? '---' }}
                                                     @if (!empty($row['locked']) && $production->status === \App\Models\Production::STATUS_REJECTED_PROJECT_REVIEW)
-                                                        <span class="badge text-bg-light ms-1">existente</span>
+                                                        <x-ops.badge tone="muted" sm class="ms-1">existente</x-ops.badge>
                                                     @endif
                                                 </td>
                                                 <td>
@@ -657,15 +547,13 @@
                             </div>
 
                         </div>
-                    </div>
-                </section>
+                </div>
             @endif
 
             @if ($production->status === 31 && $this->shouldSendToProjectReview)
-                <section id="project-review-rejected" class="mb-4">
-                <h2 class="h5 mb-3 text-danger">{{ $this->shouldSendToProjectReview ? '4' : '3' }}. Apontamentos da Reprovação</h2>
-                    <div class="card border-danger shadow-sm">
-                        <div class="card-body">
+                <div id="project-review-rejected" class="card border-danger">
+                    <h4 class="card-header text-danger">{{ $this->shouldSendToProjectReview ? '4' : '3' }}. Apontamentos da Reprovação</h4>
+                        <div class="card-body ops-finish-tree">
                             @php
                                 $filteredFindings = collect($this->filteredRejectedFindings ?? [])->values();
                             @endphp
@@ -799,13 +687,11 @@
                             <textarea class="form-control mt-2" rows="2" wire:model="newContestationMessage" placeholder="Escreva uma mensagem"></textarea>
                             <button type="button" class="btn btn-sm btn-outline-primary mt-2" wire:click="addContestationMessage">Enviar mensagem</button>
                         </div>
-                    </div>
-                </section>
+                </div>
             @endif
 
-            <section id="arquivos-info" class="mb-5">
-                <h2 class="h5 mb-3">{{ $this->isSapReleaseFinalizeFlow ? '3' : ($this->shouldSendToProjectReview ? ((int) ($production->status ?? 0) === \App\Models\Production::STATUS_REJECTED_PROJECT_REVIEW ? '5' : '4') : '3') }}. Arquivos & Informações</h2>
-                <div class="card-soft">
+            <div id="arquivos-info" class="card" data-tour="desenhoencerrar.arquivos">
+                <h4 class="card-header">{{ $this->isSapReleaseFinalizeFlow ? '3' : ($this->shouldSendToProjectReview ? ((int) ($production->status ?? 0) === \App\Models\Production::STATUS_REJECTED_PROJECT_REVIEW ? '5' : '4') : ($production->d5 ? '4' : '3')) }}. Arquivos & Informações</h4>
                     <div class="card-body">
                         @livewire('files.manager.create-prod-files', ['production' => $production, 'needFiles' => $needFiles], key('production_' . $production->id))
 
@@ -863,13 +749,12 @@
                             <textarea class="form-control" rows="6" wire:model="info"></textarea>
                         </div>
                     </div>
-                </div>
-            </section>
+            </div>
             @endif
-        </main>
 
-        @if (!$viewOnlyProjectReview)
-            <footer id="encerramento-actions" class="bg-white py-3 border-top">
+            @if (!$viewOnlyProjectReview)
+                <x-ops.finish-steps :steps="$this->finishSteps" />
+
                 @php
                     $isAnalysisProduction = in_array((int) ($production->status ?? 0), [
                         \App\Models\Production::STATUS_IN_PROJECT_REVIEW,
@@ -877,26 +762,27 @@
                         \App\Models\Production::STATUS_RELEASED_TO_FINISH,
                     ], true);
                 @endphp
-                <div class="container-fluid px-3 px-lg-4 d-flex justify-content-end gap-2">
+                <x-ops.finish-bar id="encerramento-actions" :steps="$this->finishSteps">
                     @if ($this->isSapReleaseFinalizeFlow)
                         <button class="btn btn-success" wire:click.prevent="to_finish({{ $analise->production_id }})">
-                            Finalizar no SAP
+                            <i class="ri-check-double-line"></i> Finalizar no SAP
                         </button>
                     @else
                         @if (!(bool) ($production->completed ?? false) && !$isAnalysisProduction)
-                            <button class="btn btn-warning" wire:click.prevent="to_pause">Pausar</button>
+                            <button class="btn btn-warning" wire:click.prevent="to_pause"><i class="ri-pause-circle-line"></i> Pausar</button>
                         @endif
                         @if ($isAnalysisProduction)
                             <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
                                 Fechar
                             </button>
                         @endif
-                        <button class="btn btn-primary" wire:click.prevent="save_info">Salvar</button>
-                        <button class="btn btn-success" wire:click.prevent="to_finish({{ $analise->production_id }})">{{ $this->shouldSendToProjectReview ? 'Enviar para análise' : 'Encerrar' }}</button>
+                        <button class="btn btn-primary" wire:click.prevent="save_info"><i class="ri-save-3-line"></i> Salvar</button>
+                        <button class="btn btn-success" wire:click.prevent="to_finish({{ $analise->production_id }})"><i class="ri-check-double-line"></i> {{ $this->shouldSendToProjectReview ? 'Enviar para análise' : 'Encerrar' }}</button>
                     @endif
-                </div>
-            </footer>
-        @endif
+                </x-ops.finish-bar>
+            @endif
+        </div>
+        </div>
     @else
         <div class="d-flex justify-content-center align-items-center vh-100">
             <div class="spinner-border text-primary" role="status">

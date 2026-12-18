@@ -19,8 +19,6 @@
     --ops-faint: #94a3b8;
     --ops-line: #dbe2ea;
     --ops-line-soft: #eef2f6;
-    --ops-scroll-thumb: #0f766e;
-    --ops-scroll-track: #e2e8f0;
 
     // ---------- Pessoa (iniciais na lista de usuários) ----------
     --ops-avatar-size: 36px;
@@ -129,4 +127,128 @@
     --ops-shadow-modal: 0 22px 60px rgba(15, 23, 42, .28);
     --ops-row-h: 56px;
     --ops-edge: 18px; // respiro entre o texto e a borda do card/tabela/modal
+}
+
+// ---------- Arquivos: lista, miniatura, carrossel e envio (docs/PADRAO_TELAS.md §9; resources/sass/ops/_files.scss) ----------
+// Escopo próprio: os componentes de arquivo também aparecem em modais e telas antigas, fora de `.ops-list`.
+.ops-files,
+.ops-files-panel,
+.ops-dropzone-wrap,
+.ops-gallery {
+    --ops-file-ink: #0f172a;
+    --ops-file-muted: #64748b;
+    --ops-file-line: #dbe2ea;
+    --ops-file-line-soft: #eef2f6;
+    --ops-file-surface: #fff;
+    --ops-file-thumb-bg: #f1f5f9;
+    --ops-file-hover: #f3f8fb;
+    --ops-file-radius: 10px;
+    --ops-file-shadow: 0 6px 18px rgba(15, 23, 42, .06);
+    --ops-file-shadow-hover: 0 10px 24px rgba(15, 23, 42, .12);
+    --ops-file-accent: #0891b2;
+    --ops-file-accent-soft: rgba(8, 145, 178, .1);
+    --ops-file-accent-glow: rgba(8, 145, 178, .28);
+    --ops-file-stripe: rgba(255, 255, 255, .25);
+    // Área de arrastar e soltar (<x-ops.dropzone>): tom verde-petróleo da página.
+    --ops-drop-bg: #f0f9f7;
+    --ops-drop-bg-hover: #e6f4f1;
+    --ops-drop-bg-over: #d9f0eb;
+    --ops-drop-line: #9fd3c9;
+    --ops-drop-accent: #0f766e;
+    --ops-drop-accent-ink: #fff;
+    --ops-drop-accent-soft: rgba(15, 118, 110, .12);
+    --ops-drop-glow: rgba(15, 118, 110, .28);
+    --ops-drop-ink: #134e4a;
+    --ops-drop-muted: #4b6b67;
+    --ops-drop-done: #0f8a5f;
+    --ops-drop-done-soft: #e3f6ee;
+    --ops-drop-disabled-bg: #f4f7f7;
+    --ops-drop-disabled-line: #d5dfdd;
+    --ops-file-danger: #b42318;
+    --ops-file-danger-soft: rgba(227, 44, 44, .1);
+    --ops-file-tag-bg: #1f2937;
+    --ops-file-tag-ink: #fff;
+    // Tom do ícone por tipo (FileItem::icon): o mesmo em toda tela.
+    --ops-file-red: #c2410c;
+    --ops-file-blue: #1d4ed8;
+    --ops-file-green: #0f8a77;
+    --ops-file-amber: #a16207;
+    --ops-file-teal: #155f67;
+    --ops-file-gray: #64748b;
+    // Carrossel (fundo escuro por cima de tudo, inclusive do modal).
+    --ops-gallery-bg: rgba(2, 6, 23, .96);
+    --ops-gallery-ink: #f8fafc;
+    --ops-gallery-ink-soft: rgba(248, 250, 252, .7);
+    --ops-gallery-btn: rgba(248, 250, 252, .12);
+    --ops-gallery-btn-hover: rgba(248, 250, 252, .26);
+    --ops-gallery-active: #2dd4bf;
+    --ops-gallery-shadow: 0 10px 40px rgba(0, 0, 0, .45);
+}
+
+// Imagem que não carrega (arquivo apagado ou fora do disco), em qualquer tela: resources/js/ops/img-fallback.js troca pela marca
+// "imagem indisponível" (fundo neutro + ícone), em vez do ícone de imagem quebrada do navegador.
+:root {
+    --ops-img-missing-bg: #f1f5f9;
+    // Passo a passo do encerramento (<x-ops.finish-steps>, docs/PADRAO_TELAS.md §9.1): em qualquer modal de encerramento.
+    --ops-finish-bg: #f8fafc;
+    --ops-finish-line: #dbe2ea;
+    --ops-finish-ink: #0f172a;
+    --ops-finish-muted: #64748b;
+    --ops-finish-ok: #0f8a77;
+    --ops-finish-pending: #b45309;
+    --ops-finish-pending-soft: #fff7ed;
+    --ops-finish-final: #155f67;
+    // Formulário de encerramento no padrão da Pré-análise (.ops-finish-form, <x-ops.finish-bar>).
+    --ops-finish-form-bg: #eef4f5;
+    --ops-finish-form-card: #fff;
+    --ops-finish-form-card-line: #dbe3ef;
+    --ops-finish-form-head-line: #e2e8f0;
+    --ops-finish-form-shadow: 0 10px 26px rgba(15, 23, 42, .06);
+    --ops-finish-form-bar-shadow: 0 -8px 22px rgba(15, 23, 42, .10);
+    --ops-finish-form-accent: #0f766e;
+    --ops-finish-form-accent-ink: #fff;
+    --ops-finish-form-label: #334155;
+    --ops-finish-form-input-line: #cbd5e1;
+    --ops-finish-form-focus: rgba(15, 118, 110, .14);
+    --ops-finish-form-step-bg: #f8fafc;
+    --ops-finish-form-overlay: rgba(0, 0, 0, .2);
+    --ops-finish-form-overlay-shadow: 0 2px 4px rgba(0, 0, 0, .1);
+    // Peças dos encerramentos de Medição, Fiscalização e Publicação (_finish-form.scss, "Peças dos formulários de despacho").
+    --ops-finish-form-muted: #64748b;
+    --ops-finish-form-required: #dc2626;
+    --ops-finish-form-text: #374151;
+    --ops-finish-form-alert-bg: #fffbeb;
+    --ops-finish-form-alert-line: #fde68a;
+    --ops-finish-form-alert-ink: #92400e;
+    --ops-finish-form-soft-line: #eef2f7;
+    --ops-finish-form-ok-bg: #ecfdf5;
+    --ops-finish-form-ok-line: #d1fae5;
+    --ops-finish-form-ok-ink: #065f46;
+    --ops-finish-form-timeline-line: #e5e7eb;
+    --ops-finish-form-timeline-dot: #3b82f6;
+    --ops-finish-form-timeline-shadow: 0 1px 2px rgba(0, 0, 0, .03);
+    --ops-finish-form-user-bg: #eef2ff;
+    --ops-finish-form-user-line: #e0e7ff;
+    --ops-finish-form-user-ink: #3730a3;
+    --ops-finish-form-service-bg: #ecfeff;
+    --ops-finish-form-service-line: #cffafe;
+    --ops-finish-form-service-ink: #155e75;
+    --ops-finish-form-files-head: #123f43;
+    --ops-finish-form-files-head-ink: #f8fafc;
+    --ops-finish-form-files-title: #28ff52;
+    --ops-finish-form-files-count-bg: rgba(255, 255, 255, .12);
+    --ops-finish-form-files-count-line: rgba(255, 255, 255, .18);
+    // Peças do encerramento do Desenho e do Levantamento (_finish-form.scss, "Desenho e Levantamento").
+    --ops-finish-form-chat-bg: #f8fafc;
+    --ops-finish-form-chat-line: #e5e7eb;
+    --ops-finish-form-chat-bubble: #fff;
+    --ops-finish-form-chat-mine-bg: #ecfeff;
+    --ops-finish-form-chat-mine-line: #99f6e4;
+    --ops-finish-form-guide-line: #bfdbfe;
+    --ops-finish-form-guide-bg: linear-gradient(135deg, #eff6ff, #f0fdfa);
+    --ops-finish-form-guide-title: #1e3a8a;
+    --ops-finish-form-guide-text: #1f2937;
+    --ops-finish-form-guide-item: #374151;
+    --ops-img-missing-line: #dbe2ea;
+    --ops-img-missing-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2394a3b8'%3E%3Cpath d='M5 11.1l2-2 5.5 5.5 3.5-3.5 3 3V5H5v6.1zm0 2.83V19h3.1l2.48-2.48L7 12.93l-2 2zM10.93 19H19v-2.07l-3-3-5.07 5.07zM4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm11.5 7a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z'/%3E%3Cpath d='M3 3l18 18' stroke='%2394a3b8' stroke-width='2'/%3E%3C/svg%3E");
 }

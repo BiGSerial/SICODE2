@@ -58,6 +58,8 @@ check "Teste esperando exceção 404/403 crua: se vem de ->call() do Livewire, n
 check "wire:model com .blur/.change (no v4 atrasa também o estado no cliente; para o comportamento do v3 use .live.blur/.live.change)" \
       'wire:model(\.(?!live)[a-z0-9]+)*\.(blur|change)\b' 'AJUSTAR' 'wire:model\.live'
 check "wire:transition com modificador (removidos no v4)" 'wire:transition\.' 'AJUSTAR' "$NONE"
+check "removeUpload no PHP: no v3/v4 o trait só tem _removeUpload (o \$wire.removeUpload do JS chama ele); sobrescreva _removeUpload e não dê esse nome a método próprio (o clique vai para o atalho do JS)" \
+      'removeUpload\s+as\s|function\s+removeUpload\s*\(' 'AJUSTAR' "$NONE"
 check "HasUuids direto em model (no Laravel 12 gera UUIDv7, que ordena antes dos ids antigos; use HasVersion4Uuids)" 'Concerns\\HasUuids;|^\s*use\s+[^;]*\bHasUuids\b' 'AJUSTAR' "$NONE"
 check "Anotação do PHPUnit em docblock (@test, @dataProvider…): o PHPUnit 12 ignora; use o atributo #[DataProvider('…')]/#[Test]" '/\*\*?\s*@(test|dataProvider|depends|group|covers)\b|^\s*\*\s*@(test|dataProvider|depends)\b' 'AJUSTAR' "$NONE"
 check "VerifyCsrfToken do framework (no Laravel 13 é PreventRequestForgery; no app use App\\Http\\Middleware\\VerifyCsrfToken)" 'Illuminate\\Foundation\\Http\\Middleware\\(VerifyCsrfToken|ValidateCsrfToken)' 'AJUSTAR' "$NONE"

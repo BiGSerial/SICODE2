@@ -9,7 +9,6 @@ import './nav';
 import './ops';
 import './tours';
 import './search';
-import './inform/gallery';
 import './hierarchy';
 import './layout/tech-stack';
 import './quality';

@@ -1,123 +1,64 @@
-<div x-data="{ isUploading: false, progress: 0 }" x-on:livewire-upload-start="isUploading = true"
-    x-on:livewire-upload-finish="isUploading = false" x-on:livewire-upload-error="isUploading = false; $dispatch('swal', { position: 'center', icon: 'error', title: 'Falha ao enviar o arquivo', html: 'O arquivo não pôde ser enviado. Verifique o tamanho e o tipo do arquivo e tente novamente.', confirmButtonText: 'Entendi' })"
-    x-on:livewire-upload-progress="progress = $event.detail.progress">
-    <x-show-loading />
-    <div wire:ignore.self class="modal fade" id="modal_mass_upload" tabindex="-1" aria-labelledby="massUploadLabel"
-        aria-hidden="true">
-        <div class="modal-dialog modal-lg">
-            <div class="modal-content edp-bg-stategrey-50">
-                @if ($note)
-                    <div class="modal-header edp-bg-sprucegreen-70 text-edp-verde">
-                        <h4 class="modal-title fs-5">Upload de Arquivos em Massa para {{ $note->note }}</h4>
+{{-- Enviar arquivos para a nota (Consulta de nota → Arquivos → "+ Novo", admin). Modal no padrão (docs/PADRAO_TELAS.md §8), aberto por estado
+     (`$note`); envio por <x-ops.dropzone> (arrastar, barra, um por vez) e a fila do que vai ser gravado em <x-ops.files>, com Remover. --}}
+<div>
+    @if ($note)
+        @php
+            $eyebrow = 'Nota ' . $note->note;
+            $queue   = collect($tempFiles)->map(fn ($temp, $index) => \App\Support\Files\FileItem::fromUpload($temp['file'])->with(
+                key: (string) $index,
+                meta: collect([$temp['uploadType'] ?: 'Sem tipo', $services->firstWhere('uuid', $temp['service_id'])->service ?? null])->filter()->implode(' · '),
+                tag: ($temp['suspicious'] ?? false) ? 'CONFERIR' : null,
+            ));
+        @endphp
+        <x-ops.modal title="Enviar arquivos" :eyebrow="$eyebrow" close="closeAll" size="modal-lg" tour="arquivo-enviar">
+            <form wire:submit="saveFiles" id="files-create-form">
+                <div class="row g-3" data-tour="arquivoenviar.tipo">
+                    <div class="col-12 col-md-6">
+                        <label for="upload_type" class="form-label">Tipo de envio</label>
+                        <select class="form-select @error('uploadType') is-invalid @enderror" id="upload_type" wire:model.live="uploadType" required>
+                            <option value="">Selecione o tipo</option>
+                            <option value="CROQUI">Croqui</option>
+                            <option value="PROJETO">Projeto</option>
+                            <option value="ASBUILT">Asbuilt</option>
+                            <option value="ADS">ADS</option>
+                            <option value="IMAGEM">Imagens</option>
+                        </select>
+                        @error('uploadType')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="modal-body">
-                        <form wire:submit="saveFiles">
-                            <!-- Tipo de Envio -->
-                            <div class="mb-3">
-                                <label for="upload_type" class="form-label">Tipo de Envio</label>
-                                <select class="form-select @error('uploadType') is-invalid @enderror" id="upload_type"
-                                    wire:model="uploadType" required>
-                                    <option value="" selected>Selecione o tipo de envio</option>
-                                    <option value="CROQUI">Croqui</option>
-                                    <option value="PROJETO">Projeto</option>
-                                    <option value="ASBUILT">Asbuilt</option>
-                                    <option value="ADS">ADS</option>
-                                    <option value="IMAGEM">Imagens</option>
-                                </select>
-                                @error('uploadType')
-                                    <div class="invalid-feedback">
-                                        {{ $message }}
-                                    </div>
-                                @enderror
-                            </div>
+                    <div class="col-12 col-md-6">
+                        <label for="service_id" class="form-label">Serviço</label>
+                        <select class="form-select @error('service_id') is-invalid @enderror" id="service_id" wire:model.live="service_id">
+                            <option value="">Selecione um serviço</option>
+                            @foreach ($services ?? [] as $service)
+                                <option value="{{ $service->uuid }}">{{ $service->service }}</option>
+                            @endforeach
+                        </select>
+                        @error('service_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
+                </div>
 
-                            <!-- Seleção do Serviço -->
-                            <div class="mb-3">
-                                <label for="service_id" class="form-label">Selecionar Serviço</label>
-                                <select class="form-select @error('service_id') is-invalid @enderror" id="service_id"
-                                    wire:model="service_id">
-                                    <option value="" selected>Selecione um serviço</option>
-                                    @if ($services)
-                                        @foreach ($services as $service)
-                                            <option value="{{ $service->uuid }}">{{ $service->service }}</option>
-                                        @endforeach
-                                    @endif
-                                </select>
-                                @error('service_id')
-                                    <div class="invalid-feedback">
-                                        {{ $message }}
-                                    </div>
-                                @enderror
-                            </div>
+                <div class="mt-3" data-tour="arquivoenviar.arquivos">
+                    <span class="form-label d-block">Arquivos</span>
+                    <x-files.upload-rules :zip="$this->attachmentAllowsZip()" class="mb-2" />
+                    <x-ops.dropzone model="files" :files="[]" multiple :disabled="!$uploadType" disabled-text="Escolha o tipo de envio para liberar."
+                        :accept="\App\Services\Files\AttachmentPolicy::accept($this->attachmentAllowsZip())"
+                        :hint="$uploadType ? 'Cada arquivo entra com o tipo e o serviço escolhidos acima.' : 'Escolha o tipo de envio primeiro.'" />
+                </div>
 
-                            <!-- Upload de Arquivos Múltiplos -->
-                            <div class="mb-3">
-                                <label for="files" class="form-label">Selecionar Arquivos</label>
-                                <x-files.upload-rules :zip="$this->attachmentAllowsZip()" class="mb-2" />
-                                <input type="file" class="form-control @error('files') is-invalid @enderror"
-                                    id="files" wire:model.live="files" multiple accept="{{ \App\Services\Files\AttachmentPolicy::accept($this->attachmentAllowsZip()) }}">
-                                @error('files')
-                                    @foreach ($errors->get('files.*') as $fileErrors)
-                                        @foreach ($fileErrors as $error)
-                                            <div class="invalid-feedback">
-                                                {{ $error }}
-                                            </div>
-                                        @endforeach
-                                    @endforeach
-                                @enderror
-                            </div>
-
-                            <!-- Barra de Progresso usando Alpine.js -->
-                            <div class="mb-3" x-show="isUploading">
-                                <div class="progress">
-                                    <div class="progress-bar" role="progressbar" :style="`width: ${progress}%`"
-                                        aria-valuenow="progress" aria-valuemin="0" aria-valuemax="100">
-                                        <span x-text="progress + '%'"></span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            @if (count($tempFiles))
-                                <table class="table table-condensed table-striped table-sm">
-                                    <thead>
-                                        <tr>
-                                            <th class="text-center align-middle">Nome Arquivo</th>
-                                            <th class="text-center align-middle">Tipo</th>
-                                            <th class="text-center align-middle">Serviço</th>
-                                            <th class="text-center align-middle"></th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach ($tempFiles as $index => $tempFile)
-                                            <tr wire:key='{{ $tempFile['file']->getClientOriginalName() }}'>
-                                                <td class="text-center align-middle">
-                                                    {{ $tempFile['file']->getClientOriginalName() }}</td>
-                                                <td class="text-center align-middle">{{ $tempFile['uploadType'] }}</td>
-                                                <td class="text-center align-middle">
-                                                    @if ($tempFile['service_id'])
-                                                        {{-- {{ $service->where('uuid', $tempFile['service_id'])->first()->service }} --}}
-                                                        {{ $services->firstWhere('uuid', $tempFile['service_id'])->service ?? '' }}
-                                                    @endif
-                                                </td>
-                                                <td class="text-center align-middle"> <i
-                                                        class="ri-delete-bin-2-line text-danger fs-5"
-                                                        style="cursor: pointer;"
-                                                        wire:click.prevent="removeFile({{ $index }})"></i></td>
-                                            </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            @endif
-
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary"
-                                    wire:click.prevent="closeAll">Fechar</button>
-                                <button type="submit" class="btn btn-primary">Iniciar Upload</button>
-                            </div>
-                        </form>
+                @if ($queue->isNotEmpty())
+                    <div class="mt-3" data-tour="arquivoenviar.fila">
+                        <span class="form-label d-block">Vão ser gravados ({{ $queue->count() }})</span>
+                        <x-ops.files :files="$queue" remove="removeFile({key})" />
                     </div>
                 @endif
-            </div>
-        </div>
-    </div>
+            </form>
+
+            <x-slot name="footer">
+                <button type="button" class="btn btn-outline-secondary btn-dash" wire:click="closeAll">Cancelar</button>
+                <button type="submit" form="files-create-form" class="btn btn-primary btn-dash" @disabled($queue->isEmpty()) wire:loading.attr="disabled" wire:target="saveFiles,files" data-tour="arquivoenviar.salvar">
+                    <i class="ri-upload-cloud-2-line" aria-hidden="true"></i> Gravar arquivos
+                </button>
+            </x-slot>
+        </x-ops.modal>
+    @endif
 </div>

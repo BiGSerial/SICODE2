@@ -61,10 +61,13 @@ class AdsDeliverySummaryTest extends TestCase
     {
         $view  = file_get_contents(resource_path('views/livewire/partner/show/show-work-form.blade.php'));
         $files = file_get_contents(resource_path('views/components/inform/files.blade.php'));
+        $ops   = file_get_contents(resource_path('views/components/ops/files.blade.php'));
 
         $this->assertStringContainsString('title="ADS"', $view);
         $this->assertStringContainsString(':blocked="$blockedIds"', $view);
-        $this->assertStringContainsString('ri-lock-line', $files);
+        // O bloqueio vira `locked` no padrão de arquivos (<x-ops.files>), que mostra o cadeado no lugar do download.
+        $this->assertStringContainsString('isset($blocked[$file->id])', $files);
+        $this->assertStringContainsString('ri-lock-line', $ops);
         $this->assertStringNotContainsString('<style', $view);
     }
 

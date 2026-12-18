@@ -1,10 +1,9 @@
 @php
-    use App\Helpers\FileIcon;
     use App\Helpers\SelectOptions;
+    use App\Services\Files\AttachmentPolicy;
+    use App\Support\Files\FileItem;
 @endphp
-<div x-data="{ isUploading: false, progress: 0 }" x-on:livewire-upload-start="isUploading = true"
-    x-on:livewire-upload-finish="isUploading = false" x-on:livewire-upload-error="isUploading = false; $dispatch('swal', { position: 'center', icon: 'error', title: 'Falha ao enviar o arquivo', html: 'O arquivo não pôde ser enviado. Verifique o tamanho e o tipo do arquivo e tente novamente.', confirmButtonText: 'Entendi' })"
-    x-on:livewire-upload-progress="progress = $event.detail.progress">
+<div>
     <x-show-loading />
     @if ($viability)
         <div class="card">
@@ -18,9 +17,9 @@
                 <div class="row">
                     <div class="mb-3 col-md-6 col-xl-4">
                         <label for="upload_type" class="form-label">Tipo de Envio
-                            <i class="ri-question-fill text-primary fs-4 align-middle" style="cursor: pointer;"
+                            <button type="button" class="btn btn-link p-0 align-middle" title="Ver instruções"
                                 data-bs-toggle="collapse" data-bs-target="#showUseType" aria-expanded="false"
-                                aria-controls="showUseType"></i></label>
+                                aria-controls="showUseType"><i class="ri-question-fill fs-4"></i></button></label>
                         <select class="form-select border-secondary @error('uploadType') is-invalid @enderror"
                             id="upload_type" wire:model.live="uploadType" style="max-width: 350px;">
                             <option value="" selected>Selecione o tipo de envio</option>
@@ -49,7 +48,7 @@
                                 </p>
                                 <ol>
                                     <li>Selecione o tipo <strong>‘Projeto’</strong> no campo de Tipo de Envio.</li>
-                                    <li>Clique em <strong>Escolher Arquivos</strong> e envie os 2 arquivos de projeto
+                                    <li>Arraste os arquivos para a área de envio (ou clique nela) e envie os 2 arquivos de projeto
                                         (você pode enviar um de cada vez).</li>
                                     <li>Depois, selecione o tipo <strong>‘ADS’</strong> e envie o arquivo ADS.</li>
                                     <li>Por fim, selecione o tipo <strong>‘Ficha Técnica Viab’</strong> e envie o
@@ -70,69 +69,28 @@
 
 
 
-                <!-- Upload de Arquivos Múltiplos -->
+                <!-- Upload de Arquivos Múltiplos (docs/PADRAO_TELAS.md §9) -->
                 <div class="mb-3">
-                    <label for="files" class="form-label">Selecionar Arquivos @if (!$uploadType)
+                    <span class="form-label d-block">Selecionar Arquivos @if (!$uploadType)
                             <i class="text-danger"> ( Selecione primeiro o Tipo de Envio )</i>
                         @endif
-                    </label>
-                    <x-files.upload-rules :zip="$this->attachmentAllowsZip()" class="mb-2" />
-                    <input type="file" class="form-control border-secondary @error('files') is-invalid @enderror"
-                        id="files" wire:model.live="files" multiple @disabled(!$uploadType)
-                        accept="{{ \App\Services\Files\AttachmentPolicy::accept($this->attachmentAllowsZip()) }}"
-                        placeholder="escolha primeiro o tipo de arquivo">
-                    @error('files')
-                        @foreach ($errors->get('files.*') as $fileErrors)
-                            @foreach ($fileErrors as $error)
-                                <div class="invalid-feedback">
-                                    {{ $error }}
-                                </div>
-                            @endforeach
-                        @endforeach
-                    @enderror
-                </div>
-
-                <!-- Barra de Progresso usando Alpine.js -->
-                <div class="mb-3" x-show="isUploading">
-                    <div class="progress">
-                        <div class="progress-bar" role="progressbar" :style="`width: ${progress}%`"
-                            aria-valuenow="progress" aria-valuemin="0" aria-valuemax="100">
-                            <span x-text="progress + '%'"></span>
-                        </div>
-                    </div>
+                    </span>
+                    <x-ops.dropzone model="files" multiple :disabled="!$uploadType" disabled-text="Escolha o tipo de envio para liberar."
+                        :accept="AttachmentPolicy::accept($this->attachmentAllowsZip())"
+                        :hint="'Formatos aceitos: ' . AttachmentPolicy::describe($this->attachmentAllowsZip()) . '. Até ' . AttachmentPolicy::MAX_FILE_MB . ' MB por arquivo e ' . AttachmentPolicy::MAX_BATCH_MB . ' MB por envio.'" />
                 </div>
 
                 @if (count($tempFiles))
-                    <table class="table table-condensed table-striped table-sm">
-                        <thead>
-                            <tr>
-                                <th class="text-center align-middle"></th>
-                                <th class="text-center align-middle">Nome Arquivo</th>
-                                <th class="text-center align-middle">Tipo</th>
-                                <th class="text-center align-middle"></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($tempFiles as $index => $tempFile)
-                                <tr wire:key='{{ $tempFile['file']->getClientOriginalName() }}'>
-                                    <td class="text-center align-middle">
-                                        <i class="{{ FileIcon::getIcon($tempFile['ext'])->icon }} fs-4 my-0 py-0"></i>
-                                    </td>
-                                    <td class="text-center align-middle">
-                                        {{ $tempFile['file']->getClientOriginalName() }}</td>
-                                    <td class="text-center align-middle">{{ $tempFile['uploadType'] }}</td>
-
-                                    <td class="text-center align-middle"> <i
-                                            class="ri-delete-bin-2-line text-danger fs-5" style="cursor: pointer;"
-                                            wire:click.prevent="removeFile({{ $index }})"></i></td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+                    {{-- Fila do envio: o tipo escolhido vira selo; Remover tira da fila antes de salvar. --}}
+                    @php
+                        $queue = collect($tempFiles)->map(fn ($tempFile, $index) => FileItem::fromUpload($tempFile['file'])
+                            ->with(key: (string) $index, tag: $tempFile['uploadType'] ?: null));
+                    @endphp
+                    <x-ops.files class="mb-3" :files="$queue" remove="removeFile({key})" />
 
                     @if ($alertFile)
-                        <div class="card text-bg-danger">
-                            <p class="text-center my-1 py-1 fs-5 text-uppercase">Existem Arquivos que parecem não
+                        <div class="alert alert-danger text-center mb-0">
+                            <p class="my-1 py-1 fs-5 text-uppercase">Existem Arquivos que parecem não
                                 pertencer a Obra:
                                 <strong>{{ $viability->Note->note }}</strong>
                             </p>

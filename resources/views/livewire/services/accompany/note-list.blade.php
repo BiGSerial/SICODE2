@@ -330,7 +330,9 @@
     @endif
 
     {{-- Formulário da atividade (tela cheia) e pausa --}}
-    <div wire:ignore.self class="modal fade ops-modal" id="{{ $profile['modal'] }}" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="accFormLabel" aria-hidden="true">
+    {{-- Tutorial "Como encerrar" de cada formulário (TourRegistry::finishTour): chave do perfil → chave do tutorial. --}}
+    @php($finishTour = ['analises' => 'analises', 'analises_pre' => 'analises_pre', 'cadastro' => 'cadastro', 'analises_inc' => 'incorporacao', 'fluxo_reverso' => 'reversao', 'retorno_interno' => 'ri'][$profile['key']] ?? null)
+    <div wire:ignore.self class="modal fade ops-modal" id="{{ $profile['modal'] }}" @if ($finishTour) data-tour-modal="{{ $finishTour }}-encerrar" @endif data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="accFormLabel" aria-hidden="true">
         <div class="modal-dialog modal-fullscreen modal-dialog-scrollable">
             <div class="modal-content h-100">
                 <div class="modal-header">

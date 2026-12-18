@@ -109,6 +109,14 @@ final class EngineerNav extends SidebarNav
                         ],
                     ],
                     [
+                        'key'   => 'cartas',
+                        'label' => 'Carta de pagamento',
+                        'icon'  => 'ri-mail-check-line',
+                        'items' => [
+                            self::item('cartas-pagamento', 'Cartas das parceiras', 'engineers.payment_letters', 'ri-mail-check-line'),
+                        ],
+                    ],
+                    [
                         'key'   => 'pep',
                         'label' => 'Orçamento (PEP)',
                         'icon'  => 'ri-wallet-3-line',

@@ -61,6 +61,15 @@ else
     printf '\nSESSION_COOKIE=%s\n' "$ORCA_SESSION_COOKIE" >> .env
 fi
 
+# Fila própria: o MariaDB do host é compartilhado entre os worktrees. Com uma só tabela `jobs`, o worker de outro
+# worktree (sem a classe nova) pega o job e falha com "Job is incomplete class". Cada stack usa jobs_orca_<hash>.
+ORCA_QUEUE_TABLE="jobs_orca_$(printf '%s' "$ROOT" | sha1sum | cut -c1-6)"
+if grep -q '^DB_QUEUE_TABLE=' .env; then
+    sed -i "s#^DB_QUEUE_TABLE=.*#DB_QUEUE_TABLE=${ORCA_QUEUE_TABLE}#" .env
+else
+    printf '\nDB_QUEUE_TABLE=%s\n' "$ORCA_QUEUE_TABLE" >> .env
+fi
+
 mkdir -p storage/framework/{views,cache,sessions} storage/logs bootstrap/cache
 
 "${COMPOSE[@]}" up -d --build
@@ -76,6 +85,9 @@ fi
 "${COMPOSE[@]}" exec -T app php artisan package:discover --ansi
 
 grep -q '^APP_KEY=.\+' .env || "${COMPOSE[@]}" exec -T app php artisan key:generate --force
+"${COMPOSE[@]}" exec -T -e HOME=/tmp app php artisan tinker --execute \
+    "DB::statement('CREATE TABLE IF NOT EXISTS \`${ORCA_QUEUE_TABLE}\` LIKE \`jobs\`');" >/dev/null
+"${COMPOSE[@]}" restart queue >/dev/null
 "${COMPOSE[@]}" exec -T app php artisan view:clear >/dev/null
 
 # Build a cada setup: VITE_APP_URL vem do APP_URL e é embutido no bundle.

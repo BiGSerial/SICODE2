@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\{User, UserTour};
+use App\Support\Finish\FinishForms;
 use App\Support\Tours\{Tour, TourRegistry, TourService};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\{Blade, File, Route};
@@ -133,11 +134,19 @@ it('tutorial de modal aponta para um modal que existe, e os passos estão na mes
     expect($tours)->not->toBeEmpty();
 
     foreach ($tours as $tour) {
-        $view = $views->first(fn (string $html) => preg_match('/(<x-ops\.modal[^>]* tour|data-tour-modal)="' . $tour->modal . '"/', $html) === 1);
+        // Encerramento (PADRAO_TELAS §9.1): o modal fica na página e os passos no formulário e nos componentes do passo a passo;
+        // o modal em si é conferido no FinishStepsPatternTest. Passo `optional` (ex.: pedido do RI) só existe em alguns casos.
+        if (preg_match('/^(.+)-encerrar$/', $tour->modal, $m) && ($formView = FinishForms::viewOfKey($m[1]))) {
+            $view = collect([$formView, ...FinishForms::SHARED_VIEWS])->map(fn ($v) => File::get(resource_path("views/{$v}.blade.php")))->implode("\n");
+        } else {
+            $view = $views->first(fn (string $html) => preg_match('/(<x-ops\.modal[^>]* tour|data-tour-modal)="' . $tour->modal . '"/', $html) === 1);
+        }
         expect($view)->not->toBeNull("modal {$tour->modal}");
 
         foreach ($tour->steps as $step) {
-            expect($view)->toContain('data-tour="' . $step['anchor'] . '"');
+            if (!($step['optional'] ?? false)) {
+                expect($view)->toContain('data-tour="' . $step['anchor'] . '"');
+            }
         }
     }
 

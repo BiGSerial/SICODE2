@@ -11,8 +11,9 @@ use Illuminate\Support\Facades\DB;
 /**
  * Vencimento da medição (o mesmo de `PaymentAccompanyRowPresenter::deadline`) no SQL das listas de Pagamento (regra em `DueWindow`).
  * Base: aprovação do engenheiro na Parcial; data da ADS no Final (`Adsform::measurementBaseAt()`: a criação da ADS; tácita = o dia em que foi gerada). A nota entra pelo vencimento mais
- * urgente dela (a ADS mais antiga entre os informes ativos; sem informe ativo, a última Parcial em medição). Informe em D5 de 2º ciclo
- * conta da conclusão da D5 pela parceira (mesmo ciclo do Final); a D5 de 2º ciclo sem informe também.
+ * urgente dela (a ADS mais antiga entre os informes ativos; sem informe ativo, a última Parcial em medição).
+ * D5 de 2º ciclo (com ou sem informe) NÃO tem prazo de medição: a data da linha é só referência (conclusão da D5 + ciclo do Final) e
+ * fica em "sem prazo" nos cartões e atalhos (nunca vencida nem vencendo), como no Controle da Fiscalização.
  */
 final class MeasurementDueWindow extends DueWindow
 {
@@ -56,7 +57,7 @@ final class MeasurementDueWindow extends DueWindow
         }
 
         // D5 de 2º ciclo (retorno para liberar a carta: concluída, fiscalizada, não arquivada nem devolvida — `FiveNote::isEligibleForPaymentReturn()`):
-        // a base da medição é a conclusão da D5 pela parceira, não a ADS (`PaymentAccompanyRowPresenter::d5Deadline`). Só o 2º ciclo.
+        // sem prazo de medição (base NULL). A tela mostra a data de referência em cinza (`PaymentListRowPresenter`).
         $cycleTwo = fn ($join) => $join->where('c2.is_completed', true)->where('c2.is_supervisioned', true)->where('c2.is_archived', false)->where('c2.returned', false);
 
         $reports = DB::table('work_reports as wr')
@@ -64,14 +65,15 @@ final class MeasurementDueWindow extends DueWindow
             ->leftJoin('five_notes as c2', fn ($j) => $cycleTwo($j->on('c2.work_report_id', '=', 'wr.id')))
             ->where('wr.canceled', false)
             ->groupBy('wr.note_id')
-            ->selectRaw('wr.note_id, MIN(CASE WHEN c2.id IS NOT NULL THEN DATE(c2.completed_at) ELSE DATE(' . \App\Models\Adsform::measurementBaseSql('a') . ') END) AS base_at');
+            // Informe em D5 de 2º ciclo não entra na base (sem prazo); o MIN ignora o NULL e fica com os demais informes da nota.
+            ->selectRaw('wr.note_id, MIN(CASE WHEN c2.id IS NOT NULL THEN NULL ELSE DATE(' . \App\Models\Adsform::measurementBaseSql('a') . ') END) AS base_at');
 
         // D5 de 2º ciclo sem informe (legada/passiva): a nota é despachada pela própria D5.
         $fiveNotes = DB::table('five_notes as c2')
             ->whereNull('c2.work_report_id')
             ->tap(fn ($q) => $cycleTwo($q))
             ->groupBy('c2.note_id')
-            ->selectRaw('c2.note_id, MIN(DATE(c2.completed_at)) AS base_at');
+            ->selectRaw('c2.note_id, NULL AS base_at');
 
         $partials = DB::query()->fromSub(
             DB::table('partials as p')

@@ -1,0 +1,723 @@
+// Formulário de encerramento no padrão da Pré-análise (docs/PADRAO_TELAS.md §9.1): fundo suave, cartões com cabeçalho,
+// resumo da nota com faixa, rótulos em caixa alta e rodapé fixo (<x-ops.finish-bar>) com "Faltam N passos" e os botões.
+// Cor só por var(--ops-finish-form-*) (resources/sass/ops/_tokens.scss). Vale para qualquer formulário que encerra atividade.
+
+.ops-finish-form {
+    background: var(--ops-finish-form-bg);
+    padding: 1rem 0 1.25rem;
+    min-height: 100%;
+
+    .card {
+        background: var(--ops-finish-form-card);
+        border: 1px solid var(--ops-finish-form-card-line);
+        border-radius: 8px;
+        box-shadow: var(--ops-finish-form-shadow);
+        margin-bottom: 1rem;
+        overflow: hidden;
+    }
+
+    .card-header {
+        display: flex;
+        align-items: center;
+        gap: .45rem;
+        margin: 0;
+        padding: .85rem 1rem;
+        background: var(--ops-finish-form-card);
+        border-bottom: 1px solid var(--ops-finish-form-head-line);
+        color: var(--ops-ink);
+        font-size: .96rem;
+        font-weight: 800;
+    }
+
+    // Cabeçalho sem ícone próprio ganha o marcador do padrão.
+    .card-header:not(:has(i))::before {
+        content: "\ea5c";
+        font-family: remixicon;
+        font-size: 1rem;
+        font-weight: 400;
+        color: var(--ops-finish-form-accent);
+    }
+
+    .card-body {
+        padding: 1rem;
+    }
+
+    .note-summary-card,
+    .ops-finish-summary {
+        border-left: 5px solid var(--ops-finish-form-accent);
+    }
+
+    dt,
+    .form-label,
+    .col-form-label {
+        margin-bottom: .35rem;
+        color: var(--ops-finish-form-label);
+        font-size: .74rem;
+        font-weight: 800;
+        letter-spacing: .02em;
+        text-transform: uppercase;
+    }
+
+    dd {
+        color: var(--ops-ink);
+        font-size: .9rem;
+        font-weight: 800;
+        overflow-wrap: anywhere;
+    }
+
+    .form-control,
+    .form-select {
+        border: 1px solid var(--ops-finish-form-input-line) !important;
+        border-radius: 6px;
+        min-height: 40px;
+
+        &:focus {
+            border-color: var(--ops-finish-form-accent) !important;
+            box-shadow: 0 0 0 .18rem var(--ops-finish-form-focus);
+        }
+    }
+
+    textarea.form-control {
+        min-height: 112px;
+    }
+
+    .ops-finish-steps {
+        background: var(--ops-finish-form-card);
+    }
+}
+
+// Rodapé fixo do encerramento: o que fazer agora (texto), "Faltam N passos" e os botões, sempre à vista.
+.ops-finish-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    margin-top: 1rem;
+    padding: .75rem .9rem;
+    background: var(--ops-finish-form-card);
+    border: 1px solid var(--ops-finish-form-card-line);
+    border-radius: 8px;
+    box-shadow: var(--ops-finish-form-bar-shadow);
+
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: .35rem;
+        min-height: 36px;
+        min-width: 104px;
+        border-radius: 6px;
+        font-weight: 800;
+    }
+
+    @media (max-width: 767.98px) {
+        position: static;
+
+        .btn {
+            width: 100%;
+        }
+    }
+}
+
+.ops-finish-bar-step {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    min-width: min(100%, 280px);
+}
+
+.ops-finish-bar-icon {
+    display: inline-flex;
+    flex: 0 0 34px;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 7px;
+    background: var(--ops-finish-form-accent);
+    color: var(--ops-finish-form-accent-ink);
+    font-size: 1rem;
+}
+
+.ops-finish-bar-eyebrow {
+    color: var(--ops-finish-form-accent);
+    font-size: .64rem;
+    font-weight: 900;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.ops-finish-bar-text {
+    color: var(--ops-ink);
+    font-size: .86rem;
+    font-weight: 900;
+    line-height: 1.2;
+}
+
+.ops-finish-bar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .5rem;
+
+    .ops-finish-pending {
+        margin-right: 0;
+    }
+}
+
+// Sequência de etapas do bloco de parâmetros (1 · 2 · 3).
+.ops-finish-sequence {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: .5rem;
+    margin-bottom: 1rem;
+}
+
+.ops-finish-sequence-item {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    padding: .65rem .75rem;
+    background: var(--ops-finish-form-step-bg);
+    border: 1px solid var(--ops-finish-form-card-line);
+    border-radius: 8px;
+}
+
+.ops-finish-sequence-number {
+    display: inline-flex;
+    flex: 0 0 28px;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background: var(--ops-finish-form-accent);
+    color: var(--ops-finish-form-accent-ink);
+    font-size: .78rem;
+    font-weight: 900;
+}
+
+.ops-finish-sequence-text {
+    color: var(--ops-ink);
+    font-size: .78rem;
+    font-weight: 900;
+    line-height: 1.15;
+    text-transform: uppercase;
+}
+
+.closure-parameters-grid {
+    align-items: start;
+
+    > [class*="col-"] {
+        min-width: 0;
+    }
+}
+
+// "Carregando dados..." enquanto o formulário abre (antes um <style> por view).
+.loading-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--ops-finish-form-overlay);
+}
+
+.loading-message {
+    padding: 20px;
+    border-radius: 5px;
+    background-color: var(--ops-finish-form-card);
+    box-shadow: var(--ops-finish-form-overlay-shadow);
+    text-align: center;
+}
+
+// Qualidade · rodada do desenhista (services/desenho/forms/quality-closing): rótulo da ficha da nota e largura do
+// campo "Postes do cadastro" (antes style= na view).
+.quality-closing-form {
+    .quality-closing-field-label {
+        color: var(--ops-muted);
+        font-size: .68rem;
+        letter-spacing: .05em;
+        text-transform: uppercase;
+    }
+
+    .quality-closing-postes-c {
+        max-width: 220px;
+    }
+}
+
+// ---------- Peças dos formulários de despacho (Medição, Fiscalização e Publicação) ----------
+// Antes em <style> nas views services/{payment,supervision,publication}/forms/jobform.blade.php. Só dentro de .ops-finish-form;
+// cor só por var(--ops-finish-form-*) (_tokens.scss).
+.ops-finish-form {
+    // Resumo da nota em grade (rótulo pequeno + valor).
+    .ops-finish-facts {
+        display: grid;
+        gap: .7rem;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    }
+
+    .ops-finish-facts-title {
+        margin-bottom: .6rem;
+        color: var(--ops-finish-form-label);
+        font-size: .74rem;
+        font-weight: 800;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+    }
+
+    .ops-finish-fact {
+        padding: .7rem .8rem;
+        background: var(--ops-finish-form-step-bg);
+        border: 1px solid var(--ops-finish-form-head-line);
+        border-radius: 8px;
+    }
+
+    .ops-finish-fact-label {
+        display: flex;
+        align-items: center;
+        gap: .3rem;
+        color: var(--ops-finish-form-muted);
+        font-size: .68rem;
+        font-weight: 900;
+        text-transform: uppercase;
+
+        i { color: var(--ops-finish-form-accent); }
+    }
+
+    .ops-finish-fact-value {
+        margin-top: .18rem;
+        color: var(--ops-ink);
+        font-size: .9rem;
+        font-weight: 800;
+        overflow-wrap: anywhere;
+    }
+
+    // Fato que ocupa a linha inteira (ex.: código de integridade) e valor em fonte monoespaçada, menor.
+    .ops-finish-fact.is-wide { grid-column: 1 / -1; }
+
+    .ops-finish-fact-value.is-code {
+        font-family: var(--bs-font-monospace);
+        font-size: .78rem;
+        font-weight: 600;
+    }
+
+    // Número da nota em destaque no topo do resumo (Fiscalização).
+    .ops-finish-lead {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .ops-finish-lead-number {
+        color: var(--ops-ink);
+        font-size: 1.25rem;
+        font-weight: 900;
+        line-height: 1.1;
+    }
+
+    .ops-finish-lead-text {
+        margin-top: .25rem;
+        color: var(--ops-finish-form-label);
+        font-size: .88rem;
+        font-weight: 700;
+    }
+
+    .close-required {
+        color: var(--ops-finish-form-required);
+        font-weight: 900;
+    }
+
+    .close-help {
+        margin-top: .28rem;
+        color: var(--ops-finish-form-muted);
+        font-size: .76rem;
+        font-weight: 600;
+    }
+
+    .close-alert-inline {
+        display: flex;
+        align-items: flex-start;
+        gap: .65rem;
+        padding: .85rem;
+        background: var(--ops-finish-form-alert-bg);
+        border: 1px solid var(--ops-finish-form-alert-line);
+        border-radius: 8px;
+        color: var(--ops-finish-form-alert-ink);
+    }
+
+    // D5 já registrada: destaques, chips de data, observações e histórico de produção.
+    .five-info {
+        .chip {
+            display: inline-flex;
+            align-items: center;
+            gap: .4rem;
+            padding: .35rem .6rem;
+            background: var(--ops-finish-form-step-bg);
+            border: 1px solid var(--ops-finish-form-soft-line);
+            border-radius: 999px;
+            color: var(--ops-finish-form-label);
+            font-size: .85rem;
+        }
+
+        .chip-ok {
+            background: var(--ops-finish-form-ok-bg);
+            border-color: var(--ops-finish-form-ok-line);
+            color: var(--ops-finish-form-ok-ink);
+        }
+
+        .hi-ico i { font-size: 1.1rem; }
+
+        .hi-k {
+            color: var(--ops-finish-form-muted);
+            font-size: .75rem;
+            letter-spacing: .02em;
+            text-transform: uppercase;
+        }
+
+        .hi-v {
+            color: var(--ops-ink);
+            font-weight: 600;
+        }
+
+        .obs-box {
+            padding: 12px;
+            background: var(--ops-finish-form-step-bg);
+            border: 1px solid var(--ops-finish-form-soft-line);
+            border-radius: 12px;
+            color: var(--ops-finish-form-text);
+            line-height: 1.5;
+        }
+    }
+
+    .five-timeline {
+        position: relative;
+        margin-left: .5rem;
+        padding-left: 1.25rem;
+
+        &::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 6px;
+            width: 2px;
+            background: var(--ops-finish-form-timeline-line);
+        }
+    }
+
+    .five-tl-item {
+        position: relative;
+        margin-bottom: 1rem;
+    }
+
+    .five-tl-dot {
+        position: absolute;
+        top: 8px;
+        left: -1px;
+        z-index: 1;
+        width: 14px;
+        height: 14px;
+        background: var(--ops-finish-form-card);
+        border: 2px solid var(--ops-finish-form-timeline-dot);
+        border-radius: 999px;
+    }
+
+    .five-tl-card {
+        margin-left: 1rem;
+        padding: .75rem .9rem;
+        background: var(--ops-finish-form-card);
+        border: 1px solid var(--ops-finish-form-soft-line);
+        border-radius: 12px;
+        box-shadow: var(--ops-finish-form-timeline-shadow);
+    }
+
+    .five-tl-head {
+        margin-bottom: .35rem;
+        color: var(--ops-finish-form-label);
+        font-size: .85rem;
+    }
+
+    .five-tl-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: .35rem;
+        padding: .2rem .5rem;
+        background: var(--ops-finish-form-user-bg);
+        border: 1px solid var(--ops-finish-form-user-line);
+        border-radius: 999px;
+        color: var(--ops-finish-form-user-ink);
+        font-weight: 600;
+    }
+
+    .five-tl-badge-alt {
+        background: var(--ops-finish-form-service-bg);
+        border-color: var(--ops-finish-form-service-line);
+        color: var(--ops-finish-form-service-ink);
+    }
+
+    .five-tl-date {
+        color: var(--ops-finish-form-muted);
+        font-size: .8rem;
+        white-space: nowrap;
+    }
+
+    .five-tl-title {
+        margin-top: .25rem;
+        color: var(--ops-ink);
+        font-weight: 700;
+    }
+
+    .five-tl-text {
+        margin-top: .25rem;
+        color: var(--ops-finish-form-text);
+        white-space: pre-line;
+    }
+
+    // Fiscalização: arquivos da nota agrupados por atividade.
+    .supervision-files-panel {
+        overflow: hidden;
+        background: var(--ops-finish-form-card);
+        border: 1px solid var(--ops-finish-form-card-line);
+        border-radius: 8px;
+    }
+
+    .supervision-files-panel__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: .75rem;
+        padding: .75rem .9rem;
+        background: var(--ops-finish-form-files-head);
+        color: var(--ops-finish-form-files-head-ink);
+    }
+
+    .supervision-files-panel__title {
+        display: inline-flex;
+        align-items: center;
+        gap: .45rem;
+        margin: 0;
+        color: var(--ops-finish-form-files-title);
+        font-size: .9rem;
+        font-weight: 800;
+        text-transform: uppercase;
+    }
+
+    .supervision-files-panel__count {
+        padding: .25rem .6rem;
+        background: var(--ops-finish-form-files-count-bg);
+        border: 1px solid var(--ops-finish-form-files-count-line);
+        border-radius: 999px;
+        color: var(--ops-finish-form-card);
+        font-size: .74rem;
+        font-weight: 800;
+        white-space: nowrap;
+    }
+
+    .supervision-files-panel__grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: .75rem;
+        padding: .75rem;
+    }
+
+    .supervision-files-panel__activity {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        overflow: hidden;
+        border: 1px solid var(--ops-finish-form-card-line);
+        border-radius: 8px;
+    }
+
+    .supervision-files-panel__activity-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: .5rem;
+        padding: .45rem .75rem;
+        background: var(--ops-finish-form-step-bg);
+        color: var(--ops-finish-form-label);
+        font-size: .74rem;
+        font-weight: 800;
+        text-transform: uppercase;
+    }
+
+    .supervision-files-panel__activity-count {
+        padding: .12rem .45rem;
+        background: var(--ops-finish-form-head-line);
+        border-radius: 999px;
+        color: var(--ops-finish-form-label);
+        font-size: .65rem;
+    }
+
+    .supervision-files-panel__activity-list {
+        padding: .75rem;
+    }
+
+    .supervision-files-panel__empty {
+        padding: 1rem;
+        color: var(--ops-finish-form-muted);
+        font-size: .86rem;
+        font-weight: 700;
+        text-align: center;
+    }
+}
+
+// ---------- Desenho e Levantamento (antes <style> nas views desenho/levantamento/comissionamento) ----------
+.ops-finish-form {
+    .copyButton {
+        cursor: pointer;
+    }
+
+    .text-prewrap {
+        white-space: pre-line;
+    }
+
+    // Campo estreito ao lado de um checkbox (ex.: "Postes Cadastro" do Levantamento).
+    .ops-finish-narrow-field {
+        width: 100%;
+        max-width: 220px;
+    }
+
+    // Árvore de apontamentos da Análise de Projeto (Desenho): cartões aninhados sem o marcador nem a sombra do cartão de seção.
+    .ops-finish-tree .card {
+        box-shadow: none;
+    }
+
+    .ops-finish-tree .card-header {
+        padding: .5rem .75rem;
+        font-size: .86rem;
+
+        &::before {
+            content: none;
+        }
+    }
+
+    // Guia "Como informar as ordens" (Desenho → Dados para Análise de Projeto).
+    .order-guide-card {
+        padding: .95rem 1rem;
+        background: var(--ops-finish-form-guide-bg);
+        border: 1px solid var(--ops-finish-form-guide-line);
+        border-radius: .85rem;
+
+        h6 {
+            margin-bottom: .35rem;
+            color: var(--ops-finish-form-guide-title);
+        }
+
+        p {
+            margin-bottom: .4rem;
+            color: var(--ops-finish-form-guide-text);
+        }
+
+        ul {
+            margin: 0;
+            padding-left: 1.15rem;
+        }
+
+        li {
+            margin-bottom: .2rem;
+            color: var(--ops-finish-form-guide-item);
+        }
+    }
+
+    // Chat com o analista da Análise de Projeto (Desenho).
+    .chat-stream {
+        max-height: 240px;
+        overflow: auto;
+        padding: .5rem;
+        background: var(--ops-finish-form-chat-bg);
+        border: 1px solid var(--ops-finish-form-chat-line);
+        border-radius: .75rem;
+    }
+
+    .chat-bubble {
+        max-width: 90%;
+        padding: .5rem .65rem;
+        background: var(--ops-finish-form-chat-bubble);
+        border: 1px solid var(--ops-finish-form-chat-line);
+        border-radius: .75rem;
+
+        &.mine {
+            background: var(--ops-finish-form-chat-mine-bg);
+            border-color: var(--ops-finish-form-chat-mine-line);
+        }
+    }
+}
+
+// O Desenho escondia o "voltar ao topo" (cobria os botões do rodapé) enquanto o formulário estava na página.
+body:has(.desenho-finish) .back-to-top {
+    display: none !important;
+}
+
+// Entrega da ADS do fiscal (Fiscalização; docs/ads/COMPONENTES_ADS.md).
+.ads-delivery {
+    &__grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: .75rem;
+        margin-bottom: 1rem;
+    }
+
+    &__box {
+        border: 1px solid var(--ops-finish-form-card-line);
+        border-radius: .6rem;
+        background: var(--ops-finish-form-step-bg);
+        padding: .75rem 1rem;
+    }
+
+    &__label {
+        font-size: .72rem;
+        font-weight: 700;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+        color: var(--ops-finish-form-muted);
+    }
+
+    &__value {
+        font-weight: 600;
+        color: var(--ops-finish-form-text);
+        word-break: break-all;
+    }
+
+    &__meta {
+        font-size: .82rem;
+        color: var(--ops-finish-form-muted);
+    }
+
+    &__keep {
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--ops-finish-form-soft-line);
+    }
+}
+
+// "Comparar ADS" da lista da Medição (modal; reusa as caixas da entrega da ADS).
+.ads-compare {
+    &__help {
+        margin-top: .28rem;
+        color: var(--ops-finish-form-muted);
+        font-size: .76rem;
+        font-weight: 600;
+    }
+
+    &__alert {
+        display: flex;
+        align-items: flex-start;
+        gap: .65rem;
+        padding: .85rem;
+        background: var(--ops-finish-form-alert-bg);
+        border: 1px solid var(--ops-finish-form-alert-line);
+        border-radius: 8px;
+        color: var(--ops-finish-form-alert-ink);
+    }
+}

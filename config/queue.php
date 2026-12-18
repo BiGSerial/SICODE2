@@ -34,9 +34,11 @@ return [
             'driver' => 'sync',
         ],
 
+        // table: produção usa `jobs`. Stack do Orca: tabela própria por worktree (o banco do host é compartilhado; senão o worker
+        // de outro worktree pega o job e falha com "incomplete class"). Ver scripts/orca-worktree-setup.sh.
         'database' => [
             'driver'       => 'database',
-            'table'        => 'jobs',
+            'table'        => env('DB_QUEUE_TABLE', 'jobs'),
             'queue'        => 'default',
             'retry_after'  => 90,
             'after_commit' => false,
