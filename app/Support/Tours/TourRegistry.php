@@ -165,6 +165,17 @@ class TourRegistry
                 ['anchor' => 'adscomparar.excel', 'title' => 'Excel', 'text' => 'Gera o Excel da comparação na fila; o link chega nas notificações.', 'side' => 'top', 'optional' => true],
             ], modal: 'ads-comparar', intro: ['title' => 'Comparar ADS', 'text' => 'Esta janela compara a ADS da parceira com a que o fiscal devolveu, no informe final.']),
 
+            // Cartas de pagamento em lote (docs/pagamento/CARTA_DE_PAGAMENTO.md): o botão da pilha e o modal.
+            new Tour('cartas-lote', self::TOPIC_PAYMENT, 'Cartas de pagamento em lote', 'Associe várias cartas às medições da sua pilha de uma vez.', ['services.accompany'], '2027-06-30', [
+                ['anchor' => 'medicao.cartas-lote', 'title' => 'Cartas em lote', 'text' => 'Abre o envio de várias cartas de uma vez. Cada uma vai para a medição certa da sua pilha pelo nome do arquivo.', 'side' => 'bottom', 'rule' => 'Só associa às medições em aberto com você. A parceira só vê a carta quando a medição for encerrada.'],
+            ]),
+            new Tour('modal-cartas-lote', self::TOPIC_PAYMENT, 'O envio das cartas em lote', 'Tipo do lote, nome dos arquivos e o resumo.', ['services.accompany'], '2027-06-30', [
+                ['anchor' => 'cartaslote.tipo', 'title' => 'Final ou parcial', 'text' => 'Diga se o lote é de informes finais ou parciais. Só entram as medições desse tipo.', 'side' => 'bottom', 'rule' => 'Carta de medição do outro tipo volta no resumo como "Lote errado".'],
+                ['anchor' => 'cartaslote.nome', 'title' => 'O nome acha a obra', 'text' => 'O nome é ORDEM - CENTRO DE TRABALHO - NOTA/OV. A ordem acha a obra na sua pilha e a Nota/OV confere.', 'side' => 'bottom', 'rule' => 'Nome fora do padrão, ordem fora da pilha ou Nota/OV diferente não associam.'],
+                ['anchor' => 'cartaslote.arquivos', 'title' => 'Os arquivos', 'text' => 'Arraste os arquivos para a área ou clique nela. A barra mostra o envio de cada um.', 'side' => 'top', 'rule' => 'PDF, JPG ou PNG, até 20 MB cada, até 200 por lote.'],
+                ['anchor' => 'cartaslote.associar', 'title' => 'Associe e veja o resumo', 'text' => 'Ao associar, o resumo mostra quantas entraram e, primeiro, as que não entraram, com o motivo.', 'side' => 'top', 'rule' => 'Carta nova para a mesma medição substitui a anterior. No encerramento dá para trocar ou dispensar.'],
+            ], modal: 'cartas-lote', intro: ['title' => 'Cartas em lote', 'text' => 'Esta janela associa várias cartas de pagamento às medições da sua pilha.']),
+
             new Tour('carta-pagamento', self::TOPIC_PAYMENT, 'Como baixar a carta de pagamento', 'Onde ficam as cartas liberadas e como confirmar o recebimento.', ['partner.payment_letters.final', 'partner.payment_letters.partial'], '2027-06-30', [
                 ['anchor' => 'nav.conc-carta', 'title' => 'Carta nova avisa no menu', 'text' => 'O número vermelho ao lado de Carta de pagamento conta as cartas liberadas que a sua empresa ainda não baixou.', 'side' => 'right', 'rule' => 'O número some quando todas forem baixadas. As cartas das parciais avisam no item de Informes parciais.'],
                 ['anchor' => 'carta.cartoes', 'title' => 'O que falta baixar', 'text' => 'Os cartões contam as cartas liberadas, as que a sua empresa ainda não baixou e as já recebidas. Clique para filtrar.', 'side' => 'bottom', 'rule' => 'Final e parcial ficam em abas diferentes: Informes de conclusão e Informes parciais.'],
@@ -228,10 +239,10 @@ class TourRegistry
             // Encerramento da Medição: o passo a passo e a carta de pagamento (o antigo 'modal-medicao-carta' entrou aqui).
             self::finishTour('medicao', 'Medição', ['services.accompany'], [
                 ['anchor' => 'medicaoencerrar.resultado', 'title' => 'Resultado', 'text' => 'Escolha o resultado da medição (e o escopo, se houver mais de um).', 'side' => 'bottom', 'rule' => 'Resultado é obrigatório.'],
-                ['anchor' => 'medicao.carta', 'title' => 'Carta de pagamento', 'text' => 'O selo diz o que acontece com a carta: liberada ao encerrar, retida pela D5 ou liberada agora (D5 encerrada).', 'side' => 'top', 'rule' => 'Por ora é opcional: dá para encerrar sem a carta. Anexada, a parceira recebe; sem anexo, nada é registrado.'],
+                ['anchor' => 'medicao.carta', 'title' => 'Carta de pagamento', 'text' => 'O selo diz o que acontece com a carta: liberada ao encerrar, retida pela D5 ou liberada agora. "Associada em lote" avisa que a carta já veio pela pilha.', 'side' => 'top', 'rule' => 'Por ora é opcional. A carta do lote é usada se você não anexar outra nem marcar "Não há carta".'],
                 ['anchor' => 'medicao.carta-arquivo', 'title' => 'Anexe a carta', 'text' => 'Arraste o arquivo para a área ou clique nela. A barra mostra o envio, e a carta aparece abaixo para remover se precisar. Ao encerrar, ela é assinada (SHA-256).', 'side' => 'top', 'rule' => 'PDF, JPG ou PNG, até 20 MB. Com D5 a carta fica oculta para a parceira até a Medição encerrar a D5.'],
                 ['anchor' => 'medicao.carta-sem', 'title' => 'Não há carta?', 'text' => 'Marque e explique o motivo. Ele fica no histórico da nota para auditoria.', 'side' => 'top', 'rule' => 'O motivo é obrigatório, com pelo menos 20 caracteres.'],
-            ], 2),
+            ], 3),
             self::finishTour('fiscalizacao', 'Fiscalização', ['services.main', 'services.internal_returns'], [
                 ['anchor' => 'fiscalizacaoencerrar.d5', 'title' => 'Precisa de D5?', 'text' => 'Responda primeiro; com SIM, preencha os dados da D5 e clique em "Próximo".', 'side' => 'bottom', 'rule' => 'Obrigatório fora da parcial e do retorno de D5.'],
                 ['anchor' => 'fiscalizacaoencerrar.conclusao', 'title' => 'Conclusão', 'text' => 'Com D5: Fiscalizado Com Pendências. Retorno de D5: Resolvido ou Não Resolvido. Parcial: de Acordo ou Rejeitar.', 'side' => 'bottom', 'rule' => 'Conclusão, fotos da parceira e postes são obrigatórios.'],

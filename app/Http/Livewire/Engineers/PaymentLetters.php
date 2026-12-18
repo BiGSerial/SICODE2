@@ -172,7 +172,8 @@ class PaymentLetters extends Component
     /** Busca e filtros, sem o de situação (base dos cartões). */
     private function baseQuery(): Builder
     {
-        $query = PaymentLetter::query();
+        // Associada em lote e ainda não encerrada (ou descartada) não existe para a Engenharia.
+        $query = PaymentLetter::query()->whereIn('status', PaymentLetter::PUBLISHED_STATUSES);
 
         if ($kind = $this->filterValues('kind')) {
             $query->whereIn('kind', $kind);

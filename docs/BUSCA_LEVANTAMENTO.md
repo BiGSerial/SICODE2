@@ -2,7 +2,7 @@
 
 > Gerado por `php artisan screens:inventory`. Não edite à mão: mude o menu (`*Nav`) ou `App\Support\Search\ScreenCatalog` e rode de novo.
 
-**215** telas · **27** funcionalidades · **21** tutoriais de tela
+**216** telas · **28** funcionalidades · **22** tutoriais de tela
 
 ## Administração
 
@@ -95,10 +95,10 @@
 
 | Tela | O que faz | Atividades |
 |---|---|---|
-| Lista para … | Obras esperando você escolher quem vai fazer. | Analise (inc), Análise, Cadastro, Comissionamento, Contratação, Desenho, Encerramento, Entidade Externa, Fiscalização, Fluxo Reverso, Levantamento, Pagamento, Pré-análise, Publicação |
-| Controle de … | Obras já despachadas: com quem estão, prazo e situação. | Analise (inc), Análise, Cadastro, Comissionamento, Contratação, Desenho, Encerramento, Entidade Externa, Fiscalização, Fluxo Reverso, Levantamento, Pagamento, Pré-análise, Publicação |
-| Histórico de despachos | Tudo o que já foi despachado na atividade. | Analise (inc), Cadastro, Contratação, Entidade Externa |
-| Solicitações ADS | Ver e tratar as ADS que a empreiteira pediu. | Analise (inc), Cadastro, Contratação, Entidade Externa, Fiscalização |
+| Lista para … | Obras esperando você escolher quem vai fazer. | Analise (inc), Análise, Cadastro, Comissionamento, Contratação, Desenho, Encerramento, Entidade Externa, Fiscalização, Fluxo Reverso, Levantamento, Pagamento, Programação, Pré-análise, Publicação |
+| Controle de … | Obras já despachadas: com quem estão, prazo e situação. | Analise (inc), Análise, Cadastro, Comissionamento, Contratação, Desenho, Encerramento, Entidade Externa, Fiscalização, Fluxo Reverso, Levantamento, Pagamento, Programação, Pré-análise, Publicação |
+| Histórico de despachos | Tudo o que já foi despachado na atividade. | Analise (inc), Cadastro, Contratação, Entidade Externa, Programação |
+| Solicitações ADS | Ver e tratar as ADS que a empreiteira pediu. | Analise (inc), Cadastro, Contratação, Entidade Externa, Fiscalização, Programação |
 | Transferência de … | Pedidos de transferência de obra entre usuários, para aprovar ou recusar. | Comissionamento, Encerramento, Fiscalização, Levantamento, Pagamento |
 | Retorno interno (RI) de … | RIs que chegaram à atividade, para atribuir a um usuário. | Contratação, Desenho, Fiscalização, Levantamento, Pagamento |
 | RIs pedidos por … | Tudo o que a atividade devolveu para outras corrigirem. | Contratação, Encerramento, Entidade Externa, Pagamento |
@@ -282,7 +282,7 @@
 | Tela | O que faz | Atividades |
 |---|---|---|
 | Lista de … | As obras que esperam você nesta atividade. | Analise (inc), Análise, Cadastro, Comissionamento, Desenho, Encerramento, Entidade Externa, Fiscalização, Fluxo Reverso, Levantamento, Pagamento, Pré-análise |
-| Acompanhamento | Obras que estão com você: continuar, pausar, encerrar ou abrir RI. | Analise (inc), Análise, Cadastro, Encerramento, Fluxo Reverso, Pagamento, Pré-análise, Publicação |
+| Acompanhamento | Obras que estão com você: continuar, pausar, encerrar ou abrir RI. | Analise (inc), Análise, Cadastro, Encerramento, Fluxo Reverso, Pagamento, Programação, Pré-análise, Publicação |
 | Meu histórico | O que você já concluiu nesta atividade. | Analise (inc), Análise, Cadastro, Comissionamento, Desenho, Encerramento, Entidade Externa, Fiscalização, Fluxo Reverso, Levantamento, Pagamento, Pré-análise, Publicação |
 | Lista de Contratação | Obras esperando contratação. | Contratação |
 | À contratar | Obras em viabilidade, para contratar quando aprovadas. | Contratação |
@@ -308,6 +308,7 @@
 | Lista para descancelamento | Notas canceladas que precisam ser reativadas. | Pagamento |
 | Em andamento | Descancelamentos que estão com você. | Pagamento |
 | Histórico | Descancelamentos que você concluiu. | Pagamento |
+| Lista de espera | Obras suas que estão em espera. | Programação |
 
 ## Funcionalidades
 
@@ -315,6 +316,7 @@
 |---|---|---|
 | Anexar a carta de pagamento | Acompanhamento · Pagamento · Serviço | carta de pagamento, anexar carta, sem carta, reter carta, liberar carta |
 | Associar DD às notas | Lista para Fiscalização · Fiscalização · Despacho; Lista para Levantamento · Levantamento · Despacho | numero de dd, dd, vincular dd |
+| Associar cartas de pagamento em lote | Acompanhamento · Pagamento · Serviço | cartas em lote, varias cartas, subir cartas, associar cartas, carta em massa, lote de cartas |
 | Assumir uma obra | Lista de Análise · Análise · Serviço; Lista de Analise (inc) · Analise (inc) · Serviço; Lista de Cadastro · Cadastro · Serviço; Lista de Fluxo Reverso · Fluxo Reverso · Serviço; Lista de Pagamento · Pagamento · Serviço; Lista de Pré-análise · Pré-análise · Serviço | assumir obra, pegar obra, auto atribuir, autoatribuicao |
 | Atualizar o pedido de um RI | Aguardando retorno interno · Contratação · Serviço; RIs solicitados · Retorno interno · Contratação · Serviço; RIs solicitados · Retorno interno · Encerramento · Serviço; RIs solicitados · Retorno interno · Entidade Externa · Serviço; RIs solicitados · Retorno interno · Pagamento · Serviço | complementar ri, mudar pedido do ri, corrigir pedido de ri |
 | Buscar várias notas de uma vez | Lista para Análise · Análise · Despacho; Controle de Análise · Análise · Despacho; Lista para Desenho · Desenho · Despacho; Controle de Desenho · Desenho · Despacho; Lista para Fiscalização · Fiscalização · Despacho; Controle de Fiscalização · Fiscalização · Despacho; Lista para Levantamento · Levantamento · Despacho; Controle de Levantamento · Levantamento · Despacho; Lista para Pagamento · Pagamento · Despacho; Controle de Pagamento · Pagamento · Despacho; Lista para Pré-análise · Pré-análise · Despacho; Controle de Pré-análise · Pré-análise · Despacho | colar notas, busca em massa, lista de notas, busca multipla |
@@ -323,19 +325,19 @@
 | Contratar obras | À contratar · Contratação · Serviço | contratar em lote, concluir contratacao, recontratar, trocar empreiteira |
 | Corrigir e reenviar um informe | Informes rejeitados · Informes de conclusão · Portal da parceira | reinformar obra, reenviar informe |
 | Criar um usuário | Usuários · Usuários · Administração; Usuários · Administração · Portal da parceira | cadastrar usuario, adicionar usuario, novo acesso, reativar usuario, usuario duplicado |
-| Despachar uma obra | Lista para Análise · Análise · Despacho; Lista para Analise (inc) · Analise (inc) · Despacho; Lista para Cadastro · Cadastro · Despacho; Lista para Comissionamento · Comissionamento · Despacho; Lista para Contratação · Contratação · Despacho; Lista para Desenho · Desenho · Despacho; Lista para Encerramento · Encerramento · Despacho; Lista para Entidade Externa · Entidade Externa · Despacho; Lista para Fiscalização · Fiscalização · Despacho; Lista para Fluxo Reverso · Fluxo Reverso · Despacho; Lista para Levantamento · Levantamento · Despacho; Lista para Pagamento · Pagamento · Despacho; Lista para Pré-análise · Pré-análise · Despacho; Lista para Publicação · Publicação · Despacho | atribuir obra, mandar obra para alguem, distribuir obra, despachar em lote, designar |
+| Despachar uma obra | Lista para Análise · Análise · Despacho; Lista para Analise (inc) · Analise (inc) · Despacho; Lista para Cadastro · Cadastro · Despacho; Lista para Comissionamento · Comissionamento · Despacho; Lista para Contratação · Contratação · Despacho; Lista para Desenho · Desenho · Despacho; Lista para Encerramento · Encerramento · Despacho; Lista para Entidade Externa · Entidade Externa · Despacho; Lista para Fiscalização · Fiscalização · Despacho; Lista para Fluxo Reverso · Fluxo Reverso · Despacho; Lista para Levantamento · Levantamento · Despacho; Lista para Pagamento · Pagamento · Despacho; Lista para Pré-análise · Pré-análise · Despacho; Lista para Programação · Programação · Despacho; Lista para Publicação · Publicação · Despacho | atribuir obra, mandar obra para alguem, distribuir obra, despachar em lote, designar |
 | Entregar a planilha da ADS ao encerrar | Atividade Fiscalização · Fiscalização · Serviço | subir ads, entregar ads, vale a mesma, corrigir ads, ads corrigida, planilha do fiscal |
 | Enviar uma obra para a viabilidade | Lista de Contratação · Contratação · Serviço; Aguardando retorno interno · Contratação · Serviço | mandar para viabilidade, viabilizar obra |
 | Importar o calendário de depósitos | Calendário de depósitos · Gestão do ciclo · Encerramento · Despacho | planilha de deposito, subir calendario |
 | Mandar o acesso para um usuário | Usuários · Usuários · Administração | copiar acesso, enviar login, mandar senha, dados de acesso |
 | Marcar obra como prioridade | Controle de Análise · Análise · Despacho; Controle de Comissionamento · Comissionamento · Despacho; Controle de Desenho · Desenho · Despacho; Controle de Fiscalização · Fiscalização · Despacho; Controle de Fluxo Reverso · Fluxo Reverso · Despacho; Controle de Levantamento · Levantamento · Despacho; Controle de Pagamento · Pagamento · Despacho; Controle de Pré-análise · Pré-análise · Despacho; Controle de Publicação · Publicação · Despacho | priorizar, urgente, prioridade, remover prioridade |
-| Pausar ou encerrar uma obra | Acompanhamento · Análise · Serviço; Acompanhamento · Analise (inc) · Serviço; Acompanhamento · Cadastro · Serviço; Acompanhamento · Encerramento · Serviço; Acompanhamento · Fluxo Reverso · Serviço; Acompanhamento · Pagamento · Serviço; Acompanhamento · Pré-análise · Serviço; Acompanhamento · Publicação · Serviço; Atividade Comissionamento · Comissionamento · Serviço; Acompanhamento · Desenho · Serviço; À protocolar · Entidade externa · Entidade Externa · Serviço; Atividade Fiscalização · Fiscalização · Serviço; Atividade Levantamento · Levantamento · Serviço | pausar, encerrar obra, finalizar obra, concluir obra, fechar obra |
+| Pausar ou encerrar uma obra | Acompanhamento · Análise · Serviço; Acompanhamento · Analise (inc) · Serviço; Acompanhamento · Cadastro · Serviço; Acompanhamento · Encerramento · Serviço; Acompanhamento · Fluxo Reverso · Serviço; Acompanhamento · Pagamento · Serviço; Acompanhamento · Pré-análise · Serviço; Acompanhamento · Programação · Serviço; Acompanhamento · Publicação · Serviço; Atividade Comissionamento · Comissionamento · Serviço; Acompanhamento · Desenho · Serviço; À protocolar · Entidade externa · Entidade Externa · Serviço; Atividade Fiscalização · Fiscalização · Serviço; Atividade Levantamento · Levantamento · Serviço | pausar, encerrar obra, finalizar obra, concluir obra, fechar obra |
 | Pedir a correção de uma obra (RI) | Lista de Contratação · Contratação · Serviço | abrir ri na contratacao, devolver projeto, corrigir projeto |
 | Redefinir a senha de um usuário | Usuários · Usuários · Administração; Usuários · Administração · Portal da parceira | resetar senha, usuario sem acesso, esqueceu a senha |
-| Transferir uma obra | Acompanhamento · Análise · Serviço; Acompanhamento · Analise (inc) · Serviço; Acompanhamento · Cadastro · Serviço; Acompanhamento · Encerramento · Serviço; Transferências · Encerramento · Serviço; Acompanhamento · Fluxo Reverso · Serviço; Acompanhamento · Pagamento · Serviço; Acompanhamento · Pré-análise · Serviço; Acompanhamento · Publicação · Serviço; Atividade Comissionamento · Comissionamento · Serviço; Acompanhamento · Desenho · Serviço; Atividade Fiscalização · Fiscalização · Serviço; Atividade Levantamento · Levantamento · Serviço | transferir obra, passar obra, mandar para colega, vou sair de ferias |
+| Transferir uma obra | Acompanhamento · Análise · Serviço; Acompanhamento · Analise (inc) · Serviço; Acompanhamento · Cadastro · Serviço; Acompanhamento · Encerramento · Serviço; Transferências · Encerramento · Serviço; Acompanhamento · Fluxo Reverso · Serviço; Acompanhamento · Pagamento · Serviço; Acompanhamento · Pré-análise · Serviço; Acompanhamento · Programação · Serviço; Acompanhamento · Publicação · Serviço; Atividade Comissionamento · Comissionamento · Serviço; Acompanhamento · Desenho · Serviço; Atividade Fiscalização · Fiscalização · Serviço; Atividade Levantamento · Levantamento · Serviço | transferir obra, passar obra, mandar para colega, vou sair de ferias |
 | Trocar a minha foto | Meu perfil · Conta | mudar foto, avatar, imagem do perfil |
 | Trocar a minha senha | Meu perfil · Conta | mudar senha, alterar senha, esqueci a senha, nova senha |
-| Trocar o responsável de uma obra | Controle de Análise · Análise · Despacho; Controle de Analise (inc) · Analise (inc) · Despacho; Controle de Cadastro · Cadastro · Despacho; Controle de Comissionamento · Comissionamento · Despacho; Controle de Contratação · Contratação · Despacho; Controle de Desenho · Desenho · Despacho; Controle de Encerramento · Encerramento · Despacho; Controle de Entidade Externa · Entidade Externa · Despacho; Controle de Fiscalização · Fiscalização · Despacho; Controle de Fluxo Reverso · Fluxo Reverso · Despacho; Controle de Levantamento · Levantamento · Despacho; Controle de Pagamento · Pagamento · Despacho; Controle de Pré-análise · Pré-análise · Despacho; Controle de Publicação · Publicação · Despacho | reatribuir, desatribuir, remover despacho, tirar obra do usuario, mudar responsavel |
+| Trocar o responsável de uma obra | Controle de Análise · Análise · Despacho; Controle de Analise (inc) · Analise (inc) · Despacho; Controle de Cadastro · Cadastro · Despacho; Controle de Comissionamento · Comissionamento · Despacho; Controle de Contratação · Contratação · Despacho; Controle de Desenho · Desenho · Despacho; Controle de Encerramento · Encerramento · Despacho; Controle de Entidade Externa · Entidade Externa · Despacho; Controle de Fiscalização · Fiscalização · Despacho; Controle de Fluxo Reverso · Fluxo Reverso · Despacho; Controle de Levantamento · Levantamento · Despacho; Controle de Pagamento · Pagamento · Despacho; Controle de Pré-análise · Pré-análise · Despacho; Controle de Programação · Programação · Despacho; Controle de Publicação · Publicação · Despacho | reatribuir, desatribuir, remover despacho, tirar obra do usuario, mudar responsavel |
 | Validar ou devolver um RI | RIs solicitados · Retorno interno · Contratação · Serviço; RIs solicitados · Retorno interno · Encerramento · Serviço; RIs solicitados · Retorno interno · Entidade Externa · Serviço; RIs solicitados · Retorno interno · Pagamento · Serviço | aceitar ri, aprovar ri, recusar ri |
 | Ver a linha do tempo de uma obra | Situação de contratação · Contratação · Consultas; Consulta de notas/OV · Consulta · Contratação · Serviço | historia da obra, historico da obra, o que aconteceu com a obra |
 | Ver as pendências D5 das obras informadas | Obras concluídas informadas · Informes de conclusão · Portal da parceira | pendencia d5, d5 aberta, d5 liberada, d5 realizada, conclusao do fiscal, historico do fiscal, pendencias da obra |
@@ -361,6 +363,7 @@
 | Como cadastrar sem duplicar | Usuários | Confira se a pessoa já existe, reative e mande o acesso. |
 | Empresas e contratos em uma tela só | Empresas e contratos | Ache, confira a validade e edite tudo no mesmo lugar. |
 | Comparar a ADS da parceira com a do fiscal | Medição e pagamento | Onde fica e para que serve. |
+| Cartas de pagamento em lote | Medição e pagamento | Associe várias cartas às medições da sua pilha de uma vez. |
 | Como baixar a carta de pagamento | Medição e pagamento | Onde ficam as cartas liberadas e como confirmar o recebimento. |
 | Como acompanhar as cartas de pagamento | Medição e pagamento | Situação de cada carta, o termo assinado e o download em massa. |
 | Pendências D5 nas obras informadas | Encerramento | Onde ver se a obra tem D5 e o que o fiscal concluiu. |
@@ -373,7 +376,6 @@
 |---|---|
 | `dispatch.partner` | Obras despachadas para você dentro do seu contrato. |
 | `services.main:disponiveis` | Obras sem dono que você pode assumir. |
-| `services.waiting` | Obras suas que estão em espera. |
 | `quality.n1:despachar` | Obras suas para mandar a um desenhista. |
 | `quality.n1:com-usuarios` | Obras que estão com os desenhistas. |
 | `quality.n1:analisar` | Obras que voltaram para você analisar. |

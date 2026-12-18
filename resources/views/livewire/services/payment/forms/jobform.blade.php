@@ -718,6 +718,10 @@
                                                 <span class="text-muted fw-normal small">(opcional por ora)</span>
                                             @endif
                                         </span>
+                                        <span class="d-inline-flex flex-wrap gap-2">
+                                        @if ($letterPlan['staged'] ?? null)
+                                            <x-ops.badge tone="green" icon="ri-mail-check-line" label="Carta associada em lote" hint="A carta já foi associada pela pilha (Cartas em lote)" />
+                                        @endif
                                         @if ($letterPlan['mode'] === 'attach_retain')
                                             <x-ops.badge tone="amber" label="Retida pela D5" hint="A parceira só vê a carta quando a Medição encerrar a D5" />
                                         @elseif ($letterPlan['mode'] === 'release_retained')
@@ -725,8 +729,26 @@
                                         @else
                                             <x-ops.badge tone="blue" label="Liberada ao encerrar" hint="A parceira pode baixar a carta logo após o encerramento" />
                                         @endif
+                                        </span>
                                     </div>
                                     <div class="card-body">
+                                        @if ($staged = $letterPlan['staged'] ?? null)
+                                            <div class="close-alert-inline mb-3" data-tour="medicao.carta-lote">
+                                                <i class="ri-mail-check-line fs-5" aria-hidden="true"></i>
+                                                <div>
+                                                    <p class="m-0">Carta associada em lote: <strong>{{ $staged->original_name }}</strong>, em {{ $staged->attached_at->format('d/m/Y H:i') }} por {{ $staged->AttachedBy?->name ?? '—' }}.</p>
+                                                    <p class="m-0 mt-1">
+                                                        @if ($paymentLetterFile)
+                                                            O arquivo anexado abaixo substitui esta carta ao encerrar.
+                                                        @elseif ($noPaymentLetter)
+                                                            Com "Não há carta" marcado, esta carta é descartada ao encerrar.
+                                                        @else
+                                                            Ao encerrar, é esta a carta usada{{ $letterPlan['mode'] === 'attach_retain' ? ' (retida até o encerramento da D5)' : ' e liberada para a parceira' }}. Para trocar, anexe outra abaixo.
+                                                        @endif
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        @endif
                                         @if ($letterPlan['mode'] === 'release_retained')
                                             <div class="close-alert-inline">
                                                 <i class="ri-lock-unlock-line fs-5" aria-hidden="true"></i>

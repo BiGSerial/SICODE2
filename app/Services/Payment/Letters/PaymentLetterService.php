@@ -55,22 +55,34 @@ class PaymentLetterService
      */
     public function plan(Production $production, ?FiveNote $five, bool $creatingD5 = false): array
     {
-        $kind = $production->partial ? PaymentLetter::KIND_PARTIAL : PaymentLetter::KIND_FINAL;
+        $kind   = $production->partial ? PaymentLetter::KIND_PARTIAL : PaymentLetter::KIND_FINAL;
+        $staged = $this->stagedFor($production);
 
         // Parcial não tem D5: paga e libera.
         if ($kind === PaymentLetter::KIND_PARTIAL) {
-            return ['mode' => 'attach_release', 'kind' => $kind, 'retained' => collect()];
+            return ['mode' => 'attach_release', 'kind' => $kind, 'retained' => collect(), 'staged' => $staged];
         }
 
         if ($creatingD5 || ($five && !$five->is_supervisioned)) {
-            return ['mode' => 'attach_retain', 'kind' => $kind, 'retained' => collect()];
+            return ['mode' => 'attach_retain', 'kind' => $kind, 'retained' => collect(), 'staged' => $staged];
         }
 
         $retained = $five
             ? PaymentLetter::query()->where('five_note_id', $five->id)->where('status', PaymentLetter::STATUS_RETAINED)->with('AttachedBy:id,name')->get()
             : collect();
 
-        return ['mode' => $retained->isNotEmpty() ? 'release_retained' : 'attach_release', 'kind' => $kind, 'retained' => $retained];
+        return ['mode' => $retained->isNotEmpty() ? 'release_retained' : 'attach_release', 'kind' => $kind, 'retained' => $retained, 'staged' => $staged];
+    }
+
+    /** Carta associada em lote a esta medição, ainda não usada por um encerramento (a mais recente). */
+    public function stagedFor(Production $production): ?PaymentLetter
+    {
+        return PaymentLetter::query()
+            ->where('production_id', $production->id)
+            ->where('status', PaymentLetter::STATUS_STAGED)
+            ->with('AttachedBy:id,name')
+            ->latest('id')
+            ->first();
     }
 
     /** A carta (ou o motivo de não haver) é obrigatória para encerrar? Hoje não: config `sicode.payment_letter.required`. */
@@ -89,6 +101,11 @@ class PaymentLetterService
     public function validateInput(array $plan, ?UploadedFile $upload, bool $noLetter, ?string $reason): void
     {
         if ($plan['mode'] === 'release_retained' || self::skipped($upload, $noLetter)) {
+            return;
+        }
+
+        // A carta associada em lote vale como a anexada aqui (sem outro arquivo e sem "Não há carta").
+        if (!$upload && !$noLetter && ($plan['staged'] ?? null)) {
             return;
         }
 
@@ -120,8 +137,22 @@ class PaymentLetterService
     {
         $this->validateInput($plan, $upload, $noLetter, $reason);
 
+        $staged = $plan['staged'] ?? null;
+
+        // Outra carta ou "Não há carta" no encerramento: a associada em lote sai de cena (fica registrada como descartada).
+        if ($staged && ($upload || $noLetter)) {
+            $this->discard($staged, $user, $upload ? 'outra carta anexada no encerramento' : '"Não há carta" marcado no encerramento', $production);
+            $staged = null;
+        }
+
         if ($plan['mode'] === 'release_retained') {
-            return $plan['retained']->map(fn (PaymentLetter $letter) => $this->release($letter, $production, $user));
+            $letters = $plan['retained']->map(fn (PaymentLetter $letter) => $this->release($letter, $production, $user));
+
+            return $staged ? $letters->push($this->promote($staged, $production, $five, $plan['kind'], false, $user)) : $letters;
+        }
+
+        if ($staged) {
+            return collect([$this->promote($staged, $production, $five, $plan['kind'], $plan['mode'] === 'attach_retain', $user)]);
         }
 
         if (self::skipped($upload, $noLetter)) {
@@ -180,6 +211,102 @@ class PaymentLetterService
         }, $production);
 
         return collect([$letter]);
+    }
+
+    /**
+     * Associa em lote a carta a uma medição da pilha (`PaymentLetterBatch`): o arquivo é gravado e assinado agora, mas a carta fica
+     * guardada (`staged`), sem aparecer para a parceira nem para a Engenharia. O encerramento da Medição a usa como se tivesse sido
+     * anexada ali (libera ou retém pela D5). Carta nova para a mesma medição substitui a anterior (que fica como descartada).
+     */
+    public function stage(Production $production, UploadedFile $upload, User $user, array $batch = []): PaymentLetter
+    {
+        $this->validateInput(['mode' => 'attach_release'], $upload, false, null);
+
+        $previous = $this->stagedFor($production);
+        $now      = now();
+        $kind     = $production->partial ? PaymentLetter::KIND_PARTIAL : PaymentLetter::KIND_FINAL;
+
+        $attributes = [
+            'kind'          => $kind,
+            'status'        => PaymentLetter::STATUS_STAGED,
+            'note_id'       => $production->note_id,
+            'production_id' => $production->id,
+            'attached_by'   => $user->id,
+            'attached_at'   => $now,
+        ] + $this->storeFile($upload, $production);
+
+        [$attributes['signature'], $attributes['signature_payload']] = $this->sign([
+            'event'         => 'stage',
+            'kind'          => $kind,
+            'note_id'       => $production->note_id,
+            'production_id' => $production->id,
+            'file_sha256'   => $attributes['sha256'],
+            'original_name' => $attributes['original_name'],
+            'batch'         => $batch,
+            'user_id'       => $user->id,
+            'user_name'     => $user->name,
+            'at'            => $now->toIso8601String(),
+        ]);
+
+        $letter = PaymentLetter::create($attributes);
+
+        if ($previous) {
+            $this->discard($previous, $user, "substituída pela carta {$letter->original_name}, associada em lote", $production);
+        }
+
+        $this->timeline($letter, $user, "Usuário {$user->name} associou em lote a carta de pagamento {$letter->original_name}. Ela fica guardada até o encerramento da Medição; a parceira ainda não vê.", $production);
+
+        return $letter;
+    }
+
+    /** Encerramento usa a carta associada em lote: completa o vínculo (informe, D5, empresa), libera ou retém e assina de novo. */
+    private function promote(PaymentLetter $letter, Production $production, ?FiveNote $five, string $kind, bool $retain, User $user): PaymentLetter
+    {
+        $now      = now();
+        $identity = $this->identity($production, $five, $kind);
+
+        $attributes = $identity + [
+            'kind'        => $kind,
+            'status'      => $retain ? PaymentLetter::STATUS_RETAINED : PaymentLetter::STATUS_RELEASED,
+            'released_by' => $retain ? null : $user->id,
+            'released_at' => $retain ? null : $now,
+        ];
+
+        [$attributes['signature'], $attributes['signature_payload']] = $this->sign([
+            'event'           => 'attach',
+            'from'            => 'staged',
+            'staged_at'       => $letter->attached_at?->toIso8601String(),
+            'staged_by'       => $letter->attached_by,
+            'stage_signature' => $letter->signature,
+            'kind'            => $kind,
+            'status'          => $attributes['status'],
+            'note_id'         => $attributes['note_id'],
+            'work_report_id'  => $attributes['work_report_id'],
+            'partial_id'      => $attributes['partial_id'],
+            'five_note_id'    => $attributes['five_note_id'],
+            'company_id'      => $attributes['company_id'],
+            'production_id'   => $production->id,
+            'file_sha256'     => $letter->sha256,
+            'original_name'   => $letter->original_name,
+            'user_id'         => $user->id,
+            'user_name'       => $user->name,
+            'at'              => $now->toIso8601String(),
+        ]);
+
+        $letter->forceFill($attributes)->save();
+
+        $this->timeline($letter, $user, $retain
+            ? "Usuário {$user->name} encerrou a medição com a carta de pagamento associada em lote ({$letter->original_name}), retida até o encerramento da D5" . ($five?->note_d5 ? " nº {$five->note_d5}" : '') . '. A parceira ainda não vê a carta.'
+            : "Usuário {$user->name} encerrou a medição e liberou para a parceira a carta de pagamento associada em lote ({$letter->original_name}).", $production);
+
+        return $letter;
+    }
+
+    private function discard(PaymentLetter $letter, User $user, string $why, ?Production $production): void
+    {
+        $letter->forceFill(['status' => PaymentLetter::STATUS_DISCARDED])->save();
+
+        $this->timeline($letter, $user, "Carta de pagamento associada em lote ({$letter->original_name}) descartada: {$why}.", $production);
     }
 
     /** Libera a carta retida da D5 (2º ciclo encerrado pela Medição). */
