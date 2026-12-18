@@ -2,7 +2,7 @@
 
 > Gerado por `php artisan screens:inventory`. Não edite à mão: mude o menu (`*Nav`) ou `App\Support\Search\ScreenCatalog` e rode de novo.
 
-**215** telas · **24** funcionalidades · **19** tutoriais de tela
+**215** telas · **26** funcionalidades · **20** tutoriais de tela
 
 ## Administração
 
@@ -319,10 +319,12 @@
 | Atualizar o pedido de um RI | Aguardando retorno interno · Contratação · Serviço; RIs solicitados · Retorno interno · Contratação · Serviço; RIs solicitados · Retorno interno · Encerramento · Serviço; RIs solicitados · Retorno interno · Entidade Externa · Serviço; RIs solicitados · Retorno interno · Pagamento · Serviço | complementar ri, mudar pedido do ri, corrigir pedido de ri |
 | Buscar várias notas de uma vez | Lista para Análise · Análise · Despacho; Controle de Análise · Análise · Despacho; Lista para Desenho · Desenho · Despacho; Controle de Desenho · Desenho · Despacho; Lista para Fiscalização · Fiscalização · Despacho; Controle de Fiscalização · Fiscalização · Despacho; Lista para Levantamento · Levantamento · Despacho; Controle de Levantamento · Levantamento · Despacho; Lista para Pagamento · Pagamento · Despacho; Controle de Pagamento · Pagamento · Despacho; Lista para Pré-análise · Pré-análise · Despacho; Controle de Pré-análise · Pré-análise · Despacho | colar notas, busca em massa, lista de notas, busca multipla |
 | Cadastrar ou renovar um contrato | Empresas e contratos · Empresas · Administração | novo contrato, renovar contrato, editar contrato, liberar atividade para empresa, validade do contrato |
+| Comparar a ADS da parceira com a do fiscal | Acompanhamento · Pagamento · Serviço | comparar ads, diferenca da ads, conferir ads, materiais da ads, excel da ads, processar ads |
 | Contratar obras | À contratar · Contratação · Serviço | contratar em lote, concluir contratacao, recontratar, trocar empreiteira |
 | Corrigir e reenviar um informe | Informes rejeitados · Informes de conclusão · Portal da parceira | reinformar obra, reenviar informe |
 | Criar um usuário | Usuários · Usuários · Administração; Usuários · Administração · Portal da parceira | cadastrar usuario, adicionar usuario, novo acesso, reativar usuario, usuario duplicado |
 | Despachar uma obra | Lista para Análise · Análise · Despacho; Lista para Analise (inc) · Analise (inc) · Despacho; Lista para Cadastro · Cadastro · Despacho; Lista para Comissionamento · Comissionamento · Despacho; Lista para Contratação · Contratação · Despacho; Lista para Desenho · Desenho · Despacho; Lista para Encerramento · Encerramento · Despacho; Lista para Entidade Externa · Entidade Externa · Despacho; Lista para Fiscalização · Fiscalização · Despacho; Lista para Fluxo Reverso · Fluxo Reverso · Despacho; Lista para Levantamento · Levantamento · Despacho; Lista para Pagamento · Pagamento · Despacho; Lista para Pré-análise · Pré-análise · Despacho; Lista para Publicação · Publicação · Despacho | atribuir obra, mandar obra para alguem, distribuir obra, despachar em lote, designar |
+| Entregar a planilha da ADS ao encerrar | Atividade Fiscalização · Fiscalização · Serviço | subir ads, entregar ads, vale a mesma, corrigir ads, ads corrigida, planilha do fiscal |
 | Enviar uma obra para a viabilidade | Lista de Contratação · Contratação · Serviço; Aguardando retorno interno · Contratação · Serviço | mandar para viabilidade, viabilizar obra |
 | Importar o calendário de depósitos | Calendário de depósitos · Gestão do ciclo · Encerramento · Despacho | planilha de deposito, subir calendario |
 | Mandar o acesso para um usuário | Usuários · Usuários · Administração | copiar acesso, enviar login, mandar senha, dados de acesso |
@@ -357,6 +359,7 @@
 | Como achar onde a obra está | Contratação | Situação, localização e a história da obra. |
 | Como cadastrar sem duplicar | Usuários | Confira se a pessoa já existe, reative e mande o acesso. |
 | Empresas e contratos em uma tela só | Empresas e contratos | Ache, confira a validade e edite tudo no mesmo lugar. |
+| Comparar a ADS da parceira com a do fiscal | Medição e pagamento | Onde fica e para que serve. |
 | Como baixar a carta de pagamento | Medição e pagamento | Onde ficam as cartas liberadas e como confirmar o recebimento. |
 | Como acompanhar as cartas de pagamento | Medição e pagamento | Situação de cada carta, o termo assinado e o download em massa. |
 | Como usar a busca de telas | Em todas as telas | Procure pelo nome ou pelo que você quer fazer. |

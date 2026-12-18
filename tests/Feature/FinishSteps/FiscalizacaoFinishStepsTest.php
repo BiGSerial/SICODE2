@@ -1,9 +1,11 @@
 <?php
 
-use App\Http\Livewire\Services\Supervision\Forms\Jobform;
-use App\Models\{Company, Note, Order, Partial, Production, Service, User};
+use App\Http\Livewire\Services\Supervision\Forms\{AdsDelivery, Jobform};
+use App\Models\{AdsExtraction, Company, Note, Order, Partial, Production, Service, User, WorkReport, WorkReportFlowProduction};
+use App\Services\Ads\AdsExtractionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use Tests\Support\AdsWorkbookFactory;
 
 uses(RefreshDatabase::class);
 
@@ -100,4 +102,51 @@ it('retorno de D5: sem a observação o ENCERRAR mostra o aviso (antes só marca
     expect($fiscalizacaoDispatched($c))->toBe(['swal'])
         ->and($c->payload['effects']['dispatches'][0]['data']['title'])->toBe('Falta preencher')
         ->and($c->payload['effects']['dispatches'][0]['data']['html'])->toContain('Observações');
+});
+
+it('informe final aceito: a ADS do fiscal é passo obrigatório; reenvio da parceira pede ADS nova ou "Vale a mesma"', function () use ($fiscalizacaoPending, $fiscalizacaoDispatched) {
+    [$fiscal, $production] = fiscalizacaoFinishFixture();
+
+    $note  = $production->Note;
+    $order = Order::create(['note_id' => $note->id, 'ordem' => '200000000001', 'statusSist' => 'LIB']);
+    $wr    = WorkReport::create(['note_id' => $note->id, 'company_id' => $production->company_id, 'date' => now()->toDateString(), 'informed_at' => now(), 'rejected' => false, 'canceled' => false]);
+    $wr->Orders()->sync([$order->id]);
+    WorkReportFlowProduction::create(['work_report_id' => $wr->id, 'production_id' => $production->id, 'stage' => WorkReportFlowProduction::STAGE_FISCALIZATION,
+        'final_scope'                                  => WorkReportFlowProduction::SCOPE_GENERAL, 'is_current' => true, 'source' => 'test']);
+
+    $rows = [['2000', 'OPERACAO TESTE', 10057221, 'MATERIAL TESTE', 'PEÇ', 1, 1, 100.0, '200000000001']];
+    $ads  = app(AdsExtractionService::class);
+    $ads->extractFromPath($wr, AdsWorkbookFactory::make($rows), AdsExtraction::SOURCE_PARTNER);
+
+    $c = Livewire::actingAs($fiscal)->test(Jobform::class)
+        ->call('showProduction', $production->id)
+        ->call('answerD5', '0')->set('supervisionByPartnerPhotos', '0')->set('analise.postes', 2);
+
+    expect($fiscalizacaoPending($c))->toBe(['ads'])
+        ->and($c->instance()->canCloseFinish)->toBeFalse();
+    $c->assertSee('Entrega da ADS')->call('to_finish');
+    expect($fiscalizacaoDispatched($c))->toBe(['swal'])
+        ->and($c->payload['effects']['dispatches'][0]['data']['title'])->toBe('Falta a ADS da fiscalização');
+
+    // "Obra não executada" (rejeição) não exige a ADS.
+    $c->set('analise.conclusion', 'OBRA NAO EXECUTADA');
+    expect($fiscalizacaoPending($c))->toBe([]);
+    $c->set('analise.conclusion', 'FISCALIZADO SEM PENDENCIAS');
+
+    $ads->extractFromPath($wr, AdsWorkbookFactory::make($rows), AdsExtraction::SOURCE_FISCAL, $fiscal);
+    $c->call('$refresh');
+    expect($fiscalizacaoPending($c))->toBe([]);
+
+    // A parceira reenvia: o passo volta; "Vale a mesma" com justificativa resolve.
+    $ads->extractFromPath($wr, AdsWorkbookFactory::make([['2000', 'OPERACAO TESTE', 10057221, 'MATERIAL TESTE', 'PEÇ', 1, 2, 200.0, '200000000001']]), AdsExtraction::SOURCE_PARTNER);
+    $c->call('$refresh');
+    expect($fiscalizacaoPending($c))->toBe(['ads']);
+
+    Livewire::actingAs($fiscal)->test(AdsDelivery::class, ['productionId' => $production->id, 'workReportId' => $wr->id])
+        ->assertSee('Vale a mesma')
+        ->set('keepReason', 'curta')->call('keep')->assertHasErrors('keepReason')
+        ->set('keepReason', 'A ADS entregue já previa a segunda peça.')->call('keep')->assertHasNoErrors()->assertEmitted('adsDeliveryChanged');
+
+    $c->call('$refresh');
+    expect($fiscalizacaoPending($c))->toBe([]);
 });

@@ -649,3 +649,66 @@
 body:has(.desenho-finish) .back-to-top {
     display: none !important;
 }
+
+// Entrega da ADS do fiscal (Fiscalização; docs/ads/COMPONENTES_ADS.md).
+.ads-delivery {
+    &__grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: .75rem;
+        margin-bottom: 1rem;
+    }
+
+    &__box {
+        border: 1px solid var(--ops-finish-form-card-line);
+        border-radius: .6rem;
+        background: var(--ops-finish-form-step-bg);
+        padding: .75rem 1rem;
+    }
+
+    &__label {
+        font-size: .72rem;
+        font-weight: 700;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+        color: var(--ops-finish-form-muted);
+    }
+
+    &__value {
+        font-weight: 600;
+        color: var(--ops-finish-form-text);
+        word-break: break-all;
+    }
+
+    &__meta {
+        font-size: .82rem;
+        color: var(--ops-finish-form-muted);
+    }
+
+    &__keep {
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--ops-finish-form-soft-line);
+    }
+}
+
+// "Comparar ADS" da lista da Medição (modal; reusa as caixas da entrega da ADS).
+.ads-compare {
+    &__help {
+        margin-top: .28rem;
+        color: var(--ops-finish-form-muted);
+        font-size: .76rem;
+        font-weight: 600;
+    }
+
+    &__alert {
+        display: flex;
+        align-items: flex-start;
+        gap: .65rem;
+        padding: .85rem;
+        background: var(--ops-finish-form-alert-bg);
+        border: 1px solid var(--ops-finish-form-alert-line);
+        border-radius: 8px;
+        color: var(--ops-finish-form-alert-ink);
+    }
+}

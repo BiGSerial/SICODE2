@@ -625,6 +625,10 @@
                             </div>
                         </div>
 
+                        @if ($this->adsDeliveryRequired())
+                            @livewire('services.supervision.forms.ads-delivery', ['productionId' => $production->id, 'workReportId' => $this->adsWorkReport()->id], key('ads-delivery-' . $production->id . '-' . $this->adsWorkReport()->id))
+                        @endif
+
                         {{-- BLOCO: Anexos & Observações --}}
                         <div class="card">
                             <div class="card-header justify-content-between">

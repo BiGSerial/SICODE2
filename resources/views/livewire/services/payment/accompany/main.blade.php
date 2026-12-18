@@ -236,7 +236,7 @@
                                     </td>
 
                                     <td>
-                                        @if ($row['canFinish'] || $row['canAct'] || $row['canReturn'] || $row['ri'])
+                                        @if ($row['canFinish'] || $row['canAct'] || $row['canReturn'] || $row['ri'] || $row['adsCompare'])
                                             <div class="ops-actions" role="group" aria-label="Ações da atividade">
                                                 @if ($row['canFinish'])
                                                     {{-- Informe cancelado: finaliza a atividade por cancelamento e registra na análise quem cancelou e quando --}}
@@ -247,6 +247,10 @@
                                                 @endif
                                                 @if ($row['canReturn'])
                                                     <x-ops.act class="btn-outline-danger" icon="ri-delete-back-2-line" label="Devolver" wire:click.prevent="$emitTo('production.return.reject-inform-partial', 'toReturn', {{ $row['id'] }})" />
+                                                @endif
+                                                @if ($row['adsCompare'])
+                                                    <x-ops.act class="btn-outline-primary" icon="ri-scales-3-line" label="Comparar ADS" data-tour="medicao.comparar-ads"
+                                                        wire:click.prevent="$emitTo('services.payment.ads-compare', 'openAdsCompare', {{ $row['id'] }}, {{ $row['adsCompare'] }})" />
                                                 @endif
                                                 {{-- "Abrir RI" ou, com RI aberto, o próprio RI --}}
                                                 <x-ri.row-actions :service="$service" :id="$row['id']" :ids="$rows->pluck('id')" :can="$row['canAct']" />
@@ -275,6 +279,8 @@
     @endif
 
     {{-- MODAIS --}}
+    @livewire('services.payment.ads-compare', key('ads-compare-modal'))
+
     <div wire:ignore.self class="modal fade ops-modal" id="buscar_multi" tabindex="-1" aria-labelledby="buscarMultiLabel" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-centered">
             <div class="modal-content closure-dash ops-list">

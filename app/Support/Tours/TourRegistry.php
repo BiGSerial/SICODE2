@@ -154,6 +154,17 @@ class TourRegistry
                 ['anchor' => 'demo.emp-contrato', 'title' => 'Cadastre o contrato', 'text' => 'Informe o número, a validade e as atividades que a empresa pode fazer.', 'side' => 'top', 'rule' => 'Número, validade, tipo e ao menos uma atividade são obrigatórios. O número não se repete na mesma empresa.'],
             ]),
 
+            // "Comparar ADS" da lista da Medição (docs/ads/COMPONENTES_ADS.md): o botão na linha e o modal.
+            new Tour('ads-comparar-linha', self::TOPIC_PAYMENT, 'Comparar a ADS da parceira com a do fiscal', 'Onde fica e para que serve.', ['services.accompany'], '2027-06-30', [
+                ['anchor' => 'medicao.comparar-ads', 'title' => 'Comparar ADS', 'text' => 'Na linha do informe final, o botão abre a comparação da ADS da parceira com a do fiscal, ou permite carregá-la.', 'side' => 'left', 'optional' => true, 'rule' => 'Em toda linha de informe final; a parcial não tem. Sem comparação, processe as planilhas. Não trava a Medição.'],
+            ]),
+            new Tour('modal-ads-comparar', self::TOPIC_PAYMENT, 'A comparação da ADS', 'Parceira × fiscal, linha a linha.', ['services.accompany'], '2027-06-30', [
+                ['anchor' => 'adscomparar.arquivos', 'title' => 'As duas ADS', 'text' => 'Parceira: a ADS anexada ao informe. Fiscal: a entregue na Fiscalização; sem entrega, escolha uma planilha que a Fiscalização enviou.', 'side' => 'bottom', 'rule' => 'Na tácita não há ADS da parceira: aparece só a do fiscal, sem comparação. Processar lê o que falta.'],
+                ['anchor' => 'adscomparar.situacao', 'title' => 'Veja as diferenças', 'text' => 'Totais e linhas com diferença por ordem, operação e material: alterada, só na parceira ou só no fiscal.', 'side' => 'top'],
+                ['anchor' => 'adscomparar.decisao', 'title' => 'Conferido ou correção', 'text' => '"Conferido" fica no histórico. "Pedir correção ao fiscal" fecha a janela e abre o RI já preenchido com as diferenças.', 'side' => 'top', 'optional' => true, 'rule' => 'A correção só é registrada quando o RI é aberto. O fiscal responde com ADS nova ou "Vale a mesma".'],
+                ['anchor' => 'adscomparar.excel', 'title' => 'Excel', 'text' => 'Gera o Excel da comparação na fila; o link chega nas notificações.', 'side' => 'top', 'optional' => true],
+            ], modal: 'ads-comparar', intro: ['title' => 'Comparar ADS', 'text' => 'Esta janela compara a ADS da parceira com a que o fiscal devolveu, no informe final.']),
+
             new Tour('carta-pagamento', self::TOPIC_PAYMENT, 'Como baixar a carta de pagamento', 'Onde ficam as cartas liberadas e como confirmar o recebimento.', ['partner.payment_letters.final', 'partner.payment_letters.partial'], '2027-06-30', [
                 ['anchor' => 'nav.conc-carta', 'title' => 'Carta nova avisa no menu', 'text' => 'O número vermelho ao lado de Carta de pagamento conta as cartas liberadas que a sua empresa ainda não baixou.', 'side' => 'right', 'rule' => 'O número some quando todas forem baixadas. As cartas das parciais avisam no item de Informes parciais.'],
                 ['anchor' => 'carta.cartoes', 'title' => 'O que falta baixar', 'text' => 'Os cartões contam as cartas liberadas, as que a sua empresa ainda não baixou e as já recebidas. Clique para filtrar.', 'side' => 'bottom', 'rule' => 'Final e parcial ficam em abas diferentes: Informes de conclusão e Informes parciais.'],
@@ -213,7 +224,8 @@ class TourRegistry
             self::finishTour('fiscalizacao', 'Fiscalização', ['services.main', 'services.internal_returns'], [
                 ['anchor' => 'fiscalizacaoencerrar.d5', 'title' => 'Precisa de D5?', 'text' => 'Responda primeiro; com SIM, preencha os dados da D5 e clique em "Próximo".', 'side' => 'bottom', 'rule' => 'Obrigatório fora da parcial e do retorno de D5.'],
                 ['anchor' => 'fiscalizacaoencerrar.conclusao', 'title' => 'Conclusão', 'text' => 'Com D5: Fiscalizado Com Pendências. Retorno de D5: Resolvido ou Não Resolvido. Parcial: de Acordo ou Rejeitar.', 'side' => 'bottom', 'rule' => 'Conclusão, fotos da parceira e postes são obrigatórios.'],
-            ]),
+                ['anchor' => 'fiscalizacaoencerrar.ads', 'title' => 'Entrega da ADS', 'text' => 'Arraste a planilha da ADS da fiscalização e clique em "Entregar ADS". Ela é lida na hora e conferida com o informe; a Medição compara com a da parceira.', 'side' => 'top', 'optional' => true, 'rule' => 'Obrigatória com Fiscalizado Sem ou Com Pendências. Parceira reenviou? Envie de novo ou "Vale a mesma" (justificativa de 20+ caracteres).'],
+            ], 3),
             self::finishTour('comissionamento', 'Comissionamento', ['services.main', 'services.internal_returns'], [
                 ['anchor' => 'comissionamentoencerrar.conclusao', 'title' => 'Conclusão', 'text' => 'Escolha a conclusão do comissionamento.', 'side' => 'bottom', 'rule' => 'Conclusão é obrigatória. Postes em branco não barra, mas o aviso pede confirmação.'],
             ]),

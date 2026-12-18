@@ -93,3 +93,43 @@ it('só quem está com a atividade de Medição abre o RI', function () {
         ->call('open', $this->measurement->id)
         ->assertSet('productionId', null);
 });
+
+it('correção da ADS: o RI abre preenchido para a Fiscalização e a decisão só é gravada quando o RI é aberto', function () {
+    $order = \App\Models\Order::create(['note_id' => $this->note->id, 'ordem' => '200000000001', 'statusSist' => 'LIB']);
+    $wr    = \App\Models\WorkReport::create(['note_id' => $this->note->id, 'company_id' => $this->company->id, 'date' => now()->toDateString(), 'informed_at' => now(), 'rejected' => false, 'canceled' => false]);
+    $wr->Orders()->sync([$order->id]);
+    \App\Models\WorkReportFlowProduction::create(['work_report_id' => $wr->id, 'production_id' => $this->measurement->id, 'stage' => 'payment', 'final_scope' => 'general', 'is_current' => true, 'source' => 'test']);
+
+    $ads     = app(\App\Services\Ads\AdsExtractionService::class);
+    $line    = fn (float $applied, float $total) => [['2000', 'OPERACAO TESTE', 10057221, 'MATERIAL TESTE', 'PEÇ', 1, $applied, $total, '200000000001']];
+    $partner = $ads->extractFromPath($wr, \Tests\Support\AdsWorkbookFactory::make($line(1, 100)), 'partner');
+    $fiscal  = $ads->extractFromPath($wr, \Tests\Support\AdsWorkbookFactory::make($line(2, 200)), 'fiscal', $this->inspector);
+
+    // "Pedir correção ao fiscal" no modal da lista: fecha o modal e abre o pedido de RI já preenchido, com o par de leituras.
+    Livewire::actingAs($this->measurer)->test(\App\Http\Livewire\Services\Payment\AdsCompare::class)
+        ->call('open', $this->measurement->id, $wr->id)
+        ->call('requestCorrection')
+        ->assertSet('workReportId', null)
+        ->assertEmitted('openRequestRi', fn ($e, $params) => $params[0] === $this->measurement->id && $params[2] === 'fiscalizacao' && $params[3] === ['partner' => $partner->id, 'fiscal' => $fiscal->id] && str_contains($params[1], '10057221'));
+
+    // Abriu e desistiu: nada gravado.
+    Livewire::actingAs($this->measurer)->test(Request::class)
+        ->call('open', $this->measurement->id, 'Correção da ADS', 'fiscalizacao', ['partner' => $partner->id, 'fiscal' => $fiscal->id])
+        ->assertSet('service_s', $this->supervision->uuid)->assertSet('message', 'Correção da ADS')
+        ->call('close');
+    expect(\App\Models\AdsComparison::count())->toBe(0);
+
+    Livewire::actingAs($this->measurer)->test(Request::class)
+        ->call('open', $this->measurement->id, 'Correção da ADS: material 10057221', 'fiscalizacao', ['partner' => $partner->id, 'fiscal' => $fiscal->id])
+        ->set('riCategoryId', $this->subcategory->category_id)->set('riSubcategoryId', $this->subcategory->id)
+        ->call('submit')
+        ->assertHasNoErrors();
+
+    $ri         = Reclaim::query()->where('origin_key', PaymentInternalReturnOrigin::KEY)->firstOrFail();
+    $comparison = \App\Models\AdsComparison::firstOrFail();
+
+    expect($comparison->decision)->toBe('correction')
+        ->and($comparison->internal_return_id)->toBe($ri->id)
+        ->and($comparison->production_id)->toBe($this->measurement->id)
+        ->and($ads->fiscalStatus($wr))->toBe('correction');
+});

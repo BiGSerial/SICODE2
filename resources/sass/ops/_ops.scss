@@ -473,10 +473,10 @@
     .ops-note-sub { line-height: 1.1; margin-top: -2px; }
 
     // ---------- Tabela ----------
+    // Barra de rolagem: a global (resources/sass/_scrollbars.scss). Declarar `scrollbar-color`/`scrollbar-width` aqui faz o Chrome
+    // ignorar o `::-webkit-scrollbar` e mostrar a barra padrão, com setas.
     .ops-table-wrap {
         overflow-x: auto;
-        scrollbar-color: var(--ops-scroll-thumb) var(--ops-scroll-track);
-        scrollbar-width: thin;
     }
 
     // Cabeçalho fixo em toda lista de página (`.ops-list.my-panel`; os modais `.ops-list` sem `my-panel` ficam de fora): o `thead` gruda

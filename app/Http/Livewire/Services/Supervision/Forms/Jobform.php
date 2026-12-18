@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Services\Supervision\Forms;
 
 use App\Http\Livewire\Concerns\HasFinishSteps;
 use App\Models\{Analise, D5Return, EvidenceFile, File, FiveNote, Notetimeline, Production, WorkReport};
+use App\Services\Ads\AdsExtractionService;
 use App\Services\D5\{D5WorkflowService, ProductionFiveNoteResolver};
 use App\Services\Files\{EvidenceFileService, FileStorageService};
 use App\Services\WorkReports\WorkReportScopedProductionSplitter;
@@ -68,7 +69,14 @@ class Jobform extends Component
         'hasEvidence',
         'evidenceSaved',
         'savedFiles',
+        'adsDeliveryChanged' => '$refresh',
     ];
+
+    /** Conclusões que aceitam o informe: com elas a ADS do fiscal é obrigatória (docs/ads/COMPONENTES_ADS.md). */
+    public const ADS_REQUIRED_CONCLUSIONS = ['FISCALIZADO SEM PENDENCIAS', 'FISCALIZADO COM PENDENCIAS'];
+
+    /** Memo por requisição da situação da ADS do fiscal (não persiste entre requisições). */
+    private ?string $adsStatusMemo = null;
 
     protected $rules = [
         'analise.postes'     => 'required|numeric|min:0',
@@ -120,6 +128,10 @@ class Jobform extends Component
     public function getCanCloseFinishProperty(): bool
     {
         if (!$this->closeFormUnlocked()) {
+            return false;
+        }
+
+        if ($this->adsDeliveryRequired() && $this->adsDeliveryStatus() !== 'ok') {
             return false;
         }
 
@@ -213,7 +225,7 @@ class Jobform extends Component
     /** Ordem da tela (docs/PADRAO_TELAS.md §9.1): pergunta e dados da D5 no topo; Parâmetros (postes, conclusão, fotos); Observações; Escopo a encerrar. */
     protected function finishScreenOrder(): array
     {
-        return ['d5', 'd5dados', 'postes', 'conclusao', 'fotos', 'observacao', 'escopo'];
+        return ['d5', 'd5dados', 'postes', 'conclusao', 'fotos', 'ads', 'observacao', 'escopo'];
     }
 
     /**
@@ -266,6 +278,16 @@ class Jobform extends Component
 
         [$conclusionOk, $conclusionHint] = $this->finishConclusionRule($conclusion, $isPartial, $isD5, $d5);
         $steps[]                         = FinishStep::check('conclusao', 'Definir a conclusão', $conclusionOk, $conclusionHint);
+
+        if ($this->adsDeliveryRequired()) {
+            $status  = $this->adsDeliveryStatus();
+            $steps[] = FinishStep::check('ads', 'Entregar a ADS da fiscalização', $status === 'ok', match ($status) {
+                'ok'         => 'ADS entregue e lida.',
+                'outdated'   => 'A parceira reenviou a ADS: envie a sua de novo ou marque "Vale a mesma", no card "Entrega da ADS".',
+                'correction' => 'A Medição pediu correção: envie a ADS corrigida ou marque "Vale a mesma", no card "Entrega da ADS".',
+                default      => 'Card "Entrega da ADS": arraste a planilha e clique em "Entregar ADS".',
+            });
+        }
 
         $postes  = $this->analise->postes;
         $steps[] = FinishStep::check('postes', 'Informar a quantidade de postes', $this->filledValue($postes) && is_numeric($postes) && (float) $postes >= 0, 'Campo "Postes", nos Parâmetros de Encerramento (0 é aceito).');
@@ -1014,6 +1036,19 @@ class Jobform extends Component
             return;
         }
 
+        if ($this->adsDeliveryRequired() && $this->adsDeliveryStatus() !== 'ok') {
+            $this->dispatchBrowserEvent('swal', [
+                'position' => 'center',
+                'icon'     => 'warning',
+                'title'    => 'Falta a ADS da fiscalização',
+                'html'     => '<div class="card"><div class="card-body text-start">' . (in_array($this->adsDeliveryStatus(), ['outdated', 'correction'], true)
+                    ? 'A ADS espera a sua decisão (reenvio da parceira ou correção pedida pela Medição). Envie a ADS de novo ou marque "Vale a mesma", no card "Entrega da ADS".'
+                    : 'Com a conclusão escolhida, a ADS da fiscalização é obrigatória. Entregue a planilha no card "Entrega da ADS".') . '</div></div>',
+            ]);
+
+            return;
+        }
+
         if (!$this->analise->postes) {
             $alert = "
         <div class='card text-bg-danger py-0 my-1'>
@@ -1339,6 +1374,43 @@ class Jobform extends Component
 
             return;
         }
+    }
+
+    /**
+     * ADS do fiscal obrigatória (docs/ads/COMPONENTES_ADS.md): 1º ciclo do informe final (não parcial, não retorno de D5) com
+     * conclusão que aceita o informe; no RI, só quando a Medição pediu correção da ADS. Rejeição ("Obra não executada") não exige.
+     */
+    public function adsDeliveryRequired(): bool
+    {
+        if (!$this->production || $this->production->partial || $this->isD5Production() || $this->adsWorkReport() === null) {
+            return false;
+        }
+
+        // RI de correção pedido pela Medição: o fiscal decide (ADS nova ou "Vale a mesma") antes de entregar o RI.
+        if ($this->isRi) {
+            return app(AdsExtractionService::class)->openCorrection($this->adsWorkReport()) !== null
+                || $this->adsDeliveryStatus() === 'correction';
+        }
+
+        return in_array($this->analise?->conclusion, self::ADS_REQUIRED_CONCLUSIONS, true);
+    }
+
+    /** missing | correction | outdated | ok (AdsExtractionService::fiscalStatus). */
+    public function adsDeliveryStatus(): string
+    {
+        if ($this->adsStatusMemo === null) {
+            $workReport          = $this->adsWorkReport();
+            $this->adsStatusMemo = $workReport ? app(AdsExtractionService::class)->fiscalStatus($workReport) : 'missing';
+        }
+
+        return $this->adsStatusMemo;
+    }
+
+    public function adsWorkReport(): ?WorkReport
+    {
+        $workReport = $this->workFormForCurrentProduction();
+
+        return $workReport && !$workReport->canceled ? $workReport : null;
     }
 
     private function currentFiscalizationWorkReportId(): ?int

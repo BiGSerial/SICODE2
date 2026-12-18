@@ -251,6 +251,23 @@ Encerramento da Medição/Pagamento (`Services\Payment\Forms\Jobform`) portal da
 | D{UF}-597 | Engenharia tentou baixar carta retida, sem arquivo ou que a parceira ainda não assinou. | Aguardar o aceite da parceira (a lista mostra a situação). |
 | D{UF}-599 | Regra da carta de pagamento sem código específico (ex.: mais de 1.000 cartas num ZIP). | Ler a mensagem. |
 
+## Componentes da ADS (600–619)
+
+Leitura da aba "ADS" do informe final (parceira no envio do informe, fiscal na aba "Entrega da ADS" da Fiscalização) e
+comparação na Medição/Pagamento. Exceção `App\Services\Ads\AdsComponentsException`; regras em `AdsExtractionService`.
+Ver `docs/ads/COMPONENTES_ADS.md`.
+
+| Código | Causa | O que fazer |
+|---|---|---|
+| D{UF}-600 | O arquivo não tem a aba "ADS" com o cabeçalho esperado (Oper., Código, Planejado, Aplicado…). | Enviar a planilha de ADS no modelo padrão. |
+| D{UF}-601 | A aba "ADS" não tem ordem e a Nota/OV do "Check-list" não é a do informe. | Conferir se é a ADS da obra certa. |
+| D{UF}-602 | A aba "ADS" tem ordem que não é do informe (nem da Nota, quando o informe não lista ordens). | Conferir as ordens da ADS com as do informe. |
+| D{UF}-603 | A aba "ADS" não tem nenhuma linha de material preenchida. | Conferir se a planilha foi salva com os materiais. |
+| D{UF}-604 | "Vale a mesma" sem justificativa com pelo menos 20 caracteres. | Descrever por que a ADS anterior continua valendo. |
+| D{UF}-605 | O informe está cancelado ou rejeitado, ou ainda não tem a ADS necessária (parceira ou fiscal). | Atualizar a tela; conferir o informe. |
+| D{UF}-606 | O arquivo da ADS não foi encontrado no armazenamento. | Reenviar o arquivo; avisar a TI com o id. |
+| D{UF}-619 | Regra dos componentes da ADS sem código específico. | Ler a mensagem. |
+
 ## Não previstos (900–999)
 
 | Código | Onde | O que fazer |
