@@ -145,7 +145,7 @@ it('informe final aceito: a ADS do fiscal é passo obrigatório; reenvio da parc
     Livewire::actingAs($fiscal)->test(AdsDelivery::class, ['productionId' => $production->id, 'workReportId' => $wr->id])
         ->assertSee('Vale a mesma')
         ->set('keepReason', 'curta')->call('keep')->assertHasErrors('keepReason')
-        ->set('keepReason', 'A ADS entregue já previa a segunda peça.')->call('keep')->assertHasNoErrors()->assertEmitted('adsDeliveryChanged');
+        ->set('keepReason', 'A ADS entregue já previa a segunda peça.')->call('keep')->assertHasNoErrors()->assertDispatched('adsDeliveryChanged');
 
     $c->call('$refresh');
     expect($fiscalizacaoPending($c))->toBe([]);

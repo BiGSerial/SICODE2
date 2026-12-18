@@ -43,7 +43,7 @@
                         <div class="input-group mb-3">
                             <input type="text" class="form-control border border-secondary" placeholder="Endereço"
                                 aria-label="Recipient's username" aria-describedby="button-addon2"
-                                wire:model.defer="search" required>
+                                wire:model="search" required>
                             <button class="btn btn-outline-secondary" type="button" id="button-addon2"
                                 wire:click.prevent="search">Buscar</button>
                         </div>
@@ -144,7 +144,7 @@
                             <label for="inputPassword" class="col-sm-12 col-form-label">Conclusão: <span
                                     class="text-danger fw-bold">*</span></label>
                             <select class="form-select border border-secondary" aria-label="Default select example"
-                                wire:model="conclusion">
+                                wire:model.live="conclusion">
                                 <option value="0" selected>Selecione</option>
                                 <x-conclusion-options list="cadastro" :current="$conclusion" />
                             </select>
@@ -165,7 +165,7 @@
                                 <label for="inputPassword" class="col-sm-12 col-form-label">Carta: <span
                                         class="fw-bold"><i class="ri-file-copy-line copyButton"
                                             data-id="infoTextArea" style="cursor: pointer;"></i></span></label>
-                                <textarea id="infoTextArea" class="form-control border border-secondary" rows="15" wire:model.defer="card"></textarea>
+                                <textarea id="infoTextArea" class="form-control border border-secondary" rows="15" wire:model="card"></textarea>
                             </div>
                         @endif --}}
                     </div>

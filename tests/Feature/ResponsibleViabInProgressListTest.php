@@ -316,7 +316,7 @@ it('"Adicionar prazo" abre por estado no padrão, valida o limite e grava os dia
         ->call('addTimeToViab')
         ->assertHasNoErrors()
         ->assertSet('viabilityId', null)
-        ->assertEmitted('refresh_list');
+        ->assertDispatched('refresh_list');
 
     expect($viab->fresh()->getDays())->toBe(5);
 });

@@ -3,7 +3,7 @@
 namespace App\Support\Files;
 
 use App\Models\{EvidenceFile, File};
-use Livewire\TemporaryUploadedFile;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 /**
  * Um arquivo como as telas mostram (<x-ops.files>, <x-ops.dropzone>): nome, tipo, tamanho, miniatura e ações.

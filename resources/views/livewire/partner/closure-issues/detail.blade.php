@@ -22,7 +22,7 @@
             $lines[] = $answer['index'] . '. ' . $answer['text'] . ' → ' . (ClosureIssueWorkflowService::ANSWER_LABELS[$answer['status']] ?? $answer['status']) . ($answer['note'] ? ' — ' . $answer['note'] : '');
         }
 
-        $days = $previous ? (int) $previous->created_at->copy()->startOfDay()->diffInDays($event->created_at->copy()->startOfDay()) : null;
+        $days = $previous ? (int) $previous->created_at->copy()->startOfDay()->diffInDays($event->created_at->copy()->startOfDay(), true) : null;
 
         $timeline[] = [
             'label'    => ClosureEventLabels::issueLabel($event->type),
@@ -155,7 +155,7 @@
                 </div>
 
                 @if ($showForm)
-                    <form wire:submit.prevent="submit" class="d-flex flex-column gap-3">
+                    <form wire:submit="submit" class="d-flex flex-column gap-3">
                         <fieldset class="d-flex flex-column gap-3 border-0 p-0 m-0 min-w-0" @disabled($locked)>
                         @error('form') <div class="alert alert-danger mb-0" role="alert">{{ $message }}</div> @enderror
 
@@ -172,7 +172,7 @@
                                 </div>
                                 <div class="answer-choices" role="radiogroup" aria-label="Situação do item {{ $position + 1 }}">
                                     @foreach (ClosureIssueWorkflowService::ANSWER_LABELS as $value => $label)
-                                        <input type="radio" class="btn-check" id="ans-{{ $position }}-{{ $value }}" value="{{ $value }}" wire:model="answers.{{ $position }}.status">
+                                        <input type="radio" class="btn-check" id="ans-{{ $position }}-{{ $value }}" value="{{ $value }}" wire:model.live="answers.{{ $position }}.status">
                                         <label class="btn btn-sm {{ $value === 'DONE' ? 'btn-outline-success' : ($value === 'NA' ? 'btn-outline-secondary' : 'btn-outline-danger') }}" for="ans-{{ $position }}-{{ $value }}">
                                             <i class="{{ $value === 'DONE' ? 'ri-check-line' : ($value === 'NA' ? 'ri-subtract-line' : 'ri-close-line') }}" aria-hidden="true"></i> {{ $label }}
                                         </label>

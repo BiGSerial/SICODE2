@@ -126,7 +126,7 @@
                     {{-- 1. Tipo primeiro — habilita o envio de arquivo --}}
                     <div class="col-12">
                         <label class="form-label fw-semibold text-uppercase text-muted">Tipo do novo arquivo</label>
-                        <select class="form-select" wire:model="uploadType">
+                        <select class="form-select" wire:model.live="uploadType">
                             <option value="">Selecione o tipo</option>
                             @foreach ($uploadTypeOptions as $option)
                                 <option value="{{ $option->value }}">{{ $option->reason }}</option>
@@ -158,7 +158,7 @@
                     <div class="col-12">
                         <div class="form-check">
                             <input class="form-check-input" type="checkbox" id="appendSheets-{{ $modalId }}"
-                                wire:model="appendSheets">
+                                wire:model.live="appendSheets">
                             <label class="form-check-label" for="appendSheets-{{ $modalId }}">
                                 Adicionar folha(s) ao arquivo selecionado
                             </label>
@@ -172,7 +172,7 @@
                         <div class="col-12">
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" id="prependSheets-{{ $modalId }}"
-                                    wire:model="prependSheets">
+                                    wire:model.live="prependSheets">
                                 <label class="form-check-label" for="prependSheets-{{ $modalId }}">
                                     Estou enviando a primeira folha (renumerar grupo desde F01)
                                 </label>

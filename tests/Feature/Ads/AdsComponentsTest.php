@@ -179,7 +179,7 @@ it('entrega do fiscal pela tela: recusa ADS de outra ordem sem guardar o arquivo
         ->and(AdsExtraction::count())->toBe(0)
         ->and(File::count())->toBe(0);
 
-    $c->set('file', $upload(adsRows()))->call('deliver')->assertEmitted('adsDeliveryChanged')->assertSee('Entregue');
+    $c->set('file', $upload(adsRows()))->call('deliver')->assertDispatched('adsDeliveryChanged')->assertSee('Entregue');
 
     $ex = AdsExtraction::firstOrFail();
     expect($ex->source)->toBe('fiscal')

@@ -24,7 +24,7 @@
 
     <section class="ops-toolbar" aria-label="Filtros das cartas">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Nota/OV, D5 ou nome do arquivo…" label="Buscar carta" />
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Nota/OV, D5 ou nome do arquivo…" label="Buscar carta" />
             <span class="ops-toolbar-spacer"></span>
             @if ($hasCriteria)
                 <button type="button" class="ops-chips-clear" wire:click="clearAllCriteria"><i class="ri-filter-off-line" aria-hidden="true"></i> Limpar filtros</button>
@@ -94,7 +94,7 @@
                                 @endphp
                                 <tr wire:key="eng-letter-{{ $letter->id }}" @if ($loop->first) data-tour="engcarta.linha" @endif>
                                     <td>
-                                        <input class="form-check-input" type="checkbox" data-ops-row value="{{ $letter->id }}" wire:model.defer="selected" @change="recount()"
+                                        <input class="form-check-input" type="checkbox" data-ops-row value="{{ $letter->id }}" wire:model="selected" @change="recount()"
                                             @disabled(!$signed) @if (!$signed) title="Só cartas assinadas pela parceira entram no ZIP" @endif
                                             aria-label="Selecionar a carta da nota {{ $letter->Note?->note }}">
                                     </td>

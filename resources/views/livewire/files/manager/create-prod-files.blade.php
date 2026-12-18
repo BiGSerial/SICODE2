@@ -28,7 +28,7 @@
                                 </label>
                                 <div class="d-flex align-items-center gap-2">
                                     <select class="form-select border-secondary @error('uploadType') is-invalid @enderror"
-                                        id="upload_type_{{ $this->id }}" wire:model="uploadType" required>
+                                        id="upload_type_{{ $this->id }}" wire:model.live="uploadType" required>
                                         <option value="" selected>Selecione o tipo de envio</option>
                                         @foreach ($this->getFilesTypeOptions() as $fileType)
                                             <option value="{{ $fileType->value }}">{{ $fileType->reason }}</option>

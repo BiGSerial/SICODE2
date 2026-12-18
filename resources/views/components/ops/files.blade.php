@@ -14,7 +14,7 @@
      `remove`: chamada Livewire com `{key}` no lugar da chave do arquivo (ex.: "removeUpload('anexos', '{key}')") para tirar antes de salvar.
      `downloadAction`: método Livewire que baixa pelo id (quando o download precisa conferir acesso no componente).
      `select`: propriedade Livewire (array de ids) para marcar arquivos (ex.: baixar selecionados); arquivo bloqueado não tem caixa.
-     `actions`: ações extras por arquivo, [['icon' => 'ri-…', 'label' => 'Editar', 'call' => "\$emitTo('x', 'editFile', {id})", 'danger' => false]];
+     `actions`: ações extras por arquivo, [['icon' => 'ri-…', 'label' => 'Editar', 'call' => "\$dispatchTo('x', 'editFile', [{id}])", 'danger' => false]];
      `'confirm' => 'Excluir {name}?'` pede confirmação (SweetAlert2, resources/js/ops/confirm.js) antes de chamar.
      O `tag` do FileItem vira um selo ao lado do nome (ex.: "ADS TÁCITA"). Imagem que não existe mais mostra o ícone do tipo, nunca a imagem quebrada. --}}
 
@@ -69,7 +69,7 @@
                     </div>
                     <div class="ops-file-actions">
                         @if ($canPick($item))
-                            <label class="ops-file-pick" title="Selecionar"><input class="form-check-input" type="checkbox" value="{{ $item->id }}" wire:model="{{ $select }}" aria-label="Selecionar {{ $item->name }}"></label>
+                            <label class="ops-file-pick" title="Selecionar"><input class="form-check-input" type="checkbox" value="{{ $item->id }}" wire:model.live="{{ $select }}" aria-label="Selecionar {{ $item->name }}"></label>
                         @endif
                         @if ($item->locked)
                             <i class="ri-lock-line ops-file-lock" title="{{ $item->lockedReason ?: 'Download bloqueado' }}" aria-label="{{ $item->lockedReason ?: 'Download bloqueado' }}"></i>
@@ -108,7 +108,7 @@
                     @if ($select)
                         <span class="ops-file-pick">
                             @if ($canPick($item))
-                                <input class="form-check-input" type="checkbox" value="{{ $item->id }}" wire:model="{{ $select }}" aria-label="Selecionar {{ $item->name }}">
+                                <input class="form-check-input" type="checkbox" value="{{ $item->id }}" wire:model.live="{{ $select }}" aria-label="Selecionar {{ $item->name }}">
                             @endif
                         </span>
                     @endif

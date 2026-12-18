@@ -568,8 +568,8 @@
         // ── Urgência e prazo ──
         $dueDate     = $demand->source_due_at ? \Carbon\Carbon::parse($demand->source_due_at) : null;
         $isOverdue   = $dueDate && $dueDate->isPast();
-        $overdueDays = $isOverdue ? (int) now()->diffInDays($dueDate) : 0;
-        $daysUntilDue = (!$isOverdue && $dueDate) ? (int) now()->diffInDays($dueDate) : null;
+        $overdueDays = $isOverdue ? (int) now()->diffInDays($dueDate, true) : 0;
+        $daysUntilDue = (!$isOverdue && $dueDate) ? (int) now()->diffInDays($dueDate, true) : null;
 
         // ── Campos enriquecidos do raw_payload ──
         $processManager  = data_get($rawPayload, 'process_manager') ?? data_get($rawPayload, 'process_responsible') ?? null;
@@ -589,7 +589,7 @@
 
         // Inatividade: último evento registrado
         $lastEventAt = $demand->events->max('occurred_at') ?? $demand->events->max('created_at');
-        $inactivityDays = $lastEventAt ? (int) now()->diffInDays(\Carbon\Carbon::parse($lastEventAt)) : null;
+        $inactivityDays = $lastEventAt ? (int) now()->diffInDays(\Carbon\Carbon::parse($lastEventAt), true) : null;
         $isInactive = $inactivityDays !== null && $inactivityDays >= 7;
 
         // Contagens de subdemandas
@@ -652,7 +652,7 @@
                         <span class="ld-badge b-gray">{{ $demand->legalCase->law_firm_name ?? 'Sem escritório' }}</span>
                         @if($demand->source_due_at)
                             @php $due = \Carbon\Carbon::parse($demand->source_due_at); @endphp
-                            <span class="ld-badge {{ $due->isPast() ? 'b-red' : ($due->diffInDays(now()) <= 3 ? 'b-amber' : 'b-gray') }}">
+                            <span class="ld-badge {{ $due->isPast() ? 'b-red' : ((int) $due->diffInDays(now(), true) <= 3 ? 'b-amber' : 'b-gray') }}">
                                 Prazo: {{ $due->format('d/m/Y') }}
                             </span>
                         @endif
@@ -1196,7 +1196,7 @@
                                         <hr class="my-2">
                                         <label class="form-label small fw-semibold mb-1">Alterar status interno</label>
                                         <div class="d-flex gap-2">
-                                            <select class="form-select form-select-sm" wire:model.defer="internalAction">
+                                            <select class="form-select form-select-sm" wire:model="internalAction">
                                                 <option value="">Selecionar ação...</option>
                                                 @foreach($availableInternalActions as $action)
                                                     <option value="{{ $action['value'] }}">{{ $action['label'] }}</option>
@@ -1211,14 +1211,14 @@
                                         <div class="mb-2">
                                             <label class="form-label small fw-semibold">Tipo de fechamento</label>
                                             <div>
-                                                <div class="form-check form-check-inline"><input class="form-check-input" type="radio" wire:model="closureType" value="internal" id="ci"><label class="form-check-label small" for="ci">Interno (SICODE)</label></div>
-                                                <div class="form-check form-check-inline"><input class="form-check-input" type="radio" wire:model="closureType" value="external" id="ce"><label class="form-check-label small" for="ce">Externo</label></div>
+                                                <div class="form-check form-check-inline"><input class="form-check-input" type="radio" wire:model.live="closureType" value="internal" id="ci"><label class="form-check-label small" for="ci">Interno (SICODE)</label></div>
+                                                <div class="form-check form-check-inline"><input class="form-check-input" type="radio" wire:model.live="closureType" value="external" id="ce"><label class="form-check-label small" for="ce">Externo</label></div>
                                             </div>
                                         </div>
-                                        <div class="mb-2"><label class="form-label small fw-semibold">Motivo *</label><textarea class="form-control form-control-sm" rows="3" wire:model.defer="closureReason"></textarea></div>
+                                        <div class="mb-2"><label class="form-label small fw-semibold">Motivo *</label><textarea class="form-control form-control-sm" rows="3" wire:model="closureReason"></textarea></div>
                                         @if($closureType === 'external')
-                                            <div class="mb-2"><label class="form-label small fw-semibold">Protocolo externo *</label><input type="text" class="form-control form-control-sm" wire:model.defer="externalProtocol"></div>
-                                            <div class="mb-2"><label class="form-label small fw-semibold">Data de fechamento externo</label><input type="date" class="form-control form-control-sm" wire:model.defer="externalClosedAt"></div>
+                                            <div class="mb-2"><label class="form-label small fw-semibold">Protocolo externo *</label><input type="text" class="form-control form-control-sm" wire:model="externalProtocol"></div>
+                                            <div class="mb-2"><label class="form-label small fw-semibold">Data de fechamento externo</label><input type="date" class="form-control form-control-sm" wire:model="externalClosedAt"></div>
                                         @endif
                                         <div class="d-flex gap-2">
                                             <button class="btn btn-sm btn-secondary flex-fill" wire:click="$set('showCloseForm', false)">Cancelar</button>
@@ -1228,7 +1228,7 @@
 
                                     @if($showReturnForm)
                                         <hr class="my-2">
-                                        <div class="mb-2"><label class="form-label small fw-semibold">Motivo da devolução *</label><textarea class="form-control form-control-sm" rows="3" wire:model.defer="returnReason"></textarea></div>
+                                        <div class="mb-2"><label class="form-label small fw-semibold">Motivo da devolução *</label><textarea class="form-control form-control-sm" rows="3" wire:model="returnReason"></textarea></div>
                                         <div class="d-flex gap-2">
                                             <button class="btn btn-sm btn-secondary flex-fill" wire:click="$set('showReturnForm', false)">Cancelar</button>
                                             <button class="btn btn-sm btn-warning flex-fill" wire:click="returnForCorrection">Devolver</button>
@@ -1380,7 +1380,7 @@
                         <div class="row g-2 mb-2">
                             <div class="col-md-4">
                                 <label class="form-label small fw-semibold mb-1">Executante</label>
-                                <select class="form-select form-select-sm" wire:model.defer="subdemandActionAssignedToUserId">
+                                <select class="form-select form-select-sm" wire:model="subdemandActionAssignedToUserId">
                                     <option value="">Manter atual</option>
                                     @foreach($fieldUsers as $u)
                                         <option value="{{ $u->id }}">{{ $u->name }}{{ $u->Company?->name ? ' · '.$u->Company->name : '' }}</option>
@@ -1389,7 +1389,7 @@
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label small fw-semibold mb-1">Status destino</label>
-                                <select class="form-select form-select-sm" wire:model.defer="subdemandActionToStatus">
+                                <select class="form-select form-select-sm" wire:model="subdemandActionToStatus">
                                     @foreach($subdemandStatuses as $status)
                                         <option value="{{ $status->value }}">{{ $status->label() }}</option>
                                     @endforeach
@@ -1397,17 +1397,17 @@
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label small fw-semibold mb-1">Prazo</label>
-                                <input type="datetime-local" class="form-control form-control-sm" wire:model.defer="subdemandActionDeadlineAt">
+                                <input type="datetime-local" class="form-control form-control-sm" wire:model="subdemandActionDeadlineAt">
                             </div>
                         </div>
                         <div class="row g-2 mb-3">
                             <div class="col-md-6">
                                 <label class="form-label small fw-semibold mb-1">Motivo</label>
-                                <textarea class="form-control form-control-sm" rows="2" wire:model.defer="subdemandActionReason"></textarea>
+                                <textarea class="form-control form-control-sm" rows="2" wire:model="subdemandActionReason"></textarea>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label small fw-semibold mb-1">Descrição do evento</label>
-                                <textarea class="form-control form-control-sm" rows="2" wire:model.defer="subdemandActionDescription"></textarea>
+                                <textarea class="form-control form-control-sm" rows="2" wire:model="subdemandActionDescription"></textarea>
                             </div>
                         </div>
                         <div class="d-flex flex-wrap gap-2">
@@ -1440,7 +1440,7 @@
                                 </div>
                                 <div class="col-md-4">
                                     <label class="form-label small fw-semibold mb-1">Executante *</label>
-                                    <select class="form-select form-select-sm" wire:model.defer="subdemandAssignedToUserId">
+                                    <select class="form-select form-select-sm" wire:model="subdemandAssignedToUserId">
                                         <option value="">Selecionar...</option>
                                         @foreach($fieldUsers as $u)
                                             <option value="{{ $u->id }}">{{ $u->name }}{{ $u->Company?->name ? ' · '.$u->Company->name : '' }}</option>
@@ -1450,14 +1450,14 @@
                             @endif
                         </div>
                         <div class="form-check mb-2">
-                            <input class="form-check-input" type="checkbox" id="extDisp" wire:model="subdemandAssignAsExternal">
+                            <input class="form-check-input" type="checkbox" id="extDisp" wire:model.live="subdemandAssignAsExternal">
                             <label class="form-check-label small fw-semibold" for="extDisp">Despachar para usuário externo</label>
                         </div>
                         @if($subdemandAssignAsExternal)
                             <div class="row g-2 mb-2">
                                 <div class="col-md-4">
                                     <label class="form-label small fw-semibold mb-1">Contato externo cadastrado</label>
-                                    <select class="form-select form-select-sm" wire:model="subdemandExternalContactId">
+                                    <select class="form-select form-select-sm" wire:model.live="subdemandExternalContactId">
                                         <option value="">Novo contato</option>
                                         @foreach($externalContacts as $contact)
                                             <option value="{{ $contact->id }}">{{ $contact->name }} — {{ $contact->email }}</option>
@@ -1467,11 +1467,11 @@
                                 @if(!$subdemandExternalContactId)
                                     <div class="col-md-4">
                                         <label class="form-label small fw-semibold mb-1">Nome externo *</label>
-                                        <input type="text" class="form-control form-control-sm" wire:model.defer="subdemandExternalContactName">
+                                        <input type="text" class="form-control form-control-sm" wire:model="subdemandExternalContactName">
                                     </div>
                                     <div class="col-md-4">
                                         <label class="form-label small fw-semibold mb-1">Email externo *</label>
-                                        <input type="email" class="form-control form-control-sm" wire:model.defer="subdemandExternalContactEmail">
+                                        <input type="email" class="form-control form-control-sm" wire:model="subdemandExternalContactEmail">
                                     </div>
                                 @endif
                             </div>
@@ -1479,16 +1479,16 @@
                         <div class="row g-2 mb-3">
                             <div class="col-md-4">
                                 <label class="form-label small fw-semibold mb-1">Prazo</label>
-                                <input type="datetime-local" class="form-control form-control-sm" wire:model.defer="subdemandDeadlineAt">
+                                <input type="datetime-local" class="form-control form-control-sm" wire:model="subdemandDeadlineAt">
                             </div>
                             <div class="col-md-8">
                                 <label class="form-label small fw-semibold mb-1">Instrução / Descrição</label>
-                                <textarea class="form-control form-control-sm" rows="2" wire:model.defer="subdemandDescription" placeholder="Descreva o que deve ser feito..."></textarea>
+                                <textarea class="form-control form-control-sm" rows="2" wire:model="subdemandDescription" placeholder="Descreva o que deve ser feito..."></textarea>
                             </div>
                         </div>
                         <div class="d-flex align-items-center gap-3 flex-wrap">
                             <div class="form-check mb-0">
-                                <input class="form-check-input" type="checkbox" id="subEvidReq" wire:model="subdemandRequiresEvidence">
+                                <input class="form-check-input" type="checkbox" id="subEvidReq" wire:model.live="subdemandRequiresEvidence">
                                 <label class="form-check-label small fw-semibold" for="subEvidReq">
                                     <i class="bi bi-paperclip me-1 text-warning"></i>Exigir evidência para enviar resposta
                                 </label>
@@ -1564,7 +1564,7 @@
                                         $dlLabel = $sub->deadline_at ? $sub->deadline_at->format('d/m/Y') : '—';
                                     } elseif ($sub->deadline_at) {
                                         $dlLabel = $sub->deadline_at->format('d/m/Y');
-                                        $daysLeft = now()->diffInDays($sub->deadline_at, false);
+                                        $daysLeft = (int) now()->diffInDays($sub->deadline_at, false);
                                         $dlClass = $daysLeft < 0 ? 'dl-overdue' : ($daysLeft === 0 ? 'dl-urgent' : ($daysLeft <= 3 ? 'dl-warn' : 'dl-ok'));
                                     }
                                 @endphp
@@ -1572,7 +1572,7 @@
                                     <i class="bi bi-calendar3"></i>
                                     {{ $dlLabel }}
                                     @if($isOpen && $sub->deadline_at)
-                                        @php $dLeft = now()->diffInDays($sub->deadline_at, false); @endphp
+                                        @php $dLeft = (int) now()->diffInDays($sub->deadline_at, false); @endphp
                                         @if($dLeft < 0) <span style="font-size:10px">({{ abs((int)$dLeft) }}d vencido)</span>
                                         @elseif($dLeft === 0) <span style="font-size:10px">hoje</span>
                                         @elseif($dLeft <= 5) <span style="font-size:10px">({{ (int)$dLeft }}d)</span>
@@ -1724,7 +1724,7 @@
                                         <div class="input-group input-group-sm mt-2">
                                             <input type="text" class="form-control"
                                                    style="background:#fff"
-                                                   wire:model.defer="subdemandControllerCommentInput.{{ $sub->id }}"
+                                                   wire:model="subdemandControllerCommentInput.{{ $sub->id }}"
                                                    placeholder="Escrever para executante…"
                                                    wire:keydown.enter="addControllerSubdemandComment({{ $sub->id }})">
                                             <button class="btn btn-primary" wire:click="addControllerSubdemandComment({{ $sub->id }})">
@@ -1836,7 +1836,7 @@
                                 <div class="queue-item" wire:key="legal-queue-{{ $qf->getFilename() }}">
                                     <i class="bi {{ $fileIcon($qf->getClientOriginalName()) }}"></i>
                                     <div class="flex-grow-1">
-                                        <input type="text" class="form-control form-control-sm" wire:model.defer="uploadNames.{{ $index }}" placeholder="{{ $qf->getClientOriginalName() }}" aria-label="Nome de {{ $qf->getClientOriginalName() }}">
+                                        <input type="text" class="form-control form-control-sm" wire:model="uploadNames.{{ $index }}" placeholder="{{ $qf->getClientOriginalName() }}" aria-label="Nome de {{ $qf->getClientOriginalName() }}">
                                     </div>
                                 </div>
                             @endforeach
@@ -1846,7 +1846,7 @@
                     <div class="row g-2 align-items-end mt-1">
                         <div class="col-auto">
                             <label class="form-label small fw-semibold mb-1">Visibilidade</label>
-                            <select class="form-select form-select-sm" wire:model.defer="fileVisibility">
+                            <select class="form-select form-select-sm" wire:model="fileVisibility">
                                 <option value="controller">🔒 Interno (só controlador)</option>
                                 <option value="shared">👁 Compartilhado (executante vê)</option>
                             </select>
@@ -1864,9 +1864,9 @@
             <div x-show="tab === 'communication'">
                 <div class="chat-compose">
                     <div class="small fw-semibold mb-2">Novo comentário na demanda</div>
-                    <textarea class="form-control mb-2" rows="3" wire:model.defer="newComment" placeholder="Escreva um comentário interno ou para compartilhar com o executante..."></textarea>
+                    <textarea class="form-control mb-2" rows="3" wire:model="newComment" placeholder="Escreva um comentário interno ou para compartilhar com o executante..."></textarea>
                     <div class="d-flex align-items-center gap-2">
-                        <select class="form-select form-select-sm" style="width:260px" wire:model.defer="commentVisibility">
+                        <select class="form-select form-select-sm" style="width:260px" wire:model="commentVisibility">
                             <option value="controller">🔒 Interno — só controlador vê</option>
                             <option value="shared">👁 Compartilhado — executante vê</option>
                         </select>
@@ -1953,7 +1953,7 @@
                             </div>
                             <div class="col-md-5">
                                 <label class="form-label small fw-semibold">Motivo / contexto do vínculo</label>
-                                <input type="text" class="form-control form-control-sm" wire:model.defer="noteLinkContext" placeholder="Ex.: subsidio solicitado pelo controlador para resposta do processo">
+                                <input type="text" class="form-control form-control-sm" wire:model="noteLinkContext" placeholder="Ex.: subsidio solicitado pelo controlador para resposta do processo">
                                 <div class="small text-muted mt-1">Este texto será exibido como motivo/observação do SLA.</div>
                                 @error('noteLinkContext') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
                             </div>
@@ -1965,7 +1965,7 @@
                             <div class="col-md-4">
                                 <div class="rounded-3 p-3 h-100" style="background:#fff7ed;border:1px solid #fed7aa;">
                                     <label class="form-label small fw-semibold mb-1" style="color:#9a3412;">Prazo máximo de SLA *</label>
-                                    <input type="datetime-local" class="form-control form-control-sm" wire:model.defer="noteOperatorSlaDueAt">
+                                    <input type="datetime-local" class="form-control form-control-sm" wire:model="noteOperatorSlaDueAt">
                                     <div class="small mt-2" style="color:#9a3412;">Define o prazo que será destacado no modal das listas e usado como limite operacional.</div>
                                     @error('noteOperatorSlaDueAt') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
                                 </div>
@@ -1973,7 +1973,7 @@
                             <div class="col-md-8">
                                 <div class="rounded-3 p-3 h-100" style="background:#eff6ff;border:1px solid #bfdbfe;">
                                     <label class="form-label small fw-semibold mb-1" style="color:#1d4ed8;">Instruções para execução da note *</label>
-                                    <textarea class="form-control form-control-sm" rows="3" wire:model.defer="noteExecutionInstruction" placeholder="Explique objetivamente o que o executante precisa fazer, quais evidências observar e qual retorno é esperado."></textarea>
+                                    <textarea class="form-control form-control-sm" rows="3" wire:model="noteExecutionInstruction" placeholder="Explique objetivamente o que o executante precisa fazer, quais evidências observar e qual retorno é esperado."></textarea>
                                     <div class="small mt-2" style="color:#1d4ed8;">A instrução será vinculada à note e exibida no modal como orientação do controlador.</div>
                                     @error('noteExecutionInstruction') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
                                 </div>
@@ -2114,17 +2114,17 @@
                                     <div class="row g-2">
                                         <div class="col-md-3">
                                             <label class="form-label small fw-semibold mb-1">Prazo máximo de SLA</label>
-                                            <input type="datetime-local" class="form-control form-control-sm" wire:model.defer="noteEditSlaDueAt.{{ $note->id }}">
+                                            <input type="datetime-local" class="form-control form-control-sm" wire:model="noteEditSlaDueAt.{{ $note->id }}">
                                             @error('noteEditSlaDueAt.'.$note->id) <div class="text-danger small mt-1">{{ $message }}</div> @enderror
                                         </div>
                                         <div class="col-md-4">
                                             <label class="form-label small fw-semibold mb-1">Motivo / contexto</label>
-                                            <input type="text" class="form-control form-control-sm" wire:model.defer="noteEditContext.{{ $note->id }}" placeholder="Motivo do vínculo ou observação do SLA">
+                                            <input type="text" class="form-control form-control-sm" wire:model="noteEditContext.{{ $note->id }}" placeholder="Motivo do vínculo ou observação do SLA">
                                             @error('noteEditContext.'.$note->id) <div class="text-danger small mt-1">{{ $message }}</div> @enderror
                                         </div>
                                         <div class="col-md-5">
                                             <label class="form-label small fw-semibold mb-1">Instruções para execução</label>
-                                            <textarea class="form-control form-control-sm" rows="2" wire:model.defer="noteEditInstruction.{{ $note->id }}" placeholder="Instrução objetiva para execução desta note"></textarea>
+                                            <textarea class="form-control form-control-sm" rows="2" wire:model="noteEditInstruction.{{ $note->id }}" placeholder="Instrução objetiva para execução desta note"></textarea>
                                             @error('noteEditInstruction.'.$note->id) <div class="text-danger small mt-1">{{ $message }}</div> @enderror
                                         </div>
                                     </div>
@@ -2269,7 +2269,7 @@
         }
 
         document.addEventListener('DOMContentLoaded', scrollLegalChatsToBottom);
-        document.addEventListener('livewire:load', function () {
+        document.addEventListener('livewire:initialized', function () {
             scrollLegalChatsToBottom();
             if (window.Livewire) {
                 Livewire.hook('message.processed', scrollLegalChatsToBottom);

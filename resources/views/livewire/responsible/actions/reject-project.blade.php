@@ -68,11 +68,11 @@
                                                     {{ $note->approval?->tacit ? 'SIM' : 'NÃO' }}</span>
                                             </p>
                                             @php
-                                                $businessDays = $note->approval->created_at
+                                                $businessDays = (int) $note->approval->created_at
                                                     ->startOfDay()
                                                     ->diffInDaysFiltered(function (Carbon $date) {
                                                         return $date->isWeekday(); // Segunda a sexta
-                                                    }, now()->startOfDay());
+                                                    }, now()->startOfDay(), true);
 
                                             @endphp
                                             <p class="py-0 my-0"><strong>Data em Validação:</strong>
@@ -306,7 +306,7 @@
                                         <div class="row">
                                             <div class="col-4">
                                                 <label for="select1" class="form-label">Selecione uma Decisão:</label>
-                                                <select class="form-select border-secondary" wire:model="decision">
+                                                <select class="form-select border-secondary" wire:model.live="decision">
                                                     <option selected value="">Selecione uma Opção</option>
                                                     <option value="APROVADO">Aprovado</option>
                                                     <option value="REPROVADO">Reprovado</option>
@@ -362,7 +362,7 @@
                                             <label for="categoriaDevolucao" class="form-label">Devolver para: <span
                                                     class="text-danger">*</span></label>
                                             <select class="form-select border border-secondary" id="service"
-                                                wire:model="service">
+                                                wire:model.live="service">
                                                 <option value="">Selecione...</option>
                                                 @foreach ($serviceList as $tService)
                                                     <option value="{{ $tService->uuid }}">{{ $tService->service }}
@@ -374,7 +374,7 @@
                                             <label for="motivoDevolucao" class="form-label">Motivo Detalhado: <span
                                                     class="text-danger">*</span></label>
                                             <textarea class="form-control border border-secondary" id="motivoDevolucao" rows="5"
-                                                wire:model.defer="details" placeholder="Detalhar informação a atividade a ser feita."></textarea>
+                                                wire:model="details" placeholder="Detalhar informação a atividade a ser feita."></textarea>
                                         </div>
                                     </div>
 

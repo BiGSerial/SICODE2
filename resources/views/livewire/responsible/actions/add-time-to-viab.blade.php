@@ -21,14 +21,14 @@
             <div class="row g-3">
                 <div class="col-sm-4">
                     <label class="form-label" for="addTimeDays">Dias</label>
-                    <input id="addTimeDays" type="number" step="1" class="form-control @error('days') is-invalid @enderror" wire:model.defer="days" data-tour="viabprazo.dias">
+                    <input id="addTimeDays" type="number" step="1" class="form-control @error('days') is-invalid @enderror" wire:model="days" data-tour="viabprazo.dias">
                     @error('days')
                         <div class="invalid-feedback">{{ $message }}</div>
                     @enderror
                 </div>
                 <div class="col-sm-8">
                     <label class="form-label" for="addTimeReason">Motivo</label>
-                    <textarea id="addTimeReason" rows="3" maxlength="255" class="form-control @error('reason') is-invalid @enderror" wire:model.defer="reason" data-tour="viabprazo.motivo"
+                    <textarea id="addTimeReason" rows="3" maxlength="255" class="form-control @error('reason') is-invalid @enderror" wire:model="reason" data-tour="viabprazo.motivo"
                         placeholder="Por que a parceira precisa de mais prazo"></textarea>
                     @error('reason')
                         <div class="invalid-feedback">{{ $message }}</div>

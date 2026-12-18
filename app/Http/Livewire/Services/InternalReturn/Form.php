@@ -30,7 +30,7 @@ class Form extends Component
 
     public string $info = '';
 
-    /** @var array<int, \Livewire\TemporaryUploadedFile> */
+    /** @var array<int, \Livewire\Features\SupportFileUploads\TemporaryUploadedFile> */
     public $attachments = [];
 
     /** @param array{productionId: int|string, noteId?: int|string} $data */
@@ -51,7 +51,7 @@ class Form extends Component
         if ((int) $production->status !== 3) {
             if ((int) $production->status === 4) { // retomada: fecha a pausa e soma o tempo parado
                 $pause   = Notetimeline::query()->where('production_id', $production->id)->where('status', 4)->whereNull('return_stop')->latest('id')->first();
-                $seconds = $pause ? $pause->created_at->diffInSeconds(now()) : 0;
+                $seconds = $pause ? (int) $pause->created_at->diffInSeconds(now(), true) : 0;
                 $pause?->update(['return_stop' => now()]);
                 $production->stopped = (int) $production->stopped + $seconds;
             }

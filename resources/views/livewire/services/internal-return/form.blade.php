@@ -8,7 +8,7 @@
                     Nota/OV {{ $production->Note?->note }}
                     <span class="small fw-normal text-muted">{{ collect([$production->Note?->rubrica, $production->Note?->lexp])->filter()->implode(' · ') ?: '—' }}</span>
                     @if ($ri)
-                        <button type="button" class="btn btn-outline-primary btn-sm btn-dash ms-auto" wire:click="$emitTo('internal-returns.show', 'openRi', {{ $ri->ref->id }})"><i class="ri-chat-3-line" aria-hidden="true"></i> RI #{{ $ri->ref->id }}: conversa e anexos</button>
+                        <button type="button" class="btn btn-outline-primary btn-sm btn-dash ms-auto" wire:click="$dispatchTo('internal-returns.show', 'openRi', [{{ $ri->ref->id }}])"><i class="ri-chat-3-line" aria-hidden="true"></i> RI #{{ $ri->ref->id }}: conversa e anexos</button>
                     @endif
                 </h4>
                 <div class="card-body">
@@ -23,7 +23,7 @@
                     <div class="row g-3">
                         <div class="col-md-5" data-tour="riencerrar.conclusao">
                             <label class="form-label" for="ri-form-conclusion">Conclusão</label>
-                            <select id="ri-form-conclusion" class="form-select @error('conclusion') is-invalid @enderror" wire:model="conclusion">
+                            <select id="ri-form-conclusion" class="form-select @error('conclusion') is-invalid @enderror" wire:model.live="conclusion">
                                 <option value="">Selecione…</option>
                                 <x-conclusion-options list="retorno_interno" />
                             </select>
@@ -31,7 +31,7 @@
                         </div>
                         <div class="col-md-7">
                             <label class="form-label" for="ri-form-files">Anexos</label>
-                            <input id="ri-form-files" type="file" multiple class="form-control" wire:model="attachments">
+                            <input id="ri-form-files" type="file" multiple class="form-control" wire:model.live="attachments">
                             @error('attachments.*') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
                         </div>
                         <div class="col-12" data-tour="riencerrar.info">

@@ -174,13 +174,13 @@ it('encerra mesmo com conjunto numérico vindo da Nota e avisa quando a validaç
 it('com anexos, o upload continua montado depois de encerrar e o evidenceSaved fecha o modal', function () {
     $f = createD5Fixture();
 
-    $component = fillD5(openCreateD5($f), $f, 'none')->emit('hasEvidence', true)->call('save');
+    $component = fillD5(openCreateD5($f), $f, 'none')->dispatch('hasEvidence', true)->call('save');
 
     $component->assertSee('Anexar Arquivos na D5')
         ->assertDispatchedBrowserEvent('swal');
     expect($component->get('production'))->not->toBeNull();
 
-    $component->emit('evidenceSaved');
+    $component->dispatch('evidenceSaved');
     expect($component->get('production'))->toBeNull()->and($component->get('creatingD5'))->toBeFalse();
 });
 

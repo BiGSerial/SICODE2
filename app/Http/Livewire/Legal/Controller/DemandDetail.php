@@ -985,7 +985,7 @@ class DemandDetail extends Component
         }
 
         foreach ($this->uploadFiles as $index => $file) {
-            if ($file instanceof \Livewire\TemporaryUploadedFile && $file->getFilename() === $tmpFilename) {
+            if ($file instanceof \Livewire\Features\SupportFileUploads\TemporaryUploadedFile && $file->getFilename() === $tmpFilename) {
                 $file->delete();
                 $this->removeQueuedFile($index);
 

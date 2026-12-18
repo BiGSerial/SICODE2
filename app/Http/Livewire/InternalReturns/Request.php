@@ -33,7 +33,7 @@ class Request extends Component
 
     public string $message = '';
 
-    /** @var array<int, \Livewire\TemporaryUploadedFile> */
+    /** @var array<int, \Livewire\Features\SupportFileUploads\TemporaryUploadedFile> */
     public $attachments = [];
 
     /** Correção da ADS pedida pela Medição: [partner, fiscal] (ids das leituras). Gravada só quando o RI é aberto. */

@@ -110,7 +110,7 @@ it('correção da ADS: o RI abre preenchido para a Fiscalização e a decisão s
         ->call('open', $this->measurement->id, $wr->id)
         ->call('requestCorrection')
         ->assertSet('workReportId', null)
-        ->assertEmitted('openRequestRi', fn ($e, $params) => $params[0] === $this->measurement->id && $params[2] === 'fiscalizacao' && $params[3] === ['partner' => $partner->id, 'fiscal' => $fiscal->id] && str_contains($params[1], '10057221'));
+        ->assertDispatched('openRequestRi', fn ($e, $params) => $params[0] === $this->measurement->id && $params[2] === 'fiscalizacao' && $params[3] === ['partner' => $partner->id, 'fiscal' => $fiscal->id] && str_contains($params[1], '10057221'));
 
     // Abriu e desistiu: nada gravado.
     Livewire::actingAs($this->measurer)->test(Request::class)

@@ -8,7 +8,8 @@ use App\Services\Files\EvidenceFileService;
 use App\Services\Payment\CancellationRequestService;
 use App\Support\Errors\{ErrorCode, UnexpectedError};
 use Illuminate\Support\Facades\{Auth, Validator};
-use Livewire\{Component, TemporaryUploadedFile, WithFileUploads};
+use Livewire\{Component, WithFileUploads};
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 

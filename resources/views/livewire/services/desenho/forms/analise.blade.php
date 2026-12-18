@@ -134,7 +134,7 @@
                                         <div class="small text-muted">Sem mensagens ainda nesta rodada.</div>
                                     @endforelse
                                 </div>
-                                <textarea class="form-control mt-2" rows="2" wire:model.defer="newContestationMessage" placeholder="Escreva uma mensagem"></textarea>
+                                <textarea class="form-control mt-2" rows="2" wire:model="newContestationMessage" placeholder="Escreva uma mensagem"></textarea>
                                 <button type="button" class="btn btn-sm btn-outline-primary mt-2" wire:click="addContestationMessage">Enviar mensagem</button>
                             </div>
                         </div>
@@ -155,7 +155,7 @@
                                     <div class="row g-2 mb-3">
                                         <div class="col-md-5">
                                             <label class="form-label mb-1">Filtrar por ref:</label>
-                                            <select class="form-select form-select-sm" wire:model="selectedReviewPointFilter">
+                                            <select class="form-select form-select-sm" wire:model.live="selectedReviewPointFilter">
                                                 <option value="">Todas as refs</option>
                                                 @foreach ($this->availableReviewPoints as $point)
                                                     <option value="{{ $point }}">{{ $point }}</option>
@@ -331,7 +331,7 @@
                             <div class="row g-3 align-items-end">
                                 <div class="col-lg-4">
                                     <label class="form-label fw-semibold">Finalidade</label>
-                                    <select class="form-select @error('preresult') is-invalid @enderror" wire:model="preresult"
+                                    <select class="form-select @error('preresult') is-invalid @enderror" wire:model.live="preresult"
                                         @disabled($production && (int) $production->status === \App\Models\Production::STATUS_REJECTED_PROJECT_REVIEW)>
                                         @if ($production->d5)
                                             <option value="RESOLUCAO INTERNA">RESOLUÇÃO INTERNA (RI)</option>
@@ -352,7 +352,7 @@
                                 <div class="col-md-3">
                                     <label class="form-label fw-semibold">Postes</label>
                                     <input type="number" min="0" max="300" class="form-control @error('postes') is-invalid @enderror"
-                                        wire:model="postes" @disabled(($preresult !== 'NORMAL' && $preresult !== 'REVALIDACAO') || in_array($conclusion, ['ARQUIVADO', 'RETORNADO LEVANTAMENTO']))>
+                                        wire:model.live="postes" @disabled(($preresult !== 'NORMAL' && $preresult !== 'REVALIDACAO') || in_array($conclusion, ['ARQUIVADO', 'RETORNADO LEVANTAMENTO']))>
                                     @error('postes')
                                         <div class="invalid-feedback">{{ $message }}</div>
                                     @enderror
@@ -360,7 +360,7 @@
 
                                 <div class="col-md-5">
                                     <label class="form-label fw-semibold">Conclusão</label>
-                                    <select class="form-select @error('conclusion') is-invalid @enderror" wire:model="conclusion">
+                                    <select class="form-select @error('conclusion') is-invalid @enderror" wire:model.live="conclusion">
                                         <option value="">Selecione...</option>
                                         <x-conclusion-options :list="$production->d5 ? 'retorno_interno' : 'desenho'" :current="$conclusion" />
                                     </select>
@@ -373,19 +373,19 @@
                             <div class="row g-3 mt-2">
                                 @if (($preresult === 'NORMAL' || $preresult === 'REVALIDACAO') && !$production->d5)
                                     <div class="col-auto form-check ms-2">
-                                        <input class="form-check-input @error('eo') is-invalid @enderror" type="checkbox" wire:model="eo" id="eoCheck">
+                                        <input class="form-check-input @error('eo') is-invalid @enderror" type="checkbox" wire:model.live="eo" id="eoCheck">
                                         <label class="form-check-label" for="eoCheck">EO</label>
                                     </div>
                                     <div class="col-auto form-check">
-                                        <input class="form-check-input @error('iproject') is-invalid @enderror" type="checkbox" wire:model="iproject" id="ipCheck">
+                                        <input class="form-check-input @error('iproject') is-invalid @enderror" type="checkbox" wire:model.live="iproject" id="ipCheck">
                                         <label class="form-check-label" for="ipCheck">iProject</label>
                                     </div>
                                     <div class="col-auto form-check">
-                                        <input class="form-check-input @error('cad') is-invalid @enderror" type="checkbox" wire:model="cad" id="cadCheck">
+                                        <input class="form-check-input @error('cad') is-invalid @enderror" type="checkbox" wire:model.live="cad" id="cadCheck">
                                         <label class="form-check-label" for="cadCheck">AutoCad</label>
                                     </div>
                                     <div class="col-auto form-check">
-                                        <input class="form-check-input @error('cadastro') is-invalid @enderror" type="checkbox" wire:model="cadastro" id="cadCadastroCheck">
+                                        <input class="form-check-input @error('cadastro') is-invalid @enderror" type="checkbox" wire:model.live="cadastro" id="cadCadastroCheck">
                                         <label class="form-check-label" for="cadCadastroCheck">Cadastro</label>
                                     </div>
                                 @endif
@@ -393,7 +393,7 @@
                                 @if ($cadastro)
                                     <div class="col-md-3">
                                         <label class="form-label fw-semibold">Postes Cadastro</label>
-                                        <input type="number" min="0" max="300" class="form-control @error('postes_c') is-invalid @enderror" wire:model="postes_c">
+                                        <input type="number" min="0" max="300" class="form-control @error('postes_c') is-invalid @enderror" wire:model.live="postes_c">
                                         @error('postes_c')
                                             <div class="invalid-feedback">{{ $message }}</div>
                                         @enderror
@@ -445,7 +445,7 @@
                                 <div class="col-md-3">
                                     <label class="form-label">Número da ordem</label>
                                     <input type="text" class="form-control @error('order_input_number') is-invalid @enderror"
-                                        wire:model.defer="order_input_number" data-order-number-field>
+                                        wire:model="order_input_number" data-order-number-field>
                                     <div class="invalid-feedback d-none" data-order-number-feedback>
                                         Número da ordem inválido.
                                     </div>
@@ -456,7 +456,7 @@
                                 <div class="col-md-2">
                                     <label class="form-label">Custo total</label>
                                     <input type="text" class="form-control @error('order_input_total') is-invalid @enderror"
-                                        wire:model.defer="order_input_total" inputmode="decimal" data-br-money data-order-field="total">
+                                        wire:model="order_input_total" inputmode="decimal" data-br-money data-order-field="total">
                                     @error('order_input_total')
                                         <div class="invalid-feedback">{{ $message }}</div>
                                     @enderror
@@ -464,7 +464,7 @@
                                 <div class="col-md-2">
                                     <label class="form-label">Custo empresa</label>
                                     <input type="text" class="form-control @error('order_input_company') is-invalid @enderror"
-                                        wire:model.defer="order_input_company" inputmode="decimal" data-br-money data-order-field="company">
+                                        wire:model="order_input_company" inputmode="decimal" data-br-money data-order-field="company">
                                     @error('order_input_company')
                                         <div class="invalid-feedback">{{ $message }}</div>
                                     @enderror
@@ -472,7 +472,7 @@
                                 <div class="col-md-2">
                                     <label class="form-label">Custo cliente</label>
                                     <input type="text" class="form-control @error('order_input_client') is-invalid @enderror"
-                                        wire:model.defer="order_input_client" inputmode="decimal" data-br-money data-order-field="client">
+                                        wire:model="order_input_client" inputmode="decimal" data-br-money data-order-field="client">
                                     @error('order_input_client')
                                         <div class="invalid-feedback">{{ $message }}</div>
                                     @enderror
@@ -507,21 +507,21 @@
                                                 </td>
                                                 <td>
                                                     <input type="text" class="form-control form-control-sm @error('reviewOrders.' . $idx . '.total_cost') is-invalid @enderror"
-                                                        wire:model.defer="reviewOrders.{{ $idx }}.total_cost" data-br-money inputmode="decimal" data-order-field="total">
+                                                        wire:model="reviewOrders.{{ $idx }}.total_cost" data-br-money inputmode="decimal" data-order-field="total">
                                                     @error('reviewOrders.' . $idx . '.total_cost')
                                                         <div class="invalid-feedback d-block">{{ $message }}</div>
                                                     @enderror
                                                 </td>
                                                 <td>
                                                     <input type="text" class="form-control form-control-sm @error('reviewOrders.' . $idx . '.company_cost') is-invalid @enderror"
-                                                        wire:model.defer="reviewOrders.{{ $idx }}.company_cost" data-br-money inputmode="decimal" data-order-field="company">
+                                                        wire:model="reviewOrders.{{ $idx }}.company_cost" data-br-money inputmode="decimal" data-order-field="company">
                                                     @error('reviewOrders.' . $idx . '.company_cost')
                                                         <div class="invalid-feedback d-block">{{ $message }}</div>
                                                     @enderror
                                                 </td>
                                                 <td>
                                                     <input type="text" class="form-control form-control-sm @error('reviewOrders.' . $idx . '.client_cost') is-invalid @enderror"
-                                                        wire:model.defer="reviewOrders.{{ $idx }}.client_cost" data-br-money inputmode="decimal" data-order-field="client">
+                                                        wire:model="reviewOrders.{{ $idx }}.client_cost" data-br-money inputmode="decimal" data-order-field="client">
                                                     @error('reviewOrders.' . $idx . '.client_cost')
                                                         <div class="invalid-feedback d-block">{{ $message }}</div>
                                                     @enderror
@@ -561,7 +561,7 @@
                                 <div class="row g-2 mb-3">
                                     <div class="col-md-5">
                                         <label class="form-label mb-1">Filtrar por ref:</label>
-                                        <select class="form-select form-select-sm" wire:model="selectedReviewPointFilter">
+                                        <select class="form-select form-select-sm" wire:model.live="selectedReviewPointFilter">
                                             <option value="">Todas as refs</option>
                                             @foreach ($this->availableReviewPoints as $point)
                                                 <option value="{{ $point }}">{{ $point }}</option>
@@ -684,7 +684,7 @@
                                     <div class="small text-muted">Sem mensagens ainda nesta rodada.</div>
                                 @endforelse
                             </div>
-                            <textarea class="form-control mt-2" rows="2" wire:model.defer="newContestationMessage" placeholder="Escreva uma mensagem"></textarea>
+                            <textarea class="form-control mt-2" rows="2" wire:model="newContestationMessage" placeholder="Escreva uma mensagem"></textarea>
                             <button type="button" class="btn btn-sm btn-outline-primary mt-2" wire:click="addContestationMessage">Enviar mensagem</button>
                         </div>
                 </div>
@@ -706,7 +706,7 @@
                                 <div class="col-12 col-md-5 col-xl-4">
                                     <label class="form-label fw-semibold">Depende de Órgão Externo?</label>
                                     <select class="form-select @error('externalOrganDependency') is-invalid @enderror"
-                                        wire:model="externalOrganDependency">
+                                        wire:model.live="externalOrganDependency">
                                         <option value="">Selecione</option>
                                         <option value="SIM">Sim</option>
                                         <option value="NAO">Não</option>
@@ -718,7 +718,7 @@
                                 @if ($externalOrganDependency === 'SIM')
                                     <div class="col-12 col-md-4 col-xl-3">
                                         <label class="form-label fw-semibold">Tipo de Entidade</label>
-                                        <select class="form-select" wire:model="selectedExternalEntityTypeId">
+                                        <select class="form-select" wire:model.live="selectedExternalEntityTypeId">
                                             <option value="">Todos</option>
                                             @foreach ($this->externalEntityTypeOptions as $type)
                                                 <option value="{{ $type->id }}">{{ $type->name }}</option>
@@ -729,7 +729,7 @@
                                         <label class="form-label fw-semibold">Órgão(s) Externo(s)</label>
                                         <select multiple size="6"
                                             class="form-select @error('selectedExternalEntityIds') is-invalid @enderror"
-                                            wire:model.defer="selectedExternalEntityIds">
+                                            wire:model="selectedExternalEntityIds">
                                             @foreach ($this->externalEntityOptions as $entity)
                                                 <option value="{{ $entity->id }}">
                                                     {{ $entity->nick ? $entity->nick . ' - ' : '' }}{{ $entity->name }}
@@ -746,7 +746,7 @@
 
                         <div class="mt-4">
                             <label class="form-label fw-semibold">Informações Adicionais</label>
-                            <textarea class="form-control" rows="6" wire:model.defer="info"></textarea>
+                            <textarea class="form-control" rows="6" wire:model="info"></textarea>
                         </div>
                     </div>
             </div>
@@ -1100,7 +1100,7 @@
             });
         }
 
-        document.addEventListener('livewire:load', function() {
+        document.addEventListener('livewire:initialized', function() {
             bindBrMoneyMasks();
             bindOrderAutoFill();
             bindOrderNumberGuard();

@@ -76,7 +76,7 @@
         $isDeadlineOverdue = $deadlineAt?->isPast() ?? false;
         $slaCardClass = !$deadlineAt ? 'sla-none' : ($isDeadlineOverdue ? 'sla-danger' : ($deadlineAt->lte(now()->addDay()) ? 'sla-warn' : 'sla-ok'));
         $heroBannerType = $deadlineAt ? ($isDeadlineOverdue ? 'overdue' : ($deadlineAt->lte(now()->addDay()) ? 'warn' : null)) : null;
-        $heroBannerDays = $isDeadlineOverdue ? (int) now()->diffInDays($deadlineAt) : null;
+        $heroBannerDays = $isDeadlineOverdue ? (int) now()->diffInDays($deadlineAt, true) : null;
         $controllerName = $subdemand->createdBy?->name ?? data_get($subdemand->metadata ?? [], 'controller_name') ?? 'Controlador';
         $controllerInitial = mb_strtoupper(mb_substr($controllerName, 0, 1));
         $queuedCount = is_array($uploadFiles ?? null) ? count($uploadFiles) : 0;
@@ -289,12 +289,12 @@
                             @if(session('success'))<div class="alert alert-success py-2">{{ session('success') }}</div>@endif
                             <div class="mb-2">
                                 <label class="form-label small fw-semibold">Seu nome *</label>
-                                <input type="text" class="form-control form-control-sm" wire:model="executorName">
+                                <input type="text" class="form-control form-control-sm" wire:model.live="executorName">
                                 @error('executorName') <div class="small text-danger mt-1">{{ $message }}</div> @enderror
                             </div>
                             <div class="mb-2">
                                 <label class="form-label small fw-semibold">Mensagem da resposta</label>
-                                <textarea class="form-control form-control-sm" rows="5" wire:model="comment" placeholder="Descreva o retorno da subdemanda..."></textarea>
+                                <textarea class="form-control form-control-sm" rows="5" wire:model.live="comment" placeholder="Descreva o retorno da subdemanda..."></textarea>
                                 @error('comment') <div class="small text-danger mt-1">{{ $message }}</div> @enderror
                             </div>
                             {{-- Envio no padrão: <x-ops.dropzone> (arrastar, barra, remover antes de enviar) + nome de cada arquivo --}}
@@ -307,7 +307,7 @@
                                     <div class="queue-list">
                                         @foreach($uploadFiles as $i => $file)
                                             <div class="queue-item" wire:key="legal-queue-{{ $file->getFilename() }}">
-                                                <input type="text" class="form-control form-control-sm" wire:model.defer="uploadNames.{{ $i }}"
+                                                <input type="text" class="form-control form-control-sm" wire:model="uploadNames.{{ $i }}"
                                                     placeholder="{{ $file->getClientOriginalName() }}" aria-label="Nome de {{ $file->getClientOriginalName() }}">
                                             </div>
                                         @endforeach
@@ -333,7 +333,7 @@
         }
 
         document.addEventListener('DOMContentLoaded', scrollLegalChatsToBottom);
-        document.addEventListener('livewire:load', function () {
+        document.addEventListener('livewire:initialized', function () {
             scrollLegalChatsToBottom();
             if (window.Livewire) {
                 Livewire.hook('message.processed', scrollLegalChatsToBottom);

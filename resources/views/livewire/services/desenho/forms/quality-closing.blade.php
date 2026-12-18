@@ -94,7 +94,7 @@
                                         @endif
                                         @if ($entry->status === 'ISSUE')
                                             @unless ($detailsOnly)
-                                                <textarea class="form-control form-control-sm mb-1 @error('answers.' . $entry->id) is-invalid @enderror" rows="2" wire:model.defer="answers.{{ $entry->id }}" placeholder="Como este apontamento foi tratado?"></textarea>
+                                                <textarea class="form-control form-control-sm mb-1 @error('answers.' . $entry->id) is-invalid @enderror" rows="2" wire:model="answers.{{ $entry->id }}" placeholder="Como este apontamento foi tratado?"></textarea>
                                                 @error('answers.' . $entry->id)<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                                                 <button type="button" class="btn btn-sm btn-outline-success" wire:click="answerEntry({{ $entry->id }})" wire:loading.attr="disabled"><i class="ri-checkbox-circle-line"></i> Marcar como respondido</button>
                                             @endunless
@@ -214,21 +214,21 @@
                                     <label class="form-label fw-semibold" for="survey-input-postes">Postes <span class="text-danger">*</span></label>
                                     <input id="survey-input-postes" type="number" min="0" max="500" class="form-control border border-1" wire:model.lazy="postes">
                                 </div>
-                                <div class="col-md-3"><x-survey.select label="Depende de órgão externo" wire:model="doe" :options="SelectOptions::getSurveyDoe()" /></div>
-                                <div class="col-md-3"><x-survey.select label="Interferência em vegetação" wire:model="ma" :options="SelectOptions::getSurveyYesNo()" /></div>
-                                <div class="col-md-3"><x-survey.select label="Conclusão" wire:model="conclusion" :options="$conclusions" /></div>
-                                <div class="col-md-3"><x-survey.select label="Não executado (NE)?" wire:model="ne" :options="SelectOptions::getSurveyYesNo()" /></div>
+                                <div class="col-md-3"><x-survey.select label="Depende de órgão externo" wire:model.live="doe" :options="SelectOptions::getSurveyDoe()" /></div>
+                                <div class="col-md-3"><x-survey.select label="Interferência em vegetação" wire:model.live="ma" :options="SelectOptions::getSurveyYesNo()" /></div>
+                                <div class="col-md-3"><x-survey.select label="Conclusão" wire:model.live="conclusion" :options="$conclusions" /></div>
+                                <div class="col-md-3"><x-survey.select label="Não executado (NE)?" wire:model.live="ne" :options="SelectOptions::getSurveyYesNo()" /></div>
                                 @if ($ne === 'SIM')
                                     @php
                                         $neCauses = collect($neReasons->firstWhere('id', (int) $neReasonId)?->Causes ?? []);
                                     @endphp
-                                    <div class="col-md-5"><x-survey.select label="Motivo" wire:model="neReasonId" :options="$neReasons" /></div>
+                                    <div class="col-md-5"><x-survey.select label="Motivo" wire:model.live="neReasonId" :options="$neReasons" /></div>
                                     @if ($neCauses->isNotEmpty())
-                                        <div class="col-md-4"><x-survey.select label="Causa" wire:model="neCauseId" :options="$neCauses" /></div>
+                                        <div class="col-md-4"><x-survey.select label="Causa" wire:model.live="neCauseId" :options="$neCauses" /></div>
                                     @endif
                                 @endif
                                 <div class="col-12 d-flex align-items-center gap-3 flex-wrap">
-                                    <div class="form-check mb-0"><input class="form-check-input" type="checkbox" wire:model="cadastro" id="qCadastro"><label class="form-check-label" for="qCadastro">Cadastro</label></div>
+                                    <div class="form-check mb-0"><input class="form-check-input" type="checkbox" wire:model.live="cadastro" id="qCadastro"><label class="form-check-label" for="qCadastro">Cadastro</label></div>
                                     @if ($cadastro)
                                         <div class="quality-closing-postes-c"><label class="form-label mb-1 fw-semibold">Postes do cadastro <span class="text-danger">*</span></label><input type="number" min="0" max="500" class="form-control" wire:model.lazy="postesC"></div>
                                     @endif
@@ -285,7 +285,7 @@
                             <p class="small text-muted">Os arquivos anexados aqui são associados à atividade, como no encerramento normal. Marque os que compõem esta rodada; os enviados agora já vêm marcados.</p>
                             @forelse ($files as $file)
                                 <label class="d-flex gap-2 align-items-center border-bottom py-2" wire:key="quality-file-{{ $file['id'] }}">
-                                    <input type="checkbox" class="form-check-input mt-0" value="{{ $file['id'] }}" wire:model="selectedFileIds">
+                                    <input type="checkbox" class="form-check-input mt-0" value="{{ $file['id'] }}" wire:model.live="selectedFileIds">
                                     <span>{{ $file['name'] }}</span>
                                     @if ($file['is_new'])
                                         <span class="badge text-bg-success">Nova</span>
@@ -302,7 +302,7 @@
                     </div>
 
                     <label class="form-label fw-bold">Observações para o N1</label>
-                    <textarea class="form-control mb-3" rows="4" wire:model.defer="observation" placeholder="Descreva o que foi feito ou corrigido nesta rodada."></textarea>
+                    <textarea class="form-control mb-3" rows="4" wire:model="observation" placeholder="Descreva o que foi feito ou corrigido nesta rodada."></textarea>
 
                     <x-ops.finish-steps :steps="$this->finishSteps" />
 
@@ -416,7 +416,7 @@
                     calculate(scope);
                 });
 
-                document.addEventListener('livewire:load', () => {
+                document.addEventListener('livewire:initialized', () => {
                     bind();
                     Livewire.hook('message.processed', bind);
                 });

@@ -59,7 +59,7 @@
                         <div class="mb-3 col-3">
                             <label for="inputPassword" class="col-sm-12 col-form-label">Postes:</label>
                             <input type="number" min="0" max="500"
-                                class="form-control border border-secondary" wire:model.defer="postes">
+                                class="form-control border border-secondary" wire:model="postes">
                         </div>
 
 
@@ -67,7 +67,7 @@
                         <div class="mb-3 col-3" data-tour="comissionamentoencerrar.conclusao">
                             <label for="inputPassword" class="col-sm-12 col-form-label">Conclusão:</label>
                             <select class="form-select border border-secondary" aria-label="Default select example"
-                                wire:model="conclusion">
+                                wire:model.live="conclusion">
                                 <option value="0" selected>Selecione</option>
 
                                 <x-conclusion-options list="comissionamento" :current="$conclusion" />
@@ -79,7 +79,7 @@
                         <div class="mb-3">
                             <label for="inputPassword" class="col-sm-12 col-form-label">Informações: <span
                                     class="fw-bold"><i class="ri-file-copy-line copyButton" data-id="infoTextArea2"></i></span></label>
-                            <textarea id="infoTextArea2" class="form-control border border-secondary" rows="8" wire:model.defer="info"></textarea>
+                            <textarea id="infoTextArea2" class="form-control border border-secondary" rows="8" wire:model="info"></textarea>
                         </div>
 
 

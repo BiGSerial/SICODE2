@@ -103,7 +103,7 @@ const scan = () => {
 };
 
 document.addEventListener('DOMContentLoaded', scan);
-document.addEventListener('livewire:load', () => {
+document.addEventListener('livewire:initialized', () => {
     scan();
     window.Livewire?.hook?.('message.processed', () => setTimeout(scan, 0));
 });

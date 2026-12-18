@@ -384,7 +384,7 @@ class QualityScreensFeatureTest extends TestCase
         $component->set('files', [\Illuminate\Http\UploadedFile::fake()->create("{$note}_d.pdf", 50, 'application/pdf')]);
         $this->assertCount(4, $component->get('tempFiles'));
 
-        $component->call('saveFiles')->assertEmitted('savedFiles');
+        $component->call('saveFiles')->assertDispatched('savedFiles');
         $this->assertSame(4, File::where('note_id', $this->note->id)->count());
     }
 

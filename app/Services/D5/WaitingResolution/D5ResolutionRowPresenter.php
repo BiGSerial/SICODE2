@@ -87,7 +87,7 @@ final class D5ResolutionRowPresenter
     /** Colunas comuns aos dois perfis; `since` é a data de onde contam os dias parada. */
     private function baseRow(FiveNote $five, ?CarbonInterface $since, string $sinceWhat): array
     {
-        $days = $since ? (int) $since->diffInDays(now()) : null;
+        $days = $since ? (int) $since->diffInDays(now(), true) : null;
 
         return [
             'id'          => (int) $five->id,

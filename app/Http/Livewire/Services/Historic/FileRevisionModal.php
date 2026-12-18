@@ -278,7 +278,7 @@ class FileRevisionModal extends Component
             ]);
 
             $this->dispatchBrowserEvent('confirm-file-revision-upload', [
-                'componentId' => $this->id,
+                'componentId' => $this->getId(),
                 'currentName' => 'Novo arquivo',
                 'nextName'    => 'Criar novo grupo por tipo ' . $this->uploadType,
                 'mode'        => 'new',
@@ -305,7 +305,7 @@ class FileRevisionModal extends Component
             }
 
             $this->dispatchBrowserEvent('confirm-file-revision-upload', [
-                'componentId' => $this->id,
+                'componentId' => $this->getId(),
                 'currentName' => $selected->file_name,
                 'nextName'    => 'Adicionar ' . count($uploads) . ' folha(s)',
                 'mode'        => 'append',
@@ -328,7 +328,7 @@ class FileRevisionModal extends Component
         }
 
         $this->dispatchBrowserEvent('confirm-file-revision-upload', [
-            'componentId' => $this->id,
+            'componentId' => $this->getId(),
             'currentName' => $selected->file_name,
             'nextName'    => $this->nextName,
         ]);

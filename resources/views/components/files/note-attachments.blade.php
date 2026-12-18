@@ -42,9 +42,9 @@
     $allIds  = $idsBy->flatten()->values()->all();
 
     $actions = $isSuperAdm ? [
-        ['icon' => 'ri-pencil-line', 'label' => 'Editar arquivo', 'call' => "\$emitTo('files.manager.fileedit', 'editFile', {id})"],
+        ['icon' => 'ri-pencil-line', 'label' => 'Editar arquivo', 'call' => "\$dispatchTo('files.manager.fileedit', 'editFile', [{id}])"],
         // A confirmação é do próprio Fileedit (deleteFile → alerta), como antes.
-        ['icon' => 'ri-delete-bin-line', 'label' => 'Excluir arquivo', 'call' => "\$emitTo('files.manager.fileedit', 'deleteFile', {id})", 'danger' => true],
+        ['icon' => 'ri-delete-bin-line', 'label' => 'Excluir arquivo', 'call' => "\$dispatchTo('files.manager.fileedit', 'deleteFile', [{id}])", 'danger' => true],
     ] : [];
 
     $gallery = 'note-files-' . Str::random(6);

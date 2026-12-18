@@ -11,11 +11,11 @@
             ));
         @endphp
         <x-ops.modal title="Enviar arquivos" :eyebrow="$eyebrow" close="closeAll" size="modal-lg" tour="arquivo-enviar">
-            <form wire:submit.prevent="saveFiles" id="files-create-form">
+            <form wire:submit="saveFiles" id="files-create-form">
                 <div class="row g-3" data-tour="arquivoenviar.tipo">
                     <div class="col-12 col-md-6">
                         <label for="upload_type" class="form-label">Tipo de envio</label>
-                        <select class="form-select @error('uploadType') is-invalid @enderror" id="upload_type" wire:model="uploadType" required>
+                        <select class="form-select @error('uploadType') is-invalid @enderror" id="upload_type" wire:model.live="uploadType" required>
                             <option value="">Selecione o tipo</option>
                             <option value="CROQUI">Croqui</option>
                             <option value="PROJETO">Projeto</option>
@@ -27,7 +27,7 @@
                     </div>
                     <div class="col-12 col-md-6">
                         <label for="service_id" class="form-label">Serviço</label>
-                        <select class="form-select @error('service_id') is-invalid @enderror" id="service_id" wire:model="service_id">
+                        <select class="form-select @error('service_id') is-invalid @enderror" id="service_id" wire:model.live="service_id">
                             <option value="">Selecione um serviço</option>
                             @foreach ($services ?? [] as $service)
                                 <option value="{{ $service->uuid }}">{{ $service->service }}</option>

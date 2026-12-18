@@ -21,11 +21,11 @@
 
     <section class="ops-toolbar" aria-label="Filtros das cartas">
         <div class="ops-toolbar-row">
-            <x-ops.search wire:model.debounce.500ms="search" placeholder="Nota/OV…" label="Buscar carta" />
+            <x-ops.search wire:model.live.debounce.500ms="search" placeholder="Nota/OV…" label="Buscar carta" />
 
             <span class="d-flex flex-wrap align-items-center gap-2" data-tour="carta.periodo">
                 <label class="ops-toolbar-label" for="letterMonth">Liberada em</label>
-                <input type="month" id="letterMonth" class="form-control form-control-sm w-auto" wire:model="month" max="{{ now()->format('Y-m') }}">
+                <input type="month" id="letterMonth" class="form-control form-control-sm w-auto" wire:model.live="month" max="{{ now()->format('Y-m') }}">
                 <label class="ops-toolbar-label" for="letterDateIn">De</label>
                 <input type="date" id="letterDateIn" class="form-control form-control-sm w-auto" wire:model.lazy="date_in">
                 <label class="ops-toolbar-label" for="letterDateOut">Até</label>
@@ -162,12 +162,12 @@
             <div class="row g-3">
                 <div class="col-md-7" data-tour="recebimento.nome">
                     <label class="form-label fw-semibold text-uppercase small" for="letterSignedName">Nome completo de quem recebe</label>
-                    <input type="text" id="letterSignedName" class="form-control" maxlength="255" autocomplete="name" wire:model.defer="signedName" placeholder="Nome e sobrenome">
+                    <input type="text" id="letterSignedName" class="form-control" maxlength="255" autocomplete="name" wire:model="signedName" placeholder="Nome e sobrenome">
                     <div class="form-text">Usuário logado: {{ auth()->user()->name }}</div>
                 </div>
                 <div class="col-md-5 d-flex align-items-end">
                     <div class="form-check" data-tour="recebimento.aceite">
-                        <input class="form-check-input" type="checkbox" id="letterAccepted" wire:model.defer="accepted">
+                        <input class="form-check-input" type="checkbox" id="letterAccepted" wire:model="accepted">
                         <label class="form-check-label" for="letterAccepted">Li e aceito a declaração de recebimento</label>
                     </div>
                 </div>

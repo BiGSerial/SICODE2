@@ -7,7 +7,7 @@
 
     <div class="mb-3">
         <div class="form-floating">
-            <select wire:model="selectedType" class="form-select @error('selectedType') is-invalid @enderror">
+            <select wire:model.live="selectedType" class="form-select @error('selectedType') is-invalid @enderror">
                 <option value="">— selecione —</option>
                 @foreach (SelectOptions::getProtocolReasons() as $type)
                     <option value="{{ $type->{$uploadColValue} }}">

@@ -88,7 +88,7 @@
         @if (in_array($status, ['outdated', 'correction'], true) && $showKeep)
             <div class="ads-delivery__keep">
                 <label class="form-label" for="ads-keep-reason">Por que a ADS que você entregou continua valendo? <span class="close-required">*</span></label>
-                <textarea id="ads-keep-reason" rows="3" class="form-control @error('keepReason') is-invalid @enderror" wire:model.defer="keepReason"
+                <textarea id="ads-keep-reason" rows="3" class="form-control @error('keepReason') is-invalid @enderror" wire:model="keepReason"
                     placeholder="Mínimo de {{ $minKeep }} caracteres. Fica no histórico."></textarea>
                 @error('keepReason')
                     <div class="invalid-feedback">{{ $message }}</div>

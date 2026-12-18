@@ -353,14 +353,14 @@
                             <div class="row g-3">
                                 <div class="col-12">
                                     <label class="form-label">Decisão</label>
-                                    <select class="form-select" wire:model="decision">
+                                    <select class="form-select" wire:model.live="decision">
                                         <option value="APPROVED">Autorizar cancelamento</option>
                                         <option value="REJECTED">Rejeitar cancelamento</option>
                                     </select>
                                 </div>
                                 <div class="col-12">
                                     <label class="form-label">Justificativa da decisão</label>
-                                    <textarea class="form-control" rows="5" wire:model.defer="reason"></textarea>
+                                    <textarea class="form-control" rows="5" wire:model="reason"></textarea>
                                     @error('reason')<span class="text-danger small">{{ $message }}</span>@enderror
                                 </div>
                                 <div class="col-12">

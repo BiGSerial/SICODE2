@@ -19,7 +19,7 @@
                             $daysDifference = 0;
 
                             if ($dueDate) {
-                                $daysDifference = $today->diffInDays($dueDate);
+                                $daysDifference = (int) $today->diffInDays($dueDate, true);
                                 if ($dueDate->isBefore($today)) {
                                     $daysDifference *= -1;
                                 }
@@ -303,7 +303,7 @@
                                                 <div class="col-md-4">
                                                     <label class="form-label">Decisão</label>
                                                     <select class="form-select form-select-sm border border-secondary"
-                                                        wire:model.defer="decision">
+                                                        wire:model="decision">
                                                         @foreach (\App\Helpers\SelectOptions::getResponserOptions() as $options)
                                                             <option @once selected @endonce
                                                                 value="{{ $options->value }}">{{ $options->info }}
@@ -313,7 +313,7 @@
                                                 </div>
                                                 <div class="col-md-8">
                                                     <label class="form-label">Texto Descritivo</label>
-                                                    <textarea class="form-control border border-secondary" rows="3" wire:model.defer="responser"></textarea>
+                                                    <textarea class="form-control border border-secondary" rows="3" wire:model="responser"></textarea>
                                                 </div>
                                                 <div class="d-flex justify-content-end mt-3">
                                                     <button class="btn btn-sm btn-danger"
@@ -333,7 +333,7 @@
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
                         <button type="button" class="btn btn-primary" data-bs-dismiss="modal"
-                            wire:click="$emitTo('files.manager.create-viab-files', 'saveFiles')">Salvar</button>
+                            wire:click="$dispatchTo('files.manager.create-viab-files', 'saveFiles')">Salvar</button>
                     </div>
                 @endif
             </div>
