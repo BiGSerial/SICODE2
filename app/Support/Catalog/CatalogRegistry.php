@@ -2,7 +2,7 @@
 
 namespace App\Support\Catalog;
 
-use App\Models\{ActivityConclusion, CancellationCategory, Category, ConclusionList, ProjectReviewCategory, ProjectReviewItem, ProjectReviewSubcategory, QualityRejectionCategory, Subcategory, SurveyNeCause, SurveyNeReason, User};
+use App\Models\{ActivityConclusion, CancellationCategory, Category, ConclusionList, ProjectReviewCategory, ProjectReviewItem, ProjectReviewSubcategory, QualityRejectionCategory, Subcategory, SurveyNeCause, SurveyNeReason, User, WorkScheduleRestrictionReason, WorkScheduleServiceType};
 use App\Models\Closure\{ClosureIssueCategory, ClosureIssueSubcategory, ClosurePauseCategory};
 use App\Support\Conclusions\ConclusionDefaults;
 use Illuminate\Support\Facades\Gate;
@@ -29,6 +29,7 @@ final class CatalogRegistry
         'engenharia'   => ['label' => 'Engenharia', 'icon' => 'ri-compasses-2-line'],
         'levantamento' => ['label' => 'Levantamento', 'icon' => 'ri-map-pin-line'],
         'responsavel'  => ['label' => 'Responsável e retorno interno', 'icon' => 'ri-reply-line'],
+        'programacao'  => ['label' => 'Programação de obras', 'icon' => 'ri-calendar-event-line'],
         'pagamento'    => ['label' => 'Pagamento e despacho', 'icon' => 'ri-bank-card-line'],
         'qualidade'    => ['label' => 'Qualidade', 'icon' => 'ri-shield-check-line'],
         'encerramento' => ['label' => 'Encerramento', 'icon' => 'ri-lock-2-line'],
@@ -111,6 +112,38 @@ final class CatalogRegistry
                         'uppercase' => true, 'description' => true, 'uniqueAcross' => 'Category',
                         'flags'     => ['needFile' => ['label' => 'Exige arquivo', 'hint' => 'Quem usar esta subcategoria precisa anexar um arquivo.', 'icon' => 'ri-attachment-2', 'default' => false]],
                         'usage'     => ['Reclaims' => 'retornos'],
+                    ],
+                ],
+            ],
+
+            'programacao-servicos' => [
+                'label'     => 'Tipos de serviço',
+                'group'     => 'programacao',
+                'icon'      => 'ri-tools-line',
+                'hint'      => 'Tipo de serviço de cada programação da obra (a tela da obra lista nesta ordem).',
+                'consumers' => ['Programação: tela da obra'],
+                'can'       => fn (User $user) => Gate::forUser($user)->allows('work_schedule.manage'),
+                'levels'    => [
+                    [
+                        'label' => 'Tipo de serviço', 'plural' => 'Tipos de serviço', 'model' => WorkScheduleServiceType::class,
+                        'order' => 'display_order', 'active' => true,
+                        'usage' => ['Schedules' => 'programações'],
+                    ],
+                ],
+            ],
+
+            'programacao-restricoes' => [
+                'label'     => 'Motivos de restrição',
+                'group'     => 'programacao',
+                'icon'      => 'ri-error-warning-line',
+                'hint'      => 'Por que a programação não foi executada como planejado (reprogramação e execução parcial).',
+                'consumers' => ['Programação: reprogramar e confirmar execução'],
+                'can'       => fn (User $user) => Gate::forUser($user)->allows('work_schedule.manage'),
+                'levels'    => [
+                    [
+                        'label' => 'Motivo', 'plural' => 'Motivos', 'model' => WorkScheduleRestrictionReason::class,
+                        'order' => 'display_order', 'active' => true,
+                        'usage' => ['Schedules' => 'programações'],
                     ],
                 ],
             ],

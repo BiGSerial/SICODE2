@@ -45,6 +45,23 @@ class SicodeRules
         return self::boolRule('dispatch.payment.ignores_operation_40_after_operation_30_confirmed', false);
     }
 
+    /** Módulo Programação (docs/programacao/README.md): nasce desligado. Desligado, o menu, as telas e as permissões dele não existem para ninguém. */
+    public static function workScheduleEnabled(): bool
+    {
+        return self::boolRule('work_schedule.enabled', false);
+    }
+
+    /**
+     * Dias depois da data programada para a programação sem execução confirmada virar "sem retorno" (RN10, prazo a validar).
+     * Padrão 0: no dia seguinte ao programado.
+     */
+    public static function workScheduleNoReturnDays(): int
+    {
+        $value = self::databaseRule('work_schedule.no_return_days') ?? config('sicode.rules.' . self::ruleset() . '.work_schedule.no_return_days');
+
+        return is_numeric($value) && (int) $value >= 0 ? (int) $value : 0;
+    }
+
     public static function workReportFieldEnabled(string $field): bool
     {
         return self::boolRule("work_report.fields.{$field}", true);

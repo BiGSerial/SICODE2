@@ -5,6 +5,7 @@ namespace App\Http\Livewire\Admin\User\Actions;
 use App\Http\Livewire\Concerns\ShowsErrorAlert;
 use App\Models\{City, Company, Contract, Service, ServiceUser, User};
 use App\Services\Users\{UserAdminException, UserIdentityMatcher, UserListQuery, UserMatch};
+use App\Services\WorkSchedules\WorkScheduleActivity;
 use App\Support\Errors\ErrorCode;
 use App\Support\SicodeRules;
 use App\Support\Users\AccessMessage;
@@ -302,7 +303,7 @@ class Usuario extends Component
     {
         $contract = $value ? Contract::with('services')->find($value) : null;
 
-        $this->serviceList   = $contract?->services;
+        $this->serviceList   = $this->activityOptions($contract);
         $this->serviceSelect = null;
 
         if (!$contract) {
@@ -624,6 +625,11 @@ class Usuario extends Component
         $canDispatch = $this->profileCanDispatch();
 
         foreach ($contract->services as $service) {
+            // A Programação faz programador (docs/programacao/README.md, "Papéis"): só entra adicionada uma a uma, nunca em lote.
+            if ($service->folder === WorkScheduleActivity::FOLDER) {
+                continue;
+            }
+
             if ($this->user?->exists) {
                 $this->user->ToServices()->updateOrCreate(
                     ['service_id' => $service->uuid],
@@ -1050,17 +1056,29 @@ class Usuario extends Component
             ->all();
     }
 
+    /**
+     * Atividades que o select oferece: as do contrato e, para quem não é da parceira, a Programação, que se dá a quem a Administração
+     * quiser, de qualquer empresa (docs/programacao/README.md, "Quem vê o quê").
+     */
+    private function activityOptions(?Contract $contract)
+    {
+        $options = $contract ? $contract->services : collect();
+
+        if (!$this->user?->onlyparner && ($programacao = WorkScheduleActivity::service()) && !$options->contains('id', $programacao->id)) {
+            $options = $options->concat([$programacao]);
+        }
+
+        return $options->isEmpty() ? null : $options->sortBy('service')->values();
+    }
+
     public function render()
     {
         if (!$this->open || !$this->user) {
             return view('livewire.admin.user.actions.usuario', ['contractActivities' => collect(), 'serviceNames' => [], 'accessText' => '']);
         }
 
-        if ($this->contract && $contract = Contract::with('services')->find($this->contract)) {
-            $this->serviceList = $contract->services;
-        } else {
-            $this->serviceList = null;
-        }
+        $contract          = $this->contract ? Contract::with('services')->find($this->contract) : null;
+        $this->serviceList = $this->activityOptions($contract);
 
         $serviceNames = Service::query()
             ->whereIn('uuid', collect($this->temporaryServices)->pluck('service_id')->filter())
@@ -1068,7 +1086,7 @@ class Usuario extends Component
             ->all();
 
         return view('livewire.admin.user.actions.usuario', [
-            'contractActivities' => $this->serviceList ? $this->serviceList->sortBy('service')->values() : collect(),
+            'contractActivities' => $contract ? $contract->services->sortBy('service')->values() : collect(),
             'serviceNames'       => $serviceNames,
             'accessText'         => $this->user->exists
                 ? AccessMessage::for($this->user, $this->temporaryFirstPass ? true : null)

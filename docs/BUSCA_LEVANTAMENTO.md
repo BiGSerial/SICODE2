@@ -2,7 +2,7 @@
 
 > Gerado por `php artisan screens:inventory`. Não edite à mão: mude o menu (`*Nav`) ou `App\Support\Search\ScreenCatalog` e rode de novo.
 
-**215** telas · **26** funcionalidades · **20** tutoriais de tela
+**216** telas · **26** funcionalidades · **20** tutoriais de tela
 
 ## Administração
 
@@ -191,6 +191,7 @@
 | Aguardando resolução | Notas D5 · Portal da parceira | Notas D5 para a sua empresa resolver. |
 | Notas rejeitadas | Notas D5 · Portal da parceira | Notas D5 recusadas, para corrigir. |
 | Meu histórico | Notas D5 · Portal da parceira | Notas D5 que a sua empresa já resolveu. |
+| Obras para programar | Programação · Portal da parceira | Obras que o programador enviou à sua empresa: propor datas e informar a execução. |
 | Pendências | Portal da parceira | Pendências do Encerramento para a sua empresa. |
 | Meu histórico | Portal da parceira | Pendências do Encerramento já resolvidas. |
 | Usuários | Administração · Portal da parceira | Usuários da sua empresa: criar, editar e redefinir senha. |
@@ -382,6 +383,9 @@
 | `quality.n2:encerrar` | Obras decididas que falta encerrar. |
 | `quality.n2:com-n1` | Obras que você devolveu ao N1. |
 | `quality.n2:empresas` | A situação das obras por empresa. |
+| `work_schedule.pending` | Obras contratadas e liberadas que ainda não têm data: enviar à parceira ou programar. |
+| `work_schedule.sent` | Obras enviadas à parceira: aprovar datas, confirmar a execução e cobrar retorno. |
+| `work_schedule.members` | Quem programa e quem acompanha cada regional. |
 
 ## Fora da busca
 
@@ -443,6 +447,7 @@
 | `partner.closure.work.show` | Detalhe de um registro |
 | `partner.report.reinformWorkreport` | Formulário de um informe |
 | `partner.search.notes.legacy` | Endereço antigo |
+| `partner.work_schedule.work` | Detalhe de um registro |
 | `password.confirm` | Acesso ao sistema |
 | `password.request` | Acesso ao sistema |
 | `password.reset` | Acesso ao sistema |
@@ -501,3 +506,6 @@
 | `tests.productions` | Teste |
 | `wall.v1.screen` | Wall antigo |
 | `wall.v1.show` | Detalhe de um registro |
+| `work_schedule.find` | Busca da obra dentro da Programação |
+| `work_schedule.index` | Endereço do topo: leva a Sem programação |
+| `work_schedule.work` | Detalhe de um registro |

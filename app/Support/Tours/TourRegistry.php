@@ -34,6 +34,8 @@ class TourRegistry
 
     public const TOPIC_HELP = 'Em todas as telas';
 
+    public const TOPIC_SCHEDULE = 'Programação de obras';
+
     /** Tutorial do próprio "?": em todas as telas, abre em seguida ao primeiro tutorial da pessoa (resources/js/tours). */
     public const HELP = 'tutoriais';
 
@@ -135,6 +137,39 @@ class TourRegistry
                 ['anchor' => 'cons.situacao', 'title' => 'Filtre pela situação', 'text' => 'Cada cartão é uma etapa. Clique para ver só as obras dela e clique de novo para voltar a todas.', 'side' => 'bottom', 'rule' => 'Em obra recontratada, vale sempre a última viabilidade.'],
                 ['anchor' => 'cons.localizacao', 'title' => 'Com quem a obra está', 'text' => 'Mostra a área que tem a vez, como Validação de Projetos, RI Desenho, Empreiteira ou Construção. Passe o mouse para ver os detalhes.', 'side' => 'left'],
                 ['anchor' => 'cons.historico', 'title' => 'Veja a história inteira', 'text' => 'Abre a linha do tempo da obra, da validação do projeto até a contratação.', 'side' => 'left'],
+            ]),
+
+            new Tour('programacao-carteira', self::TOPIC_SCHEDULE, 'Como tirar obras da carteira', 'Envie à parceira para ela propor a data, ou programe direto.', ['work_schedule.pending'], '2027-03-31', [
+                ['anchor' => 'prog.cartoes', 'title' => 'Onde cada obra está', 'text' => 'Clique em um cartão para ver só as obras não enviadas, as que esperam a parceira ou as que têm data para aprovar.', 'side' => 'bottom'],
+                ['anchor' => 'prog.filtros', 'title' => 'Recorte a lista', 'text' => 'Filtre por empreiteira, regional, município, programador ou responsável.', 'side' => 'bottom', 'rule' => 'A lista já vem só com as obras das suas bases e das empresas sob a sua responsabilidade.'],
+                ['anchor' => 'prog.lista', 'title' => 'Marque as obras', 'text' => 'As que vencem antes vêm primeiro. Marque as que você quer mandar para a parceira.', 'side' => 'top'],
+                ['anchor' => 'prog.enviar', 'title' => 'Envie à parceira', 'text' => 'Ela passa a ver a obra no portal e propõe a data. A proposta volta para você aprovar.', 'side' => 'top', 'rule' => 'Só vai a obra que tem empreiteira contratada e nenhum pedido aberto.'],
+                ['anchor' => 'prog.abrir', 'title' => 'Abra a obra', 'text' => 'Na tela da obra você programa direto, sem passar pela parceira, e vê o histórico.', 'side' => 'left'],
+            ]),
+
+            new Tour('programacao-enviadas', self::TOPIC_SCHEDULE, 'Como acompanhar o que a parceira fez', 'Aprove as datas e confirme a execução.', ['work_schedule.sent'], '2027-03-31', [
+                ['anchor' => 'env.abas', 'title' => 'Uma aba para cada etapa', 'text' => 'Aguardando a parceira, Para aprovar, Programadas, Execução para confirmar, Sem retorno e Aguardando informe.', 'side' => 'bottom'],
+                ['anchor' => 'env.lista', 'title' => 'Aprove ou devolva', 'text' => 'Na aba Para aprovar, aprove em lote, ajuste e aprove, ou devolva com o motivo para ela propor outra data.', 'side' => 'top', 'rule' => 'A data só vira programação oficial depois que você aprova.'],
+                ['anchor' => 'env.confirmar', 'title' => 'Confirme a execução', 'text' => 'O que a parceira informou só conta depois da sua confirmação. Se estiver errado, devolva o informe.', 'side' => 'left', 'rule' => 'Abaixo do programado, a restrição é obrigatória.'],
+            ]),
+
+            new Tour('programacao-obra', self::TOPIC_SCHEDULE, 'Como programar a obra', 'Datas, execução e histórico em uma tela só.', ['work_schedule.work'], '2027-03-31', [
+                ['anchor' => 'obra.acoes', 'title' => 'Envie ou programe direto', 'text' => 'Enviar à parceira pede a data a ela. Programar direto registra a data já oficial.', 'side' => 'bottom', 'rule' => 'Só a Gestão e o programador da base ou da empresa da obra alteram; o responsável só acompanha.'],
+                ['anchor' => 'obra.resumo', 'title' => 'Quanto falta', 'text' => 'Executado, programado a executar, reprogramações, fim da operação 20 e vencimento da nota.', 'side' => 'bottom'],
+                ['anchor' => 'obra.grade', 'title' => 'Cada data da obra', 'text' => 'Pelo menu da linha você altera, reprograma, confirma a execução ou cancela.', 'side' => 'top', 'rule' => 'Reprogramar pede a restrição. A confirmação só vale a partir do dia programado.'],
+                ['anchor' => 'obra.historico', 'title' => 'Tudo fica registrado', 'text' => 'Cada programação, reprogramação e execução, com quem fez, quando e o motivo.', 'side' => 'top'],
+            ]),
+
+            new Tour('programacao-parceira', self::TOPIC_SCHEDULE, 'Como propor as datas', 'As obras que o programador enviou à sua empresa.', ['partner.work_schedule.index'], '2027-03-31', [
+                ['anchor' => 'parc.abas', 'title' => 'Onde está cada obra', 'text' => 'Esperando a sua data, Em aprovação, Programadas e Informe de obra.', 'side' => 'bottom'],
+                ['anchor' => 'parc.lista', 'title' => 'Suas obras', 'text' => 'Só aparecem as obras que o programador enviou para a sua empresa.', 'side' => 'top'],
+                ['anchor' => 'parc.propor', 'title' => 'Proponha a data', 'text' => 'A data vai para o programador aprovar. Obra de vários dias leva uma data para cada parte.', 'side' => 'left', 'rule' => 'A data só vale depois que o programador aprova.'],
+            ]),
+
+            new Tour('programacao-parceira-obra', self::TOPIC_SCHEDULE, 'Como informar a execução', 'Digite quanto foi feito na linha da data.', ['partner.work_schedule.work'], '2027-03-31', [
+                ['anchor' => 'parcobra.propor', 'title' => 'Proponha outra data', 'text' => 'Use quando falta programar uma parte da obra.', 'side' => 'bottom'],
+                ['anchor' => 'parcobra.grade', 'title' => 'Informe na linha', 'text' => 'A partir do dia programado, digite o % executado e, se ficou abaixo, o que aconteceu.', 'side' => 'top', 'rule' => 'Abaixo do programado, a explicação é obrigatória.'],
+                ['anchor' => 'parcobra.enviar', 'title' => 'Envie', 'text' => 'O programador confirma ou devolve. Com 100% confirmado, a obra vai para o Informe de obra.', 'side' => 'left'],
             ]),
 
             new Tour('usuarios-gestao', self::TOPIC_USERS, 'Como cadastrar sem duplicar', 'Confira se a pessoa já existe, reative e mande o acesso.', ['admin.user.list'], '2027-03-31', [

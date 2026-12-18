@@ -28,6 +28,7 @@
 | **Qualidade** | `QualityNav` | Grupos pelo papel (contexto `mode`: `manager`, ou `member` com `n1`/`n2`). Abas e filas compartilham a rota: o item ativo vem da chave `rota:parâmetro` (`QualityNav::routeKey()`). Pílulas por `quality.menu-count`; o perfil de quem olha vai no slot do rodapé |
 | **BT Zero** | `BtzeroNav` | `BtzeroNav::topItems()` alimenta o dropdown "SMC" do topo |
 | **Contratação** | `HiringNav` | Contexto: `service` (a atividade aberta) |
+| **Programação** | `WorkScheduleNav` | Um módulo; o grupo Configuração tem gate (`work_schedule.manage`). Módulo desligado por padrão (ver `docs/programacao/README.md`) |
 | **Análise de projetos** | `ProjectReviewNav` | Contadores no componente `project-review.menu-counts` |
 | **ADS** | `AdsNav` | `AdsNav::topItems()` alimenta o item no dropdown "BUSCAR" do topo |
 | **Cancelamentos** (quem solicita) | `CancellationNav` | A aprovação é da Engenharia (`EngineerNav`) |

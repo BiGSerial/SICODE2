@@ -6,6 +6,7 @@ use App\Models\{CancellationCategory, CancellationRequest, QualityProcess, User}
 use App\Policies\{CancellationCategoryPolicy, CancellationRequestPolicy, QualityProcessPolicy};
 use App\Services\Closure\{ClosureArea, ClosureServiceAccess};
 use App\Services\Quality\QualityRoles;
+use App\Services\WorkSchedules\WorkScheduleRoles;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
 use Illuminate\Support\Facades\Gate;
@@ -67,6 +68,10 @@ class AuthServiceProvider extends ServiceProvider
         Gate::define('quality.n2', fn (User $user) => app(QualityRoles::class)->isN2($user));
         Gate::define('quality.pool', fn (User $user) => app(QualityRoles::class)->canDispatch($user));
         Gate::define('quality.manage', fn (User $user) => app(QualityRoles::class)->canManage($user));
+
+        // Programação de obras (docs/programacao/README.md). Com a regra work_schedule.enabled desligada, os dois negam a todos.
+        Gate::define('work_schedule.view', fn (User $user) => app(WorkScheduleRoles::class)->canView($user));
+        Gate::define('work_schedule.manage', fn (User $user) => app(WorkScheduleRoles::class)->canManage($user));
 
         // Módulo Jurídico — mapeamento coerente com flags existentes em users:
         // legal_controller, legal_field, legal_manager (+ admin/superadm).

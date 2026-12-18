@@ -118,3 +118,8 @@ O passo entra sozinho na contagem. Há teste que cobra os dois.
 | `modal-desenho-encerrar` | Modal de encerramento do Desenho (lista e "Meus RIs"): passo a passo "Para encerrar" |
 | `modal-<atividade>-encerrar` | Encerramento de Fiscalização, Análises, Pré-análise, Cadastro, Incorporação, Fluxo reverso, Comissionamento, Levantamento, Publicação, RI e da rodada da Qualidade (`modal-qualidade-encerrar`): `TourRegistry::finishTour`, versão 2 (rodapé fixo `<x-ops.finish-bar>`, PADRAO_TELAS §9.1) |
 | `modal-viab-prazo` | Modal "Adicionar prazo" da viabilidade (Em viabilidade, Engenharia e Responsável) |
+| `programacao-carteira` | Programação → Sem programação |
+| `programacao-enviadas` | Programação → Enviadas à parceira |
+| `programacao-obra` | Programação → Tela da obra |
+| `programacao-parceira` | Parceira → Programação → Obras para programar |
+| `programacao-parceira-obra` | Parceira → Programação → Tela da obra |

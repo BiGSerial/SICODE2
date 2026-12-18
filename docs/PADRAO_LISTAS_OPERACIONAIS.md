@@ -319,6 +319,10 @@ Legenda: ✔ no padrão · — não existe · ✖ fora do padrão (a definir). D
 | Incorporação, Análise (inc), Cadastro, Entidade Externa | — | — | ✔ | ✔ Incorporação e Cadastro; Entidade Externa não expõe acompanhamento no menu |
 | Encerramento | ✔ Despacho (`Closure\Dispatch\Index`, filtros pelo `WithListFilters`, cartões que ligam/desligam, depósito bloqueado marcado por Ordem); Controle e demais telas ainda no padrão próprio (`closure-dash`, ver `docs/encerramento/`) | | | |
 
+### Outras telas no padrão operacional
+
+- **Programação → Sem programação** (`WorkSchedules\Pending`): carteira, uma linha por obra, sem cor de linha; seleção com o lote "Enviar à parceira" e, na linha, o botão **Abrir** a obra. Consulta única (tela, contagem e Excel) em `PendingWorksQuery`; prazo pelo fim planejado da operação 20 (`Deadline::remaining`, 15 dias). Regras em `docs/programacao/README.md`.
+
 ### Outras telas no padrão de controle
 
 - **Gestão de Usuários** (`admin/user/list`, `Admin\User\Table`): variante de controle; cartões-filtro (com acesso, online, nunca acessaram, removidos), segmentado Com acesso/Removidos/Todos, `WithListFilters` (empresa, perfil, atividade, conexão), busca **por contexto** (`UserIdentityMatcher`: nome incompleto, sem acento, com erro, e-mail/nome antigo; ordena pelo mais parecido), menu "⋮" (Copiar acesso, Redefinir senha, Ver como, Remover) e barra de seleção. Consulta única `UserListQuery` (tela, cartões, Excel). "Novo usuário" é um assistente em passos que confere duplicidade antes de criar e reativa o cadastro antigo em vez de duplicar. Ver `docs/admin/USUARIOS.md`. Testes: `tests/Feature/AdminUsersManagementTest.php`.
