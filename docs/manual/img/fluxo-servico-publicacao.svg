@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 10 1090 300" role="img" aria-label="Caminho de uma nota de Publicação para o usuário de serviço: o despacho atribui a nota; ela aparece no Acompanhamento, onde é iniciada; no Formulário é encerrada e vai para o histórico. Do Formulário a nota pode ficar em espera (volta ao Acompanhamento) ou ser pausada e retomada; encerrar não tem volta." color="#212E3E" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+    </marker>
+    <marker id="seta-fim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/>
+    </marker>
+  </defs>
+
+  <!-- etapas -->
+  <g fill="none" stroke="currentColor" stroke-width="2">
+    <rect x="40"  y="70" width="200" height="80" rx="10"/>
+    <rect x="310" y="70" width="200" height="80" rx="10"/>
+    <rect x="580" y="70" width="200" height="80" rx="10"/>
+    <rect x="850" y="70" width="200" height="80" rx="10" stroke="#c2410c"/>
+  </g>
+  <g text-anchor="middle" fill="currentColor">
+    <g font-size="16" font-weight="700">
+      <text x="140" y="106">Despacho</text>
+      <text x="410" y="106">Acompanhamento</text>
+      <text x="680" y="106">Formulário</text>
+      <text x="950" y="106">Meu histórico</text>
+    </g>
+    <g font-size="12" opacity="0.75">
+      <text x="140" y="128">atribui a nota a você</text>
+      <text x="410" y="128">a nota é sua</text>
+      <text x="680" y="128">em andamento</text>
+      <text x="950" y="128">concluída</text>
+    </g>
+  </g>
+
+  <!-- avanço -->
+  <g stroke="currentColor" stroke-width="2" fill="none">
+    <line x1="242" y1="110" x2="308" y2="110" marker-end="url(#seta)"/>
+    <line x1="512" y1="110" x2="578" y2="110" marker-end="url(#seta)"/>
+    <line x1="782" y1="110" x2="848" y2="110" stroke="#c2410c" marker-end="url(#seta-fim)"/>
+  </g>
+  <g text-anchor="middle" font-size="13" font-weight="600" fill="currentColor">
+    <text x="275" y="98">Atribuir</text>
+    <text x="545" y="98">Iniciar</text>
+    <text x="815" y="98" fill="#c2410c">Encerrar</text>
+  </g>
+  <text x="815" y="134" text-anchor="middle" font-size="12" font-weight="700" fill="#c2410c">sem volta</text>
+
+  <!-- pausa: um status da fila, não uma etapa nova -->
+  <rect x="445" y="230" width="200" height="70" rx="10" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="6 4"/>
+  <g text-anchor="middle" fill="currentColor">
+    <text x="545" y="260" font-size="16" font-weight="700">Em pausa</text>
+    <text x="545" y="281" font-size="12" opacity="0.75">tempo parado é registrado</text>
+  </g>
+
+  <g fill="none" stroke="currentColor" stroke-width="2">
+    <polyline points="720,150 720,265 647,265" marker-end="url(#seta)"/>
+    <polyline points="520,230 520,190 650,190 650,152" marker-end="url(#seta)"/>
+    <polyline points="445,265 410,265 410,152" stroke-dasharray="4 4" stroke-width="1.5" opacity="0.6"/>
+  </g>
+  <g fill="currentColor" font-size="13" font-weight="600">
+    <text x="732" y="205">Pausar</text>
+    <text x="732" y="222" font-size="12" font-weight="400" opacity="0.75">pede o motivo</text>
+    <text x="585" y="181" text-anchor="middle">Retomar</text>
+    <text x="400" y="215" text-anchor="end" font-size="12" font-weight="400" opacity="0.75">continua na sua fila</text>
+  </g>
+
+  <!-- esperar: guarda, fecha e volta ao Acompanhamento -->
+  <polyline points="680,70 680,38 410,38 410,68" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#seta)"/>
+  <text x="545" y="30" text-anchor="middle" font-size="13" font-weight="600" fill="currentColor">Esperar</text>
+  <text x="545" y="55" text-anchor="middle" font-size="11" opacity="0.75" fill="currentColor">guarda e fecha; sem motivo</text>
+</svg>

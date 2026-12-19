@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 10 1090 400" role="img" aria-label="Caminho de uma obra no Portal da Parceira: Viabilidade, Execução da obra, Informe de conclusão e Entrega de ADS, que seguem para a fiscalização e medição da EDP e depois para o Encerramento. Viabilidade rejeitada vai para tratativa; informe rejeitado volta para reinformar. Informes parciais, D5 e reclamações são trilhas paralelas." color="#212E3E" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+    </marker>
+    <marker id="seta-ret" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/>
+    </marker>
+  </defs>
+
+  <!-- etapas principais -->
+  <g fill="none" stroke="currentColor" stroke-width="2">
+    <rect x="20"  y="60" width="170" height="80" rx="10"/>
+    <rect x="235" y="60" width="170" height="80" rx="10" stroke-dasharray="6 4"/>
+    <rect x="450" y="60" width="170" height="80" rx="10"/>
+    <rect x="665" y="60" width="170" height="80" rx="10"/>
+    <rect x="880" y="60" width="190" height="80" rx="10"/>
+  </g>
+  <g text-anchor="middle" fill="currentColor">
+    <g font-size="15" font-weight="700">
+      <text x="105" y="94">Viabilidade</text>
+      <text x="320" y="94">Execução</text>
+      <text x="535" y="94" font-size="13">Informe de conclusão</text>
+      <text x="750" y="94">Entrega de ADS</text>
+      <text x="975" y="94">Encerramento</text>
+    </g>
+    <g font-size="12" opacity="0.75">
+      <text x="105" y="116">vistoria e devolução</text>
+      <text x="320" y="116">fora do SICODE</text>
+      <text x="535" y="116">obra 100% concluída</text>
+      <text x="750" y="116">em até 3 dias úteis</text>
+      <text x="975" y="116">pendências da EDP</text>
+    </g>
+  </g>
+  <g stroke="currentColor" stroke-width="2" fill="none">
+    <line x1="192" y1="100" x2="233" y2="100" marker-end="url(#seta)"/>
+    <line x1="407" y1="100" x2="448" y2="100" marker-end="url(#seta)"/>
+    <line x1="622" y1="100" x2="663" y2="100" marker-end="url(#seta)"/>
+    <line x1="837" y1="100" x2="878" y2="100" marker-end="url(#seta)"/>
+  </g>
+
+  <!-- fiscalização e medição (EDP) -->
+  <rect x="560" y="190" width="330" height="46" rx="10" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="725" y="218" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">Fiscalização e medição (EDP)</text>
+  <g stroke="currentColor" stroke-width="2" fill="none">
+    <line x1="750" y1="142" x2="750" y2="188" marker-end="url(#seta)"/>
+    <path d="M 890 213 L 975 213 L 975 142" marker-end="url(#seta)"/>
+  </g>
+
+  <!-- retornos -->
+  <g stroke="#c2410c" stroke-width="2" fill="none">
+    <line x1="105" y1="142" x2="105" y2="188" marker-end="url(#seta-ret)"/>
+    <path d="M 595 190 L 595 142" marker-end="url(#seta-ret)"/>
+  </g>
+  <rect x="20" y="190" width="170" height="46" rx="10" fill="none" stroke="#c2410c" stroke-width="2"/>
+  <text x="105" y="210" text-anchor="middle" font-size="13" font-weight="700" fill="#c2410c">Em tratativa</text>
+  <text x="105" y="226" text-anchor="middle" font-size="11" fill="#c2410c">se a engenharia rejeitar</text>
+  <text x="585" y="172" font-size="12" font-weight="700" fill="#c2410c" text-anchor="end">informe rejeitado → Reinformar</text>
+
+  <!-- trilhas paralelas -->
+  <text x="20" y="282" font-size="13" font-weight="700" fill="currentColor">Trilhas paralelas (podem surgir em qualquer fase)</text>
+  <g fill="none" stroke="currentColor" stroke-width="2">
+    <rect x="20"  y="298" width="250" height="70" rx="10"/>
+    <rect x="300" y="298" width="250" height="70" rx="10"/>
+    <rect x="580" y="298" width="250" height="70" rx="10"/>
+    <rect x="860" y="298" width="210" height="70" rx="10"/>
+  </g>
+  <g text-anchor="middle" fill="currentColor">
+    <g font-size="14" font-weight="700">
+      <text x="145" y="326">Informes parciais</text>
+      <text x="425" y="326">Notas D5</text>
+      <text x="705" y="326">Reclamações</text>
+      <text x="965" y="326">Administração</text>
+    </g>
+    <g font-size="12" opacity="0.75">
+      <text x="145" y="348">entrega por etapas até o pagamento</text>
+      <text x="425" y="348">concluir reparos despachados</text>
+      <text x="705" y="348">iniciar e encerrar o Job (SLA)</text>
+      <text x="965" y="348">usuários e auditoria</text>
+    </g>
+  </g>
+</svg>

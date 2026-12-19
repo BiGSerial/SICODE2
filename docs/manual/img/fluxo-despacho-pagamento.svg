@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 50 1090 270" role="img" aria-label="Caminho de uma nota de Pagamento para o despachante: da Lista para Pagamento ela é atribuída, passa a ser executada pelo usuário e termina Finalizada. Desatribuir devolve a nota à Lista; Re-atribuir reabre uma nota finalizada." color="#212E3E" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+    </marker>
+    <marker id="seta-vol" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/>
+    </marker>
+  </defs>
+
+  <g fill="none" stroke="currentColor" stroke-width="2">
+    <rect x="40"  y="70" width="200" height="80" rx="10"/>
+    <rect x="310" y="70" width="200" height="80" rx="10"/>
+    <rect x="580" y="70" width="200" height="80" rx="10"/>
+    <rect x="850" y="70" width="200" height="80" rx="10"/>
+  </g>
+  <g text-anchor="middle" fill="currentColor">
+    <g font-size="16" font-weight="700">
+      <text x="140" y="106">Lista para Pagamento</text>
+      <text x="410" y="106">Atribuída</text>
+      <text x="680" y="106">Em execução</text>
+      <text x="950" y="106">Finalizada</text>
+    </g>
+    <g font-size="12" opacity="0.75">
+      <text x="140" y="128">nota pronta</text>
+      <text x="410" y="128">na pilha ou com usuário</text>
+      <text x="680" y="128">usuário mede e fecha</text>
+      <text x="950" y="128">medição concluída</text>
+    </g>
+  </g>
+
+  <g stroke="currentColor" stroke-width="2" fill="none">
+    <line x1="242" y1="110" x2="308" y2="110" marker-end="url(#seta)"/>
+    <line x1="512" y1="110" x2="578" y2="110" marker-end="url(#seta)"/>
+    <line x1="782" y1="110" x2="848" y2="110" marker-end="url(#seta)"/>
+  </g>
+  <g text-anchor="middle" font-size="13" font-weight="600" fill="currentColor">
+    <text x="275" y="98">Atribuir</text>
+    <text x="545" y="98">Iniciar</text>
+    <text x="815" y="98">Encerrar</text>
+  </g>
+  <g text-anchor="middle" font-size="11" opacity="0.75" fill="currentColor">
+    <text x="275" y="134">você</text>
+    <text x="545" y="134">usuário</text>
+    <text x="815" y="134">usuário</text>
+  </g>
+
+  <!-- voltas feitas pelo despachante, no Controle -->
+  <g fill="none" stroke="#c2410c" stroke-width="2">
+    <polyline points="410,150 410,215 140,215 140,152" marker-end="url(#seta-vol)"/>
+    <polyline points="950,150 950,265 680,265 680,152" marker-end="url(#seta-vol)"/>
+  </g>
+  <g fill="#c2410c" font-size="13" font-weight="700" text-anchor="middle">
+    <text x="275" y="207">Desatribuir</text>
+    <text x="815" y="257">Re-atribuir</text>
+  </g>
+  <g fill="#c2410c" font-size="11" text-anchor="middle" opacity="0.9">
+    <text x="275" y="232">volta para a Lista</text>
+    <text x="815" y="282">reabre para o usuário</text>
+  </g>
+</svg>

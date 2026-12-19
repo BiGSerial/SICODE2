@@ -35,3 +35,12 @@ registroUpdate.json
 # Orca worktree (porta/projeto locais)
 .env.orca
 .env.provas
+
+# Manuais: só as fontes (.md + imagens) vão para o Git; .docx/.pdf são gerados por scripts/manual
+/docs/manual/**/*.docx
+/docs/manual/**/*.pdf
+
+# Relatórios gerenciais: ficam só na máquina, nunca no Git nem no remoto (fontes, imagens, .docx e .pdf)
+/docs/relatorios/
+/docs/RelatorioGerencial_*
+/docs/relatorio-gerencial-*
