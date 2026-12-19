@@ -48,6 +48,10 @@ class Kernel extends ConsoleKernel
         |--------------------------------------------------------------------------
         */
 
+        // Manutenção programada (docs/admin/MANUTENCAO_PROGRAMADA.md): o down na hora marcada. Só roda com o sistema no ar (a volta é manual).
+        $this->scheduleCommand($schedule, 'sicode:maintenance-tick', 'maintenance-tick')
+            ->everyMinute();
+
         $this->scheduleCommand($schedule, 'exports:clear-old', 'exports-clear-old')
             ->dailyAt('00:00');
 
@@ -396,6 +400,7 @@ class Kernel extends ConsoleKernel
     {
         return [
             'exports-clear-old'                        => 'Limpar Exports',
+            'maintenance-tick'                         => 'Manutenção programada',
             'chk-integridade'                          => 'Base OV',
             'confirm-prod'                             => 'Confirmar Productions concluídas',
             'wpas-log'                                 => 'Log de WPAs',

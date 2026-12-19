@@ -56,6 +56,10 @@ Route::get('/home', [App\Http\Controllers\HomeController::class, 'index'])->midd
 // Tutoriais de novidades: o que o usuário já viu (docs/TOURS.md).
 Route::post('/tutoriais/{tour}', [App\Http\Controllers\TourController::class, 'store'])->middleware(['auth', 'throttle:30,1'])->name('tours.store');
 
+// Aviso de manutenção programada: docs/admin/MANUTENCAO_PROGRAMADA.md.
+Route::get('/avisos/manutencao', [App\Http\Controllers\MaintenanceBannerController::class, 'show'])->middleware(['auth', 'throttle:30,1'])->name('maintenance_banner');
+Route::post('/avisos/manutencao/visto', [App\Http\Controllers\MaintenanceBannerController::class, 'seen'])->middleware(['auth', 'throttle:30,1'])->name('maintenance_banner.seen');
+
 // Aviso diário de pendências: docs/AVISO_DE_PENDENCIAS.md.
 Route::prefix('/avisos/pendencias')->middleware(['auth', 'throttle:60,1'])->name('pending_alert.')->controller(App\Http\Controllers\PendingAlertController::class)->group(function () {
     Route::get('/', 'show')->name('show');
@@ -130,6 +134,7 @@ Route::prefix('/config')->controller(ConfigController::class)->name('config.')->
         Route::get('/history', 'systemHistory')->name('history');
         Route::get('/schedule', 'systemSchedule')->middleware('can:superadm')->name('schedule');
         Route::get('/sqlsrv-health', 'sqlsrvHealth')->middleware('can:superadm')->name('sqlsrv_health');
+        Route::get('/maintenance', 'systemMaintenance')->middleware('can:superadm')->name('maintenance');
         Route::get('/api-tokens', 'applicationApiTokens')->name('api_tokens');
     });
     Route::get('/services', 'services')->name('services');

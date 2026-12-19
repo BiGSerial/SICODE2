@@ -2,7 +2,7 @@
 
 > Gerado por `php artisan screens:inventory`. Não edite à mão: mude o menu (`*Nav`) ou `App\Support\Search\ScreenCatalog` e rode de novo.
 
-**216** telas · **28** funcionalidades · **23** tutoriais de tela
+**217** telas · **28** funcionalidades · **25** tutoriais de tela
 
 ## Administração
 
@@ -37,6 +37,7 @@
 | Jobs | Monitoramento · Administração | Fila de tarefas em segundo plano. |
 | Scheduler | Monitoramento · Administração | Rotinas agendadas e os horários. |
 | Saúde do SQL Server | Monitoramento · Administração | Se a sincronização com os bancos externos está funcionando. |
+| Avisos e manutenção | Monitoramento · Administração | Avisar todos, por perfil, ou tirar o sistema do ar numa manutenção programada. |
 | Gerenciamento de arquivos | Arquivos · Administração | Achar, baixar e enviar arquivos das obras. |
 | Comandos do sistema | Sistema · Administração | Rodar rotinas do sistema à mão. |
 
@@ -364,6 +365,8 @@
 | Como cadastrar sem duplicar | Usuários | Confira se a pessoa já existe, reative e mande o acesso. |
 | Empresas e contratos em uma tela só | Empresas e contratos | Ache, confira a validade e edite tudo no mesmo lugar. |
 | Comparar a ADS da parceira com a do fiscal | Medição e pagamento | Onde fica e para que serve. |
+| Como agendar uma manutenção | Sistema | Aviso com contagem regressiva, down na hora e a liberação. |
+| Como publicar um aviso do sistema | Sistema | Recado em janela para os perfis escolhidos, no período marcado. |
 | Cartas de pagamento em lote | Medição e pagamento | Associe várias cartas às medições da sua pilha de uma vez. |
 | Como baixar a carta de pagamento | Medição e pagamento | Onde ficam as cartas liberadas e como confirmar o recebimento. |
 | Como acompanhar as cartas de pagamento | Medição e pagamento | Situação de cada carta, o termo assinado e o download em massa. |
@@ -445,6 +448,7 @@
 | `legal.file.show` | Detalhe de um registro |
 | `legal.subdemand.detail` | Detalhe de um registro |
 | `login` | Acesso ao sistema |
+| `maintenance_banner` | Consulta do aviso de manutenção |
 | `partner.admin.users.create` | Formulário da lista de usuários |
 | `partner.admin.users.edit` | Formulário da lista de usuários |
 | `partner.admin.users.import_template` | Formulário da lista de usuários |

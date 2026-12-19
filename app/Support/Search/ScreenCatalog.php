@@ -255,6 +255,7 @@ final class ScreenCatalog
         'config.system.history'                => ['Rotinas que já rodaram e o resultado.', 'rotinas, execucao'],
         'config.system.jobs_view'              => ['Fila de tarefas em segundo plano.', 'fila, exportacao travada'],
         'config.system.schedule'               => ['Rotinas agendadas e os horários.', 'agendamento, cron'],
+        'config.system.maintenance'            => ['Avisar todos, por perfil, ou tirar o sistema do ar numa manutenção programada.', 'manutencao, manutencao programada, tirar do ar, down, aviso de manutencao, parada programada, aviso do sistema, comunicado, recado, novo endereco, avisar usuarios, mudanca de endereco'],
         'config.system.sqlsrv_health'          => ['Se a sincronização com os bancos externos está funcionando.', 'sincronizacao, atualizacao do banco'],
         'files.main'                           => ['Achar, baixar e enviar arquivos das obras.', 'anexos, foto, baixar arquivo, documentos'],
     ];
@@ -339,7 +340,7 @@ final class ScreenCatalog
     public const OUT = [
         'admin.company.contracts_list'      => 'Endereço antigo: leva a Empresas e contratos',
         'work_schedule.index'               => 'Endereço do topo: leva a Sem programação', 'work_schedule.find' => 'Busca da obra dentro da Programação', 'work_schedule.work' => 'Detalhe de um registro', 'partner.work_schedule.work' => 'Detalhe de um registro',
-        'login*'                            => 'Acesso ao sistema', 'register' => 'Acesso ao sistema', 'password.*' => 'Acesso ao sistema', 'csrf_token' => 'Técnica', 'pending_alert.*' => 'Aviso que abre sozinho', 'impersonate' => 'Ação da lista de usuários', 'stopImpersonating' => 'Ação do topo',
+        'login*'                            => 'Acesso ao sistema', 'register' => 'Acesso ao sistema', 'password.*' => 'Acesso ao sistema', 'csrf_token' => 'Técnica', 'pending_alert.*' => 'Aviso que abre sozinho', 'maintenance_banner' => 'Consulta do aviso de manutenção', 'impersonate' => 'Ação da lista de usuários', 'stopImpersonating' => 'Ação do topo',
         'pdf.*'                             => 'Documento de uma obra', 'protests.print' => 'Documento de uma reclamação', 'exports.download' => 'Baixar arquivo', 'files.*' => 'Baixar ou ver um arquivo', 'engineers.payment_letters.preview' => 'Ver um arquivo (carta assinada)',
         '*.show'                            => 'Detalhe de um registro', '*.detail' => 'Detalhe de um registro', '*.view' => 'Detalhe de um registro', '*.view_only' => 'Detalhe de um registro', '*.view_controller' => 'Detalhe de um registro',
         '*.production'                      => 'Formulário de uma obra', 'construction.responser.main' => 'Formulário de uma obra', 'services.protocolNote' => 'Formulário de uma obra', 'forms.viability' => 'Formulário de uma obra', 'partner.report.reinformWorkreport' => 'Formulário de um informe',

@@ -36,6 +36,9 @@ class TourRegistry
 
     public const TOPIC_SCHEDULE = 'Programação de obras';
 
+    /** Administração do sistema (manutenção programada). */
+    public const TOPIC_SYSTEM = 'Sistema';
+
     /** Tutorial do próprio "?": em todas as telas, abre em seguida ao primeiro tutorial da pessoa (resources/js/tours). */
     public const HELP = 'tutoriais';
 
@@ -199,6 +202,23 @@ class TourRegistry
                 ['anchor' => 'adscomparar.decisao', 'title' => 'Conferido ou correção', 'text' => '"Conferido" fica no histórico. "Pedir correção ao fiscal" fecha a janela e abre o RI já preenchido com as diferenças.', 'side' => 'top', 'optional' => true, 'rule' => 'A correção só é registrada quando o RI é aberto. O fiscal responde com ADS nova ou "Vale a mesma".'],
                 ['anchor' => 'adscomparar.excel', 'title' => 'Excel', 'text' => 'Gera o Excel da comparação na fila; o link chega nas notificações.', 'side' => 'top', 'optional' => true],
             ], modal: 'ads-comparar', intro: ['title' => 'Comparar ADS', 'text' => 'Esta janela compara a ADS da parceira com a que o fiscal devolveu, no informe final.']),
+
+            // Avisos e manutenção (docs/admin/MANUTENCAO_PROGRAMADA.md): só o superadm.
+            new Tour('manutencao-programada', self::TOPIC_SYSTEM, 'Como agendar uma manutenção', 'Aviso com contagem regressiva, down na hora e a liberação.', ['config.system.maintenance'], '2027-06-30', [
+                ['anchor' => 'manutencao.agendar', 'title' => 'Agende', 'text' => 'Escolha o início, a duração prevista e a mensagem. Todos desta região veem o aviso 2 h antes, com a contagem.', 'side' => 'right', 'optional' => true, 'rule' => 'Só o superadm. Pelo menos 30 min à frente; uma manutenção por vez em cada região.'],
+                ['anchor' => 'manutencao.atual', 'title' => 'A manutenção agendada', 'text' => 'Mostra quando começa e a previsão de volta. Antes de começar, dá para cancelar.', 'side' => 'left', 'rule' => 'O aviso pode ser fechado até faltarem 30 min; depois fica fixo. Na hora, o sistema sai do ar sozinho.'],
+                ['anchor' => 'manutencao.link', 'title' => 'Seu link de entrada', 'text' => 'Com o sistema fora do ar, abra este link para entrar, conferir e liberar.', 'side' => 'left', 'optional' => true, 'rule' => 'Não compartilhe: quem abre o link entra durante a manutenção.'],
+                ['anchor' => 'manutencao.liberar', 'title' => 'Libere', 'text' => 'A volta é manual: ao liberar, o sistema volta para todos e as telas abertas recarregam sozinhas.', 'side' => 'left', 'optional' => true, 'rule' => 'Só aparece com a manutenção em andamento.'],
+                ['anchor' => 'manutencao.historico', 'title' => 'Histórico', 'text' => 'Quem agendou, cancelou ou liberou, e quando.', 'side' => 'top'],
+            ]),
+
+            new Tour('avisos-sistema', self::TOPIC_SYSTEM, 'Como publicar um aviso do sistema', 'Recado em janela para os perfis escolhidos, no período marcado.', ['config.system.maintenance'], '2027-06-30', [
+                ['anchor' => 'avisos.novo', 'title' => 'Escreva o aviso', 'text' => 'Título e mensagem. Ex.: o endereço atual será descontinuado; acesse o novo.', 'side' => 'right', 'rule' => 'Só o superadm. Título de 5 a 120 caracteres; mensagem de 10 a 1.000.'],
+                ['anchor' => 'avisos.variaveis', 'title' => 'Endereço e nome do sistema', 'text' => 'Escreva {APP_URL} ou {APP_NAME}: o aviso mostra o endereço e o nome desta região.', 'side' => 'right', 'rule' => 'Só essas duas variáveis. Nenhuma outra do servidor é trocada no texto.'],
+                ['anchor' => 'avisos.link', 'title' => 'Link opcional', 'text' => 'O aviso ganha um botão que abre o link em outra aba, como o novo endereço do sistema.', 'side' => 'right', 'rule' => 'Endereço completo, começando com http:// ou https://.'],
+                ['anchor' => 'avisos.perfis', 'title' => 'Quem vê', 'text' => 'Marque os perfis: só administradores, só engenheiros, só parceiras... A conta mostra quantas pessoas recebem.', 'side' => 'right', 'rule' => 'Nenhum marcado = todos. Com vários, vê quem tiver qualquer um deles.'],
+                ['anchor' => 'avisos.lista', 'title' => 'Avisos publicados', 'text' => 'Período, público e situação de cada aviso. O que está no ar pode ser cancelado.', 'side' => 'left', 'rule' => 'Cada pessoa vê a janela uma vez de manhã e uma à tarde, até o fim do período.'],
+            ]),
 
             // Cartas de pagamento em lote (docs/pagamento/CARTA_DE_PAGAMENTO.md): o botão da pilha e o modal.
             new Tour('cartas-lote', self::TOPIC_PAYMENT, 'Cartas de pagamento em lote', 'Associe várias cartas às medições da sua pilha de uma vez.', ['services.accompany'], '2027-06-30', [
