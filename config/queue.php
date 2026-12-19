@@ -36,11 +36,12 @@ return [
 
         // table: produção usa `jobs`. Stack do Orca: tabela própria por worktree (o banco do host é compartilhado; senão o worker
         // de outro worktree pega o job e falha com "incomplete class"). Ver scripts/orca-worktree-setup.sh.
+        // retry_after: acima do maior timeout de job (hoje 1800 s), senão o job ainda rodando volta para a fila e roda em dobro.
         'database' => [
             'driver'       => 'database',
             'table'        => env('DB_QUEUE_TABLE', 'jobs'),
             'queue'        => 'default',
-            'retry_after'  => 90,
+            'retry_after'  => (int) env('DB_QUEUE_RETRY_AFTER', 90),
             'after_commit' => false,
         ],
 
@@ -68,7 +69,7 @@ return [
             'driver'       => 'redis',
             'connection'   => 'default',
             'queue'        => env('REDIS_QUEUE', 'default'),
-            'retry_after'  => 90,
+            'retry_after'  => (int) env('REDIS_QUEUE_RETRY_AFTER', 90),
             'block_for'    => null,
             'after_commit' => false,
         ],
