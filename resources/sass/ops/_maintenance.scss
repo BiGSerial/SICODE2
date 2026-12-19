@@ -1,0 +1,198 @@
+// Manutenção programada (docs/admin/MANUTENCAO_PROGRAMADA.md): aviso fixo no topo com contagem regressiva, a cobertura de quando o
+// sistema cai com a tela aberta e a página de manutenção. Cores só por token (`--ops-maint-*` em _tokens.scss).
+
+.maint-banner {
+    align-items: center;
+    background: var(--ops-maint-bg);
+    border-radius: 14px;
+    box-shadow: var(--ops-maint-shadow);
+    color: var(--ops-on-dark);
+    display: flex;
+    gap: 14px;
+    left: 50%;
+    max-width: min(880px, calc(100vw - 24px));
+    padding: 12px 16px;
+    position: fixed;
+    top: 72px;
+    transform: translateX(-50%);
+    width: 100%;
+    // Acima dos modais e do formulário de encerramento: quem está trabalhando num formulário precisa ver.
+    z-index: 1070;
+
+    &[hidden] { display: none; }
+
+    &.is-locked { background: var(--ops-maint-bg-locked); }
+
+    .maint-banner-icon { font-size: 1.6rem; line-height: 1; }
+
+    .maint-banner-text {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        font-size: .86rem;
+        gap: 2px;
+        min-width: 0;
+
+        strong { font-size: .95rem; }
+        small { color: var(--ops-on-dark-muted); }
+    }
+
+    .maint-banner-count {
+        background: var(--ops-maint-count-bg);
+        border-radius: 10px;
+        font-size: 1.35rem;
+        font-variant-numeric: tabular-nums;
+        font-weight: 800;
+        letter-spacing: .04em;
+        padding: 6px 12px;
+        white-space: nowrap;
+    }
+
+    .maint-banner-close[hidden] { display: none; }
+}
+
+.maint-overlay,
+.maint-page {
+    align-items: center;
+    color: var(--ops-on-dark);
+    display: flex;
+    justify-content: center;
+    text-align: center;
+
+    .maint-card {
+        background: var(--ops-maint-bg);
+        border-radius: 18px;
+        box-shadow: var(--ops-maint-shadow);
+        max-width: 560px;
+        padding: 36px 32px;
+
+        i { display: block; font-size: 3rem; margin-bottom: 8px; }
+        h1 { font-size: 1.5rem; font-weight: 800; margin-bottom: 10px; }
+        p { color: var(--ops-on-dark-muted); margin-bottom: 8px; }
+        strong { color: var(--ops-on-dark); }
+    }
+}
+
+.maint-overlay {
+    background: var(--ops-maint-overlay);
+    inset: 0;
+    position: fixed;
+    z-index: 1090;
+
+    &[hidden] { display: none; }
+}
+
+.maint-page {
+    background: var(--ops-surface-app);
+    min-height: 100vh;
+    padding: 24px;
+}
+
+
+// Janela de aviso (manutenção agendada e avisos do sistema): ícone + texto alinhados, endereço do link numa linha discreta e as ações
+// no rodapé (link como ação principal ao lado do "Entendi").
+.sys-notice {
+    .modal-body { padding: 22px 24px 18px; }
+
+    .sys-notice-lead {
+        align-items: flex-start;
+        display: flex;
+        gap: 16px;
+    }
+
+    .sys-notice-icon {
+        align-items: center;
+        background: var(--ops-notice-icon-bg);
+        border-radius: 12px;
+        color: var(--ops-notice-icon-ink);
+        display: inline-flex;
+        flex: 0 0 44px;
+        font-size: 1.35rem;
+        height: 44px;
+        justify-content: center;
+
+        &.is-warn {
+            background: var(--ops-notice-warn-bg);
+            color: var(--ops-notice-warn-ink);
+        }
+    }
+
+    .sys-notice-text {
+        flex: 1;
+        min-width: 0;
+
+        p { line-height: 1.6; margin: 0; }
+        p + p { margin-top: 8px; }
+    }
+
+    .sys-notice-when {
+        font-size: 1.05rem;
+        font-weight: 700;
+        margin-bottom: 2px;
+    }
+
+    // Endereço em destaque, no mesmo quadro da mensagem: rótulo + endereço à esquerda, botão de acesso à direita.
+    .sys-notice-link {
+        align-items: center;
+        background: var(--ops-notice-link-bg);
+        border: 1px solid var(--ops-notice-link-line);
+        border-left: 4px solid var(--ops-notice-icon-ink);
+        border-radius: 12px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 18px;
+        padding: 12px 14px 12px 16px;
+
+        .btn { flex: 0 0 auto; white-space: nowrap; }
+    }
+
+    .sys-notice-link .sys-notice-link-text {
+        display: flex;
+        flex: 1 1 160px;
+        flex-direction: column;
+        min-width: 0;
+
+        small {
+            color: var(--ops-notice-link-ink);
+            font-size: .7rem;
+            font-weight: 700;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+        }
+
+        a,
+        a:visited {
+            color: var(--ops-notice-icon-ink);
+            font-size: .95rem;
+            font-weight: 700;
+            overflow: hidden;
+            text-decoration: none;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+
+            &:hover { text-decoration: underline; }
+        }
+    }
+
+    .modal-footer {
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 14px 24px;
+
+        > * { margin: 0; }
+    }
+
+    .sys-notice-foot-note {
+        flex: 1 1 220px;
+        font-size: .8rem;
+    }
+
+    .sys-notice-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: flex-end;
+    }
+}

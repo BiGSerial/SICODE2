@@ -16,6 +16,12 @@ class ConfigController extends Controller
         return view('config.system_history');
     }
 
+    /** Manutenção programada (docs/admin/MANUTENCAO_PROGRAMADA.md). */
+    public function systemMaintenance()
+    {
+        return view('config.system_maintenance');
+    }
+
     public function systemSchedule()
     {
         return view('config.system_schedule');

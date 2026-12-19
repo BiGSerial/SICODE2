@@ -12,7 +12,25 @@
 .screen-search-open,
 .tour-help,
 .tour-list,
-.ops-swal {
+.ops-swal,
+.maint-banner,
+.maint-overlay,
+.maint-page,
+.sys-notice {
+    // ---------- Manutenção programada (aviso no topo, tela de manutenção) ----------
+    --ops-maint-bg: linear-gradient(120deg, #0f172a 0%, #0f766e 60%, #0891b2 100%);
+    --ops-maint-bg-locked: linear-gradient(120deg, #450a0a 0%, #b91c1c 60%, #e32c2c 100%);
+    --ops-maint-shadow: 0 14px 40px rgba(15, 23, 42, .35);
+    --ops-maint-count-bg: rgba(255, 255, 255, .16);
+    --ops-maint-overlay: rgba(15, 23, 42, .82);
+    --ops-notice-icon-bg: #e0f2f1;
+    --ops-notice-icon-ink: #0f766e;
+    --ops-notice-warn-bg: #fef3c7;
+    --ops-notice-warn-ink: #b45309;
+    --ops-notice-link-bg: #f0fdfa;
+    --ops-notice-link-line: #ccebe6;
+    --ops-notice-link-ink: #475569;
+
     // ---------- Texto e linhas ----------
     --ops-ink: #0f172a;
     --ops-muted: #64748b;

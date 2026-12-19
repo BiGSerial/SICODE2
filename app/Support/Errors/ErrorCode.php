@@ -10,7 +10,7 @@ use App\Support\SicodeRules;
  * O código mostrado é D{região}-NNN: DSP-001 em SP, DES-001 em ES. Assim o
  * suporte sabe de qual deployment veio o erro só pelo print.
  *
- * Faixas: 001–099 despacho · 100–199 Qualidade · 200–299 Encerramento · 300–379 Cancelamento/Descancelamento · 400–499 Retorno Interno · 500–549 Contratação · 550–569 Usuários · 570–589 Empresas · 590–599 Carta de pagamento · 600–619 Componentes da ADS · 900–999 erro não previsto.
+ * Faixas: 001–099 despacho · 100–199 Qualidade · 200–299 Encerramento · 300–379 Cancelamento/Descancelamento · 400–499 Retorno Interno · 500–549 Contratação · 550–569 Usuários · 570–589 Empresas · 590–599 Carta de pagamento · 600–619 Componentes da ADS · 620–629 Manutenção programada e avisos do sistema · 900–999 erro não previsto.
  * Número publicado nunca muda de significado: regra nova ganha número novo.
  */
 enum ErrorCode: int
@@ -187,6 +187,15 @@ enum ErrorCode: int
     case AdsFileMissing        = 606;
     case AdsRule               = 619;
 
+    // Manutenção programada (aviso com contagem regressiva e down automático; App\Services\Maintenance\*). 620–629
+    case MaintenanceTooSoon  = 620;
+    case MaintenanceOverlap  = 621;
+    case MaintenanceInvalid  = 622;
+    case MaintenanceNotState = 623;
+    case NoticeInvalid       = 624;
+    case NoticeNotState      = 625;
+    case MaintenanceRule     = 629;
+
     // Não previstos (sempre acompanhados de referência no log)
     case DispatchUnexpected       = 900;
     case ClosureUnexpected        = 901;
@@ -357,6 +366,13 @@ enum ErrorCode: int
             self::AdsNotAvailable                => 'Informe cancelado, rejeitado ou sem a ADS necessária.',
             self::AdsFileMissing                 => 'Arquivo da ADS não encontrado no armazenamento.',
             self::AdsRule                        => 'Regra dos componentes da ADS (sem código específico).',
+            self::MaintenanceTooSoon             => 'Manutenção agendada com menos de 30 minutos de antecedência.',
+            self::MaintenanceOverlap             => 'Já existe manutenção agendada ou em andamento nesta região.',
+            self::MaintenanceInvalid             => 'Manutenção com mensagem ou duração fora dos limites.',
+            self::MaintenanceNotState            => 'A manutenção não está na situação que a ação exige (ex.: cancelar a que já começou).',
+            self::NoticeInvalid                  => 'Aviso do sistema com título, mensagem, link ou período fora das regras.',
+            self::NoticeNotState                 => 'Aviso do sistema já encerrado ou cancelado.',
+            self::MaintenanceRule                => 'Regra da manutenção programada (sem código específico).',
             self::DispatchUnexpected             => 'Erro não previsto no despacho.',
             self::ClosureUnexpected              => 'Erro não previsto no Encerramento.',
             self::QualityUnexpected              => 'Erro não previsto na Qualidade.',

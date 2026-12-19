@@ -287,6 +287,7 @@ $version = (object) json_decode(file_get_contents(base_path('appver.json')));
 
 
         <x-nav.pending-alert />
+        <x-nav.maintenance-banner />
         @livewire('components.modal.priority', key('modal.priority.sicode'))
         @livewire('components.notify.all-notifies', key('notify.all.sicode'))
 

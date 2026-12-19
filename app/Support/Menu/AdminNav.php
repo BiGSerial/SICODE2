@@ -90,6 +90,7 @@ final class AdminNav extends SidebarNav
                         self::item('scheduler', 'Scheduler', 'config.system.schedule', 'ri-timer-line', [], [], [], ['can' => 'superadm']),
                         self::item('sqlserver', 'Saúde do SQL Server', 'config.system.sqlsrv_health', 'ri-database-2-line', [], [], [], ['can' => 'superadm']),
                         self::item('tecnologias', 'Tecnologias e versões', 'config.system.technologies', 'ri-cpu-line', [], [], [], ['can' => 'superadm']),
+                        self::item('manutencao', 'Avisos e manutenção', 'config.system.maintenance', 'ri-tools-line', [], [], [], ['can' => 'superadm']),
                     ]),
                     self::group('arquivos', 'Arquivos', 'ri-folder-2-line', [
                         self::item('arquivos', 'Gerenciamento de arquivos', 'files.main', 'ri-folder-2-line'),

@@ -10,6 +10,7 @@ import './confirm';
 import './alertar';
 import './error-alert';
 import './pending-alert';
+import './maintenance-banner';
 import './gallery';
 import './dropzone';
 import './pdf-thumb';

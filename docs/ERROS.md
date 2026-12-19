@@ -268,6 +268,21 @@ Ver `docs/ads/COMPONENTES_ADS.md`.
 | D{UF}-606 | O arquivo da ADS não foi encontrado no armazenamento. | Reenviar o arquivo; avisar a TI com o id. |
 | D{UF}-619 | Regra dos componentes da ADS sem código específico. | Ler a mensagem. |
 
+## Manutenção programada e avisos do sistema (620–629)
+
+Manutenção (aviso com contagem regressiva e down automático) e avisos do sistema, pelo superadm em Administração → Sistema → Avisos e
+manutenção. Exceção `App\Services\Maintenance\MaintenanceException`; regras em `MaintenanceService` e `SystemNoticeService`. Ver `docs/admin/MANUTENCAO_PROGRAMADA.md`.
+
+| Código | Causa | O que fazer |
+|---|---|---|
+| D{UF}-620 | O início está a menos de 30 minutos (ou no passado): a contagem fixa não teria tempo de avisar. | Escolher um horário com pelo menos 30 minutos de antecedência. |
+| D{UF}-621 | Já existe manutenção agendada ou em andamento nesta região. | Cancelar a agendada ou liberar a em andamento antes. |
+| D{UF}-622 | Mensagem com menos de 10 ou mais de 500 caracteres, ou duração fora de 15 a 480 minutos. | Ajustar a mensagem ou a duração. |
+| D{UF}-623 | A ação não serve à situação da manutenção (cancelar a que já começou, liberar a que não está em andamento). | Atualizar a tela. |
+| D{UF}-624 | Aviso do sistema com título (5 a 120), mensagem (10 a 1.000), link (http/https) ou período (fim depois do início e no futuro, até 90 dias) fora da regra. | Ajustar o campo indicado. |
+| D{UF}-625 | Aviso do sistema já encerrado ou cancelado. | Atualizar a tela. |
+| D{UF}-629 | Regra da manutenção programada sem código específico. | Ler a mensagem. |
+
 ## Não previstos (900–999)
 
 | Código | Onde | O que fazer |
