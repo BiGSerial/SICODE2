@@ -133,7 +133,7 @@ const start = () => {
     });
 
     // Ação do Livewire que bate no sistema já em manutenção: cobre a tela em vez da janela de erro do Livewire.
-    document.addEventListener('livewire:load', () => {
+    document.addEventListener('livewire:initialized', () => {
         if (window.Livewire && typeof window.Livewire.onError === 'function') {
             // Livewire 2: onError(status, response); só existe um callback, e este é o único do sistema.
             window.Livewire.onError((statusCode) => {

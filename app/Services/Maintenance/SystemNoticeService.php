@@ -40,7 +40,7 @@ class SystemNoticeService
         array_diff($profiles, array_keys(SystemNotice::PROFILES)) ? $fail('Perfil desconhecido no público do aviso.') : null;
         $ends->lte($starts) ? $fail('O fim precisa ser depois do início.') : null;
         $ends->lte(now()) ? $fail('O fim precisa estar no futuro.') : null;
-        $starts->diffInDays($ends) > self::MAX_DAYS ? $fail('Um aviso fica no ar por até ' . self::MAX_DAYS . ' dias.') : null;
+        (int) $starts->diffInDays($ends, true) > self::MAX_DAYS ? $fail('Um aviso fica no ar por até ' . self::MAX_DAYS . ' dias.') : null;
 
         $notice = SystemNotice::create([
             'title'      => $title,

@@ -15,17 +15,17 @@
                     @else
                         <div class="mb-3">
                             <label class="form-label" for="maint-start">Início <span class="close-required">*</span></label>
-                            <input id="maint-start" type="datetime-local" class="form-control" wire:model.defer="startsAt">
+                            <input id="maint-start" type="datetime-local" class="form-control" wire:model="startsAt">
                             <div class="form-text">Pelo menos {{ $limits['lead'] }} minutos à frente. O aviso aparece 2 h antes (ou já, se faltar menos).</div>
                         </div>
                         <div class="mb-3">
                             <label class="form-label" for="maint-duration">Duração prevista (minutos) <span class="close-required">*</span></label>
-                            <input id="maint-duration" type="number" min="{{ $limits['min'] }}" max="{{ $limits['max'] }}" step="5" class="form-control" wire:model.defer="expectedMinutes">
+                            <input id="maint-duration" type="number" min="{{ $limits['min'] }}" max="{{ $limits['max'] }}" step="5" class="form-control" wire:model="expectedMinutes">
                             <div class="form-text">Só informa a previsão de volta; quem libera é você.</div>
                         </div>
                         <div class="mb-3">
                             <label class="form-label" for="maint-message">Mensagem do aviso <span class="close-required">*</span></label>
-                            <textarea id="maint-message" rows="4" maxlength="500" class="form-control" wire:model.defer="message"></textarea>
+                            <textarea id="maint-message" rows="4" maxlength="500" class="form-control" wire:model="message"></textarea>
                             <x-ops.notice-vars where="" />
                         </div>
                         <button type="button" class="btn btn-primary" wire:click="schedule" wire:loading.attr="disabled" wire:target="schedule"
