@@ -41,8 +41,10 @@ it('o FileItem do upload temporário usa o nome do temporário como chave (é o 
     Storage::fake('tmp-for-tests');
     config(['livewire.temporary_file_upload.disk' => 'tmp-for-tests']);
 
+    // Como o Livewire grava o temporário (4.4.13+): `<hash>-meta<nome original em base64>-.bin`; nome e extensão saem do meta.
+    $fake   = UploadedFile::fake()->create('relatorio.pdf', 10, 'application/pdf');
     $upload = TemporaryUploadedFile::createFromLivewire(
-        basename(Storage::disk('tmp-for-tests')->putFile('livewire-tmp', UploadedFile::fake()->create('relatorio.pdf', 10, 'application/pdf')))
+        basename(Storage::disk('tmp-for-tests')->putFileAs('livewire-tmp', $fake, TemporaryUploadedFile::generateHashNameWithOriginalNameEmbedded($fake)))
     );
     $item = FileItem::of($upload);
 

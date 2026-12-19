@@ -14,6 +14,12 @@ export default defineConfig({
             refresh: true,
         }),
     ],
+    css: {
+        preprocessorOptions: {
+            // Avisos do Sass vindos de dependências (Bootstrap) ficam calados; os do nosso SCSS continuam aparecendo.
+            scss: { quietDeps: true },
+        },
+    },
     build: {
         rollupOptions: {
             output: {

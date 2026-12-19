@@ -340,7 +340,6 @@ Route::prefix('/forms')->name('forms.')->middleware('auth')->group(function () {
 Route::prefix('/testes')->controller(TesteController::class)->name('tests.')->group(function () {
     Route::get('/testes', 'productions')->middleware('can:superadm')->name('productions');
     Route::get('/page', 'page')->name('page');
-    Route::get('/pdf', 'pdf')->name('pdf');
     Route::get('/design', function () {
         return View('desingtestview');
     });
