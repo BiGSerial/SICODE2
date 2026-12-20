@@ -56,6 +56,12 @@ interface InternalReturnQuery
     public function dispatchServicesFor(string $userId): Collection;
 
     /**
+     * Fila do despacho do usuário: RIs pedidos (esperando despacho) por destino que ele despacha, só os destinos com RI.
+     * @return list<array{service: string, name: string, count: int}>
+     */
+    public function dispatchQueueFor(string $userId): array;
+
+    /**
      * RIs ativos que uma origem abriu a partir das suas produções (`origin_production_id`), para marcar a linha na pilha da origem.
      *
      * @param array<int, int> $productionIds

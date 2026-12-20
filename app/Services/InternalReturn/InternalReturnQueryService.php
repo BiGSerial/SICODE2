@@ -3,7 +3,7 @@
 namespace App\Services\InternalReturn;
 
 use App\Enum\InternalReturnStatus as Status;
-use App\Models\{Reclaim, ServiceUser};
+use App\Models\{Reclaim, Service, ServiceUser};
 use App\Services\InternalReturn\Contracts\InternalReturnQuery;
 use App\Services\InternalReturn\Data\{InternalReturnAging, InternalReturnCounts, InternalReturnEventView, InternalReturnFilters, InternalReturnMessageView, InternalReturnRef, InternalReturnView};
 use App\Services\InternalReturn\Models\{CycleProduction, EventRecord, Message, RequestType};
@@ -356,6 +356,26 @@ class InternalReturnQueryService implements InternalReturnQuery
     public function dispatchServicesFor(string $userId): Collection
     {
         return ServiceUser::query()->where('user_id', $userId)->where('dispatch', true)->pluck('service_id');
+    }
+
+    public function dispatchQueueFor(string $userId): array
+    {
+        $services = $this->dispatchServicesFor($userId);
+
+        if ($services->isEmpty()) {
+            return [];
+        }
+
+        $counts = Reclaim::query()->whereIn('service_id', $services)->where('status', Status::REQUESTED->value)
+            ->groupBy('service_id')->selectRaw('service_id, COUNT(*) as total')->pluck('total', 'service_id');
+
+        if ($counts->isEmpty()) {
+            return [];
+        }
+
+        return Service::query()->whereIn('uuid', $counts->keys())->orderBy('service')->get(['uuid', 'service'])
+            ->map(fn ($s) => ['service' => (string) $s->uuid, 'name' => (string) $s->service, 'count' => (int) $counts[$s->uuid]])
+            ->values()->all();
     }
 
     // ---------------------------------------------------------------- internos

@@ -149,7 +149,7 @@
                         </div>
                     @endif
                 </div>
-                <a href="{{ route('internal_returns.mine') }}" class="btn btn-danger btn-dash">Ver todos os RIs <i class="ri-arrow-right-line"></i></a>
+                <a href="{{ $riLink }}" class="btn btn-danger btn-dash">Ver todos os RIs <i class="ri-arrow-right-line"></i></a>
             </section>
         @endif
 

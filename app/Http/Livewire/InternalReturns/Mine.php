@@ -59,8 +59,41 @@ class Mine extends Component
             $this->origins = $settings->originsOfArea($area);
         }
 
-        $tabs      = $this->tabs();
+        $tabs = $this->tabs();
+
+        // Visão geral sem aba escolhida na URL: abre na primeira aba que tem algo (não numa lista vazia com trabalho em outra).
+        if (!$this->scope && !request()->has('aba')) {
+            $this->aba = self::firstTabWithWork(app(InternalReturnQuery::class)->countsFor((string) auth()->id()));
+        }
+
         $this->aba = array_key_exists($this->aba, $tabs) ? $this->aba : array_key_first($tabs);
+    }
+
+    /** Cartão "Com prazo estourado": os RIs para resolver, só os atrasados. */
+    public function showLate(): void
+    {
+        $this->aba  = 'resolver';
+        $this->late = true;
+        $this->resetPage();
+    }
+
+    /** Cartão "Na fila do seu despacho": com uma atividade só, abre a fila de RI dela (com mais, os botões ficam logo abaixo). */
+    public function openDispatch()
+    {
+        $queue = app(InternalReturnQuery::class)->dispatchQueueFor((string) auth()->id());
+
+        return count($queue) === 1 ? redirect()->route('dispatch.d5', ['service' => $queue[0]['service']]) : null;
+    }
+
+    /** Aba de "Meus RIs" onde está o trabalho: resolver, validar (Meus pedidos) ou retornos sem ação; senão, Para resolver. */
+    public static function firstTabWithWork(\App\Services\InternalReturn\Data\InternalReturnCounts $counts): string
+    {
+        return match (true) {
+            $counts->toExecute > 0  => 'resolver',
+            $counts->toValidate > 0 => 'pedidos',
+            $counts->unattended > 0 => 'sem-acao',
+            default                 => 'resolver',
+        };
     }
 
     /** Clicar no selo do RI abre o Detalhe (pedido, conversa e histórico). */
@@ -120,6 +153,7 @@ class Mine extends Component
             'title'     => $this->scope ? ($this->scope === 'resolver' ? 'Meus RIs' : 'RIs solicitados') . ($this->service ? ' · ' . Service::query()->where('uuid', $this->service)->value('service') : '') : 'Meus RIs',
             'canPanel'  => auth()->user()->can('management') || auth()->user()->can('admin'),
             'dispatchs' => $query->dispatchServicesFor($userId),
+            'queue'     => $this->scope ? [] : $query->dispatchQueueFor($userId),
             'hasOrigin' => $query->originsDispatchedBy($userId) !== [],
         ]);
     }

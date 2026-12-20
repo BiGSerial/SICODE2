@@ -21,17 +21,37 @@
             @endif
         </section>
     @else
-    <section class="ops-stats" aria-label="Resumo dos seus RIs">
-        <x-ops.stat tone="blue" icon="ri-tools-line" label="Para resolver" :value="$counts->toExecute" />
-        <x-ops.stat tone="red" icon="ri-alarm-warning-line" label="Com prazo estourado" :value="$counts->breached" />
-        <x-ops.stat tone="green" icon="ri-checkbox-circle-line" label="Esperando sua validação" :value="$counts->toValidate" />
+    {{-- Cada número leva para onde o trabalho está: a aba desta tela ou, na fila do despacho, a tela de RI de cada atividade. --}}
+    <section class="ops-stats" aria-label="Resumo dos seus RIs" data-tour="ri.resumo-geral">
+        <x-ops.stat tone="blue" icon="ri-tools-line" label="Para resolver" :value="$counts->toExecute" :active="$aba === 'resolver' && !$late" wire:click="setTab('resolver')" title="Ver os RIs com você para resolver" />
+        <x-ops.stat tone="red" icon="ri-alarm-warning-line" label="Com prazo estourado" :value="$counts->breached" :active="$aba === 'resolver' && $late" wire:click="showLate" title="Ver só os RIs com o prazo estourado" />
+        <x-ops.stat tone="green" icon="ri-checkbox-circle-line" label="Esperando sua validação" :value="$counts->toValidate" :active="$aba === 'pedidos'" wire:click="setTab('pedidos')" title="Ver os seus pedidos (os entregues esperam a sua validação)" />
         @if ($dispatchs->isNotEmpty())
-            <x-ops.stat tone="amber" icon="ri-inbox-line" label="Na fila do seu despacho" :value="$counts->toDispatch" />
+            <x-ops.stat tone="amber" icon="ri-inbox-line" label="Na fila do seu despacho" :value="$counts->toDispatch" wire:click="openDispatch" :title="count($queue) === 1 ? 'Abrir a fila de RI de ' . $queue[0]['name'] : 'As atividades com RI esperando despacho estão logo abaixo'" />
         @endif
         @if ($hasOrigin)
-            <x-ops.stat tone="teal" icon="ri-question-line" label="Retornos sem ação" :value="$counts->unattended" />
+            <x-ops.stat tone="teal" icon="ri-question-line" label="Retornos sem ação" :value="$counts->unattended" :active="$aba === 'sem-acao'" wire:click="setTab('sem-acao')" title="Ver os retornos que esperam uma decisão sua" />
         @endif
     </section>
+
+    @if ($queue)
+        <section class="mp-panel mb-3" id="ri-dispatch-queue" aria-label="Fila do seu despacho" data-tour="ri.fila-despacho">
+            <div class="mp-panel-head">
+                <div>
+                    <h2 class="mp-panel-title">Na fila do seu despacho</h2>
+                    <div class="mp-panel-sub">RIs pedidos esperando alguém despachar. Abra a atividade para despachar.</div>
+                </div>
+            </div>
+            <div class="mp-panel-body d-flex flex-wrap gap-2">
+                @foreach ($queue as $q)
+                    <a class="btn btn-outline-primary btn-sm btn-dash" href="{{ route('dispatch.d5', ['service' => $q['service']]) }}" title="Abrir a fila de RI de {{ $q['name'] }}">
+                        <i class="ri-arrow-go-back-line" aria-hidden="true"></i> {{ $q['name'] }}
+                        <x-ops.badge sm tone="amber" :label="(string) $q['count']" />
+                    </a>
+                @endforeach
+            </div>
+        </section>
+    @endif
     @endif
 
     <section class="ops-toolbar" aria-label="Filtros">

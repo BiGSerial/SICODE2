@@ -69,6 +69,11 @@ class TourRegistry
                 ['anchor' => 'demo.resolver-fim', 'title' => 'RI entregue', 'text' => 'Se algo ainda faltar, o RI volta para você com o motivo, num novo ciclo.'],
             ]),
 
+            new Tour('ri-meus', self::TOPIC_RI, 'Meus RIs: onde está o trabalho', 'Cada número leva à lista certa.', ['internal_returns.mine'], '2027-06-30', [
+                ['anchor' => 'ri.resumo-geral', 'title' => 'Clique no número', 'text' => 'Cada cartão abre a lista dele: para resolver, atrasados, esperando sua validação ou retornos sem ação.', 'rule' => 'A tela abre sozinha na primeira lista que tem algo para você.'],
+                ['anchor' => 'ri.fila-despacho', 'title' => 'Fila do seu despacho', 'text' => 'RIs pedidos que esperam alguém despachar. O botão abre a fila de RI da atividade.', 'optional' => true, 'rule' => 'Só para quem despacha a atividade; aparece quando há RI esperando.'],
+            ]),
+
             new Tour('ri-solicitados', self::TOPIC_RI, 'Como acompanhar e validar', 'Veja com quem está o RI e valide a entrega.', ['services.internal_returns.requested'], '2027-02-28', [
                 ['anchor' => 'ri.resumo', 'title' => 'O que falta', 'text' => '"Em andamento" ainda está com a outra atividade. "Esperando sua validação" já voltou e depende de você.'],
                 ['anchor' => 'ri.nota', 'title' => 'Abra o RI', 'text' => 'Clique no selo da nota para ver o pedido, a conversa e o histórico.'],

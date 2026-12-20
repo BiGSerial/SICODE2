@@ -134,9 +134,31 @@ class MyPanel extends Component
             'firstName'  => $this->firstName(),
             'greeting'   => $this->greeting(),
             // Retorno interno com você: destaque no topo (insistência, docs/ri/PLANO_RI.md §3.7).
-            'riCounts'    => app(\App\Services\InternalReturn\Contracts\InternalReturnQuery::class)->countsFor((string) auth()->id()),
+            'riCounts'    => $riCounts = app(\App\Services\InternalReturn\Contracts\InternalReturnQuery::class)->countsFor((string) auth()->id()),
             'riByService' => $this->internalReturnsByService(),
+            'riLink'      => $this->internalReturnsLink($riCounts),
         ]);
+    }
+
+    /**
+     * Destino de "Ver todos os RIs": a aba de Meus RIs onde está o trabalho; se o trabalho é só a fila do despacho de uma
+     * atividade, a fila de RI dela (Meus RIs mostra os botões quando são várias).
+     */
+    private function internalReturnsLink(\App\Services\InternalReturn\Data\InternalReturnCounts $counts): string
+    {
+        $onlyDispatch = $counts->toExecute === 0 && $counts->toValidate === 0 && $counts->unattended === 0 && $counts->toDispatch > 0;
+
+        if ($onlyDispatch) {
+            $queue = app(\App\Services\InternalReturn\Contracts\InternalReturnQuery::class)->dispatchQueueFor((string) auth()->id());
+
+            if (count($queue) === 1) {
+                return route('dispatch.d5', ['service' => $queue[0]['service']]);
+            }
+        }
+
+        $tab = \App\Http\Livewire\InternalReturns\Mine::firstTabWithWork($counts);
+
+        return route('internal_returns.mine', $tab === 'resolver' ? [] : ['aba' => $tab]);
     }
 
     /**
